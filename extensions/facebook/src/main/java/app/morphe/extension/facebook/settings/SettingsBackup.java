@@ -451,6 +451,7 @@ public final class SettingsBackup {
             Settings.CENTER_FULL_SCREEN_VIDEOS,
             Settings.STORY_SEEK_BAR,
             Settings.STORY_SEEK_BAR_FADE,
+            Settings.STORY_SEEK_BAR_TIMES,
             Settings.RESUME_LONG_VIDEOS,
             Settings.RECENTLY_WATCHED,
             Settings.RECENTLY_WATCHED_MENU_ROW,

@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* `Times on the story seek bar`, under `Seek bar on stories`, shows how far into a video story you are and how long it is over the middle of the bar, like 0:03 / 0:15. While you drag, the bar shows where you'll land instead. It starts off. (#563)
 * `Hide stories from people` under Stories works the other way round from `Hide stories from Pages`. It takes your friends' and other people's stories out of the Stories tray, so the stories of the Pages you follow are easy to find. Your own story stays, and suggested stories still go by `Hide suggested stories`. It starts off. (#616)
 * New `Pick the app icon` patch. `App icon` under Appearance in Hushfacebook settings changes the home screen icon without patching again. Pick Facebook's own, Hushfacebook's logo in color, white on black or black on white, or Facebook's "f" in white on black or black on white. The new icon shows once you leave Facebook, and you may need to add it to your home screen again from the app drawer. Until you pick one, you keep the icon you patched with. (#467)
 * `Hide Send message under posts` under News feed takes away the Messenger Send message bar some posts get after you stop on them for a moment, so it's not there to tap by mistake. Like, Comment, Share and Send stay. It starts off. (#609)

@@ -358,6 +358,7 @@ final class SwitchLabels {
         if (setting == Settings.CENTER_FULL_SCREEN_VIDEOS) return L10n.t("Open full screen videos centered");
         if (setting == Settings.STORY_SEEK_BAR) return L10n.t("Seek bar on stories");
         if (setting == Settings.STORY_SEEK_BAR_FADE) return L10n.t("Fade the story seek bar");
+        if (setting == Settings.STORY_SEEK_BAR_TIMES) return L10n.t("Times on the story seek bar");
         if (setting == Settings.RESUME_LONG_VIDEOS) return L10n.t("Resume long videos");
         if (setting == Settings.RECENTLY_WATCHED) return L10n.t("Remember what you watch");
         if (setting == Settings.RECENTLY_WATCHED_MENU_ROW) return L10n.t("Recently watched in the Menu");

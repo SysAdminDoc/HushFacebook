@@ -383,6 +383,11 @@ public final class FeedVideoControls {
         return storySeekOn() && Settings.STORY_SEEK_BAR_FADE.get();
     }
 
+    /** A story's bar shows the time so far and the story's length over its middle (#563). */
+    private static boolean storyTimesOn() {
+        return storySeekOn() && Settings.STORY_SEEK_BAR_TIMES.get();
+    }
+
     /** Whether [player] plays a story, which gets the seek bar and none of the feed's buttons. */
     private static boolean storyPlayer(Object player) {
         Object origin = access.origin(player);
@@ -1539,6 +1544,8 @@ public final class FeedVideoControls {
         boolean flat;
         /** A drag on a story's bar paused it, and the let go plays it again. */
         boolean held;
+        /** A story's bar shows "0:03 / 0:15" over its middle (#563). */
+        boolean storyTimes;
         int landing = -1;
         long landingUntil;
         Scrub(Control control, Target target) {
@@ -1593,6 +1600,11 @@ public final class FeedVideoControls {
             // The thin line still runs the whole width, its times sitting just above its ends (#487).
             boolean shown = !control.story && timesOn();
             times(shown, shown && lengthOn());
+            boolean story = control.story && storyTimesOn();
+            if (story != storyTimes) {
+                storyTimes = story;
+                invalidate();
+            }
             int position = Math.max(0, Math.min(length, access.position(player)));
             // The player reports the old spot until a seek lands, which would spring the bar back.
             if (landing >= 0 && Math.abs(position - landing) > LANDED_WITHIN_MS && SystemClock.uptimeMillis() < landingUntil) return;
@@ -1686,6 +1698,8 @@ public final class FeedVideoControls {
                 if (thin) drawTimesAbove(canvas, y - radius, density);
                 else drawTimes(canvas, y, density);
             }
+            // A drag's own pill shows where the let go lands, so the story's times make way for it.
+            if (storyTimes && !dragging && getMax() > 0) drawMiddleTime(canvas, y - radius - 2 * density, density);
             if (dragging) drawTime(canvas, x, y - radius - 2 * density, density);
         }
         /**
@@ -1704,7 +1718,10 @@ public final class FeedVideoControls {
             paint.setTextAlign(Paint.Align.CENTER);
             paint.clearShadowLayer();
         }
-        /** A flat drag's time, where a let go would land and the whole length, in the middle above the line, ending at [bottom] (#539). */
+        /**
+         * A flat drag's time, where a let go would land and the whole length, in the middle above the
+         * line, ending at [bottom] (#539). A story's bar shows the same with its own switch (#563).
+         */
         private void drawMiddleTime(Canvas canvas, float bottom, float density) {
             paint.setColor(0xFFFFFFFF);
             paint.setTextSize(timeSize());

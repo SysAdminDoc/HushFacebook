@@ -3292,3 +3292,5 @@ The icon Morphe drew when you patched. Another pick shows once you leave Faceboo
 Pick the app icon	選擇應用程式圖示
 Hide stories from people	隱藏個人的限時動態
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	限時動態橫幅只顯示你追蹤的粉絲專頁的限時動態，不含個人的限時動態。你自己的限時動態會保留。從 Facebook 下次載入橫幅起生效。
+Times on the story seek bar	限時動態進度列上的時間
+With Seek bar on stories on, the time so far and the story's length show above the middle of the bar, like 0:03 / 0:15.	開啟「限時動態上的進度列」後，已播放時間和限時動態長度會顯示在進度列中間上方，例如 0:03 / 0:15.

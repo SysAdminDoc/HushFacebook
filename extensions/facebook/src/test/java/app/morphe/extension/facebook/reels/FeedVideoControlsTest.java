@@ -2175,6 +2175,31 @@ public class FeedVideoControlsTest {
         assertEquals("but the story plays on", java.util.Arrays.asList(false, true), commands);
     }
 
+    /** #563: the time so far and the story's length, as "0:03 / 0:15", over the middle of a story's bar. */
+    @Test public void aStorysBarShowsItsTimeAndLengthOnlyWithItsOwnSwitch() {
+        storyShows();
+        save(Settings.FEED_VIDEO_SEEK_BAR_TIMES, true);
+        storyBarOn();
+        assertTrue("the feed's times leave a story's bar alone", drawn(bar()).texts.isEmpty());
+        save(Settings.STORY_SEEK_BAR_TIMES, true);
+        tick();
+        assertEquals(java.util.Arrays.asList("0:03 / 0:30"), drawn(bar()).texts);
+        player.position = 9000;
+        tick();
+        assertEquals(java.util.Arrays.asList("0:09 / 0:30"), drawn(bar()).texts);
+        assertEquals("the line keeps its whole length", 0, bar().getPaddingLeft());
+        save(Settings.STORY_SEEK_BAR_TIMES, false);
+        tick();
+        assertTrue(drawn(bar()).texts.isEmpty());
+    }
+
+    @Test public void aStorysTimesNeedItsSeekBar() {
+        storyShows();
+        save(Settings.STORY_SEEK_BAR_TIMES, true);
+        layout();
+        assertNull("the times alone add no bar", bar());
+    }
+
     @Test public void aStorysBarFadesOnlyWithItsOwnSwitch() {
         storyShows();
         player.playing = true;

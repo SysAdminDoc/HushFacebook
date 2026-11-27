@@ -1041,6 +1041,10 @@ final class FeedPages {
                         L10n.t("With Seek bar on stories on, the bar fades a few seconds after the story starts or you "
                                 + "last touched it. A touch or a pause brings it back."))
                         .needs(Settings.STORY_SEEK_BAR));
+                stories.addPreference(toggle(context, Settings.STORY_SEEK_BAR_TIMES,
+                        L10n.t("With Seek bar on stories on, the time so far and the story's length show above the "
+                                + "middle of the bar, like 0:03 / 0:15."))
+                        .needs(Settings.STORY_SEEK_BAR));
             }
             if (build.contains(PatchFamily.PINCH_TO_ZOOM)) {
                 // Asked as each second finger lands, so a change shows from the next pinch.

@@ -2203,6 +2203,18 @@ public class Settings extends BaseSettings {
             };
 
     /**
+     * With {@link #STORY_SEEK_BAR} on, the time so far and the story's length show over the middle
+     * of the bar, as "0:03 / 0:15" (#563). Its own switch, apart from the feed's times. Starts off.
+     */
+    public static final BooleanSetting STORY_SEEK_BAR_TIMES =
+            new BooleanSetting("hushfacebook_story_seek_bar_times", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    FeedVideoControls.settingsChanged();
+                }
+            };
+
+    /**
      * A button on a feed video, beside the play/pause one, that opens the video in Facebook's own
      * full player with all its controls, the way Recently watched opens one (#239). Live videos
      * get it too. Starts off.
