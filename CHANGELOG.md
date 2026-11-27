@@ -43,6 +43,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `Play reels once` on, a reel no longer turns up black at 0:00 with nothing to tap after you've scrolled for a while. Facebook checked whether you'd gone idle at the end of every reel that stopped, and once it decided you had, it held the next reel back until a tap. In Clean mode, Facebook's button for leaving it now stays on screen on the Reels tab's full-height reels too, where moving it next to the sidebar's spot had hidden it. (#606)
 * A call you start from Facebook's chats opens Facebook's own call screen instead of the Play Store's Messenger page, or Google's sign-in on phones without a Google account. Facebook sends calls to Messenger when its microphone or phone permission was turned down, and a patched Facebook can't see Messenger, even when it's installed and signed in. (#568)
 * With `Tap a reel above its comments` on, pausing a reel with its comments open and then playing it again plays that reel, not the sound of the next one. The next reel waits just below the screen, and the play tap could pick it. (#617)
 * Restarting Facebook from the settings no longer hangs on "isn't responding" on some phones. The restart ended the app in a way that waited on Facebook's own crash reporter, which could take longer than Android allows. (#612)

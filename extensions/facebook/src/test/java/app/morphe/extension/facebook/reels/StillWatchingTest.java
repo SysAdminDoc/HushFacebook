@@ -39,7 +39,28 @@ public class StillWatchingTest {
     public void restore() {
         PauseForTests.resume();
         Settings.SKIP_STILL_WATCHING.resetToDefault();
+        Settings.PLAY_REELS_ONCE.resetToDefault();
         HookStatus.clear();
+    }
+
+    /**
+     * #606: with Play reels once on, Facebook asks at the end of every reel, and an idle answer held the
+     * next reel back black at 0:00. That answer comes back not idle, counted apart, and turning Play
+     * reels once off gives Facebook its prompt back.
+     */
+    @Test
+    public void playReelsOnceNeverHoldsTheNextReelBack() {
+        Settings.PLAY_REELS_ONCE.save(true);
+        assertFalse("an idle answer held the next reel back with Play reels once on", StillWatching.idle(1));
+        assertFalse("not idle turned idle", StillWatching.idle(0));
+        String line = lineWith(StillWatching.SKIPPED_PLAYED_ONCE);
+        assertNotNull("no " + FamilyNames.REEL_DECLUTTER + " line: " + HookStatus.report(), line);
+        assertTrue(line, line.contains(StillWatching.SKIPPED_PLAYED_ONCE + " 1"));
+        Settings.PLAY_REELS_ONCE.save(false);
+        assertTrue("an idle answer was dropped with both switches off", StillWatching.idle(1));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        Settings.PLAY_REELS_ONCE.save(true);
+        assertTrue("an idle answer was dropped while paused", StillWatching.idle(1));
     }
 
     @Test
@@ -96,8 +117,12 @@ public class StillWatchingTest {
     }
 
     private static String line() {
+        return lineWith(StillWatching.SKIPPED);
+    }
+
+    private static String lineWith(String counter) {
         for (String line : HookStatus.report()) {
-            if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(StillWatching.SKIPPED)) return line;
+            if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(counter)) return line;
         }
         return null;
     }

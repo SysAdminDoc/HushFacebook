@@ -127,6 +127,31 @@ public class CleanExitSpotTest {
         assertEquals(-183f, nextExit.getTranslationY(), 0f);
     }
 
+    /**
+     * #606: a way out held in a strip along the page's foot. The whole move would take it out of the
+     * strip, which clips it, so nothing would show. It goes as far up as the strip lets it, and all the
+     * way once the strip stops clipping.
+     */
+    @Test
+    public void theWayOutStaysInsideAStripThatClipsIt() {
+        ReelCleanMode.enterClean(button);
+        sidebar.setVisibility(View.GONE);
+        ComponentHost strip = new ComponentHost(activity);
+        place(top, strip, 0, 1700, 1080, 1880);
+        ComponentHost exit = clickable(new ComponentHost(activity));
+        place(strip, exit, 939, 26, 1063, 150);
+        layOut();
+
+        assertTrue("the strip doesn't clip", strip.getClipChildren());
+        assertEquals(11f, exit.getTranslationX(), 0f);
+        assertEquals("the way out left the strip that clips it", -26f, exit.getTranslationY(), 0f);
+        assertTrue(reported(CleanExitSpot.MOVED + " 1"));
+
+        strip.setClipChildren(false);
+        layOut();
+        assertEquals("a strip that doesn't clip kept the way out from the button's spot", -183f, exit.getTranslationY(), 0f);
+    }
+
     @Test
     public void aPageShowingItsSidebarOrTwoButtonsIsLeftAlone() {
         ReelCleanMode.enterClean(button);
