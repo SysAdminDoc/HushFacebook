@@ -2393,3 +2393,5 @@ The sticker button in the comment box opens plain emoji in place of Facebook's s
 Hide stickers in comments	إخفاء الملصقات في التعليقات
 The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	يفقد صندوق التعليق زري الملصقات والصورة الرمزية، ولا توجد ملصقات في اللوحة التي يفتحها زر GIF، فلا يمكن لنقرة خاطئة أن تنشر ملصقًا. عند تشغيل رموز تعبيرية عادية في التعليقات، يبقى زر الملصقات ويفتح الرموز التعبيرية.
 Facebook was closed. Import the file again.	أُغلق فيسبوك. استورد الملف مرة أخرى.
+Hide suggested groups in Discover	إخفاء المجموعات المقترحة في استكشاف
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	يترك صفحة استكشاف في تبويب المجموعات فارغة، فلا توجد مجموعة مقترحة تضغط عليها بالخطأ.

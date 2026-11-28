@@ -18,6 +18,8 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -163,8 +165,63 @@ class SuggestedGroupsCardFixtureTest {
     }
 
     @Test
+    fun `each declared build hands the Discover page's read to the extension`() {
+        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val classes = (FixtureDex.classesHolding(bundle, DISCOVER_LANDING) +
+                    FixtureDex.classesHolding(bundle, DISCOVER_LANDING_KEY))
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val context = PatchContexts.of(classes)
+                val sections = context.discoverPageSections()
+                assertEquals("$name: Discover page sections reading a page", 1, sections.size)
+                val section = sections.single()
+                // Positive control: the class is the Discover page's section, by the name its constructor gives it.
+                val owner = classes.single { it.type == section.definingClass }
+                assertTrue("$name: ${owner.type} isn't $DISCOVER_LANDING", owner.methods.any { method ->
+                    method.name == "<init>" && method.code().any { it.string() == DISCOVER_LANDING }
+                })
+                val code = section.code()
+                val at = discoverPageRead(section)!!
+                val read = code[at] as TwoRegisterInstruction
+                val field = (read as ReferenceInstruction).reference as FieldReference
+                assertEquals("$name: the page is read off the section's own prop", section.definingClass, field.definingClass)
+                // A section with no page lays out nothing: the test of the read skips to the answer.
+                val test = code.drop(at + 1).first { it.opcode == Opcode.IF_EQZ }
+                assertEquals("$name: the read is what's tested", read.registerA, (test as OneRegisterInstruction).registerA)
+
+                context.hookGroupsDiscoverPage()
+                val patched = context.mutableClassDefBy(section.definingClass).methods
+                    .single { patchedMethod ->
+                        patchedMethod.name == section.name &&
+                            patchedMethod.parameterTypes.map(CharSequence::toString) == section.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                assertEquals("$name: three instructions added", code.size + 3, patched.size)
+                assertEquals("$name: Facebook's code up to the read", code.take(at + 1).map { it.opcode }, patched.take(at + 1).map { it.opcode })
+                val added = patched.subList(at + 1, at + 4)
+                assertEquals("$name: the hand-over",
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST), added.map { it.opcode })
+                assertEquals("$name: the extension asked", FILTERS_DISCOVER_PAGE,
+                    ((added[0] as ReferenceInstruction).reference as MethodReference).toString())
+                for (instruction in added.drop(1)) {
+                    assertEquals("$name: the answer goes back where the page was", read.registerA,
+                        (instruction as OneRegisterInstruction).registerA)
+                }
+                assertEquals("$name: cast back to the prop's type", field.type,
+                    ((added[2] as ReferenceInstruction).reference as TypeReference).type)
+                assertEquals("$name: the rest is Facebook's", code.drop(at + 1).map { it.opcode }, patched.drop(at + 4).map { it.opcode })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
     fun `the extension has the hooks`() {
-        for (reference in listOf(HIDES_GROUPS_CARD, HIDES_GROUPS_TAB_SUGGESTIONS)) {
+        for (reference in listOf(HIDES_GROUPS_CARD, HIDES_GROUPS_TAB_SUGGESTIONS, FILTERS_DISCOVER_PAGE)) {
             val type = reference.substringBefore("->")
             val name = reference.substringAfter("->").substringBefore("(")
             val hook = ExtensionDex.classDef(type).methods.singleOrNull { it.name == name }

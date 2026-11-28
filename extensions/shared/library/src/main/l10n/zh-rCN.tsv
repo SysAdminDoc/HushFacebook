@@ -3313,3 +3313,5 @@ The sticker button in the comment box opens plain emoji in place of Facebook's s
 Hide stickers in comments	隐藏评论中的贴纸
 The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	评论框不再显示贴纸和虚拟形象按钮，GIF 按钮打开的面板里也没有贴纸，误点不会发出贴纸。打开“评论中使用普通表情符号”后，贴纸按钮会保留并打开表情符号。
 Facebook was closed. Import the file again.	Facebook 已关闭。请重新导入文件。
+Hide suggested groups in Discover	隐藏“发现”中的推荐小组
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	让小组标签页的“发现”页面保持空白，这样就不会误点推荐小组。

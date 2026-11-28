@@ -106,6 +106,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_suggested_groups", TRUE);
 
     /**
+     * The Groups tab's Discover page, which is groups to join and nothing else, laid out empty
+     * ({@link app.morphe.extension.facebook.feed.SuggestedGroupsCard#discoverPage}, #625). Starts off,
+     * since that page is one people open to look for groups. Read each time the page lays out.
+     */
+    public static final BooleanSetting HIDE_GROUPS_DISCOVER =
+            new BooleanSetting("hushfacebook_hide_groups_discover", FALSE);
+
+    /**
      * Posts from groups you aren't in, such as a friend's post in a public group, found by the join
      * state Facebook's own Join button reads off the group the story was posted to (#195), or off
      * the group of the post it wraps when a friend commented on or shared a group post. Posts from

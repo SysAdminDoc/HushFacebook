@@ -3318,3 +3318,5 @@ The sticker button in the comment box opens plain emoji in place of Facebook's s
 Hide stickers in comments	Скриване на стикерите в коментарите
 The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	Полето за коментар остава без бутоните за стикери и аватари, а в панела, който отваря бутонът за GIF, няма стикери, така че случайно докосване не може да публикува стикер. При включени „Обикновени емоджи в коментарите“ бутонът за стикери остава и отваря емоджитата.
 Facebook was closed. Import the file again.	Facebook беше затворен. Импортирай файла отново.
+Hide suggested groups in Discover	Скриване на предложените групи в „Откриване“
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Оставя страницата „Откриване“ в раздела „Групи“ празна, така че няма предложена група, която да докоснеш по погрешка.

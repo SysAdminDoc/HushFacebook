@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* `Hide suggested groups in Discover` under News feed leaves the Groups tab's Discover page empty, so a stray tap can't land on a group to join. That page is nothing but suggested groups, which `Hide suggested groups` doesn't reach, since people open it to look for groups on purpose. It starts off. (#625)
 * `Hide posts older than` under News feed takes posts off Home once they're older than the age you pick, from 12 hours up to 1 week. It goes by when each post went up and your phone's clock. Ads are left to the ad switches, and a post you opened from a link stays however old it is. It starts on Off. (#627)
 * `Open the full post menu` under News feed shows every row of a post's three-dot menu on the first tap. On some posts Facebook now opens a short sheet with just Save post and More options, so editing your own post took an extra tap. It starts off. (#629)
 * `Search inside profiles and Pages` under Search makes the search button at the top of a profile or Page look only through that profile or Page, so you can find one of its older posts without scrolling back to it. Search from anywhere else still covers all of Facebook. It starts off. (#622)

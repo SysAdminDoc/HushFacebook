@@ -3318,3 +3318,5 @@ The sticker button in the comment box opens plain emoji in place of Facebook's s
 Hide stickers in comments	Masquer les autocollants dans les commentaires
 The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	La zone de commentaire perd ses boutons autocollant et avatar, et le panneau qu'ouvre le bouton GIF n'a plus d'autocollants, pour qu'un appui par erreur ne puisse pas en publier un. Avec Emoji simples dans les commentaires activé, le bouton autocollant reste et ouvre les emoji.
 Facebook was closed. Import the file again.	Facebook a été fermé. Importez à nouveau le fichier.
+Hide suggested groups in Discover	Masquer les groupes suggérés dans Découvrir
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Laisse vide la page Découvrir de l'onglet Groupes, pour qu'aucun groupe suggéré ne soit touché par erreur.

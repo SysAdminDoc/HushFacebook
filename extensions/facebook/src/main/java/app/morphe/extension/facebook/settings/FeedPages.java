@@ -246,6 +246,8 @@ final class FeedPages {
                                 ? L10n.t("Hides the row of groups to join between posts and the groups card between reels. "
                                         + "Posts from groups you're in stay.")
                                 : L10n.t("Hides the row of groups to join between posts. Posts from groups you're in stay.")));
+                feed.addPreference(toggle(context, Settings.HIDE_GROUPS_DISCOVER,
+                        L10n.t("Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.")));
                 feed.addPreference(toggle(context, Settings.HIDE_GROUP_POSTS_NOT_JOINED,
                         L10n.t("Hides posts from groups you haven't joined, like a friend's post in a public group, and a "
                                 + "group post a friend commented on or shared. Posts from your groups stay.")));

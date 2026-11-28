@@ -4,11 +4,14 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BooleanSetting;
 
 /**
  * The "Suggested for you" groups card, its row of groups to join and "Discover more groups" under
@@ -25,6 +28,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * {@link #hideDiscoverRow()} first thing there. Each answer counts under its own name, so a
  * diagnostic shows which of the two a card came through.
  *
+ * <p>The Groups tab's Discover page is groups to join and nothing else, a page the server lays out
+ * whole. With Hide suggested groups in Discover on, {@link #discoverPage} hands the page's section
+ * nothing to lay out, which is what it shows before the page has loaded (#625).
+ *
  * <p>Off, paused, before the settings are ready, or when anything here fails, the card is Facebook's
  * own.
  */
@@ -40,6 +47,11 @@ public final class SuggestedGroupsCard {
     private static final String HOOK = "suggested groups card";
 
     private static final String DISCOVER_ROW_HOOK = "Groups tab suggested groups row";
+
+    /** Counted each time the Groups tab's Discover page lays out empty. */
+    static final String DISCOVER_PAGE_HIDDEN = "Groups tab Discover page left empty";
+
+    private static final String DISCOVER_PAGE_HOOK = "Groups tab Discover page";
 
     private SuggestedGroupsCard() {
     }
@@ -60,13 +72,30 @@ public final class SuggestedGroupsCard {
      * @return true for no row, false to lay it out as Facebook would.
      */
     public static boolean hideDiscoverRow() {
-        return decide(DISCOVER_ROW_HOOK, DISCOVER_ROW_HIDDEN, "Groups tab suggested groups");
+        return decide(Settings.HIDE_SUGGESTED_GROUPS, DISCOVER_ROW_HOOK, DISCOVER_ROW_HIDDEN, "Groups tab suggested groups");
+    }
+
+    /**
+     * Injection point, where the section of the Groups tab's Discover page reads the page it lays out
+     * (#625). Never throws.
+     *
+     * @return null for a page with nothing to lay out, else [page] as Facebook read it.
+     */
+    @Nullable
+    public static Object discoverPage(@Nullable Object page) {
+        if (page == null) return null;
+        return decide(Settings.HIDE_GROUPS_DISCOVER, DISCOVER_PAGE_HOOK, DISCOVER_PAGE_HIDDEN,
+                "Groups tab Discover page") ? null : page;
     }
 
     private static boolean decide(String hook, String counted, String what) {
+        return decide(Settings.HIDE_SUGGESTED_GROUPS, hook, counted, what);
+    }
+
+    private static boolean decide(BooleanSetting setting, String hook, String counted, String what) {
         try {
             HookStatus.invoked(FAMILY);
-            if (!Utils.settingsReady() || !Settings.HIDE_SUGGESTED_GROUPS.get()) {
+            if (!Utils.settingsReady() || !setting.get()) {
                 Logger.printDebug(() -> what + ": kept");
                 return false;
             }

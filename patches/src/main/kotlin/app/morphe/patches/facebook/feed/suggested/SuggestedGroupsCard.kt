@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.feed.suggested
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -22,6 +23,10 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /*
  * The "Suggested for you" groups card with "Discover more groups" under it on the Groups tab (#347).
@@ -43,6 +48,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
  * show, so each gets the same guard, asking hideDiscoverRow so a diagnostic tells the two paths apart.
  * The block's scroll section only ever picks the row on that surface, so the list variant
  * (GroupsTabDiscoverSuggestionListSection) is left alone.
+ *
+ * The Groups tab's Discover page (#625, read from 588 on 2026-11-28) is one server-built native
+ * template under GroupsTabDiscoverLandingSection (LX/0RPQ; in smali13). Its children method (A0l)
+ * reads its page off a prop (iget-object v1, p0, A02), and when that's null adds no child and answers
+ * the empty children it started with. The hook hands that read to the extension right after it, so
+ * with Hide suggested groups in Discover on the page lays out the way it does before it has loaded.
  */
 
 private const val PATCH = "Hide suggested and promoted posts"
@@ -187,4 +198,75 @@ private fun BytecodePatchContext.answerNullOnYes(layout: Method, hook: String) {
             ExternalLabel("lay_out", getInstruction(0)),
         )
     }
+}
+
+/** The name the Groups tab's Discover page gives its section. */
+internal const val DISCOVER_LANDING = "GroupsTabDiscoverLandingSection"
+
+/** The key the Discover page's section gives the one child it lays out. */
+internal const val DISCOVER_LANDING_KEY = "groups_discover_tab_section_key"
+
+internal const val FILTERS_DISCOVER_PAGE =
+    "$EXTENSION_PACKAGE/feed/SuggestedGroupsCard;->discoverPage(Ljava/lang/Object;)Ljava/lang/Object;"
+
+private fun Instruction.literal(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+
+/**
+ * Where [method] reads the page it lays out: the index of an `iget-object` off `this` whose register
+ * an `if-eqz` tests, unchanged, before [DISCOVER_LANDING_KEY] is loaded. Null when there's none.
+ */
+internal fun discoverPageRead(method: Method): Int? {
+    val implementation = method.implementation ?: return null
+    if (AccessFlags.STATIC.isSet(method.accessFlags)) return null
+    val code = implementation.instructions.toList()
+    val key = code.indexOfFirst { it.opcode == Opcode.CONST_STRING && it.literal() == DISCOVER_LANDING_KEY }
+    if (key < 0) return null
+    val parameterRegisters = method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+    val self = implementation.registerCount - parameterRegisters - 1
+    for (index in 0 until key) {
+        val read = code[index]
+        if (read.opcode != Opcode.IGET_OBJECT) continue
+        read as TwoRegisterInstruction
+        if (read.registerB != self) continue
+        val page = read.registerA
+        val tested = (index + 1 until key).firstOrNull {
+            code[it].opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == page
+        } ?: continue
+        if ((index + 1 until tested).any { code[it].writes(page) }) continue
+        return index
+    }
+    return null
+}
+
+/**
+ * The Discover page's children methods: on a class naming itself [DISCOVER_LANDING], holding
+ * [DISCOVER_LANDING_KEY], with a page read [discoverPageRead] finds.
+ */
+internal fun BytecodePatchContext.discoverPageSections(): List<Method> {
+    val named = methodsNaming(DISCOVER_LANDING) { true }.map { it.definingClass }.toSet()
+    return methodsNaming(DISCOVER_LANDING_KEY) { method -> method.definingClass in named && discoverPageRead(method) != null }
+        .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.map(CharSequence::toString)}${it.returnType}" }
+}
+
+/**
+ * Right after the Discover page's section reads its page, hands it to [FILTERS_DISCOVER_PAGE] and
+ * keeps what that answers, cast back to the prop's type. Refuses unless one section fits.
+ */
+internal fun BytecodePatchContext.hookGroupsDiscoverPage() {
+    val sections = discoverPageSections()
+    val section = sections.singleOrNull()
+        ?: throw PatchException("expected one $DISCOVER_LANDING laying out $DISCOVER_LANDING_KEY off a prop, found ${sections.size}")
+    val index = discoverPageRead(section)!!
+    val read = section.implementation!!.instructions.toList()[index] as TwoRegisterInstruction
+    val page = read.registerA
+    if (page > 15) throw PatchException("$DISCOVER_LANDING reads its page into v$page, past what a call can pass")
+    val type = ((read as ReferenceInstruction).reference as FieldReference).type
+    mutableClassDefBy(section.definingClass).findMutableMethodOf(section).addInstructions(
+        index + 1,
+        """
+            invoke-static { v$page }, $FILTERS_DISCOVER_PAGE
+            move-result-object v$page
+            check-cast v$page, $type
+        """,
+    )
 }

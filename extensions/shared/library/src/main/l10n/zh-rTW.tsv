@@ -3322,3 +3322,5 @@ The sticker button in the comment box opens plain emoji in place of Facebook's s
 Hide stickers in comments	隱藏留言中的貼圖
 The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	留言框不再顯示貼圖和虛擬分身按鈕，GIF 按鈕開啟的面板裡也沒有貼圖，誤點不會送出貼圖。開啟「留言中使用一般表情符號」後，貼圖按鈕會保留並開啟表情符號。
 Facebook was closed. Import the file again.	Facebook 已關閉。請重新匯入檔案。
+Hide suggested groups in Discover	隱藏「探索」中的推薦社團
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	讓社團分頁的「探索」頁面保持空白，就不會誤點推薦社團。

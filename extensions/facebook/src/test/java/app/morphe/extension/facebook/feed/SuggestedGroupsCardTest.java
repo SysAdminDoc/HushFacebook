@@ -5,6 +5,8 @@
 package app.morphe.extension.facebook.feed;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -34,6 +36,7 @@ public class SuggestedGroupsCardTest {
     public void restore() {
         PauseForTests.resume();
         Settings.HIDE_SUGGESTED_GROUPS.resetToDefault();
+        Settings.HIDE_GROUPS_DISCOVER.resetToDefault();
         HookStatus.clear();
     }
 
@@ -90,5 +93,37 @@ public class SuggestedGroupsCardTest {
         PauseForTests.resume();
         assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_ROW_HIDDEN));
         SettingsContextRule.withoutContext(() -> assertFalse(SuggestedGroupsCard.hideDiscoverRow()));
+    }
+
+    /** The Discover page starts as Facebook's, since people open it to look for groups (#625). */
+    @Test
+    public void theDiscoverPageStartsAsFacebooksEvenWithSuggestedGroupsHidden() {
+        assertFalse(Settings.HIDE_GROUPS_DISCOVER.defaultValue);
+        assertTrue(Settings.HIDE_SUGGESTED_GROUPS.get());
+        Object page = new Object();
+        assertSame(page, SuggestedGroupsCard.discoverPage(page));
+        assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_PAGE_HIDDEN));
+    }
+
+    @Test
+    public void itsSwitchEmptiesTheDiscoverPageAndCountsIt() {
+        Settings.HIDE_GROUPS_DISCOVER.save(true);
+        Settings.HIDE_SUGGESTED_GROUPS.save(false);
+        assertNull(SuggestedGroupsCard.discoverPage(new Object()));
+        String line = statusLine();
+        assertTrue(line, line.contains(SuggestedGroupsCard.DISCOVER_PAGE_HIDDEN + " 1"));
+        assertFalse(line, line.contains(SuggestedGroupsCard.DISCOVER_ROW_HIDDEN));
+    }
+
+    @Test
+    public void theDiscoverPageStaysWhenPausedOrNotReadyAndNothingStaysNothing() {
+        Settings.HIDE_GROUPS_DISCOVER.save(true);
+        Object page = new Object();
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(page, SuggestedGroupsCard.discoverPage(page));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertSame(page, SuggestedGroupsCard.discoverPage(page)));
+        assertNull(SuggestedGroupsCard.discoverPage(null));
+        assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_PAGE_HIDDEN));
     }
 }

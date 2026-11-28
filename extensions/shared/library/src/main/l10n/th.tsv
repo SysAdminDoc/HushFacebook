@@ -3318,3 +3318,5 @@ The sticker button in the comment box opens plain emoji in place of Facebook's s
 Hide stickers in comments	ซ่อนสติกเกอร์ในความคิดเห็น
 The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	กล่องแสดงความคิดเห็นจะไม่มีปุ่มสติกเกอร์และปุ่มอวตาร และแผงที่ปุ่ม GIF เปิดจะไม่มีสติกเกอร์ การแตะโดยไม่ตั้งใจจึงโพสต์สติกเกอร์ไม่ได้ เมื่อเปิดอิโมจิธรรมดาในความคิดเห็น ปุ่มสติกเกอร์จะยังอยู่และเปิดอิโมจิ
 Facebook was closed. Import the file again.	Facebook ถูกปิดไป โปรดนำเข้าไฟล์อีกครั้ง
+Hide suggested groups in Discover	ซ่อนกลุ่มที่แนะนำในหน้าค้นพบ
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	ปล่อยหน้าค้นพบในแท็บกลุ่มให้ว่าง จะได้ไม่มีกลุ่มที่แนะนำให้แตะโดยไม่ตั้งใจ

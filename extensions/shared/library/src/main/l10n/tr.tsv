@@ -3318,3 +3318,5 @@ The sticker button in the comment box opens plain emoji in place of Facebook's s
 Hide stickers in comments	Yorumlarda çıkartmaları gizle
 The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	Yorum kutusu çıkartma ve avatar düğmelerini kaybeder, GIF düğmesinin açtığı panelde de çıkartma olmaz, böylece yanlışlıkla yapılan bir dokunuş çıkartma paylaşamaz. Yorumlarda düz emoji açıkken çıkartma düğmesi kalır ve emojileri açar.
 Facebook was closed. Import the file again.	Facebook kapandı. Dosyayı yeniden içe aktar.
+Hide suggested groups in Discover	Keşfet'teki önerilen grupları gizle
+Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Gruplar sekmesindeki Keşfet sayfasını boş bırakır, böylece yanlışlıkla dokunulacak önerilen bir grup kalmaz.

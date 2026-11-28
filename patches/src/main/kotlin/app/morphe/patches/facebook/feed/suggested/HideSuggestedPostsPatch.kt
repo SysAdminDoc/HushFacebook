@@ -223,6 +223,12 @@ val hideSuggestedPostsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so the end of the Groups tab keeps its suggested groups.")
         }
+        // The Groups tab's Discover page is groups to join, laid out whole from one server template (#625).
+        try {
+            hookGroupsDiscoverPage()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide suggested groups in Discover leaves the page as it is.")
+        }
         // A friend's post in a group you're not in is an ordinary story; its group's join state tells it apart (#195).
         try {
             if (fillGroupJoinStubs().targetGroup == null) {
