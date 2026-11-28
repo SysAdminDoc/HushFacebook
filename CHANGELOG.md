@@ -53,6 +53,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* `Open chats in Messenger` works with a copy of Messenger under another name too, like HushMessenger installed beside Meta's apps. The Message button on a profile and the chats Facebook hands to Messenger open in the copy. Before, they stayed inside Facebook unless Meta's own Messenger was installed. (#614)
 * `Export settings` writes the file even when Android closes Facebook while you're choosing where to save it. Before, the file was created but stayed empty. If Facebook gets closed while you're picking a file to import, it now says so and asks you to import it again. (#623)
 * With `Play reels once` on, a reel no longer turns up black at 0:00 with nothing to tap after you've scrolled for a while. Facebook checked whether you'd gone idle at the end of every reel that stopped, and once it decided you had, it held the next reel back until a tap. In Clean mode, Facebook's button for leaving it now stays on screen on the Reels tab's full-height reels too, where moving it next to the sidebar's spot had hidden it. (#606)
 * A call you start from Facebook's chats opens Facebook's own call screen instead of the Play Store's Messenger page, or Google's sign-in on phones without a Google account. Facebook sends calls to Messenger when its microphone or phone permission was turned down, and a patched Facebook can't see Messenger, even when it's installed and signed in. (#568)

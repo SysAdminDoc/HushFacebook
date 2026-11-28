@@ -6,6 +6,9 @@ package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -59,6 +62,61 @@ internal fun chatsGateCalls(onCreate: Method): List<MethodReference> =
 internal fun routerOnCreate(methods: Iterable<Method>): Method? = methods.singleOrNull {
     it.name == "onCreate" && it.returnType == "V" &&
         it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")
+}
+
+private const val CONTEXT = "Landroid/content/Context;"
+private const val INTENT = "Landroid/content/Intent;"
+private const val STRING = "Ljava/lang/String;"
+
+/** What Facebook's Messenger launch with a link logs as it starts Messenger. */
+internal const val LAUNCH_MESSENGER = "launch_messenger"
+
+/** What both of Facebook's Messenger launches log when Android refuses the start. */
+private const val SECURITY_REJECTION = "security_rejection"
+
+internal const val OPEN_IN_COPY = "$HANDOFF->openInCopy($CONTEXT$INTENT$STRING)Z"
+
+/**
+ * Facebook's two Messenger launch methods (#614), in the class the chat router builds Messenger's
+ * intent with (`0Utg` on 588). Each starts whatever intent it's handed: Meta's Messenger, the Play
+ * Store page for it, or its web page, and only Meta's Messenger, so a copy of Messenger under another
+ * package name never opens. The router, the Message buttons' thread routing and a few other callers
+ * go through one of them. [withLink] is static over a context, the intent, the session, an instance
+ * of its own class, the chat's link and what started it, and logs "launch_messenger"; [plain] is an
+ * instance method over a context, the intent, the session and what started it. Both log
+ * "security_rejection" when Android refuses the start.
+ */
+internal class MessengerLaunchers(val withLink: Method, val plain: Method)
+
+/** Whether [method] is Facebook's Messenger launch with a link. */
+internal fun isLinkLaunch(method: Method): Boolean =
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.returnType == "V" &&
+        method.parameters() == listOf(CONTEXT, INTENT, GATE_SESSION, method.definingClass, STRING, STRING) &&
+        holdsString(method, LAUNCH_MESSENGER) && holdsString(method, SECURITY_REJECTION)
+
+/** Whether [method] is Facebook's plain Messenger launch. */
+internal fun isPlainLaunch(method: Method): Boolean =
+    !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null && method.returnType == "V" &&
+        method.parameters() == listOf(CONTEXT, INTENT, GATE_SESSION, STRING) && holdsString(method, SECURITY_REJECTION)
+
+/** Both of Facebook's Messenger launches, in one class, or a PatchException naming what this build lacks. */
+internal fun BytecodePatchContext.messengerLaunchers(): MessengerLaunchers {
+    val withLink = mutableListOf<Method>()
+    val plain = mutableListOf<Method>()
+    classDefForEachReferencing(strings = listOf(LAUNCH_MESSENGER)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        val launches = classDef.methods.filter(::isLinkLaunch)
+        if (launches.isEmpty()) return@classDefForEachReferencing
+        withLink += launches
+        plain += classDef.methods.filter(::isPlainLaunch)
+    }
+    val link = withLink.singleOrNull() ?: throw PatchException(
+        "$ICON_PATCH: expected one static Messenger launch logging \"$LAUNCH_MESSENGER\", found ${withLink.size}",
+    )
+    val other = plain.singleOrNull() ?: throw PatchException(
+        "$ICON_PATCH: expected one instance Messenger launch beside ${link.definingClass}->${link.name}, found ${plain.size}",
+    )
+    return MessengerLaunchers(link, other)
 }
 
 /** Facebook's chats gate, found through the router, or a PatchException naming what this build lacks. */
