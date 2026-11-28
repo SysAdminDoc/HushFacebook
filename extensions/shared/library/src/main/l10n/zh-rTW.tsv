@@ -3301,3 +3301,5 @@ Posts stay however old they are.	無論發布多久，都會保留貼文。
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	依每則貼文的發布時間，隱藏發布超過 %1$s 的貼文。廣告會保留。
 The feed won't hide posts for how old they are.	動態消息不會依發布時間隱藏貼文。
 The feed will hide posts older than %1$s.	動態消息將隱藏發布超過 %1$s 的貼文。
+Open the full post menu	開啟完整的貼文選單
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	貼文的三點選單在第一次點按時就顯示所有項目，不必多走一步才能看到其餘項目。

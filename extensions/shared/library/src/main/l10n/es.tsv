@@ -3297,3 +3297,5 @@ Posts stay however old they are.	Las publicaciones se quedan, tengan la antigüe
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	Oculta las publicaciones de hace más de %1$s, según cuándo se publicó cada una. Los anuncios se quedan.
 The feed won't hide posts for how old they are.	El feed no ocultará publicaciones por su antigüedad.
 The feed will hide posts older than %1$s.	El feed ocultará las publicaciones de hace más de %1$s.
+Open the full post menu	Abrir el menú completo de la publicación
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	El menú de tres puntos de una publicación muestra todas sus opciones al primer toque, sin un paso extra para llegar al resto.

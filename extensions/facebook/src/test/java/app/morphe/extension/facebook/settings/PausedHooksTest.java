@@ -157,6 +157,7 @@ import app.morphe.extension.facebook.misc.Screenshots;
 import app.morphe.extension.facebook.misc.ExternalBrowser;
 import app.morphe.extension.facebook.misc.LinkCleaner;
 import app.morphe.extension.facebook.misc.OwnPostLink;
+import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.ShareSheetGroups;
 import app.morphe.extension.facebook.misc.ShareSheetPeople;
 import app.morphe.extension.facebook.navigation.BottomTabBar;
@@ -294,6 +295,18 @@ public class PausedHooksTest {
     public static final class UnmarkedPhotoStoryCard {
         final TreeJNI story = new TreeJNI();
         final TreeJNI media = new MusicPhotoStoryCard().media;
+    }
+
+    /** A post menu row's metadata, whose A01 is the row's kind. */
+    public static final class PostMenuMeta {
+        Object A01;
+    }
+
+    /** A post menu Facebook sorted for two steps: Save post first, the rest under More options (#629). */
+    public static final class TwoStepPostMenu {
+        public boolean A05 = true;
+        public final List<Object> A07 = new ArrayList<>();
+        public final List<Object> A08 = new ArrayList<>();
     }
 
     /** One hook with its switch on: true when it changed what Facebook would have done. */
@@ -1265,6 +1278,8 @@ public class PausedHooksTest {
                     ShareSheetPeople.addRowThen(new Object(), null, children);
                     return children.isEmpty();
                 }));
+        // A post menu sorted for two steps opens whole (#629).
+        probes.put(PatchFamily.POST_MENU_ITEMS, Collections.singletonList(PausedHooksTest::opensTheFullPostMenu));
         // Search leaves out its Meta AI answer and its prompt modules, and a suggestion set to open
         // Meta AI opens the results.
         probes.put(PatchFamily.META_AI_SEARCH, Arrays.asList(
@@ -1415,6 +1430,20 @@ public class PausedHooksTest {
             if (!family.switches.isEmpty()) switched.add(family);
         }
         return switched;
+    }
+
+    /** A post menu sorted for two steps is handed back in one, from a build with Post menu items in it. */
+    private static boolean opensTheFullPostMenu() {
+        Set<PatchFamily> before = PatchFamily.inBuildForTests;
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.POST_MENU_ITEMS);
+        try {
+            TwoStepPostMenu sheet = new TwoStepPostMenu();
+            sheet.A07.add(new Object());
+            PostMenuItems.arrange(sheet, PostMenuMeta.class.getName(), "A01", "A08", "A05");
+            return !sheet.A05;
+        } finally {
+            PatchFamily.inBuildForTests = before;
+        }
     }
 
     /** The Menu asks for the Recently watched row, from a build with Resume long videos in it. */

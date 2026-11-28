@@ -53,6 +53,11 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * those under More options too, so they move to the end of the first page, above Playback speed
  * (#603).
  *
+ * <p>Some posts Facebook sorts for a sheet in two steps: only Save post (and Report or the AI info
+ * row) on the first page, the rest behind a More options row. Open the full post menu
+ * ({@link Settings#FULL_POST_MENU}) answers no to the holder's flag for that, so Facebook draws the
+ * More options rows under the first page on the one sheet (#629).
+ *
  * <p>The holder's fields are found by what they hold, and the kind by the names the patch hands over:
  * the row metadata's class and its kind field, and the first page's list. Settings that aren't ready
  * yet, a holder of another shape, or a failure in here, and the sheet stays as Facebook sorted it.
@@ -127,6 +132,9 @@ public final class PostMenuItems {
     /** Counted under Download any video's name for each of Download first's rows put on the first page. */
     static final String DOWNLOAD_MOVED = "post menu Download put on the first page";
 
+    /** What a post menu opened whole counts as in the debug report (#629). */
+    static final String FULL_MENU = "Post menu opened whole";
+
     /** At most this many kinds are written down, so a renamed enum can't grow the setting forever. */
     static final int SEEN_LIMIT = 100;
 
@@ -169,16 +177,21 @@ public final class PostMenuItems {
     @Nullable
     private static volatile Shape shape;
 
+    /** The holder's flag for a sheet in two steps, kept since a build sorts every menu into one class. */
+    @Nullable
+    private static volatile Field twoStepField;
+
     private PostMenuItems() {
     }
 
     /**
      * The hook in front of the sorting method's return, handed the holder it answers, the class of a
-     * row's metadata (Java's name for it), the metadata's kind field and the holder's first page list.
-     * Changes the holder in place. Never throws.
+     * row's metadata (Java's name for it), the metadata's kind field, the holder's first page list and
+     * its flag for a sheet in two steps (null when the patch found none). Changes the holder in place.
+     * Never throws.
      */
     public static void arrange(@Nullable Object holder, @Nullable String metadata, @Nullable String kindField,
-            @Nullable String firstPage) {
+            @Nullable String firstPage, @Nullable String twoSteps) {
         // PatchFamily names Settings, which mustn't load before the extension has its context.
         if (holder == null || metadata == null || kindField == null || firstPage == null || !Utils.settingsReady()) {
             return;
@@ -192,6 +205,11 @@ public final class PostMenuItems {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "post menu items", failure);
+        }
+        try {
+            if (PatchFamily.POST_MENU_ITEMS.inBuild() && Settings.FULL_POST_MENU.get()) openWhole(holder, twoSteps);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "full post menu", failure);
         }
         try {
             if (PostMenuSpeed.onFirstPage()) {
@@ -611,6 +629,25 @@ public final class PostMenuItems {
         }
     }
 
+    /**
+     * Answers no to [holder]'s flag for a sheet in two steps, the one the patch names (#629). Facebook
+     * then draws the More options list under the first page on the one sheet, as it does when its own
+     * gate for two steps is off, so no row moves. A holder with no such flag stays as it is.
+     */
+    private static void openWhole(Object holder, @Nullable String twoSteps) throws ReflectiveOperationException {
+        if (twoSteps == null) return;
+        Field flag = twoStepField;
+        if (flag == null || flag.getDeclaringClass() != holder.getClass() || !flag.getName().equals(twoSteps)) {
+            flag = Shape.field(holder.getClass(), twoSteps);
+            if (flag.getType() != boolean.class || Modifier.isStatic(flag.getModifiers())) return;
+            twoStepField = flag;
+        }
+        if (!flag.getBoolean(holder)) return;
+        flag.setBoolean(holder, false);
+        HookStatus.bound(FAMILY, "full post menu");
+        HookStatus.counted(FAMILY, FULL_MENU);
+    }
+
     /** Moves Keep the reel speed's Playback speed row from More options to the end of the first page. */
     private static void speedOnTop(Object holder, Shape read) throws IllegalAccessException {
         Object top = read.firstPage.get(holder);
@@ -904,6 +941,7 @@ public final class PostMenuItems {
     static void forgetForTests() {
         seen = null;
         shape = null;
+        twoStepField = null;
         logged = false;
         reelModels.clear();
         reelIds.clear();

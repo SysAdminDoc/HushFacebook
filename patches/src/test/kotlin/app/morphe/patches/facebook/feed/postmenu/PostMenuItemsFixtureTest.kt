@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.io.File
@@ -97,13 +98,22 @@ class PostMenuItemsFixtureTest {
                 assertTrue("$name: the helper isn't static", AccessFlags.STATIC.isSet(helper.accessFlags))
                 assertEquals("$name: the helper's shape", listOf("Ljava/lang/Object;"), helper.parameterTypes.map { it.toString() })
                 val handed = helper.code().mapNotNull { it.text() }
-                assertEquals("$name: the helper's names", 3, handed.size)
-                val (metadata, kindField, firstPage) = handed
+                assertEquals("$name: the helper's names", 4, handed.size)
+                val (metadata, kindField, firstPage, twoSteps) = handed
                 val metaClass = FixtureDex.classes(bundle, setOf("L${metadata.replace('.', '/')};")).values.singleOrNull()
                 assertTrue("$name: $metadata isn't a class of this build", metaClass != null)
                 assertEquals("$name: $metadata.$kindField isn't the kind", kind,
                     metaClass!!.fields.singleOrNull { it.name == kindField }?.type)
                 assertTrue("$name: $firstPage isn't one of ${holder.type}'s lists", firstPage in holderLists)
+                // The sheet in two steps (#629): the one flag of the holder's the sorter writes, and
+                // the sheet's presenter reads it.
+                assertEquals("$name: $twoSteps isn't one of ${holder.type}'s flags", "Z",
+                    holder.fields.singleOrNull { it.name == twoSteps && !AccessFlags.STATIC.isSet(it.accessFlags) }?.type)
+                assertTrue("$name: the sorter doesn't write $twoSteps", sorter.code().any {
+                    it.opcode == Opcode.IPUT_BOOLEAN && ((it as ReferenceInstruction).reference as FieldReference)
+                        .let { field -> field.definingClass == holder.type && field.name == twoSteps }
+                })
+                assertEquals("$name: the helper hands over the holder's flag", twoSteps, twoStepFlag(sorter))
                 assertEquals("$name: the helper calls the extension", POST_MENU_ARRANGE,
                     helper.code().single { it.opcode == Opcode.INVOKE_STATIC }.called())
 

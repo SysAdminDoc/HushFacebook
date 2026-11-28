@@ -17,7 +17,8 @@ internal var postMenuSheetMissing: String? = null
 /**
  * The post menu sheet's hook, shared by Post menu items (the rows it hides), Keep the reel speed
  * (its Playback speed row on the first page, #473) and Download any video and Download any photo
- * (Download first's rows on the first page, #603). The method that sorts a post menu into
+ * (Download first's rows on the first page, #603), with Post menu items' Open the full post menu
+ * (#629) riding along. The method that sorts a post menu into
  * the sheet's parts hands its holder to the extension's PostMenuItems, which runs each one's rule
  * only when it's in the build, so the build carries one hook whichever of them are in. See
  * PostMenuSheetAnchors.kt for how it's found.
@@ -31,7 +32,14 @@ internal val postMenuSheetHookPatch = patch {
 
     executeBytecode {
         postMenuSheetMissing = try {
-            hookPostMenuSheet(findPostMenuSheet())
+            val sheet = findPostMenuSheet()
+            hookPostMenuSheet(sheet)
+            if (sheet.twoSteps == null) {
+                patchLog.warning(
+                    "Post menu sheet: ${sheet.sorter.definingClass}->${sheet.sorter.name} writes no one flag for a " +
+                        "sheet in two steps, so Open the full post menu changes nothing.",
+                )
+            }
             null
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The post menu stays as Facebook sorts it.")

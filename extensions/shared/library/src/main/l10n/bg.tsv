@@ -3297,3 +3297,5 @@ Posts stay however old they are.	Публикациите остават, кол
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	Скрива публикациите, по-стари от %1$s, според това кога е публикувана всяка. Рекламите остават.
 The feed won't hide posts for how old they are.	В новините няма да се скриват публикации заради възрастта им.
 The feed will hide posts older than %1$s.	В новините ще се скриват публикациите, по-стари от %1$s.
+Open the full post menu	Отваряне на цялото меню на публикацията
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Менюто с три точки на публикацията показва всичките си елементи още при първото докосване, без допълнителна стъпка до останалите.

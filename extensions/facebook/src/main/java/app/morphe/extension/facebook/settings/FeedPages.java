@@ -564,7 +564,12 @@ final class FeedPages {
                     feed.addPreference(feedTypesRow(page, context));
                 }
             }
-            if (build.contains(PatchFamily.POST_MENU_ITEMS)) feed.addPreference(postMenuItemsRow(page, context));
+            if (build.contains(PatchFamily.POST_MENU_ITEMS)) {
+                feed.addPreference(postMenuItemsRow(page, context));
+                feed.addPreference(toggle(context, Settings.FULL_POST_MENU,
+                        L10n.t("A post's 3-dot menu shows all its rows on the first tap, with no extra step to "
+                                + "reach the rest.")));
+            }
         }
     }
 

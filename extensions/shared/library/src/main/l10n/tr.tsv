@@ -3297,3 +3297,5 @@ Posts stay however old they are.	Gönderiler ne kadar eski olursa olsun kalır.
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	Paylaşılma zamanına göre %1$s süresinden eski gönderileri gizler. Reklamlar kalır.
 The feed won't hide posts for how old they are.	Akış, gönderileri eskiliklerine göre gizlemeyecek.
 The feed will hide posts older than %1$s.	Akış, %1$s süresinden eski gönderileri gizleyecek.
+Open the full post menu	Gönderi menüsünü tam aç
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Bir gönderinin üç nokta menüsü ilk dokunuşta tüm öğelerini gösterir, geri kalanına ulaşmak için ek bir adım gerekmez.

@@ -3297,3 +3297,5 @@ Posts stay however old they are.	오래된 정도와 관계없이 게시물이 �
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	게시된 시각을 기준으로 %1$s보다 오래된 게시물을 숨겨요. 광고는 그대로 남아요.
 The feed won't hide posts for how old they are.	피드에서 오래된 정도에 따라 게시물을 숨기지 않아요.
 The feed will hide posts older than %1$s.	피드에서 %1$s보다 오래된 게시물을 숨겨요.
+Open the full post menu	게시물 메뉴 전체 열기
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	게시물의 점 3개 메뉴가 처음 탭할 때부터 모든 항목을 보여 줘요. 나머지를 보려고 한 단계 더 거치지 않아도 돼요.

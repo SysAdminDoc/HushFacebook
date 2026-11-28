@@ -2848,6 +2848,15 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_seen_post_menu_items", "");
 
     /**
+     * A post's three-dot menu opens whole, with the rows Facebook keeps behind More options under
+     * Save post, in place of the short sheet of Save post and More options (#629). It rides on Post
+     * menu items' sheet hook. Off, paused, or a build where the sheet moved, and the menu opens the
+     * way Facebook sorts it.
+     */
+    public static final BooleanSetting FULL_POST_MENU =
+            new BooleanSetting("hushfacebook_full_post_menu", FALSE);
+
+    /**
      * The Menu tiles kept out of the shortcut list (#153), as the first word of each tile's deep link
      * ({@code marketplace}, {@code gaming}), separated by commas. Empty, the Menu is Facebook's own.
      */

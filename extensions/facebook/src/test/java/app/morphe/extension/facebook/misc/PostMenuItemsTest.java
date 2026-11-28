@@ -133,7 +133,7 @@ public class PostMenuItemsTest {
     }
 
     private static void arrange(Object holder) {
-        PostMenuItems.arrange(holder, META, "A01", "A08");
+        PostMenuItems.arrange(holder, META, "A01", "A08", "A05");
     }
 
     @After
@@ -252,14 +252,14 @@ public class PostMenuItemsTest {
         PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
         PostMenuItems.hide(Collections.singletonList("CAST"));
         Sheet sheet = sheet();
-        PostMenuItems.arrange(null, META, "A01", "A08");
-        PostMenuItems.arrange(sheet, null, "A01", "A08");
-        PostMenuItems.arrange(sheet, META, null, "A08");
-        PostMenuItems.arrange(sheet, META, "A01", null);
+        PostMenuItems.arrange(null, META, "A01", "A08", "A05");
+        PostMenuItems.arrange(sheet, null, "A01", "A08", "A05");
+        PostMenuItems.arrange(sheet, META, null, "A08", "A05");
+        PostMenuItems.arrange(sheet, META, "A01", null, "A05");
         assertEquals(3, sheet.A07.size());
 
-        PostMenuItems.arrange(sheet, "app.morphe.NoSuchMeta", "A01", "A08");
-        PostMenuItems.arrange(sheet, META, "A09", "A08");
+        PostMenuItems.arrange(sheet, "app.morphe.NoSuchMeta", "A01", "A08", "A05");
+        PostMenuItems.arrange(sheet, META, "A09", "A08", "A05");
         assertEquals(3, sheet.A07.size());
         assertFalse(HookStatus.missing(FamilyNames.POST_MENU_ITEMS).isEmpty());
 

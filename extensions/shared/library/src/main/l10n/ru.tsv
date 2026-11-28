@@ -3355,3 +3355,5 @@ Posts stay however old they are.	Публикации остаются неза�
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	Скрывает публикации старше выбранного срока (%1$s), по времени публикации каждой. Реклама остается.
 The feed won't hide posts for how old they are.	Лента не будет скрывать публикации по возрасту.
 The feed will hide posts older than %1$s.	Лента будет скрывать публикации старше выбранного срока (%1$s).
+Open the full post menu	Открывать полное меню публикации
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Меню с тремя точками у публикации показывает все пункты с первого нажатия, без лишнего шага к остальным.

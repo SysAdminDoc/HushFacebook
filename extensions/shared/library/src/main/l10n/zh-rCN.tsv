@@ -3292,3 +3292,5 @@ Posts stay however old they are.	无论帖子发布多久，都会保留。
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	根据每条帖子的发布时间，隐藏发布超过 %1$s 的帖子。广告会保留。
 The feed won't hide posts for how old they are.	动态消息不会因发布时长而隐藏帖子。
 The feed will hide posts older than %1$s.	动态消息将隐藏发布超过 %1$s 的帖子。
+Open the full post menu	打开完整的帖子菜单
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	帖子的三点菜单在第一次点按时就显示所有项目，无需多走一步才能看到其余项目。

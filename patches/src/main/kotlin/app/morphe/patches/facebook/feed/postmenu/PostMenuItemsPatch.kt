@@ -19,7 +19,8 @@ import app.morphe.util.executeBytecode
  * postMenuSheetHookPatch's, and this adds the reel More sheet's (ReelMenuSheetAnchors.kt). It turns
  * on the extension's rule and the list under News feed in Hushfacebook settings, where the kinds of
  * row Facebook has shown on the phone are listed beside the common ones. It works by each row's
- * kind or id, never its words, so it holds in every language.
+ * kind or id, never its words, so it holds in every language. Its Open the full post menu switch
+ * (#629) has a post's menu open whole where Facebook would show Save post and More options first.
  *
  * A build where the reel sheet moved goes on with the post menu alone. In the default selection,
  * but it changes nothing until rows are picked.
@@ -29,7 +30,7 @@ val postMenuItemsPatch = patch(
     name = "Post menu items",
     description = "Lets you hide rows you never use from the three-dot menu of posts and reels, such as " +
         "Interested, Not interested or Cast, so you can't tap them by accident. Nothing is hidden until you pick. " +
-        "Choose them in Hushfacebook settings > News feed.",
+        "A switch can also show a post's whole menu on the first tap. Both are in Hushfacebook settings > News feed.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, facebookExtensionPatch, postMenuSheetHookPatch)

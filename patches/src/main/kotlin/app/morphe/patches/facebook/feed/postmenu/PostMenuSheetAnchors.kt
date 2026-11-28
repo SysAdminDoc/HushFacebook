@@ -46,6 +46,16 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * name: the kind field is the one the method reads of the kind enum's type, and the first page list
  * is the one a row goes to when its kind is in Facebook's static set of first page kinds. Don't
  * tag a row with a kind to move it: a REPORT row gets a legal_report row added under it.
+ *
+ * Read from 588 on 2026-11-28 (#629): on some posts the method sorts for a sheet in two steps, with
+ * only Save post (and Report or the AI info row) on the first page and every other row in More
+ * options, and sets a flag of the holder's (588 LX/0awo, field A05) to say so. The caller (588
+ * LX/0ZfE;->A0E) decides that from MobileConfig flags, the one for posts in Home among them, and
+ * hands the answers in as the method's flags. The presenter shows two steps only when that flag and
+ * one more MobileConfig gate are both on: a More options row whose page draws the More options list.
+ * Otherwise it draws that list under the first page on the one sheet, as it does on every other
+ * post. The MobileConfig ids change with every build, so the helper hands the extension the flag
+ * by name: the one boolean of the holder's the method writes.
  */
 
 internal const val SEE_MORE = "SEE_MORE"
@@ -54,7 +64,7 @@ internal val POST_MENU_KINDS = listOf(SEE_MORE, "SEE_LESS", "TUNE_YOUR_ALGORITHM
 /** The extension class the holder goes to. */
 internal const val POST_MENU_ITEMS = "$EXTENSION_PACKAGE/misc/PostMenuItems;"
 internal const val POST_MENU_ARRANGE =
-    "$POST_MENU_ITEMS->arrange(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
+    "$POST_MENU_ITEMS->arrange(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
 
 /** The helper the patch adds to the sorting method's class. */
 internal const val ARRANGE_HELPER = "hushfacebookArrangePostMenu"
@@ -78,6 +88,8 @@ internal class PostMenuSheet(
     val metadata: String,
     val kindField: String,
     val firstPage: String,
+    /** The holder's flag for a sheet in two steps, or null when the method writes no one flag. */
+    val twoSteps: String?,
 )
 
 /**
@@ -104,7 +116,7 @@ internal fun BytecodePatchContext.findPostMenuSheet(): PostMenuSheet {
     val read = kindRead(sorter, kind) ?: refuseSheet("${sorter.definingClass}->${sorter.name} reads no row's kind")
     val firstPage = firstPageList(sorter)
         ?: refuseSheet("${sorter.definingClass}->${sorter.name} has no one list for the first page's kinds")
-    return PostMenuSheet(sorter, read.definingClass, read.name, firstPage)
+    return PostMenuSheet(sorter, read.definingClass, read.name, firstPage, twoStepFlag(sorter))
 }
 
 private fun Instruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
@@ -150,6 +162,20 @@ internal fun firstPageList(sorter: Method): String? {
     return names.singleOrNull()
 }
 
+/**
+ * The name of the holder's flag for a sheet in two steps (#629): the one boolean of the holder that
+ * [sorter] writes, set on the branches that keep only a few rows on the first page and the rest
+ * behind a More options row. Null unless every such write names the same one.
+ */
+internal fun twoStepFlag(sorter: Method): String? {
+    val code = sorter.implementation?.instructions ?: return null
+    return code.mapNotNullTo(mutableSetOf()) { instruction ->
+        instruction.field()?.takeIf {
+            instruction.opcode == Opcode.IPUT_BOOLEAN && it.definingClass == sorter.returnType && it.type == "Z"
+        }?.name
+    }.singleOrNull()
+}
+
 /** [type] as Java names a class, LX/0Hy0; as X.0Hy0. */
 internal fun javaName(type: String): String = type.removePrefix("L").removeSuffix(";").replace('/', '.')
 
@@ -169,7 +195,7 @@ internal fun BytecodePatchContext.hookPostMenuSheet(sheet: PostMenuSheet) {
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
         null,
         null,
-        MutableMethodImplementation(4),
+        MutableMethodImplementation(5),
     ).toMutable().apply {
         addInstructions(
             0,
@@ -177,7 +203,8 @@ internal fun BytecodePatchContext.hookPostMenuSheet(sheet: PostMenuSheet) {
                 const-string v0, "${javaName(sheet.metadata)}"
                 const-string v1, "${sheet.kindField}"
                 const-string v2, "${sheet.firstPage}"
-                invoke-static { p0, v0, v1, v2 }, $POST_MENU_ARRANGE
+                ${sheet.twoSteps?.let { "const-string v3, \"$it\"" } ?: "const/4 v3, 0x0"}
+                invoke-static { p0, v0, v1, v2, v3 }, $POST_MENU_ARRANGE
                 return-void
             """,
         )

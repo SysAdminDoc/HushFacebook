@@ -3297,3 +3297,5 @@ Posts stay however old they are.	Beiträge bleiben, egal wie alt sie sind.
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	Blendet Beiträge aus, die älter als %1$s sind, gemessen daran, wann jeder gepostet wurde. Werbung bleibt.
 The feed won't hide posts for how old they are.	Der Feed blendet Beiträge nicht mehr nach ihrem Alter aus.
 The feed will hide posts older than %1$s.	Der Feed blendet Beiträge aus, die älter als %1$s sind.
+Open the full post menu	Vollständiges Beitragsmenü öffnen
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Das Drei-Punkte-Menü eines Beitrags zeigt schon beim ersten Tippen alle Einträge, ohne zusätzlichen Schritt zum Rest.

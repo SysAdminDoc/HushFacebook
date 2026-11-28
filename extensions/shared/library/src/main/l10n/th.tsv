@@ -3297,3 +3297,5 @@ Posts stay however old they are.	โพสต์จะยังคงอยู�
 Hides posts older than %1$s, going by when each one was posted. Ads stay.	ซ่อนโพสต์ที่เก่ากว่า %1$s โดยดูจากเวลาที่โพสต์แต่ละรายการ โฆษณายังคงอยู่
 The feed won't hide posts for how old they are.	ฟีดจะไม่ซ่อนโพสต์ตามอายุของโพสต์
 The feed will hide posts older than %1$s.	ฟีดจะซ่อนโพสต์ที่เก่ากว่า %1$s
+Open the full post menu	เปิดเมนูโพสต์แบบเต็ม
+A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	เมนูจุดสามจุดของโพสต์จะแสดงทุกรายการตั้งแต่แตะครั้งแรก โดยไม่ต้องผ่านขั้นตอนเพิ่มเพื่อไปยังรายการที่เหลือ
