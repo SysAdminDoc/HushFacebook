@@ -3313,3 +3313,7 @@ Hide professional mode in your profile menu	내 프로필 메뉴에서 프로페
 Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	내 프로필의 점 세 개 메뉴에서 '프로페셔널 모드 켜기'를 없애요. '프로페셔널 모드 끄기'는 그대로 남아요.
 Search inside profiles and Pages	프로필과 페이지 안에서 검색
 The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	프로필이나 페이지 위쪽의 검색 버튼이 그 프로필이나 페이지 안에서만 검색해서, 스크롤하지 않고도 예전 게시물을 찾을 수 있어요.
+Plain emoji in comments	댓글에 일반 이모티콘 사용
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	댓글 입력란의 스티커 버튼이 Facebook 스티커 대신 일반 이모티콘을 열어요. 누르면 이모티콘이 댓글에 입력되고, 보내기를 누르기 전에는 아무것도 전송되지 않아요.
+Hide stickers in comments	댓글의 스티커 숨기기
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	댓글 입력란에서 스티커와 아바타 버튼이 사라지고, GIF 버튼이 여는 패널에도 스티커가 없어서 실수로 눌러도 스티커가 게시되지 않아요. 댓글에 일반 이모티콘 사용을 켜면 스티커 버튼은 남아서 이모티콘을 열어요.

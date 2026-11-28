@@ -1153,6 +1153,14 @@ final class FeedPages {
                     L10n.t("A long press on Like doesn't open the reactions. A tap still likes.")));
             comments.addPreference(toggle(context, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
                     L10n.t("The comment box loses its GIF and sticker buttons. Typing, photos and posting work as before.")));
+            // Read as the comment box's drawer makes its stickers' page, so a change shows on the next one opened (#624).
+            comments.addPreference(toggle(context, Settings.PLAIN_COMMENT_EMOJI,
+                    L10n.t("The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap "
+                            + "types the emoji into your comment, and nothing is sent until you tap Send.")));
+            comments.addPreference(toggle(context, Settings.HIDE_COMMENT_STICKERS,
+                    L10n.t("The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has "
+                            + "no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the "
+                            + "sticker button stays and opens the emoji.")));
             comments.addPreference(toggle(context, Settings.HIDE_COMMENT_EMOJI_ROW,
                     L10n.t("The row of emoji over the comment box goes away. You can still type emoji from your keyboard.")));
             // Read as each held comment is built, so a change shows on the next one held (#607).

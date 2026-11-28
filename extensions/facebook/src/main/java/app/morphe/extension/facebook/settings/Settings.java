@@ -1783,6 +1783,25 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_comment_gif_sticker_buttons", FALSE);
 
     /**
+     * The comment box's sticker button opens a grid of plain emoji over the stickers, and a tap
+     * types one into the comment without sending anything (#624,
+     * {@link app.morphe.extension.facebook.comments.CommentSheetOptions}). Off by default. Read as
+     * the drawer's stickers' page is made.
+     */
+    public static final BooleanSetting PLAIN_COMMENT_EMOJI =
+            new BooleanSetting("hushfacebook_plain_comment_emoji", FALSE);
+
+    /**
+     * The comment box comes without its sticker and avatar buttons, and the drawer its GIF button
+     * opens comes without the stickers' page, so no sticker posts on a stray tap (#624,
+     * {@link app.morphe.extension.facebook.comments.CommentSheetOptions}). With
+     * {@link #PLAIN_COMMENT_EMOJI} on, the sticker button and page stay for the emoji. Off by
+     * default. Read as each comment box and drawer is drawn.
+     */
+    public static final BooleanSetting HIDE_COMMENT_STICKERS =
+            new BooleanSetting("hushfacebook_hide_comment_stickers", FALSE);
+
+    /**
      * The comment box comes without the row of emoji over it (#290,
      * {@link app.morphe.extension.facebook.comments.CommentSheetOptions}). Typing and the box's
      * buttons stay. Off by default. A change shows on the next comment box drawn.

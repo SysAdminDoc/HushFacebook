@@ -3308,3 +3308,7 @@ Hide professional mode in your profile menu	在个人主页菜单中隐藏专业
 Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	从你自己个人主页的三个点菜单中移除“开启专业模式”。“关闭专业模式”会保留。
 Search inside profiles and Pages	在个人主页和公共主页内搜索
 The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	个人主页或公共主页顶部的搜索按钮只在该主页内搜索，不用滚动就能找到较早的帖子。
+Plain emoji in comments	评论中使用普通表情符号
+The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	评论框的贴纸按钮会打开普通表情符号，而不是 Facebook 的贴纸。点一下就会把表情符号输入到你的评论里，在你点发送之前不会发出任何内容。
+Hide stickers in comments	隐藏评论中的贴纸
+The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	评论框不再显示贴纸和虚拟形象按钮，GIF 按钮打开的面板里也没有贴纸，误点不会发出贴纸。打开“评论中使用普通表情符号”后，贴纸按钮会保留并打开表情符号。

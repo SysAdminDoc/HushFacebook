@@ -1945,6 +1945,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/comments/PlainEmoji.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/options/CommentEmoji.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 588, for issue #624. The comment box's sticker and GIF buttons open a drawer through the one static method that opens the trace section SproutsDrawerFragmentManager.showCommentSproutsLayout, and that method hands the extension the comment box its manager keeps. The drawer adds its stickers' page in the trace section SproutsDrawerLayout.maybeInitStickerPage only when a flag says so, and the extension picks that flag. The stickers' page is the fragment the page provider makes that keeps StickerKeyboardPrefs, and right before its onCreateView answers its frame the extension lays its own grid of the phone's emoji over it. The emoji come from Unicode's emoji presentation property and the phone's font, and a tap types one into the comment box's text field without sending anything. No Facebook code was copied."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/MarketplaceSellerProfile.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/sellerprofile/ShowSellerViewProfilePatch.kt"
       ],

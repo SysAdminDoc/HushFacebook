@@ -16,6 +16,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.facebook.graphql.model.GraphQLComment;
@@ -466,6 +467,14 @@ public class ColdStartHooksTest {
                 CommentSheetOptions.keyboardOnFirstLoad(true));
         assertFalse("comments opened from a post's text before the context stayed closed",
                 CommentSheetOptions.keepsCommentsClosed(5));
+        assertFalse("a comment box drawn before the context lost its avatar button",
+                CommentSheetOptions.holdsButton(CommentSheetOptions.AVATAR_BUTTON));
+        assertTrue("a comment drawer built before the context lost its stickers' page",
+                CommentSheetOptions.keepsStickerPage(1));
+        CommentSheetOptions.drawerOpensFrom(null);
+        FrameLayout stickerPage = new FrameLayout(app);
+        CommentSheetOptions.plainEmojiPage(stickerPage);
+        assertEquals("a stickers' page made before the context got the plain emoji", 0, stickerPage.getChildCount());
         assertFalse("a comment drawn before the context lost Reply",
                 CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_PLUGIN));
         assertFalse("a comment drawn before the context lost its commenter's badge",

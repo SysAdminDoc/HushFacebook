@@ -1178,6 +1178,22 @@ public class PausedHooksTest {
                 () -> !CommentSheetOptions.keyboardOnFirstLoad(true),
                 // A tap on a post's text, flyout context 5, leaves its comments closed (#594).
                 () -> CommentSheetOptions.keepsCommentsClosed(5),
+                // The avatar button leaves the comment box, the stickers' page leaves its drawer with
+                // Plain emoji off, and the plain emoji go over that page with it on (#624).
+                () -> CommentSheetOptions.holdsButton(CommentSheetOptions.AVATAR_BUTTON),
+                () -> {
+                    Settings.PLAIN_COMMENT_EMOJI.save(false);
+                    try {
+                        return !CommentSheetOptions.keepsStickerPage(1);
+                    } finally {
+                        Settings.PLAIN_COMMENT_EMOJI.save(true);
+                    }
+                },
+                () -> {
+                    FrameLayout page = new FrameLayout(RuntimeEnvironment.getApplication());
+                    CommentSheetOptions.plainEmojiPage(page);
+                    return page.getChildCount() == 1;
+                },
                 () -> {
                     // The bar along the bottom of a live video is held gone (#537).
                     View bar = new View(RuntimeEnvironment.getApplication());

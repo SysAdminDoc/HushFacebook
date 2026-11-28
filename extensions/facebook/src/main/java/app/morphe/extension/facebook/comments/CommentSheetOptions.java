@@ -15,6 +15,7 @@ import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
 import androidx.annotation.Nullable;
@@ -88,6 +89,10 @@ public final class CommentSheetOptions {
     /** The comment box's sticker button. */
     public static final String STICKER_BUTTON =
             "com.facebook.feedback.comments.plugins.commentcomposer.attachmentbutton.sticker.StickerAttachmentButtonPlugin";
+
+    /** The comment box's avatar sticker button, in the same name table (#624). */
+    public static final String AVATAR_BUTTON =
+            "com.facebook.feedback.comments.plugins.commentcomposer.attachmentbutton.avatar.AvatarAttachmentButtonPlugin";
 
     /** The Related groups list a group post gets under its comments, as its socket's name table gives it. */
     public static final String RELATED_GROUPS =
@@ -390,6 +395,21 @@ public final class CommentSheetOptions {
     /** Counted each time a tap on a post's text leaves its comments closed. */
     static final String TEXT_TAP_KEPT_CLOSED = "Post text tap kept from opening comments";
 
+    /** The member the report names once the comment box's drawer has opened through the hook (#624). */
+    static final String DRAWER = "comment box drawer";
+
+    /** The member the report names once the drawer has asked whether it adds the stickers' page (#624). */
+    static final String STICKER_PAGE = "stickers' page in the comment box drawer";
+
+    /** Counted each time the comment box's drawer is built without its stickers' page. */
+    static final String STICKER_PAGE_DROPPED = "Comment stickers page left out";
+
+    /** The member the report names once the stickers' page has handed over its frame (#624). */
+    static final String EMOJI_PAGE = "plain emoji page";
+
+    /** Counted each time the plain emoji are laid over the stickers' page. */
+    static final String EMOJI_PAGE_SHOWN = "Plain emoji shown in place of stickers";
+
     /**
      * The flyout context the comment sheet opens with on a tap on a feed post's text. Read on 588
      * from Facebook's own log of each sheet it opens (the S22, 2026-11-26): 5 for the post's text,
@@ -437,6 +457,10 @@ public final class CommentSheetOptions {
     static final String SETTINGS_ROUTE = "fb://facebook_settings/";
 
     private static final String FAMILY = FamilyNames.COMMENT_SHEET_OPTIONS;
+
+    /** The comment box the drawer last opened from, which the plain emoji type into (#624). */
+    @Nullable
+    private static volatile WeakReference<View> drawerBox;
 
     private CommentSheetOptions() {
     }
@@ -577,15 +601,26 @@ public final class CommentSheetOptions {
 
     /**
      * The hook, first thing in the comment box's check of whether a button shows, handed the
-     * button's name. True answers no for the GIF and sticker buttons while the switch is on; false
-     * leaves the check to Facebook, for every other button and otherwise.
+     * button's name. True answers no for the GIF and sticker buttons while Hide GIF and sticker
+     * buttons is on, and for the sticker and avatar buttons while Hide stickers in comments is on
+     * (#624), though the sticker button stays while Plain emoji in comments is on, since it opens
+     * the emoji then. False leaves the check to Facebook, for every other button and otherwise.
      */
     public static boolean holdsButton(@Nullable String plugin) {
         try {
             HookStatus.invoked(FAMILY);
-            if (!GIF_BUTTON.equals(plugin) && !STICKER_BUTTON.equals(plugin)) return false;
+            boolean gif = GIF_BUTTON.equals(plugin);
+            boolean sticker = STICKER_BUTTON.equals(plugin);
+            boolean avatar = AVATAR_BUTTON.equals(plugin);
+            if (!gif && !sticker && !avatar) return false;
             HookStatus.bound(FAMILY, BUTTONS);
-            if (!Utils.settingsReady() || !Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS.get()) return false;
+            if (!Utils.settingsReady()) return false;
+            boolean both = Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS.get();
+            boolean stickers = Settings.HIDE_COMMENT_STICKERS.get();
+            boolean held = gif ? both
+                    : sticker ? both || (stickers && !Settings.PLAIN_COMMENT_EMOJI.get())
+                    : stickers;
+            if (!held) return false;
             HookStatus.counted(FAMILY, BUTTON_HIDDEN);
             return true;
         } catch (Throwable failure) {
@@ -669,6 +704,74 @@ public final class CommentSheetOptions {
             HookStatus.threw(FAMILY, "comment keyboard on posts with no comments", failure);
             return suppress;
         }
+    }
+
+    /**
+     * The hook, first thing as the comment box's drawer (stickers, GIFs, camera) opens, handed the
+     * comment box it opens from (#624). Kept so the plain emoji know where to type. Never throws.
+     */
+    public static void drawerOpensFrom(@Nullable View box) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, DRAWER);
+            drawerBox = box == null ? null : new WeakReference<>(box);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "comment box drawer", failure);
+        }
+    }
+
+    /**
+     * The hook, as the comment box's drawer adds its pages, handed Facebook's answer to whether it
+     * adds the stickers' page, non-zero for yes (#624). While Hide stickers in comments is on and
+     * Plain emoji in comments is off the answer is no, and the drawer is built without the stickers
+     * the way Facebook builds it when its own flag is off. Plain emoji in comments needs the page,
+     * so it keeps it. Off, paused, or before the settings are ready, Facebook's answer stands.
+     */
+    public static boolean keepsStickerPage(int facebook) {
+        boolean keeps = facebook != 0;
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, STICKER_PAGE);
+            if (!keeps || !Utils.settingsReady() || !Settings.HIDE_COMMENT_STICKERS.get()
+                    || Settings.PLAIN_COMMENT_EMOJI.get()) return keeps;
+            HookStatus.counted(FAMILY, STICKER_PAGE_DROPPED);
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "stickers' page in the comment box drawer", failure);
+            return keeps;
+        }
+    }
+
+    /**
+     * The hook, right before the stickers' page of the comment box's drawer answers its frame
+     * (#624). While Plain emoji in comments is on, a grid of plain emoji goes over the whole frame
+     * and takes every touch, so no sticker can be reached. A tap on an emoji types it into the
+     * comment box the drawer opened from, and the comment still waits for Send: nothing here posts.
+     * Off, paused, or before the settings are ready, the page stays Facebook's. Never throws.
+     */
+    public static void plainEmojiPage(@Nullable View page) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, EMOJI_PAGE);
+            if (!(page instanceof ViewGroup) || !Utils.settingsReady() || !Settings.PLAIN_COMMENT_EMOJI.get()) return;
+            ViewGroup frame = (ViewGroup) page;
+            View grid = PlainEmoji.grid(frame.getContext(), () -> {
+                WeakReference<View> box = drawerBox;
+                return PlainEmoji.textBox(box == null ? null : box.get());
+            });
+            frame.addView(grid, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            HookStatus.counted(FAMILY, EMOJI_PAGE_SHOWN);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "plain emoji page", failure);
+        }
+    }
+
+    /** The comment box the drawer last opened from, for the tests. */
+    @Nullable
+    static View lastDrawerBox() {
+        WeakReference<View> box = drawerBox;
+        return box == null ? null : box.get();
     }
 
     /**
