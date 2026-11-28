@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.graphics.Insets;
 import android.os.Looper;
 import android.view.Gravity;
@@ -1055,6 +1056,45 @@ public class TabBarScrollAwayTest {
         assertFalse(TabBarScrollAway.wide());
         assertEquals("made ahead upright, the upright heights still there", 2400,
                 TabBarScrollAway.rowFor(2198, -1, 0));
+    }
+
+    @Test
+    public void reelsRowsKeepTheirUprightHeightThroughAFullScreenVideo() {
+        // #621 on the S22 (588, 1080x2316, 2026-11-28): a reel's video opened full screen holds
+        // the main screen on its side. Facebook made the Reels rows again for the 1080 list, and a
+        // row worked out upright, taller than that window, was fitted to it as on a turned tablet
+        // (#531). Back upright Facebook kept the 1080 rows, so the reel sat at the top with the
+        // next one in the lower half until a swipe.
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.TRANSLUCENT_BARS.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("upright, the list's height", 2316, TabBarScrollAway.rowFor(2041, -1, 2316, 2316));
+        RuntimeEnvironment.setQualifiers("+land");
+        screen.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        assertTrue("held on its side", TabBarScrollAway.wide());
+        assertEquals("Facebook's upright row while the video is full screen", 2316,
+                TabBarScrollAway.rowFor(2316, -1, 1080, 1080));
+        assertEquals("its own upright row too", 2316, TabBarScrollAway.rowFor(2041, -1, 1080, 1080));
+        String line = statusLine();
+        assertTrue(line, line != null && line.contains(TabBarScrollAway.REEL_ROW_KEPT + " 2"));
+        RuntimeEnvironment.setQualifiers("+port");
+        screen.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+        assertFalse(TabBarScrollAway.wide());
+        assertEquals("upright again, the page's height", 2316, TabBarScrollAway.rowFor(2041, -1, 2316, 2316));
+    }
+
+    @Test
+    public void aTurnWithNoUprightRowSeenStillFitsTheTurnedList() {
+        // #621: with no upright row made yet in this process there's nothing to keep, so a row made
+        // while a full-screen video holds the screen on its side fits the list as before (#531).
+        Settings.BOTTOM_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        RuntimeEnvironment.setQualifiers("+land");
+        screen.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        assertEquals(1080, TabBarScrollAway.rowFor(2316, -1, 1080, 1080));
+        RuntimeEnvironment.setQualifiers("+port");
     }
 
     /** A main screen that says whether it shows in a picture in picture window. */

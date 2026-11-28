@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.navigation;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Bundle;
@@ -150,6 +151,7 @@ public final class TabBarScrollAway {
         reelsList = new WeakReference<>(null);
         reelsTabList = new WeakReference<>(null);
         listIdForTests = 0;
+        restingRow = 0;
     }
 
     /**
@@ -279,6 +281,9 @@ public final class TabBarScrollAway {
     /** Counted each time a Reels row worked out for the screen held the other way is fitted to the window (#531). */
     static final String REEL_ROW_TURNED = "Reels row fitted to the turned screen";
 
+    /** Counted each time a Reels row made while a full-screen video holds the screen on its side keeps its upright height (#621). */
+    static final String REEL_ROW_KEPT = "Reels row kept upright through a full-screen video";
+
     /**
      * The hook on the height Facebook gives each row of the Reels tab, as it makes the tab's list
      * (#466). Facebook sizes a row to the room left below the top bars, so a reel that {@link
@@ -306,6 +311,12 @@ public final class TabBarScrollAway {
      * made before a turn keep their height: 588 hands every row the height from its list section
      * (a Litho prop), so a page's layout params don't carry it and resizing them changes nothing
      * (S22 as a tablet, 2026-11-22); the rows made after the turn fit.
+     *
+     * <p>A full-screen video turns a phone's main screen on its side and back, and Facebook makes
+     * Reels rows while it's on its side that it keeps once it's upright again. Fitted to the turned
+     * window, they came back 1080 tall in a page of 2316, so the next reel showed below the one on
+     * screen until a swipe (S22, 588, #621). Rows made while the screen asks for its side get the
+     * row the screen last got upright instead.
      *
      * @param height the row height Facebook worked out.
      * @param maker  the list's maker, which holds the tab bar padding.
@@ -349,6 +360,49 @@ public final class TabBarScrollAway {
                     + " for reels opened from a post over another tab, left as Facebook made it");
             return height;
         }
+        boolean turned = turnedForFullScreen();
+        int resting = restingRow;
+        if (turned && resting > 0) {
+            Logger.printDebug(() -> "Top bars: a Reels row of " + height + " made while a full-screen video holds the screen on its side, made "
+                    + resting + " as upright");
+            HookStatus.bound(FAMILY, "Reels row under the top bar");
+            HookStatus.counted(FAMILY, REEL_ROW_KEPT);
+            return resting;
+        }
+        int row = sized(height, tabPad, list, window, shown);
+        if (!turned) restingRow = row;
+        return row;
+    }
+
+    /**
+     * The Reels row the screen held the way it rests last got, upright on a phone, or 0 before one
+     * was made. A full-screen video turns the main screen on its side and back, and Facebook keeps
+     * the rows it made in between, so those get this one (#621).
+     */
+    private static volatile int restingRow;
+
+    /**
+     * Whether the main screen is on its side because a full-screen video asked for it: its window
+     * is wide and the screen asks for landscape whichever way the phone is held, as Facebook's full
+     * screen does. A tablet or an unfolded phone turned by hand (#531) asks for no side.
+     */
+    static boolean turnedForFullScreen() {
+        if (!wide()) return false;
+        Activity screen = mainScreen.get();
+        if (screen == null) return false;
+        switch (screen.getRequestedOrientation()) {
+            case ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:
+            case ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE:
+            case ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE:
+            case ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** {@link #rowFor(int, int, int, int)} past the screens whose rows stay Facebook's, for the Reels tab [shown] or not. */
+    private static int sized(int height, int tabPad, int list, int window, boolean shown) {
         boolean tabsOnTop = tabsOnTop();
         boolean under = shown ? reelUnderBars(tabsOnTop) : reelsWillRunUnderBars(tabsOnTop);
         int dropped = droppedTop;

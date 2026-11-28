@@ -5,10 +5,15 @@
 package app.morphe.extension.facebook.navigation;
 
 import android.app.Activity;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
@@ -33,13 +38,17 @@ import app.morphe.extension.shared.settings.Setting;
  * paused open the strip again. Facebook only pads for the status bar again when the window's insets
  * are handed out, so each change asks for that once, from the tab bar as a tab shows and from the
  * see-through bars' frame pass for a switch flipped or a pause. The tab read belongs to one main
- * screen, and a new one starts over ({@link #mainScreenCreated}, #587).
+ * screen, and a new one starts over ({@link #mainScreenCreated}, #587). After a full-screen video
+ * Facebook can stop padding at all, so a frame with no padding from Facebook since the ask puts it
+ * back itself ({@link #putBack}, #621).
  */
 public final class ReelsStatusBar {
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
     static final String HOOK = "Reels under the status bar";
     /** Counted each time Facebook's strip behind the status bar is closed over the Reels tab. */
     static final String CLOSED = "Status bar strip opened over a reel";
+    /** Counted each time the main screen's padding for the status bar is put back where Facebook skipped it (#621). */
+    static final String PUT_BACK = "Status bar padding Facebook skipped put back";
 
     /** Whether the main screen shows the Reels tab, as the tab bar was last restyled for. */
     private static volatile boolean reels;
@@ -57,6 +66,15 @@ public final class ReelsStatusBar {
     private static volatile boolean seenScreen;
     /** The status bar's height, in place of the window's, for tests; -1 reads the window. */
     static volatile int statusBarForTests = -1;
+    /** The main screen's content view Facebook last padded for the status bar, and the top it was answered. */
+    private static volatile WeakReference<View> padded = new WeakReference<>(null);
+    private static volatile int lastAnswer = -1;
+    /** Whether Facebook padded the main screen again since the window's insets were last asked for. */
+    private static volatile boolean answered = true;
+    /** The content view a frame is due to look at for a padding Facebook skipped, if any. */
+    private static volatile WeakReference<View> looking = new WeakReference<>(null);
+    /** How many frames that look waits for a status bar to show before it gives up. */
+    static final int LOOK_FRAMES = 10;
 
     private ReelsStatusBar() {
     }
@@ -97,6 +115,9 @@ public final class ReelsStatusBar {
         told = false;
         closed = false;
         asked = false;
+        padded = new WeakReference<>(null);
+        lastAnswer = -1;
+        answered = true;
         if (had) Logger.printDebug(() -> "Reels status bar: a new main screen, the tab the last one showed is forgotten");
     }
 
@@ -135,8 +156,106 @@ public final class ReelsStatusBar {
         boolean now = reels && wanted();
         if (now == asked || window == null) return;
         asked = now;
+        answered = false;
         window.getRootView().requestApplyInsets();
         Logger.printDebug(() -> "Reels status bar: the strip " + (now ? "closes" : "opens") + " as the window's insets come again");
+        lookNextFrame();
+    }
+
+    /**
+     * Looks on the frames after the insets were asked for whether Facebook padded the main screen
+     * again, and puts the padding back itself when it didn't ({@link #putBack}).
+     */
+    private static void lookNextFrame() {
+        View content = padded.get();
+        if (content == null || looking.get() == content) return;
+        looking = new WeakReference<>(content);
+        ViewTreeObserver observer = content.getViewTreeObserver();
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            private int frames;
+
+            @Override
+            public boolean onPreDraw() {
+                boolean done = true;
+                try {
+                    done = putBack(content) || ++frames >= LOOK_FRAMES;
+                } catch (Throwable failure) {
+                    HookStatus.threw(FAMILY, HOOK, failure);
+                } finally {
+                    if (done) {
+                        if (looking.get() == content) looking = new WeakReference<>(null);
+                        ViewTreeObserver live = content.getViewTreeObserver();
+                        if (live.isAlive()) live.removeOnPreDrawListener(this);
+                    }
+                }
+                return true;
+            }
+        });
+    }
+
+    /**
+     * After a full-screen video and back, Facebook stopped padding the main screen for the status
+     * bar each time the window's insets were handed out, so the strip closed over the Reels tab
+     * stayed closed on Home and its top bar sat under the status bar until Facebook restarted (#621,
+     * S22, 588). On the frame after the insets were asked for, when Facebook hasn't padded [content]
+     * and its top is still the one last answered, it gets the padding the strip wants now, and
+     * Facebook's strip view the same height, as Facebook's own padding pass sizes them. True once
+     * there's nothing left to look for, false to look again next frame for a status bar not back yet.
+     */
+    static boolean putBack(View content) {
+        if (answered || HiddenStatusBar.on()) return true;
+        Activity screen = screenRead.get();
+        Window window = screen == null ? null : screen.getWindow();
+        if (window == null || !content.isAttachedToWindow() || content.getRootView() != window.peekDecorView()) return true;
+        boolean close = reels && wanted();
+        if (close != asked) return true;
+        int bar = statusBar(content);
+        if (bar <= 0) return false;
+        int top = close ? 0 : bar;
+        int was = lastAnswer;
+        // Padded since by someone else, as Facebook does where the patch's hook doesn't hear it.
+        if (was < 0 || content.getPaddingTop() != was) return true;
+        closed = close;
+        if (was == top) return true;
+        View strip = stripIn(content, was);
+        content.setPadding(content.getPaddingLeft(), top, content.getPaddingRight(), content.getPaddingBottom());
+        if (strip != null) {
+            FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) strip.getLayoutParams();
+            at.height = top;
+            at.topMargin = -top;
+            strip.setLayoutParams(at);
+        }
+        lastAnswer = top;
+        HookStatus.invoked(FAMILY);
+        HookStatus.bound(FAMILY, HOOK);
+        HookStatus.counted(FAMILY, PUT_BACK);
+        boolean stripFound = strip != null;
+        Logger.printDebug(() -> "Reels status bar: Facebook didn't pad the main screen as the strip " + (close ? "closed" : "opened")
+                + ", so its " + was + " px went back to " + top + (stripFound ? ", its strip too" : ", with no strip found"));
+        return true;
+    }
+
+    /**
+     * Facebook's strip behind the status bar in [content]: a plain view across the top whose
+     * background is a color, [height] tall and pulled up above the content by as much.
+     */
+    @Nullable
+    static View stripIn(View content, int height) {
+        if (!(content instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) content;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof ViewGroup || !(child.getBackground() instanceof ColorDrawable)
+                    || !(child.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+                continue;
+            }
+            FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) child.getLayoutParams();
+            if (at.width == ViewGroup.LayoutParams.MATCH_PARENT && at.height == height && at.topMargin == -height
+                    && (at.gravity & Gravity.VERTICAL_GRAVITY_MASK) != Gravity.BOTTOM) {
+                return child;
+            }
+        }
+        return null;
     }
 
     /**
@@ -172,6 +291,26 @@ public final class ReelsStatusBar {
         HookStatus.bound(FAMILY, HOOK);
         HookStatus.counted(FAMILY, CLOSED);
         return 0;
+    }
+
+    /**
+     * Facebook's padding pass for the status bar was answered [top] for [content], so that's the
+     * padding it gives it. Kept for the main screen's own content view, so a frame can tell whether
+     * Facebook padded it again after the insets were asked for ({@link #putBack}). Never throws.
+     */
+    static void padding(View content, @Nullable Activity screen, int top) {
+        try {
+            Window window = screen == null ? null : screen.getWindow();
+            if (window == null || !TranslucentBars.MAIN_SCREEN.equals(screen.getClass().getName())
+                    || content.getRootView() != window.peekDecorView()) {
+                return;
+            }
+            padded = new WeakReference<>(content);
+            lastAnswer = Math.max(0, top);
+            answered = true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
     }
 
     /**
@@ -216,5 +355,9 @@ public final class ReelsStatusBar {
         screenRead = new WeakReference<>(null);
         seenScreen = false;
         statusBarForTests = -1;
+        padded = new WeakReference<>(null);
+        lastAnswer = -1;
+        answered = true;
+        looking = new WeakReference<>(null);
     }
 }

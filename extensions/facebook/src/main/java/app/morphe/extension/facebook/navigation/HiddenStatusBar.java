@@ -108,6 +108,14 @@ public final class HiddenStatusBar {
      * Facebook's inset, and so does a failure.
      */
     public static int topInset(View content, int top) {
+        int answer = inset(content, top);
+        // Every answer, a 0 while a full-screen video hides the bar too, is the content's padding now (#621).
+        if (content != null) ReelsStatusBar.padding(content, screenOf(content.getContext()), answer);
+        return answer;
+    }
+
+    /** {@link #topInset}'s answer. Never throws. */
+    private static int inset(View content, int top) {
         try {
             if (top <= 0 || content == null) return top;
             boolean hiding = on();

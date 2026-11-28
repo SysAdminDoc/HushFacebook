@@ -304,6 +304,69 @@ public class ReelsStatusBarTest {
         assertNotEquals("a height seen before isn't handed to these rows", setup, TabBarScrollAway.barSetup());
     }
 
+    /** Facebook's strip behind the status bar, a plain view along the top of the content view. */
+    private View strip() {
+        View strip = new View(main);
+        strip.setBackgroundColor(0xff242526);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, BAR);
+        at.topMargin = -BAR;
+        ((FrameLayout) content).addView(strip, at);
+        return strip;
+    }
+
+    /** What Facebook's padding pass does with the top inset it's answered: the content and its strip. */
+    private void padded(View strip, int top) {
+        content.setPadding(content.getPaddingLeft(), top, content.getPaddingRight(), content.getPaddingBottom());
+        FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) strip.getLayoutParams();
+        at.height = top;
+        at.topMargin = -top;
+        strip.setLayoutParams(at);
+    }
+
+    /**
+     * #621 on the S22 (588, 2026-11-28): after a reel's video went full screen and back, Facebook
+     * stopped padding the main screen for the status bar. The strip opened for Home and asked for
+     * the window's insets, but Facebook never padded again, so the 0 it was answered on the Reels
+     * tab stayed and Home's top bar sat under the status bar until Facebook restarted.
+     */
+    @Test
+    public void thePaddingFacebookSkipsIsPutBackAsTheStripOpensAndCloses() {
+        ReelsStatusBar.statusBarForTests = BAR;
+        View strip = strip();
+        content.setPadding(0, BAR, 0, 0);
+        ReelsTabBarHidden.tabShown(tabBar, new FeedTab());
+        assertEquals(BAR, HiddenStatusBar.topInset(content, BAR));
+        frame();
+
+        ReelsTabBarHidden.tabShown(tabBar, new WatchTab());
+        padded(strip, HiddenStatusBar.topInset(content, BAR));
+        frame();
+        assertEquals("Facebook padded for the Reels tab itself", 0, content.getPaddingTop());
+        String line = statusLine();
+        assertFalse(line, line != null && line.contains(ReelsStatusBar.PUT_BACK));
+
+        // Full screen and back: Facebook pads no more.
+        ReelsTabBarHidden.tabShown(tabBar, new FeedTab());
+        frame();
+        assertEquals("Home below the status bar again", BAR, content.getPaddingTop());
+        assertEquals("the strip as tall as the bar", BAR, strip.getLayoutParams().height);
+        assertEquals(-BAR, ((FrameLayout.LayoutParams) strip.getLayoutParams()).topMargin);
+        assertFalse(ReelsStatusBar.closed());
+        line = statusLine();
+        assertTrue(line, line != null && line.contains(ReelsStatusBar.PUT_BACK + " 1"));
+
+        ReelsTabBarHidden.tabShown(tabBar, new WatchTab());
+        frame();
+        assertEquals("the Reels tab up behind the status bar", 0, content.getPaddingTop());
+        assertEquals(0, strip.getLayoutParams().height);
+        assertTrue(ReelsStatusBar.closed());
+
+        Settings.HIDE_STATUS_BAR.save(true);
+        ReelsTabBarHidden.tabShown(tabBar, new FeedTab());
+        frame();
+        assertEquals("a bar Hide the status bar took away gets no room", 0, content.getPaddingTop());
+    }
+
     private void frame() {
         content.getViewTreeObserver().dispatchOnPreDraw();
         layOut();
