@@ -3290,3 +3290,10 @@ Hide stories from people	Скриване на историите от хора
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	Показва в лентата с истории само историите на страниците, които следваш, без историите на хора. Твоята история остава. Важи, когато Facebook зареди лентата следващия път.
 Times on the story seek bar	Време върху лентата за превъртане в историите
 With Seek bar on stories on, the time so far and the story's length show above the middle of the bar, like 0:03 / 0:15.	При включена „Лента за превъртане в историите“ изминалото време и дължината на историята се показват над средата на лентата, например 0:03 / 0:15.
+Hide posts older than	Скриване на публикации, по-стари от
+12 hours	12 часа
+1 week	1 седмица
+Posts stay however old they are.	Публикациите остават, колкото и стари да са.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Скрива публикациите, по-стари от %1$s, според това кога е публикувана всяка. Рекламите остават.
+The feed won't hide posts for how old they are.	В новините няма да се скриват публикации заради възрастта им.
+The feed will hide posts older than %1$s.	В новините ще се скриват публикациите, по-стари от %1$s.

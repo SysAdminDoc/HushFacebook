@@ -283,6 +283,15 @@ public final class PostDetails {
     }
 
     /**
+     * When [model] itself was posted, its own {@code creation_time} in seconds, or 0 when it doesn't
+     * say or isn't a live tree. Unlike {@link #postedOf} nothing else is asked, so a feed story never
+     * reads a creation story it doesn't have. Public for Hide posts older than (#627).
+     */
+    public static long createdSecondsOf(Object model) {
+        return time(model, CREATION_TIME);
+    }
+
+    /**
      * The whole number [model] holds in its [field], or -1 when [model] isn't live, has no value
      * there, or the read fails. Public for Newest reels first, which reads a reel's like and play
      * counts this way.

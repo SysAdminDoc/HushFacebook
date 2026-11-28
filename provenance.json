@@ -2177,6 +2177,15 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook for issue #467: the App icon row's choices and the alias each one turns on, with the patched icon as the default until one is picked."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/PostAge.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #627: the ages Hide posts older than offers, the file value each one is saved as, and whether a post's creation time is older than the age by the phone's clock."
     }
   ]
 }

@@ -36,6 +36,7 @@ import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.RefreshRate;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.navigation.FeedsSubtab;
+import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.navigation.StartTab;
@@ -404,6 +405,15 @@ public class Settings extends BaseSettings {
      */
     public static final EnumSetting<ReactionCeiling> HIDE_POSTS_OVER_REACTIONS =
             new EnumSetting<>("hushfacebook_hide_posts_over_reactions", ReactionCeiling.OFF);
+
+    /**
+     * How old a feed post can be and stay on Home (#627), read from the post's own creation time
+     * against the phone's clock ({@link app.morphe.extension.facebook.feed.FeedFilter}). Off hides
+     * nothing, and ads and a post with no time always stay. Not a switch: a list picks the age, and
+     * a paused Facebook reads Off.
+     */
+    public static final EnumSetting<PostAge> HIDE_POSTS_OLDER_THAN =
+            new EnumSetting<>("hushfacebook_hide_posts_older_than", PostAge.OFF);
 
     /** The four story bucket sources that splice ad cards into the story viewer. */
     public static final BooleanSetting HIDE_SPONSORED_STORIES =

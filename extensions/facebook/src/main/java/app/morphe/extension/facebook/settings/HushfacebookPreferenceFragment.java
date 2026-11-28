@@ -67,6 +67,7 @@ import app.morphe.extension.facebook.feed.FeedTypeNames;
 import app.morphe.extension.facebook.feed.FoldLines;
 import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
+import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.feed.TopicPacks;
 import app.morphe.extension.facebook.feed.TranslateLanguages;
@@ -133,6 +134,7 @@ import app.morphe.extension.facebook.settings.ValueRows.HeaderTextRow;
 import app.morphe.extension.facebook.settings.ValueRows.MarkColorRow;
 import app.morphe.extension.facebook.settings.ValueRows.ChatColorRow;
 import app.morphe.extension.facebook.chats.ChatBackground;
+import app.morphe.extension.facebook.settings.ValueRows.PostAgeRow;
 import app.morphe.extension.facebook.settings.ValueRows.ReactionCeilingRow;
 import app.morphe.extension.facebook.settings.ValueRows.RefreshRateRow;
 import app.morphe.extension.facebook.settings.ValueRows.TextSizeRow;
@@ -2495,6 +2497,52 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     }
 
     /**
+     * Hide posts older than (#627), with Hide posts by words in the build. Like the ceiling's row,
+     * its values are the setting's own names and its summary says what the choice does.
+     */
+    static PostAgeRow postAgeRow(Context context) {
+        PostAgeRow row = new PostAgeRow(context);
+        row.setKey(Settings.HIDE_POSTS_OLDER_THAN.key);
+        row.setTitle(L10n.t("Hide posts older than"));
+        row.setDialogTitle(L10n.t("Hide posts older than"));
+        // Android's own Cancel follows the activity's language, as the other lists' did.
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        PostAge[] choices = PostAge.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            entries[i] = postAgeLabel(choices[i]);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.HIDE_POSTS_OLDER_THAN.savedValue().name());
+        return row;
+    }
+
+    /** What the list calls [age]. */
+    static String postAgeLabel(PostAge age) {
+        switch (age) {
+            case TWELVE_HOURS:
+                return L10n.t("12 hours");
+            case ONE_DAY:
+                return L10n.t("1 day");
+            case THREE_DAYS:
+                return L10n.t("3 days");
+            case ONE_WEEK:
+                return L10n.t("1 week");
+            default:
+                return L10n.t("Off");
+        }
+    }
+
+    /** What a choice does, for the row's summary. */
+    static String postAgeSummary(PostAge age) {
+        if (age == PostAge.OFF) return L10n.t("Posts stay however old they are.");
+        return L10n.f("Hides posts older than %1$s, going by when each one was posted. Ads stay.", postAgeLabel(age));
+    }
+
+    /**
      * The accent color, with the Accent color patch in the build. Like the text size row, its values
      * are the setting's own names and its summary says what the choice does.
      */
@@ -3486,6 +3534,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             ((AccentRow) listPreference).showSummary();
         } else if (listPreference instanceof ReactionCeilingRow) {
             ((ReactionCeilingRow) listPreference).showSummary();
+        } else if (listPreference instanceof PostAgeRow) {
+            ((PostAgeRow) listPreference).showSummary();
         } else if (listPreference instanceof PlaybackQualityRow) {
             ((PlaybackQualityRow) listPreference).showSummary();
         } else if (listPreference instanceof SurfaceQualityRow) {

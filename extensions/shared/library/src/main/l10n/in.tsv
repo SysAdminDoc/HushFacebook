@@ -3290,3 +3290,10 @@ Hide stories from people	Sembunyikan cerita dari orang
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	Hanya menampilkan cerita dari Halaman yang kamu ikuti di baris Cerita, tanpa cerita dari orang. Ceritamu sendiri tetap ada. Berlaku saat Facebook memuat baris itu lagi.
 Times on the story seek bar	Waktu di bilah geser cerita
 With Seek bar on stories on, the time so far and the story's length show above the middle of the bar, like 0:03 / 0:15.	Dengan Bilah geser di cerita aktif, waktu yang sudah berjalan dan panjang cerita tampil di atas bagian tengah bilah, misalnya 0:03 / 0:15.
+Hide posts older than	Sembunyikan postingan yang lebih lama dari
+12 hours	12 jam
+1 week	1 minggu
+Posts stay however old they are.	Postingan tetap tampil berapa pun umurnya.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Menyembunyikan postingan yang lebih lama dari %1$s, berdasarkan kapan masing-masing diposting. Iklan tetap tampil.
+The feed won't hide posts for how old they are.	Feed tidak akan menyembunyikan postingan berdasarkan umurnya.
+The feed will hide posts older than %1$s.	Feed akan menyembunyikan postingan yang lebih lama dari %1$s.

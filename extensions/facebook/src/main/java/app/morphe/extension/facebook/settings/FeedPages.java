@@ -16,6 +16,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.foldPostsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.holdReactionRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.homeFeedRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.postAgeRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.info;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.pauseLengthRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reactionCeilingRow;
@@ -556,6 +557,7 @@ final class FeedPages {
                                 + "leaves the phone.")));
                 feed.addPreference(keptLanguagesRow(page, context));
                 feed.addPreference(reactionCeilingRow(context));
+                feed.addPreference(postAgeRow(context));
                 // For people who read Debug reports, where the type names come from, so it shows
                 // with Debug logging on, and from then on while anything's picked.
                 if (BaseSettings.DEBUG.savedValue() || !FeedTypeNames.hidden().isEmpty()) {

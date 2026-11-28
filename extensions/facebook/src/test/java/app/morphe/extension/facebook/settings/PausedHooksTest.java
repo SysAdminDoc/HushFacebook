@@ -342,6 +342,7 @@ public class PausedHooksTest {
         for (BooleanSetting setting : settingsSwitches()) setting.resetToDefault();
         Settings.HIDDEN_WORDS.resetToDefault();
         Settings.HIDE_POSTS_OVER_REACTIONS.resetToDefault();
+        Settings.HIDE_POSTS_OLDER_THAN.resetToDefault();
         Settings.COMMENTS_HEIGHT.resetToDefault();
         FeedFilterCounters.clear();
         ReleaseCheckForTests.forget();
@@ -546,12 +547,14 @@ public class PausedHooksTest {
         // Saved here, with the context, so a probe run without one reads it rather than loading it.
         Settings.HIDDEN_WORDS.save("spoiler");
         Settings.HIDE_POSTS_OVER_REACTIONS.save(app.morphe.extension.facebook.feed.ReactionCeiling.K1);
+        Settings.HIDE_POSTS_OLDER_THAN.save(app.morphe.extension.facebook.feed.PostAge.ONE_DAY);
         probes.put(PatchFamily.POST_WORDS, Arrays.asList(
                 () -> FeedGuardForTests.hidesByWords(Category.ORGANIC, new GraphQLStory(),
                         FeedGuardForTests.postText("Big SPOILER inside")),
                 () -> FeedGuardForTests.hidesPhotoPost(Category.ORGANIC),
                 () -> FeedGuardForTests.hidesPopularPost(Category.ORGANIC),
-                () -> FeedGuardForTests.hidesRepost(Category.ORGANIC)));
+                () -> FeedGuardForTests.hidesRepost(Category.ORGANIC),
+                () -> FeedGuardForTests.hidesOldPost(Category.ORGANIC)));
         // A story with a bumper is answered as one without, so no strip is drawn and no room kept, and a
         // header whose title plugin would add "Follow" is told it has nothing to add. A button's count
         // builder is told to give its zero answer, so the button shows its word.

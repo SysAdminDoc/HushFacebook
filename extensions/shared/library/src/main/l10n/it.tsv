@@ -3290,3 +3290,10 @@ Hide stories from people	Nascondi le storie delle persone
 Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.	Mostra solo le storie delle Pagine che segui nella barra delle storie, senza quelle delle persone. La tua storia resta. Si applica la prossima volta che Facebook carica la barra.
 Times on the story seek bar	Tempi sulla barra di scorrimento delle storie
 With Seek bar on stories on, the time so far and the story's length show above the middle of the bar, like 0:03 / 0:15.	Con Barra di scorrimento nelle storie attiva, il tempo trascorso e la durata della storia compaiono sopra il centro della barra, per esempio 0:03 / 0:15.
+Hide posts older than	Nascondi i post più vecchi di
+12 hours	12 ore
+1 week	1 settimana
+Posts stay however old they are.	I post restano, qualunque sia la loro età.
+Hides posts older than %1$s, going by when each one was posted. Ads stay.	Nasconde i post più vecchi di %1$s, in base a quando è stato pubblicato ciascuno. Le inserzioni restano.
+The feed won't hide posts for how old they are.	Il feed non nasconderà i post in base alla loro età.
+The feed will hide posts older than %1$s.	Il feed nasconderà i post più vecchi di %1$s.

@@ -63,6 +63,7 @@ import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.ShareSheetItems;
 import app.morphe.extension.facebook.misc.RefreshRate;
 import app.morphe.extension.facebook.misc.TextSize;
+import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.theme.AmoledBackground;
@@ -903,6 +904,12 @@ public final class SettingsBackup {
     static final EnumSetting<ReactionCeiling> CEILING = Settings.HIDE_POSTS_OVER_REACTIONS;
 
     /**
+     * How old a feed post can be and stay (#627), held in a file as its {@link PostAge#fileValue}.
+     * Anything else refuses the whole file, as a reaction ceiling does.
+     */
+    static final EnumSetting<PostAge> AGE = Settings.HIDE_POSTS_OLDER_THAN;
+
+    /**
      * The share sheet items to hide, held in a file exactly as their row stores them: Facebook's
      * type names, commas between. A type this build doesn't name is carried like any other, so a
      * newer Facebook's items survive the trip. A list {@link ShareSheetItems#clean} would change
@@ -986,7 +993,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
@@ -1098,6 +1105,7 @@ public final class SettingsBackup {
         private static final String TEXT_SIZE_NAME = "text_size";
         private static final String ACCENT_NAME = "accent_color";
         private static final String CEILING_NAME = "hide_posts_over_reactions";
+        private static final String POST_AGE_NAME = "hide_posts_older_than";
         private static final String SHARE_ITEMS_NAME = "hidden_share_items";
         private static final String POST_MENU_ITEMS_NAME = "hidden_post_menu_items";
         private static final String MENU_TILES_NAME = "hidden_menu_tiles";
@@ -1205,6 +1213,9 @@ public final class SettingsBackup {
         /** How long the file says a seen post stays hidden, or null when it names none. Set once, as it's read. */
         @Nullable
         SeenPosts.Keep seenKeep;
+        /** How old the file says a feed post can be and stay, or null when it names none. Set once, as it's read. */
+        @Nullable
+        PostAge postAge;
         /** How long the file says the opening pause counts down, or null when it names none. Set once, as it's read. */
         @Nullable
         OpeningPause.Length pauseLength;
@@ -1519,6 +1530,8 @@ public final class SettingsBackup {
             if (accentChange != null) changes.put(ACCENT, accentChange);
             ReactionCeiling ceilingChange = ceilingChange();
             if (ceilingChange != null) changes.put(CEILING, ceilingChange);
+            PostAge postAgeChange = postAgeChange();
+            if (postAgeChange != null) changes.put(AGE, postAgeChange);
             String shareItemsChange = shareItemsChange();
             if (shareItemsChange != null) changes.put(SHARE_ITEMS, shareItemsChange);
             String postMenuItemsChange = postMenuItemsChange();
@@ -1722,6 +1735,12 @@ public final class SettingsBackup {
         @Nullable
         ReactionCeiling ceilingChange() {
             return ceiling == null || ceiling == CEILING.savedValue() ? null : ceiling;
+        }
+
+        /** The age Hide posts older than takes after this file, or null when it names none or the one already set. */
+        @Nullable
+        PostAge postAgeChange() {
+            return postAge == null || postAge == AGE.savedValue() ? null : postAge;
         }
 
         /** The top folder this file sends saves to, or null when it names none or the one already set. */
@@ -2000,6 +2019,7 @@ public final class SettingsBackup {
             if (textSize != null) state.putString(TEXT_SIZE_NAME, textSize.fileValue);
             if (accent != null) state.putString(ACCENT_NAME, accent.fileValue);
             if (ceiling != null) state.putString(CEILING_NAME, ceiling.fileValue);
+            if (postAge != null) state.putString(POST_AGE_NAME, postAge.fileValue);
             if (seenKeep != null) state.putString(SEEN_KEEP_NAME, seenKeep.fileValue);
             if (pauseLength != null) state.putString(PAUSE_LENGTH_NAME, pauseLength.fileValue);
             if (breakAfter != null) state.putString(BREAK_AFTER_NAME, breakAfter.fileValue);
@@ -2088,6 +2108,7 @@ public final class SettingsBackup {
                     ReactionCeiling.fromFile(state.get(CEILING_NAME)),
                     unknown);
             read.seenKeep = SeenPosts.Keep.fromFile(state.get(SEEN_KEEP_NAME));
+            read.postAge = PostAge.fromFile(state.get(POST_AGE_NAME));
             read.pauseLength = OpeningPause.Length.fromFile(state.get(PAUSE_LENGTH_NAME));
             read.breakAfter = BreakTimer.Use.fromFile(state.get(BREAK_AFTER_NAME));
             read.breakLength = BreakTimer.Length.fromFile(state.get(BREAK_LENGTH_NAME));
@@ -2224,6 +2245,7 @@ public final class SettingsBackup {
             switches.put(REFRESH_RATE.key, of(REFRESH_RATE).fileValue);
             switches.put(ACCENT.key, of(ACCENT).fileValue);
             switches.put(CEILING.key, of(CEILING).fileValue);
+            switches.put(AGE.key, of(AGE).fileValue);
             switches.put(ACTION.key, of(ACTION).fileValue);
             // The app links really go to, so a file never carries a name an import would refuse.
             switches.put(APP.key, SendLink.fileApp(of(APP)));
@@ -2386,6 +2408,7 @@ public final class SettingsBackup {
         TextSize.Scale textSize = null;
         AccentColor.Preset accent = null;
         ReactionCeiling ceiling = null;
+        PostAge postAge = null;
         String shareItems = null;
         String postMenuItems = null;
         String menuTiles = null;
@@ -2695,6 +2718,11 @@ public final class SettingsBackup {
                 if (ceiling == null) throw new Rejected(Reason.VALUE, "Not a reaction ceiling: " + name);
                 continue;
             }
+            if (AGE.key.equals(name)) {
+                postAge = PostAge.fromFile(values.opt(name));
+                if (postAge == null) throw new Rejected(Reason.VALUE, "Not a post age: " + name);
+                continue;
+            }
             if (TO.key.equals(name)) {
                 to = SaveTo.fromFile(values.opt(name));
                 if (to == null) throw new Rejected(Reason.VALUE, "Not a save location: " + name);
@@ -2824,6 +2852,7 @@ public final class SettingsBackup {
                 subtab, sources, photoName, videoSubfolder, photoSubfolder, reelsQuality, storiesQuality, quietFrom,
                 quietUntil, lockAfter, textSize, accent, ceiling, unknown);
         read.seenKeep = seenKeep;
+        read.postAge = postAge;
         read.pauseLength = pauseLength;
         read.breakAfter = breakAfter;
         read.breakLength = breakLength;

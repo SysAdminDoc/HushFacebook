@@ -184,6 +184,14 @@ public final class FeedGuardForTests {
                 ShowcaseType.PATCHED, true, unit -> null, unit -> ((GraphQLStory) unit).A04());
     }
 
+    /** The guard for a story posted two days ago by its own creation time, with Hide posts by words in. */
+    public static boolean hidesOldPost(Object category) {
+        GraphQLStory story = new GraphQLStory();
+        story.with("creation_time", System.currentTimeMillis() / 1000L - 2L * 24 * 60 * 60);
+        return FeedFilter.hideEdge(category, story, true, true, unit -> null, false, GenAiLabel.PATCHED, false,
+                ShowcaseType.PATCHED, true, unit -> null, unit -> null);
+    }
+
     /** Stands in for Facebook's group join state enum, whose constants keep their names. */
     public enum JoinState {
         UNSET_OR_UNRECOGNIZED_ENUM_VALUE, CANNOT_JOIN_OR_REQUEST, CAN_JOIN, CAN_REQUEST, MEMBER, REQUESTED
