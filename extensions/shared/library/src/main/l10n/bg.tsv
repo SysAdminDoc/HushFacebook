@@ -2853,7 +2853,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Скриване на лентата за отговор
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Маха лентата от долната част на чуждите истории с бутона за повторно публикуване, полето „Изпрати съобщение“ и бързите реакции. Важи от следващата история, която отвориш.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Маха лентата от долната част на чуждите истории с бутона за повторно публикуване, полето „Изпрати съобщение“ и бързите реакции. Плъзгането нагоре също не отваря панела за отговор. Важи от следващата история, която отвориш.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Скриване на картата „Следва“
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Пуска следващите истории веднага, без картата „Следва“, която отброява над първата от тях. Важи, когато отвориш историите следващия път.

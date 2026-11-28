@@ -295,7 +295,9 @@ public final class StoryViewerCleanup {
     /**
      * Injection point, first thing in both of the bars under someone else's story, the one with the
      * repost button, the Send message box and the quick reactions, and its newer feedback bar: whether
-     * to draw nothing (#542). Never throws.
+     * to draw nothing (#542). Also asked when a swipe up on the story would slide up the reply sheet
+     * with its quick replies, message box, GIF button and reactions: yes keeps the sheet shut and the
+     * story playing. Never throws.
      */
     public static boolean hideReplyBar() {
         try {

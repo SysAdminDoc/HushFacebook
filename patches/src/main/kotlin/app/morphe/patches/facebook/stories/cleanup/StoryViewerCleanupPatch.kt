@@ -138,6 +138,15 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   isFeedbackBarSupportedForBucket says yes, and that check says no first thing on a yes. A Page's
  *   story on 588 showed why the footer needs its own hook: the feedback bar was already empty there
  *   and the reactions stayed.
+ * - A swipe up on someone else's story (#542 again) slides up the reply sheet (588 arm64 LX/0aZ3;,
+ *   StoryViewerReplyDialog with its swipeUpLWRView: quick replies, View full, Send message, GIF and
+ *   the reactions) even with the bar gone. The page's gesture listener (LX/0Coq;) hands each move to
+ *   the kept handleDrag (LX/0BBT;), which past the upward fling threshold (cmpl-float then if-lez)
+ *   checks the bucket and a "sheet already open" flag of its own, then tags the sheet's marker
+ *   "swipe_up" and opens it through a (bucket, card, int) helper (LX/0azj;->A01, mode 1,
+ *   "story_viewer_message_composer_swipe_up"). The hook asks the reply bar's switch right after the
+ *   threshold test and on a yes takes the same exit as an already-open sheet, so the story keeps
+ *   playing and nothing opens.
  */
 
 internal const val STORY_VIEWER_CLEANUP_PATCH = "Clean up the story viewer"
@@ -224,9 +233,16 @@ internal const val FEEDBACK_BAR_CHECK = "isFeedbackBarSupportedForBucket"
 
 internal const val HIDE_REPLY_BAR = "$STORY_VIEWER_CLEANUP->hideReplyBar()Z"
 
+/** The kept name of the story page's drag handler, which opens the reply sheet on a swipe up (#542). */
+internal const val STORY_DRAG = "handleDrag"
+
+/** What the drag handler tags the reply sheet's performance marker with when a swipe up opens it (#542). */
+internal const val SWIPE_UP_SOURCE = "swipe_up"
+
 /**
  * Takes the song and effect credits off the line under the poster's name on a story, and the
- * suggested replies off the bottom, and can draw a progress bar along the bottom (#380) and slide
+ * suggested replies or the whole reply bar off the bottom (with the sheet a swipe up opens, #542),
+ * and can draw a progress bar along the bottom (#380) and slide
  * from one person's stories to the next without the cube turn (#521), and keep the time next to the
  * name on the stories that leave it out (#563).
  *
@@ -255,6 +271,7 @@ val storyViewerCleanupPatch = patch(
         hideStoryFollow()
         skipUpNextCard()
         hideStoryReplyBar()
+        keepSwipeUpReplyClosed()
         hideCreateStoryCards()
         dropCreateCardsFromViewerList()
         followStoryProgress()
@@ -666,6 +683,75 @@ internal fun BytecodePatchContext.hideStoryReplyBar() {
             return v0
         """,
         ExternalLabel("facebooks_check", check.getInstruction(0)),
+    )
+}
+
+/** Whether [method] hands the reply sheet's opener the story's bucket, its card and, last, how the sheet was asked for. */
+private fun opensReplySheet(method: Method): Boolean = method.implementation?.instructions?.any { instruction ->
+    val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
+    val types = called.parameterTypes.map(CharSequence::toString)
+    called.returnType == "V" && STORY_BUCKET in types && STORY_CARD in types && types.lastOrNull() == "I"
+} == true
+
+/** Whether [method] is the story page's drag handler that opens the reply sheet on a swipe up. */
+internal fun isStoryDragHandler(method: Method): Boolean = method.name == STORY_DRAG && method.returnType == "V" &&
+    method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/MotionEvent;") &&
+    holdsString(method, SWIPE_UP_SOURCE) && opensReplySheet(method)
+
+/**
+ * Where the drag handler, on a swipe up, checks whether it already took this one: the instruction at
+ * [at] reads that flag into [register], and a yes goes to [done], where an open sheet goes too.
+ */
+internal data class SwipeUpCheck(val at: Int, val register: Int, val done: Int)
+
+/**
+ * The swipe up's checks in [handler]: the first float compare of the drag's distance goes to them on
+ * no move down, and there the handler tests the sheet's open flag and then its own taken flag, both
+ * going to the same place. Null unless that's the shape.
+ */
+internal fun swipeUpCheck(handler: Method): SwipeUpCheck? {
+    val code = handler.implementation?.instructions?.toList() ?: return null
+    val offsets = code.runningFold(0) { offset, it -> offset + it.codeUnits }
+    fun target(i: Int) = offsets.indexOf(offsets[i] + (code[i] as OffsetInstruction).codeOffset).takeIf { it in code.indices }
+    val direction = (0 until code.size - 1).firstOrNull {
+        code[it].opcode == Opcode.CMPL_FLOAT && code[it + 1].opcode == Opcode.IF_LEZ
+    } ?: return null
+    val up = target(direction + 1) ?: return null
+    if (up + 2 >= code.size) return null
+    val open = code[up]
+    val taken = code[up + 1]
+    val again = code[up + 2]
+    if (open.opcode != Opcode.IF_NEZ || taken.opcode != Opcode.IGET_BOOLEAN || again.opcode != Opcode.IF_NEZ) return null
+    if (((taken as ReferenceInstruction).reference as FieldReference).definingClass != handler.definingClass) return null
+    val register = (taken as TwoRegisterInstruction).registerA
+    if ((again as OneRegisterInstruction).registerA != register) return null
+    val done = target(up) ?: return null
+    if (target(up + 2) != done) return null
+    return SwipeUpCheck(up + 1, register, done)
+}
+
+/**
+ * Keeps the reply sheet a swipe up on someone else's story opens shut while the reply bar is hidden
+ * (#542). Right after the drag handler checks the sheet isn't open already, it asks the reply bar's
+ * switch, and on a yes goes where it goes for a swipe it already took, so the story keeps playing.
+ */
+internal fun BytecodePatchContext.keepSwipeUpReplyClosed() {
+    val handlers = classDefByStrings(SWIPE_UP_SOURCE, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+        .flatMap { it.methods }.filter(::isStoryDragHandler)
+    val handler = handlers.singleOrNull()
+        ?: refuse("expected one $STORY_DRAG opening the reply sheet on $SWIPE_UP_SOURCE, found ${handlers.size}")
+    val check = swipeUpCheck(handler) ?: refuse("the story drag handler doesn't check a swipe up it already took")
+    if (check.register > 255) refuse("the story drag handler keeps its taken flag in v${check.register}, past what move-result reaches")
+    val method = mutableOf(handler.definingClass, handler)
+    method.addInstructionsWithLabels(
+        check.at,
+        """
+            invoke-static { }, $HIDE_REPLY_BAR
+            move-result v${check.register}
+            if-nez v${check.register}, :swipe_taken
+        """,
+        ExternalLabel("swipe_taken", method.getInstruction(check.done)),
     )
 }
 

@@ -2853,7 +2853,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Antwortleiste ausblenden
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Entfernt die Leiste unten in den Storys anderer Leute, mit dem Button zum erneuten Teilen, dem Feld „Nachricht senden“ und den schnellen Reaktionen. Gilt ab der nächsten Story, die du öffnest.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Entfernt die Leiste unten in den Storys anderer Leute, mit dem Button zum erneuten Teilen, dem Feld „Nachricht senden“ und den schnellen Reaktionen. Auch das Wischen nach oben öffnet kein Antwortfenster mehr. Gilt ab der nächsten Story, die du öffnest.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Karte „Als Nächstes“ ausblenden
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Startet die nächsten Storys sofort, ohne die Karte „Als Nächstes“, die über der ersten herunterzählt. Gilt ab dem nächsten Öffnen der Storys.

@@ -622,6 +622,53 @@ class StoryViewerCleanupFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
+    /**
+     * #542: a swipe up on someone else's story opens the reply sheet from the viewer's drag handler.
+     * Right after it checks the sheet isn't open already, the handler asks the reply bar's switch and
+     * on a yes goes where it goes for a swipe it has already taken, so nothing opens.
+     */
+    @Test
+    fun `each declared build's story swipe up asks the reply bar's switch`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = FixtureDex.classesHolding(bundle, SWIPE_UP_SOURCE)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val handlers = holders.flatMap { it.methods }.filter(::isStoryDragHandler)
+                assertEquals("$name: $STORY_DRAG methods opening the reply sheet on $SWIPE_UP_SOURCE", 1, handlers.size)
+                val handler = handlers.single()
+                val stock = handler.code()
+                val check = swipeUpCheck(handler)
+                assertNotNull("$name: the drag handler doesn't check a swipe up it already took", check)
+                val at = check!!.at
+                val offsets = stock.runningFold(0) { offset, it -> offset + it.codeUnits }
+                // Positive control: Facebook's own check sends a swipe it already took to the same place.
+                val taken = stock[at + 1] as OffsetInstruction
+                assertEquals("$name: the taken check goes elsewhere", offsets[check.done], offsets[at + 1] + taken.codeOffset)
+
+                val context = PatchContexts.of(holders)
+                context.keepSwipeUpReplyClosed()
+                val patched = context.mutableClassDefBy(handler.definingClass).methods.single(::isStoryDragHandler).code()
+                assertEquals("$name: the swipe up asks the switch before the taken check",
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ), patched.subList(at, at + 3).map { it.opcode })
+                assertEquals("$name: the swipe up asks the reply bar's switch", HIDE_REPLY_BAR, patched[at].reference())
+                assertEquals("$name: the answer lands in the taken check's register",
+                    check.register, (patched[at + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the branch reads the answer", check.register, (patched[at + 2] as OneRegisterInstruction).registerA)
+                val moved = patched.runningFold(0) { offset, it -> offset + it.codeUnits }
+                val done = if (check.done < at) check.done else check.done + 3
+                assertEquals("$name: a yes doesn't go where a taken swipe goes",
+                    moved[done], moved[at + 2] + (patched[at + 2] as OffsetInstruction).codeOffset)
+                assertEquals("$name: the rest of the drag handler is Facebook's",
+                    stock.unpadded(), (patched.take(at) + patched.drop(at + 3)).unpadded())
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
     /** #439: the "Add to story" card's source hands back the list it was given on a yes. */
     @Test
     fun `each declared build's create story card source passes its list through on a yes`() {

@@ -614,8 +614,9 @@ public class Settings extends BaseSettings {
 
     /**
      * The bar under someone else's story leaves: the repost button, the Send message box and the quick
-     * reactions ({@link app.morphe.extension.facebook.stories.StoryViewerCleanup}, #542). Starts off.
-     * Read as the bar draws.
+     * reactions ({@link app.morphe.extension.facebook.stories.StoryViewerCleanup}, #542), and a swipe
+     * up on the story no longer slides up the reply sheet. Starts off. Read as the bar draws and on
+     * each swipe up.
      */
     public static final BooleanSetting HIDE_STORY_REPLY_BAR =
             new BooleanSetting("hushfacebook_hide_story_reply_bar", FALSE);

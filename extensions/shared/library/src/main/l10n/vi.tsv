@@ -2853,7 +2853,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	Ẩn thanh trả lời
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	Bỏ thanh ở cuối tin của người khác, cùng nút chia sẻ lại, ô Gửi tin nhắn và các cảm xúc nhanh. Áp dụng từ tin tiếp theo bạn mở.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	Bỏ thanh ở cuối tin của người khác, cùng nút chia sẻ lại, ô Gửi tin nhắn và các cảm xúc nhanh. Vuốt lên cũng không còn mở bảng trả lời. Áp dụng từ tin tiếp theo bạn mở.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Ẩn thẻ Tiếp theo
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Phát ngay các tin tiếp theo, không có thẻ Tiếp theo đếm ngược trên tin đầu tiên. Áp dụng từ lần tiếp theo bạn mở tin.

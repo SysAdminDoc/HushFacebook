@@ -1019,7 +1019,8 @@ final class FeedPages {
                                 + "Applies from the next story you open.")));
                 stories.addPreference(toggle(context, Settings.HIDE_STORY_REPLY_BAR,
                         L10n.t("Takes the bar off the bottom of other people's stories, with the repost button, the "
-                                + "Send message box and the quick reactions. Applies from the next story you open.")));
+                                + "Send message box and the quick reactions. Swiping up doesn't open the reply sheet "
+                                + "either. Applies from the next story you open.")));
                 stories.addPreference(toggle(context, Settings.HIDE_STORY_UP_NEXT,
                         L10n.t("Starts the next stories right away, without the Up next card that counts down over "
                                 + "the first one. Applies the next time you open stories.")));

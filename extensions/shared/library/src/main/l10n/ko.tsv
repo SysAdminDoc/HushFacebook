@@ -2853,7 +2853,7 @@ Takes the Follow button off the top of a story from someone you don't follow. Ap
 # context: switch title on the Stories page; the reply bar is the row under someone else's story with the repost button, the Send message box and the quick reactions
 Hide the reply bar	답장 바 숨기기
 # context: description of that switch; Send message is the text box Facebook shows in that row
-Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Applies from the next story you open.	다른 사람 스토리 하단의 리포스트 버튼, "메시지 보내기" 입력란, 빠른 감정 표현이 있는 바를 없애요. 다음에 여는 스토리부터 적용돼요.
+Takes the bar off the bottom of other people's stories, with the repost button, the Send message box and the quick reactions. Swiping up doesn't open the reply sheet either. Applies from the next story you open.	다른 사람 스토리 하단의 리포스트 버튼, "메시지 보내기" 입력란, 빠른 감정 표현이 있는 바를 없애요. 위로 밀어도 답장 창이 열리지 않아요. 다음에 여는 스토리부터 적용돼요.
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	다음 스토리 카드 숨기기
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	첫 번째 스토리 위에서 카운트다운하는 "다음" 카드 없이 다음 스토리를 바로 시작해요. 다음에 스토리를 열 때 적용돼요.
