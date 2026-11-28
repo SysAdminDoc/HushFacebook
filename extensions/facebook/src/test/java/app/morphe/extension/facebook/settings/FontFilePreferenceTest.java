@@ -57,6 +57,7 @@ import app.morphe.extension.facebook.font.FontFileTest;
 import app.morphe.extension.facebook.font.OwnFont;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.WorkerPoolForTests;
 import app.morphe.extension.shared.settings.Setting;
@@ -179,13 +180,14 @@ public class FontFilePreferenceTest {
             PreferenceGroup section = page.findPreference(FontFilePreference.CHOOSE_KEY).getParent();
             List<String> keys = new ArrayList<>();
             // The section opens with its Text and emoji heading, which has no key, and those rows run
-            // to the next heading. What's under that one depends on the build.
+            // to the next heading. What's under that one depends on the build. The language the
+            // settings use leads the rows.
             assertTrue(section.getPreference(0) instanceof SettingsRows.Subheading);
             assertEquals("Text and emoji", String.valueOf(section.getPreference(0).getTitle()));
             for (int i = 1; i < section.getPreferenceCount() && !(section.getPreference(i) instanceof SettingsRows.Subheading); i++) {
                 keys.add(section.getPreference(i).getKey());
             }
-            assertEquals(Arrays.asList(Settings.TEXT_SIZE.key, Settings.USE_SYSTEM_FONT.key, FontFilePreference.CHOOSE_KEY,
+            assertEquals(Arrays.asList(BaseSettings.SETTINGS_LANGUAGE.key, Settings.TEXT_SIZE.key, Settings.USE_SYSTEM_FONT.key, FontFilePreference.CHOOSE_KEY,
                     FontFilePreference.PHONE_FONT_KEY, Settings.USE_SYSTEM_EMOJI.key,
                     FontFilePreference.CHOOSE_EMOJI_KEY), keys);
         }
