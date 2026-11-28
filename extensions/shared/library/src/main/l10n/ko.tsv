@@ -3299,3 +3299,7 @@ The feed won't hide posts for how old they are.	피드에서 오래된 정도에
 The feed will hide posts older than %1$s.	피드에서 %1$s보다 오래된 게시물을 숨겨요.
 Open the full post menu	게시물 메뉴 전체 열기
 A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	게시물의 점 3개 메뉴가 처음 탭할 때부터 모든 항목을 보여 줘요. 나머지를 보려고 한 단계 더 거치지 않아도 돼요.
+Ask before adding or following from a profile	프로필에서 친구 추가나 팔로우 전에 확인
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	프로필이나 페이지 위쪽의 친구 추가, 팔로우, 좋아요를 탭하면 먼저 확인하고, 계속을 눌러야만 진행해요.
+Send a friend request?	친구 요청을 보낼까요?
+Like or unlike this Page?	이 페이지에 좋아요를 누르거나 취소할까요?

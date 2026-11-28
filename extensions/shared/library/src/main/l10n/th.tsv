@@ -3299,3 +3299,7 @@ The feed won't hide posts for how old they are.	ฟีดจะไม่ซ่�
 The feed will hide posts older than %1$s.	ฟีดจะซ่อนโพสต์ที่เก่ากว่า %1$s
 Open the full post menu	เปิดเมนูโพสต์แบบเต็ม
 A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	เมนูจุดสามจุดของโพสต์จะแสดงทุกรายการตั้งแต่แตะครั้งแรก โดยไม่ต้องผ่านขั้นตอนเพิ่มเพื่อไปยังรายการที่เหลือ
+Ask before adding or following from a profile	ถามก่อนเพิ่มเพื่อนหรือติดตามจากโปรไฟล์
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	การแตะ "เพิ่มเพื่อน" "ติดตาม" หรือ "ถูกใจ" ที่ด้านบนของโปรไฟล์หรือเพจจะถามก่อน และจะทำต่อก็ต่อเมื่อคุณแตะ "ดำเนินการต่อ" เท่านั้น
+Send a friend request?	ยืนยันการส่งคำขอเป็นเพื่อน
+Like or unlike this Page?	ยืนยันการถูกใจหรือเลิกถูกใจเพจนี้

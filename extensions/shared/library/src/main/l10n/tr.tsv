@@ -3299,3 +3299,7 @@ The feed won't hide posts for how old they are.	Akış, gönderileri eskilikleri
 The feed will hide posts older than %1$s.	Akış, %1$s süresinden eski gönderileri gizleyecek.
 Open the full post menu	Gönderi menüsünü tam aç
 A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Bir gönderinin üç nokta menüsü ilk dokunuşta tüm öğelerini gösterir, geri kalanına ulaşmak için ek bir adım gerekmez.
+Ask before adding or following from a profile	Profilden eklemeden veya takip etmeden önce sor
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Bir profilin ya da Sayfanın üst kısmındaki Arkadaş Ekle, Takip Et ya da Beğen'e dokunmak önce sorar ve yalnızca Devam ile ilerler.
+Send a friend request?	Arkadaşlık isteği gönderilsin mi?
+Like or unlike this Page?	Bu Sayfa beğenilsin mi, beğeni kaldırılsın mı?

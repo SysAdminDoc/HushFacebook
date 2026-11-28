@@ -3303,3 +3303,7 @@ The feed won't hide posts for how old they are.	動態消息不會依發布時�
 The feed will hide posts older than %1$s.	動態消息將隱藏發布超過 %1$s 的貼文。
 Open the full post menu	開啟完整的貼文選單
 A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	貼文的三點選單在第一次點按時就顯示所有項目，不必多走一步才能看到其餘項目。
+Ask before adding or following from a profile	從個人檔案加朋友或追蹤前先詢問
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	點按個人檔案或粉絲專頁頂端的「加朋友」「追蹤」或「讚」會先詢問，只有點「繼續」才會執行。
+Send a friend request?	要送出交友邀請嗎？
+Like or unlike this Page?	要對這個粉絲專頁按讚還是收回讚？

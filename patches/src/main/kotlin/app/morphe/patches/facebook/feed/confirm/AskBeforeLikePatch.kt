@@ -176,18 +176,21 @@ internal data class LikeHandler(val kind: Int, val method: Method, val arm: Arm?
  * Asks "Like or unlike this post?" before a tap on Like goes through, with a switch each for posts,
  * reels and comments (#437, #443), "Follow or unfollow this account?" before a tap on Follow in a
  * post or beside a reel, with a switch each for posts and reels (#477), and "React to this story?"
- * before a tap on a reaction at the bottom of a story, which pauses the story while it's up (#502).
+ * before a tap on a reaction at the bottom of a story, which pauses the story while it's up (#502),
+ * and before Add friend, Follow or a Page's Like at the top of a profile or Page (#564, in
+ * ProfileActions.kt).
  *
- * In the default selection with all six switches off, so nothing changes until one is turned on.
- * A build missing a Follow or story reaction handler keeps the Like questions and warns.
+ * In the default selection with all seven switches off, so nothing changes until one is turned on.
+ * A build missing a Follow, story reaction or profile handler keeps the Like questions and warns.
  */
 @Suppress("unused")
 val askBeforeLikePatch = patch(
     name = "Ask before a like",
     description = "Switches that make a tap on Like under a post, beside a reel or under a comment, on Follow in a " +
-        "post or beside a reel, or on a reaction at the bottom of a story, ask first, and only Continue goes ahead, " +
-        "so a stray tap doesn't like, follow or react. The story waits while the question is up. All six start off. " +
-        "Turn them on in Hushfacebook settings > News feed, Reels and Watch, Stories, and Comments and writing.",
+        "post or beside a reel, on Add friend, Follow or Like at the top of a profile or Page, or on a reaction at " +
+        "the bottom of a story, ask first, and only Continue goes ahead, so a stray tap doesn't like, follow, add " +
+        "or react. The story waits while the question is up. All seven start off. Turn them on in Hushfacebook " +
+        "settings > News feed, Reels and Watch, Stories, and Comments and writing.",
 ) {
     // Feed holds 15 already. A like is public, so the guard sits with the other switches that keep a
     // stray tap or a glance from showing up for someone else.
@@ -207,6 +210,11 @@ val askBeforeLikePatch = patch(
             askBeforeStoryReaction()
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a story reaction goes through without asking.")
+        }
+        try {
+            askBeforeProfileAction()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a tap on Add friend, Follow or Like at the top of a profile goes through without asking.")
         }
         for (trace in COMMENT_REACTION_TRACES) {
             try {

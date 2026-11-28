@@ -239,6 +239,31 @@ public class AskBeforeLikeTest {
         }
     }
 
+    private static final String PROFILE = "Lapp/morphe/extension/facebook/feed/AskBeforeLikeTest$ProfileBar;"
+            + "->handle(Landroid/view/View;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Z)V";
+
+    /**
+     * A stand-in for the one static handler every button at the top of a profile or Page runs
+     * (#564), with the hook first as the patch puts it: the tapped view, the profile action the
+     * friendship status is read off, the action's type as its first string, another string and a
+     * boolean, boxed into the call.
+     */
+    static final class ProfileBar {
+        static int taps;
+        static String lastType;
+        static String lastOther;
+        static boolean lastFlag;
+
+        static void handle(View view, Object session, Object action, String type, String other, boolean flag) {
+            if (AskBeforeLike.hold(AskBeforeLike.PROFILE_ACTION, PROFILE,
+                    new Object[] {null, view, session, action, type, other, flag})) return;
+            taps++;
+            lastType = type;
+            lastOther = other;
+            lastFlag = flag;
+        }
+    }
+
     private Activity screen;
     private View button;
     private Footer footer;
@@ -253,6 +278,10 @@ public class AskBeforeLikeTest {
         footer = new Footer();
         environment = new Object();
         bar = new StoryBar(environment);
+        ProfileBar.taps = 0;
+        ProfileBar.lastType = null;
+        ProfileBar.lastOther = null;
+        ProfileBar.lastFlag = false;
     }
 
     @After
@@ -267,8 +296,11 @@ public class AskBeforeLikeTest {
         Settings.ASK_BEFORE_FOLLOWING_POSTS.resetToDefault();
         Settings.ASK_BEFORE_FOLLOWING_REELS.resetToDefault();
         Settings.ASK_BEFORE_REACTING_TO_STORIES.resetToDefault();
+        Settings.ASK_BEFORE_FOLLOWING_PROFILES.resetToDefault();
         AskBeforeLike.pauserForTests = null;
         AskBeforeLike.pausedForTests = 0;
+        AskBeforeLike.friendForTests = null;
+        AskBeforeLike.friendshipForTests = null;
         HookStatus.clear();
     }
 
@@ -302,6 +334,7 @@ public class AskBeforeLikeTest {
         assertFalse(Settings.ASK_BEFORE_FOLLOWING_POSTS.defaultValue);
         assertFalse(Settings.ASK_BEFORE_FOLLOWING_REELS.defaultValue);
         assertFalse(Settings.ASK_BEFORE_REACTING_TO_STORIES.defaultValue);
+        assertFalse(Settings.ASK_BEFORE_FOLLOWING_PROFILES.defaultValue);
         footer.like(button, "post", true);
         Footer.reel(button, footer, false);
         assertEquals("liked", footer.comment(button, "post"));
@@ -552,6 +585,82 @@ public class AskBeforeLikeTest {
         assertEquals(0, footer.likes);
         assertTrue(statusLine(), statusLine().contains(AskBeforeLike.ASKED_FOLLOW + " 3"));
         assertFalse("a follow counted as a like", statusLine().contains(AskBeforeLike.ASKED + " "));
+    }
+
+    @Test
+    public void aProfileTapAsksBeforeFollowAndPageLikeWithItsOwnSwitch() {
+        Settings.ASK_BEFORE_FOLLOWING_POSTS.save(true);
+        Settings.ASK_BEFORE_FOLLOWING_REELS.save(true);
+        Settings.ASK_BEFORE_LIKING_POSTS.save(true);
+        ProfileBar.handle(button, "session", "action", "FOLLOWING_STATUS", "surface", true);
+        assertEquals("another switch held a profile tap", 1, ProfileBar.taps);
+        assertNull(showing());
+
+        Settings.ASK_BEFORE_FOLLOWING_PROFILES.save(true);
+        ProfileBar.handle(button, "session", "action", "FOLLOWING_STATUS", "surface", true);
+        assertEquals("the tap followed before the answer", 1, ProfileBar.taps);
+        AlertDialog follow = showing();
+        assertTrue("no question went up over the screen the tapped view is on", follow != null);
+        assertEquals("Follow or unfollow this account?", shadowOf(follow).getMessage().toString());
+        press(follow, AlertDialog.BUTTON_NEGATIVE);
+        assertEquals("Cancel followed", 1, ProfileBar.taps);
+        ProfileBar.lastType = null;
+        ProfileBar.handle(button, "session", "action", "FOLLOWING_STATUS", "surface", true);
+        press(showing(), AlertDialog.BUTTON_POSITIVE);
+        assertEquals("Continue didn't follow once", 2, ProfileBar.taps);
+        assertEquals("the follow went out with other arguments", "FOLLOWING_STATUS", ProfileBar.lastType);
+        assertEquals("surface", ProfileBar.lastOther);
+        assertTrue("the boolean didn't make it back", ProfileBar.lastFlag);
+        assertNull(showing());
+
+        ProfileBar.handle(button, "session", "action", "LIKE", "surface", false);
+        AlertDialog like = showing();
+        assertTrue("no question before a Page's Like", like != null);
+        assertEquals("Like or unlike this Page?", shadowOf(like).getMessage().toString());
+        press(like, AlertDialog.BUTTON_POSITIVE);
+        assertEquals(3, ProfileBar.taps);
+        assertEquals("LIKE", ProfileBar.lastType);
+        assertTrue(statusLine(), statusLine().contains(AskBeforeLike.ASKED_FOLLOW + " 3"));
+        assertFalse("a profile tap counted as a like", statusLine().contains(AskBeforeLike.ASKED + " "));
+    }
+
+    @Test
+    public void aProfileTapAsksBeforeAddFriendOnlyWhileARequestCanGoOut() {
+        Settings.ASK_BEFORE_FOLLOWING_PROFILES.save(true);
+        Object action = new Object();
+        AskBeforeLike.friendForTests = action;
+        AskBeforeLike.friendshipForTests = "CAN_REQUEST";
+        ProfileBar.handle(button, "session", action, "FRIEND", "surface", false);
+        assertEquals("the tap sent a request before the answer", 0, ProfileBar.taps);
+        AlertDialog question = showing();
+        assertTrue("no question before Add friend", question != null);
+        assertEquals("Send a friend request?", shadowOf(question).getMessage().toString());
+        press(question, AlertDialog.BUTTON_NEGATIVE);
+        assertEquals("Cancel sent the request", 0, ProfileBar.taps);
+        ProfileBar.handle(button, "session", action, "FRIEND", "surface", false);
+        press(showing(), AlertDialog.BUTTON_POSITIVE);
+        assertEquals("Continue didn't send the request once", 1, ProfileBar.taps);
+        assertEquals("FRIEND", ProfileBar.lastType);
+
+        // Friends, Requested and Respond open Facebook's own sheet, which asks its own question.
+        for (String status : new String[] {"ARE_FRIENDS", "OUTGOING_REQUEST", "INCOMING_REQUEST", "CANNOT_REQUEST"}) {
+            AskBeforeLike.friendshipForTests = status;
+            ProfileBar.handle(button, "session", action, "FRIEND", "surface", false);
+            assertNull(status + " asked", showing());
+        }
+        assertEquals(5, ProfileBar.taps);
+        AskBeforeLike.friendshipForTests = "CAN_REQUEST";
+        ProfileBar.handle(button, "session", new Object(), "FRIEND", "surface", false);
+        assertNull("a status that couldn't be read asked", showing());
+        assertEquals(6, ProfileBar.taps);
+
+        for (String type : new String[] {"MESSAGE", "VIEW_MENU", "PROFILE_SHARE", "BLOCK"}) {
+            ProfileBar.handle(button, "session", action, type, "surface", false);
+            assertNull(type + " asked", showing());
+        }
+        ProfileBar.handle(button, "session", action, null, "FRIEND", false);
+        assertNull("a missing type was read off the next string", showing());
+        assertEquals(11, ProfileBar.taps);
     }
 
     @Test

@@ -370,6 +370,7 @@ public final class SettingsBackup {
             Settings.ASK_BEFORE_LIKING_COMMENTS,
             Settings.ASK_BEFORE_FOLLOWING_POSTS,
             Settings.ASK_BEFORE_FOLLOWING_REELS,
+            Settings.ASK_BEFORE_FOLLOWING_PROFILES,
             Settings.ASK_BEFORE_REACTING_TO_STORIES,
             Settings.DOUBLE_TAP_SKIP,
             Settings.HIDE_SKIP_SECONDS,

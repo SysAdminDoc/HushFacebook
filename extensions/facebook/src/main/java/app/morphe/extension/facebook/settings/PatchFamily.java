@@ -187,7 +187,7 @@ public enum PatchFamily {
     ASK_BEFORE_LIKE(FamilyNames.ASK_BEFORE_LIKE, "askBeforeLike", null,
             Settings.ASK_BEFORE_LIKING_POSTS, Settings.ASK_BEFORE_LIKING_REELS, Settings.ASK_BEFORE_LIKING_COMMENTS,
             Settings.ASK_BEFORE_FOLLOWING_POSTS, Settings.ASK_BEFORE_FOLLOWING_REELS,
-            Settings.ASK_BEFORE_REACTING_TO_STORIES),
+            Settings.ASK_BEFORE_FOLLOWING_PROFILES, Settings.ASK_BEFORE_REACTING_TO_STORIES),
     DOUBLE_TAP_SKIP(FamilyNames.DOUBLE_TAP_SKIP, "doubleTapSkip", null,
             Settings.DOUBLE_TAP_SKIP, Settings.HIDE_SKIP_SECONDS),
     TAP_SHOWS_CONTROLS(FamilyNames.TAP_SHOWS_CONTROLS, "tapShowsControls", null,

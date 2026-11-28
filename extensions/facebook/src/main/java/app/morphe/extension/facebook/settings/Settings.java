@@ -1530,6 +1530,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_ask_before_following_reels", FALSE);
 
     /**
+     * A tap on Add friend, Follow or a Page's Like at the top of a profile or Page asks first, and only
+     * Continue goes ahead ({@link app.morphe.extension.facebook.feed.AskBeforeLike}, #564). Friends,
+     * Requested, Respond and every other button there go through untouched. Starts off. Read on each tap.
+     */
+    public static final BooleanSetting ASK_BEFORE_FOLLOWING_PROFILES =
+            new BooleanSetting("hushfacebook_ask_before_following_profiles", FALSE);
+
+    /**
      * A tap on a reaction at the bottom of a story asks "React to this story?" first, with the story
      * paused while it's up, and only Continue sends the reaction
      * ({@link app.morphe.extension.facebook.feed.AskBeforeLike}, #502). Starts off. Read on each tap.

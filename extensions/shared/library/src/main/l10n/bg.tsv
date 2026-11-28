@@ -3299,3 +3299,7 @@ The feed won't hide posts for how old they are.	В новините няма д�
 The feed will hide posts older than %1$s.	В новините ще се скриват публикациите, по-стари от %1$s.
 Open the full post menu	Отваряне на цялото меню на публикацията
 A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	Менюто с три точки на публикацията показва всичките си елементи още при първото докосване, без допълнителна стъпка до останалите.
+Ask before adding or following from a profile	Питане преди добавяне или следване от профил
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Докосването на „Добавяне на приятел“, „Следване“ или „Харесвам“ в горната част на профил или страница първо пита и само „Продължи“ го изпълнява.
+Send a friend request?	Да се изпрати ли покана за приятелство?
+Like or unlike this Page?	Да се промени ли харесването на тази страница?

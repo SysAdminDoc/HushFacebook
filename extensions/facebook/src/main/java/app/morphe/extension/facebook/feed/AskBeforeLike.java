@@ -50,6 +50,10 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * pauses a story for its own dialogs, under their reason, and lets it play again as the question
  * goes. The patch fills in the three stubs that reach the story viewer's pauser.
  *
+ * <p>The buttons at the top of a profile or Page all go through one handler (#564). There, Follow
+ * and a Page's Like ask, and Add friend asks only while a request can go out, which a fourth stub
+ * the patch fills reads the way Facebook does. Every other button there goes through untouched.
+ *
  * <p>One question is up at a time; a tap that comes while it's showing over the same screen is held
  * without a second one. Off, paused, before the settings are ready, with no screen to ask on, or
  * when anything here fails, the tap is Facebook's own.
@@ -95,10 +99,22 @@ public final class AskBeforeLike {
      * the screen in a field of its own.
      */
     public static final int COMMENT_REACTION = 13;
+    /**
+     * A tap on a button at the top of a profile or Page (#564): one static handler takes them all,
+     * with the action's type as its first string. Only Add friend, Follow and a Page's Like ask.
+     */
+    public static final int PROFILE_ACTION = 14;
 
     private static final String[] KINDS = {"post footer like", "post plugin footer like", "reel like", "comment like",
             "post footer touch like", "post footer click like", "inline comment like", "reel follow", "collaborator reel follow",
-            "post header follow", "post attachment follow", "story reaction", "story single reaction", "comment reaction"};
+            "post header follow", "post attachment follow", "story reaction", "story single reaction", "comment reaction",
+            "profile action"};
+    /** The profile header's types that ask: Add friend, Follow (Subscribe in some languages) and a Page's Like. */
+    static final String FRIEND = "FRIEND";
+    static final String FOLLOWING_STATUS = "FOLLOWING_STATUS";
+    static final String LIKE = "LIKE";
+    /** The friendship status under which FRIEND sends a request rather than opening a sheet. */
+    static final String CAN_REQUEST = "CAN_REQUEST";
     private static final int CONTEXT_DEPTH = 10;
     static final String ASKED = "asked before a like";
     static final String ASKED_FOLLOW = "asked before a follow";
@@ -110,6 +126,11 @@ public final class AskBeforeLike {
     static Object pauserForTests;
     /** Pauses less resumes, counted by the stubs before the patch fills them, for tests. */
     static int pausedForTests;
+    /** The action {@link #friendshipOf} answers {@link #friendshipForTests} for before the patch fills it, for tests. */
+    @Nullable
+    static Object friendForTests;
+    @Nullable
+    static String friendshipForTests;
 
     /** Each handler the hooks name, found once. */
     private static final Map<String, Method> HANDLERS = new ConcurrentHashMap<>();
@@ -135,13 +156,15 @@ public final class AskBeforeLike {
             if (replaying || !Utils.settingsReady()) return false;
             BooleanSetting setting = settingOf(kind);
             if (setting == null || !setting.get()) return false;
+            String type = kind == PROFILE_ACTION ? profileAsk(descriptor, call) : null;
+            if (kind == PROFILE_ACTION && type == null) return false;
             Context screen = screenOf(call);
             Dialog up = open == null ? null : open.get();
             if (showingOver(up, screen)) {
                 HookStatus.counted(FamilyNames.ASK_BEFORE_LIKE, HELD);
                 return true;
             }
-            Dialog question = ask(screen, kind, descriptor, call);
+            Dialog question = ask(screen, kind, type, descriptor, call);
             if (question == null) {
                 Logger.printDebug(() -> "Ask before a like: no screen to ask on, the " + KINDS[kind] + " goes through");
                 return false;
@@ -179,14 +202,55 @@ public final class AskBeforeLike {
             case STORY_REACTION:
             case STORY_SINGLE_REACTION:
                 return Settings.ASK_BEFORE_REACTING_TO_STORIES;
+            case PROFILE_ACTION:
+                return Settings.ASK_BEFORE_FOLLOWING_PROFILES;
             default:
                 return null;
         }
     }
 
-    /** Whether [kind] is a Follow handler's. */
+    /** Whether [kind] is a Follow handler's, the profile header's included. */
     static boolean follows(int kind) {
-        return kind >= REEL_FOLLOW && kind <= POST_ATTACHMENT_FOLLOW;
+        return (kind >= REEL_FOLLOW && kind <= POST_ATTACHMENT_FOLLOW) || kind == PROFILE_ACTION;
+    }
+
+    /**
+     * The type of the profile header tap [call] makes, when it's one to ask about, else null: the
+     * value of the handler's first string parameter, read from the descriptor's own parameters.
+     * FOLLOWING_STATUS and LIKE ask. FRIEND asks only while a request can go out, since Friends,
+     * Requested and Respond open Facebook's own sheet, and not when the status can't be read.
+     */
+    @Nullable
+    static String profileAsk(String descriptor, Object[] call) throws ReflectiveOperationException {
+        Class<?>[] parameters = handler(descriptor).getParameterTypes();
+        for (int index = 0; index < parameters.length && index + 1 < call.length; index++) {
+            if (parameters[index] != String.class) continue;
+            Object type = call[index + 1];
+            if (FOLLOWING_STATUS.equals(type) || LIKE.equals(type)) return (String) type;
+            if (FRIEND.equals(type) && CAN_REQUEST.equals(friendship(call))) return FRIEND;
+            return null;
+        }
+        return null;
+    }
+
+    /** The friendship status the first value of [call] that {@link #friendshipOf} reads one from has, else null. */
+    @Nullable
+    private static String friendship(Object[] call) {
+        for (Object value : call) {
+            String status = value == null ? null : friendshipOf(value);
+            if (status != null) return status;
+        }
+        return null;
+    }
+
+    /**
+     * Filled in by the patch: the name of the friendship status [action] reads, the way the profile
+     * header's FRIEND arm reads it, when [action] is the header's action, else null. Answers
+     * {@link #friendshipForTests} for {@link #friendForTests} until filled.
+     */
+    @Nullable
+    public static String friendshipOf(Object action) {
+        return action == friendForTests ? friendshipForTests : null;
     }
 
     /** Whether [kind] is a story reaction handler's. */
@@ -194,7 +258,9 @@ public final class AskBeforeLike {
         return kind == STORY_REACTION || kind == STORY_SINGLE_REACTION;
     }
 
-    private static String questionOf(Context context, int kind) {
+    private static String questionOf(Context context, int kind, @Nullable String type) {
+        if (FRIEND.equals(type)) return L10n.t(context, "Send a friend request?");
+        if (LIKE.equals(type)) return L10n.t(context, "Like or unlike this Page?");
         if (story(kind)) return L10n.t(context, "React to this story?");
         if (kind == COMMENT_REACTION) return L10n.t(context, "React to this comment?");
         if (follows(kind)) return L10n.t(context, "Follow or unfollow this account?");
@@ -247,14 +313,14 @@ public final class AskBeforeLike {
     }
 
     @Nullable
-    private static AlertDialog ask(@Nullable Context screen, int kind, String descriptor, Object[] call) {
+    private static AlertDialog ask(@Nullable Context screen, int kind, @Nullable String type, String descriptor, Object[] call) {
         Activity activity = activityOf(screen);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
         Object[] held = call.clone();
         AlertDialog question = new AlertDialog.Builder(activity, PostTextSelect.dark(activity)
                 ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
-                .setMessage(questionOf(activity, kind))
+                .setMessage(questionOf(activity, kind, type))
                 .setPositiveButton(L10n.t(activity, "Continue"), (shown, which) -> again(kind, descriptor, held))
                 .setNegativeButton(L10n.t(activity, "Cancel"), null)
                 .create();

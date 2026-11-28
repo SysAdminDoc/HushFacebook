@@ -1080,6 +1080,15 @@
     },
     {
       "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/confirm/ProfileActions.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #564: a question before a tap on Add friend, Follow or a Page's Like at the top of a profile or Page goes through. In Facebook 588 every button there ends in one static handler taking the tapped view first, the one holding the ProfileDynamicActionBarHandler:NullActionType log line, which switches on the hash of its first string, the action's type. The patch hooks it the way Ask before a like hooks its handlers. Its FRIEND arm reads the friendship status through a chain of getters from the action to an enum naming CAN_REQUEST before it switches on the ordinal, and the patch reads that chain off the arm to fill an extension stub, so Add friend asks only while a request can go out."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/feed/postprompts/PostJoinButton.kt"
       ],
       "origin": "original",

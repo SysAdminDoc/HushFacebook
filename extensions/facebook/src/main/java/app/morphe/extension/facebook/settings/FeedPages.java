@@ -377,6 +377,9 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.ASK_BEFORE_FOLLOWING_POSTS,
                         L10n.t("A tap on Follow in a post, beside the poster's name or on its Follow button, asks first, "
                                 + "and only Continue follows or unfollows.")));
+                feed.addPreference(toggle(context, Settings.ASK_BEFORE_FOLLOWING_PROFILES,
+                        L10n.t("A tap on Add friend, Follow or Like at the top of a profile or Page asks first, "
+                                + "and only Continue goes ahead.")));
             }
             if (build.contains(PatchFamily.POST_DATES)) {
                 feed.addPreference(toggle(context, Settings.KEEP_POST_DATES,

@@ -3294,3 +3294,7 @@ The feed won't hide posts for how old they are.	动态消息不会因发布时�
 The feed will hide posts older than %1$s.	动态消息将隐藏发布超过 %1$s 的帖子。
 Open the full post menu	打开完整的帖子菜单
 A post's 3-dot menu shows all its rows on the first tap, with no extra step to reach the rest.	帖子的三点菜单在第一次点按时就显示所有项目，无需多走一步才能看到其余项目。
+Ask before adding or following from a profile	从个人主页加好友或关注前先询问
+A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	点按个人主页或公共主页顶部的“加好友”“关注”或“赞”会先询问，只有点“继续”才会执行。
+Send a friend request?	要发送加好友请求吗？
+Like or unlike this Page?	要赞还是取消赞这个公共主页？
