@@ -5,9 +5,13 @@
 package app.morphe.extension.facebook.reels;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.SurfaceView;
 import android.view.TextureView;
@@ -16,6 +20,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -38,7 +43,12 @@ import app.morphe.extension.shared.Utils;
  * shows {@link #MOVED_HOLD_MS} after Facebook's last move of it, or after {@link #HOLD_MS} when
  * Facebook never moves it, and never later than {@link #MAX_MS}. Facebook can lay the video out more
  * than once on its way to the full screen, so each move starts that short hold over. A saved post the
- * chain is about to close gets the same black from its first frame. Main thread only.
+ * chain is about to close gets the same black from its first frame.
+ *
+ * <p>The black has the picture of the card the chain is moving to on it when one was kept
+ * ({@link SavedPictures#coming}), so the next video's picture shows in place of a black screen while
+ * it opens (#404, 2026-11-26). Each reveal logs how long each step of the move took
+ * ({@link SavedChain.Timeline}). Main thread only.
  */
 final class SettleCover {
     /** How long a video may hold its first place before it shows anyway, on a phone where Facebook doesn't move it. */
@@ -51,10 +61,10 @@ final class SettleCover {
     static final long MAX_MS = 2500;
 
     /** Bigger than any screen, so the black covers the window whatever size it's laid out at. */
-    private static final int BIG = 1 << 15;
+    static final int BIG = 1 << 15;
 
     /** The black on each window that has one. */
-    private static final Map<View, Drawable> covers = new WeakHashMap<>();
+    private static final Map<View, Cover> covers = new WeakHashMap<>();
 
     private SettleCover() {
     }
@@ -62,7 +72,7 @@ final class SettleCover {
     /** Lays black over the window whose top view is [root], over everything it draws. */
     static void blackOut(View root) {
         if (covers.containsKey(root)) return;
-        ColorDrawable black = new ColorDrawable(Color.BLACK);
+        Cover black = new Cover(root);
         black.setBounds(0, 0, BIG, BIG);
         root.getOverlay().add(black);
         covers.put(root, black);
@@ -79,28 +89,84 @@ final class SettleCover {
         return covers.containsKey(root);
     }
 
+    /** Has every cover draw again, after the picture coming changed. */
+    static void repaint() {
+        for (Cover cover : covers.values()) cover.invalidateSelf();
+    }
+
+    /**
+     * Black over a whole window, with the picture of the card the chain is moving to on it, cropped
+     * to fill the window, when there is one. Black alone when drawing the picture fails.
+     */
+    static final class Cover extends Drawable {
+        private static final Paint BLACK = new Paint();
+
+        static {
+            BLACK.setColor(Color.BLACK);
+        }
+
+        private final WeakReference<View> root;
+        private boolean failed;
+
+        Cover(View root) {
+            this.root = new WeakReference<>(root);
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            canvas.drawRect(getBounds(), BLACK);
+            Bitmap picture = SavedPictures.coming();
+            View window = root.get();
+            if (picture == null || window == null || failed) return;
+            try {
+                SavedPictures.fill(canvas, picture, window.getWidth(), window.getHeight(), 0);
+            } catch (Throwable failure) {
+                failed = true;
+                canvas.drawRect(getBounds(), BLACK);
+                Logger.printDebug(() -> "Saved videos in a row: the next one's picture couldn't be drawn, so it's black: " + failure);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter filter) {
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.OPAQUE;
+        }
+    }
+
     /** Keeps [screen] black until its video has settled. */
     static void untilSettled(Activity screen) {
         Window window = screen.getWindow();
         if (window == null) return;
         View decor = window.getDecorView();
         blackOut(decor);
-        Watch watch = new Watch(decor, SavedChain.now());
+        Watch watch = new Watch(screen, decor, SavedChain.now());
         decor.getViewTreeObserver().addOnPreDrawListener(watch);
         Utils.runOnMainThreadDelayed(watch::check, MAX_MS);
     }
 
     /** Looks at a covered screen's video as it draws, and lifts the black once it's in place. */
     static final class Watch implements ViewTreeObserver.OnPreDrawListener {
+        private final WeakReference<Activity> screen;
         private final WeakReference<View> decor;
         private final long since;
+        private final int move = SavedChain.Timeline.move();
         private WeakReference<View> video = new WeakReference<>(null);
         @Nullable private int[] place;
         private long placedAt;
         private boolean moved;
         private boolean done;
 
-        Watch(View decor, long since) {
+        Watch(Activity screen, View decor, long since) {
+            this.screen = new WeakReference<>(screen);
             this.decor = new WeakReference<>(decor);
             this.since = since;
         }
@@ -159,8 +225,13 @@ final class SettleCover {
         private void reveal(View root, String why, long at) {
             lift(root);
             stop(root);
+            Activity shown = screen.get();
+            // A saved post the chain closed: the chain has gone on to the card after it.
+            if (shown == null || shown.isFinishing()) return;
             Logger.printDebug(() -> "Saved videos in a row: the next video showed " + why + ", "
                     + (at - since) + " ms after it opened");
+            // A screen from an earlier move leaves the move in progress, and its picture, alone.
+            if (SavedChain.Timeline.revealed(move, why)) SavedPictures.coming(null);
         }
 
         private void stop(@Nullable View root) {
@@ -169,6 +240,11 @@ final class SettleCover {
             ViewTreeObserver observer = root.getViewTreeObserver();
             if (observer.isAlive()) observer.removeOnPreDrawListener(this);
         }
+    }
+
+    /** Forgets every cover, as a new Facebook process would. For tests. */
+    static void resetForTests() {
+        covers.clear();
     }
 
     /** The video view taking up the most of [root]'s window, or null when none shows. */

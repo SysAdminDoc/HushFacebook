@@ -43,6 +43,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* `Play saved videos in a row` shows the next video's picture while it opens, so you don't stare at a black screen between two saved videos anymore. A swipe slides that picture in under your finger as the video goes, and the video takes its place once it's ready. When a card's picture can't be read yet, it's black like before. (#404)
 * `Hide the Menu tab badge` also takes the number off the arrow next to your name at the top of Menu, the count of what's new on your other profiles and linked accounts.
 * `Hide the reply bar` under Stories now also keeps the reply sheet from sliding up when you swipe up on someone else's story, so its quick replies, message box, GIF button and reactions don't show. The story just keeps playing. (#542)
 * You need Morphe Manager 2.8.0 or newer now. The patches are built on Morphe patcher 2.6.0, and older Managers turn the bundle down, so update Manager before you repatch. Desktop patching needs morphe-desktop 2.4.0.

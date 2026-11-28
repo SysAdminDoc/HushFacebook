@@ -29,6 +29,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -41,6 +42,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLog;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -49,12 +51,15 @@ import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.misc.AppLockForTests;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
@@ -91,7 +96,8 @@ public class SavedChainTest {
             super.onCreate(state);
             requestWindowFeature(Window.FEATURE_NO_TITLE);
             FrameLayout root = new FrameLayout(this);
-            list = new GridRecyclerView(this, getIntent().getIntExtra("cards", 6), getIntent().getBooleanExtra("labels", true));
+            list = new GridRecyclerView(this, getIntent().getIntExtra("cards", 6), getIntent().getBooleanExtra("labels", true),
+                    getIntent().getBooleanExtra("pictures", false), getIntent().getIntExtra("failing", -1));
             root.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, LIST_H));
             setContentView(root);
         }
@@ -177,16 +183,78 @@ public class SavedChainTest {
         }
     }
 
+    /** The colors of the cards' pictures, card by card, in tests that give them pictures. */
+    private static final int[] COLORS = {Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW, Color.MAGENTA, Color.CYAN};
+
+    static int colorOf(int card) {
+        return COLORS[card % COLORS.length];
+    }
+
+    /** A card's image: [color] all over but for a white corner, so it isn't one plain color. */
+    static Bitmap imageOf(int color, int width, int height) {
+        Bitmap image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        image.eraseColor(color);
+        for (int x = 0; x < 10; x++) {
+            for (int y = 0; y < 10; y++) image.setPixel(x, y, Color.WHITE);
+        }
+        return image;
+    }
+
+    static ImageView imageView(Context context, int color, int width, int height) {
+        ImageView image = new ImageView(context);
+        image.setScaleType(ImageView.ScaleType.FIT_XY);
+        image.setImageBitmap(imageOf(color, width, height));
+        return image;
+    }
+
+    /** A card's image that draws in its own window but throws when drawn anywhere else. */
+    static final class FailingImage extends ImageView {
+        FailingImage(Context context, int color) {
+            super(context);
+            setScaleType(ScaleType.FIT_XY);
+            setImageBitmap(imageOf(color, CARD_W, CARD_H));
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (canvas.getWidth() != getRootView().getWidth()) throw new IllegalStateException("drawn outside its window");
+            super.draw(canvas);
+        }
+    }
+
+    /**
+     * A card's image kept on the GPU, the way Facebook's images can be: a plain canvas refuses it, as
+     * Android's does a hardware bitmap, and only a recorded picture takes it.
+     */
+    static final class GpuImage extends ImageView {
+        GpuImage(Context context, int color, int width, int height) {
+            super(context);
+            setScaleType(ScaleType.FIT_XY);
+            setImageBitmap(imageOf(color, width, height));
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (!canvas.getClass().getSimpleName().equals("PictureCanvas")) {
+                throw new IllegalArgumentException("Software rendering doesn't support hardware bitmaps");
+            }
+            super.draw(canvas);
+        }
+    }
+
     /** Two columns of cards that scroll by moving the cards, as a RecyclerView does, and keep every touch they get. */
     static final class GridRecyclerView extends ViewGroup {
         final List<List<Integer>> touches = new ArrayList<>();
         int offset;
 
-        GridRecyclerView(Context context, int cards, boolean labels) {
+        /** With [pictures] each card shows an image of its own color, and card [failing] can't be drawn off its window. */
+        GridRecyclerView(Context context, int cards, boolean labels, boolean pictures, int failing) {
             super(context);
             for (int i = 0; i < cards; i++) {
                 FrameLayout card = new FrameLayout(context);
-                card.addView(new View(context), new FrameLayout.LayoutParams(CARD_W, CARD_H));
+                View face = i == failing ? new FailingImage(context, colorOf(i))
+                        : pictures ? imageView(context, colorOf(i), CARD_W, CARD_H) : new View(context);
+                card.addView(face, new FrameLayout.LayoutParams(CARD_W, CARD_H));
                 if (labels) card.setContentDescription("card " + i);
                 List<Integer> got = new ArrayList<>();
                 touches.add(got);
@@ -271,8 +339,14 @@ public class SavedChainTest {
     }
 
     private void openSaved(int cards, boolean labels) {
+        openSaved(cards, labels, false, -1);
+    }
+
+    /** The same, each card showing an image of its own color with [pictures], and card [failing] not drawable off its window. */
+    private void openSaved(int cards, boolean labels, boolean pictures, int failing) {
         Intent intent = new Intent(RuntimeEnvironment.getApplication(), SavedPage.class)
-                .putExtra("cards", cards).putExtra("labels", labels);
+                .putExtra("cards", cards).putExtra("labels", labels).putExtra("pictures", pictures)
+                .putExtra("failing", failing);
         pageController = Robolectric.buildActivity(SavedPage.class, intent).setup();
         page = pageController.get();
         idle(0);
@@ -399,6 +473,56 @@ public class SavedChainTest {
         Bitmap shot = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
         decor.draw(new Canvas(shot));
         return shot.getPixel(decor.getWidth() / 2, decor.getHeight() / 4) == Color.BLACK;
+    }
+
+    /** The color at ([x], [y]) of the window whose top view is [root] as it draws, everything over its views included. Needs native graphics. */
+    private static int colorAt(View root, int x, int y) {
+        Bitmap shot = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(shot));
+        return shot.getPixel(x, y);
+    }
+
+    private static int middleColor(View root) {
+        return colorAt(root, root.getWidth() / 2, root.getHeight() / 2);
+    }
+
+    private static int middleColor(Activity screen) {
+        return middleColor(screen.getWindow().getDecorView());
+    }
+
+    private static int middleColor(Dialog window) {
+        return middleColor(window.getWindow().getDecorView());
+    }
+
+    /** A finger down on [root] at [fromY] and moved to [toY] in ten moves 16 ms apart, still down. Its down time. */
+    private static long hold(View root, float fromY, float toY) {
+        float x = root.getWidth() / 2f;
+        long down = SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, fromY, 0);
+        root.dispatchTouchEvent(event);
+        event.recycle();
+        for (int i = 1; i <= 10; i++) {
+            event = MotionEvent.obtain(down, down + i * 16L, MotionEvent.ACTION_MOVE, x, fromY + (toY - fromY) * i / 10, 0);
+            root.dispatchTouchEvent(event);
+            event.recycle();
+        }
+        return down;
+    }
+
+    /** The finger [hold] put down lifting at [y]. */
+    private static void lift(View root, long down, float y) {
+        MotionEvent event = MotionEvent.obtain(down, down + 164, MotionEvent.ACTION_UP, root.getWidth() / 2f, y, 0);
+        root.dispatchTouchEvent(event);
+        event.recycle();
+    }
+
+    /** The timeline line the chain logged last, or null. */
+    private static String timeline() {
+        String found = null;
+        for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+            if (line.msg != null && line.msg.contains("Saved videos in a row: timeline")) found = line.msg;
+        }
+        return found;
     }
 
     private ReelsViewer playing(int card) {
@@ -1389,5 +1513,236 @@ public class SavedChainTest {
         assertTrue(black(next));
         idle(300);
         assertFalse("a screen with no video stayed black", black(next));
+    }
+
+    /** A card [width] x [height] laid out on its own, showing [image]. */
+    private static FrameLayout cardShowing(View image, int width, int height) {
+        FrameLayout card = new FrameLayout(RuntimeEnvironment.getApplication());
+        card.addView(image, new FrameLayout.LayoutParams(width, height));
+        card.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        card.layout(0, 0, width, height);
+        return card;
+    }
+
+    /** #404, 2026-11-26: the next saved video's picture shows while it opens, so a card's picture is kept, small. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aCardsPictureIsAtMostHalfTheScreenWideAndKeepsItsColors() {
+        int half = RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().widthPixels / 2;
+        int width = half + 120;
+        FrameLayout card = cardShowing(imageView(RuntimeEnvironment.getApplication(), Color.RED, width, 240), width, 240);
+        Bitmap picture = SavedPictures.snapshot(card);
+        assertNotNull("a card with an image gave no picture", picture);
+        assertTrue("the picture is " + picture.getWidth() + " wide, over half the screen's width " + half,
+                picture.getWidth() <= half);
+        assertEquals("the picture's middle", Color.RED, picture.getPixel(picture.getWidth() / 2, picture.getHeight() / 2));
+
+        // An image a plain canvas refuses, as a hardware bitmap is refused, is drawn through a recorded picture.
+        FrameLayout gpu = cardShowing(new GpuImage(RuntimeEnvironment.getApplication(), Color.BLUE, width, 240), width, 240);
+        Bitmap recorded = SavedPictures.snapshot(gpu);
+        assertNotNull("an image kept on the GPU gave no picture", recorded);
+        assertEquals(Color.BLUE, recorded.getPixel(recorded.getWidth() / 2, recorded.getHeight() / 2));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aCardThatCantBeDrawnOrShowsOnlyOneColorGivesNoPicture() {
+        FrameLayout failing = cardShowing(new FailingImage(RuntimeEnvironment.getApplication(), Color.RED), CARD_W * 2, CARD_H * 2);
+        assertNull("a card that failed to draw gave a picture", SavedPictures.snapshot(failing));
+        View placeholder = new View(RuntimeEnvironment.getApplication());
+        placeholder.setBackgroundColor(Color.LTGRAY);
+        assertNull("a card whose image hasn't loaded gave a picture", SavedPictures.snapshot(cardShowing(placeholder, CARD_W, CARD_H)));
+        assertNull(SavedPictures.snapshot(null));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theCoversShowTheNextSavedVideosPictureUntilItShows() {
+        openSaved(6, true, true, -1);
+        ReelsViewer viewer = playing(1);
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(viewer.isFinishing());
+        assertTrue(savedCovered());
+        assertEquals("Saved's cover isn't card 2's picture", colorOf(2), middleColor(page));
+
+        backToSaved();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals("card 2 wasn't tapped", TAP, touchesOf(2));
+        ReelsViewer next = openViewer(SAVED, 1, true);
+        frame(next);
+        assertTrue(black(next));
+        assertEquals("the next video's cover isn't its picture", colorOf(2), middleColor(next));
+        idle(SettleCover.HOLD_MS + 50);
+        frame(next);
+        assertFalse("the next video stayed covered", black(next));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void withNoPictureTheCoversStayPlainBlack() {
+        openSaved(6, true);
+        playing(1);
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(savedCovered());
+        assertEquals("a card with no image put something on Saved's cover", Color.BLACK, middleColor(page));
+        backToSaved();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        ReelsViewer next = openViewer(SAVED, 1, true);
+        frame(next);
+        assertTrue(black(next));
+        assertEquals(Color.BLACK, middleColor(next));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aCardThatFailsToDrawLeavesTheCoversBlackAndTheChainGoesOn() {
+        openSaved(6, true, true, 2);
+        playing(1);
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(savedCovered());
+        assertEquals("a card that failed to draw put something on Saved's cover", Color.BLACK, middleColor(page));
+        backToSaved();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals("the chain stopped at a card that failed to draw", TAP, touchesOf(2));
+        ReelsViewer next = openViewer(SAVED, 1, true);
+        frame(next);
+        assertTrue(black(next));
+        assertEquals(Color.BLACK, middleColor(next));
+    }
+
+    /**
+     * A swipe up slides card 3's picture in from the bottom as card 2's video goes off the top, and a
+     * swipe down on card 3 then slides card 2's in from the top: the pictures follow the chain's order,
+     * the one at the chain's start and the ones it takes as it taps each card.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aSwipeSlidesTheNextPictureInAndTheOneBeforeOnTheWayBack() {
+        openSaved(6, true, true, -1);
+        ReelsViewer viewer = playing(2);
+        View decor = viewer.getWindow().getDecorView();
+        long down = hold(decor, 600, 300);
+        assertEquals("the video didn't follow the finger", -300f, viewer.content().getTranslationY(), 0.5f);
+        assertEquals("card 3's picture didn't come in under the video", colorOf(3),
+                colorAt(decor, decor.getWidth() / 2, decor.getHeight() - 20));
+        lift(decor, down, 300);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue("a swipe up stayed in the viewer", viewer.isFinishing());
+        assertEquals("the swipe didn't end on card 3's picture", colorOf(3), middleColor(decor));
+        assertEquals("Saved's cover isn't card 3's picture", colorOf(3), middleColor(page));
+
+        backToSaved();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals("card 3 wasn't tapped", TAP, touchesOf(3));
+        touchesOf(3).clear();
+        ReelsViewer next = openViewer(SAVED, 1, true);
+        frame(next);
+        idle(SettleCover.HOLD_MS + 50);
+        assertFalse(black(next));
+
+        View nextDecor = next.getWindow().getDecorView();
+        long again = hold(nextDecor, 300, 600);
+        assertEquals("card 2's picture didn't come in over the video", colorOf(2), colorAt(nextDecor, nextDecor.getWidth() / 2, 20));
+        lift(nextDecor, again, 600);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue("a swipe down stayed in the viewer", next.isFinishing());
+        assertEquals("Saved's cover isn't card 2's picture", colorOf(2), middleColor(page));
+        backToSaved();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals("the card before wasn't tapped", TAP, touchesOf(2));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aSavedPostGetsItsPictureAndASwipePastItSlidesTheNextOneIn() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(6, true, true, -1);
+        playing(0);
+        SavedChain.ended(new Object());
+        idle(0);
+        assertEquals("Saved's cover isn't card 1's picture", colorOf(1), middleColor(page));
+        backToSaved();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals(TAP, touchesOf(1));
+        touchesOf(1).clear();
+        PostWindow post = openFullPostWindow();
+        idle(20);
+        assertTrue(black(post));
+        assertEquals("the post's cover isn't its card's picture", colorOf(1), middleColor(post));
+        idle(SavedChain.POST_CHECK_MS + 100);
+        assertTrue("the post in the row was closed", post.isShowing());
+        assertFalse(black(post));
+
+        View decor = post.getWindow().getDecorView();
+        float height = decor.getHeight();
+        long down = hold(decor, height * 0.7f, height * 0.2f);
+        assertEquals("card 2's picture didn't come in under the post", colorOf(2),
+                colorAt(decor, decor.getWidth() / 2, decor.getHeight() - 20));
+        lift(decor, down, height * 0.2f);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertFalse(post.isShowing());
+        assertEquals("Saved's cover isn't card 2's picture after the swipe past the post", colorOf(2), middleColor(page));
+        pageController.windowFocusChanged(true);
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals("the card after the post wasn't tapped", TAP, touchesOf(2));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aSkippedPostsCoverMovesOnToThePictureOfTheCardAfterIt() {
+        openSaved(6, true, true, -1);
+        playing(0);
+        SavedChain.ended(new Object());
+        idle(0);
+        backToSaved();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals(TAP, touchesOf(1));
+        PostWindow post = openFullPostWindow();
+        idle(20);
+        assertEquals("the post's cover isn't its card's picture", colorOf(1), middleColor(post));
+        idle(SavedChain.POST_CHECK_MS + 100);
+        assertFalse("the post wasn't skipped", post.isShowing());
+        assertTrue(savedCovered());
+        assertEquals("Saved's cover didn't move on to card 2's picture", colorOf(2), middleColor(page));
+    }
+
+    /** The device pass reads this line to see where the time between two saved videos goes. */
+    @Test
+    public void eachRevealLogsHowLongEachStepTook() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            openSaved(6, true);
+            ReelsViewer viewer = playing(1);
+            swipe(viewer, 600, 300);
+            idle(SavedChain.SLIDE_MS + 50);
+            backToSaved();
+            idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+            ReelsViewer next = openViewer(SAVED, 1, true);
+            frame(next);
+            assertNull("a timeline was logged before the next video showed", timeline());
+            idle(SettleCover.HOLD_MS + 50);
+            assertFalse(black(next));
+            String line = timeline();
+            assertNotNull("no timeline was logged as the next video showed", line);
+            Matcher closed = Pattern.compile("^Saved videos in a row: timeline after a swipe up: viewer closed \\+(\\d+) ms, ")
+                    .matcher(line);
+            assertTrue(line, closed.find());
+            long closedAt = Long.parseLong(closed.group(1));
+            // The viewer closes once the video has slid off, within the idle that follows the swipe.
+            assertTrue(line, closedAt >= SavedChain.SLIDE_MS && closedAt < SavedChain.SLIDE_MS + 50);
+            int back = line.indexOf(", Saved back +");
+            int tapped = line.indexOf(", next card tapped +");
+            int created = line.indexOf(", next screen created +");
+            int revealed = line.indexOf(", revealed +");
+            assertTrue(line, back > 0 && tapped > back && created > tapped && revealed > created);
+            assertTrue(line, line.endsWith(" ms (after it held its place), over black"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
     }
 }

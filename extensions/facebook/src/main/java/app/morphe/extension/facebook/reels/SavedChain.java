@@ -87,6 +87,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Stay on a saved video when it ends on, an end leaves the video where Facebook does and only a
  * swipe moves on.
  *
+ * <p>Those covers aren't plain black when they can help it (#404, 2026-11-26: about two seconds of
+ * black between two videos). While Saved is in front, as a chain starts from a press and before each
+ * tap the chain makes, the cards beside the one opening are drawn into small pictures
+ * ({@link SavedPictures}), and the covers draw the picture of the card the chain is moving to. A swipe
+ * slides that picture in as the video goes off, so the swipe lands on it and the video then takes its
+ * place. Each move's steps are timed ({@link Timeline}) and logged once the next item shows.
+ *
  * <p>With Show saved posts in the row on, a saved post the chain's tap opens as a window over Saved
  * stays open instead ({@link #stopOnPost}, #404: the reporter wanted posts in the row too). Its
  * window's touches are watched ({@link #postTouched}): while the post can still scroll the way the
@@ -258,6 +265,8 @@ public final class SavedChain {
         boolean chained;
         /** Whether the viewer opened from a Reels row in the feed rather than from Saved (#599). */
         final boolean feed;
+        /** The pictures of the cards after and before this one, for the move on from it. */
+        volatile SavedPictures.Pair pictures = SavedPictures.Pair.NONE;
 
         Chain(Card card, long openedAt) {
             this(card, openedAt, false);
@@ -284,6 +293,8 @@ public final class SavedChain {
         final List<WeakReference<View>> blackedOut = new ArrayList<>();
         /** The post window the chain is closing, which keeps its black as it goes. Main thread. */
         WeakReference<View> closing = new WeakReference<>(null);
+        /** The pictures of the cards after and before the tapped one, taken as Saved showed them. */
+        SavedPictures.Pair pictures = SavedPictures.Pair.NONE;
 
         Tapped(Activity page, long at, int direction, int postsSkipped, boolean feed, List<View> windowsBefore) {
             this.page = new WeakReference<>(page);
@@ -339,6 +350,14 @@ public final class SavedChain {
             if (tracker != null) tracker.recycle();
             tracker = null;
         }
+
+        /** The top view of the viewer's window, or null. */
+        @Nullable
+        View root() {
+            Activity screen = viewer.get();
+            Window window = screen == null ? null : screen.getWindow();
+            return window == null ? null : window.peekDecorView();
+        }
     }
 
     /**
@@ -350,6 +369,8 @@ public final class SavedChain {
         final WeakReference<Activity> page;
         final WeakReference<View> window;
         final WeakReference<Dialog> dialog;
+        /** The pictures of the cards after and before the post's. */
+        final SavedPictures.Pair pictures;
         boolean pressed;
         boolean taken;
         boolean dropped;
@@ -363,11 +384,12 @@ public final class SavedChain {
         int slop;
         @Nullable private VelocityTracker tracker;
 
-        PostStop(Card card, Activity page, View window, @Nullable Dialog dialog) {
+        PostStop(Card card, Activity page, View window, @Nullable Dialog dialog, SavedPictures.Pair pictures) {
             this.card = card;
             this.page = new WeakReference<>(page);
             this.window = new WeakReference<>(window);
             this.dialog = new WeakReference<>(dialog);
+            this.pictures = pictures;
         }
 
         void press(MotionEvent down, View root) {
@@ -543,6 +565,7 @@ public final class SavedChain {
             current.taken = true;
             current.moved = new WeakReference<>(activity.findViewById(android.R.id.content));
             HookStatus.bound(FAMILY, SWIPE_HOOK);
+            SavedPictures.peek(current.root(), current.moved.get(), current.chain.pictures);
             follow(current, dy);
             event.setAction(MotionEvent.ACTION_CANCEL);
             return false;
@@ -567,10 +590,11 @@ public final class SavedChain {
         current.forget();
     }
 
-    /** Moves the video with the finger. */
+    /** Moves the video with the finger, and the next item's picture past its edge with it. */
     private static void follow(Drag current, float dy) {
         View moved = current.moved.get();
         if (moved != null) moved.setTranslationY(dy);
+        SavedPictures.moved(current.root());
     }
 
     /** The finger lifted after a taken drag: slide off to the next or previous saved video, or back. */
@@ -594,10 +618,12 @@ public final class SavedChain {
             return;
         }
         int way = direction;
+        long since = now();
         moved.animate().translationY(-way * height).setDuration(SLIDE_MS);
+        SavedPictures.moved(current.root());
         Utils.runOnMainThreadDelayed(() -> {
             try {
-                if (!leave(current.chain, way > 0 ? "a swipe up" : "a swipe down", way)) slideBack(current);
+                if (!leave(current.chain, way > 0 ? "a swipe up" : "a swipe down", way, since)) slideBack(current);
             } catch (Throwable failure) {
                 slideBack(current);
                 disarm();
@@ -606,10 +632,11 @@ public final class SavedChain {
         }, SLIDE_MS);
     }
 
-    /** Puts the video back where Facebook had it. */
+    /** Puts the video back where Facebook had it, the picture past its edge going with it. */
     private static void slideBack(Drag current) {
         View moved = current.moved.get();
         if (moved != null) moved.animate().translationY(0).setDuration(SLIDE_MS);
+        SavedPictures.slidesBack(current.root());
     }
 
     /**
@@ -641,10 +668,12 @@ public final class SavedChain {
             }
             Card card;
             boolean byChain;
+            SavedPictures.Pair tappedPictures;
             synchronized (SavedChain.class) {
                 card = lastCard;
                 if (card == null && chain != null) return; // The same viewer asking again.
                 byChain = tapped != null;
+                tappedPictures = tapped != null ? tapped.pictures : SavedPictures.Pair.NONE;
                 lastCard = null;
                 chain = null;
                 tapped = null; // A saved video, so the card the chain tapped was no post.
@@ -669,12 +698,18 @@ public final class SavedChain {
             HookStatus.bound(FAMILY, name);
             Chain started = new Chain(card, at, feed);
             started.chained = byChain;
+            started.pictures = tappedPictures;
             synchronized (SavedChain.class) {
                 Activity created = lastCreated.get();
                 if (created != null && created != card.page.get() && lastCreatedAt >= card.at) {
                     started.viewer = new WeakReference<>(created);
                 }
                 chain = started;
+            }
+            if (!byChain) {
+                // Saved is still in front and drawn as the viewer opens, so the cards beside the one
+                // pressed are drawn now, before its image views can let their images go.
+                Utils.runOnMainThreadNowOrLater(() -> started.pictures = SavedPictures.around(card.list.get(), card));
             }
             Logger.printDebug(() -> name + ": a video opened from the card at " + card.left + "," + card.top
                     + " (" + card.width + "x" + card.height + ")");
@@ -693,7 +728,7 @@ public final class SavedChain {
                 if (now() - current.openedAt < OPEN_GUARD_MS) return;
             }
             if (!current.feed && Settings.SAVED_VIDEOS_STAY_ON_END.get()) return;
-            advance(current, "the video ended");
+            advance(current, "the video ended", now());
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, CHAIN_HOOK, failure);
         }
@@ -719,7 +754,7 @@ public final class SavedChain {
                 }
                 if (held == player || !viewerInFront(current)) return;
             }
-            advance(current, "a swipe");
+            advance(current, "a swipe", now());
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, CHAIN_HOOK, failure);
         }
@@ -728,16 +763,16 @@ public final class SavedChain {
     /**
      * Closes the chain's viewer, on the main thread, so Saved can open the next card. The last saved
      * video closes too: a card after it may sit below the fold, so only Saved can tell, and when there's
-     * none the chain ends there rather than in Facebook's suggestions.
+     * none the chain ends there rather than in Facebook's suggestions. [since] is when [why] happened.
      */
-    private static void advance(Chain current, String why) {
+    private static void advance(Chain current, String why, long since) {
         if (!on(current)) {
             disarm();
             return;
         }
         Utils.runOnMainThread(() -> {
             try {
-                leave(current, why, 1);
+                leave(current, why, 1, since);
             } catch (Throwable failure) {
                 disarm();
                 HookStatus.threw(FAMILY, CHAIN_HOOK, failure);
@@ -746,10 +781,11 @@ public final class SavedChain {
     }
 
     /**
-     * On the main thread: covers the Saved page and closes the chain's viewer with no animation, so
-     * Saved taps the card [direction] away from the chain's. False when the viewer stays.
+     * On the main thread: covers the Saved page, with the picture of the card [direction] away from
+     * the chain's on it when there is one, and closes the chain's viewer with no animation, so Saved
+     * taps that card. [since] is when the move started. False when the viewer stays.
      */
-    private static boolean leave(Chain current, String why, int direction) {
+    private static boolean leave(Chain current, String why, int direction, long since) {
         if (!on(current)) {
             disarm();
             return false;
@@ -774,9 +810,12 @@ public final class SavedChain {
         }
         Logger.printDebug(() -> name(current) + ": " + why + ", back to " + (current.feed ? "the feed" : "Saved")
                 + " for the " + (direction > 0 ? "next" : "previous") + " one");
+        SavedPictures.coming(current.pictures.toward(direction));
+        Timeline.start(why + (current.feed ? " in a Reels row" : ""), since);
         coverPage(current.card.page.get());
         viewer.finish();
         viewer.overridePendingTransition(0, 0);
+        Timeline.step("viewer closed");
         Utils.runOnMainThreadDelayed(() -> giveUp(current), RETURN_WINDOW_MS);
         return true;
     }
@@ -806,12 +845,16 @@ public final class SavedChain {
                     if (chain != null && chain.viewer.get() == screen) return; // A saved video after all.
                 }
                 SettleCover.lift(screen.getWindow().getDecorView());
+                Timeline.revealed("a post, which it stops on");
+                SavedPictures.coming(null);
                 return;
             }
             skipped(opened);
+            SavedPictures.coming(opened.pictures.toward(opened.direction));
             coverPage(page);
             screen.finish();
             screen.overridePendingTransition(0, 0);
+            Timeline.step("post closed");
             Utils.runOnMainThreadDelayed(() -> giveUp(skipped), RETURN_WINDOW_MS);
         } catch (Throwable failure) {
             disarm();
@@ -844,12 +887,17 @@ public final class SavedChain {
             }
             if (Settings.SAVED_POSTS_IN_ROW.get() && stopOnPost(opened, page, post)) return;
             Chain skipped = skip(opened, page, page);
-            if (skipped == null) return;
+            if (skipped == null) {
+                Timeline.revealed("a post, which it stops on");
+                SavedPictures.coming(null);
+                return;
+            }
             opened.closing = new WeakReference<>(post);
             synchronized (SavedChain.class) {
                 skipped.returned = true; // Saved never left: the post was a window over it.
             }
             skipped(opened);
+            SavedPictures.coming(opened.pictures.toward(opened.direction));
             coverPage(page);
             Dialog dialog = dialogOf(post);
             if (dialog != null) {
@@ -857,6 +905,7 @@ public final class SavedChain {
             } else {
                 pressEscape(post);
             }
+            Timeline.step("post closed");
             long since = now();
             WeakReference<View> window = new WeakReference<>(post);
             WeakReference<Dialog> closing = new WeakReference<>(dialog);
@@ -890,6 +939,7 @@ public final class SavedChain {
                 }
                 return;
             }
+            Timeline.step("post window gone");
             tapNext(skipped);
         } catch (Throwable failure) {
             disarm();
@@ -923,7 +973,7 @@ public final class SavedChain {
             if (card == null || card.page.get() != page || card.at < opened.at) return false;
             tapped = null;
             lastCard = null;
-            stop = new PostStop(card, page, post, dialog);
+            stop = new PostStop(card, page, post, dialog, opened.pictures);
             postStop = stop;
         }
         if (!Proxy.isProxyClass(facebooks.getClass()) || !(Proxy.getInvocationHandler(facebooks) instanceof PostWatcher)) {
@@ -932,6 +982,8 @@ public final class SavedChain {
         }
         uncover();
         SettleCover.lift(post);
+        Timeline.revealed("a saved post, which stays");
+        SavedPictures.coming(null);
         HookStatus.bound(FAMILY, CHAIN_HOOK);
         HookStatus.counted(FAMILY, POST_SHOWN);
         Logger.printDebug(() -> "Saved videos in a row: the card opened a post, which stays until a swipe past its end");
@@ -1010,6 +1062,7 @@ public final class SavedChain {
                 }
                 stop.taken = true;
                 HookStatus.bound(FAMILY, SWIPE_HOOK);
+                SavedPictures.peek(root, stop.moved(), stop.pictures);
                 followPost(stop, dy);
                 event.setAction(MotionEvent.ACTION_CANCEL);
                 return false;
@@ -1049,12 +1102,14 @@ public final class SavedChain {
     private static void followPost(PostStop stop, float dy) {
         View moved = stop.moved();
         if (moved != null) moved.setTranslationY(dy);
+        SavedPictures.moved(stop.window.get());
     }
 
     /** Puts the post back where Facebook had it. */
     private static void slidePostBack(PostStop stop) {
         View moved = stop.moved();
         if (moved != null) moved.animate().translationY(0).setDuration(SLIDE_MS);
+        SavedPictures.slidesBack(stop.window.get());
     }
 
     /** The finger lifted after a taken drag on the post: slide off to the next or previous saved item, or back. */
@@ -1078,11 +1133,13 @@ public final class SavedChain {
             return;
         }
         int way = direction;
+        long since = now();
         stop.leaving = true;
         moved.animate().translationY(-way * height).setDuration(SLIDE_MS);
+        SavedPictures.moved(root);
         Utils.runOnMainThreadDelayed(() -> {
             try {
-                if (!leavePost(stop, way)) {
+                if (!leavePost(stop, way, since)) {
                     stop.leaving = false;
                     slidePostBack(stop);
                 }
@@ -1098,9 +1155,10 @@ public final class SavedChain {
     /**
      * Closes the saved post [stop] and, once it's gone, taps the card [direction] away from it: Saved
      * is covered, the post keeps black as it goes, and its dialog gets the Back the phone's Back would
-     * give it. False when the post isn't the chain's any more.
+     * give it. The black has the picture of the card it's moving to on it when there is one. [since]
+     * is when the finger lifted. False when the post isn't the chain's any more.
      */
-    private static boolean leavePost(PostStop stop, int direction) {
+    private static boolean leavePost(PostStop stop, int direction, long since) {
         Activity page = stop.page.get();
         View root = stop.window.get();
         if (page == null || page.isFinishing() || root == null || !root.isShown() || !savedOn()) return false;
@@ -1116,6 +1174,8 @@ public final class SavedChain {
         }
         Logger.printDebug(() -> "Saved videos in a row: a swipe " + (direction > 0 ? "up" : "down")
                 + " past the post, back to Saved for the " + (direction > 0 ? "next" : "previous") + " one");
+        SavedPictures.coming(stop.pictures.toward(direction));
+        Timeline.start(direction > 0 ? "a swipe up past a post" : "a swipe down past a post", since);
         coverPage(page);
         SettleCover.blackOut(root);
         Dialog dialog = stop.dialog.get();
@@ -1124,10 +1184,11 @@ public final class SavedChain {
         } else {
             pressEscape(root);
         }
-        long since = now();
+        Timeline.step("post closed");
+        long closed = now();
         WeakReference<View> window = new WeakReference<>(root);
         WeakReference<Dialog> closing = new WeakReference<>(dialog);
-        Utils.runOnMainThreadDelayed(() -> afterPostWindow(next, window, closing, since, false), SETTLE_MS);
+        Utils.runOnMainThreadDelayed(() -> afterPostWindow(next, window, closing, closed, false), SETTLE_MS);
         return true;
     }
 
@@ -1217,6 +1278,7 @@ public final class SavedChain {
             if (opened.hadBefore(window) || SettleCover.blackedOut(window)) continue;
             SettleCover.blackOut(window);
             opened.blackedOut.add(new WeakReference<>(window));
+            Timeline.step("next window up");
         }
         return true;
     }
@@ -1388,6 +1450,8 @@ public final class SavedChain {
             chain = null;
         }
         uncover();
+        Timeline.revealed("the Saved page didn't come back");
+        SavedPictures.coming(null);
         Logger.printDebug(() -> "Saved videos in a row: the Saved page didn't come back");
     }
 
@@ -1464,6 +1528,8 @@ public final class SavedChain {
                     Utils.runOnMainThreadDelayed(() -> tapNext(current), SCROLL_SETTLE_MS);
                     return;
                 }
+                Timeline.revealed(back ? "no card before it, so it ends on " + where
+                        : "no card after it, so it ends on " + where);
                 disarm();
                 Logger.printDebug(() -> name(current) + (back
                         ? ": no card before the one played, so it ends on " + where
@@ -1504,16 +1570,22 @@ public final class SavedChain {
                 }
             }
             List<View> before = current.feed ? Collections.emptyList() : dialogsOver(page);
+            // The cards beside the one tapped, for the chain it starts, and the tapped card's own
+            // picture on the covers when none was kept for it.
+            SavedPictures.Pair around = SavedPictures.around(list, new Card(page, list, next, now()));
+            if (SavedPictures.coming() == null) SavedPictures.coming(SavedPictures.snapshot(next));
             Tapped opened;
             synchronized (SavedChain.class) {
                 if (chain != current) return;
                 chain = null; // The viewer the tap opens starts the next chain.
                 opened = new Tapped(page, now(), back ? -1 : 1, current.postsSkipped, current.feed, before);
+                opened.pictures = around;
                 tapped = opened;
             }
             int left = next.getLeft();
             int top = next.getTop();
             tap(page, point[0], point[1]);
+            Timeline.step("next card tapped");
             if (!current.feed) {
                 // Saved's posts open over it, and a Reels row only holds reels (#599).
                 blackOutNewWindows(opened);
@@ -1801,6 +1873,7 @@ public final class SavedChain {
             tapped = null;
             postStop = null;
         }
+        SavedPictures.coming(null);
         if (cover.get() != null) uncoverAfter(0);
     }
 
@@ -1863,6 +1936,7 @@ public final class SavedChain {
                 settle = on() && openedByChain(activity);
             }
             if (!settle) return;
+            Timeline.step("next screen created");
             try {
                 SettleCover.untilSettled(activity);
             } catch (Throwable failure) {
@@ -1873,6 +1947,7 @@ public final class SavedChain {
         @Override
         public void onActivityResumed(Activity activity) {
             Chain back = null;
+            boolean ended = false;
             synchronized (SavedChain.class) {
                 resumed = new WeakReference<>(activity);
                 Chain current = chain;
@@ -1882,9 +1957,12 @@ public final class SavedChain {
                         back = current;
                     } else if (!current.moving) {
                         chain = null; // Back from the viewer.
+                        ended = true;
                     }
                 }
             }
+            if (ended) SavedPictures.coming(null);
+            if (back != null) Timeline.step(back.feed ? "feed back" : "Saved back");
             View black = cover.get();
             if (black != null && back == null) {
                 // The next video's screen in front keeps the cover while it opens. Saved back with
@@ -1939,8 +2017,75 @@ public final class SavedChain {
         }
     }
 
+    /**
+     * How long each step of one move to the next saved item took, in ms from the move's start (the
+     * finger lifting or the video ending), logged as one debug line when the next one shows (#404).
+     * A step with no move in progress is dropped.
+     */
+    static final class Timeline {
+        @Nullable private static String from;
+        private static long since;
+        private static final StringBuilder steps = new StringBuilder();
+        /** Counts the moves, so a cover laid in one move can't end a later one. */
+        private static int move;
+
+        private Timeline() {
+        }
+
+        /** A move started at [at], because of [why]. */
+        static synchronized void start(String why, long at) {
+            move++;
+            from = why;
+            since = at;
+            steps.setLength(0);
+        }
+
+        /** The latest move's number. */
+        static synchronized int move() {
+            return move;
+        }
+
+        /**
+         * The cover laid in move [of] came off, for [why]: logs that move's steps and ends it. False,
+         * logging nothing, when a later move has started since.
+         */
+        static boolean revealed(int of, String why) {
+            synchronized (Timeline.class) {
+                if (of != move) return false;
+            }
+            revealed(why);
+            return true;
+        }
+
+        static synchronized void step(String what) {
+            if (from == null) return;
+            steps.append(what).append(" +").append(now() - since).append(" ms, ");
+        }
+
+        /** The next one showed, for [why]: logs the move's steps and ends it. */
+        static void revealed(String why) {
+            String line;
+            synchronized (Timeline.class) {
+                if (from == null) return;
+                line = "Saved videos in a row: timeline after " + from + ": " + steps + "revealed +" + (now() - since)
+                        + " ms (" + why + "), over " + (SavedPictures.coming() != null ? "its picture" : "black");
+                from = null;
+                steps.setLength(0);
+            }
+            Logger.printDebug(() -> line);
+        }
+
+        static synchronized void resetForTests() {
+            from = null;
+            steps.setLength(0);
+        }
+    }
+
     /** Forgets every press and chain, as a new Facebook process would. For tests. */
     static synchronized void resetForTests() {
+        SavedPictures.resetForTests();
+        SettleCover.resetForTests();
+        Timeline.resetForTests();
         lastCard = null;
         chain = null;
         tapped = null;
