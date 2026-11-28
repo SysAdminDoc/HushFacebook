@@ -3321,3 +3321,9 @@ Facebook was closed. Import the file again.	Facebook ถูกปิดไป �
 Hide suggested groups in Discover	ซ่อนกลุ่มที่แนะนำในหน้าค้นพบ
 Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	ปล่อยหน้าค้นพบในแท็บกลุ่มให้ว่าง จะได้ไม่มีกลุ่มที่แนะนำให้แตะโดยไม่ตั้งใจ
 No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	ไม่มีจุดหรือตัวเลขบนแท็บนี้ และข้างลูกศรถัดจากชื่อของคุณที่ด้านบนของเมนู เมนูยังคงแสดงสิ่งใหม่เมื่อคุณเปิด
+Hide Message on profiles	ซ่อน "ข้อความ" ในโปรไฟล์
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	นำปุ่ม "ข้อความ" ออกจากด้านบนของโปรไฟล์และเพจ รวมถึง "ส่งข้อความ" ด้วย จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
+Hide Add friend on profiles	ซ่อน "เพิ่มเพื่อน" ในโปรไฟล์
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	นำ "เพิ่มเพื่อน" ออกจากด้านบนของโปรไฟล์ของคนที่คุณส่งคำขอเป็นเพื่อนได้ ส่วน "เพื่อน" "ส่งคำขอแล้ว" และ "ตอบกลับ" ยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
+Hide Follow on profiles and Pages	ซ่อน "ติดตาม" ในโปรไฟล์และเพจ
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	นำปุ่ม "ติดตาม" ออกจากด้านบนของโปรไฟล์และเพจ รวมถึง "กำลังติดตาม" ด้วย ส่วน "ถูกใจ" ของเพจยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์

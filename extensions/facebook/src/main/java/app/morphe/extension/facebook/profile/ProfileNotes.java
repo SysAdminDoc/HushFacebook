@@ -45,6 +45,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * against, so what it opens is read from the gift addresses 588 knows, and every node left out is
  * counted under {@link #GIFT_REASON} and logged with what it named.
  *
+ * <p>The Message, Add friend and Follow buttons at the top of profiles and Pages (#564) go the same
+ * way under switches of their own, told apart by {@link ProfileButtons} from the type of the action
+ * their scripts run.
+ *
  * <p>Only a node's own string attributes are read, never the ones of its children, so a node that
  * holds the bubble somewhere below it, the profile picture's stack among them, is kept. A node's
  * answer is kept by the node, since the getters run on every layout pass.
@@ -95,8 +99,9 @@ public final class ProfileNotes {
 
     /**
      * Injection point, before every return of the Bloks node class's child getters: the list the
-     * getter would return, or the same list without its note bubble or its gift button, each while
-     * its switch is on. Never throws.
+     * getter would return, or the same list without its note bubble, its gift button, or the
+     * Message, Add friend and Follow buttons {@link ProfileButtons} reads, each while its switch is
+     * on. Never throws.
      */
     public static List<?> children(@Nullable List<?> list) {
         try {
@@ -104,18 +109,26 @@ public final class ProfileNotes {
             if (list == null || list.isEmpty()) return list;
             if (!Utils.settingsReady()) return list;
             int hidden = (Settings.HIDE_PROFILE_NOTES.get() ? NOTE : 0) | (Settings.HIDE_PROFILE_GIFTS.get() ? GIFT : 0);
-            if (hidden == 0) return list;
+            int buttons = ProfileButtons.switches();
+            if (hidden == 0 && buttons == 0) return list;
             int size = list.size();
             List<Object> kept = null;
             int notes = 0;
             int gifts = 0;
+            int messages = 0;
+            int friends = 0;
+            int follows = 0;
             for (int index = 0; index < size; index++) {
                 Object child = list.get(index);
-                int kind = kindOf(child) & hidden;
-                if (kind != 0) {
+                int kind = hidden == 0 ? 0 : kindOf(child) & hidden;
+                String button = kind == 0 ? ProfileButtons.hiddenAs(child, buttons) : null;
+                if (kind != 0 || button != null) {
                     if (kept == null) kept = new ArrayList<>(list.subList(0, index));
                     if ((kind & NOTE) != 0) notes++;
-                    else gifts++;
+                    else if (kind != 0) gifts++;
+                    else if (ProfileButtons.MESSAGE_REASON.equals(button)) messages++;
+                    else if (ProfileButtons.ADD_FRIEND_REASON.equals(button)) friends++;
+                    else follows++;
                 } else if (kept != null) {
                     kept.add(child);
                 }
@@ -123,10 +136,14 @@ public final class ProfileNotes {
             if (kept == null) return list;
             if (notes > 0) FeedFilterCounters.removed(ROUTE, notes, REASON);
             if (gifts > 0) FeedFilterCounters.removed(ROUTE, gifts, GIFT_REASON);
+            if (messages > 0) FeedFilterCounters.removed(ProfileButtons.ROUTE, messages, ProfileButtons.MESSAGE_REASON);
+            if (friends > 0) FeedFilterCounters.removed(ProfileButtons.ROUTE, friends, ProfileButtons.ADD_FRIEND_REASON);
+            if (follows > 0) FeedFilterCounters.removed(ProfileButtons.ROUTE, follows, ProfileButtons.FOLLOW_REASON);
             int leftNotes = notes;
             int leftGifts = gifts;
-            Logger.printDebug(() -> "Profile notes: left out " + leftNotes + " note bubble node(s) and "
-                    + leftGifts + " gift button node(s)");
+            int leftButtons = messages + friends + follows;
+            Logger.printDebug(() -> "Profile notes: left out " + leftNotes + " note bubble node(s), "
+                    + leftGifts + " gift button node(s) and " + leftButtons + " profile button node(s)");
             return kept;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_NOTES, "Bloks children", failure);

@@ -700,6 +700,30 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_profile_gifts", FALSE);
 
     /**
+     * The Message button at the top of profiles and Pages, Send a message included, left out of the
+     * profile's Bloks layout by the type of the action it runs
+     * ({@link app.morphe.extension.facebook.profile.ProfileButtons}, #564). Starts off. Read each time
+     * Facebook lays the profile out, so a change shows the next time a profile opens.
+     */
+    public static final BooleanSetting HIDE_PROFILE_MESSAGE =
+            new BooleanSetting("hushfacebook_hide_profile_message", FALSE);
+
+    /**
+     * Add friend at the top of profiles, left out the same way, only while a friend request can go out:
+     * Friends, Requested and Respond stay ({@link app.morphe.extension.facebook.profile.ProfileButtons},
+     * #564). Starts off.
+     */
+    public static final BooleanSetting HIDE_PROFILE_ADD_FRIEND =
+            new BooleanSetting("hushfacebook_hide_profile_add_friend", FALSE);
+
+    /**
+     * Follow at the top of profiles and Pages, Following included, left out the same way. A Page's
+     * Like stays ({@link app.morphe.extension.facebook.profile.ProfileButtons}, #564). Starts off.
+     */
+    public static final BooleanSetting HIDE_PROFILE_FOLLOW =
+            new BooleanSetting("hushfacebook_hide_profile_follow", FALSE);
+
+    /**
      * Show your profile is verified, the Meta Verified offer in the menu behind the three dots on your
      * own profile, left out of the menu's rows ({@link app.morphe.extension.facebook.profile.ProfileMenu},
      * #564). Only the row goes; nothing tells Facebook the account is verified. Starts off. Read each

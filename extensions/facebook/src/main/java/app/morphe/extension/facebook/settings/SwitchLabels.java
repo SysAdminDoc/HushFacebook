@@ -24,6 +24,9 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_SPONSORED_PROFILE_POSTS) return L10n.t("Hide sponsored profile posts");
         if (setting == Settings.HIDE_PROFILE_NOTES) return L10n.t("Hide profile notes");
         if (setting == Settings.HIDE_PROFILE_GIFTS) return L10n.t("Hide the gift button on profiles");
+        if (setting == Settings.HIDE_PROFILE_MESSAGE) return L10n.t("Hide Message on profiles");
+        if (setting == Settings.HIDE_PROFILE_ADD_FRIEND) return L10n.t("Hide Add friend on profiles");
+        if (setting == Settings.HIDE_PROFILE_FOLLOW) return L10n.t("Hide Follow on profiles and Pages");
         if (setting == Settings.HIDE_PROFILE_MENU_VERIFIED) return L10n.t("Hide Meta Verified in your profile menu");
         if (setting == Settings.HIDE_PROFILE_MENU_PROFESSIONAL) return L10n.t("Hide professional mode in your profile menu");
         if (setting == Settings.LOCAL_PROFILE_COUNTS) return L10n.t("Local profile counts");

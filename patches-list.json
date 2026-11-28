@@ -1772,7 +1772,7 @@
     },
     {
       "name": "Hide profile notes",
-      "description": "Hides the note bubble on profile pictures, the Drop a thought prompt on your own profile included, and with switches of their own the Send a gift button on other people's profiles and the Show your profile is verified and Turn on professional mode rows in your own profile's three-dot menu. All start off. Turn them on in Hushfacebook settings > News feed.",
+      "description": "Hides the note bubble on profile pictures, the Drop a thought prompt on your own profile included, and with switches of their own the Send a gift button on other people's profiles, the Message, Add friend and Follow buttons at the top of profiles and Pages, and the Show your profile is verified and Turn on professional mode rows in your own profile's three-dot menu. All start off. Turn them on in Hushfacebook settings > News feed.",
       "category": "Interface",
       "use": true,
       "dependencies": [

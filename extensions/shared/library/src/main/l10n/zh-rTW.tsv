@@ -3325,3 +3325,9 @@ Facebook was closed. Import the file again.	Facebook 已關閉。請重新匯入
 Hide suggested groups in Discover	隱藏「探索」中的推薦社團
 Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	讓社團分頁的「探索」頁面保持空白，就不會誤點推薦社團。
 No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	此分頁和選單頂端你名字旁的箭頭上不顯示圓點或數字。開啟選單時仍會顯示新內容。
+Hide Message on profiles	隱藏個人檔案上的訊息
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	從個人檔案和粉絲專頁頂端移除訊息按鈕，包括傳送訊息。從下次開啟個人檔案起生效。
+Hide Add friend on profiles	隱藏個人檔案上的加朋友
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	從可以傳送交友邀請的對象的個人檔案頂端移除加朋友。朋友、已送出邀請和回覆保留。從下次開啟個人檔案起生效。
+Hide Follow on profiles and Pages	隱藏個人檔案和粉絲專頁上的追蹤
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	從個人檔案和粉絲專頁頂端移除追蹤按鈕，包括追蹤中。粉絲專頁的讚保留。從下次開啟個人檔案起生效。

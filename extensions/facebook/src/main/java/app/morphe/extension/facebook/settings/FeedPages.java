@@ -466,6 +466,15 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_PROFILE_GIFTS,
                         L10n.t("Takes the Send a gift button off other people's profiles. Applies the next time you "
                                 + "open a profile.")));
+                feed.addPreference(toggle(context, Settings.HIDE_PROFILE_MESSAGE,
+                        L10n.t("Takes the Message button off the top of profiles and Pages, Send a message included. "
+                                + "Applies the next time you open a profile.")));
+                feed.addPreference(toggle(context, Settings.HIDE_PROFILE_ADD_FRIEND,
+                        L10n.t("Takes Add friend off the top of profiles of people you can send a request to. Friends, "
+                                + "Requested and Respond stay. Applies the next time you open a profile.")));
+                feed.addPreference(toggle(context, Settings.HIDE_PROFILE_FOLLOW,
+                        L10n.t("Takes the Follow button off the top of profiles and Pages, Following included. A Page's "
+                                + "Like stays. Applies the next time you open a profile.")));
                 feed.addPreference(toggle(context, Settings.HIDE_PROFILE_MENU_VERIFIED,
                         L10n.t("Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the "
                                 + "three dots on your own profile.")));

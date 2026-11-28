@@ -3316,3 +3316,9 @@ Facebook was closed. Import the file again.	Facebook 已关闭。请重新导入
 Hide suggested groups in Discover	隐藏“发现”中的推荐小组
 Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	让小组标签页的“发现”页面保持空白，这样就不会误点推荐小组。
 No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	此标签页和“菜单”顶部你名字旁的箭头上不显示圆点或数字。打开“菜单”时仍会显示新内容。
+Hide Message on profiles	隐藏个人主页上的发消息
+Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	从个人主页和公共主页顶部移除发消息按钮，包括发送消息。下次打开个人主页时生效。
+Hide Add friend on profiles	隐藏个人主页上的加好友
+Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	从可以向其发送好友请求的人的个人主页顶部移除加好友。好友、已发送请求和回应保留。下次打开个人主页时生效。
+Hide Follow on profiles and Pages	隐藏个人主页和公共主页上的关注
+Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	从个人主页和公共主页顶部移除关注按钮，包括已关注。公共主页的赞保留。下次打开个人主页时生效。
