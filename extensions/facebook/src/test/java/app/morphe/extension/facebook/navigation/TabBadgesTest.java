@@ -152,6 +152,27 @@ public class TabBadgesTest {
                 + TabBadges.ICON_CLEARED + " 1", statusLine());
     }
 
+    /** The Menu tab's switch also takes the count off the arrow by your name in Menu (#605). */
+    @Test
+    public void theMenuSwitchAlsoTakesTheArrowsCount() {
+        assertEquals(4, TabBadges.switcherCount(4));
+        Settings.HIDE_NOTIFICATIONS_TAB_BADGE.save(true);
+        Settings.HIDE_APP_ICON_COUNT.save(true);
+        assertEquals("another switch took the arrow's count", 4, TabBadges.switcherCount(4));
+        Settings.HIDE_MENU_TAB_BADGE.save(true);
+        assertEquals(0, TabBadges.switcherCount(12));
+        assertEquals(0, TabBadges.switcherCount(0));
+        String line = statusLine();
+        assertTrue(line, line.contains(TabBadges.SWITCHER_CLEARED + " 1"));
+        for (HushfacebookPause.Reason reason : new HushfacebookPause.Reason[] {
+                HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP}) {
+            PauseForTests.pause(reason);
+            assertEquals("a Hushfacebook paused by " + reason + " took the arrow's count", 5, TabBadges.switcherCount(5));
+            PauseForTests.resume();
+        }
+        SettingsContextRule.withoutContext(() -> assertEquals(5, TabBadges.switcherCount(5)));
+    }
+
     @Test
     public void offPausedOrOutOfTheBuildEveryCountIsFacebooks() {
         Settings.HIDE_FRIENDS_TAB_BADGE.save(true);

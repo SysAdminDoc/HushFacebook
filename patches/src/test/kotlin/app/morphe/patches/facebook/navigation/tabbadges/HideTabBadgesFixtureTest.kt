@@ -11,15 +11,19 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -98,5 +102,62 @@ class HideTabBadgesFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `each declared build hands the arrow's count in Menu to the extension first`() {
+        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val classes = FixtureDex.classesHolding(bundle, PROFILE_SWITCHER)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
+                val context = PatchContexts.of(classes)
+                val constructor = context.profileSwitcherConstructor()
+                val owner = classes.single { it.type == constructor.definingClass }
+                val implementation = constructor.implementation!!
+                val original = implementation.instructions.toList()
+                val inputs = 1 + constructor.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+                val count = implementation.registerCount - inputs + switcherCountParameter(constructor)
+                // Positive control: the int is kept in a field the render reads, the count it caps at "9+".
+                val kept = original.single { it.opcode == Opcode.IPUT && (it as TwoRegisterInstruction).registerA == count }
+                val field = (kept as ReferenceInstruction).reference as FieldReference
+                assertEquals("$name: the count's field is the switcher's own", owner.type, field.definingClass)
+                val render = owner.methods.single { it.name == "render" }
+                assertTrue("$name: the render doesn't read the count", render.implementation!!.instructions.any {
+                    it.opcode == Opcode.IGET && ((it as ReferenceInstruction).reference as FieldReference).name == field.name
+                })
+
+                context.hookProfileSwitcherCount()
+                val code = context.mutableClassDefBy(owner.type).methods
+                    .single { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == constructor.parameterTypes.map(CharSequence::toString) }
+                    .implementation!!.instructions.toList()
+                val first = code[0]
+                assertTrue("$name: the first instruction is ${code.take(3).map { it.opcode }}", first is RegisterRangeInstruction)
+                assertEquals("$name: the first call", SWITCHER_COUNT, ((first as ReferenceInstruction).reference as MethodReference).toString())
+                assertEquals("$name: the count is handed over", count, (first as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: one register handed over", 1, first.registerCount)
+                assertEquals("$name: the answer", Opcode.MOVE_RESULT, code[1].opcode)
+                assertEquals("$name: the answer replaces the count", count, (code[1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the rest is Facebook's", original.map { it.opcode }, code.drop(2).map { it.opcode })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `the extension has the hooks`() {
+        for (reference in listOf(ICON_COUNT, SWITCHER_COUNT)) {
+            val type = reference.substringBefore("->")
+            val name = reference.substringAfter("->").substringBefore("(")
+            val hook = ExtensionDex.classDef(type).methods.singleOrNull { it.name == name }
+            assertNotNull("the extension has no TabBadges.$name", hook)
+            assertEquals("$name's shape", reference,
+                "${hook!!.definingClass}->${hook.name}(${hook.parameterTypes.joinToString("")})${hook.returnType}")
+            assertTrue("$name isn't static", AccessFlags.STATIC.isSet(hook.accessFlags))
+        }
     }
 }

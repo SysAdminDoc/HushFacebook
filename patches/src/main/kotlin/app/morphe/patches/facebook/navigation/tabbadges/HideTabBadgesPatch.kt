@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.reelstabdot.FB_USER_SESSION
@@ -30,6 +31,13 @@ internal const val PATCH = "Hide tab badges"
 
 internal const val TAB_BADGES = "Lapp/morphe/extension/facebook/navigation/TabBadges;"
 internal const val ICON_COUNT = "$TAB_BADGES->iconCount(I)I"
+internal const val SWITCHER_COUNT = "$TAB_BADGES->switcherCount(I)I"
+
+/** The name the arrow by your name at the top of Menu, with its count, gives itself. */
+internal const val PROFILE_SWITCHER = "ProfileSwitcherComponent"
+
+/** What that arrow's count shows past nine. */
+internal const val SWITCHER_CAP = "9+"
 
 internal const val TRI_STATE = "Lcom/facebook/common/util/TriState;"
 
@@ -52,6 +60,12 @@ internal const val BADGER_SUFFIX = "LauncherBadgesInterface"
  * They share one interface, (FbUserSession, int) -> TriState plus that name (581 `LX/NY0;`), and
  * the badge updater hands each the count in turn. The extension goes first in every writer and
  * swaps the count for 0 when the icon switch is on, so the launcher gets a cleared badge.
+ *
+ * The arrow by your name at the top of Menu counts what's new on your other profiles and linked
+ * accounts (#605, read from 588 on 2026-11-28). It's one Litho component naming itself
+ * [PROFILE_SWITCHER] (`LX/0WAM;` in smali15), built with that count as its one int, which its render
+ * caps at [SWITCHER_CAP]. The extension goes first in that constructor and hands back the count to
+ * keep, 0 while the Menu tab's switch is on.
  * Notifications themselves, and the in-app Notifications list, aren't touched.
  */
 @Suppress("unused")
@@ -70,6 +84,11 @@ val hideTabBadgesPatch = patch(
     executeBytecode {
         requireStatusMethod("tabBadges")
         findBadgeWriters().forEach { applyIconCount(it) }
+        try {
+            hookProfileSwitcherCount()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so the arrow by your name in Menu keeps its count.")
+        }
         enableStatus("tabBadges")
     }
 }
@@ -143,6 +162,54 @@ internal fun BytecodePatchContext.applyIconCount(write: Method) {
         """
             invoke-static/range { p2 .. p2 }, $ICON_COUNT
             move-result p2
+        """,
+    )
+}
+
+/**
+ * The arrow's constructor: on the one class whose render names it [PROFILE_SWITCHER] and draws
+ * [SWITCHER_CAP], the one constructor taking exactly one int, which is the count.
+ */
+internal fun BytecodePatchContext.profileSwitcherConstructor(): Method {
+    val switchers = classDefByStrings(PROFILE_SWITCHER, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        .filter { holder ->
+            holder.methods.any { it.name == "render" && holdsString(it, PROFILE_SWITCHER) && holdsString(it, SWITCHER_CAP) }
+        }
+        .distinctBy { it.type }
+    val switcher = switchers.singleOrNull()
+        ?: refuse("expected one $PROFILE_SWITCHER drawing \"$SWITCHER_CAP\", found ${switchers.size}")
+    val constructors = switcher.methods.filter { method ->
+        method.name == "<init>" && method.implementation != null &&
+            method.parameterTypes.count { it.toString() == "I" } == 1
+    }
+    return constructors.singleOrNull()
+        ?: refuse("${switcher.type} has ${constructors.size} constructors taking one count, expected one")
+}
+
+/** The p-register [constructor]'s one int arrives in. */
+internal fun switcherCountParameter(constructor: Method): Int {
+    var register = 1
+    for (type in constructor.parameterTypes.map(CharSequence::toString)) {
+        if (type == "I") return register
+        register += if (type == "J" || type == "D") 2 else 1
+    }
+    refuse("${constructor.definingClass}'s constructor takes no count")
+}
+
+/**
+ * The extension goes first in the arrow's constructor and hands back the count to keep, which
+ * replaces the parameter before anything reads it. A range call, so it holds wherever the
+ * parameter's register sits.
+ */
+internal fun BytecodePatchContext.hookProfileSwitcherCount() {
+    val constructor = profileSwitcherConstructor()
+    val count = switcherCountParameter(constructor)
+    mutableClassDefBy(constructor.definingClass).findMutableMethodOf(constructor).addInstructions(
+        0,
+        """
+            invoke-static/range { p$count .. p$count }, $SWITCHER_COUNT
+            move-result p$count
         """,
     )
 }

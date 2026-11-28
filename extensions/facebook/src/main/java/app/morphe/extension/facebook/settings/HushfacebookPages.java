@@ -171,6 +171,9 @@ final class HushfacebookPages {
                 tabs.addPreference(toggle(context, tab.setting(), tab == TabBadges.Tab.OTHER
                         ? L10n.t("No dot or count on Feeds, Gaming, Events and the other tabs not listed here. "
                                 + "The Reels tab has its own switch.")
+                        : tab == TabBadges.Tab.MENU
+                        ? L10n.t("No dot or count on this tab, or by the arrow next to your name at the top of Menu. "
+                                + "Menu still shows what's new when you open it.")
                         : L10n.t("No dot or count on this tab. Its page still shows what's new when you open it.")));
             }
             tabs.addPreference(toggle(context, Settings.HIDE_APP_ICON_COUNT,

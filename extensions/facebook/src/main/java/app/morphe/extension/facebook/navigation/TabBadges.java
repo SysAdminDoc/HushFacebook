@@ -29,7 +29,13 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  *
  * <p>Facebook writes its own count onto the launcher icon through one writer per launcher family,
  * and each hands the count it's about to write to {@link #iconCount} first, which answers 0 while the
- * switch is on. Nothing here marks anything seen or touches a notification, so they still arrive and
+ * switch is on.
+ *
+ * <p>The arrow by your name at the top of Menu counts what's new on your other profiles and linked
+ * accounts (#605). Its component hands that count to {@link #switcherCount} as it's built, which
+ * answers 0 while the Menu tab's switch is on, so the arrow shows no number.
+ *
+ * <p>Nothing here marks anything seen or touches a notification, so they still arrive and
  * the Notifications tab still lists them. A launcher that counts the notifications in the shade on
  * its own still can.
  *
@@ -42,6 +48,9 @@ public final class TabBadges {
 
     /** Counted each time a launcher writer was about to put a count on the icon and wrote 0. */
     static final String ICON_CLEARED = "app icon count cleared";
+
+    /** Counted each time the arrow by your name in Menu was about to show a count and showed none. */
+    static final String SWITCHER_CLEARED = "account switcher count cleared";
 
     private static final String FAMILY = FamilyNames.TAB_BADGES;
 
@@ -140,6 +149,27 @@ public final class TabBadges {
             return 0;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "icon count", failure);
+            return count;
+        }
+    }
+
+    /**
+     * The hook, first in the constructor of the arrow by your name at the top of Menu: the count of
+     * what's new on your other profiles and linked accounts to show instead of [count]. 0 while Hide
+     * the Menu tab badge is on, so the arrow has no number; otherwise Facebook's own.
+     */
+    public static int switcherCount(int count) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (!Utils.settingsReady() || !Settings.HIDE_MENU_TAB_BADGE.get()) return count;
+            HookStatus.bound(FAMILY, "switcher count");
+            if (count != 0) {
+                HookStatus.counted(FAMILY, SWITCHER_CLEARED);
+                Logger.printDebug(() -> "Tab badges: the account switcher's count " + count + " reads 0");
+            }
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "switcher count", failure);
             return count;
         }
     }
