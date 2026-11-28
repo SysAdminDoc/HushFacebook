@@ -11,7 +11,6 @@ package app.morphe.extension.facebook.settings;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -96,12 +95,13 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
 /**
  * Export settings and Import settings.
  *
- * <p>Both open Android's file picker from the settings page. The picker is an activity of its
- * own, so Android may rebuild Facebook's activity behind it, and the settings dialog and its page
- * with it. The result still reaches the page: Android hands it to the fragment the request came
- * from by the name the framework gave it, and a rebuilt page is given the same one. So nothing
- * about a request is kept on the page. Its code says which it was, and the file's address comes
- * with the result.
+ * <p>Both open Android's file picker through {@link SettingsFileActivity}, a screen of their own
+ * with no window. The picker used to answer the settings page, which only works while Facebook
+ * stays alive behind it: when Android ended Facebook with the picker up, no page was there for the
+ * answer, the picker had already made the new file, and an export stayed at 0 bytes (#623).
+ * Android brings that screen back with the answer instead, in a new process if it has to. So
+ * nothing about a request is kept anywhere: its code says which it was, and the file's address
+ * comes with the answer.
  *
  * <p>An import reads the file first and shows how many switches it changes. Nothing is written
  * until the person says so, and then everything is written in one commit. The preview is kept in
@@ -236,7 +236,22 @@ public class SettingsBackupPreference extends Preference {
         return "hushfacebook-settings-" + LogBufferManager.fileTimestamp() + ".json";
     }
 
+    /** Opens the screen that holds the picker for [action]. */
     private static void pickFile(HushfacebookPreferenceFragment page, int action) {
+        Activity activity = page.getActivity();
+        if (activity == null) return;
+        try {
+            activity.startActivity(SettingsFileActivity.open(activity, action));
+        } catch (RuntimeException error) {
+            Logger.printInfo(() -> "Could not open the settings file screen: " + error.getClass().getSimpleName());
+            pickerFailed();
+        }
+    }
+
+    /** The picker intent for [action], or null for a row that has none. */
+    @Nullable
+    static Intent picker(int action) {
+        if (action != EXPORT && action != IMPORT) return null;
         Intent intent = new Intent(action == EXPORT ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE);
         if (action == EXPORT) {
@@ -244,33 +259,45 @@ public class SettingsBackupPreference extends Preference {
         } else {
             intent.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, OPENABLE_TYPES);
         }
-        try {
-            page.startActivityForResult(intent, action);
-        } catch (ActivityNotFoundException missing) {
-            Logger.printInfo(() -> "No file picker for the settings file");
-            Utils.showToastLong(L10n.t("This phone has no file picker, so there's no way to choose a file here."));
-        } catch (RuntimeException error) {
-            Logger.printInfo(() -> "Could not open the file picker: " + error.getClass().getSimpleName());
-            Utils.showToastLong(L10n.t("Couldn't open the file picker. Try again."));
-        }
+        return intent;
+    }
+
+    static void noPicker() {
+        Utils.showToastLong(L10n.t("This phone has no file picker, so there's no way to choose a file here."));
+    }
+
+    static void pickerFailed() {
+        Utils.showToastLong(L10n.t("Couldn't open the file picker. Try again."));
     }
 
     /**
-     * A picker's answer, from the page's onActivityResult.
-     *
-     * @return whether the request was one of these rows'.
+     * A picker's answer, handed on by {@link SettingsFileActivity}, maybe in a new process. An
+     * export needs nothing but the file. An import is previewed on the settings page, so with no
+     * page left it says to pick the file again rather than dropping it without a word.
      */
-    static boolean onResult(HushfacebookPreferenceFragment page, int request, int result, @Nullable Intent data) {
-        if (request != EXPORT && request != IMPORT) return false;
+    static void picked(Context context, int request, int result, @Nullable Intent data) {
+        if (request != EXPORT && request != IMPORT) return;
         Uri uri = result == Activity.RESULT_OK && data != null ? data.getData() : null;
-        if (uri == null) return true; // Cancelled: nothing to do and nothing to say.
-        if (request == EXPORT) export(page, uri);
-        else readForPreview(page, uri);
-        return true;
+        if (uri == null) return; // Cancelled: nothing to do and nothing to say.
+        if (request == EXPORT) {
+            export(context, uri);
+            return;
+        }
+        HushfacebookPreferenceFragment page = latestPage.get();
+        if (page == null || !page.isAdded()) {
+            Logger.printInfo(() -> "Settings file picked with no settings page left to preview it on");
+            Utils.showToastLong(L10n.t("Facebook was closed. Import the file again."));
+            return;
+        }
+        readForPreview(page, uri);
     }
 
-    private static void export(HushfacebookPreferenceFragment page, Uri uri) {
-        Context context = appContext(page);
+    /** Forgets the newest page, as a new process starts with none. For tests. */
+    static void forgetPageForTests() {
+        latestPage = new WeakReference<>(null);
+    }
+
+    private static void export(Context context, Uri uri) {
         Run run = start(EXPORT, L10n.t("Saving the settings file"));
         if (run == null) return;
         // Read here, on the main thread, where a Quick setup or a word list save is never halfway.

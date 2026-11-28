@@ -1,0 +1,81 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.settings;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+
+import androidx.annotation.Nullable;
+
+import app.morphe.extension.shared.Logger;
+
+/**
+ * Holds the file picker for Export settings and Import settings (#623). The picker used to answer
+ * the settings page itself. When Android ended Facebook while the picker was up, which some phones
+ * do to an app in the background within seconds, the page was gone when the answer came back: the
+ * picker had already made the new file, nothing wrote to it, and it stayed at 0 bytes with no word
+ * from Hushfacebook. Android brings this screen back with the answer instead, in a new process if
+ * it has to, so an export is written either way and an import says what happened.
+ *
+ * <p>The patch declares it with no window of its own, not reachable from other apps. It finishes
+ * as soon as the picker answers.
+ */
+public final class SettingsFileActivity extends Activity {
+    /** Which row asked: {@link SettingsBackupPreference#EXPORT} or {@link SettingsBackupPreference#IMPORT}. */
+    static final String EXTRA_ACTION = "hushfacebook_settings_file_action";
+
+    /** The intent that opens this screen for [action] from [context]. */
+    static Intent open(Context context, int action) {
+        return new Intent(context, SettingsFileActivity.class)
+                .putExtra(EXTRA_ACTION, action)
+                // Opening it is part of the settings screen, not the person leaving Facebook.
+                .addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Brought back after Android ended Facebook: the picker is still up or its answer is on the
+        // way, so it isn't asked for twice.
+        if (savedInstanceState != null) return;
+        int action = getIntent().getIntExtra(EXTRA_ACTION, 0);
+        Intent picker = SettingsBackupPreference.picker(action);
+        if (picker == null) {
+            finish();
+            return;
+        }
+        try {
+            startActivityForResult(picker, action);
+        } catch (ActivityNotFoundException missing) {
+            Logger.printInfo(() -> "No file picker for the settings file");
+            SettingsBackupPreference.noPicker();
+            finish();
+        } catch (RuntimeException error) {
+            Logger.printInfo(() -> "Could not open the file picker: " + error.getClass().getSimpleName());
+            SettingsBackupPreference.pickerFailed();
+            finish();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        try {
+            SettingsBackupPreference.picked(getApplicationContext(), requestCode, resultCode, data);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Settings file: the picker's answer failed", failure);
+        }
+        finish();
+    }
+
+    @Override
+    public void finish() {
+        super.finish();
+        overridePendingTransition(0, 0);
+    }
+}

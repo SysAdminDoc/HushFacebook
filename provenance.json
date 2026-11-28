@@ -2215,6 +2215,16 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook for issue #627: the ages Hide posts older than offers, the file value each one is saved as, and whether a post's creation time is older than the age by the phone's clock."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/SettingsFileActivity.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/settings/SettingsFile.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 588 (#623): a screen with no window, declared in the manifest and closed to other apps, that opens the file picker for Export settings and Import settings and takes its answer, so an export is still written when Android ends Facebook while the picker is up."
     }
   ]
 }

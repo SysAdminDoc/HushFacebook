@@ -539,9 +539,20 @@ public class SettingsL10nTest {
         // A phone with nothing to answer the picker.
         org.robolectric.shadows.ShadowApplication application =
                 org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication());
+        declareSettingsFileScreen();
         application.checkActivities(true);
         try {
             Preference importRow = find(rows, "action_import_settings");
+            importRow.getOnPreferenceClickListener().onPreferenceClick(importRow);
+            Intent opened = org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity();
+            assertNotNull("Import settings opened nothing", opened);
+            org.robolectric.Robolectric.buildActivity(SettingsFileActivity.class, opened).create();
+            ShadowLooper.idleMainLooper();
+            addToast(shown);
+            // A settings page whose screen can't be found says the picker didn't open.
+            org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager())
+                    .removeActivity(new android.content.ComponentName(RuntimeEnvironment.getApplication(),
+                            SettingsFileActivity.class));
             importRow.getOnPreferenceClickListener().onPreferenceClick(importRow);
             ShadowLooper.idleMainLooper();
             addToast(shown);
@@ -615,16 +626,34 @@ public class SettingsL10nTest {
         return preview;
     }
 
+    /** The screen holding the picker the last pick opened (#623), which the picker answers. */
+    private static Activity answering;
+
+    /**
+     * Lets Robolectric's package manager find the screen that holds the settings file picker, as
+     * the patched manifest does, so a check for what handles an intent reaches the picker itself.
+     */
+    static void declareSettingsFileScreen() {
+        org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager())
+                .addActivityIfNotPresent(new android.content.ComponentName(RuntimeEnvironment.getApplication(),
+                        SettingsFileActivity.class));
+    }
+
+    /** Taps [row], brings up the screen it opens and returns the picker that screen opened. */
     private static Intent pick(Activity activity, Preference row) {
         row.getOnPreferenceClickListener().onPreferenceClick(row);
+        Intent opened = org.robolectric.Shadows.shadowOf(activity).getNextStartedActivity();
+        assertNotNull(row.getKey() + " opened nothing", opened);
+        answering = org.robolectric.Robolectric.buildActivity(SettingsFileActivity.class, opened).create().get();
         org.robolectric.shadows.ShadowActivity.IntentForResult started =
-                org.robolectric.Shadows.shadowOf(activity).getNextStartedActivityForResult();
+                org.robolectric.Shadows.shadowOf(answering).getNextStartedActivityForResult();
         assertNotNull(row.getKey() + " opened no picker", started);
+        org.robolectric.Shadows.shadowOf(answering).clearNextStartedActivities();
         return started.intent;
     }
 
     private static void answer(Activity activity, Intent picker, Uri chosen) throws Exception {
-        org.robolectric.Shadows.shadowOf(activity).receiveResult(picker, Activity.RESULT_OK, new Intent().setData(chosen));
+        org.robolectric.Shadows.shadowOf(answering).receiveResult(picker, Activity.RESULT_OK, new Intent().setData(chosen));
         settle();
     }
 

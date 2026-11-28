@@ -354,13 +354,14 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     }
 
     /**
-     * The file pickers' answers. Android finds this page by the name the framework gave it when
-     * the picker was opened, and a page rebuilt while the picker was up is given the same name.
+     * The font and header picture pickers' answers. Android finds this page by the name the
+     * framework gave it when the picker was opened, and a page rebuilt while the picker was up is
+     * given the same name. The settings file's picker answers {@link SettingsFileActivity}
+     * instead, so an export survives Facebook being ended while it's up (#623).
      */
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (SettingsBackupPreference.onResult(this, requestCode, resultCode, data)) return;
         if (FontFilePreference.onResult(this, requestCode, resultCode, data)) return;
         HeaderPicturePreference.onResult(this, requestCode, resultCode, data);
     }

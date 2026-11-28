@@ -2341,7 +2341,7 @@ public class SettingsBackupTest {
 
             click(page.findPreference(RESET_ROW));
             settle();
-            assertNull("Reset settings opened a picker", shadowOf(activity).getNextStartedActivityForResult());
+            assertNull("Reset settings opened a picker", shadowOf(activity).getNextStartedActivity());
             assertNull("Reset settings asked first", ShadowAlertDialog.getLatestAlertDialog());
             assertEquals("Settings reset. Undo the reset puts yours back.", ShadowToast.getTextOfLatestToast());
             for (BooleanSetting setting : SettingsBackup.ALLOWLIST) {
@@ -4071,7 +4071,7 @@ public class SettingsBackupTest {
             assertTrue("the picker would suggest " + name, name.matches("hushfacebook-settings-\\d{8}-\\d{6}\\.json"));
 
             Uri uri = SettingsFileProvider.put(AUTHORITY, "export.json", new byte[0]);
-            shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
+            shadowOf(answering).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
             settle();
 
             assertEquals("Settings exported.", ShadowToast.getTextOfLatestToast());
@@ -4091,7 +4091,7 @@ public class SettingsBackupTest {
             Activity activity = controller.get();
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             Uri uri = SettingsFileProvider.put(AUTHORITY, "round-trip.json", new byte[0]);
-            shadowOf(activity).receiveResult(tap(activity, page, EXPORT_ROW).intent, Activity.RESULT_OK,
+            tapAndAnswer(activity, page, EXPORT_ROW, Activity.RESULT_OK,
                     new Intent().setData(uri));
             settle();
 
@@ -4140,7 +4140,7 @@ public class SettingsBackupTest {
                 };
                 Setting.preferences.preferences.registerOnSharedPreferenceChangeListener(betweenRows);
                 try {
-                    shadowOf(activity).receiveResult(picker.intent, Activity.RESULT_OK, new Intent().setData(uri));
+                    shadowOf(answering).receiveResult(picker.intent, Activity.RESULT_OK, new Intent().setData(uri));
                     page.applyQuickSetup(QuickSetupKeys.quiet());
                 } finally {
                     Setting.preferences.preferences.unregisterOnSharedPreferenceChangeListener(betweenRows);
@@ -4182,7 +4182,7 @@ public class SettingsBackupTest {
 
             String midway;
             try (WorkerPoolForTests held = WorkerPoolForTests.hold()) {
-                shadowOf(activity).receiveResult(picker.intent, Activity.RESULT_OK, new Intent().setData(uri));
+                shadowOf(answering).receiveResult(picker.intent, Activity.RESULT_OK, new Intent().setData(uri));
                 Settings.HIDDEN_WORDS.save("spoiler");
                 midway = letTheExportRunAndRead(held);
                 Settings.KEPT_WORDS.save("my team");
@@ -4222,13 +4222,18 @@ public class SettingsBackupTest {
         org.robolectric.shadows.ShadowApplication application = shadowOf(RuntimeEnvironment.getApplication());
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
+            SettingsL10nTest.declareSettingsFileScreen();
             application.checkActivities(true);
             for (String row : new String[]{EXPORT_ROW, IMPORT_ROW}) {
                 ShadowToast.reset();
                 click(page.findPreference(row));
+                Intent opened = shadowOf(controller.get()).getNextStartedActivity();
+                assertNotNull(row + " opened nothing", opened);
+                Activity screen = Robolectric.buildActivity(SettingsFileActivity.class, opened).create().get();
                 ShadowLooper.idleMainLooper();
                 assertEquals(row, "This phone has no file picker, so there's no way to choose a file here.",
                         ShadowToast.getTextOfLatestToast());
+                assertTrue(row + " left its screen up", screen.isFinishing());
                 assertTrue(row + " stayed out of reach", page.findPreference(row).isEnabled());
             }
         } finally {
@@ -4569,7 +4574,7 @@ public class SettingsBackupTest {
             Activity activity = controller.get();
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             for (String row : new String[]{EXPORT_ROW, IMPORT_ROW}) {
-                shadowOf(activity).receiveResult(tap(activity, page, row).intent, Activity.RESULT_CANCELED, null);
+                tapAndAnswer(activity, page, row, Activity.RESULT_CANCELED, null);
                 settle();
             }
             assertNull(ShadowToast.getTextOfLatestToast());
@@ -4615,7 +4620,7 @@ public class SettingsBackupTest {
             ShadowLooper.idleMainLooper();
 
             Uri uri = SettingsFileProvider.put(AUTHORITY, "rebuilt-export.json", new byte[0]);
-            shadowOf(controller.get()).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
+            shadowOf(answering).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
             settle();
             assertEquals("Settings exported.", ShadowToast.getTextOfLatestToast());
             assertEquals(SettingsBackup.create(), new String(SettingsFileProvider.get(uri), StandardCharsets.UTF_8));
@@ -4717,7 +4722,7 @@ public class SettingsBackupTest {
             SettingsFileProvider.stall = release;
             Uri uri = SettingsFileProvider.put(AUTHORITY, "slow.json", SettingsBackup.create().getBytes(StandardCharsets.UTF_8));
             ShadowActivity.IntentForResult started = tap(activity, page, IMPORT_ROW);
-            shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
+            shadowOf(answering).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
             try {
                 assertFalse(export.isEnabled());
                 assertFalse(importRow.isEnabled());
@@ -4725,7 +4730,7 @@ public class SettingsBackupTest {
                 assertEquals("a row that isn't acting changed its summary", exportSummary, String.valueOf(export.getSummary()));
 
                 click(export);
-                assertNull("a tap during a read opened a picker", shadowOf(activity).getNextStartedActivityForResult());
+                assertNull("a tap during a read opened a picker", shadowOf(activity).getNextStartedActivity());
             } finally {
                 release.countDown();
             }
@@ -4756,7 +4761,7 @@ public class SettingsBackupTest {
             ShadowActivity.IntentForResult started = tap(activity, page, IMPORT_ROW);
 
             try (WorkerPoolForTests full = WorkerPoolForTests.fill()) {
-                shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
+                shadowOf(answering).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
                 ShadowLooper.idleMainLooper();
                 assertEquals("Couldn't start that. Try again in a moment.", ShadowToast.getTextOfLatestToast());
                 assertEquals("the file was read anyway", 0, SettingsFileProvider.opened.get());
@@ -4915,7 +4920,7 @@ public class SettingsBackupTest {
             ShadowAlertDialog.reset();
             Preference importRow = page.findPreference(IMPORT_ROW);
             try {
-                shadowOf(activity).receiveResult(tap(activity, page, IMPORT_ROW).intent, Activity.RESULT_OK,
+                tapAndAnswer(activity, page, IMPORT_ROW, Activity.RESULT_OK,
                         new Intent().setData(uri));
                 ShadowLooper.idleMainLooper();
                 assertFalse(importRow.isEnabled());
@@ -4929,7 +4934,7 @@ public class SettingsBackupTest {
                 ShadowToast.reset();
                 click(page.findPreference(EXPORT_ROW));
                 assertNull("a picker opened while a stuck app held a worker",
-                        shadowOf(activity).getNextStartedActivityForResult());
+                        shadowOf(activity).getNextStartedActivity());
                 assertEquals(STALLED, ShadowToast.getTextOfLatestToast());
             } finally {
                 release.countDown();
@@ -4962,7 +4967,7 @@ public class SettingsBackupTest {
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             ShadowAlertDialog.reset();
             try {
-                shadowOf(activity).receiveResult(tap(activity, page, IMPORT_ROW).intent, Activity.RESULT_OK,
+                tapAndAnswer(activity, page, IMPORT_ROW, Activity.RESULT_OK,
                         new Intent().setData(uri));
                 ShadowLooper.idleMainLooper();
                 awaitHeldOpen();
@@ -4996,7 +5001,7 @@ public class SettingsBackupTest {
             Activity activity = controller.get();
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             SettingsFileProvider.stall = new CountDownLatch(1);
-            shadowOf(activity).receiveResult(tap(activity, page, EXPORT_ROW).intent, Activity.RESULT_OK,
+            tapAndAnswer(activity, page, EXPORT_ROW, Activity.RESULT_OK,
                     new Intent().setData(uri));
             ShadowLooper.idleMainLooper();
             awaitHeldOpen();
@@ -5011,7 +5016,7 @@ public class SettingsBackupTest {
             SettingsFileProvider.stall = release;
             SettingsFileProvider.ignoresCancel = true;
             try {
-                shadowOf(activity).receiveResult(tap(activity, page, EXPORT_ROW).intent, Activity.RESULT_OK,
+                tapAndAnswer(activity, page, EXPORT_ROW, Activity.RESULT_OK,
                         new Intent().setData(uri));
                 ShadowLooper.idleMainLooper();
                 awaitHeldOpen();
@@ -5019,7 +5024,7 @@ public class SettingsBackupTest {
                 assertEquals(EXPORT_TIMEOUT, ShadowToast.getTextOfLatestToast());
                 ShadowToast.reset();
                 click(page.findPreference(EXPORT_ROW));
-                assertNull("a second write could reach the file", shadowOf(activity).getNextStartedActivityForResult());
+                assertNull("a second write could reach the file", shadowOf(activity).getNextStartedActivity());
                 assertEquals(STALLED, ShadowToast.getTextOfLatestToast());
             } finally {
                 release.countDown();
@@ -5048,7 +5053,7 @@ public class SettingsBackupTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
-            shadowOf(activity).receiveResult(tap(activity, page, IMPORT_ROW).intent, Activity.RESULT_OK,
+            tapAndAnswer(activity, page, IMPORT_ROW, Activity.RESULT_OK,
                     new Intent().setData(held));
             assertFalse(page.findPreference(EXPORT_ROW).isEnabled());
             awaitHeldOpen();
@@ -5068,11 +5073,32 @@ public class SettingsBackupTest {
     // ---- Helpers -------------------------------------------------------------------------------
 
     /** Taps a row and hands back the picker it opened. */
+    /**
+     * The screen holding the picker the last tap opened (#623). Android hands it the picker's
+     * answer, so every answer here goes to it.
+     */
+    private static Activity answering;
+
+    /** Taps [row], brings up the screen it opens and answers the picker that screen opened. */
     private static ShadowActivity.IntentForResult tap(Activity activity, HushfacebookPreferenceFragment page, String row) {
         click(page.findPreference(row));
-        ShadowActivity.IntentForResult started = shadowOf(activity).getNextStartedActivityForResult();
+        Intent opened = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(row + " opened nothing", opened);
+        assertEquals(SettingsFileActivity.class.getName(), opened.getComponent().getClassName());
+        answering = Robolectric.buildActivity(SettingsFileActivity.class, opened).create().get();
+        ShadowActivity.IntentForResult started = shadowOf(answering).getNextStartedActivityForResult();
         assertNotNull(row + " opened no picker", started);
+        // Robolectric keeps one list of started screens for the app: the picker leaves it here, so a
+        // later look for what a tap opened finds only that tap's screen.
+        shadowOf(answering).clearNextStartedActivities();
         return started;
+    }
+
+    /** Taps [row] and answers the picker it opened, on the screen holding that picker. */
+    private static void tapAndAnswer(Activity activity, HushfacebookPreferenceFragment page, String row,
+            int result, Intent data) {
+        ShadowActivity.IntentForResult started = tap(activity, page, row);
+        shadowOf(answering).receiveResult(started.intent, result, data);
     }
 
     private static void click(Preference row) {
@@ -5082,7 +5108,7 @@ public class SettingsBackupTest {
 
     /** Exports through the picker to [uri], and waits for what that sets off. */
     private static void export(Activity activity, HushfacebookPreferenceFragment page, Uri uri) throws Exception {
-        shadowOf(activity).receiveResult(tap(activity, page, EXPORT_ROW).intent, Activity.RESULT_OK, new Intent().setData(uri));
+        tapAndAnswer(activity, page, EXPORT_ROW, Activity.RESULT_OK, new Intent().setData(uri));
         settle();
     }
 
@@ -5126,7 +5152,7 @@ public class SettingsBackupTest {
     /** Answers a picker with a file holding [text], and waits for what that sets off. */
     private static void deliver(Activity activity, ShadowActivity.IntentForResult started, String text) throws Exception {
         Uri uri = SettingsFileProvider.put(AUTHORITY, System.nanoTime() + ".json", text.getBytes(StandardCharsets.UTF_8));
-        shadowOf(activity).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
+        shadowOf(answering).receiveResult(started.intent, Activity.RESULT_OK, new Intent().setData(uri));
         settle();
     }
 

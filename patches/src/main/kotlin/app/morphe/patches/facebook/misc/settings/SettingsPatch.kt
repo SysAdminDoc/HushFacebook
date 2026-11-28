@@ -89,8 +89,8 @@ internal fun BytecodePatchContext.declaredInHierarchy(
  * other tabs (#374). From the home screen, a long-press shortcut on
  * Facebook's launcher icon opens Facebook with an extra, the activity reports it, and the screen
  * opens over the next Facebook activity to resume. Every name used here is a manifest component,
- * a framework override or call, or a class name and trace string Facebook keeps. Nothing is added
- * to the manifest.
+ * a framework override or call, or a class name and trace string Facebook keeps. The one screen it
+ * adds to the manifest holds the settings file picker (see SettingsFile.kt, #623).
  */
 @Suppress("unused")
 val settingsPatch = patch(
@@ -156,6 +156,9 @@ val settingsPatch = patch(
     // The settings page's header shows Hushfacebook's logo, which ships with this patch into
     // drawable-nodpi. See SettingsLogo.kt.
     dependsOn(settingsLogoPatch)
+    // Export settings and Import settings open the file picker from a screen of their own, which
+    // Android brings back with the answer even after it ended Facebook (#623). See SettingsFile.kt.
+    dependsOn(settingsFilePatch)
     dependsOn(facebookExtensionPatch)
     // Every patch depends on this one, so a copy renamed with Clone app works whatever is picked,
     // and the patches Morphe runs before Clone app bring it in early enough. See ClonedPackage.kt.
