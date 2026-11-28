@@ -8,7 +8,6 @@
 package app.morphe.extension.facebook.download;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -522,27 +521,26 @@ final class Downloader {
 
     /**
      * Copy a finished, checked [file] into [sink] as [mime]. If anything fails once the sink is
-     * open, the entry is removed again, and a cancel before the commit leaves no row.
+     * open, the entry is removed again, and a cancel before the commit leaves no row. An MP4 video
+     * whose index comes after its samples, as MediaMuxer writes it, goes in with its index first
+     * ({@link IndexFirst}, #611).
      */
     static Result publish(File file, String mime, Sink sink, Progress progress) {
         boolean committed = false;
 
         try {
-            // Close the source before claiming publication, so no fallible copy work remains
-            // after the gallery commit. Only the sink owns its output stream's close.
-            try (InputStream in = new FileInputStream(file)) {
-                if (progress.cancelled()) return cancelled();
-                progress.saving();
-                OutputStream out = sink.open(mime);
-
-                byte[] buffer = new byte[BUFFER];
-                int read;
-                while ((read = in.read(buffer)) > 0) {
-                    out.write(buffer, 0, read);
-                    if (progress.cancelled()) return cancelled();
-                }
-                out.flush();
+            if (progress.cancelled()) return cancelled();
+            IndexFirst.Plan plan = "video/mp4".equals(mime) ? IndexFirst.plan(file) : null;
+            if (plan != null) {
+                int moved = plan.moov.length;
+                MediaDownload.info(() -> "put the video's index (" + moved + " bytes) in front of its picture and sound");
             }
+            progress.saving();
+            OutputStream out = sink.open(mime);
+            // The source is closed before publication is claimed, so no fallible copy work remains
+            // after the gallery commit. Only the sink owns its output stream's close.
+            if (!IndexFirst.copy(file, plan, out, progress)) return cancelled();
+            out.flush();
             if (!progress.publishing()) {
                 return progress.cancelled() ? cancelled()
                     : Result.fail(Status.WRITE_ERROR, "publication was already claimed or finished");
