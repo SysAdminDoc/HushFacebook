@@ -201,6 +201,7 @@ import app.morphe.extension.facebook.reels.WatchAgain;
 import app.morphe.extension.facebook.search.MetaAiSearchForTests;
 import app.morphe.extension.facebook.search.PreSearchSections;
 import app.morphe.extension.facebook.search.PreSearchSectionsForTests;
+import app.morphe.extension.facebook.search.ProfileSearchTest;
 import app.morphe.extension.facebook.search.SearchDateRange;
 import app.morphe.extension.facebook.search.SearchDateRangeForTests;
 import app.morphe.extension.facebook.search.SearchDateRangeTest;
@@ -1311,6 +1312,9 @@ public class PausedHooksTest {
         probes.put(PatchFamily.SEARCH_POSTS_TAB, Collections.singletonList(SearchPostsTabForTests::addsPosts));
         // The search bar ends in a Saved button.
         probes.put(PatchFamily.SEARCH_SAVED_BUTTON, Collections.singletonList(SearchSavedButtonTest::aBarGetsTheButton));
+        // A profile's search button searches inside that profile.
+        probes.put(PatchFamily.SEARCH_INSIDE_PROFILES,
+                Collections.singletonList(ProfileSearchTest::aProfileSearchStaysInside));
         // XAnalytics' upload and uploader resume are skipped, and the Papaya job finishes unrun.
         probes.put(PatchFamily.ANALYTICS_UPLOADS, Arrays.asList(
                 AnalyticsUploads::holdXAnalyticsUpload,

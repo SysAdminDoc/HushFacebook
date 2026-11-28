@@ -443,6 +443,7 @@ final class SwitchLabels {
         if (setting == Settings.SEARCH_POSTS_TAB) return L10n.t("Show Posts in search");
         if (setting == Settings.SEARCH_VIDEOS_TAB) return L10n.t("Show Videos in search");
         if (setting == Settings.SEARCH_SAVED_BUTTON) return L10n.t("Saved button in search");
+        if (setting == Settings.SEARCH_INSIDE_PROFILES) return L10n.t("Search inside profiles and Pages");
         if (setting == Settings.HIDE_SPONSORED_SEARCH_RESULTS) return L10n.t("Hide sponsored search results");
         if (setting == Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS) return L10n.t("Hide sponsored Marketplace listings");
         if (setting == Settings.MARKETPLACE_ADVANCED_SEARCH) return L10n.t("Advanced Marketplace search");

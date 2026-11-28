@@ -3311,3 +3311,5 @@ Takes Show your profile is verified, Meta Verified's offer, out of the menu behi
 Hide professional mode in your profile menu	내 프로필 메뉴에서 프로페셔널 모드 숨기기
 # context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
 Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	내 프로필의 점 세 개 메뉴에서 '프로페셔널 모드 켜기'를 없애요. '프로페셔널 모드 끄기'는 그대로 남아요.
+Search inside profiles and Pages	프로필과 페이지 안에서 검색
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	프로필이나 페이지 위쪽의 검색 버튼이 그 프로필이나 페이지 안에서만 검색해서, 스크롤하지 않고도 예전 게시물을 찾을 수 있어요.

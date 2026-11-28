@@ -3369,3 +3369,5 @@ Takes Show your profile is verified, Meta Verified's offer, out of the menu behi
 Hide professional mode in your profile menu	Скрывать профессиональный режим в меню профиля
 # context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
 Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Убирает «Включить профессиональный режим» из меню за тремя точками в вашем профиле. «Отключить профессиональный режим» остается.
+Search inside profiles and Pages	Поиск внутри профилей и Страниц
+The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.	Кнопка поиска вверху профиля или Страницы ищет только в этом профиле или на этой Странице, чтобы найти старые публикации без прокрутки.

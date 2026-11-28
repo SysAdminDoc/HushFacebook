@@ -2994,6 +2994,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_search_saved_button", FALSE, true);
 
     /**
+     * The search button at the top of a profile or Page searches that profile or Page, through the
+     * scoped search Facebook builds for its own profile Search button
+     * ({@link app.morphe.extension.facebook.search.ProfileSearch}, #622). Off by default. It's read
+     * on each tap, so it takes no restart.
+     */
+    public static final BooleanSetting SEARCH_INSIDE_PROFILES =
+            new BooleanSetting("hushfacebook_search_in_profiles", FALSE);
+
+    /**
      * The For you section of searches Facebook suggests, on the search screen before anything is
      * typed (#80), found by the module name Facebook gives its entry. Recent searches, the search box
      * and the suggestions while typing stay. Part of Hide suggested and promoted posts, off until picked.

@@ -526,6 +526,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean searchInsideProfiles() {
+        return false;
+    }
+
     public static boolean menuSettingsRow() {
         return false;
     }

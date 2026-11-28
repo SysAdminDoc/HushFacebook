@@ -135,8 +135,9 @@ class ObfuscatedIdentityTest {
 
         /**
          * Names that match a shape above and are nobody's invention: the patch category, the Feeds
-         * filter's label, framework members compared by name, kept push routes, and file extensions.
+         * filter's label, framework and Guava members compared by name (ImmutableMap's `of`), kept
+         * push routes, and file extensions.
          */
-        val REAL_NAMES = setOf("Add", "Ads", "All", "FCM", "abs", "add", "get", "put", "set", "run", "id", "raw", "mp3", "mp4", "m4a", "m4v")
+        val REAL_NAMES = setOf("Add", "Ads", "All", "FCM", "abs", "add", "get", "put", "set", "run", "id", "of", "raw", "mp3", "mp4", "m4a", "m4v")
     }
 }
