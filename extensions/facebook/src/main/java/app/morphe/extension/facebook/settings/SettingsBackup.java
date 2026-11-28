@@ -269,6 +269,8 @@ public final class SettingsBackup {
             Settings.HIDE_SPONSORED_PROFILE_POSTS,
             Settings.HIDE_PROFILE_NOTES,
             Settings.HIDE_PROFILE_GIFTS,
+            Settings.HIDE_PROFILE_MENU_VERIFIED,
+            Settings.HIDE_PROFILE_MENU_PROFESSIONAL,
             Settings.LOCAL_PROFILE_COUNTS,
             Settings.FRIEND_LIST_WATCH,
             Settings.POST_SAVE_BUTTON,

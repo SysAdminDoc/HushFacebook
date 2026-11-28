@@ -691,6 +691,23 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_profile_gifts", FALSE);
 
     /**
+     * Show your profile is verified, the Meta Verified offer in the menu behind the three dots on your
+     * own profile, left out of the menu's rows ({@link app.morphe.extension.facebook.profile.ProfileMenu},
+     * #564). Only the row goes; nothing tells Facebook the account is verified. Starts off. Read each
+     * time Facebook builds the menu.
+     */
+    public static final BooleanSetting HIDE_PROFILE_MENU_VERIFIED =
+            new BooleanSetting("hushfacebook_hide_profile_menu_verified", FALSE);
+
+    /**
+     * Turn on professional mode, left out of the same menu
+     * ({@link app.morphe.extension.facebook.profile.ProfileMenu}, #564). Turn off professional mode
+     * stays. Starts off. Read each time Facebook builds the menu.
+     */
+    public static final BooleanSetting HIDE_PROFILE_MENU_PROFESSIONAL =
+            new BooleanSetting("hushfacebook_hide_profile_menu_professional", FALSE);
+
+    /**
      * Keep track of your friends list ({@link app.morphe.extension.facebook.profile.FriendList}, #597):
      * each time your own All friends list is scrolled to its end, it's kept on this phone, and anyone
      * on the copy before who isn't on the new one goes on Friends no longer on your list. Starts off.

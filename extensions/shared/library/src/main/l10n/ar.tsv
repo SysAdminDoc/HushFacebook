@@ -2378,3 +2378,11 @@ Ask before adding or following from a profile	اسأل قبل الإضافة أ�
 A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	نقرة على إضافة صديق أو متابعة أو إعجاب أعلى ملف شخصي أو صفحة تسأل أولًا، وفقط متابعة تُكمل الأمر.
 Send a friend request?	إرسال طلب صداقة؟
 Like or unlike this Page?	إعجاب أو إلغاء إعجاب هذه الصفحة؟
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	إخفاء Meta Verified في قائمة ملفك الشخصي
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	يزيل "أظهر أن ملفك الشخصي موثّق"، عرض Meta Verified، من القائمة خلف النقاط الثلاث في ملفك الشخصي.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	إخفاء الوضع الاحترافي في قائمة ملفك الشخصي
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	يزيل "تشغيل الوضع الاحترافي" من القائمة خلف النقاط الثلاث في ملفك الشخصي. يبقى "إيقاف الوضع الاحترافي".

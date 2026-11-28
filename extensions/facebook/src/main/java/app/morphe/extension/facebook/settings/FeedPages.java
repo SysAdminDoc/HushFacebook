@@ -464,6 +464,12 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_PROFILE_GIFTS,
                         L10n.t("Takes the Send a gift button off other people's profiles. Applies the next time you "
                                 + "open a profile.")));
+                feed.addPreference(toggle(context, Settings.HIDE_PROFILE_MENU_VERIFIED,
+                        L10n.t("Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the "
+                                + "three dots on your own profile.")));
+                feed.addPreference(toggle(context, Settings.HIDE_PROFILE_MENU_PROFESSIONAL,
+                        L10n.t("Takes Turn on professional mode out of the menu behind the three dots on your own "
+                                + "profile. Turn off professional mode stays.")));
             }
             // Read each time Facebook lays a profile out, so a change shows on the next profile opened.
             if (build.contains(PatchFamily.LOCAL_PROFILE_COUNTS)) {

@@ -3298,3 +3298,11 @@ Ask before adding or following from a profile	从个人主页加好友或关注�
 A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	点按个人主页或公共主页顶部的“加好友”“关注”或“赞”会先询问，只有点“继续”才会执行。
 Send a friend request?	要发送加好友请求吗？
 Like or unlike this Page?	要赞还是取消赞这个公共主页？
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	在个人主页菜单中隐藏 Meta Verified
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	从你自己个人主页的三个点菜单中移除 Meta Verified 的推广“显示你的个人主页已验证”。
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	在个人主页菜单中隐藏专业模式
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	从你自己个人主页的三个点菜单中移除“开启专业模式”。“关闭专业模式”会保留。

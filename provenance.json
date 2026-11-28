@@ -1089,6 +1089,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/ProfileMenu.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/ProfileMenuRows.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #564: two switches leave the Meta Verified offer (Show your profile is verified) and Turn on professional mode out of the menu behind the three dots on your own profile. In Facebook 588 that menu is native, built by the method holding the profile_actions name in the class holding the ProfileDynamicActionBarOverflowSectionSpec name, which hands each list of rows, the flat one and one per category, to the section's data builder through one setter. The patch moves each of those calls into a helper on the same class that hands the list to the extension first, and fills an extension stub with the static that same method reads a row's type with, so the extension leaves out the rows typed META_ONE, META_VERIFIED or PROFESSIONAL_MODE_ONBOARDING. Only rows are left out, and Turn off professional mode stays."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/feed/postprompts/PostJoinButton.kt"
       ],
       "origin": "original",

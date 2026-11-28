@@ -3303,3 +3303,11 @@ Ask before adding or following from a profile	Demander avant d'ajouter ou de sui
 A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Toucher Ajouter en ami, Suivre ou J'aime en haut d'un profil ou d'une Page demande d'abord confirmation, et seul Continuer va plus loin.
 Send a friend request?	Envoyer une invitation à devenir ami ?
 Like or unlike this Page?	Aimer ou ne plus aimer cette Page ?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Masquer Meta Verified dans le menu de votre profil
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Retire « Montrez que votre profil est vérifié », l'offre Meta Verified, du menu derrière les trois points de votre propre profil.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Masquer le mode professionnel dans le menu de votre profil
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Retire « Activer le mode professionnel » du menu derrière les trois points de votre propre profil. « Désactiver le mode professionnel » reste.

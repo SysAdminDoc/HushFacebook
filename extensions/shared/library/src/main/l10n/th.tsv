@@ -3303,3 +3303,11 @@ Ask before adding or following from a profile	ถามก่อนเพิ่�
 A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	การแตะ "เพิ่มเพื่อน" "ติดตาม" หรือ "ถูกใจ" ที่ด้านบนของโปรไฟล์หรือเพจจะถามก่อน และจะทำต่อก็ต่อเมื่อคุณแตะ "ดำเนินการต่อ" เท่านั้น
 Send a friend request?	ยืนยันการส่งคำขอเป็นเพื่อน
 Like or unlike this Page?	ยืนยันการถูกใจหรือเลิกถูกใจเพจนี้
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	ซ่อน Meta Verified ในเมนูโปรไฟล์ของคุณ
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	นำ "แสดงว่าโปรไฟล์ของคุณได้รับการยืนยันแล้ว" ซึ่งเป็นข้อเสนอ Meta Verified ออกจากเมนูจุดสามจุดในโปรไฟล์ของคุณเอง
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	ซ่อนโหมดมืออาชีพในเมนูโปรไฟล์ของคุณ
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	นำ "เปิดโหมดมืออาชีพ" ออกจากเมนูจุดสามจุดในโปรไฟล์ของคุณเอง ส่วน "ปิดโหมดมืออาชีพ" ยังอยู่

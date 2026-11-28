@@ -3303,3 +3303,11 @@ Ask before adding or following from a profile	프로필에서 친구 추가나 �
 A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	프로필이나 페이지 위쪽의 친구 추가, 팔로우, 좋아요를 탭하면 먼저 확인하고, 계속을 눌러야만 진행해요.
 Send a friend request?	친구 요청을 보낼까요?
 Like or unlike this Page?	이 페이지에 좋아요를 누르거나 취소할까요?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	내 프로필 메뉴에서 Meta Verified 숨기기
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	내 프로필의 점 세 개 메뉴에서 Meta Verified 제안인 '프로필 인증 표시하기'를 없애요.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	내 프로필 메뉴에서 프로페셔널 모드 숨기기
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	내 프로필의 점 세 개 메뉴에서 '프로페셔널 모드 켜기'를 없애요. '프로페셔널 모드 끄기'는 그대로 남아요.

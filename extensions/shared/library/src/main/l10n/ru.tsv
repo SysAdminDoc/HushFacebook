@@ -3361,3 +3361,11 @@ Ask before adding or following from a profile	Спрашивать перед д
 A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Нажатие на «Добавить в друзья», «Подписаться» или «Нравится» вверху профиля или Страницы сначала спрашивает, и только «Продолжить» выполняет действие.
 Send a friend request?	Отправить запрос на добавление в друзья?
 Like or unlike this Page?	Поставить или снять отметку «Нравится» для этой Страницы?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Скрывать Meta Verified в меню профиля
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Убирает «Покажите, что ваш профиль подтвержден», предложение Meta Verified, из меню за тремя точками в вашем профиле.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Скрывать профессиональный режим в меню профиля
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Убирает «Включить профессиональный режим» из меню за тремя точками в вашем профиле. «Отключить профессиональный режим» остается.

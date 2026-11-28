@@ -3189,3 +3189,11 @@ Ask before adding or following from a profile	Perguntar antes de adicionar ou se
 A tap on Add friend, Follow or Like at the top of a profile or Page asks first, and only Continue goes ahead.	Tocar em Adicionar amigo, Seguir ou Curtir no topo de um perfil ou Página pergunta antes, e só Continuar segue em frente.
 Send a friend request?	Enviar solicitação de amizade?
 Like or unlike this Page?	Curtir ou descurtir esta Página?
+# context: switch title under News feed; Meta Verified is Meta's paid subscription, keep its name; the profile menu is the one behind the three dots on your own profile
+Hide Meta Verified in your profile menu	Ocultar o Meta Verified no menu do seu perfil
+# context: summary of that switch; Show your profile is verified is the row Facebook shows in that menu, use Facebook's own words for it in this language
+Takes Show your profile is verified, Meta Verified's offer, out of the menu behind the three dots on your own profile.	Tira "Mostre que seu perfil é verificado", a oferta do Meta Verified, do menu dos três pontos do seu próprio perfil.
+# context: switch title under News feed; professional mode is Facebook's mode for creators, use Facebook's own name for it in this language
+Hide professional mode in your profile menu	Ocultar o modo profissional no menu do seu perfil
+# context: summary of that switch; Turn on professional mode and Turn off professional mode are rows Facebook shows in that menu, use Facebook's own words for them in this language
+Takes Turn on professional mode out of the menu behind the three dots on your own profile. Turn off professional mode stays.	Tira "Ativar o modo profissional" do menu dos três pontos do seu próprio perfil. "Desativar o modo profissional" continua lá.
