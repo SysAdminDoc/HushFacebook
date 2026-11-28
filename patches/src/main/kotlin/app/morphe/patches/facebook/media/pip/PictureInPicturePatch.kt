@@ -127,6 +127,9 @@ internal const val CLOSE_VIEWER_STUB = "closeViewer"
 internal const val OPEN_VIEWER_STUB = "openViewer"
 internal const val CLOSE_VIEWER_HELPER = "hushCloseViewer"
 internal const val OPEN_VIEWER_HELPER = "hushOpenViewer"
+/** The extension's stub the patch fills with a write of ReelsPipUtil's armed player, through [VIEWER_PLAYER_HELPER] (#626). */
+internal const val VIEWER_PLAYER_STUB = "viewerPlayer"
+internal const val VIEWER_PLAYER_HELPER = "hushViewerPlayer"
 
 internal const val VIEWER_ID = "$PICTURE_IN_PICTURE->viewerId(${ACTIVITY}I)I"
 
@@ -327,6 +330,12 @@ val pictureInPicturePatch = patch(
         // The window going on to the next reel (#578); without it a reel in the window plays over and over, as Facebook has it.
         if (restore != null) try {
             fillWindowViewer(findWindowViewerClose(restore.shower), opening)
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a reel in the window can't go on to the next one.")
+        }
+        // The next reel's video in the window's viewer (#626); without it the window keeps the reel that ended, which plays again.
+        try {
+            fillViewerPlayer(findArmedPlayerField(arming, player.play.definingClass))
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a reel in the window can't go on to the next one.")
         }
@@ -1389,6 +1398,57 @@ internal fun BytecodePatchContext.fillWindowViewer(close: ViewerClose, opening: 
         0,
         """
             invoke-static { p0, p1 }, ${opening.definingClass}->$OPEN_VIEWER_HELPER($ACTIVITY$OBJECT_TYPE)Z
+            move-result p0
+            return p0
+        """,
+    )
+}
+
+/**
+ * The static field ReelsPipUtil's [arming] keeps its [player] in, the one the window's classes
+ * among [viewers] read as the viewer opens and moves that player's video in (588 `LX/0DYo;->A06`):
+ * the one static of the player's type in the arming's own class that the arming writes, when a
+ * viewer class reads it. Null otherwise. Changes nothing.
+ */
+internal fun armedPlayerField(arming: Method, player: String, viewers: List<ClassDef>): FieldReference? {
+    fun fields(method: Method, opcode: Opcode) = method.implementation?.instructions?.toList().orEmpty()
+        .filter { it.opcode == opcode }
+        .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
+        .filter { it.definingClass == arming.definingClass && it.type == player }
+    val written = fields(arming, Opcode.SPUT_OBJECT).distinctBy(FieldReference::toString).singleOrNull() ?: return null
+    val read = viewers.any { viewer -> viewer.methods.any { method -> fields(method, Opcode.SGET_OBJECT).any { it.toString() == written.toString() } } }
+    return written.takeIf { read }
+}
+
+/** ReelsPipUtil's armed player field, as [armedPlayerField] finds it. Changes nothing. */
+internal fun BytecodePatchContext.findArmedPlayerField(arming: Method, player: String): FieldReference {
+    val viewers = classDefByStrings(VIEWER_CONTAINER, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+    return armedPlayerField(arming, player, viewers)
+        ?: refuse("${arming.definingClass}->${arming.name} keeps its player in no one static the window's viewer reads")
+}
+
+/**
+ * Fills the extension's [VIEWER_PLAYER_STUB]: it writes the player it's handed into ReelsPipUtil's
+ * armed player [field], through a helper in ReelsPipUtil, and answers true. The window's viewer moves
+ * in the video of that player as it opens, and ReelsPipUtil's own arming writes it only while no
+ * window is open, so a viewer opened again for the next reel took the one that ended (#626).
+ */
+internal fun BytecodePatchContext.fillViewerPlayer(field: FieldReference) {
+    val hands = """
+        check-cast p0, ${field.type}
+        sput-object p0, $field
+        const/4 p0, 0x1
+        return p0
+    """
+    mutableClassDefBy(field.definingClass).methods.add(helper(field.definingClass, VIEWER_PLAYER_HELPER, listOf(OBJECT_TYPE), 1, hands, "Z"))
+    val stub = mutableClassDefBy(WINDOW_NEXT_REEL).methods.singleOrNull {
+        it.name == VIEWER_PLAYER_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" && it.shape() == listOf(OBJECT_TYPE)
+    } ?: refuse("$WINDOW_NEXT_REEL has no static boolean $VIEWER_PLAYER_STUB(Object)")
+    // The answer goes back in p0, which the stub has handed over by then.
+    stub.addInstructions(
+        0,
+        """
+            invoke-static { p0 }, ${field.definingClass}->$VIEWER_PLAYER_HELPER($OBJECT_TYPE)Z
             move-result p0
             return p0
         """,

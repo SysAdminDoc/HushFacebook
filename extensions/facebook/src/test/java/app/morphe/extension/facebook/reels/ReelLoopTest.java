@@ -4,8 +4,12 @@
  */
 package app.morphe.extension.facebook.reels;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+
+import android.os.SystemClock;
 
 import org.junit.After;
 import org.junit.Before;
@@ -109,6 +113,24 @@ public class ReelLoopTest {
         assertTrue(ReelLoop.loops(true, REEL));
         String line = statusLine();
         assertTrue(line, line.contains("'reel loop' hook (it threw java.lang.IllegalStateException)"));
+    }
+
+    @Test
+    public void theAnswerAVideoEndGotIsKeptForTheWindow() {
+        // #626: a reel that ends in the picture-in-picture window plays again only when its end loops.
+        long now = SystemClock.uptimeMillis();
+        assertNull("an answer before any end", ReelLoop.answeredAround(now, 1000));
+        Settings.PLAY_REELS_ONCE.save(true);
+        assertFalse(ReelLoop.loops(true, REEL));
+        assertEquals("Play reels once's no", Boolean.FALSE, ReelLoop.answeredAround(now, 1000));
+        Settings.PLAY_REELS_ONCE.save(false);
+        assertTrue(ReelLoop.loops(true, REEL));
+        assertEquals("Facebook's yes", Boolean.TRUE, ReelLoop.answeredAround(now + 400, 1000));
+        assertFalse(ReelLoop.loops(false, VIDEO));
+        assertEquals("Facebook's no", Boolean.FALSE, ReelLoop.answeredAround(now, 1000));
+        assertNull("an end long before", ReelLoop.answeredAround(now + 5000, 1000));
+        ReelLoop.forgetForTests();
+        assertNull(ReelLoop.answeredAround(now, 1000));
     }
 
     /** Unpatched, the stub knows no reels, so nothing changes. */

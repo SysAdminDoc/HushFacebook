@@ -473,6 +473,23 @@ class PictureInPictureFixtureTest {
                     val call = stubs.single { it.name == stub }.code()[0].call
                     assertEquals("$name: $stub's first call", helper, call?.let { "${it.definingClass}->${it.name}" })
                 }
+                // #626: the viewer moves in the video of ReelsPipUtil's armed player, which the stub sets for the next reel.
+                val armedPlayer = armedPlayerField(arm, play.definingClass, viewers)
+                assertNotNull("$name: ${arm.name} keeps its player in no one static the window's viewer reads", armedPlayer)
+                assertEquals("$name: the armed player's owner", util.type, armedPlayer!!.definingClass)
+                val handHelper = context.mutableClassDefBy(util.type).methods.single { it.name == VIEWER_PLAYER_HELPER }.code()
+                assertEquals("$name: the hand helper's shape",
+                    listOf(Opcode.CHECK_CAST, Opcode.SPUT_OBJECT, Opcode.CONST_4, Opcode.RETURN), handHelper.map { it.opcode })
+                assertEquals("$name: the hand helper casts to the player", play.definingClass,
+                    (handHelper[0] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the hand helper writes the armed player", armedPlayer.toString(),
+                    (handHelper[1] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the hand helper answers true", 1, (handHelper[2] as NarrowLiteralInstruction).narrowLiteral)
+                val handStub = stubs.single { it.name == VIEWER_PLAYER_STUB }.code()
+                assertEquals("$name: $VIEWER_PLAYER_STUB's first call", "${util.type}->$VIEWER_PLAYER_HELPER",
+                    handStub[0].call?.let { "${it.definingClass}->${it.name}" })
+                assertEquals("$name: $VIEWER_PLAYER_STUB answers the helper's answer",
+                    listOf(Opcode.MOVE_RESULT, Opcode.RETURN), handStub.drop(1).take(2).map { it.opcode })
 
                 val resumed = patchedOf(resume).code()
                 val swapped = resumed[resumeAt + 1] as RegisterRangeInstruction

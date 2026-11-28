@@ -4,6 +4,8 @@
  */
 package app.morphe.extension.facebook.reels;
 
+import android.os.SystemClock;
+
 import androidx.annotation.Nullable;
 
 import java.util.function.Predicate;
@@ -26,6 +28,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * again, once, and a swipe moves on. Everything that isn't a reel, feed videos and stories among
  * them, keeps Facebook's answer. Off, paused, before the settings are ready, or when anything here
  * fails, the answer is Facebook's own.
+ *
+ * <p>The last answer is kept with its time, so a reel that ends in the picture-in-picture window is
+ * started again only when its end loops (#626).
  */
 public final class ReelLoop {
     /** Counted under the patch's name each time a reel stops at its end instead of starting over. */
@@ -39,6 +44,20 @@ public final class ReelLoop {
 
     private static volatile boolean logged;
 
+    /** The loop check's last answer and when it was given. */
+    private static final class Answer {
+        final long at;
+        final boolean loops;
+
+        Answer(long at, boolean loops) {
+            this.at = at;
+            this.loops = loops;
+        }
+    }
+
+    @Nullable
+    private static volatile Answer lastAnswer;
+
     private ReelLoop() {
     }
 
@@ -50,6 +69,12 @@ public final class ReelLoop {
      * @param params   the video's settings, Facebook's VideoPlayerParams.
      */
     public static boolean loops(boolean facebook, @Nullable Object params) {
+        boolean answer = answer(facebook, params);
+        lastAnswer = new Answer(SystemClock.uptimeMillis(), answer);
+        return answer;
+    }
+
+    private static boolean answer(boolean facebook, @Nullable Object params) {
         try {
             HookStatus.invoked(FAMILY);
             // Settings mustn't load before the extension has its context.
@@ -63,6 +88,17 @@ public final class ReelLoop {
             HookStatus.threw(FAMILY, "reel loop", failure);
             return facebook;
         }
+    }
+
+    /**
+     * Whether the loop check of the video end at [at], give or take [withinMs], said the video
+     * plays again, or null when none was answered then.
+     */
+    @Nullable
+    public static Boolean answeredAround(long at, long withinMs) {
+        Answer last = lastAnswer;
+        if (last == null || Math.abs(last.at - at) > withinMs) return null;
+        return last.loops;
     }
 
     /** Whether [params] are a reel's. */
@@ -85,6 +121,7 @@ public final class ReelLoop {
     /** Forgets the one-time log line and any stand-in reel check. Tests only. */
     static void forgetForTests() {
         logged = false;
+        lastAnswer = null;
         reelForTests = null;
     }
 }
