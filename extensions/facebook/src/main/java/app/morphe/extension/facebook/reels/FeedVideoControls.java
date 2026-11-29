@@ -106,6 +106,9 @@ public final class FeedVideoControls {
      * puts its line where Progress bar at the bottom draws, and its gap from the card's sides (#386).
      */
     static final int STORY_BAR_DP = 28, STORY_ABOVE_DP = 7, STORY_SIDE_DP = 8;
+
+    /** How many video surfaces of one story's player count when picking the one that stands for it (#563). */
+    private static final int STORY_SURFACES = 4;
     private static final long TICK_MS = 250;
     /** Facebook's link handler, which opens a watch link in its own video player. */
     static final String URI_HANDLER = "com.facebook.katana.IntentUriHandler";
@@ -730,10 +733,11 @@ public final class FeedVideoControls {
         if (!(content instanceof FrameLayout) || !descendant(container, content)) return miss(control, "outside the screen's content");
         View card = StoryProgressBar.cardOf(container);
         if (card == null || !descendant(card, content)) return miss(control, "no story card");
-        List<View> surfaces = new ArrayList<>(2);
-        surfaces(container, surfaces);
-        if (surfaces.size() > 1) return miss(control, "more than one video surface");
-        View surface = surfaces.isEmpty() ? container : surfaces.get(0);
+        // One story's player can hold two video surfaces, as a Page's video story on 588 did, and
+        // the one showing most stands for the story (#563).
+        List<View> surfaces = new ArrayList<>(STORY_SURFACES);
+        surfaces(container, surfaces, STORY_SURFACES);
+        View surface = surfaces.isEmpty() ? container : mostShown(surfaces);
         Rect visible = new Rect();
         Rect clip = new Rect();
         Rect shown = new Rect();
@@ -1097,14 +1101,35 @@ public final class FeedVideoControls {
     }
 
     private static void surfaces(View view, List<View> found) {
-        if (found.size() > 1 || !view.isAttachedToWindow() || !view.isShown() || view.getAlpha() <= 0f) return;
+        surfaces(view, found, 2);
+    }
+
+    /** The video surfaces showing under [view], up to [most] of them. */
+    private static void surfaces(View view, List<View> found, int most) {
+        if (found.size() >= most || !view.isAttachedToWindow() || !view.isShown() || view.getAlpha() <= 0f) return;
         if (view instanceof TextureView || view instanceof SurfaceView) {
             Rect visible = new Rect();
             if (view.getGlobalVisibleRect(visible) && !visible.isEmpty()) found.add(view);
         } else if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount() && found.size() < 2; i++) surfaces(group.getChildAt(i), found);
+            for (int i = 0; i < group.getChildCount() && found.size() < most; i++) surfaces(group.getChildAt(i), found, most);
         }
+    }
+
+    /** Which of [surfaces] shows the most of itself on screen, the first of them on a tie. */
+    private static View mostShown(List<View> surfaces) {
+        View best = surfaces.get(0);
+        long most = -1;
+        Rect visible = new Rect();
+        for (View surface : surfaces) {
+            if (!surface.getGlobalVisibleRect(visible)) continue;
+            long area = (long) visible.width() * visible.height();
+            if (area > most) {
+                most = area;
+                best = surface;
+            }
+        }
+        return best;
     }
 
     private static boolean descendant(View view, View ancestor) {

@@ -2138,6 +2138,25 @@ public class FeedVideoControlsTest {
         assertFalse("and gets its spot back", FeedVideoControls.storyBarShowing());
     }
 
+    @Test public void aStoryWhosePlayerDrawsTwoSurfacesStillGetsItsBar() {
+        storyShows();
+        // A Page's video story whose player holds two surfaces, one across the card and a smaller
+        // one over it (#563).
+        FrameLayout video = (FrameLayout) player.view;
+        video.removeAllViews();
+        place(video, new TextureView(activity), 0, 0, 1080, 1800);
+        place(video, new TextureView(activity), 0, 596, 1080, 608);
+        layout();
+        storyBarOn();
+        SeekBar bar = bar();
+        assertNotNull("two surfaces in one story's player still make one story", bar);
+        assertEquals("Story position", bar.getContentDescription());
+        assertEquals(cardBottom(), on(bar)[1] + bar.getHeight());
+        player.position = 9000;
+        tick();
+        assertEquals(9000, bar.getProgress());
+    }
+
     @Test public void theStorySwitchLeavesFeedVideosAlone() {
         save(Settings.STORY_SEEK_BAR, true);
         player.length = 60000;
