@@ -311,6 +311,20 @@ public final class CommentSheetOptions {
      */
     private static final ThreadLocal<Boolean> shortsBarDropped = new ThreadLocal<>();
 
+    /** The Shorts viewer hooks' lines with Debug logging (#469), each logged only when it changes. */
+    private static final int SEEK_BAR_LINE = 0;
+    private static final int VIDEO_LINE = 1;
+    private static final int ROOT_LINE = 2;
+    private static final String[] lastBandLines = new String[3];
+
+    private static void bandLine(int hook, String line) {
+        synchronized (lastBandLines) {
+            if (line.equals(lastBandLines[hook])) return;
+            lastBandLines[hook] = line;
+        }
+        Logger.printDebug(() -> "Hide the video comment box: " + line);
+    }
+
     /**
      * Facebook's full-screen player screens, where the Shorts viewer a reel from Home's shelf opens
      * runs. The scroller a video tapped in Home opens runs in the main screen, and on 588 its root
@@ -993,6 +1007,11 @@ public final class CommentSheetOptions {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, PICKED_BAR);
             if (config != null) markKeepsBar(config, bar != null);
+            if (Utils.settingsReady() && Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()) {
+                bandLine(ROOT_LINE, "the viewer's root got " + (bar == null ? "no bar" : "a bar") + " back (dropped "
+                        + Boolean.TRUE.equals(shortsBarDropped.get()) + ", config " + (config != null)
+                        + ", thread " + Thread.currentThread().getName() + ")");
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PICKED_BAR, failure);
         }
@@ -1137,10 +1156,17 @@ public final class CommentSheetOptions {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, SEEK_BAR);
-            if (!Boolean.TRUE.equals(shortsBarDropped.get()) || !shortsScreenInFront() || !Utils.settingsReady()
-                    || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() || bandKeptForUpNext()) return band;
-            HookStatus.counted(FAMILY, SEEK_BAR_LOWERED);
-            return timeRowKept() ? timeRoomBand(band) : NO_BAR_SEEK_BAR_DP;
+            if (!Utils.settingsReady() || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()) return band;
+            boolean dropped = Boolean.TRUE.equals(shortsBarDropped.get());
+            boolean inFront = shortsScreenInFront();
+            boolean upNext = dropped && inFront && bandKeptForUpNext();
+            boolean lowers = dropped && inFront && !upNext;
+            int given = !lowers ? band : timeRowKept() ? timeRoomBand(band) : NO_BAR_SEEK_BAR_DP;
+            bandLine(SEEK_BAR_LINE, "seek bar band " + band + " dp, " + given + " given (bar dropped " + dropped
+                    + ", in front " + screenInFront + ", kept for Up next " + upNext + ", time row " + timeRowKept()
+                    + ", thread " + Thread.currentThread().getName() + ")");
+            if (lowers) HookStatus.counted(FAMILY, SEEK_BAR_LOWERED);
+            return given;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, SEEK_BAR, failure);
             return band;
@@ -1159,13 +1185,21 @@ public final class CommentSheetOptions {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, VIDEO_HEIGHT);
-            if (config == null || !Utils.settingsReady() || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()
-                    || keepsBar(config) || bandKeptForUpNext()) return band;
+            if (config == null || !Utils.settingsReady() || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()) return band;
+            boolean keeps = keepsBar(config);
+            if (keeps || bandKeptForUpNext()) {
+                bandLine(VIDEO_LINE, "video band " + band + " dp kept (" + (keeps ? "its root kept a bar" : "Up next")
+                        + ", in front " + screenInFront + ")");
+                return band;
+            }
             if (timeRowKept()) {
                 HookStatus.counted(FAMILY, TIME_ROOM);
-                return timeRoomVideoBand(band);
+                int kept = timeRoomVideoBand(band);
+                bandLine(VIDEO_LINE, "video band " + band + " dp, " + kept + " kept for the time row (in front " + screenInFront + ")");
+                return kept;
             }
             HookStatus.counted(FAMILY, FULL_HEIGHT);
+            bandLine(VIDEO_LINE, "video band " + band + " dp, none kept (in front " + screenInFront + ")");
             return 0;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, VIDEO_HEIGHT, failure);
