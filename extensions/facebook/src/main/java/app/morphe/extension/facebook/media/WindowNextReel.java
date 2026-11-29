@@ -44,8 +44,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * next reel is handed to it first ({@link #viewerPlayer}): without that the viewer opened again
  * around the reel that ended, black, while the next one played behind it (#626). The next reel's
  * page can bind after that and take its video back, so the video is looked at a few times after the
- * viewer opened, and the viewer opened around it again when it's back on its page. When nothing is
- * bound within {@link #WAIT_MS}, the viewer goes back a page and the reel plays again.
+ * viewer opened, and the viewer opened around it again when it's back on its page. With nothing
+ * bound, the viewer goes back a page and on again, then is laid out by hand ({@link #nudge}), and
+ * when still nothing is bound within {@link #WAIT_MS}, it goes back a page and the reel plays again.
  *
  * <p>On or off, a reel left at its end in the window that isn't playing {@link #REPLAY_MS} later is
  * started again from its start, the way reels loop on the Reels tab: Facebook took it back to its
@@ -58,6 +59,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 public final class WindowNextReel {
     /** How long after the scroll a reel may be bound before the viewer goes back a page. */
     static final long WAIT_MS = 2500;
+    /**
+     * How long after the scroll, with no reel bound, the viewer goes back a page and on again, and
+     * as long again before it's laid out by hand (#626).
+     */
+    static final long NUDGE_MS = 700;
     /** Counted each time the window went on to the next reel. */
     static final String MOVED_ON = "window went on to the next reel";
     /** Counted each time the window's reel ended with no next reel bound, so it played again. */
@@ -249,6 +255,8 @@ public final class WindowNextReel {
             Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended, the Reels viewer behind it moved on a "
                     + by + " page");
             Utils.runOnMainThread(() -> boundAhead(look));
+            Utils.runOnMainThreadDelayed(() -> nudge(look, 1), NUDGE_MS);
+            Utils.runOnMainThreadDelayed(() -> nudge(look, 2), 2 * NUDGE_MS);
             Utils.runOnMainThreadDelayed(() -> gaveUp(look), WAIT_MS);
         } catch (Throwable failure) {
             synchronized (WindowNextReel.class) {
@@ -395,6 +403,39 @@ public final class WindowNextReel {
             Logger.printDebug(() -> "Picture-in-picture: player " + System.identityHashCode(ahead)
                     + " was bound a page ahead, on the page now on top");
             take(look, ahead);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
+    /**
+     * Still nothing bound since the scroll, {@link #NUDGE_MS} on: at [stage] 1 the viewer goes back a
+     * page and on again, so the page the scroll had to build is put back as one built ahead, and at 2
+     * the screen is laid out by hand and the viewer scrolled a pixel there and back. Facebook binds
+     * the next reel inside a scroll only when the page was built ahead, and the second reel's end in
+     * the window had none: the window's own handoff left the viewer behind it unsettled, so it never
+     * built the page after (S22, 588, #626; Background play's move on, 2026-11-22).
+     */
+    static void nudge(int look, int stage) {
+        try {
+            ViewGroup pager;
+            int by;
+            synchronized (WindowNextReel.class) {
+                if (look != round || settled == look || !waiting) return;
+                pager = movedPager.get();
+                by = movedBy;
+            }
+            if (pager == null || by <= 0 || !on()) return;
+            if (stage == 1) {
+                pager.scrollBy(0, -by);
+                pager.scrollBy(0, by);
+                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window went back a page and on again");
+            } else {
+                NextReel.layOut(pager);
+                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand");
+            }
+            // A reel bound for the page left on the way back took the wait, so the one bound on top is looked for too.
+            Utils.runOnMainThread(() -> boundAhead(look));
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }

@@ -390,7 +390,7 @@ public class WindowNextReelTest {
         idle(0);
         assertTrue("a reel two pages on was taken: " + facebook.calls, facebook.calls.isEmpty());
         idle(WindowNextReel.WAIT_MS);
-        assertEquals(List.of(page, -page), pager.scrolls);
+        assertEquals(List.of(page, -page, page, 1, -1, -page), pager.scrolls);
     }
 
     @Test
@@ -402,12 +402,53 @@ public class WindowNextReelTest {
         assertTrue(facebook.calls.isEmpty());
     }
 
+    /**
+     * The second reel's end in the window (S22, 588, #626): the viewer behind hadn't built the page
+     * after it, so the scroll bound nothing. Going back a page and on again puts the page the scroll
+     * built back as one built ahead, and Facebook binds its reel then.
+     */
+    @Test
+    public void aNextReelBoundOnlyOnceTheViewerWentBackAndOnAgainIsTaken() {
+        Object next = player("next", 1);
+        pager.bindsOnScroll = () -> {
+            if (pager.scrolls.equals(List.of(page, -page, page))) NextReel.bound(next, REELS, null);
+        };
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        assertTrue("a reel was taken before any bind: " + facebook.calls, facebook.calls.isEmpty());
+        idle(WindowNextReel.NUDGE_MS);
+        assertEquals("the viewer didn't go back a page and on again", List.of(page, -page, page), pager.scrolls);
+        assertEquals(List.of("arm next", "hand next", "close", "open", "play next"), facebook.calls);
+        assertTrue(statusLine(), counted(WindowNextReel.MOVED_ON));
+        idle(WindowNextReel.WAIT_MS);
+        assertEquals("the viewer moved after the window took the next reel", List.of(page, -page, page), pager.scrolls);
+        assertFalse(statusLine(), counted(WindowNextReel.NONE_BOUND));
+    }
+
+    @Test
+    public void aNextReelBoundOnlyOnceTheViewerWasLaidOutIsTaken() {
+        Object next = player("next", 1);
+        pager.bindsOnScroll = () -> {
+            if (pager.scrolls.size() == 5 && pager.scrolls.get(3) == 1) NextReel.bound(next, REELS, null);
+        };
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        idle(WindowNextReel.NUDGE_MS);
+        assertTrue("a reel was taken before any bind: " + facebook.calls, facebook.calls.isEmpty());
+        idle(WindowNextReel.NUDGE_MS);
+        assertEquals("the viewer wasn't laid out and scrolled a pixel there and back",
+                List.of(page, -page, page, 1, -1), pager.scrolls);
+        assertEquals(List.of("arm next", "hand next", "close", "open", "play next"), facebook.calls);
+        idle(WindowNextReel.WAIT_MS);
+        assertFalse(statusLine(), counted(WindowNextReel.NONE_BOUND));
+    }
+
     @Test
     public void noReelBoundMovesTheViewerBackAndTheReelPlaysAgain() {
         PictureInPicture.playerEnded(first);
         idle(0);
         idle(WindowNextReel.WAIT_MS);
-        assertEquals(List.of(page, -page), pager.scrolls);
+        assertEquals(List.of(page, -page, page, 1, -1, -page), pager.scrolls);
         assertTrue(facebook.calls.isEmpty());
         assertTrue(statusLine(), counted(WindowNextReel.NONE_BOUND));
         // #626: the reel stood still at its end (S22, 588: "the reel plays again", and nothing played).
@@ -509,7 +550,7 @@ public class WindowNextReelTest {
         idle(0);
         idle(WindowNextReel.WAIT_MS);
         idle(WindowNextReel.REPLAY_MS);
-        assertEquals(List.of(page, -page), pager.scrolls);
+        assertEquals(List.of(page, -page, page, 1, -1, -page), pager.scrolls);
         assertTrue(facebook.calls.toString(), facebook.calls.isEmpty());
         assertFalse(statusLine(), counted(WindowNextReel.REPLAYED));
     }
