@@ -38,6 +38,7 @@ import app.morphe.util.findMutableMethodOf
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import java.util.Locale
 
 internal const val ENTRY = "$EXTENSION_PACKAGE/settings/SettingsEntry;"
 
@@ -55,12 +56,21 @@ internal const val MAIN_TAB_ACTIVITY = "Lcom/facebook/katana/activity/FbMainTabA
  * read (checked 2026-09-26: 0 of 26 patches apply). The application class is in the startup dex and
  * the main tab activity isn't, so without this the settings patch stopped saying no class of the
  * activity's hierarchy declares onCreate, which named the symptom and not the build.
+ *
+ * [readableClasses], when given, counts the classes the patcher could read, and the refusal says
+ * how many (#630): about 4,400 for the Android 9 build, over 200,000 for the Android 11+ one, so a
+ * report of it shows which build reached the patcher whatever the reporter picked.
  */
-internal fun compressedCodeRefusal(hasApplication: Boolean, mainTab: ClassDef?): String? {
+internal fun compressedCodeRefusal(hasApplication: Boolean, mainTab: ClassDef?, readableClasses: (() -> Int)? = null): String? {
     if (!hasApplication) return null
     if (mainTab != null && mainTab.methods.any { it.implementation != null }) return null
+    val count = readableClasses?.invoke()?.let { classes ->
+        val noun = if (classes == 1) "class" else "classes"
+        "The patcher could read ${String.format(Locale.US, "%,d", classes)} $noun of code in it, where the " +
+            "Android 11+ build has over 200,000. "
+    }.orEmpty()
     return "This Facebook build has FacebookApplication but no readable code for FbMainTabActivity, the screen " +
-        "Facebook opens on. That's what a Facebook build for Android 9 or older looks like. Meta packs all but " +
+        "Facebook opens on. ${count}That's what a Facebook build for Android 9 or older looks like. Meta packs all but " +
         "its startup code into a compressed archive (assets/secondary-program-dex-jars/store-0.dex.spo) that " +
         "the patcher can't read, so none of Hushfacebook's patches can apply. Hushfacebook supports Android 11 " +
         "and newer. Patch the (arm64-v8a) (Android 11+) build of Facebook instead."
@@ -182,8 +192,11 @@ val settingsPatch = patch(
     executeBytecode {
         // A build whose code the patcher can't read is refused first, naming the build it most
         // likely is, before anything in it changes.
-        compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY))
-            ?.let { throw PatchException(it) }
+        compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) {
+            var classes = 0
+            classDefForEach { classes++ }
+            classes
+        }?.let { throw PatchException(it) }
 
         // Before each return of the application's onCreate, after Facebook's own startup: the
         // application overrides registerActivityLifecycleCallbacks, and the override is only safe

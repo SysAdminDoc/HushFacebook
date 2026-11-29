@@ -64,6 +64,23 @@ class CompressedBuildTest {
         assertEquals("the application's onCreate changed before the refusal", 1, onCreate.implementation!!.instructions.count())
     }
 
+    /**
+     * #630: a report of this refusal from a phone said the Android 11+ build was patched, so the
+     * refusal says how much code the patcher could read, which tells the two builds apart at a glance.
+     */
+    @Test
+    fun `the refusal says how many classes of code the patcher could read`() {
+        val one = refusal(listOf(application))
+        assertTrue("the count is missing from: $one", one!!.contains("The patcher could read 1 class of code in it"))
+        assertTrue("the Android 11+ build's size is missing from: $one", one.contains("over 200,000"))
+        val filler = (1..1234).map { index ->
+            ImmutableClassDef("Lfiller/C$index;", AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, null)
+        }
+        val many = refusal(listOf(application) + filler)
+        assertTrue("the count is missing from: $many", many!!.contains("The patcher could read 1,235 classes of code in it"))
+        assertNamesTheCompressedBuild(many)
+    }
+
     /** A main tab activity the dex names but whose code isn't there counts as missing too. */
     @Test
     fun `a main tab activity with no code in the dex is refused the same way`() {
