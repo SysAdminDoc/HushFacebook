@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -27,6 +28,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import app.morphe.extension.facebook.comments.OpenSheets;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.reels.CaptionRoom;
 import app.morphe.extension.facebook.reels.SeekPreviewRoom;
@@ -51,7 +53,8 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
  * the bar and its time instead of leaving the last reel's stopped there, until a reel takes the
  * scrubber ({@link #mounts}). When the switch changes with Reels open, {@link #looksAgain} has the
  * scrubber's next progress update give the bar the look the switch now asks for, and turned on, it
- * lifts a playing reel's caption above the bar ({@link #liftFooters}). Older builds' viewer used a bottom bar
+ * lifts a playing reel's caption above the bar ({@link #liftFooters}). While a comment sheet shows, the
+ * kept bar and its time step aside ({@link #stepsAsideForSheet}). Older builds' viewer used a bottom bar
  * (FbShortsViewerBottomSeekBarPlugin), which has two sizes. Facebook
  * makes it full size, with the thumb showing and the bar taking drags, when it shows a reel's
  * controls or while you scrub, and shrinks it to a line 2 dp high with the thumb hidden and drags
@@ -104,6 +107,24 @@ public final class ProgressBar {
 
     /** Counted each time the kept bar's next move is set by {@link #barWaitMs} instead of Facebook's wait. */
     static final String BAR_SMOOTHED = "Reel bar moved smoothly";
+
+    /** Counted each time the kept bar and its time step aside for a comment sheet ({@link #stepsAsideForSheet}). */
+    static final String BAR_UNDER_SHEET = "Reel bar hidden under comments";
+
+    /**
+     * How long after a reel's window loses or gets back its focus the kept bar looks at the comment
+     * sheets again, in ms: once as the sheet starts to slide, once after it has.
+     */
+    static final long[] SHEET_LOOK_MS = {120, 600};
+
+    /** The kept bars hidden for a comment sheet, each with how it and its time label were. */
+    private static final Map<View, SheetHold> sheetHolds = new WeakHashMap<>();
+
+    /** Every bar a progress update has drawn, with its time label, for the windows' focus to look at. */
+    private static final Map<View, WeakReference<ViewGroup>> sheetBars = new WeakHashMap<>();
+
+    /** The reel windows watched for a comment sheet's window opening or closing over them. */
+    private static final Set<ViewTreeObserver> sheetWindows = Collections.newSetFromMap(new WeakHashMap<>());
 
     /**
      * The kept bar's shortest wait between moves, in ms, so it moves at most 30 times a second.
@@ -1560,6 +1581,11 @@ public final class ProgressBar {
             if (watch != null && watch.runs > 0) {
                 Logger.printDebug(() -> "Reel bar: " + reelName(watch.reel) + " drew after its update ran again " + watch.runs + " time(s)");
             }
+            if (bar != null) {
+                sheetBars.put(bar, new WeakReference<>(label));
+                watchSheets(bar);
+                if (stepsAsideForSheet(label, bar)) return false;
+            }
             if (!showsTime()) return false;
             HandOver over = handOvers.get(label);
             if (over != null && over.hidden) return false;
@@ -1576,6 +1602,87 @@ public final class ProgressBar {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel time", failure);
             return false;
+        }
+    }
+
+    /**
+     * Hides the kept bar and its time while a comment sheet shows, and puts both back as they were once
+     * none does, unless Facebook changed them since. A comment sheet is a window of its own, and it can
+     * end above a three-button navigation bar: the kept bar, along the bottom of the reel behind it,
+     * showed in the strip between the two and moved as the reel played, right where a tap meant for the
+     * sheet or the back button lands (#535). Asked on every progress update, and by {@link #watchSheets}
+     * as a sheet opens or closes, since a reel paused under its comments has no updates. A bar a
+     * hand-over hid ({@link #leftOnLastReel}) is the hand-over's. True while the bar is hidden.
+     */
+    static boolean stepsAsideForSheet(ViewGroup label, View bar) {
+        HandOver over = handOvers.get(label);
+        if (over != null && over.hidden) {
+            sheetHolds.remove(bar);
+            return false;
+        }
+        boolean aside = Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && OpenSheets.anyShown();
+        SheetHold hold = sheetHolds.get(bar);
+        if (aside) {
+            if (hold == null) {
+                sheetHolds.put(bar, new SheetHold(bar.getVisibility(), label.getVisibility()));
+                HookStatus.counted(FAMILY, BAR_UNDER_SHEET);
+                Logger.printDebug(() -> "Reel bar: hidden while a comment sheet shows");
+            }
+            // Facebook's looks can show either again while the sheet is up.
+            if (bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.INVISIBLE);
+            if (label.getVisibility() == View.VISIBLE) label.setVisibility(View.INVISIBLE);
+            return true;
+        }
+        if (hold == null) return false;
+        sheetHolds.remove(bar);
+        if (bar.getVisibility() == View.INVISIBLE) bar.setVisibility(hold.barWas);
+        if (label.getVisibility() == View.INVISIBLE) label.setVisibility(hold.labelWas);
+        Logger.printDebug(() -> "Reel bar: back, no comment sheet shows");
+        return false;
+    }
+
+    /**
+     * Has [bar]'s window look at the comment sheets {@link #SHEET_LOOK_MS} after it loses or gets
+     * back its focus, which a comment sheet's own window takes as it opens and gives back as it
+     * closes. One watch per window, for every bar drawn in it.
+     */
+    private static void watchSheets(View bar) {
+        if (!bar.isAttachedToWindow()) return;
+        ViewTreeObserver window = bar.getViewTreeObserver();
+        if (!window.isAlive() || !sheetWindows.add(window)) return;
+        window.addOnWindowFocusChangeListener(focused -> {
+            for (long delay : SHEET_LOOK_MS) Utils.runOnMainThreadDelayed(ProgressBar::lookAtSheets, delay);
+        });
+    }
+
+    /** Asks {@link #stepsAsideForSheet} about every bar drawn, for a sheet that opened or closed. */
+    static void lookAtSheets() {
+        try {
+            for (Map.Entry<View, WeakReference<ViewGroup>> drawn : new ArrayList<>(sheetBars.entrySet())) {
+                View bar = drawn.getKey();
+                ViewGroup label = drawn.getValue().get();
+                if (bar != null && label != null) stepsAsideForSheet(label, bar);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel bar under comments", failure);
+        }
+    }
+
+    /** Forgets the bars hidden for a sheet and the windows watched. For tests. */
+    static void forgetSheetsForTests() {
+        sheetHolds.clear();
+        sheetBars.clear();
+        sheetWindows.clear();
+    }
+
+    /** How a kept bar and its time label were before a comment sheet hid them. */
+    private static final class SheetHold {
+        final int barWas;
+        final int labelWas;
+
+        SheetHold(int barWas, int labelWas) {
+            this.barWas = barWas;
+            this.labelWas = labelWas;
         }
     }
 

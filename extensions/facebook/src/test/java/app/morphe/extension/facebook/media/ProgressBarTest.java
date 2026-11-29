@@ -13,8 +13,10 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.os.Looper;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -24,8 +26,10 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowSystemClock;
@@ -38,6 +42,7 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import app.morphe.extension.facebook.comments.OpenSheets;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
@@ -78,6 +83,8 @@ public class ProgressBarTest {
         ProgressBar.forgetFootersForTests();
         ProgressBar.forgetHandOversForTests();
         ProgressBar.forgetLiveSeeksForTests();
+        ProgressBar.forgetSheetsForTests();
+        OpenSheets.reset();
         HookStatus.clear();
     }
 
@@ -316,6 +323,70 @@ public class ProgressBarTest {
      * the bar is kept or Tap to play is on, the bar starts over and a time label that stays up hides
      * until the reel's own time is written.
      */
+    /**
+     * #535: a comment sheet's window can end above a three-button navigation bar, and the kept bar
+     * showed in the strip between the two, moving as the reel played. While a sheet shows, the bar
+     * and its time step aside, and both come back once it's gone. A reel paused under its comments
+     * has no progress updates, so the sheet's window taking the reel window's focus does it too.
+     */
+    @Test
+    public void theKeptBarStepsAsideWhileACommentSheetShows() {
+        ActivityController<Activity> window = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            Activity activity = window.get();
+            FrameLayout root = new FrameLayout(activity);
+            LinearLayout reel = new LinearLayout(activity);
+            reel.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout label = new LinearLayout(activity);
+            SeekBar bar = new SeekBar(activity);
+            reel.addView(label, new LinearLayout.LayoutParams(1080, 60));
+            reel.addView(bar, new LinearLayout.LayoutParams(1080, 40));
+            root.addView(reel, new FrameLayout.LayoutParams(1080, 2000));
+            FrameLayout sheet = new FrameLayout(activity);
+            sheet.setVisibility(View.GONE);
+            root.addView(sheet, new FrameLayout.LayoutParams(1080, 1200));
+            activity.setContentView(root);
+            window.windowFocusChanged(true);
+            idle(1000);
+            OpenSheets.opened(sheet);
+            sheet.setVisibility(View.VISIBLE);
+            idle(1000);
+
+            // Off: Facebook's bar stays Facebook's.
+            ProgressBar.refreshesTime(label, bar);
+            assertEquals("off, the bar hid under the sheet", View.VISIBLE, bar.getVisibility());
+
+            Settings.KEEP_PROGRESS_BAR.save(true);
+            assertFalse("the time was written under the sheet", ProgressBar.refreshesTime(label, bar));
+            assertEquals("the kept bar showed under the sheet", View.INVISIBLE, bar.getVisibility());
+            assertEquals("the time showed under the sheet", View.INVISIBLE, label.getVisibility());
+            // A look of Facebook's shows the bar again: the next update hides it again.
+            bar.setVisibility(View.VISIBLE);
+            ProgressBar.refreshesTime(label, bar);
+            assertEquals("a look brought the bar back under the sheet", View.INVISIBLE, bar.getVisibility());
+
+            sheet.setVisibility(View.GONE);
+            idle(1000);
+            assertTrue("the time wasn't refreshed with the sheet gone", ProgressBar.refreshesTime(label, bar));
+            assertEquals("the bar stayed hidden with the sheet gone", View.VISIBLE, bar.getVisibility());
+            assertEquals("the time stayed hidden with the sheet gone", View.VISIBLE, label.getVisibility());
+
+            // Paused under its comments: no updates, only the window's focus going to the sheet and back.
+            sheet.setVisibility(View.VISIBLE);
+            window.windowFocusChanged(false);
+            idle(1000);
+            assertEquals("a paused reel's bar showed under the sheet", View.INVISIBLE, bar.getVisibility());
+            sheet.setVisibility(View.GONE);
+            window.windowFocusChanged(true);
+            idle(1000);
+            assertEquals("a paused reel's bar stayed hidden after the sheet closed", View.VISIBLE, bar.getVisibility());
+            assertEquals(View.VISIBLE, label.getVisibility());
+            assertTrue(statusLine().contains(ProgressBar.BAR_UNDER_SHEET));
+        } finally {
+            window.pause().stop().destroy();
+        }
+    }
+
     @Test
     public void theNextReelStartsWithoutTheLastOnesPositionOrTime() {
         LinearLayout reel = new LinearLayout(RuntimeEnvironment.getApplication());
