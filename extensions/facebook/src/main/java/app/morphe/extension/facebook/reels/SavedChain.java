@@ -160,6 +160,12 @@ public final class SavedChain {
     /** How long a scroll gets to settle before the next card is looked for again. */
     static final long SCROLL_SETTLE_MS = 300;
 
+    /** How long apart the chain looks at a Reels row tile to see whether the row is still sliding (#599). */
+    static final long ROW_STILL_MS = 120;
+
+    /** How many looks that see a Reels row still sliding the chain takes before it taps anyway. */
+    static final int MAX_ROW_WAITS = 20;
+
     /** How long the made-up finger stays down. */
     static final long PRESS_MS = 60;
 
@@ -265,6 +271,9 @@ public final class SavedChain {
         boolean chained;
         /** Whether the viewer opened from a Reels row in the feed rather than from Saved (#599). */
         final boolean feed;
+        /** Where in the window the row tile tapped next sat at the last look, and how many looks saw it move. */
+        int rowLeft = Integer.MIN_VALUE;
+        int rowWaits;
         /** The pictures of the cards after and before this one, for the move on from it. */
         volatile SavedPictures.Pair pictures = SavedPictures.Pair.NONE;
 
@@ -1524,12 +1533,16 @@ public final class SavedChain {
             if (next == null) {
                 int step = Math.max(1, (sideways ? list.getWidth() : list.getHeight()) / 2);
                 int by = back ? -step : step;
-                if (current.scrolls < MAX_SCROLLS && (sideways ? scrollRow(list, card, by) : scroll(list, card, by))) {
+                if (current.scrolls < MAX_SCROLLS && (sideways ? slideRow(current, list, by) : scroll(list, card, by))) {
                     current.scrolls++;
                     Utils.runOnMainThreadDelayed(() -> tapNext(current), SCROLL_SETTLE_MS);
                     return;
                 }
                 ends(current);
+                return;
+            }
+            if (sideways && !rowStill(current, next)) {
+                Utils.runOnMainThreadDelayed(() -> tapNext(current), ROW_STILL_MS);
                 return;
             }
             float[] point = tapPoint(next);
@@ -1542,7 +1555,7 @@ public final class SavedChain {
                 float side = visible.width() * EDGE_SHARE;
                 if (point[0] < visible.left + side || point[0] > visible.right - side) {
                     int dx = Math.round(point[0] - visible.exactCenterX());
-                    if (dx != 0 && current.scrolls < MAX_SCROLLS && scrollRow(list, card, dx)) {
+                    if (dx != 0 && current.scrolls < MAX_SCROLLS && slideRow(current, list, dx)) {
                         current.scrolls++;
                         Utils.runOnMainThreadDelayed(() -> tapNext(current), SCROLL_SETTLE_MS);
                         return;
@@ -1766,6 +1779,45 @@ public final class SavedChain {
         card.left -= moved;
         Logger.printDebug(() -> ROW_HOOK + ": scrolled the row " + dx + " to find the next reel");
         return true;
+    }
+
+    /** {@link #scrollRow} for [current]'s row, moving its last look at the next tile along with it. */
+    private static boolean slideRow(Chain current, ViewGroup list, int dx) {
+        int before = current.card.left;
+        if (!scrollRow(list, current.card, dx)) return false;
+        if (current.rowLeft != Integer.MIN_VALUE) current.rowLeft -= before - current.card.left;
+        return true;
+    }
+
+    /**
+     * Whether [next], the Reels row tile the chain taps next, sits where it did at the last look.
+     * Facebook slides its feed's Reels row along by itself as the viewer closes, and a press on a
+     * row still sliding only stops it, so the chain's tap opened nothing (#599 on 588). The first
+     * look only notes where the tile is, and after MAX_ROW_WAITS looks that saw it move the chain
+     * taps anyway.
+     */
+    static boolean rowStill(Chain current, View next) {
+        int[] at = new int[2];
+        next.getLocationInWindow(at);
+        boolean first = current.rowLeft == Integer.MIN_VALUE;
+        boolean still = !first && at[0] == current.rowLeft;
+        current.rowLeft = at[0];
+        if (still) return true;
+        if (!first) current.rowWaits++;
+        return current.rowWaits > MAX_ROW_WAITS;
+    }
+
+    /** The first look {@link #rowStill} compares with: where [current]'s next row tile sits as the feed comes back. */
+    static void lookAtRow(Chain current) {
+        try {
+            if (!current.feed || !current.card.row) return;
+            ViewGroup list = current.card.list.get();
+            if (list == null) return;
+            View next = current.direction < 0 ? previousTile(list, current.card) : nextTile(list, current.card);
+            if (next != null) rowStill(current, next);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, CHAIN_HOOK, failure);
+        }
     }
 
     /**
@@ -2065,7 +2117,10 @@ public final class SavedChain {
             if (back != null) {
                 Chain next = back;
                 if (on(next) && endsHere(next)) ends(next);
-                else Utils.runOnMainThreadDelayed(() -> tapNext(next), SETTLE_MS);
+                else {
+                    lookAtRow(next);
+                    Utils.runOnMainThreadDelayed(() -> tapNext(next), SETTLE_MS);
+                }
             }
             Tapped card;
             synchronized (SavedChain.class) {

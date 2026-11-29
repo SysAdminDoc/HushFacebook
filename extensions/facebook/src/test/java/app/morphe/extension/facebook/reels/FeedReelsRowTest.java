@@ -61,6 +61,7 @@ public class FeedReelsRowTest {
     private static final int POST_H = 150;
     private static final int FEED_H = 600;
     private static final List<Integer> TAP = List.of(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP);
+    private static final long SLIDE_STEP_MS = 40;
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -222,6 +223,32 @@ public class FeedReelsRowTest {
             int dx = Math.max(-offset, Math.min(x, contentWidth() - getWidth() - offset));
             offset += dx;
             for (int i = 0; i < getChildCount(); i++) getChildAt(i).offsetLeftAndRight(-dx);
+        }
+
+        private int slideBy;
+        private int slideSteps;
+        private final Runnable slideStep = () -> {
+            if (slideSteps <= 0) return;
+            scrollBy(slideBy, 0);
+            if (--slideSteps > 0) postDelayed(this.slideStep, SLIDE_STEP_MS);
+        };
+
+        /** The row sliding along by itself, [steps] moves of [by] pixels, as 588's does when its viewer closes (#599). */
+        void slide(int by, int steps) {
+            slideBy = by;
+            slideSteps = steps;
+            postDelayed(slideStep, SLIDE_STEP_MS);
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            // A press on a row still sliding only stops it, as on a RecyclerView: no tile gets it.
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && slideSteps > 0) {
+                slideSteps = 0;
+                removeCallbacks(slideStep);
+                return true;
+            }
+            return false;
         }
     }
 
@@ -424,6 +451,27 @@ public class FeedReelsRowTest {
         backToFeed();
         idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS + SavedChain.PRESS_MS + 100);
         assertEquals("the third tile wasn't tapped", TAP, touchesOf(2));
+    }
+
+    /** 588 slides the row along by itself as the viewer closes, and a press then only stops it, so the chain waits it out (#599). */
+    @Test
+    public void theNextTileIsTappedOnceTheRowStopsSliding() {
+        openFeed(6);
+        press(0);
+        Object player = new Object();
+        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
+        assertNotNull("a reel opened from the row started no chain", SavedChain.chainForTests());
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        backToFeed();
+        feed.row.slide(8, 15);
+        idle(SavedChain.SETTLE_MS + 50);
+        assertTrue("the next tile was tapped while the row was still sliding", touchesOf(1).isEmpty());
+        idle(15 * SLIDE_STEP_MS + 2 * SavedChain.ROW_STILL_MS + SavedChain.PRESS_MS + 100);
+        assertEquals("a press stopped the row's slide", 8 * 15, feed.row.offset);
+        assertEquals("the next tile wasn't tapped once the row sat still", TAP, touchesOf(1));
+        assertEquals("the feed scrolled up or down", 0, feed.list.offset);
     }
 
     @Test
