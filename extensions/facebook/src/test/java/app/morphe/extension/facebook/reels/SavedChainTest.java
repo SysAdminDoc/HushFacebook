@@ -19,6 +19,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.KeyEvent;
@@ -163,6 +164,22 @@ public class SavedChainTest {
             player.setLayoutParams(crop);
         }
 
+        /** The view holding the video when {@link #band} moved it, else null. */
+        View holder;
+
+        /** Facebook playing the video in a band [height] tall from [top]: a holder there, the video filling it. */
+        void band(int top, int height) {
+            ViewGroup video = (ViewGroup) player.getParent();
+            video.removeView(player);
+            FrameLayout band = new FrameLayout(this);
+            band.addView(player, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height);
+            place.topMargin = top;
+            video.addView(band, place);
+            holder = band;
+        }
+
         /** Facebook laying the video out again on its way, still under the status bar. */
         void refit() {
             FrameLayout.LayoutParams fitted = new FrameLayout.LayoutParams(360, 600);
@@ -207,17 +224,27 @@ public class SavedChainTest {
         return image;
     }
 
-    /** A card's image that draws in its own window but throws when drawn anywhere else. */
+    /** A card's image that draws in its own window but throws when drawn anywhere else, its image included. */
     static final class FailingImage extends ImageView {
         FailingImage(Context context, int color) {
             super(context);
             setScaleType(ScaleType.FIT_XY);
-            setImageBitmap(imageOf(color, CARD_W, CARD_H));
+            setImageDrawable(new BitmapDrawable(context.getResources(), imageOf(color, CARD_W, CARD_H)) {
+                @Override
+                public void draw(Canvas canvas) {
+                    check(canvas);
+                    super.draw(canvas);
+                }
+            });
+        }
+
+        void check(Canvas canvas) {
+            if (canvas.getWidth() != getRootView().getWidth()) throw new IllegalStateException("drawn outside its window");
         }
 
         @Override
         public void draw(Canvas canvas) {
-            if (canvas.getWidth() != getRootView().getWidth()) throw new IllegalStateException("drawn outside its window");
+            check(canvas);
             super.draw(canvas);
         }
     }
@@ -230,14 +257,24 @@ public class SavedChainTest {
         GpuImage(Context context, int color, int width, int height) {
             super(context);
             setScaleType(ScaleType.FIT_XY);
-            setImageBitmap(imageOf(color, width, height));
+            setImageDrawable(new BitmapDrawable(context.getResources(), imageOf(color, width, height)) {
+                @Override
+                public void draw(Canvas canvas) {
+                    check(canvas);
+                    super.draw(canvas);
+                }
+            });
+        }
+
+        static void check(Canvas canvas) {
+            if (!canvas.getClass().getSimpleName().equals("PictureCanvas")) {
+                throw new IllegalArgumentException("Software rendering doesn't support hardware bitmaps");
+            }
         }
 
         @Override
         public void draw(Canvas canvas) {
-            if (!canvas.getClass().getSimpleName().equals("PictureCanvas")) {
-                throw new IllegalArgumentException("Software rendering doesn't support hardware bitmaps");
-            }
+            check(canvas);
             super.draw(canvas);
         }
     }
@@ -1543,6 +1580,84 @@ public class SavedChainTest {
         Bitmap recorded = SavedPictures.snapshot(gpu);
         assertNotNull("an image kept on the GPU gave no picture", recorded);
         assertEquals(Color.BLUE, recorded.getPixel(recorded.getWidth() / 2, recorded.getHeight() / 2));
+    }
+
+    /**
+     * #404, S22 2026-11-29: a Saved card shows its reel's 9:16 picture cropped to the card's 3:4, and
+     * that crop filling the screen came out about a third bigger than the video that took its place.
+     * The picture is the card's whole image, at the image's own shape.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aCardsPictureIsItsWholeImageWhenTheCardCropsIt() {
+        Bitmap tall = Bitmap.createBitmap(90, 160, Bitmap.Config.ARGB_8888);
+        tall.eraseColor(Color.BLUE);
+        for (int x = 0; x < 90; x++) {
+            for (int y = 0; y < 20; y++) tall.setPixel(x, y, Color.RED);
+            for (int y = 140; y < 160; y++) tall.setPixel(x, y, Color.GREEN);
+        }
+        ImageView image = new ImageView(RuntimeEnvironment.getApplication());
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setImageBitmap(tall);
+        Bitmap picture = SavedPictures.snapshot(cardShowing(image, 90, 120));
+        assertNotNull("a card cropping its image gave no picture", picture);
+        assertEquals("the picture isn't the image's own shape", 90 / 160f,
+                picture.getWidth() / (float) picture.getHeight(), 0.02f);
+        assertEquals("the image's top, which the card crops off, isn't in the picture", Color.RED,
+                picture.getPixel(picture.getWidth() / 2, 2));
+        assertEquals("the image's bottom, which the card crops off, isn't in the picture", Color.GREEN,
+                picture.getPixel(picture.getWidth() / 2, picture.getHeight() - 3));
+    }
+
+    /**
+     * #404, S22 2026-11-29: the covers filled the whole window with the picture while Facebook plays
+     * a reel in its own place (above the comment bar), so the picture sat lower and bigger than the
+     * video after it. The covers draw it where the video played, black around it.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theCoversDrawThePictureWhereTheVideoPlayed() {
+        openSaved(6, true, true, -1);
+        press(1);
+        ReelsViewer viewer = openViewer(SAVED, 1, true);
+        SavedChain.bound(new Object());
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        viewer.band(100, 300);
+        frame(viewer);
+        int[] band = new int[2];
+        viewer.holder.getLocationInWindow(band);
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(viewer.isFinishing());
+        assertTrue(savedCovered());
+        View decor = page.getWindow().getDecorView();
+        int x = decor.getWidth() / 2;
+        assertEquals("card 2's picture isn't where the video played", colorOf(2), colorAt(decor, x, band[1] + 150));
+        assertEquals("the picture spilled above where the video played", Color.BLACK, colorAt(decor, x, band[1] - 20));
+        assertEquals("the picture spilled below where the video played", Color.BLACK, colorAt(decor, x, band[1] + 320));
+    }
+
+    /**
+     * #404, S22 2026-11-29: back on Saved after the last card, the cover stayed 350 to 600 ms while
+     * the chain waited for Saved to settle and looked for a card after it. With that card whole on
+     * screen and list to spare below it, nothing further can be a card, so Saved shows at once.
+     */
+    @Test
+    public void savedShowsAtOnceAfterTheLastCardWithRoomBelowIt() {
+        openSaved(6, true);
+        press(5);
+        openViewer(SAVED);
+        Object player = new Object();
+        SavedChain.bound(player);
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue(savedCovered());
+
+        backToSaved();
+        idle(0);
+        assertNull("the chain waited to look for a card after the last one", SavedChain.chainForTests());
+        assertFalse("Saved stayed covered after the last card", savedCovered());
     }
 
     @Test

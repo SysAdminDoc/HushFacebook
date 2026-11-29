@@ -11,6 +11,7 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Picture;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.DisplayMetrics;
@@ -39,7 +40,9 @@ import app.morphe.extension.shared.Utils;
  * one before in the chain's order. A stopped screen's image views can let their images go, so this
  * never waits until later. When the chain moves to one of them, that picture is the one coming
  * ({@link #coming}), and every cover the chain lays (over Saved, and over the screen or window its tap
- * opens, {@link SettleCover}) draws it cropped to fill the window, on black. A swipe slides it in from
+ * opens, {@link SettleCover}) draws it on black, cropped to fill the player where the last video played
+ * ({@link #remember}), so it sits where the video will. A card's picture is its whole image, not the
+ * part the card shows (Saved crops 9:16 to 3:4, S22 2026-11-29). A swipe slides it in from
  * the opposite edge in step with the video going off ({@link #peek}), so the swipe ends on the next
  * video's picture and the video then takes its place.
  *
@@ -77,6 +80,12 @@ final class SavedPictures {
     /** The picture of the card the chain is moving to, which the covers draw. Null for black. */
     @Nullable private static volatile Bitmap coming;
 
+    /**
+     * Where the last video the chain looked at played: its player's place in its window, x, y, width
+     * and height, then that window's width and height. Null until one is read.
+     */
+    @Nullable private static volatile int[] player;
+
     /** The swipe pictures, one on each window a swipe was taken on. */
     private static final Map<View, Peek> peeks = new WeakHashMap<>();
 
@@ -99,21 +108,27 @@ final class SavedPictures {
 
     /**
      * [card] drawn into a picture no more than {@link #MAX_SHARE} of the screen wide or tall: its
-     * biggest image when that's a third of the card or more, else the whole card. Null when it can't
-     * be drawn or draws one plain color.
+     * biggest image when that's a third of the card or more, else the whole card. The image goes in
+     * whole, at its own shape, where it knows its size: a Saved card shows a reel's 9:16 picture
+     * cropped to the card's 3:4, and that crop filling the screen came out about a third bigger than
+     * the video after it (S22 2026-11-29). Null when it can't be drawn or draws one plain color.
      */
     @Nullable
     static Bitmap snapshot(@Nullable View card) {
         if (card == null || card.getWidth() <= 0 || card.getHeight() <= 0) return null;
         try {
             View source = pictureOf(card);
-            int width = source.getWidth();
-            int height = source.getHeight();
+            Drawable image = source instanceof ImageView ? ((ImageView) source).getDrawable() : null;
+            if (image != null && (image.getIntrinsicWidth() <= 0 || image.getIntrinsicHeight() <= 0)) image = null;
+            int width = image != null ? image.getIntrinsicWidth() : source.getWidth();
+            int height = image != null ? image.getIntrinsicHeight() : source.getHeight();
             DisplayMetrics screen = source.getResources().getDisplayMetrics();
             float scale = Math.min(1f, Math.min(screen.widthPixels * MAX_SHARE / width, screen.heightPixels * MAX_SHARE / height));
             int pictureWidth = Math.max(1, (int) (width * scale));
             int pictureHeight = Math.max(1, (int) (height * scale));
-            Bitmap picture = drawn(source, width, height, pictureWidth, pictureHeight);
+            Bitmap picture = image != null
+                    ? drawn(image, width, height, pictureWidth, pictureHeight)
+                    : drawn(source, width, height, pictureWidth, pictureHeight);
             if (plain(picture)) {
                 Logger.printDebug(() -> "Saved videos in a row: a card drew one plain color, so it gets no picture");
                 return null;
@@ -171,6 +186,33 @@ final class SavedPictures {
         }
     }
 
+    /**
+     * [image] whole, laid out at its own [width] x [height], drawn into a picture [pictureWidth] x
+     * [pictureHeight]. Its bounds, which its view set, go back as they were.
+     */
+    private static Bitmap drawn(Drawable image, int width, int height, int pictureWidth, int pictureHeight) {
+        Rect was = image.copyBounds();
+        try {
+            image.setBounds(0, 0, width, height);
+            try {
+                Bitmap picture = Bitmap.createBitmap(pictureWidth, pictureHeight, Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(picture);
+                canvas.scale(pictureWidth / (float) width, pictureHeight / (float) height);
+                image.draw(canvas);
+                canvas.setBitmap(null);
+                return picture;
+            } catch (IllegalArgumentException kept) {
+                // A hardware bitmap, as in the view's own case above.
+                Picture recorded = new Picture();
+                image.draw(recorded.beginRecording(width, height));
+                recorded.endRecording();
+                return Bitmap.createBitmap(recorded, pictureWidth, pictureHeight, Bitmap.Config.ARGB_8888);
+            }
+        } finally {
+            image.setBounds(was);
+        }
+    }
+
     /** Whether [picture] is one color at every point of a five by five grid across it, corners included. */
     static boolean plain(Bitmap picture) {
         int width = picture.getWidth();
@@ -197,19 +239,75 @@ final class SavedPictures {
     }
 
     /**
-     * Draws [picture] on black, cropped about its middle to fill a window [width] x [height] whose
-     * top edge is at [top], and nothing outside that window.
+     * Notes where the biggest video in [root]'s window plays: the place of the view holding it, the
+     * whole player however Facebook shapes the video inside. It's the laid-out place, so a swipe moving
+     * the video, or having slid it off, doesn't change it. Nothing changes when the window shows no
+     * video or the player takes under a quarter of it.
+     */
+    static void remember(@Nullable View root) {
+        try {
+            if (root == null || root.getWidth() <= 0 || root.getHeight() <= 0) return;
+            View video = SettleCover.biggestVideo(root);
+            if (video == null) return;
+            View holder = video.getParent() instanceof View ? (View) video.getParent() : video;
+            int x = 0;
+            int y = 0;
+            View view = holder;
+            while (view != root) {
+                x += view.getLeft();
+                y += view.getTop();
+                if (!(view.getParent() instanceof View)) return; // Not in [root]'s window.
+                view = (View) view.getParent();
+                x -= view.getScrollX();
+                y -= view.getScrollY();
+            }
+            int[] place = {x, y, holder.getWidth(), holder.getHeight(), root.getWidth(), root.getHeight()};
+            if (usable(place, root.getWidth(), root.getHeight())) player = place;
+        } catch (Throwable failure) {
+            Logger.printDebug(() -> "Saved videos in a row: where the video plays couldn't be read: " + failure);
+        }
+    }
+
+    /** Whether [place] was read on a window [width] x [height] and covers a quarter of it or more. */
+    private static boolean usable(@Nullable int[] place, int width, int height) {
+        return place != null
+                && Math.abs(place[4] - width) <= SavedChain.SAME_PX && Math.abs(place[5] - height) <= SavedChain.SAME_PX
+                && (long) place[2] * place[3] * 4 >= (long) width * height;
+    }
+
+    /**
+     * Draws [picture] on black over a window [width] x [height] whose top edge is at [top], cropped
+     * about its middle to fill where the last video played in a window that size ({@link #remember}),
+     * or the whole window before one did, and nothing outside the window.
      */
     static void fill(Canvas canvas, Bitmap picture, int width, int height, float top) {
-        float scale = Math.max(width / (float) picture.getWidth(), height / (float) picture.getHeight());
+        float x = 0;
+        float y = 0;
+        float right = width;
+        float bottom = height;
+        int[] place = player;
+        if (usable(place, width, height)) {
+            x = Math.max(0, place[0]);
+            y = Math.max(0, place[1]);
+            right = Math.min(width, place[0] + place[2]);
+            bottom = Math.min(height, place[1] + place[3]);
+            if (right <= x || bottom <= y) {
+                x = 0;
+                y = 0;
+                right = width;
+                bottom = height;
+            }
+        }
+        float scale = Math.max((right - x) / picture.getWidth(), (bottom - y) / picture.getHeight());
         float drawnWidth = picture.getWidth() * scale;
         float drawnHeight = picture.getHeight() * scale;
-        float left = (width - drawnWidth) / 2f;
-        float y = top + (height - drawnHeight) / 2f;
+        float left = x + (right - x - drawnWidth) / 2f;
+        float drawnTop = top + y + (bottom - y - drawnHeight) / 2f;
         int saved = canvas.save();
         canvas.clipRect(0, top, width, top + height);
         canvas.drawColor(Color.BLACK);
-        SPOT.set(left, y, left + drawnWidth, y + drawnHeight);
+        canvas.clipRect(x, top + y, right, top + bottom);
+        SPOT.set(left, drawnTop, left + drawnWidth, drawnTop + drawnHeight);
         canvas.drawBitmap(picture, null, SPOT, FILTERED);
         canvas.restoreToCount(saved);
     }
@@ -220,6 +318,7 @@ final class SavedPictures {
      */
     static void peek(@Nullable View root, @Nullable View moved, Pair pictures) {
         if (root == null || moved == null) return;
+        remember(root);
         Peek peek = peeks.get(root);
         if (peek == null) {
             peek = new Peek(root);
@@ -316,6 +415,7 @@ final class SavedPictures {
     /** Forgets every picture, as a new Facebook process would. For tests. */
     static void resetForTests() {
         coming = null;
+        player = null;
         peeks.clear();
     }
 }

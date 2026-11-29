@@ -96,7 +96,8 @@ final class SettleCover {
 
     /**
      * Black over a whole window, with the picture of the card the chain is moving to on it, cropped
-     * to fill the window, when there is one. Black alone when drawing the picture fails.
+     * to fill the player where the last video played ({@link SavedPictures#fill}), when there is one.
+     * Black alone when drawing the picture fails.
      */
     static final class Cover extends Drawable {
         private static final Paint BLACK = new Paint();
@@ -212,6 +213,8 @@ final class SettleCover {
                     video = new WeakReference<>(found);
                     Utils.runOnMainThreadDelayed(this::check, MOVED_HOLD_MS);
                 } else if (at - placedAt >= (moved ? MOVED_HOLD_MS : HOLD_MS)) {
+                    // Where it settled is where the next picture goes.
+                    SavedPictures.remember(root);
                     reveal(root, moved ? "once it stopped moving" : "after it held its place", at);
                 }
             } catch (Throwable failure) {

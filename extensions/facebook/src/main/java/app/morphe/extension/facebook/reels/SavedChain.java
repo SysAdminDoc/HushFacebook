@@ -811,6 +811,8 @@ public final class SavedChain {
         Logger.printDebug(() -> name(current) + ": " + why + ", back to " + (current.feed ? "the feed" : "Saved")
                 + " for the " + (direction > 0 ? "next" : "previous") + " one");
         SavedPictures.coming(current.pictures.toward(direction));
+        Window shown = viewer.getWindow();
+        SavedPictures.remember(shown != null ? shown.getDecorView() : null);
         Timeline.start(why + (current.feed ? " in a Reels row" : ""), since);
         coverPage(current.card.page.get());
         viewer.finish();
@@ -1518,7 +1520,6 @@ public final class SavedChain {
             }
             boolean back = current.direction < 0;
             boolean sideways = current.feed && card.row;
-            String where = current.feed ? "the row" : "Saved";
             View next = back ? previousTile(list, card) : nextTile(list, card);
             if (next == null) {
                 int step = Math.max(1, (sideways ? list.getWidth() : list.getHeight()) / 2);
@@ -1528,12 +1529,7 @@ public final class SavedChain {
                     Utils.runOnMainThreadDelayed(() -> tapNext(current), SCROLL_SETTLE_MS);
                     return;
                 }
-                Timeline.revealed(back ? "no card before it, so it ends on " + where
-                        : "no card after it, so it ends on " + where);
-                disarm();
-                Logger.printDebug(() -> name(current) + (back
-                        ? ": no card before the one played, so it ends on " + where
-                        : ": no card after the last one played, so it ends on " + where));
+                ends(current);
                 return;
             }
             float[] point = tapPoint(next);
@@ -1597,6 +1593,56 @@ public final class SavedChain {
         } catch (Throwable failure) {
             disarm();
             HookStatus.threw(FAMILY, CHAIN_HOOK, failure);
+        }
+    }
+
+    /** Ends [current] on Saved, or on the feed's row, when no card is left its way. */
+    private static void ends(Chain current) {
+        synchronized (SavedChain.class) {
+            if (chain != current) return;
+        }
+        boolean back = current.direction < 0;
+        String where = current.feed ? "the row" : "Saved";
+        Timeline.revealed(back ? "no card before it, so it ends on " + where
+                : "no card after it, so it ends on " + where);
+        disarm();
+        Logger.printDebug(() -> name(current) + (back
+                ? ": no card before the one played, so it ends on " + where
+                : ": no card after the last one played, so it ends on " + where));
+    }
+
+    /**
+     * Whether [current]'s card, back in front, is the last one its way: shown whole, with no card past
+     * it and its list unable to scroll that way. Then Saved shows at once instead of black for the
+     * settle wait first (#404). False whenever that can't be told, and tapNext looks as before.
+     */
+    static boolean endsHere(Chain current) {
+        try {
+            Card card = current.card;
+            ViewGroup list = card.list.get();
+            if (list == null || list.getWindowToken() == null) return false;
+            List<View> tiles = tiles(list, card.width);
+            int at = labelled(tiles, card);
+            if (at < 0) {
+                for (int i = 0; i < tiles.size(); i++) {
+                    View tile = tiles.get(i);
+                    if (Math.abs(tile.getTop() - card.top) <= SAME_PX && Math.abs(tile.getLeft() - card.left) <= SAME_PX) at = i;
+                }
+            }
+            if (at < 0) return false;
+            boolean back = current.direction < 0;
+            if (back ? at != 0 : at != tiles.size() - 1) return false;
+            View played = tiles.get(at);
+            Rect shown = new Rect();
+            if (!played.getGlobalVisibleRect(shown) || shown.width() != played.getWidth() || shown.height() != played.getHeight()) {
+                return false;
+            }
+            int way = back ? -1 : 1;
+            if (current.feed && card.row) return !list.canScrollHorizontally(way);
+            return scroller(list, way) == null;
+        } catch (Throwable failure) {
+            Logger.printDebug(() -> name(current) + ": whether the chain ends here couldn't be read: " + failure);
+            return false;
         }
     }
 
@@ -1972,7 +2018,8 @@ public final class SavedChain {
             }
             if (back != null) {
                 Chain next = back;
-                Utils.runOnMainThreadDelayed(() -> tapNext(next), SETTLE_MS);
+                if (on(next) && endsHere(next)) ends(next);
+                else Utils.runOnMainThreadDelayed(() -> tapNext(next), SETTLE_MS);
             }
             Tapped card;
             synchronized (SavedChain.class) {
