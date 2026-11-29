@@ -732,6 +732,29 @@ public class PostMenuItemsTest {
         assertEquals("OTHER", PostMenuItems.reelKind(PostMenuItems.OTHER_ROW, null));
     }
 
+    /**
+     * #475 on the S22 (588, 2026-11-29): 0.25.0 read the Remix row of a reel closed to remixes as
+     * REMIX_VIDEO and wrote that down. After the update the list offered Remix video next to Remix
+     * this reel, and a Remix video picked on 0.25.0 no longer hid the row. The old name reads as Remix.
+     */
+    @Test
+    public void aRemixVideoPickedOnAnOlderBuildStillHidesRemix() {
+        PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
+        Settings.SEEN_POST_MENU_ITEMS.save("PLAYBACK_SPEED,REMIX_VIDEO,REMIX");
+        Settings.HIDDEN_POST_MENU_ITEMS.save("REMIX_VIDEO");
+        List<String> choices = PostMenuItems.choices();
+        assertFalse("the old name isn't offered", choices.contains("REMIX_VIDEO"));
+        assertEquals(1, Collections.frequency(choices, "REMIX"));
+        assertEquals(Collections.singletonList("REMIX"), new ArrayList<>(PostMenuItems.hidden()));
+
+        NoIdRow remix = new NoIdRow("Remix this reel", new IconBox(Icon.ARROWS_SQUARE_ADD));
+        ReelRow remixOff = new ReelRow("Remix this reel", "fds_control_remix_video");
+        assertEquals(Arrays.asList(reelSpeed, saveReel),
+                PostMenuItems.reelRows(Arrays.asList(reelSpeed, remix, saveReel), REEL_MODEL, "A04"));
+        assertTrue(PostMenuItems.reelRowHidden(remixOff, REEL_MODEL, "A04"));
+        assertTrue("a settings file from 0.25.0 still imports", PostMenuItems.isClean("REMIX_VIDEO"));
+    }
+
     private final ReelRow reelInterested = new ReelRow("Interested", "fds_control_type_preference_signal_positive");
     private final ReelRow reelSpeed = new ReelRow("Playback speed", "fds_control_playback_speed");
     private final ReelRow captions = new ReelRow("Captions", "fds_control_type_captions_and_translations");
