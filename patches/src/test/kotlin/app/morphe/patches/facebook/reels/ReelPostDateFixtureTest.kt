@@ -822,8 +822,34 @@ class ReelPostDateFixtureTest {
                     assertTrue("$name: and the branch right after tests it", test is OffsetInstruction &&
                         (test as OneRegisterInstruction).registerA == result)
                 }
+                // #490: the open-caption test above each switch reads the extension's answer instead.
+                val opens = patched.calling(CAPTION_DATE_OPEN)
+                assertEquals("$name: one open-caption hook above each caption date switch", 2, opens.size)
+                val patchedRender = patchedMethodOf(context, render)
+                val liveness = RegisterLiveness.of(patchedRender)
+                for ((open, at) in opens.zip(hooks)) {
+                    assertTrue("$name: the open-caption hook at $open sits above its switch at $at", open < at && at - open <= 24)
+                    val flag = patched[open].namedRegisters().single()
+                    val writers = patchedRender.writersReaching(open, flag)
+                    assertTrue("$name: the hook at $open is handed a flag", writers.isNotEmpty() && writers.all {
+                        it >= 0 && patched[it].opcode in setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.IGET_BOOLEAN, Opcode.MOVE_RESULT)
+                    })
+                    assertEquals("$name: the extension's answer comes back", Opcode.MOVE_RESULT, patched[open + 1].opcode)
+                    val answer = (patched[open + 1] as OneRegisterInstruction).registerA
+                    assertEquals("$name: and the test reads it", Opcode.IF_EQZ, patched[open + 2].opcode)
+                    assertEquals("$name: that answer alone", answer, (patched[open + 2] as OneRegisterInstruction).registerA)
+                    val closed = flow.normal[open + 2].single { it != open + 3 }
+                    val switchNo = flow.normal[at + 2].single { it != at + 3 }
+                    assertEquals("$name: a closed caption skips to where the switch's no goes", switchNo, closed)
+                    assertTrue("$name: nothing branches past the hook at $open", (open + 1..open + 2).all { inside ->
+                        flow.normal.indices.none { from -> from != inside - 1 && inside in flow.normal[from] } &&
+                            flow.exceptional.none { inside in it }
+                    })
+                    assertTrue("$name: the answer's register held nothing still needed",
+                        answer !in liveness.liveInto(open + 3) && answer !in liveness.liveInto(closed))
+                }
                 val original = render.code()
-                assertEquals("$name: two instructions per hook", original.count { it.opcode != Opcode.NOP } + 4,
+                assertEquals("$name: two instructions per hook", original.count { it.opcode != Opcode.NOP } + 8,
                     patched.count { it.opcode != Opcode.NOP })
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")
@@ -925,6 +951,7 @@ class ReelPostDateFixtureTest {
             "slotNewForYou" to SLOT_NEW_FOR_YOU, "groupPosterText" to GROUP_POSTER_TEXT,
             "audioLineScrolls" to AUDIO_LINE_SCROLLS, "footerDateRow" to FOOTER_DATE_ROW, "footerRows" to FOOTER_ROWS,
             "captionDateShows" to CAPTION_DATE_SHOWS, "footerStory" to FOOTER_STORY, "hideAudioLine" to HIDE_AUDIO_LINE,
+            "captionDateOpen" to CAPTION_DATE_OPEN,
         )) {
             val sound = ExtensionDex.classDef(type).methods.singleOrNull { it.name == method }
             assertNotNull("the extension has no ReelDeclutter.$method", sound)

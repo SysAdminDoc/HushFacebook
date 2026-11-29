@@ -255,6 +255,8 @@ public final class ReelDeclutter {
     static final String DATE_CAPTION_LEFT_OUT = "caption date left out";
     /** Counted under the date's name each time Facebook's date after a reel's caption is drawn where it wasn't going to be (#490). */
     static final String DATE_AFTER_CAPTION = "date after caption";
+    /** Counted under the date's name each time a closed caption gets Facebook's date row, which only an open caption had (#490). */
+    static final String DATE_CLOSED_CAPTION = "date after closed caption";
     /** Counted under the date's name each time the date under a reel's author is left off for the one after its caption (#490). */
     static final String DATE_MOVED_OFF_AUTHOR = "date moved off author line";
     /** Counted under the date's name each time the date stays under the author of a reel with no caption to go after (#490). */
@@ -1121,6 +1123,30 @@ public final class ReelDeclutter {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, DATE_CAPTION_LEFT_OUT, failure);
             return shown;
+        }
+    }
+
+    /**
+     * Injection point, in a reel caption's render, handed whether the caption is open, the first thing
+     * Facebook checks before it asks {@link #captionDateShows} about the date row after the caption
+     * (#490). Facebook only dates an open caption, so with Post date after the caption on, a closed
+     * caption had no row to carry the date and the line under the author had already given it up:
+     * the date showed nowhere. Yes while both switches are on, so every caption gets the row. Never
+     * throws: anything going wrong answers what it was handed.
+     */
+    public static boolean captionDateOpen(boolean open) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            if (open) return true;
+            if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get() || !Settings.REEL_POST_DATE_AFTER_CAPTION.get()) {
+                return false;
+            }
+            FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_CLOSED_CAPTION);
+            logOnce(DATE_CLOSED_CAPTION, () -> "Reel post date: dated a closed caption");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, DATE_CLOSED_CAPTION, failure);
+            return open;
         }
     }
 

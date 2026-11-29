@@ -693,6 +693,38 @@ public class ReelDeclutterTest {
     }
 
     /**
+     * #490: Facebook only draws its date row after an open caption, so with Post date after the
+     * caption on a closed caption had no date anywhere. With that switch and the post date on, a
+     * closed caption counts as open for the row. An open caption stays open, and with either switch
+     * off, paused, before the settings are ready or when the switch can't be read, a closed caption
+     * gets no row.
+     */
+    @Test
+    public void aClosedCaptionGetsTheDateRowWhileTheDateGoesAfterIt() {
+        assertTrue(ReelDeclutter.captionDateOpen(true));
+        assertFalse("a closed caption got a date row with both switches off", ReelDeclutter.captionDateOpen(false));
+        Settings.SHOW_REEL_POST_DATE.save(true);
+        assertFalse("a closed caption got a date row while the date shows under the author", ReelDeclutter.captionDateOpen(false));
+        Settings.REEL_POST_DATE_AFTER_CAPTION.save(true);
+        assertTrue("a closed caption still had no row for the date", ReelDeclutter.captionDateOpen(false));
+        assertTrue(ReelDeclutter.captionDateOpen(true));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("a closed caption got a date row while paused", ReelDeclutter.captionDateOpen(false));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertFalse("a closed caption got a date row before the settings were ready", ReelDeclutter.captionDateOpen(false)));
+        SettingReadsForTests.breakReads(Settings.REEL_POST_DATE_AFTER_CAPTION);
+        try {
+            assertFalse("a switch that can't be read dated a closed caption", ReelDeclutter.captionDateOpen(false));
+            assertTrue("a switch that can't be read closed an open caption", ReelDeclutter.captionDateOpen(true));
+        } finally {
+            SettingReadsForTests.mend(Settings.REEL_POST_DATE_AFTER_CAPTION);
+        }
+        Settings.SHOW_REEL_POST_DATE.save(false);
+        assertFalse("turning the date off still dated a closed caption", ReelDeclutter.captionDateOpen(false));
+    }
+
+    /**
      * #490: Post date after the caption moves the date to Facebook's row after a reel's caption,
      * away from the song and the labels that crowd the line under the author. With it and the post
      * date on, that row shows on every reel with a caption and the line under that reel's author is

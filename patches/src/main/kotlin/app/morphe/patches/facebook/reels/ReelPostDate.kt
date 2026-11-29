@@ -6,10 +6,13 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.shared.MOBILE_CONFIG
@@ -942,8 +945,11 @@ internal fun captionDateGates(method: Method): List<Int> {
     }.distinct()
 }
 
-/** Hands each server switch that lets a reel caption's own date row in to the extension. */
-internal fun BytecodePatchContext.dropCaptionDate() {
+/**
+ * The reel caption's render: the one method naming [CAPTION_RENDER] that dates its caption behind a
+ * server switch, mutable, in its class.
+ */
+internal fun BytecodePatchContext.captionRender(): MutableMethod {
     val renders = classDefByStrings(CAPTION_RENDER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter { captionDateGates(it).isNotEmpty() }.map { classDef.type to it } }
@@ -953,23 +959,100 @@ internal fun BytecodePatchContext.dropCaptionDate() {
     val (owner, render) = renders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one reel caption render that dates its caption behind a server switch, found ${renders.size}",
     )
-    val method = mutableClassDefBy(owner).methods.single {
+    return mutableClassDefBy(owner).methods.single {
         it.name == render.name && it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString)
     }
+}
+
+/*
+ * Facebook only dates an open caption (#490, read from 588, 2026-11-29, arm64): above each date row's
+ * server switch the render tests the caption's open flag (a boolean of the caption's state, `LX/09Os;->A0G`)
+ * and skips the row when it's closed, before it tests for an ad, the reel's props and their ranking
+ * object. With Post date after the caption on, a closed caption showed no date at all. The flag goes
+ * through [CAPTION_DATE_OPEN] there, and the test reads its answer instead.
+ */
+internal const val CAPTION_DATE_OPEN = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->captionDateOpen(Z)Z"
+
+/** How far above a caption date's switch the open-caption test may sit. */
+private const val OPEN_TEST_REACH = 16
+
+/** What a flag register can be handed: a 32-bit move, a boolean field or a boolean answer. */
+private val FLAG_WRITERS = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.IGET_BOOLEAN, Opcode.MOVE_RESULT)
+
+/** Where the test right after the caption date switch at [gate] goes when the switch says no, or null. */
+internal fun captionDateSkip(method: Method, gate: Int, flow: ControlFlow = ControlFlow.of(method)): Int? {
+    val code = method.code
+    val test = code.getOrNull(gate + 2)?.takeIf { it is OffsetInstruction } ?: return null
+    val result = (code[gate + 1] as? OneRegisterInstruction)?.registerA ?: return null
+    if (result !in test.namedRegisters()) return null
+    return flow.normal[gate + 2].singleOrNull { it != gate + 3 }
+}
+
+/**
+ * The open-caption test above the caption date switch at [gate]: the one if-eqz in the
+ * [OPEN_TEST_REACH] instructions above it that skips to where the switch's no goes ([captionDateSkip]),
+ * testing a register only ever handed a flag ([FLAG_WRITERS]). Null unless there's exactly one.
+ */
+internal fun captionOpenTest(method: Method, gate: Int, flow: ControlFlow = ControlFlow.of(method)): Int? {
+    val code = method.code
+    val skip = captionDateSkip(method, gate, flow) ?: return null
+    return (maxOf(0, gate - OPEN_TEST_REACH) until gate).filter { at ->
+        if (code[at].opcode != Opcode.IF_EQZ || skip !in flow.normal[at]) return@filter false
+        val writers = method.writersReaching(at, (code[at] as OneRegisterInstruction).registerA)
+        writers.isNotEmpty() && writers.all { it >= 0 && code[it].opcode in FLAG_WRITERS }
+    }.singleOrNull()
+}
+
+/**
+ * Hands each server switch that lets a reel caption's own date row in to the extension, and the open
+ * flag tested above each one ([CAPTION_DATE_OPEN]).
+ */
+internal fun BytecodePatchContext.dropCaptionDate() {
+    val method = captionRender()
+    val owner = method.definingClass
     val gates = captionDateGates(method)
     // A branch onto the instruction after the switch's move-result would land past the hook.
     if (gates.any { landedOn(method, it + 2) }) {
         throw PatchException("$PATCH: something in $owner branches onto where a caption date's switch would be handed over")
     }
-    // From the bottom up, so the indices above still hold.
-    gates.sortedDescending().forEach { gate ->
-        val result = (method.code[gate + 1] as OneRegisterInstruction).registerA
-        method.addInstructions(
-            gate + 2,
-            """
-                invoke-static/range { v$result .. v$result }, $CAPTION_DATE_SHOWS
-                move-result v$result
-            """,
-        )
+    val flow = ControlFlow.of(method)
+    val liveness = RegisterLiveness.of(method)
+    val registers = method.implementation!!.registerCount
+    val opens = gates.associate { gate ->
+        val test = captionOpenTest(method, gate, flow)
+            ?: throw PatchException("$PATCH: expected one open-caption test above a caption date's switch in $owner")
+        val open = (method.code[test] as OneRegisterInstruction).registerA
+        // The test reads the extension's answer from a register nothing reads before writing again.
+        val answer = (0 until minOf(registers, 256)).firstOrNull { it != open && it !in liveness.liveInto(test) }
+            ?: throw PatchException("$PATCH: no free register for the open-caption test in $owner")
+        test to OpenTest(open, answer, method.getInstruction(captionDateSkip(method, gate, flow)!!))
+    }
+    // From the bottom up, so the indices above still hold. Each open test sits above its switch.
+    (gates + opens.keys).sortedDescending().forEach { at ->
+        val test = opens[at]
+        if (test == null) {
+            val result = (method.code[at + 1] as OneRegisterInstruction).registerA
+            method.addInstructions(
+                at + 2,
+                """
+                    invoke-static/range { v$result .. v$result }, $CAPTION_DATE_SHOWS
+                    move-result v$result
+                """,
+            )
+        } else {
+            // The call takes the test's place, so a branch onto the test lands on the call.
+            method.replaceInstruction(at, "invoke-static/range { v${test.open} .. v${test.open} }, $CAPTION_DATE_OPEN")
+            method.addInstructionsWithLabels(
+                at + 1,
+                """
+                    move-result v${test.answer}
+                    if-eqz v${test.answer}, :caption_closed
+                """,
+                ExternalLabel("caption_closed", test.skip),
+            )
+        }
     }
 }
+
+/** An open-caption test: the flag it tests, the free register the extension's answer goes to, where a no skips to. */
+private class OpenTest(val open: Int, val answer: Int, val skip: Instruction)
