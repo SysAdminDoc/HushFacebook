@@ -104,7 +104,7 @@ public final class ProfileButtons {
     static final int IMPRESSION_DEPTH = 2;
     private static final int IMPRESSION_NODES = 64;
 
-    /** Whether each button node logs a Follow impression. Bloks nodes are never changed once built. */
+    /** Whether each node is a Follow button or logs its impression. Bloks nodes are never changed once built. */
     private static final Map<Object, Boolean> FOLLOW_BUTTONS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** One header action as the handler would read it: its type and, for FRIEND, the friendship status. */
@@ -227,7 +227,8 @@ public final class ProfileButtons {
     /**
      * What [node] is left out as under [switches], or null when it stays: when its own attributes
      * name at least one action and a switch hides every one of them, or, naming none, when it's a
-     * Follow or Following button by {@link #logsAFollowImpression}. Asked by
+     * Follow or Following button or the node that logs its impression, by
+     * {@link #logsAFollowImpression}. Asked by
      * {@link ProfileNotes#children} for each child.
      */
     @Nullable
@@ -303,17 +304,20 @@ public final class ProfileButtons {
 
     /**
      * Whether [node] is the Follow or Following button of a profile's action bar on 588, whose tap
-     * never reaches {@link #attributes}: a node holding the button role whose impression event,
-     * on it or up to {@link #IMPRESSION_DEPTH} levels below it, names {@link #FOLLOW_IMPRESSION}.
-     * The row holding the buttons has no role, and the label, icon and event node below a button
-     * aren't buttons, so each of those stays.
+     * never reaches {@link #attributes}, or the node holding it that logs its impression. 588 logs
+     * that impression from a node three levels above the button, in a list of that node's own
+     * (S22, 2026-11-29), so that node goes and takes the button with it. A node holding the button
+     * role whose event, on it or up to {@link #IMPRESSION_DEPTH} levels below it, names
+     * {@link #FOLLOW_IMPRESSION} goes too. The action bar holds that node in a list but names no
+     * event in one of its own, and the event node names it in its own attributes, so both stay.
      */
     static boolean logsAFollowImpression(Object node) throws IllegalAccessException {
         Boolean known = FOLLOW_BUTTONS.get(node);
         if (known != null) return known;
         SparseArray<?> attributes = attributesOf(node);
-        boolean follow = attributes != null && holdsTheButtonRole(attributes)
-                && namesAFollowImpression(attributes, IMPRESSION_DEPTH, new int[] {IMPRESSION_NODES});
+        int[] budget = {IMPRESSION_NODES};
+        boolean follow = attributes != null && (listsAFollowImpression(attributes, budget)
+                || holdsTheButtonRole(attributes) && namesAFollowImpression(attributes, IMPRESSION_DEPTH, budget));
         FOLLOW_BUTTONS.put(node, follow);
         if (follow) {
             HookStatus.bound(FamilyNames.PROFILE_NOTES, node.getClass().getName() + " follow impression");
@@ -327,6 +331,22 @@ public final class ProfileButtons {
         if (node == null || node instanceof String || node instanceof Number || node instanceof Boolean) return null;
         Field field = ProfileNotes.attributes(node.getClass());
         return field == null ? null : (SparseArray<?>) field.get(node);
+    }
+
+    /** Whether a list in [attributes] holds a node whose own attributes name a Follow impression. */
+    private static boolean listsAFollowImpression(SparseArray<?> attributes, int[] budget) throws IllegalAccessException {
+        for (int index = 0, size = attributes.size(); index < size; index++) {
+            Object value = attributes.valueAt(index);
+            if (!(value instanceof List)) continue;
+            List<?> items = (List<?>) value;
+            for (int at = 0, count = items.size(); at < count; at++) {
+                SparseArray<?> item = attributesOf(items.get(at));
+                if (item == null) continue;
+                if (budget[0]-- <= 0) return false;
+                if (namesAFollowImpression(item, 0, budget)) return true;
+            }
+        }
+        return false;
     }
 
     private static boolean holdsTheButtonRole(SparseArray<?> attributes) {

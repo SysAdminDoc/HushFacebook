@@ -486,6 +486,57 @@ public class ProfileButtonsTest {
         assertSame("Follow stays with its switch off", buttons, ProfileNotes.children(buttons));
     }
 
+    /**
+     * An action bar button the way the S22 showed it on 588 (2026-11-29): its role and its click node,
+     * and in its event list a number and a compiled handler, never a node.
+     */
+    private static Node barButtonAt588() {
+        Node click = new Node().with(0x23, "click");
+        return new Node().with(0x26, true).with(0x2d, "button")
+                .with(0x37, new ArrayList<Object>(Collections.singletonList(click)))
+                .with(0x87, new ArrayList<Object>(Arrays.asList(7, new Object())));
+    }
+
+    /**
+     * The node 588 logs [button]'s impression from, three levels above the list holding the button,
+     * with a list of its own holding a node with a number, then the event.
+     */
+    private static Node impressionOwner(Node button, String action, int slot) {
+        Node theme = new Node().with(0x23, "\t(e1w (dnk \"uhwz7retb\"))");
+        Node holder = new Node().with(0x37, new ArrayList<Object>(Arrays.asList(theme, button)));
+        Node layer = new Node().with(0x37, new ArrayList<Object>(Collections.singletonList(holder)));
+        Node box = new Node().with(0x37, new ArrayList<Object>(Collections.singletonList(layer)));
+        return new Node().with(0x37, new ArrayList<Object>(Collections.singletonList(box)))
+                .with(0x99, new ArrayList<Object>(Arrays.asList(new Node().with(0x23, 3L), impression(action, slot))));
+    }
+
+    /**
+     * #564 on the S22 (588, 2026-11-29): Follow and Following log their impression from a node three
+     * levels above the button, never from the button, so the button alone looked like any other. That
+     * node goes, the button with it. Sign up beside it, the action bar and everything below stay.
+     */
+    @Test
+    public void followGoesWithTheNodeItsImpressionIsLoggedFrom() {
+        switches(false, false, true);
+        Node follow = impressionOwner(barButtonAt588(), "following_status", 1);
+        Node signUp = impressionOwner(barButtonAt588(), "sign_up", 2);
+        List<Node> row = Arrays.asList(follow, signUp);
+        assertEquals(Collections.singletonList(signUp), ProfileNotes.children(row));
+
+        List<?> events = (List<?>) readAttribute(follow, 0x99);
+        assertSame("the event list stays", events, ProfileNotes.children(events));
+        List<?> content = (List<?>) readAttribute(follow, 0x37);
+        assertSame("what it holds stays", content, ProfileNotes.children(content));
+        List<Node> bars = Collections.singletonList(new Node().with(0x37, new ArrayList<Object>(row)));
+        assertSame("the action bar stays", bars, ProfileNotes.children(bars));
+
+        ProfileNotes.forgetForTests();
+        ProfileButtons.forgetForTests();
+        switches(true, true, false);
+        List<Node> kept = Collections.singletonList(impressionOwner(barButtonAt588(), "following_status", 1));
+        assertSame("Follow stays with its switch off", kept, ProfileNotes.children(kept));
+    }
+
     private static Object readAttribute(Node node, int key) {
         try {
             java.lang.reflect.Field field = ProfileNotes.attributes(Node.class);
