@@ -917,6 +917,126 @@ public class ProgressBarTest {
         assertEquals("the newer miss was dropped with the older", 1, registry.handOvers.size());
     }
 
+    private static void asksHandOver() {
+        ProgressBar.asksHandOver(HAND_OVER[0], HAND_OVER[1], HAND_OVER[2], HAND_OVER[3], HAND_OVER[4], HAND_OVER[5],
+                HAND_OVER[6], (Integer) HAND_OVER[7], (Integer) HAND_OVER[8]);
+    }
+
+    /** Facebook's registry run again, which asks first and stops short for want of the player [short] times. */
+    private static final class PlayerLater implements ProgressBar.HandOverAgain {
+        final List<Object[]> handOvers = new ArrayList<>();
+        final int shortTimes;
+
+        PlayerLater(int shortTimes) {
+            this.shortTimes = shortTimes;
+        }
+
+        @Override
+        public Object swapBarInfo(Object scrubber, Object next) {
+            return null;
+        }
+
+        @Override
+        public void handOver(Object registry, Object context, Object session, Object reel, Object host, Object surface,
+                             Object origin, Integer key, int index) {
+            handOvers.add(new Object[] {registry, context, session, reel, host, surface, origin, key, index});
+            asksHandOver();
+            ProgressBar.registryAsks(false, key);
+            if (handOvers.size() <= shortTimes) ProgressBar.registryNoPlayer();
+            ProgressBar.leftOnLastReel();
+        }
+    }
+
+    /** The registry as Facebook runs it for a reel whose player isn't made yet: ask, stop short, end. */
+    private static void stopsForThePlayer() {
+        asksHandOver();
+        ProgressBar.registryAsks(false, (Integer) HAND_OVER[7]);
+        ProgressBar.registryNoPlayer();
+        ProgressBar.leftOnLastReel();
+    }
+
+    @Test
+    public void aHandOverStoppedForThePlayerRunsAgainUntilThePlayerIsThere() {
+        // #505: the second video's player wasn't made when the registry was asked, nothing asked
+        // again, and the bar stayed on the first video.
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        PlayerLater registry = new PlayerLater(2);
+        ProgressBar.handOverAgainForTests = registry;
+        stopsForThePlayer();
+        idle(ProgressBar.NO_PLAYER_MS - 1);
+        assertTrue("the hand-over ran again before its wait", registry.handOvers.isEmpty());
+        idle(1);
+        assertEquals("the hand-over didn't run again", 1, registry.handOvers.size());
+        assertArrayEquals("the hand-over's arguments changed", HAND_OVER, registry.handOvers.get(0));
+        idle(ProgressBar.NO_PLAYER_MS * 2);
+        assertEquals("the hand-over didn't go on until the player was there", 3, registry.handOvers.size());
+        idle(ProgressBar.NO_PLAYER_MS * ProgressBar.NO_PLAYER_TRIES);
+        assertEquals("a hand-over that went on ran again", 3, registry.handOvers.size());
+        String line = statusLine();
+        assertTrue(line, line.contains(ProgressBar.NO_PLAYER_AGAIN + " 3"));
+        assertTrue(line, line.contains(ProgressBar.REGISTRY_NO_PLAYER + " 3"));
+    }
+
+    @Test
+    public void aHandOverStoppedForThePlayerGivesUpAfterItsTries() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        PlayerLater registry = new PlayerLater(Integer.MAX_VALUE);
+        ProgressBar.handOverAgainForTests = registry;
+        stopsForThePlayer();
+        idle(ProgressBar.NO_PLAYER_MS * (ProgressBar.NO_PLAYER_TRIES + 4));
+        assertEquals("the hand-over ran again more than its tries", ProgressBar.NO_PLAYER_TRIES, registry.handOvers.size());
+    }
+
+    @Test
+    public void aHandOverStoppedForThePlayerIsDroppedForAnythingFacebookAsksNext() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        PlayerLater registry = new PlayerLater(0);
+        ProgressBar.handOverAgainForTests = registry;
+        stopsForThePlayer();
+        // The next video swiped to: Facebook asks the registry itself, and that call goes on.
+        asksHandOver();
+        ProgressBar.registryAsks(false, 8);
+        ProgressBar.leftOnLastReel();
+        idle(ProgressBar.NO_PLAYER_MS * 4);
+        assertTrue("an older hand-over ran over a newer ask", registry.handOvers.isEmpty());
+
+        // A call that hid every bar, found no scrubber, or ended keeps nothing a later stop could run.
+        for (int way = 0; way < 3; way++) {
+            asksHandOver();
+            if (way == 0) ProgressBar.registryAsks(true, 7);
+            else if (way == 1) ProgressBar.noScrubber();
+            else ProgressBar.leftOnLastReel();
+            ProgressBar.registryNoPlayer();
+            idle(ProgressBar.NO_PLAYER_MS * 2);
+            assertTrue("a stop with no ask running ran a hand-over (" + way + ")", registry.handOvers.isEmpty());
+        }
+    }
+
+    @Test
+    public void aHandOverStoppedForThePlayerRunsAgainOnlyWhileTheBarIsKept() {
+        PlayerLater registry = new PlayerLater(0);
+        ProgressBar.handOverAgainForTests = registry;
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        stopsForThePlayer();
+        idle(ProgressBar.NO_PLAYER_MS * 2);
+        assertTrue("the hand-over ran again with the switch off", registry.handOvers.isEmpty());
+
+        // The switch going off while a run waits drops it too.
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        stopsForThePlayer();
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        idle(ProgressBar.NO_PLAYER_MS * 2);
+        assertTrue("a waiting hand-over ran after the switch went off", registry.handOvers.isEmpty());
+    }
+
+    @Test
+    public void aReelWithNoIdIsCountedWhileTheBarIsKept() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        ProgressBar.registryNoId();
+        String line = statusLine();
+        assertTrue(line, line.contains(ProgressBar.REGISTRY_NO_ID + " 1"));
+    }
+
     @Test
     public void aMissedHandOverIsLeftToFacebookOffOrPaused() {
         FakeRegistry registry = new FakeRegistry();

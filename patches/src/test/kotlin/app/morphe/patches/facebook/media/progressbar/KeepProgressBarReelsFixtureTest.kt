@@ -1067,6 +1067,79 @@ class KeepProgressBarReelsFixtureTest {
     }
 
     @Test
+    fun `each declared build tells the extension where the registry's hand-over stops short and keeps the ask`() = bundles { bundle ->
+        val name = bundle.name
+        val base = scrubber(bundle).progress.base
+        val holders = FixtureDex.classesHolding(bundle, NEW_REELS_UNIT_SHOWN).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        val handOver = reelHandOver(holders, base.type)
+        val owner = holders.single { it.type == handOver.method.definingClass }
+        val where = "$name: ${owner.type}->${handOver.method.name}"
+        val original = handOver.method.code()
+        val stops = shortStops(handOver)
+        // #505: a feed video's reel bar stuck on the video before, the registry stopping for the next one with
+        // no word, its player not made yet.
+        assertEquals("$where: the id's stop isn't right after its test", handOver.at + 1, stops.noId)
+        val player = stops.noPlayer - 1
+        assertTrue("$where: the player's stop isn't past the id's", player > handOver.at)
+        assertEquals("$where: the player's test reads a field right before", Opcode.IGET_OBJECT, original[player - 1].opcode)
+        assertTrue("$where: past the player lookup for the reel's origin", original.subList(handOver.at, player).any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.parameterTypes?.any { it.toString() == PLAYER_ORIGIN } == true
+        })
+
+        val context = PatchContexts.of(listOf(owner))
+        val method = context.mutableClassDefBy(owner.type).methods.single { it.sameAs(handOver.method) }
+        method.notesShortStops(stops)
+        val patched = method.code()
+        val noId = stops.noId
+        val noPlayer = stops.noPlayer + 1
+        assertEquals("$where gains two instructions", original.size + 2, patched.size)
+        assertEquals("$where: the extension is told the reel has no id", REGISTRY_NO_ID, patched[noId].reference())
+        assertEquals("$where: the extension is told the reel has no player", REGISTRY_NO_PLAYER, patched[noPlayer].reference())
+        for (hook in listOf(noId, noPlayer)) {
+            assertEquals("$where: with nothing", 0, (patched[hook] as FiveRegisterInstruction).registerCount)
+        }
+        val flow = ControlFlow.of(method)
+        assertEquals("$where: something jumps onto the id's hook", setOf(noId - 1), patched.indices.filter { noId in flow.normal[it] }.toSet())
+        assertEquals("$where: something jumps onto the player's hook", setOf(noPlayer - 1),
+            patched.indices.filter { noPlayer in flow.normal[it] }.toSet())
+        val close = handOver.end + 1
+        for (hook in listOf(noId, noPlayer)) {
+            var index = hook
+            val seen = mutableSetOf<Int>()
+            while (index != close) {
+                assertTrue("$where: the hook at $hook doesn't run straight on to the trace's close", seen.add(index))
+                index = flow.normal[index].single()
+            }
+        }
+        assertEquals("$where: the trace's close", original[handOver.end - 1].reference(), patched[close].reference())
+        assertEquals("$where: Facebook's code changed", original.map { it.opcode },
+            patched.indices.filterNot { it == noId || it == noPlayer }.map { patched[it].opcode })
+
+        val (returns, registryOwner) = registry(bundle, handOver)
+        val registry = returns.method
+        val registryWhere = "$name: ${registryOwner.type}->${registry.name}"
+        val registryContext = PatchContexts.of(listOf(registryOwner))
+        val asks = registryContext.mutableClassDefBy(registryOwner.type).methods.single { it.sameAs(registry) }
+        asks.notesNoScrubber(returns)
+        asks.notesRegistryAsk(returns)
+        asks.keepsAsk(returns)
+        val asked = asks.code()
+        val test = returns.test
+        assertEquals("$registryWhere: the extension keeps the registry's call first", ASKS_HAND_OVER, asked[test].reference())
+        val kept = asked[test] as RegisterRangeInstruction
+        val registers = registry.implementation!!.registerCount
+        assertEquals("$registryWhere: with all its arguments, the instance first", listOf(HAND_OVER_PARAMETERS + 1, registers - HAND_OVER_PARAMETERS - 1),
+            listOf(kept.registerCount, kept.startRegister))
+        assertEquals("$registryWhere: then it's told of the ask", REGISTRY_ASKS, asked[test + 1].reference())
+        assertEquals("$registryWhere: then Facebook's test of the flag", Opcode.IF_EQZ, asked[test + 2].opcode)
+        assertEquals("$registryWhere: something jumps onto the kept call", setOf(test - 1),
+            asked.indices.filter { test in ControlFlow.of(asks).normal[it] }.toSet())
+        extensionHas(where, REGISTRY_NO_ID)
+        extensionHas(where, REGISTRY_NO_PLAYER)
+        extensionHas(registryWhere, ASKS_HAND_OVER)
+    }
+
+    @Test
     fun `each declared build reports a scrubber's load and keeps a newer holder past an older unload`() = bundles { bundle ->
         val name = bundle.name
         val found = scrubber(bundle)

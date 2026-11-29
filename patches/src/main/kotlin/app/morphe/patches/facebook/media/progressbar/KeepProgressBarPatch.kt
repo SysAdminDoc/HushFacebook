@@ -158,6 +158,12 @@ internal const val NO_SCRUBBER = "$PROGRESS_BAR->noScrubber()V"
 internal const val MISSES_HAND_OVER = "$PROGRESS_BAR->missesHandOver(" +
     "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
     "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Integer;I)V"
+internal const val ASKS_HAND_OVER = "$PROGRESS_BAR->asksHandOver(" +
+    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
+    "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Integer;I)V"
+internal const val REGISTRY_NO_PLAYER = "$PROGRESS_BAR->registryNoPlayer()V"
+internal const val REGISTRY_NO_ID = "$PROGRESS_BAR->registryNoId()V"
+internal const val PLAYER_ORIGIN = "Lcom/facebook/video/common/playerorigin/PlayerOrigin;"
 
 /** The extension's stub the patch fills with a call of the registry's hand-over. */
 internal const val HAND_OVER_AGAIN_STUB = "handOverAgain"
@@ -437,6 +443,11 @@ val keepProgressBarPatch = patch(
             }
         }
         val another = anotherVideo(progress.base, info.builder.returnType, handOver)
+        // The short stops' hooks go in between the id's test and the return, where an inlined mount's would too.
+        if (another.mount.sameAs(handOver.method) && another.mount.definingClass == handOver.method.definingClass) {
+            refuse("${handOver.method.definingClass}->${handOver.method.name} runs the light mount inline, so its short stops can't be told apart")
+        }
+        val stops = shortStops(handOver)
         val load = scrubberLoad(progress.base, another, returns)
         load.method.freeLocalsAt(PATCH, load.at, 3)
         val holderClear = holderClear(progress.base, returns)
@@ -554,6 +565,7 @@ val keepProgressBarPatch = patch(
         // front of it and every way out of the clear, a no included, runs it.
         val handOverMethod = mutableClassDefBy(handOver.method.definingClass).methods.single { it.sameAs(handOver.method) }
         handOverMethod.checksHandOver(handOver)
+        handOverMethod.notesShortStops(stops)
         mutableClassDefBy(another.mount.definingClass).methods.single { it.sameAs(another.mount) }.apply {
             startsNextReelOver(scrubber, another)
             clearsLastReel(scrubber, graph, chapters, another)
@@ -565,6 +577,7 @@ val keepProgressBarPatch = patch(
         mutableClassDefBy(returns.method.definingClass).methods.single { it.sameAs(returns.method) }.apply {
             notesNoScrubber(returns)
             notesRegistryAsk(returns)
+            keepsAsk(returns)
         }
         mutableClassDefBy(progress.base.type).methods.single { it.sameAs(load.method) }.reportsLoad(scrubber, load, another)
         mutableClassDefBy(progress.base.type).methods.single { it.sameAs(holderClear.method) }.keepsNewerHolder(holderClear, load, returns)
@@ -1069,6 +1082,61 @@ internal fun reelHandOver(holders: List<ClassDef>, base: String): ReelHandOver {
     }
     if (code.indices.any { it != end - 1 && end in flow.normal[it] }) refuse("$where has a jump onto its return")
     return ReelHandOver(method, at, shown, holder, scrubber, end)
+}
+
+/**
+ * Where the registry's hand-over gives up on a reel without a word (#505), each the index right after
+ * a test whose other side goes on: [noId] after its test of the reel's id, and [noPlayer] after its
+ * test of the reel's player, the field it reads off what the player lookup for the reel's
+ * `PlayerOrigin` made. Both run straight on to the trace's close and the hand-over's return.
+ */
+internal class ShortStops(val noId: Int, val noPlayer: Int)
+
+/**
+ * Finds [ShortStops] in [handOver]'s method (588 `LX/09fN;->A00`). The id's test is [ReelHandOver.at],
+ * the player's the one `if-eqz` or `if-nez` between it and the return testing an `iget-object` it
+ * follows, read off a register a call with a [PLAYER_ORIGIN] parameter wrote last. Refuses unless
+ * each test goes on through its branch and falls through to nothing but gotos and constants up to the
+ * trace's close, with no other jump onto the fall-through.
+ */
+internal fun shortStops(handOver: ReelHandOver): ShortStops {
+    val method = handOver.method
+    val where = "${method.definingClass}->${method.name}"
+    val code = method.implementation!!.instructions.toList()
+    val flow = ControlFlow.of(method)
+    val close = handOver.end - 1
+    val straight = setOf(
+        Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32, Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST_HIGH16,
+    )
+    fun straightToClose(from: Int): Boolean {
+        var index = from
+        val seen = mutableSetOf<Int>()
+        while (index != close) {
+            if (!seen.add(index) || code[index].opcode !in straight) return false
+            index = flow.normal[index].singleOrNull() ?: return false
+        }
+        return true
+    }
+    fun shortSide(test: Int): Int? {
+        val side = test + 1
+        val branch = flow.normal[test].singleOrNull { it != side } ?: return null
+        if (!straightToClose(side) || straightToClose(branch)) return null
+        return side.takeIf { code.indices.none { it != test && side in flow.normal[it] } }
+    }
+    val noId = shortSide(handOver.at) ?: refuse("$where no longer gives up on a reel with no id straight at its return")
+    fun lastWrite(register: Int, before: Int) = (before - 1 downTo handOver.at).firstOrNull { writes(code[it], register) }
+    val players = (handOver.at + 1 until close).filter { test ->
+        val tested = code[test].takeIf { it.opcode == Opcode.IF_EQZ || it.opcode == Opcode.IF_NEZ } as? OneRegisterInstruction
+        val read = code[test - 1].takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction
+        if (tested == null || read == null || read.registerA != tested.registerA) return@filter false
+        val made = lastWrite(read.registerB, test - 1) ?: return@filter false
+        val call = (code.getOrNull(made - 1) as? ReferenceInstruction)?.reference as? MethodReference
+        code[made].opcode == Opcode.MOVE_RESULT_OBJECT && call != null &&
+            call.parameterTypes.any { it.toString() == PLAYER_ORIGIN } && shortSide(test) != null
+    }
+    val player = players.singleOrNull()
+        ?: refuse("$where gives up on ${players.size} reel(s) whose player its lookup didn't make, expected one")
+    return ShortStops(noId, player + 1)
 }
 
 /**
@@ -2472,6 +2540,26 @@ internal fun MutableMethod.notesHandOver(handOver: ReelHandOver, looks: Scrubber
  */
 internal fun MutableMethod.checksHandOver(handOver: ReelHandOver) {
     addInstructions(handOver.end, "invoke-static { }, $LEFT_ON_LAST_REEL")
+}
+
+/**
+ * At each of the hand-over's [ShortStops], ahead of the code that goes on to its return: tell the
+ * extension the registry gave up for want of the reel's player, so it can run the hand-over again,
+ * or for want of its id. Only the test reaches either, and nothing is borrowed. The later one goes in
+ * first so the other's index holds.
+ */
+internal fun MutableMethod.notesShortStops(stops: ShortStops) {
+    addInstructions(stops.noPlayer, "invoke-static { }, $REGISTRY_NO_PLAYER")
+    addInstructions(stops.noId, "invoke-static { }, $REGISTRY_NO_ID")
+}
+
+/**
+ * At the registry's test of its hide flag ([RegistryReturns.test]), ahead of [notesRegistryAsk]'s
+ * hook once it's in: hand the extension the method's own arguments, still as Facebook got them
+ * ([checkHandOverAgain]), so a hand-over that stops short for the reel's player can run again.
+ */
+internal fun MutableMethod.keepsAsk(returns: RegistryReturns) {
+    addInstructions(returns.test, "invoke-static/range { p0 .. p$HAND_OVER_PARAMETERS }, $ASKS_HAND_OVER")
 }
 
 /**
