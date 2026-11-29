@@ -1623,7 +1623,7 @@ public final class SavedChain {
             Card card = current.card;
             ViewGroup list = card.list.get();
             if (list == null || list.getWindowToken() == null) return false;
-            List<View> tiles = tiles(list, card.width);
+            List<View> tiles = tiles(list, card);
             int at = labelled(tiles, card);
             if (at < 0) {
                 for (int i = 0; i < tiles.size(); i++) {
@@ -1658,7 +1658,7 @@ public final class SavedChain {
     /** The card after [card] among [list]'s children, or null when none of them is. */
     @Nullable
     static View nextTile(ViewGroup list, Card card) {
-        List<View> tiles = tiles(list, card.width);
+        List<View> tiles = tiles(list, card);
         int at = labelled(tiles, card);
         if (at >= 0) return at + 1 < tiles.size() ? tiles.get(at + 1) : null;
         for (View tile : tiles) {
@@ -1672,7 +1672,7 @@ public final class SavedChain {
     /** The card before [card] among [list]'s children, or null when none of them is. */
     @Nullable
     static View previousTile(ViewGroup list, Card card) {
-        List<View> tiles = tiles(list, card.width);
+        List<View> tiles = tiles(list, card);
         int at = labelled(tiles, card);
         if (at >= 0) return at > 0 ? tiles.get(at - 1) : null;
         View before = null;
@@ -1702,13 +1702,18 @@ public final class SavedChain {
         return at;
     }
 
-    /** [list]'s shown children [width] wide, in reading order: down by top, then left to right. */
-    static List<View> tiles(ViewGroup list, int width) {
+    /**
+     * [list]'s shown children shaped like [card], in reading order: down by top, then left to right.
+     * In a row going sideways that's every child as tall as the card, since 588 draws its feed Reels
+     * row's first tile narrower than the rest (#599); anywhere else, every child as wide.
+     */
+    static List<View> tiles(ViewGroup list, Card card) {
         List<View> tiles = new ArrayList<>();
         for (int i = 0; i < list.getChildCount(); i++) {
             View child = list.getChildAt(i);
             if (child == null || child.getVisibility() != View.VISIBLE) continue;
-            if (Math.abs(child.getWidth() - width) <= SAME_PX) tiles.add(child);
+            int off = card.row ? child.getHeight() - card.height : child.getWidth() - card.width;
+            if (Math.abs(off) <= SAME_PX) tiles.add(child);
         }
         Collections.sort(tiles, (a, b) -> a.getTop() != b.getTop()
                 ? Integer.compare(a.getTop(), b.getTop())
@@ -1765,8 +1770,8 @@ public final class SavedChain {
 
     /**
      * Whether [child] sits in a row of [list]'s that goes sideways: the list scrolls left or right,
-     * or, scrolling neither up nor down, it shows another child as wide as [child] beside it (#599).
-     * Saved's grid scrolls down and a feed's posts sit one under the other, so neither is a row.
+     * or, scrolling neither up nor down, it shows another child beside [child] (#599). Saved's grid
+     * scrolls down and a feed's posts sit one under the other, so neither is a row.
      */
     static boolean inRow(ViewGroup list, View child) {
         if (list.canScrollHorizontally(1) || list.canScrollHorizontally(-1)) return true;
@@ -1774,10 +1779,20 @@ public final class SavedChain {
         for (int i = 0; i < list.getChildCount(); i++) {
             View other = list.getChildAt(i);
             if (other == null || other == child || other.getVisibility() != View.VISIBLE) continue;
-            if (Math.abs(other.getWidth() - child.getWidth()) > SAME_PX) continue;
-            if (Math.abs(other.getTop() - child.getTop()) <= SAME_PX && other.getLeft() != child.getLeft()) return true;
+            if (beside(other, child)) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether [other] stands beside [child] as the next tile of a row would: as tall, as high up,
+     * somewhere else along it. Width doesn't count, since 588's feed Reels row draws its first tile
+     * 23 pixels narrower than the ones after it, which start with a gap (#599).
+     */
+    static boolean beside(View other, View child) {
+        return Math.abs(other.getHeight() - child.getHeight()) <= SAME_PX
+                && Math.abs(other.getTop() - child.getTop()) <= SAME_PX
+                && other.getLeft() != child.getLeft();
     }
 
     /** Where in the window to tap [tile]: across its middle, {@link #TAP_DOWN} of the way down. */
@@ -1894,12 +1909,13 @@ public final class SavedChain {
         return false;
     }
 
-    /** Whether [list] shows another child as wide as [child], somewhere else. */
+    /** Whether [list] shows another child as wide as [child] somewhere else, or one {@link #beside} it. */
     static boolean hasTwin(ViewGroup list, View child) {
         if (child.getWidth() <= 0) return false;
         for (int i = 0; i < list.getChildCount(); i++) {
             View other = list.getChildAt(i);
             if (other == null || other == child || other.getVisibility() != View.VISIBLE) continue;
+            if (beside(other, child)) return true;
             if (Math.abs(other.getWidth() - child.getWidth()) > SAME_PX) continue;
             if (other.getLeft() != child.getLeft() || other.getTop() != child.getTop()) return true;
         }

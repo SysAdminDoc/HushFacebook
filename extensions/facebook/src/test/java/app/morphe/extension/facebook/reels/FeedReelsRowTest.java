@@ -85,7 +85,7 @@ public class FeedReelsRowTest {
             post.setContentDescription("a reel posted on its own");
             list.addView(post, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, POST_H));
             FrameLayout holder = new FrameLayout(this);
-            row = new RowRecyclerView(this, getIntent().getIntExtra("tiles", 6));
+            row = new RowRecyclerView(this, getIntent().getIntExtra("tiles", 6), getIntent().getIntExtra("gap", 0));
             holder.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TILE_H));
             list.addView(holder, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TILE_H));
             for (int i = 0; i < 4; i++) {
@@ -157,16 +157,24 @@ public class FeedReelsRowTest {
         }
     }
 
-    /** A Reels row: tiles side by side that scroll left and right by moving them, keeping every touch they get. */
+    /**
+     * A Reels row: tiles side by side that scroll left and right by moving them, keeping every touch they get.
+     * With a [gap], every tile after the first starts with that much space, so the first is narrower, the
+     * way 588 lays its feed's Reels row out (683 pixels, then 706 for each tile after it, #599).
+     */
     static final class RowRecyclerView extends ViewGroup {
         final List<List<Integer>> touches = new ArrayList<>();
+        final int gap;
         int offset;
 
-        RowRecyclerView(Context context, int tiles) {
+        RowRecyclerView(Context context, int tiles, int gap) {
             super(context);
+            this.gap = gap;
             for (int i = 0; i < tiles; i++) {
                 FrameLayout tile = new FrameLayout(context);
-                tile.addView(new View(context), new FrameLayout.LayoutParams(TILE_W, TILE_H));
+                FrameLayout.LayoutParams shown = new FrameLayout.LayoutParams(TILE_W - gap, TILE_H);
+                shown.leftMargin = i == 0 ? 0 : gap;
+                tile.addView(new View(context), shown);
                 tile.setContentDescription("View reel by author " + i);
                 List<Integer> got = new ArrayList<>();
                 touches.add(got);
@@ -175,14 +183,22 @@ public class FeedReelsRowTest {
             }
         }
 
+        int widthOf(int index) {
+            return index == 0 ? TILE_W - gap : TILE_W;
+        }
+
+        int leftOf(int index) {
+            return index == 0 ? 0 : index * TILE_W - gap;
+        }
+
         int contentWidth() {
-            return getChildCount() * TILE_W;
+            return getChildCount() * TILE_W - gap;
         }
 
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             for (int i = 0; i < getChildCount(); i++) {
-                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(TILE_W, MeasureSpec.EXACTLY),
+                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(widthOf(i), MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(TILE_H, MeasureSpec.EXACTLY));
             }
             setMeasuredDimension(getDefaultSize(0, widthSpec), getDefaultSize(0, heightSpec));
@@ -191,8 +207,8 @@ public class FeedReelsRowTest {
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             for (int i = 0; i < getChildCount(); i++) {
-                int left = i * TILE_W - offset;
-                getChildAt(i).layout(left, 0, left + TILE_W, TILE_H);
+                int left = leftOf(i) - offset;
+                getChildAt(i).layout(left, 0, left + widthOf(i), TILE_H);
             }
         }
 
@@ -233,8 +249,12 @@ public class FeedReelsRowTest {
     }
 
     private void openFeed(int tiles, boolean covered) {
+        openFeed(tiles, covered, 0);
+    }
+
+    private void openFeed(int tiles, boolean covered, int gap) {
         Intent intent = new Intent(RuntimeEnvironment.getApplication(), FeedPage.class)
-                .putExtra("tiles", tiles).putExtra("covered", covered);
+                .putExtra("tiles", tiles).putExtra("covered", covered).putExtra("gap", gap);
         feedController = Robolectric.buildActivity(FeedPage.class, intent).setup();
         feed = feedController.get();
         idle(0);
@@ -376,6 +396,34 @@ public class FeedReelsRowTest {
         backToFeed();
         idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
         assertEquals("the next tile wasn't tapped through the layer", TAP, touchesOf(1));
+    }
+
+    @Test
+    public void aRowWhoseFirstTileIsNarrowerStillPlaysOn() {
+        openFeed(6, true, 23);
+        press(tile(0), (TILE_W - 23) / 2f);
+        Object player = new Object();
+        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
+        SavedChain.Chain chain = SavedChain.chainForTests();
+        assertNotNull("the row's narrower first tile started no chain", chain);
+        assertTrue("the narrower first tile wasn't taken for a row", chain.card.row);
+        assertEquals("the chain's tile", "View reel by author 0", chain.card.label);
+
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
+        assertEquals("the wider tile after the first wasn't tapped", TAP, touchesOf(1));
+
+        Object second = new Object();
+        SavedChainTest.ReelsViewer next = playing(FEED, second);
+        SavedChain.ended(second);
+        idle(0);
+        assertTrue("the second reel ended and the viewer stayed", next.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS + SavedChain.PRESS_MS + 100);
+        assertEquals("the third tile wasn't tapped", TAP, touchesOf(2));
     }
 
     @Test
