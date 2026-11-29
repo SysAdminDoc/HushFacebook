@@ -1612,9 +1612,11 @@ public final class SavedChain {
     }
 
     /**
-     * Whether [current]'s card, back in front, is the last one its way: shown whole, with no card past
-     * it and its list unable to scroll that way. Then Saved shows at once instead of black for the
-     * settle wait first (#404). False whenever that can't be told, and tapNext looks as before.
+     * Whether [current]'s card, back in front, is the last one its way: no card past it, and its list
+     * unable to scroll that way. Then Saved shows at once instead of black for the settle wait first
+     * (#404). A card cut by the screen's edge, or a list that still scrolls, gets its scroll now: a
+     * list lays out what comes next as it scrolls (a RecyclerView fills inside scrollBy), so a card
+     * after it shows up there and then. False whenever that can't be told, and tapNext looks as before.
      */
     static boolean endsHere(Chain current) {
         try {
@@ -1632,18 +1634,25 @@ public final class SavedChain {
             if (at < 0) return false;
             boolean back = current.direction < 0;
             if (back ? at != 0 : at != tiles.size() - 1) return false;
-            View played = tiles.get(at);
-            Rect shown = new Rect();
-            if (!played.getGlobalVisibleRect(shown) || shown.width() != played.getWidth() || shown.height() != played.getHeight()) {
-                return false;
-            }
             int way = back ? -1 : 1;
-            if (current.feed && card.row) return !list.canScrollHorizontally(way);
-            return scroller(list, way) == null;
+            boolean whole = whole(tiles.get(at));
+            if (current.feed && card.row) return whole && !list.canScrollHorizontally(way);
+            if (whole && scroller(list, way) == null) return true;
+            if (current.scrolls >= MAX_SCROLLS || !scroll(list, card, Math.max(1, list.getHeight() / 2) * way)) {
+                return scroller(list, way) == null;
+            }
+            current.scrolls++;
+            return (back ? previousTile(list, card) : nextTile(list, card)) == null && scroller(list, way) == null;
         } catch (Throwable failure) {
             Logger.printDebug(() -> name(current) + ": whether the chain ends here couldn't be read: " + failure);
             return false;
         }
+    }
+
+    /** Whether [view] shows whole on screen, none of it clipped. */
+    private static boolean whole(View view) {
+        Rect shown = new Rect();
+        return view.getGlobalVisibleRect(shown) && shown.width() == view.getWidth() && shown.height() == view.getHeight();
     }
 
     /** The card after [card] among [list]'s children, or null when none of them is. */

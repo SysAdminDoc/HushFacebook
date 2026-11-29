@@ -19,6 +19,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -98,7 +99,8 @@ public class SavedChainTest {
             requestWindowFeature(Window.FEATURE_NO_TITLE);
             FrameLayout root = new FrameLayout(this);
             list = new GridRecyclerView(this, getIntent().getIntExtra("cards", 6), getIntent().getBooleanExtra("labels", true),
-                    getIntent().getBooleanExtra("pictures", false), getIntent().getIntExtra("failing", -1));
+                    getIntent().getBooleanExtra("pictures", false), getIntent().getIntExtra("failing", -1),
+                    getIntent().getIntExtra("laidOut", -1));
             root.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, LIST_H));
             setContentView(root);
         }
@@ -282,10 +284,15 @@ public class SavedChainTest {
     /** Two columns of cards that scroll by moving the cards, as a RecyclerView does, and keep every touch they get. */
     static final class GridRecyclerView extends ViewGroup {
         final List<List<Integer>> touches = new ArrayList<>();
+        /** Cards not laid out yet: each joins the list inside the scroll that brings its row into view. */
+        final List<View> held = new ArrayList<>();
         int offset;
 
-        /** With [pictures] each card shows an image of its own color, and card [failing] can't be drawn off its window. */
-        GridRecyclerView(Context context, int cards, boolean labels, boolean pictures, int failing) {
+        /**
+         * With [pictures] each card shows an image of its own color, and card [failing] can't be drawn
+         * off its window. With [laidOut] at 0 or more, only that many cards are children at first.
+         */
+        GridRecyclerView(Context context, int cards, boolean labels, boolean pictures, int failing, int laidOut) {
             super(context);
             for (int i = 0; i < cards; i++) {
                 FrameLayout card = new FrameLayout(context);
@@ -296,12 +303,27 @@ public class SavedChainTest {
                 List<Integer> got = new ArrayList<>();
                 touches.add(got);
                 card.setOnTouchListener((view, event) -> got.add(event.getActionMasked()));
-                addView(card);
+                if (laidOut >= 0 && i >= laidOut) held.add(card);
+                else addView(card);
             }
         }
 
         int contentHeight() {
-            return (getChildCount() + 1) / 2 * CARD_H;
+            return (getChildCount() + held.size() + 1) / 2 * CARD_H;
+        }
+
+        /** Lays out each held card whose row the list now shows, there and then, as a RecyclerView fills while it scrolls. */
+        private void fill() {
+            while (!held.isEmpty() && getChildCount() / 2 * CARD_H - offset < getHeight()) {
+                View card = held.remove(0);
+                int i = getChildCount();
+                addViewInLayout(card, i, generateDefaultLayoutParams(), true);
+                card.measure(MeasureSpec.makeMeasureSpec(CARD_W, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(CARD_H, MeasureSpec.EXACTLY));
+                int left = i % 2 * CARD_W;
+                int top = i / 2 * CARD_H - offset;
+                card.layout(left, top, left + CARD_W, top + CARD_H);
+            }
         }
 
         @Override
@@ -332,6 +354,7 @@ public class SavedChainTest {
             int dy = Math.max(-offset, Math.min(y, contentHeight() - getHeight() - offset));
             offset += dy;
             for (int i = 0; i < getChildCount(); i++) getChildAt(i).offsetTopAndBottom(-dy);
+            fill();
         }
     }
 
@@ -384,6 +407,15 @@ public class SavedChainTest {
         Intent intent = new Intent(RuntimeEnvironment.getApplication(), SavedPage.class)
                 .putExtra("cards", cards).putExtra("labels", labels).putExtra("pictures", pictures)
                 .putExtra("failing", failing);
+        pageController = Robolectric.buildActivity(SavedPage.class, intent).setup();
+        page = pageController.get();
+        idle(0);
+    }
+
+    /** Saved with [cards] cards of which only the first [laidOut] are children until a scroll reaches the rest. */
+    private void openLazySaved(int cards, int laidOut) {
+        Intent intent = new Intent(RuntimeEnvironment.getApplication(), SavedPage.class)
+                .putExtra("cards", cards).putExtra("labels", true).putExtra("laidOut", laidOut);
         pageController = Robolectric.buildActivity(SavedPage.class, intent).setup();
         page = pageController.get();
         idle(0);
@@ -1658,6 +1690,59 @@ public class SavedChainTest {
         idle(0);
         assertNull("the chain waited to look for a card after the last one", SavedChain.chainForTests());
         assertFalse("Saved stayed covered after the last card", savedCovered());
+    }
+
+    /**
+     * #404, S22 2026-11-29: the last saved card sat partly below the screen's edge, so the chain
+     * waited for Saved to settle, scrolled to look for a card after it and waited again, 710 ms of
+     * black. A list lays out what comes next as it scrolls, so the look happens as Saved comes back.
+     */
+    @Test
+    public void savedShowsAtOnceAfterALastCardCutByTheScreensEdge() {
+        openSaved(10, true);
+        page.list.scrollBy(0, 140);
+        assertTrue("the test's list can't scroll", page.list.canScrollVertically(1));
+        Rect shown = new Rect();
+        assertTrue(card(9).getGlobalVisibleRect(shown));
+        assertTrue("the last card isn't cut by the list's edge", shown.height() < CARD_H);
+        press(9);
+        openViewer(SAVED);
+        Object player = new Object();
+        SavedChain.bound(player);
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue(savedCovered());
+
+        backToSaved();
+        idle(0);
+        assertNull("the chain waited to look for a card after the last one", SavedChain.chainForTests());
+        assertFalse("Saved stayed covered after the last card", savedCovered());
+        for (int card = 0; card < 10; card++) {
+            assertTrue("card " + card + " was tapped after the last one", touchesOf(card).isEmpty());
+        }
+    }
+
+    /** That look finds a card the list lays out only once it scrolls, and the chain goes on to it, still covered. */
+    @Test
+    public void aCardLaidOutOnlyByTheScrollStillPlaysNext() {
+        openLazySaved(10, 8);
+        assertEquals(8, page.list.getChildCount());
+        press(7);
+        openViewer(SAVED);
+        Object player = new Object();
+        SavedChain.bound(player);
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        SavedChain.ended(player);
+        idle(0);
+
+        backToSaved();
+        idle(0);
+        assertNotNull("the chain ended with a card still to come", SavedChain.chainForTests());
+        assertTrue("Saved showed before the next card played", savedCovered());
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 50);
+        assertEquals("card 8, laid out by the scroll, wasn't tapped", TAP, touchesOf(8));
+        assertTrue("card 9 was tapped", touchesOf(9).isEmpty());
     }
 
     @Test
