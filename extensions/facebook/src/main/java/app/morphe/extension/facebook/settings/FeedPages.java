@@ -1070,8 +1070,8 @@ final class FeedPages {
                                 + "last touched it. A touch or a pause brings it back."))
                         .needs(Settings.STORY_SEEK_BAR));
                 stories.addPreference(toggle(context, Settings.STORY_SEEK_BAR_TIMES,
-                        L10n.t("With Seek bar on stories on, the time so far and the story's length show above the "
-                                + "middle of the bar, like 0:03 / 0:15."))
+                        L10n.t("With Seek bar on stories on, the time so far and the story's length show at the "
+                                + "right end of the bar, like 0:03 / 0:15."))
                         .needs(Settings.STORY_SEEK_BAR));
             }
             if (build.contains(PatchFamily.PINCH_TO_ZOOM)) {

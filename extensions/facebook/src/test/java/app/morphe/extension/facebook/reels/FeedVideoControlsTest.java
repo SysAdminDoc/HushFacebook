@@ -170,6 +170,7 @@ public class FeedVideoControlsTest {
         Settings.FEED_VIDEO_SEEK_BAR_FLAT_DRAG.resetToDefault();
         Settings.STORY_SEEK_BAR.resetToDefault();
         Settings.STORY_SEEK_BAR_FADE.resetToDefault();
+        Settings.STORY_SEEK_BAR_TIMES.resetToDefault();
         Settings.FEED_VIDEO_FULL_PLAYER_BUTTON.resetToDefault();
         Settings.FEED_VIDEO_FULL_PLAYER_CORNER.resetToDefault();
         Settings.FEED_VIDEO_SKIP_BUTTONS.resetToDefault();
@@ -1466,10 +1467,13 @@ public class FeedVideoControlsTest {
         return texts;
     }
 
-    /** What [bar] draws: its rectangles, how many circles, and its text. */
+    /** What [bar] draws: its rectangles, its rounded ones, how many circles, and its text with where and how it's aligned. */
     private static final class Drawn {
         final List<android.graphics.RectF> rects = new ArrayList<>();
+        final List<android.graphics.RectF> pills = new ArrayList<>();
         final List<String> texts = new ArrayList<>();
+        final List<Float> textXs = new ArrayList<>();
+        final List<android.graphics.Paint.Align> aligns = new ArrayList<>();
         int circles;
     }
 
@@ -1479,8 +1483,15 @@ public class FeedVideoControlsTest {
             @Override public void drawRect(float left, float top, float right, float bottom, android.graphics.Paint paint) {
                 drawn.rects.add(new android.graphics.RectF(left, top, right, bottom));
             }
+            @Override public void drawRoundRect(android.graphics.RectF rect, float rx, float ry, android.graphics.Paint paint) {
+                drawn.pills.add(new android.graphics.RectF(rect));
+            }
             @Override public void drawCircle(float x, float y, float radius, android.graphics.Paint paint) { drawn.circles++; }
-            @Override public void drawText(String text, float x, float y, android.graphics.Paint paint) { drawn.texts.add(text); }
+            @Override public void drawText(String text, float x, float y, android.graphics.Paint paint) {
+                drawn.texts.add(text);
+                drawn.textXs.add(x);
+                drawn.aligns.add(paint.getTextAlign());
+            }
         });
         return drawn;
     }
@@ -2175,7 +2186,32 @@ public class FeedVideoControlsTest {
         assertEquals("but the story plays on", java.util.Arrays.asList(false, true), commands);
     }
 
-    /** #563: the time so far and the story's length, as "0:03 / 0:15", over the middle of a story's bar. */
+    /**
+     * #563: Facebook writes a Page's name along a story's bottom left, across the middle of the bar, and
+     * the white times drawn there ran into it (S22, Manorama News TV, 2026-11-29). They sit at the bar's
+     * right end now, on a dark pill so they read over whatever is under them.
+     */
+    @Test public void aStorysTimesSitAtTheBarsRightEndOnAPill() {
+        storyShows();
+        storyBarOn();
+        save(Settings.STORY_SEEK_BAR_TIMES, true);
+        tick();
+        SeekBar bar = bar();
+        float density = bar.getResources().getDisplayMetrics().density;
+        Drawn drawn = drawn(bar);
+        assertEquals(java.util.Arrays.asList("0:03 / 0:30"), drawn.texts);
+        assertEquals(android.graphics.Paint.Align.RIGHT, drawn.aligns.get(0));
+        float end = drawn.textXs.get(0);
+        assertTrue("ends near the bar's right end: " + end + " of " + bar.getWidth(),
+                end <= bar.getWidth() && end >= bar.getWidth() - 10 * density);
+        assertEquals("one pill behind it", 1, drawn.pills.size());
+        android.graphics.RectF pill = drawn.pills.get(0);
+        assertEquals(bar.getWidth(), pill.right, 0.5f);
+        assertTrue("the pill reaches past the time's end", pill.right > end);
+        assertTrue("and keeps to the right half: " + pill, pill.left > bar.getWidth() / 2f);
+    }
+
+    /** #563: the time so far and the story's length, as "0:03 / 0:15", on a story's bar. */
     @Test public void aStorysBarShowsItsTimeAndLengthOnlyWithItsOwnSwitch() {
         storyShows();
         save(Settings.FEED_VIDEO_SEEK_BAR_TIMES, true);

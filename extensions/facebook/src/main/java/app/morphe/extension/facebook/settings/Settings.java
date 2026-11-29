@@ -2299,7 +2299,7 @@ public class Settings extends BaseSettings {
             };
 
     /**
-     * With {@link #STORY_SEEK_BAR} on, the time so far and the story's length show over the middle
+     * With {@link #STORY_SEEK_BAR} on, the time so far and the story's length show at the right end
      * of the bar, as "0:03 / 0:15" (#563). Its own switch, apart from the feed's times. Starts off.
      */
     public static final BooleanSetting STORY_SEEK_BAR_TIMES =
