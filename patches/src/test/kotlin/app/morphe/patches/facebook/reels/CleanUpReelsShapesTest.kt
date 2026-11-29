@@ -11,12 +11,15 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -562,21 +565,51 @@ class CleanUpReelsShapesTest {
         """, name = "A1C")
         assertTrue("a method that isn't a render was taken", !isAudioLineRender(notRender))
 
-        row.returnNullWhen(HIDE_AUDIO_LINE)
+        // #490: the hide gets the reel's story, read from the render's own field into v0 by way of p0 (v4).
+        val story = com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference(
+            "Lfixture/Host;", "A01", "Lfixture/Story;",
+        )
+        row.returnNullWhenStory(HIDE_AUDIO_LINE, story)
         val body = row.body()
-        assertEquals(HIDE_AUDIO_LINE, body[0].call)
-        assertEquals(Opcode.MOVE_RESULT, body[1].opcode)
-        assertEquals(0, (body[1] as OneRegisterInstruction).registerA)
-        assertEquals(Opcode.IF_EQZ, body[2].opcode)
-        assertEquals("off draws Facebook's row", 5, row.target(2))
-        assertEquals(Opcode.CONST_4, body[3].opcode)
-        assertEquals("the hook answers null", 0, (body[3] as NarrowLiteralInstruction).narrowLiteral)
-        assertEquals(Opcode.RETURN_OBJECT, body[4].opcode)
-        assertEquals(0, (body[4] as OneRegisterInstruction).registerA)
-        assertEquals(15, body.size)
+        assertEquals("the render's own object comes down to v0", Opcode.MOVE_OBJECT_FROM16, body[0].opcode)
+        assertEquals(0, (body[0] as TwoRegisterInstruction).registerA)
+        assertEquals("from p0", 4, (body[0] as TwoRegisterInstruction).registerB)
+        assertEquals("its story is read from the field", Opcode.IGET_OBJECT, body[1].opcode)
+        assertEquals(story.toString(), ((body[1] as ReferenceInstruction).reference as FieldReference).toString())
+        assertEquals(0, (body[1] as TwoRegisterInstruction).registerA)
+        assertEquals(0, (body[1] as TwoRegisterInstruction).registerB)
+        assertEquals(HIDE_AUDIO_LINE, body[2].call)
+        assertEquals("the hook gets the story", 1, (body[2] as FiveRegisterInstruction).registerCount)
+        assertEquals(0, (body[2] as FiveRegisterInstruction).registerC)
+        assertEquals(Opcode.MOVE_RESULT, body[3].opcode)
+        assertEquals(0, (body[3] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_EQZ, body[4].opcode)
+        assertEquals("off draws Facebook's row", 7, row.target(4))
+        assertEquals(Opcode.CONST_4, body[5].opcode)
+        assertEquals("the hook answers null", 0, (body[5] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.RETURN_OBJECT, body[6].opcode)
+        assertEquals(0, (body[6] as OneRegisterInstruction).registerA)
+        assertEquals(17, body.size)
+
+        // A render with no story field hands null, and the hide follows the switches alone.
+        val unread = render("""
+            const/16 v3, 0x0
+            return-object v3
+        """)
+        unread.returnNullWhenStory(HIDE_AUDIO_LINE, null)
+        val plain = unread.body()
+        assertEquals(Opcode.CONST_4, plain[0].opcode)
+        assertEquals(0, (plain[0] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(HIDE_AUDIO_LINE, plain[1].call)
+        assertEquals(0, (plain[1] as FiveRegisterInstruction).registerC)
+        assertEquals("off draws Facebook's row", 6, unread.target(3))
 
         val noLocal = method(RENDER, listOf("Lfixture/Context;"), "Lfixture/Component;", 2, static = false, "return-object p1")
-        assertThrows(PatchException::class.java) { noLocal.returnNullWhen(HIDE_AUDIO_LINE) }
+        assertThrows(PatchException::class.java) { noLocal.returnNullWhenStory(HIDE_AUDIO_LINE, story) }
+        val static = method(RENDER, listOf("Lfixture/Context;"), "Lfixture/Component;", 6, static = true, "return-object p0")
+        assertThrows("a static method has no object to read", PatchException::class.java) {
+            static.returnNullWhenStory(HIDE_AUDIO_LINE, story)
+        }
     }
 
     /** A tree read of [key] into v0, on to `:none` when it's false. */

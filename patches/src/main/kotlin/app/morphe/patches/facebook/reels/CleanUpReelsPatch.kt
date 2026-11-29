@@ -36,7 +36,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val DECLUTTER = "$EXTENSION_PACKAGE/reels/ReelDeclutter;"
 internal const val FILTER_CHIPS = "$DECLUTTER->filterChips(Ljava/lang/Object;)[Ljava/lang/Object;"
-internal const val HIDE_AUDIO_LINE = "$DECLUTTER->hideAudioLine()Z"
+internal const val HIDE_AUDIO_LINE = "$DECLUTTER->hideAudioLine(Ljava/lang/Object;)Z"
 internal const val HIDE_FOLLOW_BUTTON = "$DECLUTTER->hideFollowButton()Z"
 internal const val HIDE_FOLLOWING_BUTTON = "$DECLUTTER->hideFollowingButton()Z"
 internal const val SKIP_HOT_COMMENT = "$DECLUTTER->skipHotComment()Z"
@@ -137,10 +137,17 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Hide hashtags in reel captions leaves them in.")
         }
+        // #296: the post date under a reel's author, behind a server switch. Its story type is the
+        // one the audio line's hide reads its reel by (#490).
+        val storyType = showReelPostDate()
         // #200: the Reels tab draws the audio line in a row of its own, past the chip list. Looked up
         // once: the hide's early return makes the row stop reading as one, and #357 dates it below.
         val audioLine = reelsTabAudioLine()
-        audioLine.returnNullWhen(HIDE_AUDIO_LINE)
+        val audioStory = storyField(audioLine, storyType)
+        if (audioStory == null) {
+            patchLog.warning("$PATCH: the audio line keeps its reel's story in no one field, so its hide follows the switches alone.")
+        }
+        audioLine.returnNullWhenStory(HIDE_AUDIO_LINE, audioStory)
         hideFollowButtons()
         skipFooterQueries()
         // #85, #441: the Threads card and the post carousels between reels go through reelMidCardsPatch's hook.
@@ -163,15 +170,19 @@ val cleanUpReelsPatch = patch(
         hideReelSaveButton()
         // #299: the Comment button on a reel whose comments are turned off.
         showReelCommentButton()
-        // #296: the post date under a reel's author, behind a server switch.
-        val storyType = showReelPostDate()
-        // #357: and in front of the song line, which takes that spot on most reels in the Reels tab.
+        // #357: the date goes in front of the song line, which takes that spot on most reels in the Reels tab.
         dateReelsTabAudioLine(audioLine, storyType)
         // #503: and that song line holds still, so its scroll doesn't carry the date out of sight.
         try {
             stillAudioLine(audioLine)
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a dated song line still scrolls the date out of sight.")
+        }
+        // #490: the footer's story, so the hooks below know where this reel's date shows.
+        try {
+            keepFooterStory(storyType)
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a reel with no caption loses its date beside New for you while the date goes after captions.")
         }
         // #496: and where a recommendation reason would push the date and every label off that line.
         keepPostDateBesideReason()
@@ -339,6 +350,33 @@ internal fun MutableMethod.returnNullWhen(hook: String, patch: String = PATCH) {
         0,
         """
             invoke-static { }, $hook
+            move-result v0
+            if-eqz v0, :facebooks_row
+            const/4 v0, 0x0
+            return-object v0
+        """,
+        ExternalLabel("facebooks_row", getInstruction(0)),
+    )
+}
+
+/**
+ * [returnNullWhen] for a [hook] handed the reel's story, read from [field] of the method's own object
+ * first thing, or null where there's no such field (#490). v0 is free there, and the object comes
+ * down to it from p0, which nothing has written yet.
+ */
+internal fun MutableMethod.returnNullWhenStory(hook: String, field: FieldReference?, patch: String = PATCH) {
+    requireLocals(patch, 1)
+    if (AccessFlags.STATIC.isSet(accessFlags)) throw PatchException("$patch: $definingClass->$name has no object of its own")
+    val story = if (field == null) {
+        "const/4 v0, 0x0"
+    } else {
+        "move-object/from16 v0, v${localRegisterCount()}\niget-object v0, v0, $field"
+    }
+    addInstructionsWithLabels(
+        0,
+        """
+            $story
+            invoke-static { v0 }, $hook
             move-result v0
             if-eqz v0, :facebooks_row
             const/4 v0, 0x0

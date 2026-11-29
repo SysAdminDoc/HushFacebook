@@ -780,7 +780,7 @@ public class PausedHooksTest {
                 () -> {
                     Settings.SHOW_REEL_POST_DATE.save(false);
                     try {
-                        return ReelDeclutter.hideAudioLine();
+                        return ReelDeclutter.hideAudioLine(null);
                     } finally {
                         Settings.SHOW_REEL_POST_DATE.save(true);
                     }

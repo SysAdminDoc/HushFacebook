@@ -251,16 +251,16 @@ public class ReelDeclutterTest {
      */
     @Test
     public void theReelsTabAudioLineIsDrawnUntilItsSwitchIsOn() {
-        assertFalse("the chips switch took the Reels tab audio line", ReelDeclutter.hideAudioLine());
+        assertFalse("the chips switch took the Reels tab audio line", ReelDeclutter.hideAudioLine(null));
         Settings.HIDE_REEL_AUDIO_LINE.save(true);
-        assertTrue(ReelDeclutter.hideAudioLine());
+        assertTrue(ReelDeclutter.hideAudioLine(null));
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
-        assertFalse("the audio line went while paused", ReelDeclutter.hideAudioLine());
+        assertFalse("the audio line went while paused", ReelDeclutter.hideAudioLine(null));
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> assertFalse("the audio line went before the settings were ready",
-                ReelDeclutter.hideAudioLine()));
+                ReelDeclutter.hideAudioLine(null)));
         Settings.HIDE_REEL_AUDIO_LINE.save(false);
-        assertFalse("turning the switch off didn't bring the audio line back", ReelDeclutter.hideAudioLine());
+        assertFalse("turning the switch off didn't bring the audio line back", ReelDeclutter.hideAudioLine(null));
         assertEquals(ReelDeclutter.AUDIO_ROUTE + ": 5 lists, 5 items, 1 removed. Last reason: " + ReelDeclutter.AUDIO_LINE
                 + ". Removed: " + ReelDeclutter.AUDIO_LINE + " 1. Kinds: " + ReelDeclutter.AUDIO_LINE + " 5",
                 line(ReelDeclutter.AUDIO_ROUTE));
@@ -332,7 +332,7 @@ public class ReelDeclutterTest {
     public void aReelsTabAudioLineSwitchThatCantBeReadDrawsTheLine() {
         SettingReadsForTests.breakReads(Settings.HIDE_REEL_AUDIO_LINE);
         try {
-            assertFalse(ReelDeclutter.hideAudioLine());
+            assertFalse(ReelDeclutter.hideAudioLine(null));
         } finally {
             SettingReadsForTests.mend(Settings.HIDE_REEL_AUDIO_LINE);
         }
@@ -643,26 +643,26 @@ public class ReelDeclutterTest {
     public void thePostDateShowsOnlyWithTheSwitchOn() {
         assertFalse(Settings.SHOW_REEL_POST_DATE.defaultValue);
         assertFalse("asked as each reel's footer is built, so no restart", Settings.SHOW_REEL_POST_DATE.rebootApp);
-        assertTrue(ReelDeclutter.showsPostDate(true));
-        assertFalse(ReelDeclutter.showsPostDate(false));
+        assertTrue(ReelDeclutter.showsPostDate(true, null));
+        assertFalse(ReelDeclutter.showsPostDate(false, null));
         Settings.SHOW_REEL_POST_DATE.save(true);
-        assertTrue(ReelDeclutter.showsPostDate(false));
-        assertTrue(ReelDeclutter.showsPostDate(true));
+        assertTrue(ReelDeclutter.showsPostDate(false, null));
+        assertTrue(ReelDeclutter.showsPostDate(true, null));
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
-        assertFalse("the date showed while paused", ReelDeclutter.showsPostDate(false));
+        assertFalse("the date showed while paused", ReelDeclutter.showsPostDate(false, null));
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() ->
-                assertFalse("the date showed before the settings were ready", ReelDeclutter.showsPostDate(false)));
+                assertFalse("the date showed before the settings were ready", ReelDeclutter.showsPostDate(false, null)));
         SettingReadsForTests.breakReads(Settings.SHOW_REEL_POST_DATE);
         try {
-            assertFalse("a switch that can't be read showed the date", ReelDeclutter.showsPostDate(false));
-            assertTrue(ReelDeclutter.showsPostDate(true));
+            assertFalse("a switch that can't be read showed the date", ReelDeclutter.showsPostDate(false, null));
+            assertTrue(ReelDeclutter.showsPostDate(true, null));
         } finally {
             SettingReadsForTests.mend(Settings.SHOW_REEL_POST_DATE);
         }
         Settings.SHOW_REEL_POST_DATE.save(false);
-        assertFalse("turning the switch off didn't take the date away", ReelDeclutter.showsPostDate(false));
-        assertTrue(ReelDeclutter.showsPostDate(true));
+        assertFalse("turning the switch off didn't take the date away", ReelDeclutter.showsPostDate(false, null));
+        assertTrue(ReelDeclutter.showsPostDate(true, null));
     }
 
     /**
@@ -695,10 +695,10 @@ public class ReelDeclutterTest {
     /**
      * #490: Post date after the caption moves the date to Facebook's row after a reel's caption,
      * away from the song and the labels that crowd the line under the author. With it and the post
-     * date on, that row shows on every reel and the line under the author is Facebook's own again:
-     * no date, the song first and scrolling, the reason free to take the line, New for you where
-     * Facebook puts it, and Hide the audio line on reels hiding the whole line. With the post date
-     * off, paused, or once it's off again, it changes nothing.
+     * date on, that row shows on every reel with a caption and the line under that reel's author is
+     * Facebook's own again: no date, the song first and scrolling, the reason free to take the line,
+     * New for you where Facebook puts it, and Hide the audio line on reels hiding the whole line.
+     * With the post date off, paused, or once it's off again, it changes nothing.
      */
     @Test
     public void thePostDateMovesAfterTheCaptionWithItsSwitch() {
@@ -706,38 +706,108 @@ public class ReelDeclutterTest {
         assertFalse("asked as each reel's caption and footer are built, so no restart",
                 Settings.REEL_POST_DATE_AFTER_CAPTION.rebootApp);
         String song = "Some Band" + ReelDeclutter.DOT + "Original audio";
-        TreeJNI story = new TreeJNI().with("creation_time", System.currentTimeMillis() / 1000 - 21L * 24 * 60 * 60);
+        TreeJNI story = new TreeJNI().with("creation_time", System.currentTimeMillis() / 1000 - 21L * 24 * 60 * 60)
+                .with("message", new TreeJNI().with("text", "Sunset at the lake"));
 
         Settings.REEL_POST_DATE_AFTER_CAPTION.save(true);
         assertFalse("the caption date showed with the post date off", ReelDeclutter.captionDateShows(false));
         assertTrue(ReelDeclutter.captionDateShows(true));
-        assertTrue(ReelDeclutter.showsPostDate(true));
-        assertFalse(ReelDeclutter.showsPostDate(false));
+        assertTrue(ReelDeclutter.showsPostDate(true, story));
+        assertFalse(ReelDeclutter.showsPostDate(false, story));
 
         Settings.SHOW_REEL_POST_DATE.save(true);
         assertTrue("the date didn't show after the caption", ReelDeclutter.captionDateShows(false));
         assertTrue(ReelDeclutter.captionDateShows(true));
         assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_AFTER_CAPTION));
-        assertFalse("the date showed under the author as well", ReelDeclutter.showsPostDate(true));
-        assertFalse(ReelDeclutter.showsPostDate(false));
+        assertFalse("the date showed under the author as well", ReelDeclutter.showsPostDate(true, story));
+        assertFalse(ReelDeclutter.showsPostDate(false, story));
         assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_MOVED_OFF_AUTHOR));
         assertSame("the song got the date in front of it as well", song, ReelDeclutter.audioLineText(song, story));
         assertTrue("the song held still for a date it doesn't carry", ReelDeclutter.audioLineScrolls(1));
+        ReelDeclutter.footerStory(story);
         assertTrue("the reason lost its line to a date that isn't on it", ReelDeclutter.reasonAlone(true));
         assertEquals("New for you moved for a date that isn't on the line", "[nfy, date, song]", slotted(0));
         Settings.HIDE_REEL_AUDIO_LINE.save(true);
-        assertTrue("the audio line was drawn for a date that isn't on it", ReelDeclutter.hideAudioLine());
+        assertTrue("the audio line was drawn for a date that isn't on it", ReelDeclutter.hideAudioLine(story));
         Settings.HIDE_REEL_AUDIO_LINE.save(false);
 
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertFalse("the caption date showed while paused", ReelDeclutter.captionDateShows(false));
-        assertTrue("the date under the author went while paused", ReelDeclutter.showsPostDate(true));
+        assertTrue("the date under the author went while paused", ReelDeclutter.showsPostDate(true, story));
         PauseForTests.resume();
 
         Settings.REEL_POST_DATE_AFTER_CAPTION.save(false);
         assertFalse("turning it off left the date after the caption", ReelDeclutter.captionDateShows(true));
-        assertTrue("turning it off didn't bring the date back under the author", ReelDeclutter.showsPostDate(false));
+        assertTrue("turning it off didn't bring the date back under the author", ReelDeclutter.showsPostDate(false, story));
         assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, story));
+    }
+
+    /**
+     * #490: Facebook draws no row after a caption a reel doesn't have, so with Post date after the
+     * caption on, a reel without one showed no date anywhere. Its date stays under the author: the
+     * helper's line, in front of the song with the song held still, beside the reason and ahead of
+     * New for you, and on a hidden audio line. A caption of spaces is none. The next reel on the
+     * thread with a caption has its date after that again, a story that can't be read follows the
+     * switches, and with the date under the author anyway or the post date off a caption changes
+     * nothing.
+     */
+    @Test
+    public void aReelWithNoCaptionKeepsItsDateUnderTheAuthor() {
+        String song = "Some Band" + ReelDeclutter.DOT + "Original audio";
+        long posted = System.currentTimeMillis() / 1000 - 21L * 24 * 60 * 60;
+        TreeJNI bare = new TreeJNI().with("creation_time", posted);
+        TreeJNI blank = new TreeJNI().with("creation_time", posted).with("message", new TreeJNI().with("text", "   "));
+        TreeJNI captioned = new TreeJNI().with("creation_time", posted)
+                .with("message", new TreeJNI().with("text", "Sunset at the lake"));
+        assertFalse(ReelDeclutter.hasCaption(bare));
+        assertFalse("a caption of spaces", ReelDeclutter.hasCaption(blank));
+        assertFalse("a message with no words", ReelDeclutter.hasCaption(new TreeJNI().with("message", new TreeJNI())));
+        assertTrue(ReelDeclutter.hasCaption(captioned));
+        assertFalse(ReelDeclutter.hasCaption(null));
+        assertFalse(ReelDeclutter.hasCaption("story"));
+
+        Settings.SHOW_REEL_POST_DATE.save(true);
+        Settings.REEL_POST_DATE_AFTER_CAPTION.save(true);
+        for (TreeJNI story : new TreeJNI[]{bare, blank}) {
+            assertTrue("the date under the author went with no caption to go after", ReelDeclutter.showsPostDate(true, story));
+            assertTrue("and where the server left it out", ReelDeclutter.showsPostDate(false, story));
+            assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, story));
+            assertFalse("the dated song still scrolled", ReelDeclutter.audioLineScrolls(1));
+            ReelDeclutter.footerStory(story);
+            assertFalse("the reason took the date's line", ReelDeclutter.reasonAlone(true));
+            assertEquals("New for you went ahead of the date", "[date, song, nfy]", slotted(0));
+            Settings.HIDE_REEL_AUDIO_LINE.save(true);
+            assertFalse("the hidden line took the date with it", ReelDeclutter.hideAudioLine(story));
+            assertEquals("3 weeks ago", ReelDeclutter.audioLineText(song, story));
+            Settings.HIDE_REEL_AUDIO_LINE.save(false);
+        }
+        assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_NO_CAPTION));
+
+        assertFalse("the next reel's caption lost its date", ReelDeclutter.showsPostDate(true, captioned));
+        assertSame(song, ReelDeclutter.audioLineText(song, captioned));
+        assertTrue("the last reel's still song held this one", ReelDeclutter.audioLineScrolls(1));
+        ReelDeclutter.footerStory(captioned);
+        assertTrue(ReelDeclutter.reasonAlone(true));
+        assertEquals("[nfy, date, song]", slotted(0));
+        Settings.HIDE_REEL_AUDIO_LINE.save(true);
+        assertTrue(ReelDeclutter.hideAudioLine(captioned));
+        Settings.HIDE_REEL_AUDIO_LINE.save(false);
+
+        TreeJNI released = new TreeJNI().with("creation_time", posted).releasedTree();
+        assertFalse("a released story", ReelDeclutter.showsPostDate(true, released));
+        assertFalse("a story that isn't a tree", ReelDeclutter.showsPostDate(true, "story"));
+        assertFalse("no story", ReelDeclutter.showsPostDate(true, null));
+        ReelDeclutter.footerStory(null);
+        assertTrue("no footer story", ReelDeclutter.reasonAlone(true));
+
+        Settings.REEL_POST_DATE_AFTER_CAPTION.save(false);
+        assertTrue(ReelDeclutter.showsPostDate(false, captioned));
+        assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, captioned));
+        assertFalse(ReelDeclutter.audioLineScrolls(1));
+        Settings.SHOW_REEL_POST_DATE.save(false);
+        assertFalse(ReelDeclutter.showsPostDate(false, bare));
+        assertSame(song, ReelDeclutter.audioLineText(song, bare));
+        assertTrue(ReelDeclutter.audioLineScrolls(1));
     }
 
     /**
@@ -955,11 +1025,11 @@ public class ReelDeclutterTest {
         long posted = System.currentTimeMillis() / 1000 - 21L * 24 * 60 * 60;
         TreeJNI story = new TreeJNI().with("creation_time", posted);
         Settings.HIDE_REEL_AUDIO_LINE.save(true);
-        assertTrue("the date off, the line goes as before", ReelDeclutter.hideAudioLine());
+        assertTrue("the date off, the line goes as before", ReelDeclutter.hideAudioLine(null));
         assertSame(song, ReelDeclutter.audioLineText(song, story));
 
         Settings.SHOW_REEL_POST_DATE.save(true);
-        assertFalse("the line went and took the date with it", ReelDeclutter.hideAudioLine());
+        assertFalse("the line went and took the date with it", ReelDeclutter.hideAudioLine(null));
         assertEquals("the song stayed on the line", "3 weeks ago", ReelDeclutter.audioLineText(song, story));
         assertEquals("a story with no time showed the song", "", ReelDeclutter.audioLineText(song, new TreeJNI()));
         assertTrue(line(ReelDeclutter.AUDIO_ROUTE),
@@ -971,11 +1041,11 @@ public class ReelDeclutterTest {
         Settings.HIDE_REEL_AUDIO_LINE.save(true);
 
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
-        assertFalse("the line went while paused", ReelDeclutter.hideAudioLine());
+        assertFalse("the line went while paused", ReelDeclutter.hideAudioLine(null));
         assertSame("the song left off while paused", song, ReelDeclutter.audioLineText(song, story));
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> {
-            assertFalse("the line went before the settings were ready", ReelDeclutter.hideAudioLine());
+            assertFalse("the line went before the settings were ready", ReelDeclutter.hideAudioLine(null));
             assertSame("the song left off before the settings were ready", song, ReelDeclutter.audioLineText(song, story));
         });
     }
