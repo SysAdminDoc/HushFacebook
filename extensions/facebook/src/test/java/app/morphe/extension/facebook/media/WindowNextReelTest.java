@@ -320,6 +320,81 @@ public class WindowNextReelTest {
         assertEquals("the window opened again with the video already in it", 9, facebook.calls.size());
     }
 
+    /**
+     * #626, S22 2026-11-29: the next reel's video came into the window at its page's size, 1303x2316
+     * in a 333x594 window, so the window showed it cut off on the right, or a 4:5 reel as a thin line.
+     * Facebook's own move in sizes it to the window's frame (412x515 in 412x516). It's fitted to the
+     * frame at the reel's shape, again when its page sizes it after, and its page's size comes back
+     * once the window closes.
+     */
+    @Test
+    public void theNextReelsVideoIsFittedToTheWindowsFrame() {
+        facebook.shapeRead = 0.8;
+        windowViewer.setLayoutParams(new FrameLayout.LayoutParams(400, 600));
+        layOut();
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        Object next = player("next", 1);
+        NextReel.bound(next, REELS, null);
+        idle(0);
+        View video = videos.get(next);
+        assertSame(windowViewer, video.getParent());
+        layOut();
+        idle(0);
+        layOut();
+        assertEquals("the next reel's video kept its page's width in the window", 400, video.getWidth());
+        assertEquals("the next reel's video isn't the reel's shape", 500, video.getHeight());
+        assertEquals("the next reel's video isn't in the middle of the window", 50, video.getTop());
+
+        // Its page binds after and sizes it for the page again.
+        video.setLayoutParams(new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        layOut();
+        idle(0);
+        layOut();
+        assertEquals("the page's size stuck after the video was fitted", 400, video.getWidth());
+        assertEquals(500, video.getHeight());
+
+        // The window opens back up into the app: the video goes back to its page, the screen shows again.
+        screen.inWindow = false;
+        facebook.close(screen);
+        ((View) pager.getParent()).setVisibility(View.VISIBLE);
+        layOut();
+        idle(0);
+        assertSame(homes.get(video), video.getParent());
+        assertEquals("the page's own width didn't come back", WIDTH, video.getLayoutParams().width);
+        assertEquals("the page's own height didn't come back", HEIGHT, video.getLayoutParams().height);
+    }
+
+    /** The video of a reel already the window frame's size is left as it is. */
+    @Test
+    public void aVideoAlreadyTheWindowsSizeIsLeftAlone() {
+        facebook.shapeRead = 0.8;
+        windowViewer.setLayoutParams(new FrameLayout.LayoutParams(400, 600));
+        layOut();
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        Object next = player("next", 1);
+        videos.get(next).setLayoutParams(new FrameLayout.LayoutParams(400, 500));
+        NextReel.bound(next, REELS, null);
+        idle(0);
+        View video = videos.get(next);
+        layOut();
+        idle(0);
+        layOut();
+        assertEquals(400, video.getWidth());
+        assertEquals(500, video.getHeight());
+        assertEquals("a video already the window's size was moved", 0, video.getTop());
+        assertEquals(FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY, ((FrameLayout.LayoutParams) video.getLayoutParams()).gravity);
+    }
+
+    /** Measures and lays out the screen at its size, as a frame does. */
+    private void layOut() {
+        View decor = screen.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(HEIGHT, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, WIDTH, HEIGHT);
+    }
+
     @Test
     public void aStartOfTheNextReelHandsItToTheWindowToo() {
         PictureInPicture.playerEnded(first);

@@ -6,9 +6,12 @@ package app.morphe.extension.facebook.media;
 
 import android.app.Activity;
 import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
@@ -84,6 +87,8 @@ public final class WindowNextReel {
     static final int TAKEN_BACK_TRIES = 3;
     /** Counted each time the next reel's page took its video back and the window's viewer opened around it again. */
     static final String TAKEN_BACK = "next reel's video taken back by its page, the window opened around it again";
+    /** Counted each time the next reel's video was sized to the window's frame, from its page's size. */
+    static final String FITTED = "next reel's video fitted to the window";
     /** Facebook's config for its window viewer, which keeps its name: an int, a string and the video's aspect. */
     static final String CONFIG = "com.facebook.video.reels.pip.ui.ReelsPipViewerConfig";
     /** The aspect the window viewer gets for a video of no known shape: 9 by 16, as Facebook's own window. */
@@ -92,6 +97,7 @@ public final class WindowNextReel {
     private static final String FAMILY = FamilyNames.PICTURE_IN_PICTURE;
     private static final String HOOK = "next reel in the window";
     private static final String REPLAY_HOOK = "reel replay in the window";
+    private static final String FIT_HOOK = "next reel's fit in the window";
 
     /** What a move on does to Facebook, apart from reading its views. Tests stand in for it. */
     interface Window {
@@ -317,7 +323,10 @@ public final class WindowNextReel {
             HookStatus.counted(FAMILY, MOVED_ON);
             Logger.printDebug(() -> "Picture-in-picture: the window went on to player " + System.identityHashCode(player)
                     + " (viewer closed " + closed + ", opened " + opened + ", " + shape + " wide)");
-            if (opened) lookAgainLater(look, player, TAKEN_BACK_TRIES);
+            if (opened) {
+                fit(look, floating, player, shape);
+                lookAgainLater(look, player, TAKEN_BACK_TRIES);
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
@@ -327,6 +336,183 @@ public final class WindowNextReel {
     private static float shape() {
         double aspect = PictureInPicture.lastAspect;
         return aspect > 0 ? (float) aspect : PORTRAIT;
+    }
+
+    /** The fit on the video the window went on to last, or null. Main thread only. */
+    @Nullable
+    private static Fit fit;
+
+    /**
+     * Keeps [player]'s video, just moved into the window's viewer, the size of the viewer's frame at
+     * the reel's [shape]. Facebook's own move in sizes the video to the window, but a video handed to
+     * the viewer this way kept its page's size, 1303x2316 in a 333x594 window (S22, 588, #626): the
+     * window showed a 9:16 reel cut off on the right, a 4:5 one as a thin moving line.
+     */
+    private static void fit(int look, Activity floating, Object player, float shape) {
+        View video = PictureInPicture.videoViews.of(player);
+        if (video == null) video = PictureInPicture.views.of(player);
+        if (video == null) return;
+        Fit kept = fit;
+        if (kept != null && kept.look == look && kept.video.get() == video) {
+            kept.shape = shape;
+            kept.later(video);
+            return;
+        }
+        if (kept != null) kept.stop();
+        Fit made = new Fit(look, floating, video, shape);
+        fit = made;
+        video.addOnLayoutChangeListener(made);
+        made.later(video);
+    }
+
+    /** Whether [view] is inside [group]. */
+    private static boolean inside(View view, @Nullable ViewGroup group) {
+        if (group == null) return false;
+        for (ViewParent parent = view.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent == group) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Fits the next reel's video to the window's frame each time it's laid out there, as a page that
+     * binds after sizes it for the page again, and gives back the size it had before once it's on its
+     * page again, the window closes or goes on to another reel.
+     */
+    static final class Fit implements View.OnLayoutChangeListener {
+        /** The most times one video is fitted, so a page sizing it on each layout can't fight it for good. */
+        static final int MOST = 8;
+
+        final int look;
+        final WeakReference<Activity> floating;
+        final WeakReference<View> video;
+        volatile float shape;
+        /** The size and gravity the video had before it was fitted, given back after. */
+        private int width;
+        private int height;
+        private int gravity = FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY;
+        /** The size it was given, -1 while it isn't fitted. */
+        private int fittedWidth = -1;
+        private int fittedHeight = -1;
+        private int fits;
+        private boolean posted;
+
+        Fit(int look, Activity floating, View video, float shape) {
+            this.look = look;
+            this.floating = new WeakReference<>(floating);
+            this.video = new WeakReference<>(video);
+            this.shape = shape;
+        }
+
+        @Override
+        public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                   int oldLeft, int oldTop, int oldRight, int oldBottom) {
+            later(view);
+        }
+
+        /** Looks again once the layout running now is over: a size set during one waits for the next. */
+        void later(View view) {
+            if (posted) return;
+            posted = true;
+            view.post(this::apply);
+        }
+
+        void apply() {
+            posted = false;
+            View view = video.get();
+            try {
+                if (view == null) {
+                    stop();
+                    return;
+                }
+                Activity screen = floating.get();
+                boolean current;
+                ViewGroup pager;
+                synchronized (WindowNextReel.class) {
+                    current = look == round;
+                    pager = movedPager.get();
+                }
+                if (!current || screen == null || !screen.isInPictureInPictureMode() || !on()) {
+                    stop();
+                    return;
+                }
+                // Back on its page, which sizes it, until the window takes it in again.
+                if (inside(view, pager)) {
+                    giveBack(view);
+                    return;
+                }
+                if (!(view.getParent() instanceof ViewGroup)) return;
+                ViewGroup frame = (ViewGroup) view.getParent();
+                int frameWidth = frame.getWidth() - frame.getPaddingLeft() - frame.getPaddingRight();
+                int frameHeight = frame.getHeight() - frame.getPaddingTop() - frame.getPaddingBottom();
+                ViewGroup.LayoutParams params = view.getLayoutParams();
+                float aspect = shape;
+                if (frameWidth <= 0 || frameHeight <= 0 || params == null || !(aspect > 0)) return;
+                int w = frameWidth;
+                int h = Math.round(frameWidth / aspect);
+                if (h > frameHeight) {
+                    h = frameHeight;
+                    w = Math.round(frameHeight * aspect);
+                }
+                if (Math.abs(params.width - w) <= 1 && Math.abs(params.height - h) <= 1) return;
+                if (fits >= MOST) return;
+                if (params.width != fittedWidth || params.height != fittedHeight) {
+                    // Someone else's size, the page's: the one to give back.
+                    width = params.width;
+                    height = params.height;
+                    gravity = params instanceof FrameLayout.LayoutParams
+                            ? ((FrameLayout.LayoutParams) params).gravity : FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY;
+                }
+                int was = params.width;
+                int wasHigh = params.height;
+                params.width = w;
+                params.height = h;
+                if (params instanceof FrameLayout.LayoutParams) ((FrameLayout.LayoutParams) params).gravity = Gravity.CENTER;
+                fittedWidth = w;
+                fittedHeight = h;
+                fits++;
+                view.setLayoutParams(params);
+                HookStatus.counted(FAMILY, FITTED);
+                int fitW = w;
+                int fitH = h;
+                Logger.printDebug(() -> "Picture-in-picture: the next reel's video fitted to the window, " + fitW + "x" + fitH
+                        + " in " + frameWidth + "x" + frameHeight + " at " + aspect + " wide (it was " + was + "x" + wasHigh
+                        + ", shown " + view.getWidth() + "x" + view.getHeight() + ", " + view.getClass().getName()
+                        + ", moved " + view.getTranslationX() + "," + view.getTranslationY()
+                        + ", scaled " + view.getScaleX() + "," + view.getScaleY()
+                        + (view instanceof TextureView ? ", drawn through " + ((TextureView) view).getTransform(null) : "") + ")");
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, FIT_HOOK, failure);
+                stop();
+            }
+        }
+
+        /** Gives [view] back the size it had before it was fitted, unless someone sized it since. */
+        private void giveBack(View view) {
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (fittedWidth < 0 || params == null) return;
+            if (params.width == fittedWidth && params.height == fittedHeight) {
+                params.width = width;
+                params.height = height;
+                if (params instanceof FrameLayout.LayoutParams) ((FrameLayout.LayoutParams) params).gravity = gravity;
+                view.setLayoutParams(params);
+                int ownW = width;
+                int ownH = height;
+                Logger.printDebug(() -> "Picture-in-picture: the next reel's video has its own size again, " + ownW + "x" + ownH);
+            }
+            fittedWidth = -1;
+            fittedHeight = -1;
+        }
+
+        /** Gives the size back and stops looking. */
+        void stop() {
+            View view = video.get();
+            if (view != null) {
+                giveBack(view);
+                view.removeOnLayoutChangeListener(this);
+            }
+            if (fit == this) fit = null;
+        }
     }
 
     private static void lookAgainLater(int look, Object player, int tries) {
@@ -363,6 +549,7 @@ public final class WindowNextReel {
                 HookStatus.counted(FAMILY, TAKEN_BACK);
                 Logger.printDebug(() -> "Picture-in-picture: " + TAKEN_BACK + " (player " + System.identityHashCode(player)
                         + ", viewer closed " + closed + ", opened " + opened + ")");
+                if (opened) fit(look, floating, player, shape);
             }
             lookAgainLater(look, player, tries - 1);
         } catch (Throwable failure) {
