@@ -26,6 +26,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -440,6 +441,26 @@ class CleanUpReelsShapesTest {
             """,
         )
         assertNull("a list built from nothing of the story's found one", storyAttributions(none))
+    }
+
+    /**
+     * 588's reel footer words the line under the author from a sibling of the story's list built
+     * from the same attributions, which kept "AI content" there with only that one list filtered
+     * (#574). Every static method of its class taking and answering what it does counts.
+     */
+    @Test
+    fun `every list of the story's own in its class is filtered, not just the one the attribution list starts from`() {
+        val body = """
+            invoke-static { }, $IMMUTABLE_LIST->of()$IMMUTABLE_LIST
+            move-result-object v0
+            return-object v0
+        """
+        val first = method("first", listOf("Lfixture/Story;", "Lfixture/Viewer;"), IMMUTABLE_LIST, 3, static = true, body)
+        val footer = method("footer", listOf("Lfixture/Story;", "Lfixture/Viewer;"), IMMUTABLE_LIST, 3, static = true, body)
+        val other = method("other", listOf("Lfixture/Story;"), IMMUTABLE_LIST, 2, static = true, body)
+        val instance = method("instance", listOf("Lfixture/Story;", "Lfixture/Viewer;"), IMMUTABLE_LIST, 4, static = false, body)
+        val story = ImmutableMethodReference("Lfixture/Attributions;", "first", listOf("Lfixture/Story;", "Lfixture/Viewer;"), IMMUTABLE_LIST)
+        assertEquals(listOf("first", "footer"), storyLists(listOf(first, other, footer, instance), story).map { it.name })
     }
 
     @Test

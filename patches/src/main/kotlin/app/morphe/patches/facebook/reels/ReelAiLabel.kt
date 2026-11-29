@@ -8,6 +8,7 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -34,6 +35,10 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *   the chip builder. A reel whose story carries the GenAI attribution itself, labeled "AI content",
  *   kept that button beside its sound line with only the first filter in (seen on the S22 in the
  *   Reels tab and the viewer a feed reel opens). So that list's returns go through the filter too.
+ * - That class has siblings of the same shape built from the same attributions (LX/09On;->A01 and
+ *   A02, checked 2026-11-29). 588's reel footer (LX/08yM;->A1B) words the labels on the line under
+ *   the author from A02, so a reel opened from the feed's Reels row still showed "AI content" there
+ *   with only A00 filtered (seen on the S22). Every one of them goes through the filter.
  */
 
 internal const val FILTER_AI_LABEL = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->filterAiLabel(Ljava/lang/Object;)[Ljava/lang/Object;"
@@ -72,7 +77,19 @@ internal fun storyAttributions(list: Method): MethodReference? {
         ?.firstOrNull { it.returnType == IMMUTABLE_LIST && it.parameterTypes.firstOrNull()?.toString() == reel }
 }
 
-/** Every return of the attribution list, and of the story's own list it starts from, goes through the extension's AI label filter. */
+/**
+ * The story's own attribution lists among [methods], the methods of [story]'s class: every static
+ * one taking what [story] takes and answering what it answers, [story] included.
+ */
+internal fun <M : Method> storyLists(methods: Iterable<M>, story: MethodReference): List<M> {
+    val parameters = story.parameterTypes.map(CharSequence::toString)
+    return methods.filter {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.returnType == story.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == parameters
+    }
+}
+
+/** Every return of the attribution list, and of each of the story's own lists, goes through the extension's AI label filter. */
 internal fun BytecodePatchContext.hideAiLabel() {
     val lists = classDefByStrings(AI_LABEL_ATTRIBUTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
@@ -89,8 +106,9 @@ internal fun BytecodePatchContext.hideAiLabel() {
         it.name == list.name && it.returnType == list.returnType &&
             it.parameterTypes.map(CharSequence::toString) == list.parameterTypes.map(CharSequence::toString)
     }.filterChipsBeforeEveryReturn(FILTER_AI_LABEL)
-    mutableClassDefBy(story.definingClass).methods.single {
-        it.name == story.name && it.returnType == story.returnType &&
-            it.parameterTypes.map(CharSequence::toString) == story.parameterTypes.map(CharSequence::toString)
-    }.filterChipsBeforeEveryReturn(FILTER_AI_LABEL)
+    val own = storyLists(mutableClassDefBy(story.definingClass).methods, story)
+    if (own.none { it.name == story.name }) {
+        throw PatchException("$PATCH: ${story.definingClass}->${story.name}, the story's attributions, isn't in this APK")
+    }
+    own.forEach { it.filterChipsBeforeEveryReturn(FILTER_AI_LABEL) }
 }

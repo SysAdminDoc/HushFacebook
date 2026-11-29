@@ -317,6 +317,7 @@ class ReelAnchorsFixtureTest {
         val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
+        val footersRead = mutableListOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
@@ -336,10 +337,34 @@ class ReelAnchorsFixtureTest {
                 }
                 assertTrue("$name: ${story.definingClass}->${story.name} isn't in the APK", own != null)
                 assertTrue("$name: the story's list has no local besides the one it returns", locals(own!!) >= 2)
+                // #574: 588's footer words the line under the author from a sibling of that list, so every
+                // list of the story's own a footer reads has to be one the patch filters, each with a local.
+                val filtered = storyLists(owner!!.methods, story)
+                for (list in filtered) assertTrue("$name: ${story.definingClass}->${list.name} has no local besides the one it returns", locals(list) >= 2)
+                val footers = FixtureDex.classesHolding(bundle, SUBTITLE_LABEL).flatMap { methodsHolding(it, SUBTITLE_LABEL) }
+                val read = footers.flatMap { footer -> storyListCalls(footer, story) }.toSet()
+                val names = filtered.map { it.name }.toSet()
+                assertTrue("$name: a reel footer reads ${read - names} of ${story.definingClass} unfiltered", names.containsAll(read))
+                if (read.isNotEmpty()) footersRead += name
                 checked[version] = lists.single().definingClass
             }
         }
         assertEquals("a declared build went unchecked: $checked", versions.toSet(), checked.keys)
+        assertTrue("no reel footer read a list of the story's own on any bundle", footersRead.isNotEmpty())
+    }
+
+    /** The names of [story]'s siblings [footer] calls: statics of its class taking what it takes and answering an ImmutableList. */
+    private fun storyListCalls(footer: Method, story: MethodReference): List<String> {
+        val parameters = story.parameterTypes.map(CharSequence::toString)
+        val code = footer.implementation?.instructions ?: return emptyList()
+        return code
+            .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+            .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+            .filter {
+                it.definingClass == story.definingClass && it.returnType == story.returnType &&
+                    it.parameterTypes.map(CharSequence::toString) == parameters
+            }
+            .map { it.name }
     }
 
     /**
