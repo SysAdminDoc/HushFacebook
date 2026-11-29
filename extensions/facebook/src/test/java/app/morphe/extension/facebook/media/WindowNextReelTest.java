@@ -365,6 +365,51 @@ public class WindowNextReelTest {
         assertEquals("the page's own height didn't come back", HEIGHT, video.getLayoutParams().height);
     }
 
+    /**
+     * #626, S22 2026-11-29: the page that sized the video for the page again also moved it 111 px left
+     * and could scale it, the way it centres a video wider than the page, and that move stayed on the
+     * video once it was fitted, so the window showed the reel's left side cut off and black down its
+     * right third. The fitted video shows where it's laid out, and the page gets its move back.
+     */
+    @Test
+    public void thePagesMoveIsTakenOffTheFittedVideoAndGivenBack() {
+        facebook.shapeRead = 0.5625;
+        windowViewer.setLayoutParams(new FrameLayout.LayoutParams(334, 593));
+        layOut();
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        Object next = player("next", 1);
+        NextReel.bound(next, REELS, null);
+        idle(0);
+        View video = videos.get(next);
+        layOut();
+        idle(0);
+        layOut();
+
+        // Its page binds after: the page's size, wider than the page, moved left to centre it there.
+        video.setLayoutParams(new FrameLayout.LayoutParams(WIDTH + 222, HEIGHT));
+        video.setTranslationX(-111f);
+        video.setScaleY(1.05f);
+        layOut();
+        idle(0);
+        layOut();
+        assertEquals(334, video.getWidth());
+        assertEquals(593, video.getHeight());
+        assertEquals("the page's move stayed on the fitted video", 0f, video.getTranslationX(), 0f);
+        assertEquals("the page's scale stayed on the fitted video", 1f, video.getScaleY(), 0f);
+
+        // The window opens back up into the app: the page gets its size and its move back.
+        screen.inWindow = false;
+        facebook.close(screen);
+        ((View) pager.getParent()).setVisibility(View.VISIBLE);
+        layOut();
+        idle(0);
+        assertSame(homes.get(video), video.getParent());
+        assertEquals(WIDTH + 222, video.getLayoutParams().width);
+        assertEquals("the page's own move didn't come back", -111f, video.getTranslationX(), 0f);
+        assertEquals("the page's own scale didn't come back", 1.05f, video.getScaleY(), 0f);
+    }
+
     /** The video of a reel already the window frame's size is left as it is. */
     @Test
     public void aVideoAlreadyTheWindowsSizeIsLeftAlone() {

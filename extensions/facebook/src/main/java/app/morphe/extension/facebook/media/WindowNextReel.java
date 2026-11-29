@@ -394,6 +394,17 @@ public final class WindowNextReel {
         /** The size it was given, -1 while it isn't fitted. */
         private int fittedWidth = -1;
         private int fittedHeight = -1;
+        /**
+         * The page's move and scale, taken off while it's fitted and given back after. The page that
+         * sizes the video again centres a video wider than the page by moving it, 111 px left for
+         * 1303 px on the S22, and that move stayed on the fitted video: the window showed the reel's
+         * left side cut off and black down its right third (S22, 588, #626).
+         */
+        private float movedX;
+        private float movedY;
+        private float scaledX = 1f;
+        private float scaledY = 1f;
+        private boolean placed;
         private int fits;
         private boolean posted;
 
@@ -454,32 +465,51 @@ public final class WindowNextReel {
                     h = frameHeight;
                     w = Math.round(frameHeight * aspect);
                 }
-                if (Math.abs(params.width - w) <= 1 && Math.abs(params.height - h) <= 1) return;
+                boolean sized = Math.abs(params.width - w) <= 1 && Math.abs(params.height - h) <= 1;
+                float moveX = view.getTranslationX();
+                float moveY = view.getTranslationY();
+                float scaleX = view.getScaleX();
+                float scaleY = view.getScaleY();
+                boolean still = moveX == 0f && moveY == 0f && scaleX == 1f && scaleY == 1f;
+                if (sized && still) return;
                 if (fits >= MOST) return;
-                if (params.width != fittedWidth || params.height != fittedHeight) {
-                    // Someone else's size, the page's: the one to give back.
-                    width = params.width;
-                    height = params.height;
-                    gravity = params instanceof FrameLayout.LayoutParams
-                            ? ((FrameLayout.LayoutParams) params).gravity : FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY;
-                }
                 int was = params.width;
                 int wasHigh = params.height;
-                params.width = w;
-                params.height = h;
-                if (params instanceof FrameLayout.LayoutParams) ((FrameLayout.LayoutParams) params).gravity = Gravity.CENTER;
-                fittedWidth = w;
-                fittedHeight = h;
+                if (!sized) {
+                    if (params.width != fittedWidth || params.height != fittedHeight) {
+                        // Someone else's size, the page's: the one to give back.
+                        width = params.width;
+                        height = params.height;
+                        gravity = params instanceof FrameLayout.LayoutParams
+                                ? ((FrameLayout.LayoutParams) params).gravity : FrameLayout.LayoutParams.UNSPECIFIED_GRAVITY;
+                    }
+                    params.width = w;
+                    params.height = h;
+                    if (params instanceof FrameLayout.LayoutParams) ((FrameLayout.LayoutParams) params).gravity = Gravity.CENTER;
+                    fittedWidth = w;
+                    fittedHeight = h;
+                }
+                if (!still) {
+                    // Only the page moves or scales it while it's fitted: the move to give back.
+                    movedX = moveX;
+                    movedY = moveY;
+                    scaledX = scaleX;
+                    scaledY = scaleY;
+                    placed = true;
+                    view.setTranslationX(0f);
+                    view.setTranslationY(0f);
+                    view.setScaleX(1f);
+                    view.setScaleY(1f);
+                }
                 fits++;
-                view.setLayoutParams(params);
+                if (!sized) view.setLayoutParams(params);
                 HookStatus.counted(FAMILY, FITTED);
                 int fitW = w;
                 int fitH = h;
                 Logger.printDebug(() -> "Picture-in-picture: the next reel's video fitted to the window, " + fitW + "x" + fitH
                         + " in " + frameWidth + "x" + frameHeight + " at " + aspect + " wide (it was " + was + "x" + wasHigh
                         + ", shown " + view.getWidth() + "x" + view.getHeight() + ", " + view.getClass().getName()
-                        + ", moved " + view.getTranslationX() + "," + view.getTranslationY()
-                        + ", scaled " + view.getScaleX() + "," + view.getScaleY()
+                        + ", moved " + moveX + "," + moveY + ", scaled " + scaleX + "," + scaleY
                         + (view instanceof TextureView ? ", drawn through " + ((TextureView) view).getTransform(null) : "") + ")");
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, FIT_HOOK, failure);
@@ -487,11 +517,13 @@ public final class WindowNextReel {
             }
         }
 
-        /** Gives [view] back the size it had before it was fitted, unless someone sized it since. */
+        /**
+         * Gives [view] back the size, move and scale it had before it was fitted, each unless someone
+         * set it since.
+         */
         private void giveBack(View view) {
             ViewGroup.LayoutParams params = view.getLayoutParams();
-            if (fittedWidth < 0 || params == null) return;
-            if (params.width == fittedWidth && params.height == fittedHeight) {
+            if (fittedWidth >= 0 && params != null && params.width == fittedWidth && params.height == fittedHeight) {
                 params.width = width;
                 params.height = height;
                 if (params instanceof FrameLayout.LayoutParams) ((FrameLayout.LayoutParams) params).gravity = gravity;
@@ -502,6 +534,17 @@ public final class WindowNextReel {
             }
             fittedWidth = -1;
             fittedHeight = -1;
+            if (placed && view.getTranslationX() == 0f && view.getTranslationY() == 0f
+                    && view.getScaleX() == 1f && view.getScaleY() == 1f) {
+                view.setTranslationX(movedX);
+                view.setTranslationY(movedY);
+                view.setScaleX(scaledX);
+                view.setScaleY(scaledY);
+                float ownX = movedX;
+                float ownY = movedY;
+                Logger.printDebug(() -> "Picture-in-picture: the next reel's video is moved as its page had it again, " + ownX + "," + ownY);
+            }
+            placed = false;
         }
 
         /** Gives the size back and stops looking. */
