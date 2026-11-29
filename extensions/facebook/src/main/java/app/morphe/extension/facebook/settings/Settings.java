@@ -3383,6 +3383,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_marketplace_photo_save", FALSE);
 
     /**
+     * Download any photo's fifth switch: a long press on a photo in the feed offers Copy photo,
+     * which puts the photo on the clipboard ({@link app.morphe.extension.facebook.download.FeedPhotoCopy}).
+     * Off until you turn it on, and it needs {@link #DOWNLOAD_PHOTOS} on too.
+     */
+    public static final BooleanSetting COPY_FEED_PHOTOS =
+            new BooleanSetting("hushfacebook_copy_feed_photos", FALSE);
+
+    /**
      * A PDF, document or other file downloaded from a post goes to the phone's public Downloads
      * folder, where a file manager can open it ({@link app.morphe.extension.facebook.download.FileDownloads},
      * #590). Off, it stays in DownloadManager's private cache as Facebook leaves it. Starts on, as

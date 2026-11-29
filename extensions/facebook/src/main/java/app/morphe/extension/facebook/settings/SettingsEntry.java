@@ -52,6 +52,7 @@ import app.morphe.extension.facebook.ads.AudienceNetwork;
 import app.morphe.extension.facebook.chats.ShareToChats;
 import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.download.ClipboardLink;
+import app.morphe.extension.facebook.download.FeedPhotoCopy;
 import app.morphe.extension.facebook.download.SaveLeftovers;
 import app.morphe.extension.facebook.download.SavedFileActions;
 import app.morphe.extension.facebook.feed.HomeBack;
@@ -847,6 +848,7 @@ public final class SettingsEntry {
             TapToPlay.activityResumed(activity);
             // Only with Download any video in the build, whose switch it is an option of.
             if (SettingsStatus.videoDownload()) ClipboardLink.onResumed(activity);
+            if (SettingsStatus.photoDownload()) FeedPhotoCopy.activityResumed(activity);
             if (SettingsStatus.storySeen()) StorySeenButton.activityResumed(activity);
             if (SettingsStatus.storyTaps()) StoryTaps.activityResumed(activity);
             if (openPending) openWhenSettled(activity);
