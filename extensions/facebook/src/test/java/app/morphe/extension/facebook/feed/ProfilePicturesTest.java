@@ -60,6 +60,9 @@ public class ProfilePicturesTest {
 
     enum Shape { NON_ACTOR, ACTOR }
 
+    /** A stand-in for the size a post header's kind or model holds, named and ordered as 588's are. */
+    enum ActorSize { SIZE_16, SIZE_20, SIZE_24, SIZE_28, SIZE_32, SIZE_40, SIZE_52, SIZE_54, SIZE_60, SIZE_72, SIZE_96, SIZE_132, SIZE_172 }
+
     private static String statusLine() {
         for (String line : HookStatus.report()) {
             if (line.startsWith(FamilyNames.PROFILE_PICTURES + ":")) return line;
@@ -138,8 +141,8 @@ public class ProfilePicturesTest {
 
     @Test
     public void blankLeavesEverySizeAsFacebookSetIt() {
-        assertEquals(40, ProfilePictures.postPictureDp(40));
-        assertEquals(32, ProfilePictures.postPictureDp(32));
+        assertSame(ActorSize.SIZE_40, ProfilePictures.postActorSize(ActorSize.SIZE_40));
+        assertSame(ActorSize.SIZE_32, ProfilePictures.postActorSize(ActorSize.SIZE_32));
         Integer ring = 40;
         assertSame(ring, ProfilePictures.postPictureOverride(ring));
         assertEquals(40f, ProfilePictures.commentPictureDp(40f), 0f);
@@ -154,8 +157,8 @@ public class ProfilePicturesTest {
     @Test
     public void aTypedPostSizeGoesToTheNearestOfFacebooksAndOthersFollowInProportion() {
         Settings.POST_PICTURE_SIZE.save("50");
-        assertEquals("the author's picture", 52, ProfilePictures.postPictureDp(40));
-        assertEquals("a smaller picture keeps its share", 40, ProfilePictures.postPictureDp(32));
+        assertSame("the author's picture", ActorSize.SIZE_52, ProfilePictures.postActorSize(ActorSize.SIZE_40));
+        assertSame("a smaller picture keeps its share", ActorSize.SIZE_40, ProfilePictures.postActorSize(ActorSize.SIZE_32));
         assertEquals(Integer.valueOf(52), ProfilePictures.postPictureOverride(40));
         assertEquals("a bigger override keeps its share", Integer.valueOf(72), ProfilePictures.postPictureOverride(52));
         Settings.POST_PICTURE_SIZE.save("40");
@@ -165,9 +168,9 @@ public class ProfilePicturesTest {
         assertEquals("the comments row isn't the posts row", 40f, ProfilePictures.commentPictureDp(40f), 0f);
 
         Settings.POST_PICTURE_SIZE.save("200");
-        assertEquals("past the largest", 96, ProfilePictures.postPictureDp(40));
+        assertSame("past the largest", ActorSize.SIZE_96, ProfilePictures.postActorSize(ActorSize.SIZE_40));
         Settings.POST_PICTURE_SIZE.save("1");
-        assertEquals("under the smallest", 32, ProfilePictures.postPictureDp(40));
+        assertSame("under the smallest", ActorSize.SIZE_32, ProfilePictures.postActorSize(ActorSize.SIZE_40));
         assertEquals(40, ProfilePictures.postSizeOf(""));
         assertEquals(60, ProfilePictures.postSizeOf("61"));
         String line = statusLine();
@@ -180,7 +183,7 @@ public class ProfilePicturesTest {
         assertEquals(52f, ProfilePictures.commentPictureDp(40f), 0f);
         assertEquals("24 of 40 is 31 of 52, so 32", 32f, ProfilePictures.replyPictureDp(24f), 0f);
         assertEquals("a size the theme set stays", 36f, ProfilePictures.commentPictureDp(36f), 0f);
-        assertEquals("the posts row isn't the comments row", 40, ProfilePictures.postPictureDp(40));
+        assertSame("the posts row isn't the comments row", ActorSize.SIZE_40, ProfilePictures.postActorSize(ActorSize.SIZE_40));
         assertSame("Facebook draws a 52 at 40, so the hook names it", Size.SIZE_52, ProfilePictures.commentPictureSize(Size.SIZE_40, 52f));
         assertSame(Size.SIZE_32, ProfilePictures.commentPictureSize(Size.SIZE_32, 32f));
         assertSame("a size Facebook doesn't have keeps its pick", Size.SIZE_40, ProfilePictures.commentPictureSize(Size.SIZE_40, 33f));
@@ -208,16 +211,36 @@ public class ProfilePicturesTest {
         Settings.COMMENT_PICTURE_SIZE.save("60");
         Settings.SQUARE_PROFILE_PICTURES.save(true);
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
-        assertEquals(40, ProfilePictures.postPictureDp(40));
+        assertSame(ActorSize.SIZE_40, ProfilePictures.postActorSize(ActorSize.SIZE_40));
         assertEquals(40f, ProfilePictures.commentPictureDp(40f), 0f);
         assertSame(Size.SIZE_40, ProfilePictures.commentPictureSize(Size.SIZE_40, 60f));
         assertSame(Shape.ACTOR, ProfilePictures.postPictureShape(Shape.ACTOR));
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> {
-            assertEquals(40, ProfilePictures.postPictureDp(40));
+            assertSame(ActorSize.SIZE_40, ProfilePictures.postActorSize(ActorSize.SIZE_40));
             assertEquals(24f, ProfilePictures.replyPictureDp(24f), 0f);
             assertSame(Shape.ACTOR, ProfilePictures.commentPictureShape(Shape.ACTOR));
         });
-        assertEquals("on again after the pause", 72, ProfilePictures.postPictureDp(40));
+        assertSame("on again after the pause", ActorSize.SIZE_72, ProfilePictures.postActorSize(ActorSize.SIZE_40));
+    }
+
+    @Test
+    public void everyKindOfPostHeaderTakesItsShareOfTheTypedSize() {
+        Settings.POST_PICTURE_SIZE.save("72");
+        // 588's header kinds: DEFAULT holds SIZE_40, SMALL SIZE_32, INNER SIZE_28, RESPONSIVE_POST SIZE_20.
+        assertSame("a post's author", ActorSize.SIZE_72, ProfilePictures.postActorSize(ActorSize.SIZE_40));
+        assertSame("32 of 40 is 57.6 of 72, so 60", ActorSize.SIZE_60, ProfilePictures.postActorSize(ActorSize.SIZE_32));
+        assertSame("28 of 40 is 50.4 of 72, so 52", ActorSize.SIZE_52, ProfilePictures.postActorSize(ActorSize.SIZE_28));
+        assertSame("20 of 40 is 36 of 72, the larger on a tie", ActorSize.SIZE_40, ProfilePictures.postActorSize(ActorSize.SIZE_20));
+        assertSame("a size the enum lacks picks the nearest it has", ActorSize.SIZE_132, ProfilePictures.postActorSize(ActorSize.SIZE_72));
+        assertSame("not an enum", actor, ProfilePictures.postActorSize(actor));
+        assertSame("a constant not named for a size", Shape.ACTOR, ProfilePictures.postActorSize(Shape.ACTOR));
+        assertNull(ProfilePictures.postActorSize(null));
+        assertEquals(0, ProfilePictures.dpOf("SIZE_"));
+        assertEquals(0, ProfilePictures.dpOf("SIZE_4O"));
+        assertEquals(172, ProfilePictures.dpOf("SIZE_172"));
+        String line = statusLine();
+        assertTrue(line, line.contains("Counted: " + ProfilePictures.PICTURE_SIZED + " 5"));
+        assertFalse("a lookup threw: " + line, line.contains("threw") || line.contains("Threw"));
     }
 }

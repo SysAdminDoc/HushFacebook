@@ -6,6 +6,9 @@ package app.morphe.extension.facebook.feed;
 
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -104,24 +107,93 @@ public final class ProfilePictures {
         return chosen == 0 ? DEFAULT_COMMENT_DP : chosen;
     }
 
-    /** The size in dp a post header draws its picture at, [dp] as Facebook set it. */
-    public static int postPictureDp(int dp) {
+    /** Facebook's picture size enum, its constants and their sizes in dp, kept from the last lookup. */
+    private static volatile ActorSizes actorSizes;
+
+    private static final class ActorSizes {
+        final Class<?> type;
+        final Object[] constants;
+        final int[] dps;
+
+        ActorSizes(Class<?> type, Object[] constants, int[] dps) {
+            this.type = type;
+            this.constants = constants;
+            this.dps = dps;
+        }
+    }
+
+    /** The dp a picture size constant named [name] stands for (SIZE_40 is 40), or 0. */
+    static int dpOf(@Nullable String name) {
+        if (name == null || !name.startsWith(SIZE_PREFIX)) return 0;
+        String digits = name.substring(SIZE_PREFIX.length());
+        if (digits.isEmpty() || digits.length() > 3) return 0;
+        for (int i = 0; i < digits.length(); i++) {
+            if (!Character.isDigit(digits.charAt(i))) return 0;
+        }
+        return Integer.parseInt(digits);
+    }
+
+    /** [type]'s constants named for a size, smallest first, with their dp. */
+    private static ActorSizes actorSizesOf(Class<?> type) {
+        ActorSizes known = actorSizes;
+        if (known != null && known.type == type) return known;
+        Object[] all = type.getEnumConstants();
+        List<Object> constants = new ArrayList<>();
+        List<Integer> dps = new ArrayList<>();
+        if (all != null) {
+            for (Object each : all) {
+                int dp = dpOf(((Enum<?>) each).name());
+                if (dp <= 0) continue;
+                int at = 0;
+                while (at < dps.size() && dps.get(at) < dp) at++;
+                constants.add(at, each);
+                dps.add(at, dp);
+            }
+        }
+        int[] sizes = new int[dps.size()];
+        for (int i = 0; i < sizes.length; i++) sizes[i] = dps.get(i);
+        ActorSizes made = new ActorSizes(type, constants.toArray(), sizes);
+        actorSizes = made;
+        return made;
+    }
+
+    /**
+     * The size a post header lays its picture out at, [size] being Facebook's, a constant of its
+     * picture size enum (SIZE_16 up to SIZE_172) that the header's kind or model holds (#633).
+     *
+     * <p>The header reads that one size for the picture's slot, for measuring the name and time
+     * beside it and for the photo, so answering here moves all three together. The size Facebook
+     * gives a post's author, 40, takes the typed size, and a smaller one (a group post's member, a
+     * shared post's author) keeps its share of it, each the nearest size the enum has.
+     */
+    public static Object postActorSize(Object size) {
         try {
             HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
             HookStatus.bound(FamilyNames.PROFILE_PICTURES, "post picture size");
-            if (!Utils.settingsReady()) return dp;
-            int sized = Math.round(sized(dp, chosen(Settings.POST_PICTURE_SIZE.get(), POST_SIZES), DEFAULT_POST_DP, POST_SIZES));
-            if (sized != dp) HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SIZED);
-            return sized;
+            if (!(size instanceof Enum) || !Utils.settingsReady()) return size;
+            int chosen = chosen(Settings.POST_PICTURE_SIZE.get(), POST_SIZES);
+            if (chosen == 0) return size;
+            int dp = dpOf(((Enum<?>) size).name());
+            if (dp <= 0) return size;
+            ActorSizes sizes = actorSizesOf(((Enum<?>) size).getDeclaringClass());
+            if (sizes.dps.length == 0) return size;
+            int target = Math.round(sized(dp, chosen, DEFAULT_POST_DP, sizes.dps));
+            for (int i = 0; i < sizes.dps.length; i++) {
+                if (sizes.dps[i] != target) continue;
+                Object picked = sizes.constants[i];
+                if (picked != size) HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SIZED);
+                return picked;
+            }
+            return size;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_PICTURES, "post picture size", failure);
-            return dp;
+            return size;
         }
     }
 
     /**
      * The size a post header's own size override asks for, [dp] as Facebook set it, which the
-     * picture takes over the one {@link #postPictureDp} answered. The same object when unchanged.
+     * picture takes over the one {@link #postActorSize} answered. The same object when unchanged.
      */
     @Nullable
     public static Integer postPictureOverride(@Nullable Integer dp) {

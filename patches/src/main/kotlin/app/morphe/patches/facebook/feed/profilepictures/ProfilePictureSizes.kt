@@ -15,6 +15,7 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.requireParameterIntact
 import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findFreeRegister
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -35,13 +36,20 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * Profile picture size and shape on posts and comments (#633). Read from 588, 2026-11-29, arm64;
  * the obfuscated names here are for reviewers, the code never writes one down.
  *
+ * - A post header's picture size is Facebook's picture size enum (LX/02po;, SIZE_16 up to
+ *   SIZE_172, each holding its sizeDip), held in a field named actorSize by the header's kind
+ *   (LX/02pn;: DEFAULT 40, SMALL 32, INNER 28, RESPONSIVE_POST 20) and by two header models
+ *   (LX/0E6b;, LX/04PI;). The header (LX/09BS;->render) sizes the picture's slot from that sizeDip,
+ *   its subtitle premeasure reads it too, and the photo builder below hands it to the photo. Sizing
+ *   only the photo drew a 72 over the name and time, still placed beside a 40 slot, so every read
+ *   of an actorSize field of that enum goes through the hook, which all of them read the same.
  * - A post header's picture is a design system profile photo whose builder (LX/06Fa;, built as
  *   LX/02s5; by LX/02wA;->A0B, the one method holding the FDSPostHeaderActor caller name and the
- *   profile_photo_builder_setup trace) takes its size in dp from the header's actor size (the
- *   builder's setter copies that model's sizeDip into an int field) and its shape from the
- *   header's actor type (a field whose enum holds the fdsShapeType: ACTOR round, NON_ACTOR the
- *   rounded square of a Page). Both ways A0B builds it, straight or through a lambda, meet at its
- *   one return, so the hook sits there and rewrites both fields.
+ *   profile_photo_builder_setup trace) takes its size from the actor size above (the builder's
+ *   setter copies its sizeDip into an int field) and its shape from the header's actor type (a
+ *   field whose enum holds the fdsShapeType: ACTOR round, NON_ACTOR the rounded square of a Page).
+ *   Both ways A0B builds it, straight or through a lambda, meet at its one return, so the shape
+ *   hook sits there.
  * - The builder's render (LX/06Fa;->A14) lets a ring model's Integer (LX/02sA;->A04, from the header
  *   model's own size) override that size. When it's set, the hook makes the ring model again with
  *   that Integer sized the same way, every other value carried over from the constructor's own
@@ -60,7 +68,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val PATCH = "Hide profile pictures"
 
-internal const val POST_PICTURE_DP = "$PROFILE_PICTURES->postPictureDp(I)I"
+internal const val POST_ACTOR_SIZE = "$PROFILE_PICTURES->postActorSize(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val POST_PICTURE_OVERRIDE = "$PROFILE_PICTURES->postPictureOverride(Ljava/lang/Integer;)Ljava/lang/Integer;"
 internal const val POST_PICTURE_SHAPE = "$PROFILE_PICTURES->postPictureShape(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val COMMENT_PICTURE_DP = "$PROFILE_PICTURES->commentPictureDp(F)F"
@@ -78,8 +86,11 @@ internal const val REPLY_SIZE_FAILURE = "Failed to get threaded profile picture 
 /** The trace the comment's picture opens. */
 internal const val COMMENT_PHOTO_TRACE = "CommentComponentHelper.createActorPic"
 
+/** The field a post header's kind and models hold its picture size in. */
+internal const val ACTOR_SIZE = "actorSize"
+
 /** The actor size model's field in dp, the shape enum's field, the size enum's field and the square shape. */
-private const val SIZE_DIP = "sizeDip"
+internal const val SIZE_DIP = "sizeDip"
 private const val SHAPE_TYPE = "fdsShapeType"
 private const val SIZE_DP = "dp"
 private const val SQUARE_SHAPE = "NON_ACTOR"
@@ -126,6 +137,8 @@ internal data class PostPhotoSite(
     /** The type the method casts the photo builder to before it hands it back. */
     val type: String,
     val size: FieldReference,
+    /** Facebook's picture size enum, the type whose sizeDip the builder's size comes from. */
+    val sizeType: String,
     val shape: FieldReference,
     val ring: FieldReference,
     val ringSize: FieldReference,
@@ -157,10 +170,11 @@ internal fun BytecodePatchContext.postPhotoSite(builder: Method): PostPhotoSite 
             val write = body.getOrNull(index + 1)
             if (read.opcode == Opcode.IGET && read.field().name == SIZE_DIP && write?.opcode == Opcode.IPUT &&
                 (write as TwoRegisterInstruction).registerA == (read as TwoRegisterInstruction).registerA
-            ) write.field() else null
+            ) write.field() to read.field().definingClass else null
         }
-    }.distinctBy { it.toString() }
-    val size = sizes.singleOrNull() ?: refuse("the post header's photo builder sets ${sizes.size} picture sizes from a sizeDip, not one")
+    }.distinctBy { (field, enum) -> "$field $enum" }
+    val (size, sizeType) = sizes.singleOrNull()
+        ?: refuse("the post header's photo builder sets ${sizes.size} picture sizes from a sizeDip, not one")
 
     // The shape: the field the builder gets an enum holding the fdsShapeType in.
     val shapes = code.filter { it.opcode == Opcode.IPUT_OBJECT && it.field().definingClass == size.definingClass }
@@ -207,7 +221,33 @@ internal fun BytecodePatchContext.postPhotoSite(builder: Method): PostPhotoSite 
         ?: refuse("the photo's ring model has ${constructors.size} constructors storing every argument, not one")
     val ringInit = "${init.definingClass}->${init.name}(${init.parameterTypes.joinToString("")})${init.returnType}"
     val type = (code[at] as ReferenceInstruction).reference.toString()
-    return PostPhotoSite(at, register, type, size, shape, ring, ringSize, ringInit, ringFields)
+    return PostPhotoSite(at, register, type, size, sizeType, shape, ring, ringSize, ringInit, ringFields)
+}
+
+/** A method that reads a post header's picture size, and each read's index and register. */
+internal data class ActorSizeReader(val classType: String, val method: Method, val reads: List<Pair<Int, Int>>)
+
+private fun Method.sameAs(other: Method) = definingClass == other.definingClass && name == other.name &&
+    parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
+
+/**
+ * Every method reading a post header's picture size: a field named actorSize holding [sizeType],
+ * which the header's kind and its models each have. The header reads it for the picture's slot and
+ * for measuring the name beside it, the builder for the photo, so all of them go through the hook.
+ */
+internal fun BytecodePatchContext.actorSizeReaders(sizeType: String): List<ActorSizeReader> {
+    val found = mutableListOf<ActorSizeReader>()
+    classDefForEachReferencing(names = listOf(ACTOR_SIZE)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        for (method in classDef.methods) {
+            val code = method.code()
+            val reads = code.indices.filter { index ->
+                code[index].opcode == Opcode.IGET_OBJECT && code[index].field().let { it.name == ACTOR_SIZE && it.type == sizeType }
+            }.map { it to (code[it] as TwoRegisterInstruction).registerA }
+            if (reads.isNotEmpty()) found += ActorSizeReader(classDef.type, method, reads)
+        }
+    }
+    return found
 }
 
 /** The comment styling resolver's two picture sizes and its constructor's returns. */
@@ -295,11 +335,16 @@ internal fun BytecodePatchContext.pictureSizeMethods() = PictureSizeMethods(
 internal fun BytecodePatchContext.sizeProfilePictures() {
     val (postPhoto, styling, commentPhoto) = pictureSizeMethods()
     val post = postPhotoSite(postPhoto)
+    val readers = actorSizeReaders(post.sizeType)
+    val builderReads = readers.filter { it.method.sameAs(postPhoto) }.flatMap { it.reads }
+    if (builderReads.isEmpty()) refuse("the post header's photo builder reads no actor size")
+    if (builderReads.any { (at, _) -> at >= post.at }) refuse("the post header's photo builder reads an actor size after its shape hook")
+    if (readers.none { !it.method.sameAs(postPhoto) }) refuse("nothing but the photo builder reads a post header's actor size")
     val comments = commentStylingSite(styling)
     styling.requireThisIntact(PATCH, comments.returns)
     val photo = commentPhotoSite(commentPhoto)
 
-    // Post headers: the builder's size, its shape and the ring's override, right before it's handed back.
+    // Post headers: the builder's shape and the ring's override, right before it's handed back.
     val r = post.register
     val locals = postPhoto.localRegisterCount()
     val temps = (0 until locals).filter { it != r }.take(3)
@@ -316,10 +361,6 @@ internal fun BytecodePatchContext.sizeProfilePictures() {
         post.at,
         """
             check-cast v$r, ${post.type}
-            iget v$a, v$r, ${post.size.smali()}
-            invoke-static { v$a }, $POST_PICTURE_DP
-            move-result v$a
-            iput v$a, v$r, ${post.size.smali()}
             iget-object v$a, v$r, ${post.shape.smali()}
             invoke-static { v$a }, $POST_PICTURE_SHAPE
             move-result-object v$a
@@ -340,6 +381,22 @@ internal fun BytecodePatchContext.sizeProfilePictures() {
             nop
         """,
     )
+
+    // Post headers: every read of the picture size, the builder's included (each before the hook
+    // above), so the slot, the text's measuring and the photo all take the same one.
+    for (reader in readers) {
+        val method = mutableClassDefBy(reader.classType).findMutableMethodOf(reader.method)
+        for ((at, register) in reader.reads.sortedByDescending { it.first }) {
+            method.addInstructions(
+                at + 1,
+                """
+                    invoke-static { v$register }, $POST_ACTOR_SIZE
+                    move-result-object v$register
+                    check-cast v$register, ${post.sizeType}
+                """,
+            )
+        }
+    }
 
     // Comments: the resolver's two sizes, before each of its constructor's returns.
     val self = styling.localRegisterCount()

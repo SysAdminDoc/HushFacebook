@@ -30,9 +30,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Profile picture size and shape on every declared build and ABI (#633). The post header's photo
- * builder goes through the size and shape hooks on its one way out, both ways of building it
- * landing on them; the comment styling resolver's two picture sizes go through theirs before each
+ * Profile picture size and shape on every declared build and ABI (#633). Every read of a post
+ * header's actor size goes through the size hook, the picture's slot and the photo builder's
+ * included; the builder goes through the shape and ring hooks on its one way out, both ways of
+ * building it landing on them; the comment styling resolver's two picture sizes go through theirs before each
  * of its constructor's returns; and the comment's picture hands its size and shape to the extension
  * right before it's made. The enums hold every size the extension can pick, by name, and the square
  * shape. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
@@ -75,6 +76,17 @@ class ProfilePictureSizesFixtureTest {
     private fun ClassDef.clinitStrings() = methods.single { it.name == "<clinit>" }.code()
         .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
 
+    private fun Instruction.readsActorSize() = opcode == Opcode.IGET_OBJECT &&
+        ((this as ReferenceInstruction).reference as FieldReference).name == ACTOR_SIZE
+
+    /** Every class with a method reading a field named actorSize. Only the dex files naming it are walked. */
+    private fun actorSizeReaderClasses(bundle: File): List<ClassDef> {
+        val types = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == ACTOR_SIZE } }) { method ->
+            method.implementation?.instructions?.any { it.readsActorSize() } == true
+        }.map { it.definingClass }.filterNot { it.startsWith(EXTENSION_PACKAGE) }.toSet()
+        return FixtureDex.classes(bundle, types).values.toList()
+    }
+
     @Test
     fun `each declared build's post and comment pictures hand their size and shape to the extension`() {
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
@@ -85,14 +97,35 @@ class ProfilePictureSizesFixtureTest {
                 val holders = listOf(POST_PHOTO_CALLER, REPLY_SIZE_FAILURE, COMMENT_PHOTO_TRACE)
                     .flatMap { holding(bundle, it) }.distinctBy { it.type }
                 val referenced = FixtureDex.classes(bundle, named(holders) - holders.map { it.type }.toSet()).values
-                val context = PatchContexts.of(holders + referenced)
+                val context = PatchContexts.of((holders + referenced + actorSizeReaderClasses(bundle)).distinctBy { it.type })
                 val (postPhoto, styling, commentPhoto) = context.pictureSizeMethods()
                 val post = context.postPhotoSite(postPhoto)
+                val readers = context.actorSizeReaders(post.sizeType)
                 val comments = commentStylingSite(styling)
                 val photo = context.commentPhotoSite(commentPhoto)
                 val postBefore = postPhoto.code()
                 val stylingBefore = styling.code()
                 val photoBefore = commentPhoto.code()
+                val readersBefore = readers.associate { "${it.classType}->${it.method.name}${it.method.parameterTypes}" to it.method.code() }
+
+                // Positive controls for the header (#633): the builder reads the actor size it hands the
+                // photo, and something else reads one and goes straight to its dp, the picture's slot,
+                // which kept a 40's place beside a bigger photo. The enum has every size a post can take.
+                val builderReads = readers.filter { it.classType == postPhoto.definingClass && it.method.name == postPhoto.name }
+                    .flatMap { it.reads }
+                assertTrue("$name: the photo builder reads no actor size", builderReads.isNotEmpty())
+                val slots = readers.flatMap { reader ->
+                    val code = reader.method.code()
+                    reader.reads.filter { (at, register) ->
+                        val next = code.getOrNull(at + 1)
+                        next?.opcode == Opcode.IGET && (next as TwoRegisterInstruction).registerB == register &&
+                            ((next as ReferenceInstruction).reference as FieldReference).let { it.name == SIZE_DIP && it.definingClass == post.sizeType }
+                    }
+                }
+                assertTrue("$name: no header reads an actor size's dp for the picture's slot", slots.isNotEmpty())
+                val actorSizeNames = context.classDefBy(post.sizeType).clinitStrings()
+                for (size in listOf(32, 40, 52, 60, 72, 96)) assertTrue("$name: Facebook has no post SIZE_$size", "SIZE_$size" in actorSizeNames)
+                val builderShift = 3 * builderReads.size
 
                 // Positive controls: the photo builder's render really lets the ring's Integer
                 // override the size; the ring constructor stores all its arguments; and the enums hold
@@ -114,12 +147,32 @@ class ProfilePictureSizesFixtureTest {
 
                 context.sizeProfilePictures()
 
+                // Every read of a post header's actor size goes through the extension, cast back to the enum.
+                for (reader in readers) {
+                    val key = "${reader.classType}->${reader.method.name}${reader.method.parameterTypes}"
+                    val after = context.patched(reader.method)
+                    val reads = after.indices.filter { after[it].readsActorSize() && after[it].reference().endsWith(":${post.sizeType}") }
+                    assertEquals("$name: $key lost or gained a read", reader.reads.size, reads.size)
+                    for (at in reads) {
+                        val register = (after[at] as TwoRegisterInstruction).registerA
+                        assertEquals("$name: $key's read at $at isn't hooked", POST_ACTOR_SIZE, after[at + 1].reference())
+                        assertEquals("$name: $key's hook reads another register", register, (after[at + 1] as FiveRegisterInstruction).registerC)
+                        assertEquals("$name: $key's size doesn't go back", register, (after[at + 2] as OneRegisterInstruction).registerA)
+                        assertEquals("$name: $key's size goes back uncast", post.sizeType, after[at + 3].reference())
+                    }
+                    val builder = reader.classType == postPhoto.definingClass && reader.method.name == postPhoto.name
+                    if (!builder) assertEquals("$name: $key grew by more than its hooks", readersBefore.getValue(key).size + 3 * reads.size, after.size)
+                }
+
                 // The post photo: the hook sits on the cast's own label, and the cast and return follow it.
                 val postAfter = context.patched(postPhoto)
-                assertEquals("$name: the hook doesn't start with the builder's cast", Opcode.CHECK_CAST, postAfter[post.at].opcode)
-                assertEquals("$name: the hook's cast", post.type, postAfter[post.at].reference())
+                val hookAt = post.at + builderShift
+                assertEquals("$name: the hook doesn't start with the builder's cast", Opcode.CHECK_CAST, postAfter[hookAt].opcode)
+                assertEquals("$name: the hook's cast", post.type, postAfter[hookAt].reference())
                 val calls = postAfter.filter { it.opcode == Opcode.INVOKE_STATIC }.map { it.reference() }
-                assertTrue("$name: the post size isn't hooked", POST_PICTURE_DP in calls)
+                assertEquals("$name: the builder's actor sizes aren't all hooked", builderReads.size, calls.count { it == POST_ACTOR_SIZE })
+                assertEquals("$name: the hook still writes the builder's size", postBefore.count { it.opcode == Opcode.IPUT && it.reference() == post.size.toString() },
+                    postAfter.count { it.opcode == Opcode.IPUT && it.reference() == post.size.toString() })
                 assertTrue("$name: the post shape isn't hooked", POST_PICTURE_SHAPE in calls)
                 assertTrue("$name: the ring size isn't hooked", POST_PICTURE_OVERRIDE in calls)
                 val postReturns = postAfter.indices.filter { postAfter[it].opcode == Opcode.RETURN_OBJECT }
@@ -127,14 +180,14 @@ class ProfilePictureSizesFixtureTest {
                 val castAt = postReturns.single() - 1
                 assertEquals("$name: the builder's cast no longer comes right before its return", Opcode.CHECK_CAST, postAfter[castAt].opcode)
                 assertEquals("$name: the builder's own cast", post.type, postAfter[castAt].reference())
-                assertTrue("$name: the hook isn't before the builder's cast", castAt > post.at)
+                assertTrue("$name: the hook isn't before the builder's cast", castAt > hookAt)
                 val landing = postAfter.indices.filter { postAfter[it].opcode in gotos }
                     .map { (postAfter[it] as BuilderOffsetInstruction).target.location.index }
                 assertEquals("$name: a way of building the photo skips the hook", 0, landing.count { it == castAt })
-                assertEquals("$name: a way of building the photo doesn't reach the hook", castArrivals, landing.count { it == post.at })
+                assertEquals("$name: a way of building the photo doesn't reach the hook", castArrivals, landing.count { it == hookAt })
                 assertTrue("$name: the photo builder has no second way to its return", castArrivals >= 1)
                 val remake = postAfter.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.reference() == post.ringInit }
-                assertTrue("$name: the ring isn't made again", remake > post.at)
+                assertTrue("$name: the ring isn't made again", remake > hookAt)
                 val range = postAfter[remake] as RegisterRangeInstruction
                 assertEquals("$name: the ring's arguments", post.ringFields.size + 1, range.registerCount)
                 assertTrue("$name: the ring's registers reach the photo", (range.startRegister until range.startRegister + range.registerCount).none { it == post.register })
