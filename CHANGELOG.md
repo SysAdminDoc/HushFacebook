@@ -57,6 +57,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `See-through bars` on and the tab bar along the bottom, the first reels fill the screen on the first start after you change a bar setting. They used to stop short, and the next reel showed under the tab bar until you swiped. (#503)
 * Saved videos keep their index at the start of the file now, the way camera videos do, so an editor that reads only the start of a video before it opens it can find out what's inside. Before, the videos Hushfacebook put together had it at the very end, and a gallery editor could call them corrupted or not supported. (#611)
 * `Open chats in Messenger` works with a copy of Messenger under another name too, like HushMessenger installed beside Meta's apps. The Message button on a profile and the chats Facebook hands to Messenger open in the copy. Before, they stayed inside Facebook unless Meta's own Messenger was installed. (#614)
 * `Export settings` writes the file even when Android closes Facebook while you're choosing where to save it. Before, the file was created but stayed empty. If Facebook gets closed while you're picking a file to import, it now says so and asks you to import it again. (#623)

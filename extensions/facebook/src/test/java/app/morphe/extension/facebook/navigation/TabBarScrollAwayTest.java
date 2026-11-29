@@ -784,6 +784,51 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    @Config(sdk = 35)
+    public void theFirstStartAfterABarSwitchChangesFillsTheWindowBeforeTheListIsLaidOut() {
+        // #503 on the S22 (Android 16, 2026-11-26): the first start after See-through bars went on,
+        // with no list height kept for that setup yet. Facebook made the rows ahead 2041, the
+        // Reels list ran 2316 once laid out (the whole window, the status bar's strip counted),
+        // so the first reel stopped short and the next one showed under the bar until a swipe.
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.KEEP_TAB_BAR.save(true);
+        Settings.TRANSLUCENT_BARS.save(true);
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("made ahead on Home, nothing kept for this setup", 2316,
+                TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        assertEquals("with the window unknown", 2041, TabBarScrollAway.rowFor(2041, -1, 0, 0));
+        Settings.KEEP_TOP_BAR.save(true);
+        assertEquals("a kept top bar may sit over the list, so the row waits for it", 2041,
+                TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.KEEP_TOP_BAR.save(false);
+        Settings.HIDE_REELS_TAB_BAR.save(true);
+        assertEquals("the hidden Reels tab bar leaves the page its navigation bar, its own case (#566)", 2041,
+                TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.HIDE_REELS_TAB_BAR.save(false);
+        Settings.TRANSLUCENT_BARS.save(false);
+        assertEquals("solid bars keep the list above the tab bar", 2041, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.TRANSLUCENT_BARS.save(true);
+
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("on the Reels tab before its list is laid out", 2316, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        assertEquals("a list laid out shorter than the window says so", 2287,
+                TabBarScrollAway.rowFor(2041, -1, 2287, 2316));
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("the next start, the list kept wins over the window", 2287,
+                TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+    }
+
+    @Test
+    public void beforeAndroid15TheRowsMadeAheadWaitForTheList() {
+        // Below Android 15 Facebook 588 isn't drawn edge to edge, so its window can run on under
+        // the navigation bar while the Reels page stops above it.
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.TRANSLUCENT_BARS.save(true);
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals(2041, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+    }
+
+    @Test
     public void aReelsRowFillsTheWholeListUnderATabBarAlongTheBottom() throws Exception {
         // #466 on 588 (S22, 2026-11-19): tabs at the bottom with See-through bars, Rounded tab bar
         // and the status bar hidden run the Reels list the whole screen down under the bar. Rows

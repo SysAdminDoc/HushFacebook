@@ -9,6 +9,7 @@ import android.app.Application;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -296,7 +297,8 @@ public final class TabBarScrollAway {
      * height ({@link #reelsListHeight}) once it's laid out taller
      * than the row, as Facebook itself reads it, wherever the bars sit; the height last seen that
      * way for a row of this height under the same bar switches, kept across starts for the rows
-     * made before the list is laid out; where the Reels tab runs its reel
+     * made before the list is laid out; with none kept for the switches of the moment, the window's
+     * height where the laid out list will fill it ({@link #pageFillsWindow}, #503); where the Reels tab runs its reel
      * under the bars once it shows, with the tabs at the top, the padding Facebook handed the list
      * for the tab bar ({@link #tabPadding}), or on the Reels tab, the padding {@link #pagesTop}
      * dropped. Anywhere else, in a picture in picture window, for a screen over the main one such as
@@ -440,6 +442,12 @@ public final class TabBarScrollAway {
             if (setupSeen.get() != setup) setupSeen.save(setup);
         } else if (seenFits) {
             wanted = listSeen.get();
+        } else if (list <= 0 && window > height && pageFillsWindow()) {
+            // The first start after a bar switch changes has no list kept for the new setup, and
+            // Facebook makes the first rows before the list is laid out. Rows made then stopped at
+            // Facebook's 2041 in a 2316 list on the S22, so the first reel stopped short and the
+            // next one showed under the bar until a swipe (#503).
+            wanted = window;
         } else if (under || freed > 0) {
             int grown = height + (!under ? 0 : tabsOnTop && tabPad > 0 ? tabPad : shown ? dropped : 0) + freed;
             if (under && list <= 0 && window > 0 && ReelsTabBarHidden.on() && !Settings.KEEP_TOP_BAR.get()) {
@@ -458,6 +466,19 @@ public final class TabBarScrollAway {
         HookStatus.counted(FAMILY, REEL_ROW_FILLED);
         Logger.printDebug(() -> "Top bars: a Reels row of " + height + " made " + wanted);
         return wanted;
+    }
+
+    /**
+     * Whether the Reels list runs the main screen's whole window once it's laid out, the strip
+     * behind the status bar counted ({@link #reelsListHeight}): See-through bars with the tab bar
+     * along the bottom, on Android 15 or newer, where Facebook is drawn edge to edge and the page
+     * runs under the tab bar and the navigation bar. A kept top bar may sit over the list, and with
+     * the Reels tab bar hidden the page keeps the navigation bar's room ({@link ReelsTabBarHidden}),
+     * so those wait for the list.
+     */
+    private static boolean pageFillsWindow() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && ReelsStatusBar.wanted()
+                && TranslucentBars.stretchesPages() && !Settings.KEEP_TOP_BAR.get() && !ReelsTabBarHidden.on();
     }
 
     /**
