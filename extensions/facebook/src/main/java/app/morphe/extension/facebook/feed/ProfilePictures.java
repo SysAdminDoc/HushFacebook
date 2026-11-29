@@ -4,6 +4,9 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import androidx.annotation.Nullable;
+
+import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Utils;
@@ -18,6 +21,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * it's null. Answering null takes the picture away, and with it the space it held, so the name and
  * text start where the picture was.
  *
+ * <p>The same patch sizes those pictures and can draw them square (#633). Facebook draws a profile
+ * picture at one of its own fixed sizes, so a typed size goes to the nearest of them, and smaller
+ * pictures beside it (a reply's, a second person's) follow in proportion. The square is the shape
+ * Facebook gives a Page's picture.
+ *
  * <p>Off, paused, settings that aren't ready yet or a failure in here, and Facebook draws its own.
  */
 public final class ProfilePictures {
@@ -27,7 +35,180 @@ public final class ProfilePictures {
     /** Counted each time a comment is drawn without its picture. */
     static final String COMMENT_PICTURE_HIDDEN = "comment picture hidden";
 
+    /** Counted each time a picture is drawn at a size of the user's. */
+    static final String PICTURE_SIZED = "picture sized";
+
+    /** Counted each time a picture is drawn square. */
+    static final String PICTURE_SQUARED = "picture squared";
+
+    /** The sizes a post header's picture can take, in dp, and the one Facebook gives a post's author. */
+    static final int[] POST_SIZES = {32, 40, 52, 60, 72, 96};
+    public static final int DEFAULT_POST_DP = 40;
+    public static final int POST_SIZES_MIN = 32;
+    public static final int POST_SIZES_MAX = 96;
+
+    /** The sizes a comment's picture can take, and the one Facebook gives a comment. */
+    static final int[] COMMENT_SIZES = {24, 28, 32, 40, 52, 60};
+    public static final int DEFAULT_COMMENT_DP = 40;
+    public static final int COMMENT_SIZES_MIN = 24;
+    public static final int COMMENT_SIZES_MAX = 60;
+
+    /** The sizes a reply's picture can take, and the one Facebook gives a reply. */
+    static final int[] REPLY_SIZES = {20, 24, 28, 32, 40, 52};
+    static final int DEFAULT_REPLY_DP = 24;
+
+    /** The shape Facebook draws a Page's picture with, by its enum name. */
+    static final String SQUARE_SHAPE = "NON_ACTOR";
+
+    /** How Facebook's picture size enum names the size of a number of dp. */
+    static final String SIZE_PREFIX = "SIZE_";
+
     private ProfilePictures() {
+    }
+
+    /** Of [sizes], the one nearest [dp], the larger on a tie. */
+    static int nearest(int[] sizes, float dp) {
+        int best = sizes[0];
+        for (int size : sizes) {
+            if (Math.abs(size - dp) <= Math.abs(best - dp)) best = size;
+        }
+        return best;
+    }
+
+    /** The size [text], the digits typed in a size row, picks among [sizes], or 0 for Facebook's own. */
+    static int chosen(@Nullable String text, int[] sizes) {
+        String digits = LocalProfileCounts.clean(text);
+        if (digits.isEmpty() || digits.length() > 3) return 0;
+        return nearest(sizes, Integer.parseInt(digits));
+    }
+
+    /**
+     * [dp] as drawn with [chosen] picked: the picture Facebook draws at [standard] takes [chosen], and
+     * any other takes the size of [sizes] nearest its share of it. [chosen] 0 leaves [dp] alone.
+     */
+    static float sized(float dp, int chosen, int standard, int[] sizes) {
+        if (chosen == 0 || dp <= 0) return dp;
+        if (dp == standard) return chosen;
+        return nearest(sizes, dp * chosen / standard);
+    }
+
+    /** The size a post picture row's [text], the digits typed there, draws posts' pictures at. */
+    public static int postSizeOf(@Nullable String text) {
+        int chosen = chosen(text, POST_SIZES);
+        return chosen == 0 ? DEFAULT_POST_DP : chosen;
+    }
+
+    /** The size a comment picture row's [text] draws comments' pictures at. */
+    public static int commentSizeOf(@Nullable String text) {
+        int chosen = chosen(text, COMMENT_SIZES);
+        return chosen == 0 ? DEFAULT_COMMENT_DP : chosen;
+    }
+
+    /** The size in dp a post header draws its picture at, [dp] as Facebook set it. */
+    public static int postPictureDp(int dp) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "post picture size");
+            if (!Utils.settingsReady()) return dp;
+            int sized = Math.round(sized(dp, chosen(Settings.POST_PICTURE_SIZE.get(), POST_SIZES), DEFAULT_POST_DP, POST_SIZES));
+            if (sized != dp) HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SIZED);
+            return sized;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "post picture size", failure);
+            return dp;
+        }
+    }
+
+    /**
+     * The size a post header's own size override asks for, [dp] as Facebook set it, which the
+     * picture takes over the one {@link #postPictureDp} answered. The same object when unchanged.
+     */
+    @Nullable
+    public static Integer postPictureOverride(@Nullable Integer dp) {
+        if (dp == null) return null;
+        try {
+            if (!Utils.settingsReady()) return dp;
+            int sized = Math.round(sized(dp, chosen(Settings.POST_PICTURE_SIZE.get(), POST_SIZES), DEFAULT_POST_DP, POST_SIZES));
+            return sized == dp ? dp : Integer.valueOf(sized);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "post picture size", failure);
+            return dp;
+        }
+    }
+
+    /** The size in dp the comment row draws a comment's picture at, [dp] as Facebook resolved it. */
+    public static float commentPictureDp(float dp) {
+        return commentDp(dp, DEFAULT_COMMENT_DP, COMMENT_SIZES);
+    }
+
+    /** The same for a reply's picture, which keeps its share of the comment's. */
+    public static float replyPictureDp(float dp) {
+        return commentDp(dp, DEFAULT_REPLY_DP, REPLY_SIZES);
+    }
+
+    private static float commentDp(float dp, int standard, int[] sizes) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "comment picture size");
+            if (!Utils.settingsReady() || dp != standard) return dp;
+            int chosen = chosen(Settings.COMMENT_PICTURE_SIZE.get(), COMMENT_SIZES);
+            if (chosen == 0) return dp;
+            float sized = standard == DEFAULT_COMMENT_DP ? chosen : nearest(sizes, (float) standard * chosen / DEFAULT_COMMENT_DP);
+            if (sized != dp) HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SIZED);
+            return sized;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "comment picture size", failure);
+            return dp;
+        }
+    }
+
+    /**
+     * The size a comment's picture is drawn at, [size] being Facebook's pick for [dp] among its own
+     * picture sizes, an enum. Facebook's comment code maps only its own sizes, so one the user picked
+     * is looked up by its name in that enum. With none picked, or no such size, [size] stays.
+     */
+    public static Object commentPictureSize(Object size, float dp) {
+        try {
+            if (!(size instanceof Enum) || !Utils.settingsReady()) return size;
+            if (chosen(Settings.COMMENT_PICTURE_SIZE.get(), COMMENT_SIZES) == 0) return size;
+            String name = SIZE_PREFIX + Math.round(dp);
+            if (name.equals(((Enum<?>) size).name())) return size;
+            Object[] sizes = ((Enum<?>) size).getDeclaringClass().getEnumConstants();
+            if (sizes == null) return size;
+            for (Object each : sizes) {
+                if (name.equals(((Enum<?>) each).name())) return each;
+            }
+            return size;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "comment picture size", failure);
+            return size;
+        }
+    }
+
+    /** The shape a post header draws its picture in, [shape] being Facebook's, an enum. */
+    public static Object postPictureShape(Object shape) {
+        return squared(shape, "post picture shape");
+    }
+
+    /** The shape a comment draws its picture in. */
+    public static Object commentPictureShape(Object shape) {
+        return squared(shape, "comment picture shape");
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Object squared(Object shape, String hook) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, hook);
+            if (!(shape instanceof Enum) || !Utils.settingsReady() || !Settings.SQUARE_PROFILE_PICTURES.get()) return shape;
+            if (SQUARE_SHAPE.equals(((Enum<?>) shape).name())) return shape;
+            Object square = Enum.valueOf((Class) ((Enum<?>) shape).getDeclaringClass(), SQUARE_SHAPE);
+            HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SQUARED);
+            return square;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, hook, failure);
+            return shape;
+        }
     }
 
     /** The model a post header draws its picture from, or null with the posts switch on. */

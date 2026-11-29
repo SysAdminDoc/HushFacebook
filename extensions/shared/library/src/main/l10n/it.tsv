@@ -3332,3 +3332,14 @@ Hide Add friend on profiles	Nascondi Aggiungi agli amici sui profili
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Toglie Aggiungi agli amici dalla parte alta dei profili delle persone a cui puoi inviare una richiesta. Amici, Richiesta inviata e Rispondi restano. Si applica la prossima volta che apri un profilo.
 Hide Follow on profiles and Pages	Nascondi Segui sui profili e sulle Pagine
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Toglie il pulsante Segui dalla parte alta dei profili e delle Pagine, Segui già compreso. Il Mi piace di una Pagina resta. Si applica la prossima volta che apri un profilo.
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	Dimensione della foto nei post
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	La foto profilo in cima ai post, in dp, da %1$s a %2$s. Facebook la disegna in una delle sue dimensioni, quindi una dimensione intermedia passa alla più vicina. Lascia vuoto per %3$s.
+Pictures on posts show at %1$s dp.	Le foto nei post appaiono a %1$s dp.
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	Foto profilo quadrate
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Disegna le foto profilo di post e commenti come quadrati arrotondati, la forma che Facebook dà alla foto di una Pagina. Una modifica si vede sui post e sui commenti caricati dopo.
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	Dimensione della foto nei commenti
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	La foto profilo accanto ai commenti, in dp, da %1$s a %2$s. Facebook la disegna in una delle sue dimensioni, quindi una dimensione intermedia passa alla più vicina, e le foto delle risposte seguono in proporzione. Lascia vuoto per %3$s.
+Pictures beside comments show at %1$s dp.	Le foto accanto ai commenti appaiono a %1$s dp.

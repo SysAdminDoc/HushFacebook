@@ -3332,3 +3332,14 @@ Hide Add friend on profiles	Sembunyikan Tambah teman di profil
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Menghapus Tambah teman dari bagian atas profil orang yang bisa kamu kirimi permintaan. Teman, Permintaan terkirim, dan Tanggapi tetap ada. Berlaku saat kamu membuka profil berikutnya.
 Hide Follow on profiles and Pages	Sembunyikan Ikuti di profil dan Halaman
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Menghapus tombol Ikuti dari bagian atas profil dan Halaman, termasuk Mengikuti. Suka pada Halaman tetap ada. Berlaku saat kamu membuka profil berikutnya.
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	Ukuran foto di postingan
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	Foto profil di bagian atas postingan, dalam dp, dari %1$s sampai %2$s. Facebook menggambarnya dengan salah satu ukurannya sendiri, jadi ukuran di antaranya dibulatkan ke yang terdekat. Kosongkan untuk %3$s.
+Pictures on posts show at %1$s dp.	Foto di postingan tampil dengan ukuran %1$s dp.
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	Foto profil persegi
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Menggambar foto profil di postingan dan komentar sebagai persegi membulat, bentuk yang diberikan Facebook untuk foto Halaman. Perubahan terlihat pada postingan dan komentar yang dimuat setelahnya.
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	Ukuran foto di komentar
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Foto profil di samping komentar, dalam dp, dari %1$s sampai %2$s. Facebook menggambarnya dengan salah satu ukurannya sendiri, jadi ukuran di antaranya dibulatkan ke yang terdekat, dan foto di balasan ikut menyesuaikan. Kosongkan untuk %3$s.
+Pictures beside comments show at %1$s dp.	Foto di samping komentar tampil dengan ukuran %1$s dp.

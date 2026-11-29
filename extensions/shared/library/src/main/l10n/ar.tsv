@@ -2407,3 +2407,14 @@ Hide Add friend on profiles	إخفاء إضافة صديق في الملفات �
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	يزيل إضافة صديق من أعلى الملفات الشخصية للأشخاص الذين يمكنك إرسال طلب إليهم. تبقى الأصدقاء وتم إرسال الطلب والرد. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
 Hide Follow on profiles and Pages	إخفاء متابعة في الملفات الشخصية والصفحات
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	يزيل زر متابعة من أعلى الملفات الشخصية والصفحات، بما في ذلك تتم المتابعة. يبقى زر أعجبني في الصفحة. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	حجم الصورة في المنشورات
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	صورة الملف الشخصي أعلى المنشورات، بوحدة dp، من %1$s إلى %2$s. يرسمها فيسبوك بأحد أحجامه الخاصة، لذا يُقرَّب أي حجم بينها إلى الأقرب. اتركه فارغًا لاستخدام %3$s.
+Pictures on posts show at %1$s dp.	تظهر الصور في المنشورات بحجم %1$s dp.
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	صور ملف شخصي مربعة
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	يرسم صور الملف الشخصي في المنشورات والتعليقات كمربعات بزوايا مستديرة، وهو الشكل الذي يعطيه فيسبوك لصورة الصفحة. يظهر التغيير في المنشورات والتعليقات التي تُحمَّل بعده.
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	حجم الصورة في التعليقات
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	صورة الملف الشخصي بجانب التعليقات، بوحدة dp، من %1$s إلى %2$s. يرسمها فيسبوك بأحد أحجامه الخاصة، لذا يُقرَّب أي حجم بينها إلى الأقرب، وتتغير صور الردود بالنسبة نفسها. اتركه فارغًا لاستخدام %3$s.
+Pictures beside comments show at %1$s dp.	تظهر الصور بجانب التعليقات بحجم %1$s dp.

@@ -3332,3 +3332,14 @@ Hide Add friend on profiles	Profillerde Arkadaş ekle'yi gizle
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	İstek gönderebileceğiniz kişilerin profillerinin üstündeki Arkadaş ekle'yi kaldırır. Arkadaşlar, İstek gönderildi ve Yanıtla kalır. Bir profili bir sonraki açışınızda uygulanır.
 Hide Follow on profiles and Pages	Profillerde ve Sayfalarda Takip et'i gizle
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Profillerin ve Sayfaların üstündeki Takip et düğmesini, Takip ediliyor dahil, kaldırır. Bir Sayfanın Beğen düğmesi kalır. Bir profili bir sonraki açışınızda uygulanır.
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	Gönderilerde fotoğraf boyutu
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	Gönderilerin üstündeki profil fotoğrafı, dp cinsinden, %1$s ile %2$s arası. Facebook onu kendi boyutlarından biriyle çizer, bu yüzden aradaki bir boyut en yakınına gider. %3$s için boş bırak.
+Pictures on posts show at %1$s dp.	Gönderilerdeki fotoğraflar %1$s dp boyutunda görünür.
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	Kare profil fotoğrafları
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Gönderilerdeki ve yorumlardaki profil fotoğraflarını, Facebook'un bir Sayfanın fotoğrafına verdiği şekil olan yuvarlatılmış kareler olarak çizer. Değişiklik, sonrasında yüklenen gönderilerde ve yorumlarda görünür.
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	Yorumlarda fotoğraf boyutu
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Yorumların yanındaki profil fotoğrafı, dp cinsinden, %1$s ile %2$s arası. Facebook onu kendi boyutlarından biriyle çizer, bu yüzden aradaki bir boyut en yakınına gider ve yanıtlardaki fotoğraflar da aynı oranda değişir. %3$s için boş bırak.
+Pictures beside comments show at %1$s dp.	Yorumların yanındaki fotoğraflar %1$s dp boyutunda görünür.

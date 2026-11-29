@@ -81,7 +81,8 @@ private val NULL_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16)
 val hideProfilePicturesPatch = patch(
     name = "Hide profile pictures",
     description = "Switches that take the profile picture off the top of posts and off comments, so the name " +
-        "starts where the picture was. Both start off. Turn them on in Hushfacebook settings > News feed and " +
+        "starts where the picture was, a size for the pictures on posts and on comments, and a switch that draws " +
+        "them as rounded squares. Everything starts off. Find them in Hushfacebook settings > News feed and " +
         "Comments and writing.",
 ) {
     category("Feed")
@@ -91,6 +92,7 @@ val hideProfilePicturesPatch = patch(
     executeBytecode {
         requireStatusMethod("profilePictures")
         hideProfilePictures()
+        sizeProfilePictures()
         enableStatus("profilePictures")
     }
 }

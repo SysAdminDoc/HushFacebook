@@ -68,6 +68,7 @@ import app.morphe.extension.facebook.feed.FoldLines;
 import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.PostAge;
+import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.feed.TopicPacks;
 import app.morphe.extension.facebook.feed.TranslateLanguages;
@@ -3254,6 +3255,35 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What the Tab bar height row says for [text], the digits typed there. */
     static String tabBarHeightSummary(String text) {
         return L10n.f("The rounded tab bar keeps %1$s percent of its height.", RoundedTabBar.heightPercent(text));
+    }
+
+    /** Hide profile pictures' Picture size on posts row (#633). */
+    static ValueRows.PercentRow postPictureSizeRow(Context context) {
+        return percentRow(context, Settings.POST_PICTURE_SIZE, L10n.t("Picture size on posts"),
+                L10n.f("The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one "
+                        + "of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.",
+                        ProfilePictures.POST_SIZES_MIN, ProfilePictures.POST_SIZES_MAX, ProfilePictures.DEFAULT_POST_DP),
+                ProfilePictures.DEFAULT_POST_DP, HushfacebookPreferenceFragment::postPictureSizeSummary);
+    }
+
+    /** What the Picture size on posts row says for [text], the digits typed there. */
+    static String postPictureSizeSummary(String text) {
+        return L10n.f("Pictures on posts show at %1$s dp.", ProfilePictures.postSizeOf(text));
+    }
+
+    /** Hide profile pictures' Picture size on comments row (#633). */
+    static ValueRows.PercentRow commentPictureSizeRow(Context context) {
+        return percentRow(context, Settings.COMMENT_PICTURE_SIZE, L10n.t("Picture size on comments"),
+                L10n.f("The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of "
+                        + "its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in "
+                        + "proportion. Leave it blank for %3$s.", ProfilePictures.COMMENT_SIZES_MIN,
+                        ProfilePictures.COMMENT_SIZES_MAX, ProfilePictures.DEFAULT_COMMENT_DP),
+                ProfilePictures.DEFAULT_COMMENT_DP, HushfacebookPreferenceFragment::commentPictureSizeSummary);
+    }
+
+    /** What the Picture size on comments row says for [text], the digits typed there. */
+    static String commentPictureSizeSummary(String text) {
+        return L10n.f("Pictures beside comments show at %1$s dp.", ProfilePictures.commentSizeOf(text));
     }
 
     /** What the Emoji after the logo row says for [text], the emoji typed there. */

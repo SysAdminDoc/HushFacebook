@@ -82,6 +82,7 @@ final class SwitchLabels {
         if (setting == Settings.SHOW_POST_COMMENT_BUTTON) return L10n.t("Show Comment on posts with comments off");
         if (setting == Settings.HIDE_FEED_PROFILE_PICTURES) return L10n.t("Hide profile pictures on posts");
         if (setting == Settings.HIDE_COMMENT_PROFILE_PICTURES) return L10n.t("Hide profile pictures in comments");
+        if (setting == Settings.SQUARE_PROFILE_PICTURES) return L10n.t("Square profile pictures");
         if (setting == Settings.HIDE_SEEN_POSTS) return L10n.t("Hide posts you've already seen");
         if (setting == Settings.SEEN_POSTS_COME_BACK_ONCE) return L10n.t("Let each post come back once");
         if (setting == Settings.HIDE_META_AI_QUESTIONS) return L10n.t("Hide Meta AI questions under posts");

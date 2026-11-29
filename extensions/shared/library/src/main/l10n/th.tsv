@@ -3332,3 +3332,14 @@ Hide Add friend on profiles	ซ่อน "เพิ่มเพื่อน" ใ
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	นำ "เพิ่มเพื่อน" ออกจากด้านบนของโปรไฟล์ของคนที่คุณส่งคำขอเป็นเพื่อนได้ ส่วน "เพื่อน" "ส่งคำขอแล้ว" และ "ตอบกลับ" ยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
 Hide Follow on profiles and Pages	ซ่อน "ติดตาม" ในโปรไฟล์และเพจ
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	นำปุ่ม "ติดตาม" ออกจากด้านบนของโปรไฟล์และเพจ รวมถึง "กำลังติดตาม" ด้วย ส่วน "ถูกใจ" ของเพจยังอยู่ จะมีผลในครั้งถัดไปที่คุณเปิดโปรไฟล์
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	ขนาดรูปบนโพสต์
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	รูปโปรไฟล์ที่ด้านบนของโพสต์ หน่วยเป็น dp ตั้งแต่ %1$s ถึง %2$s Facebook วาดรูปด้วยขนาดของตัวเองขนาดใดขนาดหนึ่ง ขนาดที่อยู่ระหว่างกลางจึงถูกปัดไปยังขนาดที่ใกล้ที่สุด เว้นว่างไว้เพื่อใช้ %3$s
+Pictures on posts show at %1$s dp.	รูปบนโพสต์แสดงที่ขนาด %1$s dp
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	รูปโปรไฟล์ทรงสี่เหลี่ยม
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	วาดรูปโปรไฟล์บนโพสต์และความคิดเห็นเป็นสี่เหลี่ยมขอบมน ซึ่งเป็นรูปทรงที่ Facebook ใช้กับรูปของเพจ การเปลี่ยนแปลงจะเห็นบนโพสต์และความคิดเห็นที่โหลดหลังจากนั้น
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	ขนาดรูปบนความคิดเห็น
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	รูปโปรไฟล์ข้างความคิดเห็น หน่วยเป็น dp ตั้งแต่ %1$s ถึง %2$s Facebook วาดรูปด้วยขนาดของตัวเองขนาดใดขนาดหนึ่ง ขนาดที่อยู่ระหว่างกลางจึงถูกปัดไปยังขนาดที่ใกล้ที่สุด และรูปในการตอบกลับจะเปลี่ยนตามสัดส่วน เว้นว่างไว้เพื่อใช้ %3$s
+Pictures beside comments show at %1$s dp.	รูปข้างความคิดเห็นแสดงที่ขนาด %1$s dp

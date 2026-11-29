@@ -340,6 +340,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_FEED_PROFILE_PICTURES,
                         L10n.t("Takes the profile picture off the top of posts, so the name starts where the picture "
                                 + "was. A change shows on the posts drawn after it.")));
+                feed.addPreference(HushfacebookPreferenceFragment.postPictureSizeRow(context));
+                feed.addPreference(toggle(context, Settings.SQUARE_PROFILE_PICTURES,
+                        L10n.t("Draws the profile pictures on posts and comments as rounded squares, the shape Facebook "
+                                + "gives a Page's picture. A change shows on the posts and comments drawn after it.")));
             }
             if (build.contains(PatchFamily.META_AI_QUESTIONS)) {
                 feed.addPreference(toggle(context, Settings.HIDE_META_AI_QUESTIONS,
@@ -1142,6 +1146,7 @@ final class FeedPages {
             comments.addPreference(toggle(context, Settings.HIDE_COMMENT_PROFILE_PICTURES,
                     L10n.t("Takes the profile picture off comments, so the name and text start where the picture "
                             + "was. A change shows on the comments drawn after it.")));
+            comments.addPreference(HushfacebookPreferenceFragment.commentPictureSizeRow(context));
         }
         if (translate) {
             // Read as each comment's See translation link is built, so a change shows on the comments drawn after it.

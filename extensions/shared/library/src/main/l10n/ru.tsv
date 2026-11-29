@@ -3390,3 +3390,14 @@ Hide Add friend on profiles	Скрыть «Добавить в друзья» в
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	Убирает «Добавить в друзья» вверху профилей людей, которым можно отправить запрос. «Друзья», «Запрос отправлен» и «Ответить» остаются. Применяется при следующем открытии профиля.
 Hide Follow on profiles and Pages	Скрыть «Подписаться» в профилях и на Страницах
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	Убирает кнопку «Подписаться» вверху профилей и Страниц, включая «Вы подписаны». «Нравится» на Странице остаётся. Применяется при следующем открытии профиля.
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	Размер фото в публикациях
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	Фото профиля вверху публикаций, в dp, от %1$s до %2$s. Facebook рисует его одним из своих размеров, поэтому промежуточный размер округляется до ближайшего. Оставьте поле пустым для %3$s.
+Pictures on posts show at %1$s dp.	Фото в публикациях показываются размером %1$s dp.
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	Квадратные фото профиля
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Рисует фото профиля в публикациях и комментариях скруглёнными квадратами, как Facebook рисует фото Страницы. Изменение видно на публикациях и комментариях, загруженных после него.
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	Размер фото в комментариях
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Фото профиля рядом с комментариями, в dp, от %1$s до %2$s. Facebook рисует его одним из своих размеров, поэтому промежуточный размер округляется до ближайшего, а фото в ответах меняются пропорционально. Оставьте поле пустым для %3$s.
+Pictures beside comments show at %1$s dp.	Фото рядом с комментариями показываются размером %1$s dp.

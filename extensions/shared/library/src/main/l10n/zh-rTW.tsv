@@ -3336,3 +3336,14 @@ Hide Add friend on profiles	隱藏個人檔案上的加朋友
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	從可以傳送交友邀請的對象的個人檔案頂端移除加朋友。朋友、已送出邀請和回覆保留。從下次開啟個人檔案起生效。
 Hide Follow on profiles and Pages	隱藏個人檔案和粉絲專頁上的追蹤
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	從個人檔案和粉絲專頁頂端移除追蹤按鈕，包括追蹤中。粉絲專頁的讚保留。從下次開啟個人檔案起生效。
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	貼文大頭貼大小
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	貼文頂端的大頭貼大小，單位為 dp，範圍 %1$s 到 %2$s。Facebook 只按自己的幾種尺寸繪製，所以介於中間的大小會取最接近的一種。留空則使用 %3$s.
+Pictures on posts show at %1$s dp.	貼文上的大頭貼顯示為 %1$s dp.
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	方形大頭貼
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	把貼文和留言中的大頭貼畫成圓角方形，也就是 Facebook 給粉絲專頁大頭貼用的形狀。變更會顯示在之後載入的貼文和留言上.
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	留言大頭貼大小
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	留言旁邊的大頭貼大小，單位為 dp，範圍 %1$s 到 %2$s。Facebook 只按自己的幾種尺寸繪製，所以介於中間的大小會取最接近的一種，回覆中的大頭貼也會按比例變化。留空則使用 %3$s.
+Pictures beside comments show at %1$s dp.	留言旁邊的大頭貼顯示為 %1$s dp.

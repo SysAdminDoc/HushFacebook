@@ -289,6 +289,8 @@ public class SettingsBackupTest {
         Settings.TAB_BAR_WIDTH.resetToDefault();
         Settings.TAB_BAR_HEIGHT.resetToDefault();
         Settings.TEXT_BOX_DARKNESS.resetToDefault();
+        Settings.POST_PICTURE_SIZE.resetToDefault();
+        Settings.COMMENT_PICTURE_SIZE.resetToDefault();
         Settings.SEEN_MENU_TILES.resetToDefault();
         Settings.SEEN_SHARE_ITEMS.resetToDefault();
         Settings.HIDDEN_POST_MENU_ITEMS.resetToDefault();
@@ -336,7 +338,7 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
@@ -1662,6 +1664,8 @@ public class SettingsBackupTest {
         Settings.TAB_BAR_WIDTH.save("90");
         Settings.TAB_BAR_HEIGHT.save("120");
         Settings.STORIES_TRAY_SIZE.save("72");
+        Settings.POST_PICTURE_SIZE.save("52");
+        Settings.COMMENT_PICTURE_SIZE.save("32");
         String file = SettingsBackup.create();
         JSONObject carried = new JSONObject(file).getJSONObject("settings");
         assertEquals("40", carried.get(Settings.SEE_THROUGH_OPACITY.key));
@@ -1670,23 +1674,29 @@ public class SettingsBackupTest {
         assertEquals("90", carried.get(Settings.TAB_BAR_WIDTH.key));
         assertEquals("120", carried.get(Settings.TAB_BAR_HEIGHT.key));
         assertEquals("72", carried.get(Settings.STORIES_TRAY_SIZE.key));
+        assertEquals("52", carried.get(Settings.POST_PICTURE_SIZE.key));
+        assertEquals("32", carried.get(Settings.COMMENT_PICTURE_SIZE.key));
         for (StringSetting number : SettingsBackup.NUMBERS) number.resetToDefault();
 
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
-        assertEquals(6, snapshot.numberChanges().size());
-        assertEquals(6, SettingsBackup.apply(snapshot));
+        assertEquals(8, snapshot.numberChanges().size());
+        assertEquals(8, SettingsBackup.apply(snapshot));
         assertEquals("40", Settings.SEE_THROUGH_OPACITY.savedValue());
         assertEquals("85", Settings.TEXT_BOX_DARKNESS.savedValue());
         assertEquals("10", Settings.BURN_IN_LEVEL.savedValue());
         assertEquals("90", Settings.TAB_BAR_WIDTH.savedValue());
         assertEquals("120", Settings.TAB_BAR_HEIGHT.savedValue());
         assertEquals("72", Settings.STORIES_TRAY_SIZE.savedValue());
+        assertEquals("52", Settings.POST_PICTURE_SIZE.savedValue());
+        assertEquals("32", Settings.COMMENT_PICTURE_SIZE.savedValue());
         assertEquals("a file read back is the file", file, SettingsBackup.create());
         assertEquals(0, SettingsBackup.parse(file).changes().size());
         assertEquals("The Bar opacity row will be set to 40.",
                 SettingsBackupPreference.numberSentence(SettingsBackup.OPACITY, "40"));
         assertEquals("The Box darkness row will go back to its default.",
                 SettingsBackupPreference.numberSentence(SettingsBackup.BOX_DARKNESS, ""));
+        assertEquals("The Picture size on comments row will be set to 32.",
+                SettingsBackupPreference.numberSentence(SettingsBackup.COMMENT_PICTURE_SIZE, "32"));
         for (StringSetting number : SettingsBackup.NUMBERS) SettingsBackupPreference.numberTitle(number);
 
         // A number saved some other way goes out as its row would keep it, or blank past its field.

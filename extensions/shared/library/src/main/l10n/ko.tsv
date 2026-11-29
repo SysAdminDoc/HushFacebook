@@ -3332,3 +3332,14 @@ Hide Add friend on profiles	프로필에서 친구 추가 숨기기
 Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.	친구 요청을 보낼 수 있는 사람의 프로필 상단에서 친구 추가를 없애요. 친구, 요청됨, 응답하기는 그대로 있어요. 다음에 프로필을 열 때부터 적용돼요.
 Hide Follow on profiles and Pages	프로필과 페이지에서 팔로우 숨기기
 Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.	프로필과 페이지 상단에서 팔로우 버튼을 없애요. 팔로잉도 포함돼요. 페이지의 좋아요는 그대로 있어요. 다음에 프로필을 열 때부터 적용돼요.
+# context: number row title under News feed, right under Hide profile pictures on posts; sets how big the picture at the top of posts is
+Picture size on posts	게시물 사진 크기
+The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one. Leave it blank for %3$s.	게시물 위쪽의 프로필 사진 크기예요. 단위는 dp이고 %1$s부터 %2$s까지예요. Facebook은 자체 크기 중 하나로 그리기 때문에 그 사이의 크기는 가장 가까운 크기로 맞춰져요. %3$s로 두려면 비워 두세요.
+Pictures on posts show at %1$s dp.	게시물의 사진이 %1$s dp로 보여요.
+# context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
+Square profile pictures	네모난 프로필 사진
+Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	게시물과 댓글의 프로필 사진을 Facebook이 페이지 사진에 쓰는 둥근 네모 모양으로 그려요. 바꾸면 그다음에 불러오는 게시물과 댓글부터 적용돼요.
+# context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
+Picture size on comments	댓글 사진 크기
+The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	댓글 옆의 프로필 사진 크기예요. 단위는 dp이고 %1$s부터 %2$s까지예요. Facebook은 자체 크기 중 하나로 그리기 때문에 그 사이의 크기는 가장 가까운 크기로 맞춰지고, 답글의 사진도 같은 비율로 바뀌어요. %3$s로 두려면 비워 두세요.
+Pictures beside comments show at %1$s dp.	댓글 옆의 사진이 %1$s dp로 보여요.
