@@ -128,7 +128,11 @@ public final class ReelCleanMode {
      */
     public static void keepStore(Object facebook) {
         try {
-            if (facebook != null) store = new WeakReference<>(facebook);
+            if (facebook == null) return;
+            Object was = keptStore();
+            store = new WeakReference<>(facebook);
+            Logger.printDebug(() -> "Reel Clean mode: store " + System.identityHashCode(facebook) + " kept"
+                    + (was == null ? "" : ", in place of " + System.identityHashCode(was)));
         } catch (Throwable failure) {
             Logger.printException(() -> "Reel Clean mode: could not keep the store", failure);
         }
@@ -178,6 +182,7 @@ public final class ReelCleanMode {
                 return;
             }
             chooseClean(kept);
+            Logger.printDebug(() -> "Reel Clean mode: chosen from the sidebar button through store " + System.identityHashCode(kept));
             HookStatus.bound(FAMILY, "Clean mode sidebar button");
             HookStatus.counted(FAMILY, ENTERED_FROM_SIDEBAR);
             CleanExitSpot.tapped(button);
@@ -210,12 +215,30 @@ public final class ReelCleanMode {
             if (!Settings.REEL_CLEAN_MODE.get() && !(chosen && buttonOn())) return facebook;
             HookStatus.bound(FAMILY, "reel Clean mode");
             HookStatus.counted(FAMILY, STARTED_CLEAN);
+            if (!Settings.REEL_CLEAN_MODE.get() && startLines < START_LINES) {
+                startLines++;
+                // Which of the viewer's parts the sidebar's choice starts clean (#606, black reels after
+                // a choice on the Reels tab's first reel): Facebook's frame that read the flag.
+                Logger.printDebug(() -> "Reel Clean mode: the sidebar's choice starts " + reader() + " clean");
+            }
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel Clean mode", failure);
             Logger.printException(() -> "Reel Clean mode: could not read its switch", failure);
             return facebook;
         }
+    }
+
+    /** How many {@link #startClean} lines a run writes for the sidebar's choice, with Debug logging on. */
+    static final int START_LINES = 60;
+    private static int startLines;
+
+    /** The first frame on this thread's stack outside the extension, the Facebook method asking. */
+    private static String reader() {
+        for (StackTraceElement frame : new Throwable().getStackTrace()) {
+            if (!frame.getClassName().startsWith("app.morphe.")) return frame.getClassName() + "." + frame.getMethodName();
+        }
+        return "an unknown part";
     }
 
     /**
@@ -264,6 +287,8 @@ public final class ReelCleanMode {
         try {
             if (state != null && state.length == 1 && state[0] instanceof Boolean) {
                 boolean clean = (Boolean) state[0];
+                Logger.printDebug(() -> "Reel Clean mode: the overlay heard " + (clean ? "clean" : "not clean")
+                        + (chosen ? ", the sidebar's choice held" : ""));
                 if (!clean && chosen) {
                     chosen = false;
                     Logger.printInfo(() -> "Reel Clean mode: " + CHOICE_ENDED);
