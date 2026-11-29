@@ -619,6 +619,26 @@ public class PostMenuItemsTest {
         }
     }
 
+    /**
+     * Stands in for 588's LX/0Zsh made with a null id: it answers fds_control_type_other, as Request
+     * community note does, and holds its icon in A01.
+     */
+    static final class OtherRow extends ReelModel {
+        private final String title;
+        final IconBox A01;
+
+        OtherRow(String title, IconBox icon) {
+            super(PostMenuItems.OTHER_ROW);
+            this.title = title;
+            A01 = icon;
+        }
+
+        @Override
+        public String toString() {
+            return title;
+        }
+    }
+
     private static final String REEL_MODEL = ReelModel.class.getName();
 
     /**
@@ -680,6 +700,36 @@ public class PostMenuItemsTest {
         assertFalse(PostMenuItems.reelRowHidden(feedSpeed, REEL_MODEL, "A04"));
         assertEquals("REMIX", PostMenuItems.reelKind("fds_control_remix_video"));
         assertNull("an icon alone is no kind", PostMenuItems.reelKind(null, "ARROWS_SQUARE_ADD"));
+    }
+
+    /**
+     * #475 on the S22 (588, 2026-11-29): a reel open to remixes makes its Remix row as LX/0Zsh with a
+     * null id (LX/0aiJ.2), and 0Zsh answers a null id with fds_control_type_other, the id Request
+     * community note has too. The list never offered Remix this reel, and picking Request community
+     * note would have taken Remix along. The remix icon tells the two apart.
+     */
+    @Test
+    public void aRemixRowAnsweringOtherIsRemixAndRequestCommunityNoteStaysApart() {
+        PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
+        OtherRow remix = new OtherRow("Remix this reel", new IconBox(Icon.ARROWS_SQUARE_ADD));
+        OtherRow note = new OtherRow("Request community note", new IconBox(null));
+        List<Object> rows = Arrays.asList(reelSpeed, saveReel, remix, note);
+        assertSame("nothing picked keeps them", rows, PostMenuItems.reelRows(rows, REEL_MODEL, "A04"));
+        assertEquals("both are written down, each as its own kind",
+                Arrays.asList("PLAYBACK_SPEED", "SAVE", "REMIX", "OTHER"),
+                new ArrayList<>(PostMenuItems.parse(Settings.SEEN_POST_MENU_ITEMS.savedValue())));
+
+        PostMenuItems.hide(Collections.singletonList("REMIX"));
+        assertEquals(Arrays.asList(reelSpeed, saveReel, note), PostMenuItems.reelRows(rows, REEL_MODEL, "A04"));
+        assertTrue(PostMenuItems.reelRowHidden(remix, REEL_MODEL, "A04"));
+        assertFalse(PostMenuItems.reelRowHidden(note, REEL_MODEL, "A04"));
+
+        PostMenuItems.hide(Collections.singletonList("OTHER"));
+        assertEquals("picking Request community note leaves Remix",
+                Arrays.asList(reelSpeed, saveReel, remix), PostMenuItems.reelRows(rows, REEL_MODEL, "A04"));
+        assertFalse(PostMenuItems.reelRowHidden(remix, REEL_MODEL, "A04"));
+        assertEquals("REMIX", PostMenuItems.reelKind(PostMenuItems.OTHER_ROW, "ARROWS_SQUARE_ADD"));
+        assertEquals("OTHER", PostMenuItems.reelKind(PostMenuItems.OTHER_ROW, null));
     }
 
     private final ReelRow reelInterested = new ReelRow("Interested", "fds_control_type_preference_signal_positive");
