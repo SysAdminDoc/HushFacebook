@@ -111,6 +111,13 @@ internal const val SHEET_REACTION_TRACE =
 
 /** The trace names of the reaction bars a held comment opens: the glimpse's, then the comment sheet's. */
 internal val COMMENT_REACTION_TRACES = listOf(COMMENT_REACTION_TRACE, SHEET_REACTION_TRACE)
+
+/** What the comment sheet's reaction sender logs when the reaction picked is the one already there. */
+internal const val REACTION_MUTATE = ".ReactionMutateListener.onReactionMutate"
+
+/** The sender's cast of the action it sends a comment's reaction through. */
+internal const val COMMENT_REACTION_ACTION =
+    "null cannot be cast to non-null type com.facebook.feedback.comments.actionhandlers.api.ICommentReactionSelectedAction"
 internal const val REEL_FOLLOW_LOG = "Missing ShortFormVideoContext. Cannot follow profile."
 internal const val POST_FOLLOW_EVENT = "story_header_follow_profile"
 internal const val FOLLOW_LINK = "FollowProfileActionLink"
@@ -222,6 +229,11 @@ val askBeforeLikePatch = patch(
             } catch (exception: PatchException) {
                 patchLog.warning("${exception.message}, so a reaction picked there on a held comment goes through without asking.")
             }
+        }
+        try {
+            askBeforeCommentReactionSend()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a reaction picked on a held comment in a reel's comments goes through without asking.")
         }
         enableStatus("askBeforeLike")
     }
@@ -488,6 +500,25 @@ internal fun BytecodePatchContext.commentReactionHandler(trace: String): LikeHan
 }
 
 internal fun BytecodePatchContext.askBeforeCommentReaction(trace: String) = hookAll(listOf(commentReactionHandler(trace)))
+
+/**
+ * The sender a reaction picked on a reel's comment sheet reaches (#443, 588 LX/05J0;->Jsu): the
+ * tray held over a comment there hands its pick straight to it from an animation frame, past both
+ * reaction lambdas. It takes the tray, the logger and the reaction, and sends the reaction for its
+ * comment through the comment reaction action. The group comment sheet's lambda calls it too, so
+ * a Continue there replays the lambda and the sender lets it through.
+ */
+internal fun BytecodePatchContext.commentReactionSender(): LikeHandler {
+    val found = methodsHolding(REACTION_MUTATE).filter { method ->
+        method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 3 &&
+            method.parameterTypes.all { it.startsWith("L") } && holdsString(method, COMMENT_REACTION_ACTION)
+    }
+    val method = found.singleOrNull()
+        ?: refuse("expected one comment reaction sender holding \"$REACTION_MUTATE\", found ${found.size}")
+    return LikeHandler(COMMENT_REACTION, method).also { checkHandler(it, "the comment sheet's reaction sender") }
+}
+
+internal fun BytecodePatchContext.askBeforeCommentReactionSend() = hookAll(listOf(commentReactionSender()))
 
 /** The hook going first in [handler]'s method. */
 internal fun likeHook(handler: LikeHandler): String {

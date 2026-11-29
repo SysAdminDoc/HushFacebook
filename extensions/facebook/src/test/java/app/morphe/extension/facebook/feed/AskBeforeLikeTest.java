@@ -239,6 +239,39 @@ public class AskBeforeLikeTest {
         }
     }
 
+    private static final String REEL_SHEET = "Lapp/morphe/extension/facebook/feed/AskBeforeLikeTest$ReelSheetSender;"
+            + "->send(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V";
+
+    /** A stand-in for Litho's component context, which keeps the screen in a field typed Context. */
+    static final class ComponentContext {
+        public final Context context;
+
+        ComponentContext(Context context) {
+            this.context = context;
+        }
+    }
+
+    /**
+     * A stand-in for the sender a reaction picked on a reel's comment sheet reaches (#443, 588's
+     * LX/05J0;->Jsu): void, taking the tray, a logger and the reaction, with the screen kept only in
+     * the component context it holds.
+     */
+    static final class ReelSheetSender {
+        public final ComponentContext components;
+        int reactions;
+        Object lastReaction;
+
+        ReelSheetSender(ComponentContext components) {
+            this.components = components;
+        }
+
+        void send(Object tray, Object logger, Object reaction) {
+            if (AskBeforeLike.hold(AskBeforeLike.COMMENT_REACTION, REEL_SHEET, new Object[] {this, tray, logger, reaction})) return;
+            reactions++;
+            lastReaction = reaction;
+        }
+    }
+
     private static final String PROFILE = "Lapp/morphe/extension/facebook/feed/AskBeforeLikeTest$ProfileBar;"
             + "->handle(Landroid/view/View;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;Z)V";
 
@@ -538,6 +571,28 @@ public class AskBeforeLikeTest {
         press(showing(), AlertDialog.BUTTON_POSITIVE);
         assertEquals("Continue didn't send it once", 2, sheet.reactions);
         assertSame("Continue sent another pick than the one made", wow, sheet.lastPick);
+        assertNull(showing());
+    }
+
+    @Test
+    public void aReactionPickedOnAReelsCommentSheetAsksOverTheScreenItsComponentContextKeeps() {
+        ReelSheetSender sender = new ReelSheetSender(new ComponentContext(screen));
+        sender.send("tray", "logger", "love");
+        assertEquals("a reaction was held with the switch off", 1, sender.reactions);
+        assertNull(showing());
+
+        Settings.ASK_BEFORE_LIKING_COMMENTS.save(true);
+        sender.send("tray", "logger", "care");
+        AlertDialog question = showing();
+        assertTrue("no question went up over the screen the component context keeps", question != null);
+        assertEquals("React to this comment?", shadowOf(question).getMessage().toString());
+        press(question, AlertDialog.BUTTON_NEGATIVE);
+        assertEquals("Cancel sent the reaction", 1, sender.reactions);
+
+        sender.send("tray", "logger", "wow");
+        press(showing(), AlertDialog.BUTTON_POSITIVE);
+        assertEquals("Continue didn't send it once", 2, sender.reactions);
+        assertEquals("Continue sent another reaction than the one picked", "wow", sender.lastReaction);
         assertNull(showing());
     }
 

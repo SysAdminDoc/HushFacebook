@@ -311,4 +311,56 @@ class AskBeforeLikeFixtureTest {
         }
         assertEquals("no fixture bundle for ${versions.joinToString()}", COMMENT_REACTION_TRACES.toSet(), checked)
     }
+
+    /**
+     * #443, a reel's comment sheet: the tray held over a comment there sends its pick through the
+     * sheet's reaction sender, past both reaction lambdas. On every declared build the sender, which
+     * sends the reaction for its comment, starts with the hand-over of itself and its three
+     * arguments, and a held pick returns before Facebook's code.
+     */
+    @Test
+    fun `each declared build's comment sheet reaction sender asks the extension first`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val context = PatchContexts.of(holding(bundle, REACTION_MUTATE))
+                val handler = context.commentReactionSender()
+                val method = handler.method
+                assertEquals("$name: not a comment reaction", COMMENT_REACTION, handler.kind)
+                assertEquals("$name: the sender doesn't return void", "V", method.returnType)
+                assertEquals("$name: the sender doesn't take three objects", 3, method.parameterTypes.size)
+                assertTrue("$name: a merged sender got an arm guard", handler.arm == null)
+                val before = method.code()
+                // Positive control: the sender sends the reaction, a call handing back the comment it reacted to.
+                assertTrue("$name: the sender sends no reaction for a comment", before.any {
+                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.returnType ==
+                        "Lcom/facebook/graphql/model/GraphQLComment;"
+                })
+
+                context.askBeforeCommentReactionSend()
+
+                val old = before.unpadded()
+                val after = context.patched(method).unpadded()
+                val grown = after.size - old.size
+                assertTrue("$name: no hook went in", grown > 0)
+                assertEquals("$name: Facebook's own first instruction moved or changed",
+                    old.map { it.opcode }, after.drop(grown).map { it.opcode })
+                val hook = after.take(grown)
+                val call = hook.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == HOLD }
+                assertTrue("$name: the hook doesn't call hold", call > 0)
+                assertEquals("$name: the array doesn't hold the sender and its three arguments", 4,
+                    (hook[0] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$name: not all four go into the array", 4, hook.subList(0, call).count { it.opcode == Opcode.APUT_OBJECT })
+                assertEquals("$name: the wrong kind", COMMENT_REACTION, (hook[call - 2] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$name: the wrong descriptor", descriptorOf(method),
+                    ((hook[call - 1] as ReferenceInstruction).reference as StringReference).string)
+                assertEquals("$name: a no doesn't go to Facebook's code", grown, hook[call + 2].target())
+                assertEquals("$name: a held pick doesn't return", listOf(Opcode.RETURN_VOID), hook.drop(call + 3).map { it.opcode })
+                checked += version
+            }
+        }
+        assertEquals("no fixture bundle for ${versions.joinToString()}", versions, checked)
+    }
 }

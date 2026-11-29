@@ -273,7 +273,9 @@ public final class AskBeforeLike {
      * The screen the tap came from: the context of the first view in [call], else its first
      * context, else the first screen one of its values keeps in a field (the plugin footer's sender
      * takes no view, only a component context holding one, and the click lambda and the
-     * collaborator reel's dispatcher take a click event holding the view).
+     * collaborator reel's dispatcher take a click event holding the view), else the first one an
+     * app object in such a field keeps (a reel's comment sheet sender keeps its screen in Litho's
+     * component context, #443).
      */
     @Nullable
     static Context screenOf(Object[] call) throws IllegalAccessException {
@@ -287,7 +289,36 @@ public final class AskBeforeLike {
             Context kept = screenKeptIn(value);
             if (kept != null) return kept;
         }
+        for (Object value : call) {
+            for (Object inner : appObjectsIn(value)) {
+                Context kept = screenKeptIn(inner);
+                if (kept != null) return kept;
+            }
+        }
         return null;
+    }
+
+    /** The objects [value] keeps in instance fields typed as one of the app's own classes. */
+    private static List<Object> appObjectsIn(@Nullable Object value) throws IllegalAccessException {
+        List<Object> found = new ArrayList<>();
+        if (value == null) return found;
+        for (Class<?> type = value.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) continue;
+                Class<?> kind = field.getType();
+                if (kind.isPrimitive() || kind.isArray() || kind == Object.class || Context.class.isAssignableFrom(kind)
+                        || View.class.isAssignableFrom(kind) || platform(kind.getName())) continue;
+                field.setAccessible(true);
+                Object kept = field.get(value);
+                if (kept != null) found.add(kept);
+            }
+        }
+        return found;
+    }
+
+    private static boolean platform(String name) {
+        return name.startsWith("java.") || name.startsWith("javax.") || name.startsWith("android.")
+                || name.startsWith("androidx.") || name.startsWith("kotlin.") || name.startsWith("dalvik.");
     }
 
     /**
