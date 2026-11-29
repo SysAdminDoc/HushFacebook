@@ -1446,6 +1446,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_profile_reels_most_viewed", FALSE);
 
     /**
+     * A profile's Reels tab shows Facebook's own sort buttons, Latest, Most popular and Oldest
+     * ({@link app.morphe.extension.facebook.reels.ProfileReelsButtons}, #232). The app has them but
+     * shows them only where a server setting says so. A tap asks Facebook for all of the profile's
+     * reels in that order. Starts off. A profile opened after the change picks it up.
+     */
+    public static final BooleanSetting PROFILE_REELS_SORT_BUTTONS =
+            new BooleanSetting("hushfacebook_profile_reels_sort_buttons", FALSE);
+
+    /**
      * Facebook's own analytics uploads ({@link app.morphe.extension.facebook.misc.AnalyticsUploads}):
      * the XAnalytics event uploader and the Papaya on-device learning jobs. Starts off.
      * The uploader is resumed as Facebook starts, so a change shows fully after a restart.

@@ -424,6 +424,10 @@ final class VideoPages {
                     L10n.t("A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps "
                             + "Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count "
                             + "stays after the rest.")));
+            reels.addPreference(toggle(context, Settings.PROFILE_REELS_SORT_BUTTONS,
+                    L10n.t("A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, "
+                            + "so you can change the order right there. Facebook sorts all of the profile's reels, not "
+                            + "only the ones loaded.")));
         }
         subheading(reels, L10n.t("Video controls"));
         if (build.contains(PatchFamily.DOUBLE_TAP_LIKE)) {

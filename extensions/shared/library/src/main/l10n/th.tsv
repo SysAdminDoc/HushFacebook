@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	ไม่สามารถเปิดห�
 this person	บุคคลนี้
 Most viewed on profile Reels	ยอดรับชมสูงสุดใน Reels ของโปรไฟล์
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	แท็บ Reels ของโปรไฟล์จะแสดง Reels ที่มียอดรับชมสูงสุดก่อนแทนรายการใหม่ล่าสุด การปิดใช้งานจะคงลำดับของ Facebook ไว้ โดยจะจัดเรียงเฉพาะ Reels ที่แท็บโหลดมาแล้วเท่านั้น และ Reel ที่ไม่มียอดการดูจะอยู่ต่อจากรายการที่เหลือ
+Sort buttons on profile Reels	ปุ่มเรียงลำดับใน Reels ของโปรไฟล์
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	แท็บ Reels ของโปรไฟล์จะมีปุ่มล่าสุด ยอดนิยม และเก่าสุดของ Facebook เองอยู่เหนือคลิป เปลี่ยนลำดับได้ตรงนั้นเลย Facebook จะเรียง Reels ทั้งหมดของโปรไฟล์ ไม่ใช่แค่ที่โหลดมาแล้ว
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	ไม่มีในบิลด์นี้ ดังนั้นโหมดมืดจะยังคงเป็นสีเทาเข้มของ Facebook ทั้งนี้ Morphe Manager ไม่ได้เลือกแพตช์นี้เป็นค่าเริ่มต้น โปรดเปิดโหมดผู้เชี่ยวชาญใน Manager เลือกแพตช์ %1$s แล้วแพตช์ใหม่อีกครั้ง
 Cast button on reels	ปุ่มแคสต์ใน Reels
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	เพิ่มปุ่มแคสต์ใน Reels ใต้ปุ่มดาวน์โหลด โดยจะส่งต่อ Reel ไปยังแอปแคสต์ที่คุณมี เช่น Web Video Caster ซึ่งจะส่งสัญญาณไปยังทีวีของคุณ

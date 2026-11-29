@@ -33,10 +33,11 @@ val newestReelsFirstPatch = patch(
     name = "Newest reels first",
     description = "Plays the newest posted of the reels Facebook has loaded for you first in the Reels tab, " +
         "instead of Facebook's own pick. It can't fetch newer reels. A second switch lists a profile's Reels tab with its most viewed " +
-        "reels first. Starts off. Turn it on in Hushfacebook settings > Reels and Watch.",
+        "reels first, and a third gives it Facebook's own Latest, Most popular and Oldest buttons. Starts off. " +
+        "Turn it on in Hushfacebook settings > Reels and Watch.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, profileReelsSortPatch)
+    dependsOn(settingsPatch, profileReelsSortPatch, profileReelsButtonsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {

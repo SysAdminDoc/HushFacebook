@@ -2748,6 +2748,8 @@ Couldn't open Block for this person.	이 사람의 차단을 열지 못했어요
 this person	이 사람
 Most viewed on profile Reels	프로필 릴스 조회수 많은 순
 A profile's Reels tab lists its most viewed reels first instead of the newest. Off keeps Facebook's order. Only the reels the tab has loaded are sorted, and a reel with no view count stays after the rest.	프로필의 릴스 탭에서 최신 릴스 대신 조회수가 가장 많은 릴스를 먼저 보여 줘요. 끄면 Facebook의 순서를 유지해요. 탭에 불러온 릴스만 정렬되며, 조회수가 없는 릴스는 맨 뒤에 남아요.
+Sort buttons on profile Reels	프로필 릴스 정렬 버튼
+A profile's Reels tab gets Facebook's own Latest, Most popular and Oldest buttons above its reels, so you can change the order right there. Facebook sorts all of the profile's reels, not only the ones loaded.	프로필의 릴스 탭 위에 Facebook 자체의 최신순, 인기순, 오래된순 버튼이 생겨서 그 자리에서 순서를 바꿀 수 있어요. 불러온 릴스만이 아니라 프로필의 모든 릴스를 Facebook이 정렬해요.
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	이 빌드에 없어서 다크 모드가 Facebook의 짙은 회색으로 유지돼요. Morphe Manager에서 기본으로 선택되지 않아요. Manager에서 전문가 모드(Expert mode)를 켜고 %1$s 패치를 선택한 다음 다시 패치하세요.
 Cast button on reels	릴스 캐스트 버튼
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	릴스의 다운로드 아래에 캐스트 버튼을 추가해요. Web Video Caster 같은 캐스팅 앱으로 릴스를 넘겨 TV로 보내요.
