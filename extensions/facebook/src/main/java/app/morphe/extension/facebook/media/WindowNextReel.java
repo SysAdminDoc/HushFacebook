@@ -42,7 +42,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * reel's moves in, in that reel's own shape. The window's viewer moves in the video of the player
  * ReelsPipUtil keeps as armed, which its own arming leaves alone while the window is open, so the
  * next reel is handed to it first ({@link #viewerPlayer}): without that the viewer opened again
- * around the reel that ended, black, while the next one played behind it (#626). When nothing is
+ * around the reel that ended, black, while the next one played behind it (#626). The next reel's
+ * page can bind after that and take its video back, so the video is looked at a few times after the
+ * viewer opened, and the viewer opened around it again when it's back on its page. When nothing is
  * bound within {@link #WAIT_MS}, the viewer goes back a page and the reel plays again.
  *
  * <p>On or off, a reel left at its end in the window that isn't playing {@link #REPLAY_MS} later is
@@ -67,6 +69,15 @@ public final class WindowNextReel {
     static final long REPLAY_MS = 700;
     /** Counted each time a reel that stood still at its end in the window was started again from its start. */
     static final String REPLAYED = "reel standing still in the window started again";
+    /**
+     * How long after the window's viewer opened around the next reel, and between looks after
+     * that, its video is looked at to see its page didn't take it back (#626).
+     */
+    static final long TAKEN_BACK_MS = 400;
+    /** How many times the next reel's video is looked at after the viewer opened around it. */
+    static final int TAKEN_BACK_TRIES = 3;
+    /** Counted each time the next reel's page took its video back and the window's viewer opened around it again. */
+    static final String TAKEN_BACK = "next reel's video taken back by its page, the window opened around it again";
     /** Facebook's config for its window viewer, which keeps its name: an int, a string and the video's aspect. */
     static final String CONFIG = "com.facebook.video.reels.pip.ui.ReelsPipViewerConfig";
     /** The aspect the window viewer gets for a video of no known shape: 9 by 16, as Facebook's own window. */
@@ -291,14 +302,61 @@ public final class WindowNextReel {
                 replayLater(ended, endedAt());
                 return;
             }
-            double aspect = PictureInPicture.lastAspect;
-            float shape = aspect > 0 ? (float) aspect : PORTRAIT;
+            float shape = shape();
             boolean closed = facebook.close(floating);
             boolean opened = facebook.open(floating, shape);
             facebook.play(player);
             HookStatus.counted(FAMILY, MOVED_ON);
             Logger.printDebug(() -> "Picture-in-picture: the window went on to player " + System.identityHashCode(player)
                     + " (viewer closed " + closed + ", opened " + opened + ", " + shape + " wide)");
+            if (opened) lookAgainLater(look, player, TAKEN_BACK_TRIES);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
+    /** The shape the window's viewer opens in: the next reel's, as its arming read it, or portrait. */
+    private static float shape() {
+        double aspect = PictureInPicture.lastAspect;
+        return aspect > 0 ? (float) aspect : PORTRAIT;
+    }
+
+    private static void lookAgainLater(int look, Object player, int tries) {
+        if (tries <= 0) return;
+        WeakReference<Object> held = new WeakReference<>(player);
+        Utils.runOnMainThreadDelayed(() -> takenBack(look, held.get(), tries), TAKEN_BACK_MS);
+    }
+
+    /**
+     * [player], the reel the window just went on to, looked at again: when its video is back on its
+     * page, the window's viewer is handed it, closed and opened around it again. The next reel's
+     * page binds after the viewer opened and moves the video back onto the page, so the window
+     * stayed black while the reel played behind it (S22, 588, #626). Over once the window goes on
+     * again, closes, or the switch is off.
+     */
+    static void takenBack(int look, @Nullable Object player, int tries) {
+        try {
+            if (player == null) return;
+            Activity floating;
+            ViewGroup pager;
+            synchronized (WindowNextReel.class) {
+                if (look != round) return;
+                floating = screen.get();
+                pager = movedPager.get();
+            }
+            if (floating == null || pager == null || !floating.isInPictureInPictureMode() || !on()) return;
+            if (pageOf(player, pager) != null) {
+                Window facebook = window;
+                if (!facebook.hand(player)) return;
+                float shape = shape();
+                boolean closed = facebook.close(floating);
+                boolean opened = facebook.open(floating, shape);
+                facebook.play(player);
+                HookStatus.counted(FAMILY, TAKEN_BACK);
+                Logger.printDebug(() -> "Picture-in-picture: " + TAKEN_BACK + " (player " + System.identityHashCode(player)
+                        + ", viewer closed " + closed + ", opened " + opened + ")");
+            }
+            lookAgainLater(look, player, tries - 1);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }

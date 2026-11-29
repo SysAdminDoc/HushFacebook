@@ -110,9 +110,19 @@ public class WindowNextReelTest {
             return arms;
         }
 
+        /** The player handed to the window's viewer last, whose video it moves in as it opens. */
+        Object handed;
+
         @Override
         public boolean close(Activity screen) {
             calls.add("close");
+            // As Facebook's, the video the viewer held goes back to its page.
+            FrameLayout viewer = running.windowViewer;
+            while (viewer.getChildCount() > 0) {
+                View video = viewer.getChildAt(0);
+                viewer.removeView(video);
+                running.homes.get(video).addView(video);
+            }
             return true;
         }
 
@@ -120,6 +130,11 @@ public class WindowNextReelTest {
         public boolean open(Activity screen, float aspect) {
             calls.add("open");
             opened = aspect;
+            View video = handed == null ? null : running.videos.get(handed);
+            if (video != null && video.getParent() != running.windowViewer) {
+                ((ViewGroup) video.getParent()).removeView(video);
+                running.windowViewer.addView(video);
+            }
             return true;
         }
 
@@ -131,6 +146,7 @@ public class WindowNextReelTest {
         @Override
         public boolean hand(Object player) {
             calls.add("hand " + name(player));
+            if (hands) handed = player;
             return hands;
         }
 
@@ -151,7 +167,10 @@ public class WindowNextReelTest {
     }
 
     private final Map<Object, View> videos = new IdentityHashMap<>();
+    /** The page each video was put on. */
+    private final Map<View, FrameLayout> homes = new IdentityHashMap<>();
     private final Map<Object, String> names = new IdentityHashMap<>();
+    private FrameLayout windowViewer;
     private final List<FrameLayout> pages = new ArrayList<>();
     private static WindowNextReelTest running;
     private final Facebook facebook = new Facebook();
@@ -176,6 +195,7 @@ public class WindowNextReelTest {
             View video = new View(screen);
             pages.get(page).addView(video, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
             videos.put(player, video);
+            homes.put(video, pages.get(page));
         }
         return player;
     }
@@ -206,7 +226,7 @@ public class WindowNextReelTest {
         }
         main.addView(pager, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(main, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        FrameLayout windowViewer = new FrameLayout(screen);
+        windowViewer = new FrameLayout(screen);
         root.addView(windowViewer, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         screen.setContentView(root);
         first = player("first", 0);
@@ -276,6 +296,28 @@ public class WindowNextReelTest {
         assertTrue(statusLine(), counted(WindowNextReel.MOVED_ON));
         idle(WindowNextReel.WAIT_MS);
         assertEquals("the viewer went back after the window took the next reel", List.of(page), pager.scrolls);
+    }
+
+    @Test
+    public void theNextReelsVideoTakenBackByItsPageIsMovedInAgain() {
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        Object next = player("next", 1);
+        NextReel.bound(next, REELS, null);
+        idle(0);
+        View video = videos.get(next);
+        assertSame("the window's viewer didn't move the next reel's video in", windowViewer, video.getParent());
+        // The next reel's page binds after the viewer opened and takes its video back (S22, 588):
+        // the window stayed black while the reel played behind it.
+        windowViewer.removeView(video);
+        pages.get(1).addView(video);
+        idle(WindowNextReel.TAKEN_BACK_MS);
+        assertEquals(List.of("arm next", "hand next", "close", "open", "play next", "hand next", "close", "open", "play next"),
+                facebook.calls);
+        assertSame("the next reel's video wasn't moved back into the window", windowViewer, video.getParent());
+        assertTrue(statusLine(), counted(WindowNextReel.TAKEN_BACK));
+        idle(WindowNextReel.TAKEN_BACK_MS * WindowNextReel.TAKEN_BACK_TRIES);
+        assertEquals("the window opened again with the video already in it", 9, facebook.calls.size());
     }
 
     @Test
