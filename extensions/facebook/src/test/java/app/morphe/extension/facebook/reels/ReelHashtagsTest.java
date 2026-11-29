@@ -123,4 +123,26 @@ public class ReelHashtagsTest {
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertSame("paused, the caption changed", caption, ReelDeclutter.captionText(caption));
     }
+
+    /**
+     * The caption's label, the full caption Facebook hands screen readers and the large text viewer,
+     * drops the same runs, so TalkBack doesn't read out tags the screen no longer shows (#594). It
+     * counts nothing: the caption itself was already counted.
+     */
+    @Test
+    public void theCaptionsLabelLeavesTheTagsOffWithTheCaption() {
+        String label = "Sunset drive #roadtrip #fyp";
+        assertSame("off, the label changed", label, ReelDeclutter.captionLabel(label));
+
+        Settings.HIDE_REEL_HASHTAGS.save(true);
+        HookStatus.clear();
+        assertEquals("Sunset drive", ReelDeclutter.captionLabel(label).toString());
+        assertEquals("Love this car", ReelDeclutter.captionLabel("Love this car  #fyp \n ").toString());
+        assertSame("a label without tags was copied", "Just a drive", ReelDeclutter.captionLabel("Just a drive"));
+        assertEquals(null, ReelDeclutter.captionLabel(null));
+        assertEquals("", ReelDeclutter.captionLabel("").toString());
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("paused, the label changed", label, ReelDeclutter.captionLabel(label));
+    }
 }

@@ -292,6 +292,8 @@ public class ColdStartHooksTest {
                 ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))));
         assertEquals("a reel caption's hashtags taken before the context came off", "Drive #a #b",
                 String.valueOf(ReelDeclutter.captionText("Drive #a #b")));
+        assertEquals("a reel caption's label taken before the context came off", "Drive #a #b",
+                String.valueOf(ReelDeclutter.captionLabel("Drive #a #b")));
         assertFalse("a Made with Edits pill taken before the context came off", ReelDeclutter.hideEditsPill());
         assertFalse("a slow connection message posted before the context was held back",
                 ReelDeclutter.hideSlowConnectionMessage());

@@ -791,6 +791,8 @@ public class PausedHooksTest {
                 () -> ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))) != null,
                 // A reel caption's runs of hashtags (#594).
                 () -> !"Drive #a #b".contentEquals(ReelDeclutter.captionText("Drive #a #b")),
+                // And from the label screen readers get for it.
+                () -> !"Drive #a #b".contentEquals(ReelDeclutter.captionLabel("Drive #a #b")),
                 // And the "Made with Edits" pill over a feed video (#314).
                 ReelDeclutter::hideEditsPill,
                 // A stalled video's slow connection message.

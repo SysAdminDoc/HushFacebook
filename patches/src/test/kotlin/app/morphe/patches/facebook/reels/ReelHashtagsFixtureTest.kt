@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -35,7 +36,8 @@ import java.io.File
 /**
  * Hide hashtags in reel captions (#594) on every Facebook build the bundle declares: the one static
  * method building a reel caption's text hands the builder to a helper right after the caption goes
- * into it, and the helper puts back what the extension answers for that caption. Reads the fixture
+ * into it, and the helper puts back what the extension answers for that caption. The caption's label
+ * for screen readers goes through the extension first thing in the same method. Reads the fixture
  * bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class ReelHashtagsFixtureTest {
@@ -76,6 +78,13 @@ class ReelHashtagsFixtureTest {
                 assertThrows("$name: hooked with no captionText in the extension", PatchException::class.java) {
                     PatchContexts.of(classes.values.toList() + bare).hideCaptionHashtags()
                 }
+                val noLabel = ImmutableClassDef(
+                    extension.type, extension.accessFlags, extension.superclass, extension.interfaces, extension.sourceFile,
+                    extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "captionLabel" },
+                )
+                assertThrows("$name: hooked with no captionLabel in the extension", PatchException::class.java) {
+                    PatchContexts.of(classes.values.toList() + noLabel).hideCaptionHashtags()
+                }
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
                 val caption = context.findCaptionBuild()
@@ -83,6 +92,13 @@ class ReelHashtagsFixtureTest {
                 val put = original[caption.textIndex]
                 assertEquals("$name: the caption goes into the builder first", Opcode.IPUT_OBJECT, put.opcode)
                 assertEquals("$name: into the builder's register", caption.register, (put as TwoRegisterInstruction).registerB)
+
+                // The caption's label (#594): the one caption parameter read as a string, Facebook's full caption
+                // for screen readers and the large text viewer, never set again in the method.
+                val label = captionLabelRead(caption.builder)
+                val read = original[label.index] as ReferenceInstruction
+                assertTrue("$name: the label is read as a string", read.reference.toString().endsWith(";->toString()Ljava/lang/String;"))
+                assertTrue("$name: the label is read after the caption's put", label.index > caption.textIndex)
                 context.hideCaptionHashtags()
 
                 // The helper reads the caption, asks the extension, and puts its answer back.
@@ -99,22 +115,30 @@ class ReelHashtagsFixtureTest {
                 assertTrue("$name: it asks the extension", helperCode[1].names(CAPTION_TEXT))
                 assertTrue("$name: and puts the answer back", helperCode[3].names(text))
 
-                // The builder goes through the helper right after the put, and nothing else moves.
+                // First thing, the label goes through the extension and back into its own register. Then the
+                // builder goes through the helper right after the put, and nothing else moves.
                 val patched = context.mutableClassDefBy(host).methods.single {
                     it.name == caption.builder.name && it.parameterTypes == caption.builder.parameterTypes
                 }.code()
-                assertEquals("$name: one instruction for the hook", original.size + 1, patched.size)
-                val call = patched[caption.textIndex + 1]
+                assertEquals("$name: three instructions for the hooks", original.size + 3, patched.size)
+                val ask = patched[0]
+                assertTrue("$name: the label hook asks the extension", ask.names(CAPTION_LABEL))
+                assertEquals("$name: the label handed over", label.register to 1,
+                    (ask as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+                assertEquals("$name: and its answer kept", Opcode.MOVE_RESULT_OBJECT, patched[1].opcode)
+                assertEquals("$name: in the label's register", label.register,
+                    (patched[1] as OneRegisterInstruction).registerA)
+                val call = patched[caption.textIndex + 3]
                 assertTrue("$name: the hook calls the helper", call.names("$host->$HASHTAGS_HELPER(${caption.builderType})V"))
                 assertEquals("$name: the text builder handed over", caption.register to 1,
                     (call as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
                 assertEquals("$name: the rest is Facebook's", original.map { it.opcode },
-                    patched.filterIndexed { at, _ -> at != caption.textIndex + 1 }.map { it.opcode })
+                    patched.filterIndexed { at, _ -> at > 1 && at != caption.textIndex + 3 }.map { it.opcode })
 
-                // The dark box behind an open caption still finds the same build, one instruction on.
+                // The dark box behind an open caption still finds the same build, three instructions on.
                 val after = context.findCaptionBuild()
-                assertEquals("$name: the caption's put", caption.textIndex, after.textIndex)
-                assertEquals("$name: the caption's build", caption.buildIndex + 1, after.buildIndex)
+                assertEquals("$name: the caption's put", caption.textIndex + 2, after.textIndex)
+                assertEquals("$name: the caption's build", caption.buildIndex + 3, after.buildIndex)
                 checked += version
             }
         }

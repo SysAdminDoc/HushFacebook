@@ -465,6 +465,28 @@ public final class ReelDeclutter {
         }
     }
 
+    /**
+     * Injection point, first thing in the method building a reel caption's text (#594): the caption's
+     * label, the full caption Facebook hands screen readers and the large text viewer, goes through
+     * here too, so TalkBack doesn't read out the hashtags {@link #captionText} left off the screen.
+     * Counts nothing, since the caption itself was counted there. Never throws: a failure answers
+     * Facebook's label.
+     *
+     * @param label the label Facebook passed in, null when the caption has none.
+     */
+    @Nullable
+    public static CharSequence captionLabel(@Nullable CharSequence label) {
+        try {
+            if (label == null || label.length() == 0) return label;
+            if (!Utils.settingsReady() || !Settings.HIDE_REEL_HASHTAGS.get()) return label;
+            return ReelHashtags.runsLeftOff(label) == 0 ? label : ReelHashtags.without(label);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel caption label hashtags", failure);
+            Logger.printException(() -> "Reel caption hashtags: could not read the caption's label", failure);
+            return label;
+        }
+    }
+
     /** Whether a chip of this GraphQL type is one the chips switch hides. */
     static boolean isHiddenChip(String type) {
         if (type == null) return false;
