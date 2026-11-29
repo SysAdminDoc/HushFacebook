@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.navigation.ViewLift;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -74,8 +75,11 @@ final class CleanExitSpot {
     };
     /** The lists watched. */
     static final Map<View, Watch> watched = new WeakHashMap<>();
-    /** Each host moved here: Facebook's own translation, then the one set here, x and y. */
-    static final Map<View, float[]> moved = new WeakHashMap<>();
+    /**
+     * Each host moved here and the move, x and y, held in {@link ViewLift} beside any lift above the
+     * tab bar the same host has (#606).
+     */
+    static final Map<View, int[]> moved = new WeakHashMap<>();
     /** Each way out made faint here: Facebook's own alpha, then the one set here (#519). */
     static final Map<View, float[]> fainted = new WeakHashMap<>();
 
@@ -230,13 +234,12 @@ final class CleanExitSpot {
             faded.remove();
         }
         for (View exit : exits) fade(exit);
-        Iterator<Map.Entry<View, float[]>> each = moved.entrySet().iterator();
+        Iterator<View> each = moved.keySet().iterator();
         while (each.hasNext()) {
-            Map.Entry<View, float[]> entry = each.next();
-            View host = entry.getKey();
+            View host = each.next();
             if (host == null || shifts.containsKey(host)) continue;
             if (host.isAttachedToWindow() && !inAny(host, pages)) continue;
-            giveBack(host, entry.getValue());
+            ViewLift.shift(host, CleanExitSpot.class, 0f, 0f);
             each.remove();
         }
         for (Map.Entry<View, int[]> shift : shifts.entrySet()) {
@@ -332,14 +335,12 @@ final class CleanExitSpot {
     }
 
     /**
-     * Moves [host] by [dx], [dy] from where Facebook has it, keeping any move Facebook made since.
-     * [wantedX], [wantedY] is the move before {@link #fit} cut it down, for the log.
+     * Moves [host] by [dx], [dy] from where Facebook has it, keeping any move Facebook made since and
+     * any lift above the tab bar. [wantedX], [wantedY] is the move before {@link #fit} cut it down,
+     * for the log.
      */
     private static void move(View host, int dx, int dy, int wantedX, int wantedY) {
-        float[] held = moved.get(host);
-        if (held == null) {
-            held = new float[] {host.getTranslationX(), host.getTranslationY(), Float.NaN, Float.NaN};
-            moved.put(host, held);
+        if (!moved.containsKey(host)) {
             HookStatus.bound(FAMILY, HOOK);
             HookStatus.counted(FAMILY, MOVED);
             ViewParent holder = host.getParent();
@@ -347,14 +348,9 @@ final class CleanExitSpot {
                     ? " in a " + ((View) holder).getWidth() + "x" + ((View) holder).getHeight() + " parent" : "";
             Logger.printDebug(() -> "Reel Clean mode: moved the way out by " + dx + "," + dy + in
                     + (dx == wantedX && dy == wantedY ? "" : ", kept inside from " + wantedX + "," + wantedY));
-        } else {
-            if (host.getTranslationX() != held[2]) held[0] = host.getTranslationX();
-            if (host.getTranslationY() != held[3]) held[1] = host.getTranslationY();
         }
-        held[2] = held[0] + dx;
-        held[3] = held[1] + dy;
-        if (host.getTranslationX() != held[2]) host.setTranslationX(held[2]);
-        if (host.getTranslationY() != held[3]) host.setTranslationY(held[3]);
+        moved.put(host, new int[] {dx, dy});
+        ViewLift.shift(host, CleanExitSpot.class, dx, dy);
     }
 
     /** Draws [host] at {@link #FAINT} of Facebook's alpha, taking an alpha Facebook set since as its own. */
@@ -371,12 +367,6 @@ final class CleanExitSpot {
         held[0] = now;
         held[1] = now * FAINT;
         host.setAlpha(held[1]);
-    }
-
-    /** [host] back where Facebook has it, unless Facebook moved it since. */
-    private static void giveBack(View host, float[] held) {
-        if (host.getTranslationX() == held[2]) host.setTranslationX(held[0]);
-        if (host.getTranslationY() == held[3]) host.setTranslationY(held[1]);
     }
 
     /** Forgets every spot, list and move, for tests. */

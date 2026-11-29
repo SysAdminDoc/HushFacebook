@@ -98,9 +98,10 @@ public final class ReelCleanMode {
 
     /**
      * The person's choice from the sidebar's Clean mode button or Back to Clean mode (#606), held
-     * here instead of in Facebook's remembered flag: setting that flag without the navigation bar
-     * step Facebook's own setter takes left the reels that followed black at 0:00. Cleared when a
-     * reel leaves Clean mode.
+     * here instead of in Facebook's remembered flag, which skips the navigation bar step Facebook's
+     * own setter takes. Cleared when a reel leaves Clean mode. The reels that went black at 0:00
+     * after a choice weren't the flag: the way out's move and the lift above the tab bar each added
+     * their move again every frame ({@link app.morphe.extension.facebook.navigation.ViewLift}).
      */
     static volatile boolean chosen;
 

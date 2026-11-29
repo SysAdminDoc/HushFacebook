@@ -470,8 +470,9 @@ private val VIRTUAL_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_R
  *
  * Why not the flag (#606, 588 LX/09I9;): the real setter also tells the navigation bar before it
  * sets the flag, and a reel's viewer, as it's let go, turns Clean mode back off through the setter
- * whenever the flag reads yes. With the flag set by the copy alone, reels that followed stayed
- * black at 0:00. The extension keeps the choice itself and starts the reels that follow clean.
+ * whenever the flag reads yes. The extension keeps the choice itself and starts the reels that
+ * follow clean. The black reels at 0:00 first put down to the flag came from the extension's own
+ * moves on Clean mode's way out, each re-adding itself every frame (its ViewLift).
  */
 
 /** The copy of the store's setter, made public in the store. */
