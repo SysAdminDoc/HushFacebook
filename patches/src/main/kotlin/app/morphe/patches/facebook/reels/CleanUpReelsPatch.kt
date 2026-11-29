@@ -137,6 +137,11 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Hide hashtags in reel captions leaves them in.")
         }
+        try {
+            labelReelCaptions()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so screen readers may still read the hashtags in some reel captions.")
+        }
         // #296: the post date under a reel's author, behind a server switch. Its story type is the
         // one the audio line's hide reads its reel by (#490).
         val storyType = showReelPostDate()

@@ -7,8 +7,13 @@ package app.morphe.patches.facebook.reels
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.feed.namesString
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.posttext.CAPTION_COMPONENT
 import app.morphe.patches.facebook.feed.posttext.CAPTION_DESCRIPTION
@@ -17,14 +22,20 @@ import app.morphe.patches.facebook.feed.posttext.findCaptionBuild
 import app.morphe.patches.facebook.feed.posttext.loadsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
+import app.morphe.util.RegisterLiveness
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -40,6 +51,8 @@ import java.io.File
  * for screen readers goes through the extension first thing in the same method. Reads the fixture
  * bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
+private const val CHAR_SEQUENCE_TYPE = "Ljava/lang/CharSequence;"
+
 class ReelHashtagsFixtureTest {
     private val declutter = "$EXTENSION_PACKAGE/reels/ReelDeclutter;"
 
@@ -143,5 +156,157 @@ class ReelHashtagsFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+    }
+
+    /** The classes with a method naming a literal, and which of their methods do. */
+    private class Naming(val classes: List<ClassDef>, val names: (Method) -> Boolean)
+
+    /** The classes holding [literal], plus, where a string table holds it (588's Android 9 build), those asking the table. */
+    private fun naming(bundle: File, literal: String): Naming {
+        val holders = FixtureDex.classesHolding(bundle, literal)
+        val tables = holders.filter { owner -> owner.methods.any { isStringTable(it) && holdsString(it, literal) } }.associateBy { it.type }
+        val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
+        val names: (Method) -> Boolean = { method ->
+            !isStringTable(method) && (holdsString(method, literal) || tables.isNotEmpty() && namesString(method, literal, resolve))
+        }
+        if (tables.isEmpty()) return Naming(holders, names)
+        val asking = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in tables } }) {
+            !isStringTable(it) && !holdsString(it, literal) && namesString(it, literal, resolve)
+        }.map { it.definingClass }.toSet()
+        return Naming((holders + FixtureDex.classes(bundle, asking).values).distinctBy { it.type }, names)
+    }
+
+    private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+    /** Each put of a CharSequence into a field its class sets with a one-line bridge setter, a component builder's label. */
+    private fun labelPuts(method: Method, classOf: (String) -> ClassDef?): List<Int> {
+        val code = method.code()
+        return code.indices.filter { at ->
+            val field = code[at].field()
+            code[at].opcode == Opcode.IPUT_OBJECT && field != null && field.type == CHAR_SEQUENCE_TYPE &&
+                classOf(field.definingClass)?.methods?.toList().orEmpty().any { setter ->
+                    val body = setter.implementation?.instructions?.toList().orEmpty()
+                    AccessFlags.BRIDGE.isSet(setter.accessFlags) && body.size == 2 && body[1].opcode == Opcode.RETURN_VOID &&
+                        body[0].opcode == Opcode.IPUT_OBJECT && body[0].field().toString() == field.toString()
+                }
+        }
+    }
+
+    private fun mutableIn(context: BytecodePatchContext, method: Method): Method =
+        context.mutableClassDefBy(method.definingClass).methods.single {
+            it.name == method.name && it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
+        }
+
+    private fun nothingBranchesOnto(method: Method, inside: IntRange): Boolean {
+        val flow = ControlFlow.of(method)
+        return inside.all { at -> flow.normal.indices.none { from -> from != at - 1 && at in flow.normal[from] } && flow.exceptional.none { at in it } }
+    }
+
+    /**
+     * #594: the two other places a reel's caption reaches screen readers, read from 588 by a probe on
+     * Litho's label setter, go through the extension on every declared build and ABI. The caption's
+     * render puts the caption into its row builder's label twice, and each put now puts the
+     * extension's answer from a register nothing still needs. The video row a reel's page is reads its
+     * header's caption once, and that read's register gets the extension's answer right after.
+     */
+    @Test
+    fun `each declared build hands a reel's row and page labels to the extension`() {
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for ((version, bundles) in declaredBundles()) {
+            for (bundle in bundles) {
+                val name = bundle.name
+                val captions = naming(bundle, "FbShortsViewerDescriptionComponentSpec_Text_Component_").classes
+                val putOwners = captions.flatMap { owner -> owner.methods.flatMap { method ->
+                    method.implementation?.instructions?.toList().orEmpty().filter { it.opcode == Opcode.IPUT_OBJECT }
+                        .mapNotNull { it.field()?.takeIf { field -> field.type == CHAR_SEQUENCE_TYPE }?.definingClass }
+                } }.toSet()
+                val rows = naming(bundle, "WatchFeedRowSpec")
+                val classes = (captions + FixtureDex.classes(bundle, putOwners).values + rows.classes).distinctBy { it.type }
+                val extension = ExtensionDex.classDef(declutter)
+
+                // Negative controls: no extension hook, or no reel classes at all, stops this part.
+                val noLabel = ImmutableClassDef(
+                    extension.type, extension.accessFlags, extension.superclass, extension.interfaces, extension.sourceFile,
+                    extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "captionLabel" },
+                )
+                assertThrows("$name: hooked with no captionLabel in the extension", PatchException::class.java) {
+                    PatchContexts.of(classes + noLabel).labelReelCaptions()
+                }
+                assertThrows("$name: hooked with no reel caption render", PatchException::class.java) {
+                    PatchContexts.of(listOf(extension)).labelReelCaptions()
+                }
+
+                // Read off the unpatched dex: the render's label puts, and the video row's one read of another
+                // class's caption, which it goes on to hand to a CharSequence setter.
+                val byType = classes.associateBy { it.type }
+                val before = PatchContexts.of(classes)
+                val render = before.captionRender()
+                val renderCode = render.code()
+                val puts = labelPuts(render) { byType[it] }
+                assertEquals("$name: the caption's render labels its row at each of the row's two builds", 2, puts.size)
+                fun foreignCaptionReads(method: Method) = method.code().let { code ->
+                    code.indices.filter { at ->
+                        code[at].opcode == Opcode.IGET_OBJECT && code[at].field()?.type == CHAR_SEQUENCE_TYPE &&
+                            code[at].field()!!.definingClass != method.definingClass
+                    }
+                }
+                val videoRows = rows.classes.flatMap { owner ->
+                    owner.methods.filter { rows.names(it) && foreignCaptionReads(it).isNotEmpty() }
+                }
+                assertEquals("$name: one video row reads another class's caption", 1, videoRows.size)
+                val videoRow = mutableIn(before, videoRows.single())
+                val rowCode = videoRow.code()
+                val read = foreignCaptionReads(videoRow).single()
+                val caption = (rowCode[read] as TwoRegisterInstruction).registerA
+                assertTrue("$name: the video row hands what it read to a CharSequence setter", (read + 1 until rowCode.size).any { at ->
+                    val call = (rowCode[at] as? ReferenceInstruction)?.reference as? MethodReference
+                    call != null && caption in rowCode[at].namedRegisters() &&
+                        call.parameterTypes.map(CharSequence::toString).contains(CHAR_SEQUENCE_TYPE)
+                })
+
+                val context = PatchContexts.of(classes + extension)
+                context.labelReelCaptions()
+
+                // The row labels: the put becomes the call on the label, its answer goes to a register below 16
+                // that nothing reads from there on, and that answer goes into the same field of the same builder.
+                val patchedRender = mutableIn(context, render)
+                val patched = patchedRender.code()
+                val asks = patched.indices.filter { patched[it].names(CAPTION_LABEL) }
+                assertEquals("$name: one label hook per row label", puts.size, asks.size)
+                val liveness = RegisterLiveness.of(patchedRender)
+                for ((ask, put) in asks.zip(puts.sorted())) {
+                    val original = renderCode[put] as TwoRegisterInstruction
+                    assertEquals("$name: the hook at $ask hands over the label", listOf(original.registerA), patched[ask].namedRegisters())
+                    assertEquals("$name: its answer comes back", Opcode.MOVE_RESULT_OBJECT, patched[ask + 1].opcode)
+                    val answer = (patched[ask + 1] as OneRegisterInstruction).registerA
+                    assertTrue("$name: into a register the put can name", answer < 16)
+                    assertEquals("$name: then the put", Opcode.IPUT_OBJECT, patched[ask + 2].opcode)
+                    val moved = patched[ask + 2] as TwoRegisterInstruction
+                    assertEquals("$name: of the answer into the same builder", answer to original.registerB, moved.registerA to moved.registerB)
+                    assertEquals("$name: and the same field", renderCode[put].field().toString(), patched[ask + 2].field().toString())
+                    assertTrue("$name: nothing branches past the hook at $ask", nothingBranchesOnto(patchedRender, ask + 1..ask + 2))
+                    assertTrue("$name: the answer's register held nothing still needed", answer !in liveness.liveInto(ask + 3))
+                }
+                assertEquals("$name: two instructions per row label", renderCode.count { it.opcode != Opcode.NOP } + 2 * puts.size,
+                    patched.count { it.opcode != Opcode.NOP })
+
+                // The page label: right after the read, the extension's answer goes back into the read's register.
+                val patchedRow = mutableIn(context, videoRow)
+                val rowPatched = patchedRow.code()
+                assertEquals("$name: the read stays", rowCode[read].field().toString(), rowPatched[read].field().toString())
+                assertTrue("$name: the page label hook follows it", rowPatched[read + 1].names(CAPTION_LABEL))
+                assertEquals("$name: handing over what was read", listOf(caption), rowPatched[read + 1].namedRegisters())
+                assertEquals("$name: and its answer comes back", Opcode.MOVE_RESULT_OBJECT, rowPatched[read + 2].opcode)
+                assertEquals("$name: into the same register", caption, (rowPatched[read + 2] as OneRegisterInstruction).registerA)
+                assertTrue("$name: nothing branches past the page label hook", nothingBranchesOnto(patchedRow, read + 1..read + 2))
+                assertEquals("$name: two instructions for the page label", rowCode.count { it.opcode != Opcode.NOP } + 2,
+                    rowPatched.count { it.opcode != Opcode.NOP })
+                checked += version
+                abis += name.substringAfter("-$version-").substringBefore(".apkm")
+            }
+        }
+        assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
     }
 }
