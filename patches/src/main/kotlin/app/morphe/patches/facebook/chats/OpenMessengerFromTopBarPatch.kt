@@ -96,7 +96,8 @@ val openMessengerFromTopBarPatch = patch(
         "Messenger, a separate switch that starts off and leaves calls and chat notifications to Messenger " +
         "while it's installed and enabled. Restart Facebook after changing the switch or whether Messenger is " +
         "installed or enabled, so call routing updates. Open chats in Messenger, another switch that starts off, " +
-        "opens chats in Messenger instead of inside Facebook, the Message button on a profile included. Calls you " +
+        "opens chats in Messenger instead of inside Facebook, the Message button on a profile included. A copy of " +
+        "Messenger under another name, like HushMessenger installed beside Meta's apps, works for it too. Calls you " +
         "start in Facebook's chats open Facebook's own call screen, even where Facebook would send you to the Play " +
         "Store page for Messenger.",
     default = true,
