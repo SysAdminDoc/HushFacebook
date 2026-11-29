@@ -2460,6 +2460,9 @@ If your patched Facebook includes Badge and logo colors, badges will be Facebook
 If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.	Если в вашей версии пропатченного Facebook есть настройка цветов значков и логотипа, логотип будет синим, как в Facebook.
 # context: import preview sentence: the file sets the Badge color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, badges will be %1$s.	Если в вашей версии пропатченного Facebook есть настройка цветов значков и логотипа, счетчики будут цвета %1$s.
+If your patched Facebook includes Chat background, chats will keep Facebook's own background.	Если в вашей версии пропатченного Facebook есть настройка фона чатов, у чатов останется собственный фон Facebook.
+If your patched Facebook includes Chat background, chats will show %1$s behind the messages.	Если в вашей версии пропатченного Facebook есть настройка фона чатов, за сообщениями в чатах будет цвет %1$s.
+If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s at the bottom.	Если в вашей версии пропатченного Facebook есть настройка фона чатов, фон чатов будет переходить от %1$s сверху к %2$s снизу.
 # context: import preview sentence: the file sets the Logo color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, the logo will be %1$s.	Если в вашей версии пропатченного Facebook есть настройка цветов значков и логотипа, логотип будет цвета %1$s.
 # context: title of the row that holds a color code for the selected tab's icon and the line over it in the tab bar

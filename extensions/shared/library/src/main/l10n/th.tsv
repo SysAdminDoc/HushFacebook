@@ -2414,6 +2414,9 @@ If your patched Facebook includes Badge and logo colors, badges will be Facebook
 If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.	หาก Facebook ที่แพตช์ของคุณมีสีของป้ายและโลโก้ โลโก้จะเป็นสีน้ำเงินของ Facebook
 # context: import preview sentence: the file sets the Badge color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, badges will be %1$s.	หาก Facebook ที่แพตช์ของคุณมีสีของป้ายและโลโก้ ป้ายจะเป็น %1$s
+If your patched Facebook includes Chat background, chats will keep Facebook's own background.	หาก Facebook ที่แพตช์ของคุณมีพื้นหลังแชท แชทจะใช้พื้นหลังเดิมของ Facebook
+If your patched Facebook includes Chat background, chats will show %1$s behind the messages.	หาก Facebook ที่แพตช์ของคุณมีพื้นหลังแชท แชทจะแสดง %1$s ด้านหลังข้อความ
+If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s at the bottom.	หาก Facebook ที่แพตช์ของคุณมีพื้นหลังแชท แชทจะไล่สีจาก %1$s ด้านบนไปยัง %2$s ด้านล่าง
 # context: import preview sentence: the file sets the Logo color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, the logo will be %1$s.	หาก Facebook ที่แพตช์ของคุณมีสีของป้ายและโลโก้ โลโก้จะเป็น %1$s
 # context: title of the row that holds a color code for the selected tab's icon and the line over it in the tab bar

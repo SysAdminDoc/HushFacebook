@@ -2414,6 +2414,9 @@ If your patched Facebook includes Badge and logo colors, badges will be Facebook
 If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 로고가 Facebook 파란색으로 설정돼요.
 # context: import preview sentence: the file sets the Badge color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, badges will be %1$s.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 배지가 %1$s 색으로 설정돼요.
+If your patched Facebook includes Chat background, chats will keep Facebook's own background.	패치된 Facebook에 채팅 배경이 포함되어 있으면 채팅이 Facebook 기본 배경을 유지해요.
+If your patched Facebook includes Chat background, chats will show %1$s behind the messages.	패치된 Facebook에 채팅 배경이 포함되어 있으면 채팅 메시지 뒤에 %1$s 색이 표시돼요.
+If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s at the bottom.	패치된 Facebook에 채팅 배경이 포함되어 있으면 채팅이 위쪽 %1$s에서 아래쪽 %2$s 색으로 이어져요.
 # context: import preview sentence: the file sets the Logo color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, the logo will be %1$s.	패치된 Facebook에 배지 및 로고 색상이 포함되어 있으면 로고가 %1$s 색으로 설정돼요.
 # context: title of the row that holds a color code for the selected tab's icon and the line over it in the tab bar

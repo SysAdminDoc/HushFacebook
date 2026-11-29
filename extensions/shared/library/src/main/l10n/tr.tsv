@@ -2414,6 +2414,9 @@ If your patched Facebook includes Badge and logo colors, badges will be Facebook
 If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.	Yamalı Facebook'unuz Rozet ve logo renkleri'ni içeriyorsa logo Facebook'un mavisi olur.
 # context: import preview sentence: the file sets the Badge color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, badges will be %1$s.	Yamalı Facebook'unuz Rozet ve logo renkleri'ni içeriyorsa rozetler %1$s olur.
+If your patched Facebook includes Chat background, chats will keep Facebook's own background.	Yamalı Facebook'unuz Sohbet arka planı'nı içeriyorsa sohbetler Facebook'un kendi arka planını korur.
+If your patched Facebook includes Chat background, chats will show %1$s behind the messages.	Yamalı Facebook'unuz Sohbet arka planı'nı içeriyorsa sohbetlerde mesajların arkasında %1$s görünür.
+If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s at the bottom.	Yamalı Facebook'unuz Sohbet arka planı'nı içeriyorsa sohbetler üstte %1$s renginden altta %2$s rengine geçer.
 # context: import preview sentence: the file sets the Logo color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, the logo will be %1$s.	Yamalı Facebook'unuz Rozet ve logo renkleri'ni içeriyorsa logo %1$s olur.
 # context: title of the row that holds a color code for the selected tab's icon and the line over it in the tab bar

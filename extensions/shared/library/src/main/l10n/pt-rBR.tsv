@@ -2300,6 +2300,9 @@ If your patched Facebook includes Badge and logo colors, badges will be Facebook
 If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.	Se o seu Facebook com patches incluir Cores dos selos e do logo, o logo ficará no azul do Facebook.
 # context: import preview sentence: the file sets the Badge color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, badges will be %1$s.	Se o seu Facebook com patches incluir Cores dos selos e do logo, os selos ficarão %1$s.
+If your patched Facebook includes Chat background, chats will keep Facebook's own background.	Se o seu Facebook com patches incluir Fundo das conversas, as conversas manterão o fundo do próprio Facebook.
+If your patched Facebook includes Chat background, chats will show %1$s behind the messages.	Se o seu Facebook com patches incluir Fundo das conversas, as conversas mostrarão %1$s atrás das mensagens.
+If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s at the bottom.	Se o seu Facebook com patches incluir Fundo das conversas, as conversas passarão de %1$s no topo para %2$s embaixo.
 # context: import preview sentence: the file sets the Logo color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, the logo will be %1$s.	Se o seu Facebook com patches incluir Cores dos selos e do logo, o logo ficará %1$s.
 # context: title of the row that holds a color code for the selected tab's icon and the line over it in the tab bar

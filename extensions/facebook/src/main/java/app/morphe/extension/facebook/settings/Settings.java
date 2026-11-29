@@ -2797,7 +2797,7 @@ public class Settings extends BaseSettings {
      * {@link app.morphe.extension.facebook.chats.ChatBackground}): blank for Facebook's own, one
      * {@code #RRGGBB} code, or two for a fade from top to bottom. A chat with a color of its own in
      * {@link #CHAT_BACKGROUNDS} takes that one. Not a switch, and a paused Facebook reads it blank.
-     * A settings file leaves it out for now.
+     * A settings file carries it as its row keeps it ({@link SettingsBackup#CHAT_BACKGROUND}).
      */
     public static final StringSetting CHAT_BACKGROUND_COLOR =
             new StringSetting("hushfacebook_chat_background_color", "");

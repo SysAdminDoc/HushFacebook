@@ -180,9 +180,6 @@ public class SettingsBackupTest {
                 "it records the 3-dot menu rows this install's Facebook showed, which the hook writes, not a choice.");
         out.put("hushfacebook_seen_menu_tiles",
                 "it records the Menu tiles this install's Facebook showed, which the hook writes, not a choice.");
-        out.put("hushfacebook_chat_background_color",
-                "it waits for the settings file format to carry a one or two color code (#573), with its check "
-                        + "for a code that reads as a color.");
         out.put("hushfacebook_chat_backgrounds",
                 "it lists this account's chats by their keys, other people's ids among them, which a shared "
                         + "settings file shouldn't show.");
@@ -339,7 +336,7 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
@@ -1387,6 +1384,87 @@ public class SettingsBackupTest {
         assertEquals("#2ECC71", SettingsBackup.Snapshot.fromBundle(state).badge);
         assertEquals("#FF00AA", SettingsBackup.Snapshot.fromBundle(state).logo);
         assertEquals("#E91E63", SettingsBackup.Snapshot.fromBundle(state).tab);
+    }
+
+    /**
+     * Chat background (#573) goes out and comes back as its row keeps it, one code or two for a
+     * fade, and a code written any other way refuses the whole file. The chats with a color of their
+     * own stay out, since their keys are this account's chats.
+     */
+    @Test
+    public void chatBackgroundRoundTripsAsItsRowKeepsIt() throws Exception {
+        Settings.CHAT_BACKGROUND_COLOR.save(" 1e1e2e ");
+        Settings.CHAT_BACKGROUNDS.save("100023\t#FF0000");
+        Settings.CHAT_BACKGROUND_LAST.save("100023\tSomeone");
+        String file = SettingsBackup.create();
+        JSONObject settings = new JSONObject(file).getJSONObject("settings");
+        assertEquals("#1E1E2E", settings.get(SettingsBackup.CHAT_BACKGROUND.key));
+        assertFalse("a file names this account's chats", settings.has(Settings.CHAT_BACKGROUNDS.key));
+        assertFalse(settings.has(Settings.CHAT_BACKGROUND_LAST.key));
+        assertFalse("a file holds a chat's key", file.contains("100023"));
+        Settings.CHAT_BACKGROUND_COLOR.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals("#1E1E2E", snapshot.chatBackgroundChange());
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertEquals("#1E1E2E", Settings.CHAT_BACKGROUND_COLOR.savedValue());
+        assertEquals("an import left the chats' own colors alone", "100023\t#FF0000", Settings.CHAT_BACKGROUNDS.savedValue());
+        assertEquals("a file read back is the file", file, SettingsBackup.create());
+        assertEquals(0, SettingsBackup.parse(file).changes().size());
+        assertEquals("If your patched Facebook includes Chat background, chats will show #1E1E2E behind the messages.",
+                plain(SettingsBackupPreference.chatBackgroundSentence(snapshot.chatBackground)));
+
+        JSONObject fade = new JSONObject(file);
+        fade.getJSONObject("settings").put(SettingsBackup.CHAT_BACKGROUND.key, "#1E1E2E #89B4FA");
+        SettingsBackup.Snapshot faded = SettingsBackup.parse(fade.toString());
+        assertEquals(1, SettingsBackup.apply(faded));
+        assertEquals("#1E1E2E #89B4FA", Settings.CHAT_BACKGROUND_COLOR.savedValue());
+        assertEquals("If your patched Facebook includes Chat background, chats will fade from #1E1E2E at the top to "
+                + "#89B4FA at the bottom.", plain(SettingsBackupPreference.chatBackgroundSentence(faded.chatBackground)));
+
+        JSONObject blank = new JSONObject(file);
+        blank.getJSONObject("settings").put(SettingsBackup.CHAT_BACKGROUND.key, "");
+        assertEquals(1, SettingsBackup.apply(SettingsBackup.parse(blank.toString())));
+        assertEquals("", Settings.CHAT_BACKGROUND_COLOR.savedValue());
+        assertEquals("If your patched Facebook includes Chat background, chats will keep Facebook's own background.",
+                SettingsBackupPreference.chatBackgroundSentence(""));
+
+        // A color saved some other way goes out as the row keeps it, and one it refuses goes out blank.
+        Settings.CHAT_BACKGROUND_COLOR.save("1e1e2e,  89b4fa");
+        assertEquals("#1E1E2E #89B4FA",
+                new JSONObject(SettingsBackup.create()).getJSONObject("settings").get(SettingsBackup.CHAT_BACKGROUND.key));
+        Settings.CHAT_BACKGROUND_COLOR.save("#1E1E2E #89B4FA #FFFFFF");
+        assertEquals("", new JSONObject(SettingsBackup.create()).getJSONObject("settings").get(SettingsBackup.CHAT_BACKGROUND.key));
+        Settings.CHAT_BACKGROUND_COLOR.save("#1E1E2E");
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"#1e1e2e", "1E1E2E", " #1E1E2E", "#801E1E2E", "navy", "#1E1E2",
+                "#1E1E2E  #89B4FA", "#1E1E2E,#89B4FA", "#1E1E2E #89B4FA #FFFFFF", "#1E1E2E #89b4fa", 5, true, JSONObject.NULL}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(SettingsBackup.CHAT_BACKGROUND.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with the Chat background " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        JSONObject older = new JSONObject(file);
+        older.getJSONObject("settings").remove(SettingsBackup.CHAT_BACKGROUND.key);
+        SettingsBackup.apply(SettingsBackup.parse(older.toString()));
+        assertEquals("#1E1E2E", Settings.CHAT_BACKGROUND_COLOR.savedValue());
+
+        Bundle state = faded.toBundle();
+        assertEquals("#1E1E2E #89B4FA", SettingsBackup.Snapshot.fromBundle(state).chatBackground);
+        state.putString("chat_background_color", "#1e1e2e");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).chatBackground);
+    }
+
+    /** [text] without the isolation marks {@link app.morphe.extension.shared.L10n#isolate} puts around a code. */
+    private static String plain(String text) {
+        return text.replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), "");
     }
 
     /**

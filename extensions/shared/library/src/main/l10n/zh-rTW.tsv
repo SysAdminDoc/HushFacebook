@@ -2418,6 +2418,9 @@ If your patched Facebook includes Badge and logo colors, badges will be Facebook
 If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.	如果你修補的 Facebook 包含「徽章和標誌顏色」，標誌將使用 Facebook 的藍色。
 # context: import preview sentence: the file sets the Badge color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, badges will be %1$s.	如果你修補的 Facebook 包含「徽章和標誌顏色」，徽章將為 %1$s。
+If your patched Facebook includes Chat background, chats will keep Facebook's own background.	如果你修補的 Facebook 包含「聊天背景」，聊天將保留 Facebook 自己的背景。
+If your patched Facebook includes Chat background, chats will show %1$s behind the messages.	如果你修補的 Facebook 包含「聊天背景」，聊天的訊息後面將顯示 %1$s。
+If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s at the bottom.	如果你修補的 Facebook 包含「聊天背景」，聊天將從頂部的 %1$s 漸變到底部的 %2$s。
 # context: import preview sentence: the file sets the Logo color row; %1$s is a color code like #2ECC71; "Badge and logo colors" is the patch's name, keep it as translated for that patch
 If your patched Facebook includes Badge and logo colors, the logo will be %1$s.	如果你修補的 Facebook 包含「徽章和標誌顏色」，標誌將為 %1$s。
 # context: title of the row that holds a color code for the selected tab's icon and the line over it in the tab bar

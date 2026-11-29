@@ -994,6 +994,9 @@ If your patched Facebook includes Accent color, Facebook's blue will be %1$s.	إ
 If your patched Facebook includes Accent color, the Custom choice will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن لون التمييز، فسيكون خيار التخصيص %1$s.
 If your patched Facebook includes Accent color, the Custom choice will keep Facebook's blue.	إذا كان فيسبوك المعدّل لديك يتضمن لون التمييز، فسيحتفظ خيار التخصيص بأزرق فيسبوك.
 If your patched Facebook includes Badge and logo colors, badges will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فستكون الشارات %1$s.
+If your patched Facebook includes Chat background, chats will keep Facebook's own background.	إذا كان فيسبوك المعدّل لديك يتضمن خلفية المحادثات، فستحتفظ المحادثات بخلفية فيسبوك الأصلية.
+If your patched Facebook includes Chat background, chats will show %1$s behind the messages.	إذا كان فيسبوك المعدّل لديك يتضمن خلفية المحادثات، فسيظهر اللون %1$s خلف الرسائل في المحادثات.
+If your patched Facebook includes Chat background, chats will fade from %1$s at the top to %2$s at the bottom.	إذا كان فيسبوك المعدّل لديك يتضمن خلفية المحادثات، فستتدرّج المحادثات من %1$s في الأعلى إلى %2$s في الأسفل.
 If your patched Facebook includes Badge and logo colors, badges will be Facebook's red.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فستكون الشارات أحمر فيسبوك.
 If your patched Facebook includes Badge and logo colors, the logo will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيكون الشعار %1$s.
 If your patched Facebook includes Badge and logo colors, the logo will be Facebook's blue.	إذا كان فيسبوك المعدّل لديك يتضمن ألوان الشارات والشعار، فسيكون الشعار أزرق فيسبوك.
