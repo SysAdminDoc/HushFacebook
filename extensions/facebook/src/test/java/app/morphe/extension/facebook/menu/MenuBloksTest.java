@@ -100,6 +100,7 @@ public class MenuBloksTest {
         PauseForTests.resume();
         Settings.HIDE_MENU_CREATE_PAGE.resetToDefault();
         Settings.HIDE_MENU_SHORTCUTS.resetToDefault();
+        Settings.HIDE_MENU_TAB_BADGE.resetToDefault();
         MenuBloks.forgetForTests();
         FeedFilterCounters.clear();
         HookStatus.clear();
@@ -266,6 +267,49 @@ public class MenuBloksTest {
     }
 
     /** A node's answer is kept, so a layout pass over the same node doesn't read it again. */
+    /**
+     * The number by your name at the top of the Menu as 588 draws it (#605): a native template
+     * holding its value, beside the two nodes that log it as it shows.
+     */
+    private static Node profileBadge(String position, int count) {
+        return column(
+                new Node().with(38, "y0nq9h:17").with(40, "{\"__ntvalue__\":\"" + count + "\"}"),
+                new Node().with(36, "fb_badging_event").with(38, "{\"badge_display_style\":\"numbered\","
+                        + "\"badge_position\":\"" + position + "\",\"event_type\":\"impression\",\"surface\":\"menu\","
+                        + "\"use_case_id\":\"profile\",\"badge_value\":" + count + "}"),
+                new Node().with(36, "mini_switcher_ep_badge_count")
+                        .with(38, "{\"entry_point_badge_count\":" + count + ",\"initiator_account_type\":0}"));
+    }
+
+    @Test
+    public void theNumberByYourNameGoesWithTheMenuTabBadgeSwitch() {
+        Node badge = profileBadge("menu_profile", 3);
+        Node holder = column(badge);
+        Node name = new Node().with(38, "Matt Parker");
+        Node row = column(name, holder);
+        List<Object> only = holder.children();
+        assertSame("off, the number stays", only, MenuBloks.children(only));
+
+        Settings.HIDE_MENU_TAB_BADGE.save(true);
+        assertTrue("the number leaves its list, though it's the only child", MenuBloks.children(only).isEmpty());
+        assertSame("the row with your name stays", row.children(), MenuBloks.children(row.children()));
+        assertSame("the nodes logging the number stay", badge.children(), MenuBloks.children(badge.children()));
+        for (List<Object> list : lists()) assertSame("the rest of the Menu stays", list, MenuBloks.children(list));
+        List<Object> beside = Arrays.asList(name, badge);
+        assertEquals(Collections.singletonList(name), MenuBloks.children(beside));
+        String line = counterLine();
+        assertTrue(line, line != null && line.contains("number by your name 2"));
+    }
+
+    /** A badge logged for another spot in the Menu isn't the number by your name, and stays. */
+    @Test
+    public void aBadgeForAnotherSpotStays() {
+        Settings.HIDE_MENU_TAB_BADGE.save(true);
+        List<Object> other = column(profileBadge("menu_bookmark", 3)).children();
+        assertSame(other, MenuBloks.children(other));
+        assertNull(counterLine());
+    }
+
     @Test
     public void aNodesAnswerIsKept() {
         Settings.HIDE_MENU_SHORTCUTS.save(true);

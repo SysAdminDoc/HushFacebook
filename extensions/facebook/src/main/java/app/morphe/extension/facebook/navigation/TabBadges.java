@@ -31,9 +31,12 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * and each hands the count it's about to write to {@link #iconCount} first, which answers 0 while the
  * switch is on.
  *
- * <p>The arrow by your name at the top of Menu counts what's new on your other profiles and linked
- * accounts (#605). Its component hands that count to {@link #switcherCount} as it's built, which
- * answers 0 while the Menu tab's switch is on, so the arrow shows no number.
+ * <p>The account switcher's arrow counts what's new on your other profiles and linked accounts
+ * (#605). Where Facebook builds that arrow natively, its component hands the count to
+ * {@link #switcherCount} as it's built, which answers 0 while the Menu tab's switch is on, so the
+ * arrow shows no number. Where the top of the Menu is a Bloks view, as on some 588 accounts, the number by your
+ * name is a Bloks node that never reaches that component, and
+ * {@link app.morphe.extension.facebook.menu.MenuBloks} leaves it out under the same switch.
  *
  * <p>Nothing here marks anything seen or touches a notification, so they still arrive and
  * the Notifications tab still lists them. A launcher that counts the notifications in the shade on
@@ -154,7 +157,7 @@ public final class TabBadges {
     }
 
     /**
-     * The hook, first in the constructor of the arrow by your name at the top of Menu: the count of
+     * The hook, first in the constructor of the account switcher's native arrow: the count of
      * what's new on your other profiles and linked accounts to show instead of [count]. 0 while Hide
      * the Menu tab badge is on, so the arrow has no number; otherwise Facebook's own.
      */
