@@ -1821,9 +1821,15 @@ public final class SavedChain {
                 InputDevice.SOURCE_TOUCHSCREEN, 0);
     }
 
+    /** The most views {@link #cardAt} looks at under one press. */
+    static final int MAX_VIEWS_UNDER_PRESS = 3000;
+
     /**
      * The card under ([x], [y]) in [activity]'s window: the deepest view on the way down that's a
      * child of a scrolling list with another shown child the same width. Null when there's none.
+     * Views under the point are tried from the top one down, as a press falls through a layer that
+     * doesn't take it: 588 lays an empty frame over most of Home, and stopping at it found no card
+     * under any press on the feed (#599).
      */
     @Nullable
     static Card cardAt(Activity activity, float x, float y) {
@@ -1832,27 +1838,42 @@ public final class SavedChain {
         if (view == null) return null;
         List<View> path = new ArrayList<>();
         path.add(view);
-        float px = x;
-        float py = y;
-        while (view instanceof ViewGroup) {
+        return cardUnder(activity, path, x, y, new int[]{MAX_VIEWS_UNDER_PRESS});
+    }
+
+    /**
+     * The card on the first way down from [path]'s last view, at ([x], [y]) in its own coordinates,
+     * that ends in one. [budget] counts down the views still allowed; when it runs out the path so far
+     * is read as it is.
+     */
+    @Nullable
+    private static Card cardUnder(Activity activity, List<View> path, float x, float y, int[] budget) {
+        View view = path.get(path.size() - 1);
+        boolean under = false;
+        if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            View hit = null;
-            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+            for (int i = group.getChildCount() - 1; i >= 0 && budget[0] > 0; i--) {
                 View child = group.getChildAt(i);
                 if (child == null || child.getVisibility() != View.VISIBLE) continue;
-                float cx = px + group.getScrollX() - child.getLeft() - child.getTranslationX();
-                float cy = py + group.getScrollY() - child.getTop() - child.getTranslationY();
-                if (cx >= 0 && cy >= 0 && cx < child.getWidth() && cy < child.getHeight()) {
-                    hit = child;
-                    px = cx;
-                    py = cy;
-                    break;
-                }
+                float cx = x + group.getScrollX() - child.getLeft() - child.getTranslationX();
+                float cy = y + group.getScrollY() - child.getTop() - child.getTranslationY();
+                if (cx < 0 || cy < 0 || cx >= child.getWidth() || cy >= child.getHeight()) continue;
+                under = true;
+                budget[0]--;
+                path.add(child);
+                Card card = cardUnder(activity, path, cx, cy, budget);
+                path.remove(path.size() - 1);
+                if (card != null) return card;
             }
-            if (hit == null) break;
-            path.add(hit);
-            view = hit;
         }
+        // A way down that went on and found nothing has already read every view above it.
+        if (under && budget[0] > 0) return null;
+        return cardOn(activity, path);
+    }
+
+    /** The card [path] passes through: its deepest view that's a list's child with a twin, or null. */
+    @Nullable
+    private static Card cardOn(Activity activity, List<View> path) {
         for (int i = path.size() - 2; i >= 0; i--) {
             View parent = path.get(i);
             View child = path.get(i + 1);

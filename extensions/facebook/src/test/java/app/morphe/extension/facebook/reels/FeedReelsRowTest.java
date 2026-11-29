@@ -94,6 +94,10 @@ public class FeedReelsRowTest {
                 list.addView(more, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, POST_H));
             }
             root.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FEED_H));
+            if (getIntent().getBooleanExtra("covered", false)) {
+                // 588 lays an empty frame over most of Home, above the feed, that takes no touches (#599).
+                root.addView(new FrameLayout(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FEED_H));
+            }
             setContentView(root);
         }
 
@@ -225,7 +229,12 @@ public class FeedReelsRowTest {
     }
 
     private void openFeed(int tiles) {
-        Intent intent = new Intent(RuntimeEnvironment.getApplication(), FeedPage.class).putExtra("tiles", tiles);
+        openFeed(tiles, false);
+    }
+
+    private void openFeed(int tiles, boolean covered) {
+        Intent intent = new Intent(RuntimeEnvironment.getApplication(), FeedPage.class)
+                .putExtra("tiles", tiles).putExtra("covered", covered);
         feedController = Robolectric.buildActivity(FeedPage.class, intent).setup();
         feed = feedController.get();
         idle(0);
@@ -347,6 +356,26 @@ public class FeedReelsRowTest {
         assertEquals("the feed scrolled up or down", 0, feed.list.offset);
         assertTrue(statusLine(), statusLine().contains(SavedChain.ROW_NEXT + " 1"));
         assertFalse(statusLine(), statusLine().contains(SavedChain.NEXT + " "));
+    }
+
+    /** On 588 an empty frame lies over Home's feed: the press goes through it, so the tile under it counts (#599). */
+    @Test
+    public void aTileUnderAnEmptyLayerStillStartsTheChain() {
+        openFeed(6, true);
+        press(0);
+        Object player = new Object();
+        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
+        SavedChain.Chain chain = SavedChain.chainForTests();
+        assertNotNull("a tile under an empty layer started no chain", chain);
+        assertTrue("the tile wasn't taken for a row", chain.card.row);
+        assertEquals("the chain's tile", "View reel by author 0", chain.card.label);
+
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
+        assertEquals("the next tile wasn't tapped through the layer", TAP, touchesOf(1));
     }
 
     @Test
