@@ -464,8 +464,14 @@ private val VIRTUAL_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_R
  *   LX/02xO;->A1g).
  *
  * The patch keeps the store as it's made and copies the setter into the store as [STORE_SWITCH],
- * whose first instructions read the tap's source and jump to the work, so nothing checks a reel or
- * the account. The extension's switchStore stub calls the copy with no player.
+ * whose first instructions read the tap's source and jump past the flag's set to the event, so
+ * nothing checks a reel or the account and only the overlay hears the choice. The extension's
+ * switchStore stub calls the copy with no player.
+ *
+ * Why not the flag (#606, 588 LX/09I9;): the real setter also tells the navigation bar before it
+ * sets the flag, and a reel's viewer, as it's let go, turns Clean mode back off through the setter
+ * whenever the flag reads yes. With the flag set by the copy alone, reels that followed stayed
+ * black at 0:00. The extension keeps the choice itself and starts the reels that follow clean.
  */
 
 /** The copy of the store's setter, made public in the store. */
@@ -475,8 +481,14 @@ internal const val KEEP_STORE = "$CLEAN_MODE->keepStore($OBJECT)V"
 
 private const val SWITCH_STORE = "switchStore"
 
-/** The [store]'s [setter], whose work from [workAt] sets the flag and posts the event from Facebook's [source]. */
-internal class StoreSwitch(val store: ClassDef, val setter: Method, val source: FieldReference, val workAt: Int)
+/**
+ * The [store]'s [setter], whose work from [workAt] sets the flag and, from [postAt], posts the
+ * event from Facebook's [source].
+ */
+internal class StoreSwitch(val store: ClassDef, val setter: Method, val source: FieldReference, val workAt: Int) {
+    /** Right after the flag's read and set, where the bus is taken and the event posted. */
+    val postAt: Int get() = workAt + 2
+}
 
 /** Where the sidebar's Clean mode button switches the store. Refuses unless all of it is as read from 585. */
 internal fun cleanModeStoreSwitch(
@@ -512,11 +524,12 @@ internal fun cleanModeStoreSwitch(
             (code[at].reference as FieldReference).let { it.definingClass == store.type && it.type == ATOMIC_BOOLEAN } &&
             code.getOrNull(at + 1)?.calls() == ATOMIC_BOOLEAN_SET
     } ?: refuse("the Clean mode setter doesn't set its flag")
-    val end = (workAt until code.size).firstOrNull { code[it].opcode == Opcode.RETURN_VOID }
+    val postAt = workAt + 2
+    val end = (postAt until code.size).firstOrNull { code[it].opcode == Opcode.RETURN_VOID }
         ?: refuse("the Clean mode setter's work doesn't return")
     val (sourceParameter, _, valueParameter) = parameterRegisters(setter)
     val known = mutableSetOf(sourceParameter - 1, sourceParameter, valueParameter)
-    for (at in workAt until end) {
+    for (at in postAt until end) {
         val instruction = code[at]
         if (instruction is OffsetInstruction || instruction.opcode == Opcode.THROW) {
             refuse("the Clean mode setter's work branches at $at")
@@ -524,7 +537,7 @@ internal fun cleanModeStoreSwitch(
         instruction.reads().firstOrNull { it !in known }?.let { refuse("the Clean mode setter's work reads v$it at $at") }
         instruction.written()?.let { known += it }
     }
-    if ((workAt until end).none { code[it].opcode == Opcode.NEW_INSTANCE && (code[it].reference as TypeReference).type == site.event }) {
+    if ((postAt until end).none { code[it].opcode == Opcode.NEW_INSTANCE && (code[it].reference as TypeReference).type == site.event }) {
         refuse("the Clean mode setter's work doesn't make the Clean mode event")
     }
     return StoreSwitch(store, setter, source, workAt)
@@ -548,7 +561,7 @@ private fun Instruction.reads(): List<Int> {
 
 /**
  * The store keeps itself in the extension as it's made, its setter gets a copy that goes straight
- * to the work, and the extension's stub calls the copy with a null in the source's and the
+ * to the event's post, and the extension's stub calls the copy with a null in the source's and the
  * player's places, the copy reading the source itself.
  */
 private fun BytecodePatchContext.switchFromSidebar(switch: StoreSwitch) {
@@ -564,7 +577,7 @@ private fun BytecodePatchContext.switchFromSidebar(switch: StoreSwitch) {
             sget-object p1, ${switch.source}
             goto :work
         """,
-        ExternalLabel("work", copy.getInstruction(switch.workAt)),
+        ExternalLabel("work", copy.getInstruction(switch.postAt)),
     )
     store.methods.add(copy)
     val signature = "${switch.store.type}->$STORE_SWITCH(${switch.setter.parameterTypes.joinToString("")})V"

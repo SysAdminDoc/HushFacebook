@@ -238,7 +238,14 @@ class ReelCleanModeFixtureTest {
                 assertEquals("$name: the copy reads the tap's source", switch.source.toString(),
                     ((copyCode[0] as ReferenceInstruction).reference as FieldReference).toString())
                 assertEquals("$name: into the source's place", sourceRegister, (copyCode[0] as OneRegisterInstruction).registerA)
-                assertEquals("$name: then jumps to the work", switch.workAt + 2, copyCode.target(1, copyCode[1] as OffsetInstruction))
+                // #606: the copy only tells the overlay. Facebook's remembered choice stays as it
+                // was, since setting it without the step the setter takes first for a sticky account
+                // left most of the reels after it black at 0:00.
+                assertEquals("$name: the flag's set follows its read", "$ATOMIC_BOOLEAN->set(Z)V", setterCode[switch.workAt + 1].called().toString())
+                assertEquals("$name: then jumps past the flag's set to the event", switch.postAt + 2,
+                    copyCode.target(1, copyCode[1] as OffsetInstruction))
+                assertTrue("$name: the copy's path never sets the flag",
+                    copyCode.drop(switch.postAt + 2).none { it.called()?.toString() == "$ATOMIC_BOOLEAN->set(Z)V" })
                 assertEquals("$name: the copy's work is the setter's own", setterCode.drop(switch.workAt).map { it.opcode },
                     copyCode.drop(switch.workAt + 2).map { it.opcode })
                 val stub = context.mutableClassDefBy(CLEAN_MODE_EXTENSION).methods.single { it.name == "switchStore" }.code()

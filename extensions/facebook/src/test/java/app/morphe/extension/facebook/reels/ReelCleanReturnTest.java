@@ -169,6 +169,9 @@ public class ReelCleanReturnTest {
         assertSame("the button alone marked the reel", Boolean.FALSE, state[0]);
         after(10_100L);
         assertReturned("with the Clean mode button on", 1);
+        // #606: the return holds for the reels that follow through the choice it keeps, not
+        // through Facebook's remembered choice.
+        assertTrue("a reel after the return started with its buttons", ReelCleanMode.startClean(false));
     }
 
     @Test

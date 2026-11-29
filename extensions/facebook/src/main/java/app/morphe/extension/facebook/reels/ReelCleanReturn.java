@@ -171,7 +171,7 @@ public final class ReelCleanReturn {
         HookStatus.invoked(FAMILY);
         try {
             if (store == null || !cleanSwitchOn()) return;
-            ReelCleanMode.switchStore(store, null, true);
+            ReelCleanMode.chooseClean(store);
             HookStatus.bound(FAMILY, "Back to Clean mode");
             HookStatus.counted(FAMILY, RETURNED);
         } catch (Throwable failure) {
@@ -203,5 +203,6 @@ public final class ReelCleanReturn {
         focused = true;
         fingerDown = false;
         waiting = false;
+        ReelCleanMode.chosen = false;
     }
 }

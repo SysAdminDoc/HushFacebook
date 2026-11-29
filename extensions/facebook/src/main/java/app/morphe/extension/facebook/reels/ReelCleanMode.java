@@ -97,6 +97,26 @@ public final class ReelCleanMode {
     static final String ENTERED_FROM_SIDEBAR = "Clean mode turned on from the sidebar button";
 
     /**
+     * The person's choice from the sidebar's Clean mode button or Back to Clean mode (#606), held
+     * here instead of in Facebook's remembered flag: setting that flag without the navigation bar
+     * step Facebook's own setter takes left the reels that followed black at 0:00. Cleared when a
+     * reel leaves Clean mode.
+     */
+    static volatile boolean chosen;
+
+    /** Logged when a reel leaving Clean mode ends the person's choice. */
+    static final String CHOICE_ENDED = "the sidebar's choice ended as a reel left Clean mode";
+
+    /**
+     * Puts the viewer in Clean mode for the person: tells the overlay through [store] and keeps the
+     * choice, so each reel that follows starts clean while the button's switch is on.
+     */
+    static void chooseClean(Object store) {
+        chosen = true;
+        switchStore(store, null, true);
+    }
+
+    /**
      * Facebook's Clean mode store (#391), kept as it's made. Weakly, since Facebook's injector owns
      * it and a new session makes a new one. Package-private so a test can start without one.
      */
@@ -143,11 +163,11 @@ public final class ReelCleanMode {
     }
 
     /**
-     * The sidebar button's tap. It sets the store's remembered choice the way Facebook's own menu
-     * item does for accounts with sticky Clean mode, and the store tells the overlay, which hides the
-     * sidebar. The choice then holds for each reel that follows, until Facebook's Clean mode button
-     * over a clean reel turns it off through {@link #stickyClean}. Where [button], the view tapped,
-     * sat is where Facebook's way back out goes ({@link CleanExitSpot}). Never throws.
+     * The sidebar button's tap. The store tells the overlay, which hides the sidebar, and the choice
+     * is kept here ({@link #chooseClean}). It then holds for each reel that follows, until Facebook's
+     * Clean mode button over a clean reel turns it off through {@link #stickyClean}. Where [button],
+     * the view tapped, sat is where Facebook's way back out goes ({@link CleanExitSpot}). Never
+     * throws.
      */
     public static void enterClean(@Nullable View button) {
         try {
@@ -157,7 +177,7 @@ public final class ReelCleanMode {
                 Logger.printInfo(() -> "Reel Clean mode: no store to switch from the sidebar button");
                 return;
             }
-            switchStore(kept, null, true);
+            chooseClean(kept);
             HookStatus.bound(FAMILY, "Clean mode sidebar button");
             HookStatus.counted(FAMILY, ENTERED_FROM_SIDEBAR);
             CleanExitSpot.tapped(button);
@@ -170,21 +190,24 @@ public final class ReelCleanMode {
     /**
      * Filled by the patch: calls the store's copy of its setter with [clean]. The copy skips the
      * setter's checks of the reel and the account, takes Facebook's own source of a Clean mode tap,
-     * and goes straight to setting the choice and telling the overlay. [spare] only lends the patch
-     * a register for the source and the player the copy doesn't read.
+     * and goes straight to telling the overlay, leaving Facebook's remembered flag alone (#606).
+     * [spare] only lends the patch a register for the source and the player the copy doesn't read.
      */
     public static void switchStore(Object store, @Nullable Object spare, boolean clean) { }
 
     /**
      * Injection point, right after a part of the Reels viewer reads Facebook's remembered Clean
-     * mode flag as it's made. True starts that part clean. Never throws.
+     * mode flag as it's made. True starts that part clean: always with the switch on, and after the
+     * person chose Clean mode from the sidebar's button while that button's switch is on. Never
+     * throws.
      *
      * @param facebook what Facebook's flag answered.
      */
     public static boolean startClean(boolean facebook) {
         try {
             HookStatus.invoked(FAMILY);
-            if (facebook || !Utils.settingsReady() || !Settings.REEL_CLEAN_MODE.get()) return facebook;
+            if (facebook || !Utils.settingsReady()) return facebook;
+            if (!Settings.REEL_CLEAN_MODE.get() && !(chosen && buttonOn())) return facebook;
             HookStatus.bound(FAMILY, "reel Clean mode");
             HookStatus.counted(FAMILY, STARTED_CLEAN);
             return true;
@@ -231,9 +254,9 @@ public final class ReelCleanMode {
 
     /**
      * Injection point, the overlay's state update as it hears Clean mode switch, holding the new
-     * value as its only element. While the switch is on, a no becomes {@link #LEFT_CLEAN}. Back to
-     * Clean mode hears either answer ({@link ReelCleanReturn#heard}, #519). The same array comes
-     * back. Never throws.
+     * value as its only element. While the switch is on, a no becomes {@link #LEFT_CLEAN}. A no also
+     * ends the person's choice from the sidebar ({@link #chosen}). Back to Clean mode hears either
+     * answer ({@link ReelCleanReturn#heard}, #519). The same array comes back. Never throws.
      *
      * @param state Facebook's state update.
      */
@@ -241,6 +264,10 @@ public final class ReelCleanMode {
         try {
             if (state != null && state.length == 1 && state[0] instanceof Boolean) {
                 boolean clean = (Boolean) state[0];
+                if (!clean && chosen) {
+                    chosen = false;
+                    Logger.printInfo(() -> "Reel Clean mode: " + CHOICE_ENDED);
+                }
                 if (!clean && on()) state[0] = LEFT_CLEAN;
                 ReelCleanReturn.heard(clean);
             }
