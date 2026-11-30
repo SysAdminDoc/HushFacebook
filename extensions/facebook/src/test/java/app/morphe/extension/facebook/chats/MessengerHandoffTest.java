@@ -505,6 +505,45 @@ public class MessengerHandoffTest {
                 + MessengerHandoff.OPENED_PAST_KEY_CHECK + " 2", statusLine());
     }
 
+    /** A context answering [packageName] as the running app's package, the rest from the test app. */
+    private static Context running(String packageName) {
+        return new ContextWrapper(RuntimeEnvironment.getApplication()) {
+            @Override
+            public String getPackageName() {
+                return packageName;
+            }
+        };
+    }
+
+    /**
+     * #595: a copy of Facebook (Clone install) opens a chat in the copy of Messenger beside it, even
+     * with Meta's Messenger installed and Facebook's own launch aimed at Meta's. Facebook under its
+     * own name keeps that launch.
+     */
+    @Test
+    public void aCopyOfFacebookOpensChatsInTheMessengerCopy() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        installCopyWithLinks();
+        assertFalse("Facebook under its own name lost its launch to Meta's Messenger",
+                MessengerHandoff.openInCopy(running(MessengerIcon.FACEBOOK), facebooksChatIntent(), null));
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+
+        Context copy = running("com.facebook.katana.hush");
+        assertTrue("the copy of Facebook opened Meta's Messenger",
+                MessengerHandoff.openInCopy(copy, facebooksChatIntent(), "fb-messenger://user/4"));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerIconForTests.CLONE_PACKAGE, started.getPackage());
+        assertEquals("fb-messenger://user/4", String.valueOf(started.getData()));
+        assertTrue("the copy got Facebook's own extras", started.getExtras() == null || started.getExtras().isEmpty());
+
+        Intent store = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + MessengerCard.MESSENGER));
+        assertTrue(MessengerHandoff.openInCopy(copy, store, null));
+        assertEquals("the Play Store route opened Meta's Messenger", MessengerIconForTests.CLONE_HOME,
+                MessengerIconForTests.nextStarted().getComponent());
+        assertTrue(statusLine().contains(MessengerHandoff.OPENED_IN_COPY + " 2"));
+    }
+
     /**
      * A Messenger route the copy has no link handler for (Facebook's Play Store page for Messenger,
      * a launch with no link at all) opens the copy's home screen, and the link Facebook passes along
@@ -537,7 +576,7 @@ public class MessengerHandoffTest {
      */
     @Test
     public void facebooksMessengerLaunchStaysItsOwnUnlessOnlyACopyIsThere() {
-        Context app = RuntimeEnvironment.getApplication();
+        Context app = running(MessengerIcon.FACEBOOK);
         installCopyWithLinks();
         assertFalse("an off switch opened the copy", MessengerHandoff.openInCopy(app, facebooksChatIntent(), null));
         Settings.OPEN_CHATS_IN_MESSENGER.save(true);

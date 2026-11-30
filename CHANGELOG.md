@@ -22,6 +22,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Plain emoji in comments` shows every emoji your phone can draw now, the way Messenger's picker does. Hearts, keycaps, flags and the joined ones like professions and families were missing, so the grid looked like part of a set. (#624)
 * With `Hide "People you may know" in the Friends tab` on, the Friends tab stops loading once it reaches People you may know, so it doesn't spin for minutes, and it stays blank instead of showing Facebook's empty screen with Upload contacts. (#600)
 * `Open chats in Messenger` now reaches a Messenger patched with another key, like HushMessenger, from a profile's Message button and the chat links too. Facebook only counts a Messenger signed with the same key as itself, so those kept the chat inside Facebook or sent you to the Play Store. (#614)
+* A copy of Facebook installed with Clone install opens chats in the Messenger copy beside it with `Open chats in Messenger` on, even when Meta's Messenger is installed too. It used to open Meta's. (#595)
 
 ## 0.26.0 (2026-11-29)
 

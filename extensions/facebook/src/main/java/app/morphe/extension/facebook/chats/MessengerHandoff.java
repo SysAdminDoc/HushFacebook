@@ -312,6 +312,10 @@ public final class MessengerHandoff {
      *   <li>Meta's isn't installed and enabled, and a copy under another package name is.</li>
      * </ul>
      *
+     * A copy of Facebook, under another package name as Clone install makes it, opens a copy of
+     * Messenger whenever one is there, Meta's installed or not: someone who cloned both apps wants
+     * the two copies talking to each other (#595).
+     *
      * Messenger gets the chat's link, the one in Facebook's intent or else the one Facebook passed
      * along as [link], when it has a handler for it, or else its home screen. None of Facebook's
      * own extras go with it: they carry Facebook's session, and Messenger here is an app Facebook
@@ -324,9 +328,13 @@ public final class MessengerHandoff {
                     || !Settings.OPEN_CHATS_IN_MESSENGER.get()) return false;
             PackageManager packages = context.getPackageManager();
             String route = shape(intent);
-            Intent home;
-            String counted;
-            if (MessengerCard.lookUp(packages)) {
+            String self = context.getPackageName();
+            Intent home = MessengerIcon.isFacebookCopy(self) ? MessengerIcon.copyLaunch(packages, self) : null;
+            String counted = OPENED_IN_COPY;
+            if (home != null) {
+                // A copy of Facebook goes with a copy of Messenger, Meta's beside it or not (#595).
+                Logger.printDebug(() -> "Messenger launch (" + route + ") goes to the Messenger copy beside this Facebook copy");
+            } else if (MessengerCard.lookUp(packages)) {
                 if (goesTo(packages, intent, MessengerCard.MESSENGER)) {
                     Logger.printDebug(() -> "Messenger launch (" + route + ") left to Facebook");
                     return false;
@@ -334,8 +342,7 @@ public final class MessengerHandoff {
                 home = packages.getLaunchIntentForPackage(MessengerCard.MESSENGER);
                 counted = OPENED_PAST_KEY_CHECK;
             } else {
-                home = MessengerIcon.copyLaunch(packages, context.getPackageName());
-                counted = OPENED_IN_COPY;
+                home = MessengerIcon.copyLaunch(packages, self);
             }
             ComponentName homeScreen = home == null ? null : home.getComponent();
             if (homeScreen == null) return false;
