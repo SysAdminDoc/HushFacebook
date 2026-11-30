@@ -3352,3 +3352,6 @@ Closes Facebook's offer to install the Forum app when you go into a group, the w
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Chữ bài viết bình thường
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Bài viết hiện chữ bằng phông và cỡ chữ thường, bỏ chữ đậm, tiêu đề lớn hơn và phông mã mà một số bài viết dùng. Chữ nghiêng vẫn giữ.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Cuộn qua thanh tua
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Vuốt lên hoặc xuống bắt đầu trên thanh tua của video bảng tin sẽ cuộn bảng tin, và thanh chỉ nâng lên và tua video khi bạn kéo sang ngang. Chạm vào thanh vẫn nhảy tới đó. Cần bật Thanh tua trên video bảng tin.

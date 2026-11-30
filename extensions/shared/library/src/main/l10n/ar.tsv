@@ -2427,3 +2427,6 @@ Closes Facebook's offer to install the Forum app when you go into a group, the w
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	نص المنشورات العادي
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	تعرض المنشورات نصها بالخط والحجم العاديين، بدون الخط العريض والعناوين الأكبر وخط الكود الذي تستخدمه بعض المنشورات. يبقى الخط المائل.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	التمرير فوق شريط التقدم
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	التمرير لأعلى أو لأسفل الذي يبدأ على شريط التقدم لفيديو في الخلاصة يمرّر الخلاصة، ولا يرتفع الشريط ولا يحرّك الفيديو إلا عند السحب جانبياً. النقر على الشريط ما زال ينتقل إلى ذلك الموضع. يتطلب تشغيل شريط التقدم على فيديوهات الخلاصة.

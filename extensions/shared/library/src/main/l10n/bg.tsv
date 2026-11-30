@@ -3352,3 +3352,6 @@ Closes Facebook's offer to install the Forum app when you go into a group, the w
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Обикновен текст на публикациите
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Публикациите показват текста си с обикновения шрифт и размер, без удебеляването, по-големите заглавия и шрифта за код, които някои публикации използват. Курсивът остава.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Превъртане през лентата за превъртане
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Плъзгане нагоре или надолу, което започва върху лентата за превъртане на видео в новините, превърта новините, а лентата се вдига и мести видеото само когато плъзнете настрани. Докосване на лентата пак прескача там. Изисква включена Лента за превъртане на видеата в новините.

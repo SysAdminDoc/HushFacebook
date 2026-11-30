@@ -348,6 +348,11 @@ public final class FeedVideoControls {
         return thinOn() && Settings.FEED_VIDEO_SEEK_BAR_FLAT_DRAG.get();
     }
 
+    /** A touch on the bar waits for a sideways drag, and a swipe up or down scrolls the feed under it (#650). */
+    static boolean sidewaysOn() {
+        return seekOn() && Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS.get();
+    }
+
     private static boolean openOn() {
         return inBuild() && Settings.FEED_VIDEO_FULL_PLAYER_BUTTON.get();
     }
@@ -557,6 +562,13 @@ public final class FeedVideoControls {
         ViewParent parent = button.getParent();
         if (!(parent instanceof ViewGroup)) return;
         ViewGroup group = (ViewGroup) parent;
+        if (button instanceof Scrub && ((Scrub) button).sideways.beneath != null) {
+            // A swipe that started on this bar is scrolling the feed, and taking the bar off now would
+            // cancel the scroll: it stays out of sight until the swipe ends (#650).
+            button.setVisibility(View.GONE);
+            ((Scrub) button).sideways.leaveAfter = true;
+            return;
+        }
         if (!leaving && !group.isInLayout()) {
             group.removeView(button);
             return;
@@ -1581,6 +1593,147 @@ public final class FeedVideoControls {
     }
 
     /**
+     * Scroll past the seek bar (#650). The bar sits over the feed in the window's content, outside the
+     * feed's list, so as a SeekBar it starts a drag the moment a finger lands on it: a swipe meant to
+     * scroll the feed that starts there raises the bar and moves the video instead. With the switch on,
+     * a touch on the bar waits. Once it has gone past the touch slop more sideways than up or down, the
+     * bar gets it from its first event, as a drag. Once it has gone further up or down, the views under
+     * the bar get it from its first event instead, through their own dispatch, so the feed scrolls and
+     * flings as if the bar weren't there. A lift before either is a tap on the bar.
+     */
+    static final class Sideways {
+        /** The touch's first event while it's still undecided. */
+        @Nullable MotionEvent down;
+        /** The view under the bar that took the touch, while it goes there. */
+        @Nullable View beneath;
+        /** The touch went up or down and nothing under the bar took it: the rest of it goes nowhere. */
+        boolean dropped;
+        /** The bar was taken off while the touch went under it, and goes once the touch ends. */
+        boolean leaveAfter;
+
+        void start(MotionEvent event) {
+            down = MotionEvent.obtain(event);
+        }
+
+        /** Whether the touch going on is this one's to route. */
+        boolean routing() {
+            return down != null || beneath != null || dropped;
+        }
+
+        void clear() {
+            if (down != null) down.recycle();
+            down = null;
+            beneath = null;
+            dropped = false;
+        }
+
+        boolean touch(Scrub bar, MotionEvent event) {
+            int action = event.getActionMasked();
+            boolean ends = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
+            if (beneath != null || dropped) {
+                if (beneath != null) forward(beneath, bar, event);
+                if (ends) finish(bar);
+                return true;
+            }
+            MotionEvent first = down;
+            if (first == null || action == MotionEvent.ACTION_DOWN) return true;
+            if (action == MotionEvent.ACTION_CANCEL) {
+                finish(bar);
+                return true;
+            }
+            if (action == MotionEvent.ACTION_UP) {
+                // A tap: the bar's own, which jumps there.
+                down = null;
+                bar.own(first);
+                first.recycle();
+                bar.own(event);
+                finish(bar);
+                return true;
+            }
+            if (action != MotionEvent.ACTION_MOVE) return true;
+            float across = Math.abs(event.getX() - first.getX());
+            float along = Math.abs(event.getY() - first.getY());
+            int slop = android.view.ViewConfiguration.get(bar.getContext()).getScaledTouchSlop();
+            if (across > slop && across >= along) {
+                down = null;
+                bar.own(first);
+                first.recycle();
+                return bar.own(event);
+            }
+            if (along > slop) {
+                down = null;
+                beneath = takerUnder(bar, first);
+                first.recycle();
+                if (beneath == null) {
+                    dropped = true;
+                } else {
+                    forward(beneath, bar, event);
+                    Logger.printDebug(() -> "Feed video controls: a swipe on the seek bar went to the feed under it");
+                }
+            }
+            return true;
+        }
+
+        private void finish(Scrub bar) {
+            clear();
+            if (leaveAfter) {
+                leaveAfter = false;
+                ViewParent parent = bar.getParent();
+                if (parent instanceof ViewGroup) ((ViewGroup) parent).post(() -> {
+                    if (bar.getParent() == parent) ((ViewGroup) parent).removeView(bar);
+                });
+            }
+        }
+
+        /**
+         * The view below [bar] in its parent that takes [first], handed a copy of it the way the parent
+         * would hand it over: the topmost one under the touch that answers yes. Null when none does.
+         */
+        @Nullable
+        private static View takerUnder(Scrub bar, MotionEvent first) {
+            ViewParent parent = bar.getParent();
+            if (!(parent instanceof ViewGroup)) return null;
+            ViewGroup group = (ViewGroup) parent;
+            for (int i = group.indexOfChild(bar) - 1; i >= 0; i--) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE) continue;
+                MotionEvent copy = placed(child, bar, first);
+                try {
+                    float x = copy.getX(), y = copy.getY();
+                    if (x < 0 || y < 0 || x >= child.getWidth() || y >= child.getHeight()) continue;
+                    if (child.dispatchTouchEvent(copy)) return child;
+                } finally {
+                    copy.recycle();
+                }
+            }
+            return null;
+        }
+
+        private static void forward(View beneath, Scrub bar, MotionEvent event) {
+            MotionEvent copy = placed(beneath, bar, event);
+            try {
+                beneath.dispatchTouchEvent(copy);
+            } finally {
+                copy.recycle();
+            }
+        }
+
+        /**
+         * A copy of [event], a touch on [bar], placed in [view]'s own coordinates. The bar moves with
+         * its video while the feed scrolls, so each event is placed from where both are as it comes.
+         */
+        private static MotionEvent placed(View view, Scrub bar, MotionEvent event) {
+            int[] from = new int[2];
+            int[] to = new int[2];
+            bar.getLocationInWindow(from);
+            view.getLocationInWindow(to);
+            MotionEvent copy = MotionEvent.obtain(event);
+            copy.offsetLocation(from[0] - to[0], from[1] - to[1]);
+            return copy;
+        }
+    }
+
+    /**
      * A thin white line with a thumb along the video's bottom edge, drawn here so it looks the same
      * under every Facebook theme. The list never sees a drag on it, since it sits above the list in
      * the screen's content, and being a SeekBar keeps Long press opens comments off it. A drag only
@@ -1611,6 +1764,8 @@ public final class FeedVideoControls {
         boolean storyTimes;
         int landing = -1;
         long landingUntil;
+        /** Where a touch on the bar goes while Scroll past the seek bar is on (#650). */
+        final Sideways sideways = new Sideways();
         Scrub(Control control, Target target) {
             super(target.content.getContext());
             this.control = control;
@@ -1716,6 +1871,24 @@ public final class FeedVideoControls {
                 control.wake();
                 dim(control, control.player.get());
             }
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                sideways.clear();
+                if (!control.story && sidewaysOn()) sideways.start(event);
+            }
+            if (sideways.routing()) {
+                try {
+                    return sideways.touch(this, event);
+                } catch (Throwable failure) {
+                    HookStatus.threw(FAMILY, "seek bar sideways drag", failure);
+                    sideways.clear();
+                    return true;
+                }
+            }
+            return super.onTouchEvent(event);
+        }
+
+        /** The SeekBar's own handling of [event], for a touch the bar takes as its own after all. */
+        boolean own(MotionEvent event) {
             return super.onTouchEvent(event);
         }
         @Override protected synchronized void onDraw(Canvas canvas) {

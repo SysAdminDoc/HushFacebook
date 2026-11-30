@@ -3352,3 +3352,6 @@ Closes Facebook's offer to install the Forum app when you go into a group, the w
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Teks postingan biasa
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Postingan menampilkan teksnya dengan font dan ukuran biasa, tanpa huruf tebal, judul yang lebih besar, dan font kode yang dipakai beberapa postingan. Huruf miring tetap ada.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Gulir melewati bilah geser
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Usapan ke atas atau bawah yang dimulai di bilah geser video feed akan menggulir feed, dan bilah hanya naik dan menggeser video saat Anda menyeret ke samping. Ketuk bilah tetap melompat ke titik itu. Perlu Bilah geser di video feed aktif.

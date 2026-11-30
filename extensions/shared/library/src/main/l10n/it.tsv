@@ -3352,3 +3352,6 @@ Closes Facebook's offer to install the Forum app when you go into a group, the w
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Testo dei post semplice
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	I post mostrano il testo con il carattere e la dimensione normali, senza il grassetto, i titoli più grandi e il carattere per il codice che alcuni post usano. Il corsivo resta.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Scorri oltre la barra di scorrimento
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Uno scorrimento verso l'alto o il basso che parte dalla barra di scorrimento di un video del feed fa scorrere il feed, e la barra si alza e sposta il video solo quando trascini di lato. Un tocco sulla barra salta ancora lì. Richiede Barra di scorrimento nei video del feed attiva.

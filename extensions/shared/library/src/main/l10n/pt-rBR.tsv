@@ -3238,3 +3238,6 @@ Closes Facebook's offer to install the Forum app when you go into a group, the w
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Texto simples nas publicações
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	As publicações mostram o texto na fonte e no tamanho normais, sem o negrito, os títulos maiores e a fonte de código que algumas publicações usam. O itálico continua.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Rolar por cima da barra de progresso
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Um deslize para cima ou para baixo que começa na barra de progresso de um vídeo do feed rola o feed, e a barra só sobe e move o vídeo quando você arrasta para o lado. Um toque na barra ainda pula para aquele ponto. Requer Barra de progresso nos vídeos do feed ativada.

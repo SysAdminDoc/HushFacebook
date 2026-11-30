@@ -3352,3 +3352,6 @@ Closes Facebook's offer to install the Forum app when you go into a group, the w
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	게시물 텍스트를 기본 서식으로
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	게시물 텍스트가 기본 글꼴과 크기로 표시되어, 일부 게시물에 쓰인 굵은 글씨, 큰 제목, 코드 글꼴이 빠져요. 기울임꼴은 그대로예요.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	탐색 막대 위에서도 스크롤
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	피드 동영상의 탐색 막대에서 시작한 위아래 스와이프는 피드를 스크롤하고, 막대는 옆으로 끌 때만 올라와 동영상을 옮겨요. 막대를 탭하면 여전히 그 위치로 이동해요. 피드 동영상 탐색 막대가 켜져 있어야 해요.

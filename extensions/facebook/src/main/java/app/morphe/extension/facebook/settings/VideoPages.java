@@ -608,6 +608,11 @@ final class VideoPages {
                         L10n.t("While you drag the thin line, it stays on the video's bottom edge like Instagram's, "
                                 + "with the time in the middle, instead of rising into the full bar with a time bubble. "
                                 + "Needs Thin line seek bar on.")));
+                // Asked as each touch on the bar starts (#650).
+                playback.addPreference(toggle(context, Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS,
+                        L10n.t("A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar "
+                                + "only rises and moves the video once you drag sideways. A tap on the bar still jumps there. "
+                                + "Needs Seek bar on feed videos on.")));
                 playback.addPreference(toggle(context, Settings.FEED_VIDEO_SEEK_BAR_TIMES,
                         L10n.t("Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. "
                                 + "Needs Seek bar on feed videos on.")));

@@ -3356,3 +3356,6 @@ Closes Facebook's offer to install the Forum app when you go into a group, the w
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	貼文文字用一般格式
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	貼文以一般字型和大小顯示文字，去掉部分貼文使用的粗體、較大的標題和程式碼字型。斜體會保留。
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	可在進度列上捲動
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	從動態影片進度列上開始的上下滑動會捲動動態，只有橫向拖曳時進度列才會升起並調整影片進度。輕觸進度列仍會跳到該處。需要開啟動態影片上的進度列。

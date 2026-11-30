@@ -455,6 +455,7 @@ public final class SettingsBackup {
             Settings.FEED_VIDEO_SEEK_BAR_EDGE,
             Settings.FEED_VIDEO_SEEK_BAR_THIN,
             Settings.FEED_VIDEO_SEEK_BAR_FLAT_DRAG,
+            Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS,
             Settings.FEED_VIDEO_SEEK_BAR_TIMES,
             Settings.FEED_VIDEO_SEEK_BAR_LENGTH,
             Settings.FEED_VIDEO_FULL_PLAYER_BUTTON,

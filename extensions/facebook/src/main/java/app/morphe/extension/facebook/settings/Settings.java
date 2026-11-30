@@ -2275,6 +2275,15 @@ public class Settings extends BaseSettings {
             };
 
     /**
+     * A touch on a feed video's seek bar waits to see which way it goes (#650): a swipe up or down
+     * scrolls the feed under the bar, and the bar only rises and moves the video once the finger has
+     * gone sideways. A tap still jumps there. Off, the bar takes every touch that lands on it, as a
+     * SeekBar does. Starts off. Asked as each touch starts.
+     */
+    public static final BooleanSetting FEED_VIDEO_SEEK_BAR_SIDEWAYS =
+            new BooleanSetting("hushfacebook_feed_video_seek_bar_scroll_past", FALSE);
+
+    /**
      * A seek bar along the bottom of a video story, where {@link #STORY_PROGRESS_BAR} draws, which
      * makes way for it. A drag holds the story and the let go moves it there (#386). Starts off.
      */
