@@ -3213,6 +3213,8 @@ Bold post times	Hora de publicación en negrita
 The time or date under the poster's name is bold, like the name.	La hora o la fecha bajo el nombre de quien publica aparece en negrita, como el nombre.
 Show full names	Mostrar nombres completos
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Un nombre largo en la parte superior de una publicación sigue en la línea siguiente en lugar de terminar en "...". Un nombre que cabe sigue ocupando una sola línea.
+Show full reel names	Mostrar nombres completos en los reels
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Un nombre largo en la parte inferior de un reel sigue en la línea siguiente en lugar de terminar en "...". El cambio se aplica desde el siguiente reel.
 Dark box behind feed video names	Recuadro oscuro detrás de los nombres en videos del feed
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Cuando un video de tu feed muestra el nombre de quien publica encima del video, ese nombre y la fecha debajo aparecen sobre el mismo recuadro oscuro. El cambio se ve en las publicaciones que se cargan después.
 Quality settings	Configuración de calidad

@@ -3213,6 +3213,8 @@ Bold post times	Beitragszeit fett
 The time or date under the poster's name is bold, like the name.	Die Uhrzeit oder das Datum unter dem Namen des Verfassers ist fett, wie der Name.
 Show full names	Vollständige Namen zeigen
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Ein langer Name oben in einem Beitrag geht in der nächsten Zeile weiter, statt mit „...“ zu enden. Ein Name, der passt, bleibt einzeilig.
+Show full reel names	Vollständige Namen in Reels zeigen
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Ein langer Name unten in einem Reel geht in der nächsten Zeile weiter, statt mit „...“ zu enden. Die Änderung gilt ab dem nächsten Reel.
 Dark box behind feed video names	Dunkler Kasten hinter Namen auf Feed-Videos
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Wenn ein Video in deinem Newsfeed den Namen des Verfassers auf dem Video zeigt, liegen dieser Name und das Datum darunter auf demselben dunklen Kasten. Die Änderung zeigt sich bei den danach geladenen Beiträgen.
 Quality settings	Qualitätseinstellungen

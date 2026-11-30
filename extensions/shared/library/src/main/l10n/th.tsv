@@ -3213,6 +3213,8 @@ Bold post times	เวลาโพสต์เป็นตัวหนา
 The time or date under the poster's name is bold, like the name.	เวลาหรือวันที่ใต้ชื่อของผู้โพสต์จะเป็นตัวหนาเหมือนชื่อ
 Show full names	แสดงชื่อเต็ม
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	ชื่อยาวที่ด้านบนของโพสต์จะขึ้นบรรทัดใหม่แทนการลงท้ายด้วย "..." ส่วนชื่อที่พอดีจะยังอยู่ในบรรทัดเดียว
+Show full reel names	แสดงชื่อเต็มใน Reels
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	ชื่อยาวที่ด้านล่างของ Reels จะขึ้นบรรทัดใหม่แทนการลงท้ายด้วย "..." การเปลี่ยนแปลงจะมีผลตั้งแต่ Reels ถัดไป
 Dark box behind feed video names	กล่องสีเข้มหลังชื่อบนวิดีโอในฟีด
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	เมื่อวิดีโอในฟีดข่าวแสดงชื่อของผู้โพสต์ทับอยู่บนวิดีโอ ชื่อนั้นและวันที่ด้านล่างจะอยู่บนกล่องสีเข้มเดียวกัน การเปลี่ยนแปลงจะเห็นในโพสต์ที่โหลดหลังจากนั้น
 Quality settings	การตั้งค่าคุณภาพ

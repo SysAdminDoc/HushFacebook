@@ -4198,6 +4198,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_show_full_names", FALSE);
 
     /**
+     * The same for the name at the bottom of a reel (#649,
+     * {@link app.morphe.extension.facebook.feed.CaptionBackdrop#nameLines}): one Facebook cuts short
+     * with "..." wraps onto the next lines. A change shows from the next reel.
+     */
+    public static final BooleanSetting SHOW_FULL_REEL_NAMES =
+            new BooleanSetting("hushfacebook_show_full_reel_names", FALSE);
+
+    /**
      * Names in the stories row and on an open story sit on the caption's dark box (#490,
      * {@link app.morphe.extension.facebook.feed.CaptionBackdrop#forStoryName}). A change shows the
      * next time the stories load.

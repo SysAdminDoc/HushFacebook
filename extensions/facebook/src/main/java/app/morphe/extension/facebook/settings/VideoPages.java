@@ -375,6 +375,13 @@ final class VideoPages {
             reels.addPreference(HushfacebookPreferenceFragment.foldReelCaptionsRow(context));
         }
         if (build.contains(PatchFamily.FULL_POST_TEXT)) {
+            // Read as each reel's name is laid out, through Show full names' hook, which tells a reel's
+            // header apart through the reel names' hook (#649).
+            if (reelNamesInBuild() && fullNamesInBuild()) {
+                reels.addPreference(toggle(context, Settings.SHOW_FULL_REEL_NAMES,
+                        L10n.t("A long name at the bottom of a reel wraps onto the next line instead of ending in \"...\". "
+                                + "A change shows from the next reel.")));
+            }
             // Asked as each reel caption is built, so a change shows on the next caption (#419).
             if (captionBackdropInBuild()) {
                 reels.addPreference(toggle(context, Settings.DIM_OPEN_REEL_CAPTIONS,

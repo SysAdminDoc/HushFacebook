@@ -105,6 +105,9 @@ public final class CaptionBackdrop {
     /** Counted each time a post's name gets room for more than Facebook's lines. */
     static final String NAME_WIDENED = "post name given more lines";
 
+    /** Counted each time a reel's name gets room for more than Facebook's lines (#649). */
+    static final String REEL_NAME_WIDENED = "reel name given more lines";
+
     /** The lines a post's name may take with Show full names on: room for a long name and what follows it. */
     static final int FULL_NAME_LINES = 4;
 
@@ -129,7 +132,8 @@ public final class CaptionBackdrop {
 
     /**
      * Header props the reel's author component made while a switch that tells a reel's header apart
-     * was on: Dark box behind reel names, Dark box behind feed video names or Show full names.
+     * was on: Dark box behind reel names, Dark box behind feed video names, Show full names or Show
+     * full reel names.
      */
     private static final Set<Object> REEL_AUTHORS = Collections.synchronizedSet(
             Collections.newSetFromMap(new WeakHashMap<>()));
@@ -152,6 +156,7 @@ public final class CaptionBackdrop {
     private static volatile boolean loggedReel;
     private static volatile boolean loggedMedia;
     private static volatile boolean loggedLines;
+    private static volatile boolean loggedReelLines;
     private static volatile boolean loggedViewerDate;
     private static volatile boolean loggedGroup;
 
@@ -280,12 +285,14 @@ public final class CaptionBackdrop {
     /**
      * The hook, right after the reel's author component makes its post header's props. Marks them
      * while a switch that treats a reel's header apart is on, so the header knows it's drawing a
-     * reel's name: Dark box behind reel names boxes it, and the other two leave it as Facebook drew it.
+     * reel's name: Dark box behind reel names boxes it, Show full reel names lets it wrap, and the
+     * other two leave it as Facebook drew it.
      */
     public static void reelAuthor(@Nullable Object props) {
         try {
             if (props != null && Utils.settingsReady() && (Settings.DIM_REEL_NAMES.get()
-                    || Settings.DIM_FEED_VIDEO_NAMES.get() || Settings.SHOW_FULL_NAMES.get())) {
+                    || Settings.DIM_FEED_VIDEO_NAMES.get() || Settings.SHOW_FULL_NAMES.get()
+                    || Settings.SHOW_FULL_REEL_NAMES.get())) {
                 REEL_AUTHORS.add(props);
             }
         } catch (Throwable failure) {
@@ -326,21 +333,25 @@ public final class CaptionBackdrop {
     /**
      * The hook, right after the post header reads how many lines its name may take (#533). With Show
      * full names on, a feed post's name cut to fewer than {@link #FULL_NAME_LINES} lines gets that many,
-     * so a long one wraps onto the next line; a name that fits still takes one. A reel's name, and
-     * every name with the switch off, paused or before the settings are ready, keeps Facebook's limit.
+     * so a long one wraps onto the next line; a name that fits still takes one. A reel's name gets the
+     * same with Show full reel names on instead (#649). Every name with its switch off, paused or
+     * before the settings are ready keeps Facebook's limit.
      */
     public static int nameLines(int lines) {
         try {
             HookStatus.bound(FAMILY, NAME_LINES);
             if (lines < 1 || lines >= FULL_NAME_LINES) return lines;
-            if (Boolean.TRUE.equals(REEL_HEADER.get())) return lines;
-            if (!Utils.settingsReady() || !Settings.SHOW_FULL_NAMES.get()) return lines;
+            boolean reel = Boolean.TRUE.equals(REEL_HEADER.get());
+            if (!Utils.settingsReady() || !(reel ? Settings.SHOW_FULL_REEL_NAMES : Settings.SHOW_FULL_NAMES).get()) {
+                return lines;
+            }
             HookStatus.invoked(FAMILY);
-            HookStatus.counted(FAMILY, NAME_WIDENED);
-            if (!loggedLines) {
-                loggedLines = true;
-                Logger.printDebug(() -> "Full post text: a post's name may take " + FULL_NAME_LINES
-                        + " lines instead of " + lines);
+            HookStatus.counted(FAMILY, reel ? REEL_NAME_WIDENED : NAME_WIDENED);
+            if (reel ? !loggedReelLines : !loggedLines) {
+                if (reel) loggedReelLines = true;
+                else loggedLines = true;
+                Logger.printDebug(() -> "Full post text: a " + (reel ? "reel" : "post") + "'s name may take "
+                        + FULL_NAME_LINES + " lines instead of " + lines);
             }
             return FULL_NAME_LINES;
         } catch (Throwable failure) {

@@ -3271,6 +3271,8 @@ Bold post times	Время публикации жирным
 The time or date under the poster's name is bold, like the name.	Время или дата под именем автора выделены жирным, как и имя.
 Show full names	Показывать имена полностью
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Длинное имя вверху публикации переносится на следующую строку, а не обрывается на «...». Имя, которое помещается, по-прежнему занимает одну строку.
+Show full reel names	Показывать имена в Reels полностью
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Длинное имя внизу Reels переносится на следующую строку, а не обрывается на «...». Изменение применяется со следующего Reels.
 Dark box behind feed video names	Темная подложка под именами на видео в ленте
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Когда видео в ленте показывает имя автора поверх видео, это имя и дата под ним лежат на той же темной подложке. Изменение видно на публикациях, загруженных после него.
 Quality settings	Настройки качества

@@ -3213,6 +3213,8 @@ Bold post times	Gönderi saatini kalın yap
 The time or date under the poster's name is bold, like the name.	Gönderi sahibinin adının altındaki saat ya da tarih, ad gibi kalın görünür.
 Show full names	Adları tam göster
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Bir gönderinin üstündeki uzun ad, "..." ile bitmek yerine sonraki satıra geçer. Sığan bir ad yine tek satırda kalır.
+Show full reel names	Reels'te adları tam göster
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Bir reel'in altındaki uzun ad, "..." ile bitmek yerine sonraki satıra geçer. Değişiklik bir sonraki reel'den itibaren geçerli olur.
 Dark box behind feed video names	Akıştaki video adlarının arkasında koyu kutu
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Akışındaki bir video, gönderi sahibinin adını videonun üstünde gösterdiğinde bu ad ve altındaki tarih de aynı koyu kutunun üstünde durur. Değişiklik, sonrasında yüklenen gönderilerde görünür.
 Quality settings	Kalite ayarları

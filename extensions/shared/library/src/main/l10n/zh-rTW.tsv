@@ -3217,6 +3217,8 @@ Bold post times	貼文時間加粗
 The time or date under the poster's name is bold, like the name.	發布者名稱下方的時間或日期會像名稱一樣以粗體顯示。
 Show full names	顯示完整名稱
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	貼文頂端的長名稱會換到下一行，而不是以「...」結尾。放得下的名稱仍只佔一行。
+Show full reel names	顯示完整連續短片名稱
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	連續短片底部的長名稱會換到下一行，而不是以「...」結尾。變更從下一部連續短片開始生效。
 Dark box behind feed video names	動態消息影片名稱的深色底框
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	當動態消息中的影片把發布者名稱顯示在影片上時，這個名稱和下方的日期也會顯示在同樣的深色底框上。變更會在之後載入的貼文上生效。
 Quality settings	畫質設定

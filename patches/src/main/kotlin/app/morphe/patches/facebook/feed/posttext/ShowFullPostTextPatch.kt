@@ -118,7 +118,7 @@ val showFullPostTextPatch = patch(
         "A tap on the text folds it back. Starts off. Turn posts on in Hushfacebook settings > News feed, " +
         "and reel captions under Reels and Watch, where an open or folded caption can also sit on a dark box like subtitles. " +
         "The names on reels and stories can get the same box, and so can a name drawn over a video in the feed. " +
-        "A long name at the top of a post can wrap onto a second line instead of getting cut off. " +
+        "A long name at the top of a post, or at the bottom of a reel, can wrap onto a second line instead of getting cut off. " +
         "Posts can also show their text in the regular font and size, without bold or bigger headings.",
 ) {
     category("Feed")

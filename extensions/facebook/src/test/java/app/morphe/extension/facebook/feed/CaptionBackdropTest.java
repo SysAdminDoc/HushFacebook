@@ -65,6 +65,7 @@ public class CaptionBackdropTest {
         Settings.DIM_REEL_NAMES.resetToDefault();
         Settings.DIM_FEED_VIDEO_NAMES.resetToDefault();
         Settings.SHOW_FULL_NAMES.resetToDefault();
+        Settings.SHOW_FULL_REEL_NAMES.resetToDefault();
         Settings.TEXT_BOX_DARKNESS.resetToDefault();
         Settings.SOFT_TEXT_BOXES.resetToDefault();
         CaptionBackdrop.header(null, null);
@@ -473,5 +474,37 @@ public class CaptionBackdropTest {
         CaptionBackdrop.header(feedPost, null);
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertEquals("paused, a post's name got more lines", 1, CaptionBackdrop.nameLines(1));
+    }
+
+    /**
+     * Show full reel names (#649): a reel's name Facebook cuts to one line gets room for four, with
+     * only that switch on, and a feed post's name stays Facebook's. Show full names alone still leaves
+     * a reel's name as it was, and a paused Hushfacebook keeps Facebook's count.
+     */
+    @Test
+    public void aLongReelNameGetsMoreLinesWithItsOwnSwitch() {
+        Object feedPost = new Object();
+        Object reelAuthor = new Object();
+        Settings.SHOW_FULL_REEL_NAMES.save(true);
+        CaptionBackdrop.reelAuthor(reelAuthor);
+        CaptionBackdrop.header(reelAuthor, null);
+        assertEquals("a reel's name kept one line", CaptionBackdrop.FULL_NAME_LINES, CaptionBackdrop.nameLines(1));
+        assertEquals("a bigger limit got smaller", 6, CaptionBackdrop.nameLines(6));
+        assertTrue(statusLine(), statusLine().contains(CaptionBackdrop.REEL_NAME_WIDENED + " 1"));
+
+        CaptionBackdrop.header(feedPost, Look.DEFAULT);
+        assertEquals("a feed post's name got more lines with only the reel switch on", 1, CaptionBackdrop.nameLines(1));
+
+        Settings.SHOW_FULL_REEL_NAMES.save(false);
+        Settings.SHOW_FULL_NAMES.save(true);
+        Object nextReel = new Object();
+        CaptionBackdrop.reelAuthor(nextReel);
+        CaptionBackdrop.header(nextReel, null);
+        assertEquals("Show full names widened a reel's name", 1, CaptionBackdrop.nameLines(1));
+
+        Settings.SHOW_FULL_REEL_NAMES.save(true);
+        CaptionBackdrop.header(nextReel, null);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused, a reel's name got more lines", 1, CaptionBackdrop.nameLines(1));
     }
 }

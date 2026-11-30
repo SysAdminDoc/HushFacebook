@@ -216,6 +216,7 @@ public final class SettingsBackup {
             Settings.SHOW_FULL_POST_TEXT,
             Settings.PLAIN_POST_TEXT,
             Settings.SHOW_FULL_NAMES,
+            Settings.SHOW_FULL_REEL_NAMES,
             Settings.SHOW_FULL_REEL_CAPTIONS,
             Settings.DIM_OPEN_REEL_CAPTIONS,
             Settings.DIM_FOLDED_REEL_CAPTIONS,

@@ -3213,6 +3213,8 @@ Bold post times	Удебелено време на публикациите
 The time or date under the poster's name is bold, like the name.	Часът или датата под името на автора са удебелени като името.
 Show full names	Показване на пълните имена
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Дълго име в горната част на публикация продължава на следващия ред, вместо да завършва с „...“. Име, което се събира, пак заема един ред.
+Show full reel names	Показване на пълните имена в клиповете
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Дълго име в долната част на клипа продължава на следващия ред, вместо да завършва с „...“. Промяната се вижда от следващия клип.
 Dark box behind feed video names	Тъмен фон зад имената във видеата в новините
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Когато видео в новините ти има името на публикувалия върху самото видео, това име и датата под него стоят на един и същ тъмен фон. Промяната се вижда в публикациите, показани след нея.
 Quality settings	Настройки за качество

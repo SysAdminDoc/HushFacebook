@@ -3213,6 +3213,8 @@ Bold post times	In đậm thời gian bài viết
 The time or date under the poster's name is bold, like the name.	Thời gian hoặc ngày dưới tên người đăng được in đậm, giống như tên.
 Show full names	Hiện tên đầy đủ
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Tên dài ở đầu bài viết sẽ xuống dòng thay vì kết thúc bằng "...". Tên vừa một dòng vẫn chỉ chiếm một dòng.
+Show full reel names	Hiện tên đầy đủ trên thước phim
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Tên dài ở cuối thước phim sẽ xuống dòng thay vì kết thúc bằng "...". Thay đổi áp dụng từ thước phim tiếp theo.
 Dark box behind feed video names	Khung tối sau tên trên video ở Bảng tin
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Khi một video trong Bảng tin hiện tên người đăng đè lên video, tên đó và ngày đăng bên dưới nằm trên cùng khung tối. Thay đổi hiện ở các bài viết tải sau đó.
 Quality settings	Cài đặt chất lượng

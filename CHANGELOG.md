@@ -4,6 +4,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+### Added
+
+* `Show full reel names` under Reels and Watch lets a long name at the bottom of a reel wrap onto the next line instead of ending in "...". `Show full names` still covers the name at the top of a post. It starts off. (#649)
+
 ### Changed
 
 * You need Morphe Manager 2.9.0 or newer now. The patches are built on Morphe patcher 2.7.0, and older Managers turn the bundle down, so update Manager before you repatch. Desktop patching needs morphe-desktop 2.5.0.

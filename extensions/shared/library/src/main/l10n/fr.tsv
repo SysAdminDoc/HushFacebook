@@ -3213,6 +3213,8 @@ Bold post times	Heures de publication en gras
 The time or date under the poster's name is bold, like the name.	L'heure ou la date sous le nom de l'auteur est en gras, comme le nom.
 Show full names	Afficher les noms complets
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Un nom long en haut d'une publication passe à la ligne au lieu de finir par « ... ». Un nom qui tient reste sur une seule ligne.
+Show full reel names	Afficher les noms complets des reels
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Un nom long en bas d'un reel passe à la ligne au lieu de finir par « ... ». Le changement s'applique à partir du reel suivant.
 Dark box behind feed video names	Fond sombre derrière les noms des vidéos du fil
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Quand une vidéo de votre fil affiche le nom de l'auteur par-dessus la vidéo, ce nom et la date en dessous partagent le même fond sombre. Un changement s'applique aux publications affichées ensuite.
 Quality settings	Paramètres de qualité
