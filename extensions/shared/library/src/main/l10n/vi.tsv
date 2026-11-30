@@ -3343,3 +3343,6 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Kích thước ảnh trên bình luận
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Ảnh đại diện cạnh bình luận, tính bằng dp, từ %1$s đến %2$s. Facebook vẽ ảnh theo một trong các kích thước riêng của nó, nên kích thước ở giữa sẽ lấy mức gần nhất, và ảnh ở câu trả lời đổi theo cùng tỷ lệ. Để trống để dùng %3$s.
 Pictures beside comments show at %1$s dp.	Ảnh cạnh bình luận hiện ở cỡ %1$s dp.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	Ẩn Xem bản dịch trên bài viết
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Bỏ liên kết Xem bản dịch của Facebook khỏi các bài viết bằng ngôn ngữ khác để bạn không chạm nhầm. Khi bật cả Tắt tự động dịch, mọi bài viết hiển thị đúng như khi được viết, không có liên kết.

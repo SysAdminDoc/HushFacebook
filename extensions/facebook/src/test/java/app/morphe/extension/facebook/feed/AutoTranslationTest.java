@@ -47,7 +47,57 @@ public class AutoTranslationTest {
     public void restore() {
         PauseForTests.resume();
         Settings.TURN_OFF_AUTO_TRANSLATION.resetToDefault();
+        Settings.HIDE_SEE_TRANSLATION.resetToDefault();
         HookStatus.clear();
+    }
+
+    /** #638: a post Facebook offers to translate gets no link, and one it translated by itself stays translated. */
+    @Test
+    public void hidingSeeTranslationLeavesTheLinkOut() {
+        assertFalse("the switch starts off", Settings.HIDE_SEE_TRANSLATION.get());
+        assertSame(Translatability.SEE_TRANSLATION, AutoTranslation.translationType(Translatability.SEE_TRANSLATION));
+        Settings.HIDE_SEE_TRANSLATION.save(true);
+        assertSame(Translatability.NO_TRANSLATION, AutoTranslation.translationType(Translatability.SEE_TRANSLATION));
+        assertSame("a post Facebook translated keeps its See original",
+                Translatability.AUTO_TRANSLATION, AutoTranslation.translationType(Translatability.AUTO_TRANSLATION));
+        assertSame(Translatability.NO_TRANSLATION, AutoTranslation.translationType(Translatability.NO_TRANSLATION));
+        assertSame(Translatability.HIDE_AUTO_TRANSLATION,
+                AutoTranslation.translationType(Translatability.HIDE_AUTO_TRANSLATION));
+        assertNull(AutoTranslation.translationType(null));
+        assertEquals(FamilyNames.AUTO_TRANSLATION + ": invoked 6, 1 found, 0 missing. Counted: "
+                + AutoTranslation.LINK_HIDDEN + " 1", statusLine());
+    }
+
+    /** #638: with both switches on, a post Facebook would translate shows as written with no link. */
+    @Test
+    public void bothSwitchesShowThePostAsWrittenWithNoLink() {
+        Settings.TURN_OFF_AUTO_TRANSLATION.save(true);
+        Settings.HIDE_SEE_TRANSLATION.save(true);
+        assertSame(Translatability.NO_TRANSLATION, AutoTranslation.translationType(Translatability.AUTO_TRANSLATION));
+        assertSame(Translatability.NO_TRANSLATION, AutoTranslation.translationType(Translatability.SEE_TRANSLATION));
+        assertEquals(FamilyNames.AUTO_TRANSLATION + ": invoked 2, 1 found, 0 missing. Counted: "
+                + AutoTranslation.POST_KEPT + " 1, " + AutoTranslation.LINK_HIDDEN + " 2", statusLine());
+    }
+
+    /** #638: paused, or with an enum that has no NO_TRANSLATION, the link is Facebook's to draw. */
+    @Test
+    public void pausedOrWithoutTheConstantTheLinkStays() {
+        Settings.HIDE_SEE_TRANSLATION.save(true);
+        for (HushfacebookPause.Reason reason : new HushfacebookPause.Reason[] {
+                HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP}) {
+            PauseForTests.pause(reason);
+            assertSame("a Hushfacebook paused by " + reason + " hid the link",
+                    Translatability.SEE_TRANSLATION, AutoTranslation.translationType(Translatability.SEE_TRANSLATION));
+            PauseForTests.resume();
+        }
+        assertSame(Translations.SEE_TRANSLATION, AutoTranslation.translationType(Translations.SEE_TRANSLATION));
+        assertTrue(statusLine(), statusLine().contains("1 missing"));
+    }
+
+    /** An enum with the two names the hook reads and no NO_TRANSLATION. */
+    private enum Translations {
+        AUTO_TRANSLATION,
+        SEE_TRANSLATION,
     }
 
     private static String statusLine() {

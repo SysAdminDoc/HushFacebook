@@ -21,6 +21,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * through answers SEE_TRANSLATION where it would answer AUTO_TRANSLATION, so the post keeps its
  * words and the link to translate it stays.
  *
+ * <p>Hide See translation (#638) goes one step further: a post marked SEE_TRANSLATION, by Facebook or
+ * by the switch above, reads as NO_TRANSLATION, the mark of a post Facebook has no translation for,
+ * so no link is drawn under it.
+ *
  * <p>A reel's caption is translated on the phone's request: the reels footer asks Facebook for a
  * translation when the reel says its caption can be. While the switch is on, that answer is no, so
  * the request isn't made.
@@ -64,9 +68,14 @@ public final class AutoTranslation {
     /** Counted each time a Reels query asks the server to send captions as they were written. */
     static final String QUERY_KEPT = "reels query asked for captions as written";
 
+    /** Counted each time a post's See translation link is left out (#638). */
+    static final String LINK_HIDDEN = "post See translation link left out";
+
     /** Facebook's GraphQLTranslatabilityType constants, kept as the enum's names. */
     static final String AUTO_TRANSLATION = "AUTO_TRANSLATION";
     static final String SEE_TRANSLATION = "SEE_TRANSLATION";
+    /** The mark of a post Facebook offers no translation for, so the feed draws no link under it. */
+    static final String NO_TRANSLATION = "NO_TRANSLATION";
 
     /** The comment translation type's constant for a comment shown as it was written. */
     static final String ORIGINAL = "ORIGINAL";
@@ -81,7 +90,12 @@ public final class AutoTranslation {
     @Nullable
     private static volatile Enum<?> original;
 
+    /** NO_TRANSLATION of the last enum class asked about, found the first time a link is hidden. */
+    @Nullable
+    private static volatile Enum<?> noTranslation;
+
     private static volatile boolean loggedPost;
+    private static volatile boolean loggedLink;
     private static volatile boolean loggedCaption;
     private static volatile boolean loggedComment;
     private static volatile boolean loggedQuery;
@@ -91,7 +105,9 @@ public final class AutoTranslation {
 
     /**
      * The hook, as the post translatability model hands back its translation type. Answers
-     * SEE_TRANSLATION of the same enum for AUTO_TRANSLATION while the switch is on, and [type]
+     * SEE_TRANSLATION of the same enum for AUTO_TRANSLATION while the switch is on. While Hide See
+     * translation is on, a post that would get the link (SEE_TRANSLATION, Facebook's or the one
+     * above) gets NO_TRANSLATION instead, so the feed draws no link under it (#638). [type]
      * otherwise.
      */
     @Nullable
@@ -99,16 +115,30 @@ public final class AutoTranslation {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, TYPE);
-            if (type == null || !AUTO_TRANSLATION.equals(type.name())) return type;
-            if (!Utils.settingsReady() || !Settings.TURN_OFF_AUTO_TRANSLATION.get()) return type;
-            Enum<?> see = seeTranslationOf(type);
-            if (see == null) return type;
-            HookStatus.counted(FAMILY, POST_KEPT);
-            if (!loggedPost) {
-                loggedPost = true;
-                Logger.printDebug(() -> "Auto-translation: a post marked for automatic translation keeps its own text");
+            if (type == null) return type;
+            boolean auto = AUTO_TRANSLATION.equals(type.name());
+            if (!auto && !SEE_TRANSLATION.equals(type.name())) return type;
+            if (!Utils.settingsReady()) return type;
+            Enum<?> answer = type;
+            if (auto && Settings.TURN_OFF_AUTO_TRANSLATION.get()) {
+                Enum<?> see = seeTranslationOf(type);
+                if (see == null) return type;
+                HookStatus.counted(FAMILY, POST_KEPT);
+                if (!loggedPost) {
+                    loggedPost = true;
+                    Logger.printDebug(() -> "Auto-translation: a post marked for automatic translation keeps its own text");
+                }
+                answer = see;
             }
-            return see;
+            if (!SEE_TRANSLATION.equals(answer.name()) || !Settings.HIDE_SEE_TRANSLATION.get()) return answer;
+            Enum<?> none = noTranslationOf(type);
+            if (none == null) return answer;
+            HookStatus.counted(FAMILY, LINK_HIDDEN);
+            if (!loggedLink) {
+                loggedLink = true;
+                Logger.printDebug(() -> "Auto-translation: a post's See translation link was left out");
+            }
+            return none;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, TYPE, failure);
             return type;
@@ -207,6 +237,23 @@ public final class AutoTranslation {
             return found;
         } catch (IllegalArgumentException missing) {
             HookStatus.missingMember(FAMILY, "enum constant", kind.getName(), ORIGINAL);
+            return null;
+        }
+    }
+
+    /** NO_TRANSLATION from the enum [type] belongs to, or null when it has none. */
+    @Nullable
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Enum<?> noTranslationOf(Enum<?> type) {
+        Class kind = type.getDeclaringClass();
+        Enum<?> cached = noTranslation;
+        if (cached != null && cached.getDeclaringClass() == kind) return cached;
+        try {
+            Enum<?> found = Enum.valueOf(kind, NO_TRANSLATION);
+            noTranslation = found;
+            return found;
+        } catch (IllegalArgumentException missing) {
+            HookStatus.missingMember(FAMILY, "enum constant", kind.getName(), NO_TRANSLATION);
             return null;
         }
     }

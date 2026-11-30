@@ -3343,3 +3343,6 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	댓글 사진 크기
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	댓글 옆의 프로필 사진 크기예요. 단위는 dp이고 %1$s부터 %2$s까지예요. Facebook은 자체 크기 중 하나로 그리기 때문에 그 사이의 크기는 가장 가까운 크기로 맞춰지고, 답글의 사진도 같은 비율로 바뀌어요. %3$s로 두려면 비워 두세요.
 Pictures beside comments show at %1$s dp.	댓글 옆의 사진이 %1$s dp로 보여요.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	게시물의 "번역 보기" 숨기기
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	다른 언어로 된 게시물 아래의 Facebook "번역 보기" 링크를 없애서 실수로 누르지 않게 해요. "자동 번역 끄기"도 켜면 모든 게시물이 링크 없이 작성된 그대로 표시돼요.

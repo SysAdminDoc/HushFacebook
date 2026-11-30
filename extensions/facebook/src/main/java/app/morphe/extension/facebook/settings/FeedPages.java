@@ -455,6 +455,11 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.TURN_OFF_AUTO_TRANSLATION,
                         L10n.t("Posts, comments and reel captions stay in the language they were written in. "
                                 + "Facebook's See translation link stays under them.")));
+                // Read as each post is drawn, the same way, so a change shows on the next ones.
+                feed.addPreference(toggle(context, Settings.HIDE_SEE_TRANSLATION,
+                        L10n.t("Takes Facebook's See translation link off posts in another language, so it's not "
+                                + "there to tap by mistake. With Turn off auto-translation on too, every post shows "
+                                + "as written with no link.")));
             }
             if (build.contains(PatchFamily.FEEDS_HEADER)) {
                 // Facebook settles the Feeds tab's header as the tab is built, so a change waits for a restart.

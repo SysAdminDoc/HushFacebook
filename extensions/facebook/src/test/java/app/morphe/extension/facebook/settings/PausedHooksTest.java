@@ -652,7 +652,9 @@ public class PausedHooksTest {
         // is free.
         probes.put(PatchFamily.AUTO_TRANSLATION, Arrays.asList(AutoTranslationForTests::keepsThePost,
                 AutoTranslationForTests::keepsTheCaption, AutoTranslationForTests::asksForCaptionsAsWritten,
-                AutoTranslationForTests::keepsTheComment, TranslateCommentsForTests::tapsTheLink));
+                AutoTranslationForTests::keepsTheComment, TranslateCommentsForTests::tapsTheLink,
+                // A post's See translation link is left out (#638).
+                AutoTranslationForTests::hidesTheLink));
         // The Feeds tab's yes to a title row is answered as a no, its filters go to a container
         // that's never on screen, and its posts get no room for them. The room follows what the
         // tab did with its filters, so that probe builds a tab first.

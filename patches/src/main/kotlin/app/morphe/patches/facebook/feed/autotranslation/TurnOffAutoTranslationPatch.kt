@@ -90,7 +90,8 @@ internal const val COMMENT_TOGGLE = "updateState:CommentBodyComponent.updateIsTr
  * translatability model (581 `LX/40F;->A0V`): a no-argument method returning the enum, reading
  * [TRANSLATION_TYPE_KEY] with BaseModelWithTree.getCachedEnum. The extension sees what it returns
  * and answers SEE_TRANSLATION for AUTO_TRANSLATION while the switch is on, so the post shows its
- * own text with the link under it.
+ * own text with the link under it. Hide See translation (#638) answers through the same hook: a post
+ * marked SEE_TRANSLATION reads as NO_TRANSLATION, so the feed puts no See translation plugin on it.
  *
  * Reels: a reel's caption isn't translated by the server. The reels viewer's footer
  * (FbShortsViewerFooterComponent) asks for a translation when the reel's field under
@@ -128,8 +129,8 @@ val turnOffAutoTranslationPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Turn off auto-translation",
     description = "Shows posts, comments and reel captions in the language they were written in, instead of " +
-        "Facebook's automatic translation, so you read people's own words. See translation still works. Starts " +
-        "off. Turn it on in Hushfacebook settings > News feed.",
+        "Facebook's automatic translation, so you read people's own words. See translation still works, and a " +
+        "second switch takes that link off posts. Both start off. Turn them on in Hushfacebook settings > News feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch)

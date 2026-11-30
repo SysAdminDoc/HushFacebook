@@ -3343,3 +3343,6 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Размер на снимката в коментарите
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Профилната снимка до коментарите, в dp, от %1$s до %2$s. Facebook я рисува в един от своите размери, така че размер между тях отива към най-близкия, а снимките в отговорите се променят пропорционално. Оставете празно за %3$s.
 Pictures beside comments show at %1$s dp.	Снимките до коментарите се показват с %1$s dp.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	Скриване на „Виж превода“ в публикациите
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Премахва връзката „Виж превода“ на Facebook от публикациите на друг език, за да не я докоснете по погрешка. Когато и „Изключване на автоматичния превод“ е включено, всяка публикация се показва така, както е написана, без връзка.

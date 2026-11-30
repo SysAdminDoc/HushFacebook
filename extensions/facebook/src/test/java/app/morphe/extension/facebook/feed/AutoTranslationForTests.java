@@ -31,9 +31,18 @@ public final class AutoTranslationForTests {
         return AutoTranslation.commentTranslation(CommentTranslation.AUTO_TRANSLATE) == CommentTranslation.ORIGINAL;
     }
 
-    /** True when a post marked for automatic translation is handed back as one to translate on request. */
+    /**
+     * True when a post marked for automatic translation is handed back in its own words: as one to
+     * translate on request, or with no link at all while Hide See translation is on too.
+     */
     public static boolean keepsThePost() {
-        return AutoTranslation.translationType(Translatability.AUTO_TRANSLATION) == Translatability.SEE_TRANSLATION;
+        Enum<?> type = AutoTranslation.translationType(Translatability.AUTO_TRANSLATION);
+        return type == Translatability.SEE_TRANSLATION || type == Translatability.NO_TRANSLATION;
+    }
+
+    /** True when a post Facebook offers to translate is handed back with no See translation link (#638). */
+    public static boolean hidesTheLink() {
+        return AutoTranslation.translationType(Translatability.SEE_TRANSLATION) == Translatability.NO_TRANSLATION;
     }
 
     /** True when the reels footer is told a caption it would translate can't be. */

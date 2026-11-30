@@ -3347,3 +3347,6 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	留言大頭貼大小
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	留言旁邊的大頭貼大小，單位為 dp，範圍 %1$s 到 %2$s。Facebook 只按自己的幾種尺寸繪製，所以介於中間的大小會取最接近的一種，回覆中的大頭貼也會按比例變化。留空則使用 %3$s.
 Pictures beside comments show at %1$s dp.	留言旁邊的大頭貼顯示為 %1$s dp.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	隱藏貼文下方的查看翻譯
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	移除其他語言貼文下方 Facebook 的「查看翻譯」連結，以免誤觸。同時開啟停用自動翻譯後，每則貼文都以原文顯示，沒有連結.

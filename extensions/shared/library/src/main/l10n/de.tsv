@@ -3343,3 +3343,6 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Bildgröße bei Kommentaren
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Das Profilbild neben Kommentaren, in dp, von %1$s bis %2$s. Facebook zeichnet es in einer seiner eigenen Größen, also wird eine Größe dazwischen auf die nächste gerundet, und die Bilder bei Antworten wachsen im gleichen Verhältnis mit. Lass das Feld leer für %3$s.
 Pictures beside comments show at %1$s dp.	Bilder neben Kommentaren erscheinen mit %1$s dp.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	„Übersetzung anzeigen“ bei Beiträgen ausblenden
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Entfernt Facebooks Link „Übersetzung anzeigen“ unter Beiträgen in einer anderen Sprache, damit du ihn nicht aus Versehen antippst. Ist auch „Automatische Übersetzung ausschalten“ an, erscheint jeder Beitrag so, wie er geschrieben wurde, ohne Link.
