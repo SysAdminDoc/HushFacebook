@@ -48,6 +48,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -538,7 +539,10 @@ public final class BurnInGuard {
      * (#370). The pager is a RecyclerView ({@link PostLongPress#LIST}), which doesn't scroll while it
      * holds just the one video, so a list counts whether it scrolls or not. A post in the feed is a
      * page of a scrolling list too, but never exactly the list's own height. The nearest scrolling
-     * view or list above [surface] decides.
+     * view or list above [surface] decides. A row of the Reels list ({@link #reelsList}) counts at
+     * any height, settled once it shows over the list or all of itself: Facebook makes it the
+     * list's height, but a row made for another setup runs past the list (#620), and a sideways
+     * reel on one, small in the middle of the screen, never dimmed (#642).
      */
     private static boolean onAFullPage(View surface, View decor) {
         View content = decor.findViewById(android.R.id.content);
@@ -548,18 +552,31 @@ public final class BurnInGuard {
             if (pager == null) return false;
             if (pager.canScrollVertically(1) || pager.canScrollVertically(-1)
                     || PostLongPress.isNamed(pager, PostLongPress.LIST)) {
-                if (page.getWidth() != pager.getWidth() || page.getHeight() != pager.getHeight()) return false;
+                boolean reelsRow = reelsList(pager);
+                if (page.getWidth() != pager.getWidth() || (!reelsRow && page.getHeight() != pager.getHeight())) {
+                    return false;
+                }
                 if (!pager.getGlobalVisibleRect(shown) || !shown.intersect(0, 0, decor.getWidth(), decor.getHeight())
                         || (long) shown.width() * shown.height() < REELS_SHARE * decor.getWidth() * decor.getHeight()) {
                     return false;
                 }
-                return page.getGlobalVisibleRect(shown)
-                        && (long) shown.width() * shown.height() >= PAGE_SHOWN * page.getWidth() * page.getHeight();
+                long room = (long) page.getWidth() * Math.min(page.getHeight(), pager.getHeight());
+                return page.getGlobalVisibleRect(shown) && (long) shown.width() * shown.height() >= PAGE_SHOWN * room;
             }
             page = pager;
         }
         return false;
     }
+
+    /** Whether [pager] is the Reels list, the Reels tab's or the reels scroller's opened over Home. */
+    private static boolean reelsList(View pager) {
+        int id = TabBarScrollAway.reelsListId();
+        if (id == 0) id = reelsListIdForTests;
+        return id != 0 && pager.getId() == id;
+    }
+
+    /** The Reels list's view id for tests, where the patch hasn't filled {@link TabBarScrollAway#reelsListId}. */
+    static volatile int reelsListIdForTests;
 
     /** The shown TextureViews and SurfaceViews under [root], looking at no more than {@link #MAX_VIEWS} views. */
     private static List<View> surfaces(View root) {
@@ -1239,5 +1256,6 @@ public final class BurnInGuard {
         OVERLAYS.clear();
         WRAPPED.clear();
         storyLayout = null;
+        reelsListIdForTests = 0;
     }
 }

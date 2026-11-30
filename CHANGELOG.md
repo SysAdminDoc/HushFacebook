@@ -11,6 +11,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Fixed
 
 * With `Keep the progress bar` on and `Show a reel's time` off, a playing reel's caption sits right above the bar again instead of leaving an empty gap where the time would go. A tap that pauses the reel still lifts it with the time, the way Facebook does. (#649)
+* `Burn-in guard` now dims a sideways reel playing small in the middle of the Reels tab on phones where Facebook makes the reel's page a little taller or shorter than the list it scrolls in. (#642)
 
 ### Changed
 

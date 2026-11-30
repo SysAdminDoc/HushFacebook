@@ -543,6 +543,47 @@ public class BurnInGuardTest {
         assertNull("a frame the page's size", BurnInGuard.reelOf(decor));
     }
 
+    /**
+     * A sideways reel plays small in the middle of its row on the Reels tab, on a page that is a
+     * row of the Reels list. Made for another setup, the row runs past the list and the caption
+     * hides below the screen until a drag (#620), and as the row wasn't the list's exact height
+     * the reel never dimmed (#642). A row of the Reels list counts once it's settled, taller or
+     * shorter than the list; the same row in another list, or halfway out of view, doesn't.
+     */
+    @Test
+    public void aSidewaysReelOnAReelsRowThatIsntTheListsHeightDims() {
+        int reelsListId = 0x7f0a22bb;
+        FrameLayout screen = new FrameLayout(activity);
+        activity.setContentView(screen);
+        RecyclerView list = new RecyclerView(activity, true);
+        list.setId(reelsListId);
+        screen.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout row = new FrameLayout(activity);
+        list.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, H + 160));
+        TextureView wide = new TextureView(activity);
+        place(row, wide, 0, H / 3, W, H / 3 + W * 9 / 16);
+        View share = button(row, W - 140, H - 600, W - 20, H - 480);
+        layout();
+        View decor = activity.getWindow().getDecorView();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+
+        assertNull("a taller row of a list that isn't the Reels list", BurnInGuard.reelOf(decor));
+        BurnInGuard.reelsListIdForTests = reelsListId;
+        assertSame("a row of the Reels list taller than it", wide, BurnInGuard.reelOf(decor));
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertEquals("the reel's buttons", BurnInGuard.IDLE_LEVEL, share.getAlpha(), 0f);
+        assertEquals("the reel", 1f, wide.getAlpha(), 0f);
+
+        BurnInGuard.paused(activity);
+        list.scrollTo(0, H / 2);
+        assertNull("a row halfway out of the list", BurnInGuard.reelOf(decor));
+        list.scrollTo(0, 0);
+        row.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, H - 275));
+        layout();
+        assertSame("a row of the Reels list shorter than it", wide, BurnInGuard.reelOf(decor));
+    }
+
     @Test
     public void aTapOnTheVideoLeavesThemDimmedAndATapOnAButtonBringsThemBack() {
         Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
