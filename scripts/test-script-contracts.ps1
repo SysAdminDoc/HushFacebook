@@ -642,18 +642,21 @@ $unchanged = Get-ManifestDelta -Stock $facts -Patched $facts
 Assert-True (@(ConvertTo-ManifestDeltaEntries -Delta $unchanged).Count -eq 0) `
     'An unchanged manifest produced a delta.'
 
-# The checked-in allowlist approves five reviewed changes and nothing else. Install beside Meta's
+# The checked-in allowlist approves six reviewed changes and nothing else. Install beside Meta's
 # apps renames the two permissions Facebook shares with Messenger, Lite, Business Suite and
 # Workplace, which the receipt reads as the two new names asked for and the two old ones no longer
 # asked for. Open in Facebook and Share to Facebook chats (#568) each export a share target,
-# GmsCore support swaps Google's push RECEIVE permission for microG-RE's, and Clone install (#417)
-# moves Facebook's own five permissions to the copy's package.
+# GmsCore support swaps Google's push RECEIVE permission for microG-RE's, Clone install (#417)
+# moves Facebook's own five permissions to the copy's package, and Pick the app icon adds an off
+# copy of Facebook's launcher alias per Icon style.
 $checkedInAllowlist = @(Read-ManifestDeltaAllowlist -Path (Join-Path $PSScriptRoot 'manifest-delta-allowlist.txt') |
     Where-Object { $_ })
 $clonePermissionNames = @('DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', 'permission.CREATE_SHORTCUT',
     'permission.CROSS_PROCESS_BROADCAST_MANAGER', 'permission.RECEIVE_ADM_MESSAGE', 'provider.ACCESS')
 $clonePermissionsAdded = @($clonePermissionNames | ForEach-Object { "com.facebook.katana.hush.$_" })
 $clonePermissionsRemoved = @($clonePermissionNames | ForEach-Object { "com.facebook.katana.$_" })
+$iconAliases = @('facebook', 'hushfacebook', 'white_on_black', 'black_on_white', 'hushfacebook_white_on_black',
+    'hushfacebook_black_on_white') | ForEach-Object { "activity-alias:com.facebook.katana.LoginActivity.hushfacebook_$_" }
 $reviewedEntries = @(
     'permission-added app.hushfacebook.permission.prod.FB_APP_COMMUNICATION',
     'permission-added app.hushfacebook.receiver.permission.ACCESS',
@@ -664,11 +667,12 @@ $reviewedEntries = @(
     'permission-added app.revanced.android.c2dm.permission.RECEIVE',
     'permission-removed com.google.android.c2dm.permission.RECEIVE') +
     @($clonePermissionsAdded | ForEach-Object { "permission-added $_" }) +
-    @($clonePermissionsRemoved | ForEach-Object { "permission-removed $_" })
-Assert-True ($reviewedEntries.Count -eq 18) "The reviewed allowlist entries number $($reviewedEntries.Count), not 18."
+    @($clonePermissionsRemoved | ForEach-Object { "permission-removed $_" }) +
+    @($iconAliases | ForEach-Object { "exported-added $_" })
+Assert-True ($reviewedEntries.Count -eq 24) "The reviewed allowlist entries number $($reviewedEntries.Count), not 24."
 Assert-True ((@($checkedInAllowlist | Sort-Object -CaseSensitive) -join "`n") -ceq
         (@($reviewedEntries | Sort-Object -CaseSensitive) -join "`n")) `
-    ('The checked-in manifest delta allowlist approves something besides the five reviewed changes, or ' +
+    ('The checked-in manifest delta allowlist approves something besides the six reviewed changes, or ' +
      "less than all of them: $($checkedInAllowlist -join ', ')")
 
 $allowlistRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("receipt-" + [guid]::NewGuid().ToString('N'))
@@ -1207,9 +1211,9 @@ try {
     Assert-True ($stale.Reason -like '*any more*') `
         "The stale allowlist entry was refused for the wrong reason: $($stale.Reason)"
 
-    # The checked-in allowlist, against receipts that carry its five reviewed changes on both
-    # builds: the permission rename, the two share target exports, the microG push permission and
-    # Clone install's moved permissions. They pass. They plus any other change are refused, naming only
+    # The checked-in allowlist, against receipts that carry its six reviewed changes on both
+    # builds: the permission rename, the two share target exports, the microG push permission,
+    # Clone install's moved permissions and the app icon aliases. They pass. They plus any other change are refused, naming only
     # the other, and a rename that stopped halfway is refused for the half no patch makes any more.
     $withRename = {
         param($r)
@@ -1221,7 +1225,7 @@ try {
                 'com.facebook.receiver.permission.ACCESS', 'com.google.android.c2dm.permission.RECEIVE') +
                 $clonePermissionsRemoved
             $target.manifestDelta.exportedComponentsAdded = @('activity:app.morphe.extension.facebook.misc.OpenInFacebook',
-                'activity:app.morphe.extension.facebook.chats.ShareToChats')
+                'activity:app.morphe.extension.facebook.chats.ShareToChats') + $iconAliases
         }
     }
     $renamed = Test-TestReceipt -Receipt (New-TestReceipt -Mutate $withRename) -Approved $checkedInAllowlist
@@ -5830,8 +5834,8 @@ try {
     # for five of its own, and the patched build asks for the two under the names Install beside
     # Meta's apps gives them, for microG-RE's push in place of Google's and for its own five under
     # the copy's package (Clone install), and exports the share targets of Open in Facebook and
-    # Share to Facebook chats: the changes the checked-in allowlist approves, and the only ones the
-    # patches make here.
+    # Share to Facebook chats and the launcher aliases of Pick the app icon: the changes the
+    # checked-in allowlist approves, and the only ones the patches make here.
     function Get-FixtureManifest([string]$Build, [string]$Code, [switch]$WithSplit, [switch]$Renamed,
             [string]$Package = $releaseTarget.PackageName) {
         $prefix = if ($Renamed) { 'app.hushfacebook.' } else { 'com.facebook.' }
@@ -5865,6 +5869,12 @@ try {
                 '        E: activity (line=31)',
                 "          A: $androidName`"app.morphe.extension.facebook.chats.ShareToChats`" (Raw: `"app.morphe.extension.facebook.chats.ShareToChats`")",
                 $androidExported)
+            foreach ($alias in $iconAliases) {
+                $aliasName = $alias.Substring('activity-alias:'.Length)
+                $lines += @('        E: activity-alias (line=32)',
+                    "          A: $androidName`"$aliasName`" (Raw: `"$aliasName`")",
+                    $androidExported)
+            }
         }
         if ($WithSplit) {
             $lines += @('        E: activity (line=40)',
