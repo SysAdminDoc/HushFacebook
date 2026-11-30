@@ -784,6 +784,33 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    public void aReelsTabListShorterThanTheHeightKeptForItIsThePage() {
+        // #620 (realme GT Neo 2, 0.25.0, every bar switch off): the Reels tab's list was laid out
+        // 2133, the row Facebook worked out, while 2290 was kept for that row, a list laid out with
+        // the tab bar's 157 px out of the way. Every Reels tab row came out 2290, so the bottom of
+        // each reel, its caption, sound line and comment box, sat below the screen. A reel opened
+        // from a post was fine, since its rows stay Facebook's.
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("nothing kept yet: the list as Home has it", 2290, TabBarScrollAway.rowFor(2133, -1, 2290));
+
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("the Reels tab's list is the page", 2133, TabBarScrollAway.rowFor(2133, -1, 2133));
+        String line = statusLine();
+        assertTrue(line, line != null && line.contains(TabBarScrollAway.REEL_ROW_REFIT + " 1"));
+
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("made ahead on Home, the Reels tab's list over Home's", 2133, TabBarScrollAway.rowFor(2133, -1, 2290));
+        assertEquals("and before Home's list is laid out", 2133, TabBarScrollAway.rowFor(2133, -1, 0));
+        assertEquals("a row Facebook worked out another way takes the list", 2290,
+                TabBarScrollAway.rowFor(2100, -1, 2290));
+
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("a Reels tab list taller than the row still fills it", 2290, TabBarScrollAway.rowFor(2133, -1, 2290));
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("and is the one kept", 2290, TabBarScrollAway.rowFor(2133, -1, 0));
+    }
+
+    @Test
     @Config(sdk = 35)
     public void theFirstStartAfterABarSwitchChangesFillsTheWindowBeforeTheListIsLaidOut() {
         // #503 on the S22 (Android 16, 2026-11-26): the first start after See-through bars went on,

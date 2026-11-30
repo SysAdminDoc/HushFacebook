@@ -59,6 +59,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Reels on the Reels tab fit the screen again. On some phones each reel came out a little taller than the screen, so its caption, sound line and comment box sat below the bottom edge, while reels opened from a post looked fine. A height Facebook laid out while Home showed, with its top bar scrolled away, was kept for the Reels tab too. Now the Reels tab's own height wins. (#620)
 * With a big font or a zoomed-in display, your name at the top of Menu now wraps between its words. A long first or last name used to get split in the middle, like "Michae" on one line and "l" on the next. When a word of it is too wide for the line, the name gets a little smaller so that word fits. It's part of `Hide Menu promotions`. (#605)
 * With `Post date after the caption` on, every reel shows its date again. A reel with no caption keeps it under the name, and a caption you haven't opened gets it right after it. Before, the date only showed once you opened the caption, and reels with no caption had none at all. (#490)
 * With `See-through bars` on and the tab bar along the bottom, the first reels fill the screen on the first start after you change a bar setting. They used to stop short, and the next reel showed under the tab bar until you swiped. (#503)
