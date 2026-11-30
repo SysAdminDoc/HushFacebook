@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -96,6 +97,12 @@ public final class MessengerHandoff {
 
     /** Counted when Facebook's own Messenger launch opened a copy of Messenger instead (#614). */
     static final String OPENED_IN_COPY = "Messenger launch opened a copy of Messenger";
+
+    /**
+     * Counted when Facebook's own Messenger launch went past an installed Messenger it couldn't
+     * match to its own key, and Messenger opened anyway (#614).
+     */
+    static final String OPENED_PAST_KEY_CHECK = "Messenger launch opened a Messenger Facebook didn't count";
 
     /**
      * Counted when a call started in Facebook's own call screen while the microphone or phone
@@ -184,9 +191,13 @@ public final class MessengerHandoff {
      * Facebook already does for accounts Meta hasn't moved into its own Chats. True only while the
      * switch is on and Meta's Messenger, {@code com.facebook.orca}, is installed and enabled, or,
      * where the build carries the launch hook, a copy of Messenger under another package name is
-     * (#614, HushMessenger installed as a copy), which {@link #openInCopy} then opens. Facebook asks
-     * the gate often (the jewel count, chat pushes), so the lookups are kept for the process, and
-     * the switch restarts Facebook. Never throws.
+     * (#614, HushMessenger installed as a copy), which {@link #openInCopy} then opens. The same
+     * answer goes first in Facebook's own question of whether the account's chats live in Facebook,
+     * which the profile Message button asks without the gate, and which says yes whenever Facebook
+     * can't match Messenger's key to its own: Meta's Messenger next to a re-signed Facebook, a
+     * Messenger patched with another key, or a copy (#614). Facebook asks both often (the jewel
+     * count, chat pushes), so the lookups are kept for the process, and the switch restarts
+     * Facebook. Never throws.
      */
     public static boolean chatsInMessenger() {
         return chatsInMessenger(copyRouteInBuild());
@@ -289,13 +300,22 @@ public final class MessengerHandoff {
     /**
      * Injection point, first thing in Facebook's two Messenger launch methods, which start
      * whatever its router built for a chat: Meta's Messenger, its Play Store page, or its web
-     * page (#614). True means the chat opened in a copy of Messenger instead and Facebook starts
-     * nothing. That happens only while Open chats in Messenger is on, Meta's Messenger isn't
-     * installed and enabled, and a copy is. The copy gets the chat's link, the one in Facebook's
-     * intent or else the one Facebook passed along as [link], when it has a handler for it, or
-     * else its home screen. None of Facebook's own extras go with it: they carry Facebook's
-     * session, and the copy is another app. False leaves Facebook's own launch, on any failure
-     * too. Never throws.
+     * page (#614). True means the chat opened in Messenger here and Facebook starts nothing. That
+     * happens only while Open chats in Messenger is on, in one of two cases:
+     *
+     * <ul>
+     *   <li>Messenger under Meta's package name is installed and enabled, but Facebook's intent
+     *       doesn't go to it. Facebook counts Messenger only when it carries Facebook's own key, so
+     *       next to a re-signed Facebook, Meta's Messenger and a Messenger patched with another key
+     *       get the Play Store page or the web instead. An intent that does go to Messenger, as
+     *       with a Messenger patched with Facebook's key, stays Facebook's.</li>
+     *   <li>Meta's isn't installed and enabled, and a copy under another package name is.</li>
+     * </ul>
+     *
+     * Messenger gets the chat's link, the one in Facebook's intent or else the one Facebook passed
+     * along as [link], when it has a handler for it, or else its home screen. None of Facebook's
+     * own extras go with it: they carry Facebook's session, and Messenger here is an app Facebook
+     * didn't vouch for. False leaves Facebook's own launch, on any failure too. Never throws.
      */
     public static boolean openInCopy(@Nullable Context context, @Nullable Intent intent, @Nullable String link) {
         try {
@@ -303,20 +323,31 @@ public final class MessengerHandoff {
             if (context == null || !Utils.settingsReady() || HushfacebookPause.isPaused()
                     || !Settings.OPEN_CHATS_IN_MESSENGER.get()) return false;
             PackageManager packages = context.getPackageManager();
-            if (MessengerCard.lookUp(packages)) return false;
-            Intent home = MessengerIcon.copyLaunch(packages, context.getPackageName());
-            ComponentName copyHome = home == null ? null : home.getComponent();
-            if (copyHome == null) return false;
-            String copy = copyHome.getPackageName();
-            Intent open = linkInCopy(packages, copy, intent == null ? null : intent.getData());
-            if (open == null && link != null && !link.isEmpty()) open = linkInCopy(packages, copy, Uri.parse(link));
+            String route = shape(intent);
+            Intent home;
+            String counted;
+            if (MessengerCard.lookUp(packages)) {
+                if (goesTo(packages, intent, MessengerCard.MESSENGER)) {
+                    Logger.printDebug(() -> "Messenger launch (" + route + ") left to Facebook");
+                    return false;
+                }
+                home = packages.getLaunchIntentForPackage(MessengerCard.MESSENGER);
+                counted = OPENED_PAST_KEY_CHECK;
+            } else {
+                home = MessengerIcon.copyLaunch(packages, context.getPackageName());
+                counted = OPENED_IN_COPY;
+            }
+            ComponentName homeScreen = home == null ? null : home.getComponent();
+            if (homeScreen == null) return false;
+            String messenger = homeScreen.getPackageName();
+            Intent open = linkIn(packages, messenger, intent == null ? null : intent.getData());
+            if (open == null && link != null && !link.isEmpty()) open = linkIn(packages, messenger, Uri.parse(link));
             String opened = open != null ? "its chat link" : "its home screen";
             if (open == null) open = home;
             if (!(context instanceof Activity)) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            String route = shape(intent);
             context.startActivity(open);
-            HookStatus.counted(FamilyNames.MESSENGER_ICON, OPENED_IN_COPY);
-            Logger.printDebug(() -> "Messenger launch (" + route + ") opened " + copy + " at " + opened);
+            HookStatus.counted(FamilyNames.MESSENGER_ICON, counted);
+            Logger.printDebug(() -> "Messenger launch (" + route + ") opened " + messenger + " at " + opened);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSENGER_ICON, "Messenger launch", failure);
@@ -324,11 +355,21 @@ public final class MessengerHandoff {
         }
     }
 
-    /** A view of [link] in [copy], or null when the copy has no handler for it. */
+    /** Whether [intent] names [app] or resolves to one of its activities. */
+    static boolean goesTo(PackageManager packages, @Nullable Intent intent, String app) {
+        if (intent == null) return false;
+        ComponentName target = intent.getComponent();
+        if (target != null) return app.equals(target.getPackageName());
+        if (app.equals(intent.getPackage())) return true;
+        ResolveInfo resolved = packages.resolveActivity(intent, 0);
+        return resolved != null && resolved.activityInfo != null && app.equals(resolved.activityInfo.packageName);
+    }
+
+    /** A view of [link] in [app], or null when the app has no handler for it. */
     @Nullable
-    private static Intent linkInCopy(PackageManager packages, String copy, @Nullable Uri link) {
+    private static Intent linkIn(PackageManager packages, String app, @Nullable Uri link) {
         if (link == null || link.getScheme() == null) return null;
-        Intent view = new Intent(Intent.ACTION_VIEW, link).setPackage(copy);
+        Intent view = new Intent(Intent.ACTION_VIEW, link).setPackage(app);
         return packages.resolveActivity(view, 0) != null ? view : null;
     }
 

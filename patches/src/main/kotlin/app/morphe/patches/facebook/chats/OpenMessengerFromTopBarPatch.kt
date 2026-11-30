@@ -77,8 +77,11 @@ internal const val CHATS_IN_MESSENGER = "$HANDOFF->chatsInMessenger()Z"
  * The third switch, Open chats in Messenger (#392), goes first in Facebook's chats gate
  * (ChatsGateAnchors.kt) and answers false while it's on and Meta's Messenger is installed, so the
  * Message button on a profile and the rest of Facebook's chat routes open Messenger, as they
- * already do on accounts Meta hasn't moved into Facebook's Chats. A build without the gate keeps
- * the rest, says so in the patch log, and MessengerHandoff.chatsInBuild stays false.
+ * already do on accounts Meta hasn't moved into Facebook's Chats. The same answer goes first in
+ * Facebook's own question of whether the account's chats live in Facebook, which the profile
+ * Message button asks without the gate and which answers yes whenever Facebook can't match
+ * Messenger's key to its own (#614). A build without the gate keeps the rest, says so in the
+ * patch log, and MessengerHandoff.chatsInBuild stays false.
  *
  * With no switch, the patch also goes first in the question Facebook asks before it starts its own
  * call screen (CallRouteAnchors.kt, #568). Facebook sends the call to Messenger when the microphone
@@ -154,6 +157,14 @@ val openMessengerFromTopBarPatch = patch(
             patchLog.warning("${missing.message}, so $CHATS_SWITCH isn't in this build")
             null
         }
+        // Facebook's own "chats live in Facebook" question, which the profile Message button asks
+        // without the gate (#614); without it the gate's hook still covers the routes that ask it.
+        val chatsHome = if (gate == null) null else try {
+            chatsInFacebookQuestion(gate)
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so $CHATS_SWITCH leaves the profile Message button to Facebook")
+            null
+        }
         // Its launch hook opens a copy of Messenger (#614); without it the switch needs Meta's.
         val launchers = if (gate == null) null else try {
             messengerLaunchers()
@@ -185,6 +196,9 @@ val openMessengerFromTopBarPatch = patch(
         }
         if (gate != null) {
             mutableClassDefBy(gate.definingClass).methods.single { it.isSameAs(gate) }.leaveChatsToMessengerFirst()
+            if (chatsHome != null) {
+                mutableClassDefBy(chatsHome.definingClass).methods.single { it.isSameAs(chatsHome) }.leaveChatsToMessengerFirst()
+            }
             chatsInBuild.returnEarly(true)
             if (launchers != null) {
                 mutableClassDefBy(launchers.withLink.definingClass).methods.single { it.isSameAs(launchers.withLink) }

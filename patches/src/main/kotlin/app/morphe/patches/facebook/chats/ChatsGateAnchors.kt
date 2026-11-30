@@ -119,6 +119,41 @@ internal fun BytecodePatchContext.messengerLaunchers(): MessengerLaunchers {
     return MessengerLaunchers(link, other)
 }
 
+/**
+ * The kept name of a method in the class that answers whether this account's chats live in
+ * Facebook (`01u9` on 588), which is how that class is told apart (#614).
+ */
+internal const val LOW_END_DEVICE = "isLowEndDevice\$fbandroid_java_com_facebook_messaginginblue_common_util_messenger_messenger"
+
+/**
+ * Facebook's own question of whether this account's chats live in Facebook (#614): an instance
+ * method answering a boolean over the user session, in the class declaring [LOW_END_DEVICE]. It
+ * answers true when MobileConfig says so, or when Facebook doesn't count Messenger as installed.
+ * Facebook counts it only when it's signed with Facebook's own key (`isSameSignature`, through
+ * `PackageManager.checkSignatures`), so next to a re-signed Facebook, Meta's Messenger, a Messenger
+ * patched with another key and a copy under another package name all leave this true. The chats
+ * gate asks it, but so do the profile Message button and other routes directly, which kept those
+ * chats in Facebook with the gate's hook in place. Found through the gate, which calls it.
+ */
+internal fun BytecodePatchContext.chatsInFacebookQuestion(gate: Method): Method {
+    val calls = (gate.implementation?.instructions?.toList() ?: emptyList())
+        .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
+        .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.returnType == "Z" && it.parameters() == listOf(GATE_SESSION) }
+        .distinctBy { it.key() }
+    val asked = calls.mapNotNull { call ->
+        classDefByOrNull(call.definingClass)?.takeIf { owner -> owner.methods.any { it.name == LOW_END_DEVICE } }?.let { it to call }
+    }
+    val (owner, call) = asked.singleOrNull() ?: throw PatchException(
+        "$ICON_PATCH: expected the chats gate to ask one (FbUserSession)Z question of the class declaring " +
+            "$LOW_END_DEVICE, found ${asked.size}",
+    )
+    return owner.methods.singleOrNull {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.name == call.name &&
+            it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(GATE_SESSION)
+    } ?: throw PatchException("$ICON_PATCH: ${call.key()} has no body in this build")
+}
+
 /** Facebook's chats gate, found through the router, or a PatchException naming what this build lacks. */
 internal fun BytecodePatchContext.chatsGate(): Method {
     val router = classDefByOrNull(INBOX_ROUTER) ?: throw PatchException("$ICON_PATCH: $INBOX_ROUTER isn't in this build")

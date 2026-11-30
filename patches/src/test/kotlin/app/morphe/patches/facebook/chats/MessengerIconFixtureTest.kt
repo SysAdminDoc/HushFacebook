@@ -49,6 +49,7 @@ import org.junit.Test
 class MessengerIconFixtureTest {
     private val openCall = "Lapp/morphe/extension/facebook/chats/MessengerIcon;->open(Landroid/content/Context;Z)Z"
     private val touchCall = "Lapp/morphe/extension/facebook/chats/MessengerIcon;->touch(Landroid/view/MotionEvent;)V"
+    private val USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
 
     private val Instruction.call: MethodReference?
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -147,6 +148,14 @@ class MessengerIconFixtureTest {
                 val router = classes.getValue(INBOX_ROUTER)
                 val gateCall = chatsGateCalls(routerOnCreate(router.methods)!!).single()
                 val gateClass = FixtureDex.classes(bundle, setOf(gateCall.definingClass)).getValue(gateCall.definingClass)
+                // The account's own "chats live in Facebook" question (#614): asked by the gate, of the
+                // one class declaring the kept low-end check.
+                val sessionQuestions = gateClass.methods.single { it.name == gateCall.name && it.returnType == "Z" }
+                    .implementation!!.instructions.mapNotNull { it.call }
+                    .filter { it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(USER_SESSION) }
+                    .map { it.definingClass }.toSet()
+                val chatsHomeClass = FixtureDex.classes(bundle, sessionQuestions).values
+                    .single { owner -> owner.methods.any { it.name == LOW_END_DEVICE } }
                 // The call question (#568): the one (Context)Z method loading all three call permissions.
                 val callCheckClass = FixtureDex.classesHolding(bundle, CALL_PERMISSIONS.last())
                     .single { owner -> owner.methods.any(::isCallPermissionCheck) }
@@ -155,7 +164,7 @@ class MessengerIconFixtureTest {
                     .single { owner -> owner.methods.any(::isLinkLaunch) }
                 val context = PatchContexts.of(
                     (listOf(tapClass, classes.getValue(handlerType), classes.getValue(FRAGMENT_ACTIVITY), router, gateClass,
-                        callCheckClass, launcherClass, ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(HANDOFF)) +
+                        chatsHomeClass, callCheckClass, launcherClass, ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(HANDOFF)) +
                         handoffClasses + reelsEntryHolders)
                         .distinctBy { it.type },
                 )
@@ -224,6 +233,18 @@ class MessengerIconFixtureTest {
                     Opcode.CONST_4, Opcode.RETURN), gateCode.subList(1, 5).map { it.opcode })
                 assertEquals("$name: the chats gate's early answer isn't false", 0,
                     (gateCode[3] as NarrowLiteralInstruction).narrowLiteral)
+                // So does Facebook's own question of whether the chats live in Facebook, which the
+                // profile Message button asks without the gate (#614).
+                val chatsHome = context.mutableClassDefBy(chatsHomeClass.type).methods.single {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
+                        it.parameterTypes.map(Any::toString) == listOf(USER_SESSION)
+                }
+                val chatsHomeCode = chatsHome.implementation!!.instructions.toList()
+                assertEquals("$name: the chats-in-Facebook question doesn't ask first", 0, firstCall(chatsHome, CHATS_IN_MESSENGER))
+                assertEquals("$name: the chats-in-Facebook question's early answer", listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+                    Opcode.CONST_4, Opcode.RETURN), chatsHomeCode.subList(1, 5).map { it.opcode })
+                assertEquals("$name: the chats-in-Facebook question's early answer isn't false", 0,
+                    (chatsHomeCode[3] as NarrowLiteralInstruction).narrowLiteral)
                 val chatsInBuild = context.mutableClassDefBy(HANDOFF).methods.single { it.name == "chatsInBuild" }
                 assertEquals("$name: MessengerHandoff.chatsInBuild still answers false", 1,
                     (chatsInBuild.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral)

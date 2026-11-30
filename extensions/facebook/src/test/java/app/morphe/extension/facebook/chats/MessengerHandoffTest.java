@@ -467,6 +467,45 @@ public class MessengerHandoffTest {
     }
 
     /**
+     * #614: Messenger under Meta's package name that Facebook doesn't count, because it isn't
+     * signed with Facebook's key (Meta's own next to a re-signed Facebook, or HushMessenger patched
+     * with another key). Facebook's launch then goes to the Play Store page, so the chat opens in
+     * that Messenger here, without Facebook's extras. A launch Facebook does aim at Messenger stays
+     * Facebook's.
+     */
+    @Test
+    public void aMessengerFacebookDoesntCountStillGetsTheChat() {
+        Context app = RuntimeEnvironment.getApplication();
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        ComponentName links = new ComponentName(MessengerCard.MESSENGER, "com.facebook.messenger.intents.IntentHandlerActivity");
+        ShadowPackageManager packages = Shadows.shadowOf(app.getPackageManager());
+        packages.addActivityIfNotPresent(links);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        filter.addDataScheme("fb-messenger");
+        packages.addIntentFilterForActivity(links, filter);
+
+        assertFalse("Facebook's own launch to Messenger was taken over",
+                MessengerHandoff.openInCopy(app, facebooksChatIntent(), null));
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+
+        Intent store = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + MessengerCard.MESSENGER))
+                .putExtra("session", "Facebook's own");
+        assertTrue("the Play Store route didn't open Messenger",
+                MessengerHandoff.openInCopy(app, store, "fb-messenger://user/4"));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerCard.MESSENGER, started.getPackage());
+        assertEquals("fb-messenger://user/4", String.valueOf(started.getData()));
+        assertTrue("Messenger got Facebook's own extras", started.getExtras() == null || started.getExtras().isEmpty());
+        assertTrue(MessengerHandoff.openInCopy(app, store, null));
+        assertEquals("with no link Messenger's home didn't open", MessengerIconForTests.HOME,
+                MessengerIconForTests.nextStarted().getComponent());
+        assertEquals(PREFIX + "invoked 3, 0 found, 0 missing. Counted: "
+                + MessengerHandoff.OPENED_PAST_KEY_CHECK + " 2", statusLine());
+    }
+
+    /**
      * A Messenger route the copy has no link handler for (Facebook's Play Store page for Messenger,
      * a launch with no link at all) opens the copy's home screen, and the link Facebook passes along
      * counts when the intent has none of its own.
