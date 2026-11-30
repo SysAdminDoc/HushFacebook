@@ -228,6 +228,38 @@ public class ProgressBarTest {
     }
 
     /**
+     * #649: with Show a reel's time off, the kept paused layout left an empty row where the time
+     * goes, between the caption and the bar (S22: caption ending at 1914, bar at 2016). A playing
+     * reel's footer now drops as Facebook has it, by the bar, and a tap that pauses lifts it with
+     * the time. With the time on it stays lifted over the time.
+     */
+    @Test
+    public void withTheTimeOffAPlayingReelsCaptionSitsDownByTheBar() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        try {
+            assertFalse("with the time off, a playing reel's caption kept the empty time row under it",
+                    ProgressBar.liftsFooter());
+            assertEquals(FamilyNames.PROGRESS_BAR + ": invoked 1, 1 found, 0 missing. Counted: "
+                    + ProgressBar.FOOTER_LEFT_DOWN + " 1", statusLine());
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        }
+        assertTrue("with the time on, a playing reel's caption went down onto the time", ProgressBar.liftsFooter());
+
+        // The bar not kept, the time switch alone lifts nothing and counts nothing more.
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        try {
+            assertFalse(ProgressBar.liftsFooter());
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        }
+        String line = statusLine();
+        assertTrue(line, line.endsWith(ProgressBar.FOOTER_LEFT_DOWN + " 1, " + ProgressBar.FOOTER_LIFTED + " 1"));
+    }
+
+    /**
      * The kept bar moves a pixel at a time and no more than 30 times a second, so a playing reel
      * doesn't redraw the Reels window every frame (#364): a 1080 px wide bar on a 15 s or 30 s reel
      * waits 33 ms, a minute-long reel 55 ms, and from 108 s on Facebook's own 100 ms.

@@ -143,6 +143,12 @@ public final class ProgressBar {
     /** Counted each time a reel's footer is kept in its paused layout, with the caption above the bar. */
     static final String FOOTER_LIFTED = "Reel caption kept above the bar";
 
+    /**
+     * Counted each time a playing reel's footer is left to drop by the kept bar, with Show a reel's
+     * time off, so there's no empty row where the time would go (#649).
+     */
+    static final String FOOTER_LEFT_DOWN = "Reel caption left down by the bar with the time off";
+
     /** Counted each time the scrubber looks for the reel's video on another player. */
     static final String BORROWED_VIDEO = "Reel scrubber looked for the reel on another player";
 
@@ -1728,8 +1734,25 @@ public final class ProgressBar {
      * go to HIDDEN, which a playing reel gets. Only VISIBLE, a paused reel's status, lifts the
      * caption above where the bar and its time go, so while playing the kept bar and its time sat on
      * the caption (#73). True keeps the status VISIBLE; false lets Facebook hide it.
+     *
+     * <p>With Show a reel's time off there's no time to make room for, and the paused layout kept
+     * an empty row between the caption and the bar (#649, S22: caption ending at 1914 over a bar
+     * at 2016, where Facebook's playing layout ends it at 2041, just over the bar's line). So the
+     * caption sits down by the bar while a reel plays and rises with the time when a tap pauses
+     * it, as Facebook has it.
      */
     public static boolean liftsFooter() {
+        try {
+            if (Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && !Settings.KEEP_PROGRESS_BAR_TIME.get()) {
+                HookStatus.invoked(FAMILY);
+                HookStatus.bound(FAMILY, "reel caption lift");
+                HookStatus.counted(FAMILY, FOOTER_LEFT_DOWN);
+                return false;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel caption lift", failure);
+            return false;
+        }
         return keeps("reel caption lift", FOOTER_LIFTED);
     }
 

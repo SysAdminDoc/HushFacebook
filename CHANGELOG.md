@@ -8,6 +8,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 * `Show full reel names` under Reels and Watch lets a long name at the bottom of a reel wrap onto the next line instead of ending in "...". `Show full names` still covers the name at the top of a post. It starts off. (#649)
 
+### Fixed
+
+* With `Keep the progress bar` on and `Show a reel's time` off, a playing reel's caption sits right above the bar again instead of leaving an empty gap where the time would go. A tap that pauses the reel still lifts it with the time, the way Facebook does. (#649)
+
 ### Changed
 
 * You need Morphe Manager 2.9.0 or newer now. The patches are built on Morphe patcher 2.7.0, and older Managers turn the bundle down, so update Manager before you repatch. Desktop patching needs morphe-desktop 2.5.0.
