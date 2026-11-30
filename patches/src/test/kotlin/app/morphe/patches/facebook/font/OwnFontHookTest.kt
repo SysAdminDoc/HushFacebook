@@ -9,6 +9,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.menu.hideMenuPromotionsPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -877,6 +878,17 @@ class OwnFontHookTest {
             return-object v0
         """)
         assertThrows(PatchException::class.java) { PatchContexts.of(listOf(robotoClass(type, method))).hookLayoutObtains() }
+    }
+
+    /**
+     * Both patches that need the obtains sent carry the shared hook itself. Declared after
+     * useSystemFontPatch in that patch's file, the hook was still null when the font patch listed it,
+     * and the bundle wouldn't load.
+     */
+    @Test
+    fun `the font patch and Hide Menu promotions both carry the shared obtain hook`() {
+        assertTrue("Use the system font", textLayoutObtainPatch in useSystemFontPatch.dependencies)
+        assertTrue("Hide Menu promotions", textLayoutObtainPatch in hideMenuPromotionsPatch.dependencies)
     }
 
     /**
