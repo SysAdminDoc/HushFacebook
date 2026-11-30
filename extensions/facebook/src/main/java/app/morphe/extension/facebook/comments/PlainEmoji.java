@@ -8,6 +8,8 @@ import android.content.Context;
 import android.graphics.Paint;
 import android.icu.lang.UCharacter;
 import android.icu.lang.UProperty;
+import android.icu.text.UnicodeSet;
+import android.os.Build;
 import android.text.Editable;
 import android.text.Selection;
 import android.util.TypedValue;
@@ -23,21 +25,30 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
 /**
  * The plain emoji grid that covers Facebook's stickers in the comment box's drawer (#624). A tap
  * types the emoji into the comment box at its cursor, the way a keyboard would, and nothing more:
  * the comment still waits for its Send button, so nothing here can post.
+ *
+ * <p>The grid holds every emoji the phone draws, the way Messenger's picker does: the symbols that
+ * show as text unless asked, keycaps, flags, and the joined ones (professions, families, the rainbow
+ * flag), not only the characters that show as emoji on their own, which left out hearts, flags and
+ * every profession, so the grid read as a partial set.
  */
 public final class PlainEmoji {
     /**
-     * The blocks the grid draws from, as first and last code points, smileys and people first. Only
-     * the code points that show as emoji by default are taken from each.
+     * The blocks the grid shows first, in this order, as first and last code points: smileys and
+     * people first. Emoji outside them come after, then keycaps, then flags.
      */
     static final int[][] BLOCKS = {
             {0x1F600, 0x1F64F}, // Emoticons
@@ -66,28 +77,163 @@ public final class PlainEmoji {
     }
 
     /**
-     * Every emoji of {@link #BLOCKS} in order that {@code shownAsEmoji} says shows as an emoji on its own and
-     * {@code drawable} says the phone can draw. Skin tone swatches never stand alone, so they're left out.
+     * Where an older Android's emoji are looked for: every block of {@link #BLOCKS} and the symbols,
+     * arrows and enclosed letters around them.
      */
-    static List<String> emoji(IntPredicate shownAsEmoji, Predicate<String> drawable) {
+    static final int[][] RANGES = {
+            {0x00A9, 0x33FF},
+            {0x1F000, 0x1FAFF},
+    };
+
+    /** What joins the parts of a sequence, asks for the emoji look, and makes a digit a keycap. */
+    static final int JOINER = 0x200D;
+    static final int EMOJI_LOOK = 0xFE0F;
+    static final int KEYCAP = 0x20E3;
+    /** The first and last skin tone, which pick a person's color and never stand alone in the grid. */
+    static final int FIRST_TONE = 0x1F3FB;
+    static final int LAST_TONE = 0x1F3FF;
+    /** The letters a country's flag is spelled with, two of them. */
+    static final int FIRST_FLAG_LETTER = 0x1F1E6;
+    static final int LAST_FLAG_LETTER = 0x1F1FF;
+    /** The tags that spell England, Scotland and Wales after a black flag, and the one that ends them. */
+    static final int BLACK_FLAG = 0x1F3F4;
+    static final int FIRST_TAG = 0xE0020;
+    static final int CANCEL_TAG = 0xE007F;
+    static final String[] FLAG_REGIONS = {"gbeng", "gbsct", "gbwls"};
+    /** The person, man and woman a profession or a pastime joins onto, and the signs that make one female or male. */
+    static final int[] PEOPLE = {0x1F9D1, 0x1F468, 0x1F469};
+    static final int[] GENDERS = {0x2640, 0x2642};
+    /** The characters a keycap is made from. */
+    static final String KEYCAP_BASES = "#*0123456789";
+
+    /** Where each kind sorts: a block of {@link #BLOCKS} by its place, the rest after them, then keycaps, then flags. */
+    private static final int OTHER = BLOCKS.length;
+    private static final int KEYCAPS = OTHER + 1;
+    private static final int FLAGS = OTHER + 2;
+
+    /**
+     * Every emoji in {@code candidates} the phone can draw ({@code drawable}), in the grid's order, each once. Smileys
+     * and people come first, block by block as {@link #BLOCKS} lists them, each sequence right after the emoji it
+     * starts with (a profession after the person, a rainbow flag after the white flag), then the other symbols, then
+     * keycaps, then flags. Anything with a skin tone is left out: the grid shows each person once, in the default
+     * yellow, the way Messenger's does before a tone is picked.
+     */
+    static List<String> emoji(Iterable<String> candidates, Predicate<String> drawable) {
+        Set<String> seen = new HashSet<>();
         List<String> found = new ArrayList<>();
-        for (int[] block : BLOCKS) {
-            for (int codePoint = block[0]; codePoint <= block[1]; codePoint++) {
-                if (codePoint >= 0x1F3FB && codePoint <= 0x1F3FF) continue;
-                if (!shownAsEmoji.test(codePoint)) continue;
-                String emoji = new String(Character.toChars(codePoint));
-                if (drawable.test(emoji)) found.add(emoji);
+        for (String emoji : candidates) {
+            if (emoji == null || emoji.isEmpty() || hasTone(emoji) || !seen.add(emoji)) continue;
+            if (drawable.test(emoji)) found.add(emoji);
+        }
+        found.sort(Comparator.comparingInt(PlainEmoji::kind)
+                .thenComparingInt(emoji -> emoji.codePointAt(0))
+                .thenComparingInt(String::length)
+                .thenComparing(Comparator.naturalOrder()));
+        return Collections.unmodifiableList(found);
+    }
+
+    /** Where {@code emoji} sorts, by its first code point: see {@link #emoji(Iterable, Predicate)}. */
+    static int kind(String emoji) {
+        int first = emoji.codePointAt(0);
+        if (first >= FIRST_FLAG_LETTER && first <= LAST_FLAG_LETTER) return FLAGS;
+        if (emoji.indexOf(KEYCAP) >= 0) return KEYCAPS;
+        if (first == BLACK_FLAG && emoji.length() > 2 && emoji.codePointAt(2) >= FIRST_TAG) return FLAGS;
+        for (int index = 0; index < BLOCKS.length; index++) {
+            if (first >= BLOCKS[index][0] && first <= BLOCKS[index][1]) return index;
+        }
+        return OTHER;
+    }
+
+    private static boolean hasTone(String emoji) {
+        for (int index = 0; index < emoji.length(); ) {
+            int codePoint = emoji.codePointAt(index);
+            if (codePoint >= FIRST_TONE && codePoint <= LAST_TONE) return true;
+            index += Character.charCount(codePoint);
+        }
+        return false;
+    }
+
+    /**
+     * Every emoji Unicode recommends, sequences included, from the phone's own Unicode data: Android 13 and newer
+     * list them. Null on an older Android, whose data can't, or when the list can't be read.
+     */
+    @Nullable
+    static Iterable<String> recommended() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null;
+        try {
+            return new UnicodeSet("[:RGI_Emoji:]");
+        } catch (RuntimeException unreadable) {
+            Logger.printInfo(() -> "Plain emoji: the phone's emoji list can't be read, so the grid is built from its "
+                    + "characters: " + unreadable.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    /**
+     * The emoji an older Android's data can still find, for {@link #emoji(Iterable, Predicate)} to sort: every
+     * character that shows as an emoji, the ones that show as text by default with the emoji look asked for, the
+     * keycaps, every two-letter flag and the three British ones, then each profession and pastime joined onto a
+     * person, a man or a woman, and each person or gesture made female or male. Only the joined ones the phone
+     * draws as one emoji ({@code drawable}) are tried further, so a font without one leaves it out.
+     */
+    static List<String> built(IntPredicate shownAsEmoji, IntPredicate isEmoji, Predicate<String> drawable) {
+        List<String> singles = new ArrayList<>();
+        for (int[] range : RANGES) {
+            for (int codePoint = range[0]; codePoint <= range[1]; codePoint++) {
+                if (!standsAlone(codePoint)) continue;
+                if (shownAsEmoji.test(codePoint)) {
+                    singles.add(text(codePoint));
+                } else if (isEmoji.test(codePoint)) {
+                    singles.add(text(codePoint, EMOJI_LOOK));
+                }
             }
         }
-        return Collections.unmodifiableList(found);
+        List<String> all = new ArrayList<>(singles);
+        for (int index = 0; index < KEYCAP_BASES.length(); index++) {
+            all.add(text(KEYCAP_BASES.charAt(index), EMOJI_LOOK, KEYCAP));
+        }
+        for (int first = FIRST_FLAG_LETTER; first <= LAST_FLAG_LETTER; first++) {
+            for (int second = FIRST_FLAG_LETTER; second <= LAST_FLAG_LETTER; second++) all.add(text(first, second));
+        }
+        for (String region : FLAG_REGIONS) {
+            StringBuilder flag = new StringBuilder().appendCodePoint(BLACK_FLAG);
+            for (int index = 0; index < region.length(); index++) flag.appendCodePoint(0xE0000 + region.charAt(index));
+            all.add(flag.appendCodePoint(CANCEL_TAG).toString());
+        }
+        List<String> drawn = new ArrayList<>();
+        for (String single : singles) if (drawable.test(single)) drawn.add(single);
+        for (int person : PEOPLE) {
+            for (String single : drawn) all.add(text(person) + text(JOINER) + single);
+        }
+        for (int gender : GENDERS) {
+            for (String single : drawn) all.add(single + text(JOINER, gender, EMOJI_LOOK));
+        }
+        return all;
+    }
+
+    /** Whether {@code codePoint} can be a cell of its own: no part of a sequence, no plain digit or letter. */
+    private static boolean standsAlone(int codePoint) {
+        if (codePoint >= FIRST_TONE && codePoint <= LAST_TONE) return false;
+        if (codePoint >= FIRST_FLAG_LETTER && codePoint <= LAST_FLAG_LETTER) return false;
+        return codePoint != JOINER && codePoint != EMOJI_LOOK && codePoint != KEYCAP;
+    }
+
+    private static String text(int... codePoints) {
+        return new String(codePoints, 0, codePoints.length);
     }
 
     /** The emoji this phone draws, worked out once. */
     static synchronized List<String> emoji() {
         if (cached == null) {
             Paint paint = new Paint();
-            cached = emoji(codePoint -> UCharacter.hasBinaryProperty(codePoint, UProperty.EMOJI_PRESENTATION),
-                    paint::hasGlyph);
+            Iterable<String> candidates = recommended();
+            if (candidates == null) {
+                candidates = built(codePoint -> UCharacter.hasBinaryProperty(codePoint, UProperty.EMOJI_PRESENTATION),
+                        codePoint -> UCharacter.hasBinaryProperty(codePoint, UProperty.EMOJI), paint::hasGlyph);
+            }
+            cached = emoji(candidates, paint::hasGlyph);
+            int count = cached.size();
+            Logger.printDebug(() -> "Plain emoji: " + count + " emoji the phone draws");
         }
         return cached;
     }

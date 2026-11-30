@@ -17,6 +17,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Scroll past the seek bar` under Videos lets a swipe up or down that starts on a feed video's seek bar scroll the feed. Before, the bar grabbed that swipe, rose up and moved the video. Now it only does that when you drag sideways, and a tap on the bar still jumps there. It starts off. (#650)
 * `Skip the Forum app offer` under Meta's other products closes the screen Facebook opens to push its Forum app when you go into a group, the same way that screen's close button does. It starts off. (#636)
 
+### Fixed
+
+* `Plain emoji in comments` shows every emoji your phone can draw now, the way Messenger's picker does. Hearts, keycaps, flags and the joined ones like professions and families were missing, so the grid looked like part of a set. (#624)
+
 ## 0.26.0 (2026-11-29)
 
 * Hushfacebook v0.26.0 has 132 patches for Facebook 588.0.0.42.55. It needs Morphe Manager 2.8.0 or newer, or morphe-desktop 2.4.0 on a computer, so update Manager before you repatch. Facebook stays on 588.0.0.42.55, so patch the same build with the same signing key and your settings carry over. The Hush settings can use a language of your own now and come in French too. New switches hide old posts, suggested groups, the AI content label on reels and the buttons at the top of profiles, and reels on the Reels tab fit the screen again.

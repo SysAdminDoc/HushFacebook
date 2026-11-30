@@ -21,6 +21,7 @@ import android.widget.LinearLayout;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 
 import org.junit.After;
 import org.junit.Before;
@@ -51,7 +52,22 @@ import app.morphe.extension.shared.settings.PauseForTests;
 public class CommentEmojiTest {
     private static final int GRINNING = 0x1F600;
     private static final int THUMBS_UP = 0x1F44D;
-    private static final int MEDIUM_SKIN_TONE = 0x1F3FD;
+    private static final int UMBRELLA = 0x2602;
+    private static final int RED_HEART = 0x2764;
+    private static final int EMOJI_LOOK = 0xFE0F;
+    private static final int KEYCAP = 0x20E3;
+    private static final int JOINER = 0x200D;
+    private static final int LETTER_A = 0x1F1E6;
+    private static final int LETTER_C = 0x1F1E8;
+    private static final int LETTER_S = 0x1F1F8;
+    private static final int LETTER_U = 0x1F1FA;
+    private static final int PERSON = 0x1F9D1;
+    private static final int WOMAN = 0x1F469;
+    private static final int STAFF_OF_AESCULAPIUS = 0x2695;
+    private static final int SHEAF_OF_RICE = 0x1F33E;
+    private static final int RUNNER = 0x1F3C3;
+    private static final int FEMALE_SIGN = 0x2640;
+    private static final int WHITE_FLAG = 0x1F3F3;
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -70,8 +86,8 @@ public class CommentEmojiTest {
         HookStatus.clear();
     }
 
-    private static String emoji(int codePoint) {
-        return new String(Character.toChars(codePoint));
+    private static String emoji(int... codePoints) {
+        return new String(codePoints, 0, codePoints.length);
     }
 
     private static String statusLine() {
@@ -208,21 +224,70 @@ public class CommentEmojiTest {
         assertEquals("a tap with no comment box typed somewhere", emoji(GRINNING), box.getText().toString());
     }
 
-    @Test
-    public void theGridTakesTheEmojiThatShowAsEmojiAndThePhoneDraws() {
-        List<String> all = PlainEmoji.emoji(
-                codePoint -> UCharacter.hasBinaryProperty(codePoint, UProperty.EMOJI_PRESENTATION), text -> true);
+    private static List<String> built(Predicate<String> drawable) {
+        return PlainEmoji.built(codePoint -> UCharacter.hasBinaryProperty(codePoint, UProperty.EMOJI_PRESENTATION),
+                codePoint -> UCharacter.hasBinaryProperty(codePoint, UProperty.EMOJI), drawable);
+    }
+
+    /** What every grid holds and how it's ordered, whichever list it came from. */
+    private static void assertFullSet(List<String> all) {
         assertEquals("smileys don't come first", emoji(GRINNING), all.get(0));
         assertTrue("the thumbs up is missing", all.contains(emoji(THUMBS_UP)));
-        assertFalse("a skin tone swatch stands alone", all.contains(emoji(MEDIUM_SKIN_TONE)));
-        assertFalse("a symbol shown as text came in", all.contains(emoji(0x2602)));
         assertTrue("an emoji appears twice", all.size() == all.stream().distinct().count());
-        assertTrue("too few emoji for a picker: " + all.size(), all.size() > 900);
+        for (String each : all) {
+            assertFalse("a skin tone came in: " + each, each.codePoints().anyMatch(c -> c >= 0x1F3FB && c <= 0x1F3FF));
+        }
+        assertFalse("a symbol came in without its emoji look", all.contains(emoji(UMBRELLA)));
+        assertTrue("the umbrella shown as an emoji is missing", all.contains(emoji(UMBRELLA, EMOJI_LOOK)));
+        assertTrue("the red heart is missing", all.contains(emoji(RED_HEART, EMOJI_LOOK)));
+        assertTrue("the keycap 1 is missing", all.contains(emoji('1', EMOJI_LOOK, KEYCAP)));
+        assertTrue("a country's flag is missing", all.contains(emoji(LETTER_U, LETTER_S)));
+        String healthWorker = emoji(PERSON, JOINER, STAFF_OF_AESCULAPIUS, EMOJI_LOOK);
+        assertTrue("a profession is missing", all.contains(healthWorker));
+        assertTrue("the profession doesn't follow its person",
+                all.indexOf(healthWorker) > all.indexOf(emoji(PERSON)) && all.indexOf(healthWorker) < all.indexOf(emoji(PERSON + 1)));
+        assertTrue("a woman running is missing", all.contains(emoji(RUNNER, JOINER, FEMALE_SIGN, EMOJI_LOOK)));
+        int lastKeycap = all.indexOf(emoji('9', EMOJI_LOOK, KEYCAP));
+        int firstFlag = all.indexOf(emoji(LETTER_A, LETTER_C));
+        assertTrue("keycaps don't come after the symbols", lastKeycap > all.indexOf(emoji(RED_HEART, EMOJI_LOOK)));
+        assertTrue("flags don't come after the keycaps", firstFlag > lastKeycap);
+        assertTrue("the flags aren't last", PlainEmoji.kind(all.get(all.size() - 1)) == PlainEmoji.kind(emoji(LETTER_U, LETTER_S)));
+    }
 
-        List<String> drawn = PlainEmoji.emoji(
-                codePoint -> UCharacter.hasBinaryProperty(codePoint, UProperty.EMOJI_PRESENTATION),
-                text -> !text.equals(emoji(THUMBS_UP)));
+    @Test
+    public void anOlderAndroidsGridTakesEveryEmojiItsCharactersMakeAndThePhoneDraws() {
+        List<String> all = PlainEmoji.emoji(built(text -> true), text -> true);
+        assertFullSet(all);
+        assertTrue("too few emoji for a picker: " + all.size(), all.size() > 1800);
+
+        List<String> drawn = PlainEmoji.emoji(built(text -> true), text -> !text.equals(emoji(THUMBS_UP)));
         assertFalse("an emoji the phone can't draw came in", drawn.contains(emoji(THUMBS_UP)));
         assertEquals(all.size() - 1, drawn.size());
+
+        String womanFarmer = emoji(WOMAN, JOINER, SHEAF_OF_RICE);
+        assertTrue("a joined emoji was left out though the phone draws it",
+                PlainEmoji.emoji(built(text -> true), text -> true).contains(womanFarmer));
+        assertFalse("a joined emoji was tried on a single the phone can't draw",
+                built(text -> !text.equals(emoji(SHEAF_OF_RICE))).contains(womanFarmer));
+        assertNull("Android 11 listed its own emoji, which it can't", PlainEmoji.recommended());
+    }
+
+    @Test
+    @Config(sdk = 34)
+    public void anAndroidThatListsItsEmojiGivesTheGridEveryRecommendedOne() {
+        Iterable<String> recommended = PlainEmoji.recommended();
+        assertTrue("Android 14 didn't list its emoji", recommended != null);
+        List<String> all = PlainEmoji.emoji(recommended, text -> true);
+        assertFullSet(all);
+        assertTrue("too few emoji for a picker: " + all.size(), all.size() > 1800);
+        assertTrue("a family is missing", all.contains(emoji(0x1F468, JOINER, WOMAN, JOINER, 0x1F467)));
+        String rainbowFlag = emoji(WHITE_FLAG, EMOJI_LOOK, JOINER, 0x1F308);
+        int rainbow = all.indexOf(rainbowFlag);
+        assertTrue("the rainbow flag is missing", rainbow >= 0);
+        assertTrue("the rainbow flag doesn't follow the white flag",
+                rainbow > all.indexOf(emoji(WHITE_FLAG, EMOJI_LOOK)) && rainbow < all.indexOf(emoji(WHITE_FLAG + 1)));
+        assertTrue("England's flag isn't with the flags",
+                PlainEmoji.kind(emoji(0x1F3F4, 0xE0067, 0xE0062, 0xE0065, 0xE006E, 0xE0067, 0xE007F))
+                        == PlainEmoji.kind(emoji(LETTER_U, LETTER_S)));
     }
 }
