@@ -16,6 +16,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.font.textLayoutObtainPatch
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -122,6 +123,10 @@ internal const val HEADER_FLAG = "hushKeptOpen"
  * attribute a node's attribute walk hands its visitor, which is how 586's renderer reaches the
  * profile card's lists. With a switch on the extension leaves out Create Facebook Page or Your
  * shortcuts from the list where it sits beside the profile row. See MenuBloks.java.
+ *
+ * The same lists give the extension your name, and every text layout of more than one line asks it
+ * for a paint ([textLayoutObtainPatch]), so with a big font your name at the top of the Menu wraps
+ * between its words instead of breaking one (#605). See MenuName.java.
  */
 @Suppress("unused")
 val hideMenuPromotionsPatch = patch(
@@ -134,7 +139,7 @@ val hideMenuPromotionsPatch = patch(
     default = true,
 ) {
     category("Interface")
-    dependsOn(settingsPatch, menuSubpagesPatch)
+    dependsOn(settingsPatch, menuSubpagesPatch, textLayoutObtainPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {

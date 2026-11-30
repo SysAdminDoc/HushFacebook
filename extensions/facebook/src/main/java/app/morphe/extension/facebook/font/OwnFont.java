@@ -32,6 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.facebook.menu.MenuName;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -462,14 +463,17 @@ public final class OwnFont {
 
     /**
      * Android's StaticLayout.Builder.obtain for Facebook's own code (#96): Android's builder, kept
-     * with [paint] for this thread so {@link #setIncludePad} knows the font it lays out. Facebook
-     * sets a builder up right after obtaining it, on the same thread.
+     * with the paint for this thread so {@link #setIncludePad} knows the font it lays out. Facebook
+     * sets a builder up right after obtaining it, on the same thread. The paint is [paint], or the
+     * smaller copy {@link MenuName#paint} answers for your name when a word of it wouldn't fit the
+     * line (#605). Every patch that needs these layouts sends them here, the font patch among them.
      */
     public static StaticLayout.Builder obtain(CharSequence source, int start, int end, TextPaint paint, int width) {
-        StaticLayout.Builder builder = StaticLayout.Builder.obtain(source, start, end, paint, width);
+        TextPaint laidOut = MenuName.paint(source, start, end, paint, width);
+        StaticLayout.Builder builder = StaticLayout.Builder.obtain(source, start, end, laidOut, width);
         Object[] last = OBTAINED.get();
         last[0] = builder;
-        last[1] = paint;
+        last[1] = laidOut;
         return builder;
     }
 

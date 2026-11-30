@@ -401,6 +401,30 @@ class OwnFontFixtureTest {
     }
 
     /**
+     * The obtain hook Use the system font and Hide Menu promotions share (#605) sends every one of a
+     * declared build's layout obtains, and the font patch, applied after it, sends the rest of the
+     * calls and finds no obtain left to send.
+     */
+    @Test
+    fun `each declared build's layout obtains go to the extension before the font patch runs`() = bundles { bundle ->
+        val makers = FixtureDex.methodsWhere(bundle, { true }) { method ->
+            method.implementation?.instructions?.any { layoutCall(it) != null } == true
+        }
+        val calls = makers.flatMap { method -> method.implementation!!.instructions.mapNotNull(::layoutCall) }
+        val owners = FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet())
+        val context = PatchContexts.of(owners.values)
+
+        assertEquals("${bundle.name}: obtains sent", calls.count { it == OBTAIN_LAYOUT }, context.hookLayoutObtains())
+        assertEquals("${bundle.name}: the rest sent", calls.filter { it != OBTAIN_LAYOUT }.sorted(), context.hookTextLayouts().sorted())
+        for (type in owners.keys) {
+            for (method in context.mutableClassDefBy(type).methods) {
+                assertEquals("${bundle.name}: $type->${method.name} keeps a call of Android's", emptyList<String>(),
+                    method.implementation?.instructions?.mapNotNull(::layoutCall).orEmpty())
+            }
+        }
+    }
+
+    /**
      * Each declared build fits text to a set line height with spans whose chooseHeight sets the
      * first line's top or the last line's bottom, the even split among them, which takes the shortfall
      * off the ascent and the descent alike and moves both edges with them (#96). Every such write goes

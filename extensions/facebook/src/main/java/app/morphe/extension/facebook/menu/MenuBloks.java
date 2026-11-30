@@ -49,6 +49,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * {@code menu_profile} position. While Hide the Menu tab badge is on, a node holding that logging
  * node in its own lists leaves whatever list it's in, however short.
  *
+ * <p>Every list also goes past {@link MenuName#read}, which keeps your name from the same view so a
+ * big font doesn't break a word of it (#605).
+ *
  * <p>It fails open: every switch off, a pause, settings that aren't ready, or any failure in here,
  * and the list goes back as Facebook made it.
  */
@@ -118,6 +121,7 @@ public final class MenuBloks {
         try {
             HookStatus.invoked(FamilyNames.MENU_PROMOTIONS);
             if (list == null || list.isEmpty() || !Utils.settingsReady()) return list;
+            MenuName.read(list);
             List<?> shown = Settings.HIDE_MENU_TAB_BADGE.get() ? withoutProfileBadge(list) : list;
             if (shown.size() < 2) return shown;
             int hidden = (Settings.HIDE_MENU_CREATE_PAGE.get() ? HOLDS_CREATE_PAGE : 0)
@@ -263,5 +267,6 @@ public final class MenuBloks {
     static void forgetForTests() {
         HOLDS.clear();
         BADGES.clear();
+        MenuName.forgetForTests();
     }
 }

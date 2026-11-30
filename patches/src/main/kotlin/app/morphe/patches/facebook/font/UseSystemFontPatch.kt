@@ -76,7 +76,7 @@ val useSystemFontPatch = patch(
         "Hushfacebook settings > Appearance, then restart Facebook.",
 ) {
     category("Theme")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, textLayoutObtainPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
@@ -215,10 +215,49 @@ private fun MutableMethod.staticArguments(instruction: Instruction, what: String
 internal fun BytecodePatchContext.hookTextLayouts(): List<String> {
     val owners = fontSites().layouts
     val sent = owners.flatMap { type -> mutableClassDefByOrNull(type)?.methods?.flatMap { it.sendTextLayouts() }.orEmpty() }
-    for (call in listOf(OBTAIN_LAYOUT, SET_INCLUDE_PAD, BUILD_LAYOUT)) {
+    // [textLayoutObtainPatch], which this patch carries, has sent the obtains already.
+    for (call in listOf(SET_INCLUDE_PAD, BUILD_LAYOUT)) {
         if (call !in sent) throw PatchException("$PATCH: found no call of $call outside the extension")
     }
     return sent
+}
+
+/**
+ * Sends every [OBTAIN_LAYOUT] Facebook makes, the start of each text layout of more than one line,
+ * to the extension's stand-in in [LAYOUT_CALLS]. The stand-in lays the text out in the paint the
+ * extension picks: your own name at the top of the Menu in one small enough that no word of it breaks
+ * (#605), anything else in Facebook's, and keeps that paint for the font padding (#96). Nameless, so
+ * the patches that need it carry it: Use the system font and Hide Menu promotions.
+ */
+internal val textLayoutObtainPatch = patch {
+    executeBytecode {
+        hookLayoutObtains()
+    }
+}
+
+/** Sends each [OBTAIN_LAYOUT] outside the extension to its stand-in. Answers how many it sent. */
+internal fun BytecodePatchContext.hookLayoutObtains(): Int {
+    val owners = mutableListOf<String>()
+    classDefForEachReferencing(types = listOf(LAYOUT_BUILDER)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        val obtains = classDef.methods.any { method ->
+            method.implementation?.instructions?.any { layoutCall(it) == OBTAIN_LAYOUT } == true
+        }
+        if (obtains) owners += classDef.type
+    }
+    val sent = owners.sumOf { type -> mutableClassDefBy(type).methods.sumOf { it.sendLayoutObtains() } }
+    if (sent == 0) throw PatchException("Text layouts: found no call of $OBTAIN_LAYOUT outside the extension")
+    return sent
+}
+
+/** Sends each [OBTAIN_LAYOUT] this method makes to its stand-in, one instruction for one. Answers how many. */
+internal fun MutableMethod.sendLayoutObtains(): Int {
+    val sites = (implementation ?: return 0).instructions.withIndex()
+        .filter { (_, instruction) -> layoutCall(instruction) == OBTAIN_LAYOUT }
+    sites.forEach { (index, instruction) ->
+        replaceInstruction(index, "${staticArguments(instruction, OBTAIN_LAYOUT)}, ${LAYOUT_CALLS.getValue(OBTAIN_LAYOUT)}")
+    }
+    return sites.size
 }
 
 /** Sends each of [LAYOUT_CALLS] this method makes to the extension's stand-in. Answers the calls sent. */

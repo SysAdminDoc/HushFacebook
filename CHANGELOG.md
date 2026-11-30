@@ -59,6 +59,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With a big font or a zoomed-in display, your name at the top of Menu now wraps between its words. A long first or last name used to get split in the middle, like "Michae" on one line and "l" on the next. When a word of it is too wide for the line, the name gets a little smaller so that word fits. It's part of `Hide Menu promotions`. (#605)
 * With `Post date after the caption` on, every reel shows its date again. A reel with no caption keeps it under the name, and a caption you haven't opened gets it right after it. Before, the date only showed once you opened the caption, and reels with no caption had none at all. (#490)
 * With `See-through bars` on and the tab bar along the bottom, the first reels fill the screen on the first start after you change a bar setting. They used to stop short, and the next reel showed under the tab bar until you swiped. (#503)
 * Saved videos keep their index at the start of the file now, the way camera videos do, so an editor that reads only the start of a video before it opens it can find out what's inside. Before, the videos Hushfacebook put together had it at the very end, and a gallery editor could call them corrupted or not supported. (#611)
