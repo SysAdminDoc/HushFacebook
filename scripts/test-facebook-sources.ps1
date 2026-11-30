@@ -441,7 +441,8 @@ function New-FakeAnswers {
             bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.facebook.katana')
                 patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) })
             compatibilities = @(@{ packageName = 'com.facebook.katana'; targets = @(@{ version = '580.0.0.51.74' }) }) } | ConvertTo-Json -Depth 8) }
-        awesome = @{ Status = 200; Content = '{"fixture-owner/alpha-patches":{"com.facebook.katana":"0123"},"SysAdminDoc/hushfeed":{"com.zhiliaoapp.musically":"4567"}}' }
+        awesome = @{ Status = 200; Content = '{"lastDaily":"2026-09-01","appHashes":{"github:101":{"com.facebook.katana":"0123"},"github:102":{"com.zhiliaoapp.musically":"4567"}}}' }
+        awesomeRepos = @{ Status = 200; Content = '{"github:101":{"repo":"fixture-owner/alpha-patches"},"github:102":{"repo":"SysAdminDoc/hushfeed"}}' }
         tracker = @{ Status = 200; Content = (@{
             'sysadmindoc:stable' = @{ repo_url = 'https://github.com/SysAdminDoc/Hushfacebook'; apps = @(@{ package = 'com.facebook.katana'; patches = @(@{ name = 'Hide sponsored posts' }) }) }
             'alpha:stable' = @{ repo_url = 'https://github.com/fixture-owner/alpha-patches'; apps = @(@{ package = 'com.facebook.katana'; patches = @(@{ name = 'Hide ads' }) }) }
@@ -524,7 +525,8 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
         switch -Regex ($url) {
             '^https://raw\.githubusercontent\.com/MorpheApp/morphe-patches/main/patches-list\.json$' { $answer = $a.official; break }
             '^https://morphe-patches\.software/data/bundles\.json$' { $answer = $a.directory; break }
-            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/hashes\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/state\.json$' { $answer = $a.awesome; break }
+            '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/repos\.json$' { $answer = $a.awesomeRepos; break }
             '^https://raw\.githubusercontent\.com/drnx64/morphe-track-patches/main/data/bundles\.json$' { $answer = $a.tracker; break }
             '^https://patch-bundles\.api\.jmancentral\.com/apps/([^/]+)/bundles\?limit=100&offset=(\d+)$' {
                 $pages = @($a.jman[$Matches[1]])
@@ -1086,6 +1088,20 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
 
     $fakeForge.Answers.awesome = @{ Status = 500; Content = $null }
     Assert-Drift 'source-failed' '*Awesome Morphe could not be read*' 'An index that could not be read'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # Awesome Morphe names a bundle by its project id, and repos.json says which repository that is.
+    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}\}\}$', '},"github:103":{"com.facebook.orca":"89ab"}}}'
+    $fakeForge.Answers.awesomeRepos.Content = $fakeForge.Answers.awesomeRepos.Content -replace '\}\}$', '},"github:103":{"repo":"newcomer/fb-patches"}}'
+    Assert-Drift 'addition' '*github.com/newcomer/fb-patches*Awesome Morphe*com.facebook.orca*' 'A source only Awesome Morphe lists, by its project id'
+    $fakeForge.Answers = New-FakeAnswers
+
+    $fakeForge.Answers.awesome.Content = $fakeForge.Answers.awesome.Content -replace '\}\}\}$', '},"github:104":{"com.facebook.lite":"cdef"}}}'
+    Assert-Drift 'index-unresolved' "*Awesome Morphe lists a Facebook-family bundle under 'github:104'*" 'An Awesome Morphe id its repository list does not name'
+    $fakeForge.Answers = New-FakeAnswers
+
+    $fakeForge.Answers.awesomeRepos = @{ Status = 404; Content = $null }
+    Assert-Drift 'source-failed' "*Awesome Morphe could not be read*repository list answered HTTP 404*" 'An Awesome Morphe repository list that could not be read'
     $fakeForge.Answers = New-FakeAnswers
 
     Assert-Throws { Invoke-Audit @{ ReportPath = (Join-Path $fixtureRoot 'patches/report.json') } } '*under patches/*' `

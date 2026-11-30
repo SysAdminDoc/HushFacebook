@@ -485,14 +485,29 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    $hashes = Get-SourceJson -Uri 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/hashes.json' -What 'Awesome Morphe'
+    # Since 2026-11-19 the index keys every bundle by its forge and project id ('github:1386442796'):
+    # data/state.json holds the packages each one patches, data/repos.json the repository behind
+    # each id. Its old data/hashes.json, keyed by owner/name, is gone.
+    $awesomeData = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data'
+    $state = Get-SourceJson -Uri "$awesomeData/state.json" -What 'Awesome Morphe'
+    $awesomeRepos = Get-SourceJson -Uri "$awesomeData/repos.json" -What 'Awesome Morphe''s repository list'
+    $appHashes = Get-SourceProperty $state 'appHashes'
+    if ($null -eq $appHashes) { throw 'Awesome Morphe''s state.json has no appHashes.' }
+    $forgeHosts = @{ github = 'github.com'; gitlab = 'gitlab.com' }
     $count = 0
     $listed['awesome-morphe'] = $false
-    foreach ($property in $hashes.PSObject.Properties) {
-        $key = ConvertTo-SourceKey $property.Name
+    foreach ($property in @($appHashes.PSObject.Properties)) {
+        $forge = ($property.Name -split ':', 2)[0]
+        $repoName = [string](Get-SourceProperty (Get-SourceProperty $awesomeRepos $property.Name) 'repo')
+        $key = if ($forgeHosts.ContainsKey($forge) -and $repoName) { ConvertTo-SourceKey "https://$($forgeHosts[$forge])/$repoName" } else { $null }
         if ($key -and $key -eq $selfKey) { $listed['awesome-morphe'] = $true }
         $apps = @($property.Value.PSObject.Properties | Where-Object { $packages -contains $_.Name } | ForEach-Object { $_.Name })
         if ($apps.Count -eq 0) { continue }
+        if (-not $key) {
+            Add-Finding -Kind 'index-unresolved' -Repository $null `
+                -Detail "Awesome Morphe lists a Facebook-family bundle under '$($property.Name)', which its repository list doesn't name" -Evidence $null
+            continue
+        }
         Add-Candidate -Key $key -Source 'Awesome Morphe' -Packages $apps
         $count++
     }
