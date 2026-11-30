@@ -4,21 +4,13 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
-### Added
-
-* `Show full reel names` under Reels and Watch lets a long name at the bottom of a reel wrap onto the next line instead of ending in "...". `Show full names` still covers the name at the top of a post. It starts off. (#649)
-
-### Fixed
-
-* With `Keep the progress bar` on and `Show a reel's time` off, a playing reel's caption sits right above the bar again instead of leaving an empty gap where the time would go. A tap that pauses the reel still lifts it with the time, the way Facebook does. (#649)
-* `Burn-in guard` now dims a sideways reel playing small in the middle of the Reels tab on phones where Facebook makes the reel's page a little taller or shorter than the list it scrolls in. (#642)
-
 ### Changed
 
 * You need Morphe Manager 2.9.0 or newer now. The patches are built on Morphe patcher 2.7.0, and older Managers turn the bundle down, so update Manager before you repatch. Desktop patching needs morphe-desktop 2.5.0.
 
 ### Added
 
+* `Show full reel names` under Reels and Watch lets a long name at the bottom of a reel wrap onto the next line instead of ending in "...". `Show full names` still covers the name at the top of a post. It starts off. (#649)
 * `Hide See translation on posts` under News feed takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With `Turn off auto-translation` on too, every post shows the way it was written with no link under it. It starts off. (#638)
 * `Hide Share on a held comment` and `Hide View edit history on a held comment` under Comments and writing take those rows off the menu you get when you hold a comment. Share also covers sharing the comment to a group. Both start off. (#607)
 * `Hide the Marketplace feed` under Marketplace opens Marketplace without the feed of listings it picks for you, so you can go straight to searching. Search results still show. It starts off. (#643)
@@ -28,11 +20,14 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `Keep the progress bar` on and `Show a reel's time` off, a playing reel's caption sits right above the bar again instead of leaving an empty gap where the time would go. A tap that pauses the reel still lifts it with the time, the way Facebook does. (#649)
+* `Burn-in guard` now dims a sideways reel playing small in the middle of the Reels tab on phones where Facebook makes the reel's page a little taller or shorter than the list it scrolls in. (#642)
 * `Plain emoji in comments` shows every emoji your phone can draw now, the way Messenger's picker does. Hearts, keycaps, flags and the joined ones like professions and families were missing, so the grid looked like part of a set. (#624)
 * With `Hide "People you may know" in the Friends tab` on, the Friends tab stops loading once it reaches People you may know, so it doesn't spin for minutes, and it stays blank instead of showing Facebook's empty screen with Upload contacts. (#600)
 * `Open chats in Messenger` now reaches a Messenger patched with another key, like HushMessenger, from a profile's Message button and the chat links too. Facebook only counts a Messenger signed with the same key as itself, so those kept the chat inside Facebook or sent you to the Play Store. (#614)
 * A copy of Facebook installed with Clone install opens chats in the Messenger copy beside it with `Open chats in Messenger` on, even when Meta's Messenger is installed too. It used to open Meta's. (#595)
 * `Glass tab bar` no longer leaves its light edge and shadow over a reel when `Hide the tab bar on the Reels tab` is on. The row of tabs went away there but the glass stayed behind on its own. (#646, #640)
+* With `Play the feed's Reels row in order` on, a reel you opened from a Reels row in your feed no longer jumps to the row's next reel when it ends, so `Play reels once` works there too. A swipe up still opens the next one. (#599)
 
 ## 0.26.0 (2026-11-29)
 

@@ -328,8 +328,8 @@ final class L10nTableFr {
                 "Un reel s'arr\u00eate sur sa derni\u00e8re image au lieu de recommencer. Touchez-le pour le revoir, ou balayez vers le suivant. Les vid\u00e9os du fil et les stories ne changent pas. D\u00e9sactiv\u00e9 par d\u00e9faut, car pas encore test\u00e9 sur un vrai compte.");
         table.put("A reel stops while you read its comments and plays on from the same spot when you close them.",
                 "Un reel s'arr\u00eate pendant que vous lisez ses commentaires et reprend au m\u00eame endroit quand vous les fermez.");
-        table.put("A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.",
-                "Un reel ouvert depuis une rang\u00e9e de reels de votre fil passe au suivant de cette rang\u00e9e quand il se termine ou quand vous balayez vers le haut, au lieu d'un reel sugg\u00e9r\u00e9. Balayez vers le bas pour revenir au pr\u00e9c\u00e9dent.");
+        table.put("A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.",
+                "Un reel ouvert depuis une rang\u00e9e de reels de votre fil passe au suivant de cette rang\u00e9e quand vous balayez vers le haut, au lieu d'un reel sugg\u00e9r\u00e9. Balayez vers le bas pour revenir au pr\u00e9c\u00e9dent.");
         table.put("A reel you open from a link in another app or from a chat plays by itself, with no reels to swipe to after it.",
                 "Un reel que vous ouvrez depuis un lien dans une autre appli ou depuis une discussion se lit seul, sans autres reels \u00e0 faire d\u00e9filer ensuite.");
         table.put("A reel you take out of Clean mode will go back into it after %1$d seconds without a touch.",

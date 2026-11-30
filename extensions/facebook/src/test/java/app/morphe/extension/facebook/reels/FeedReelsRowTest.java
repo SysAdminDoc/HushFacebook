@@ -267,6 +267,7 @@ public class FeedReelsRowTest {
         Settings.FEED_REELS_ROW_IN_ORDER.resetToDefault();
         Settings.SAVED_VIDEOS_IN_ORDER.resetToDefault();
         Settings.SAVED_VIDEOS_STAY_ON_END.resetToDefault();
+        Settings.PLAY_REELS_ONCE.resetToDefault();
         SavedChain.resetForTests();
         HookStatus.clear();
     }
@@ -365,6 +366,12 @@ public class FeedReelsRowTest {
         event.recycle();
     }
 
+    /** A swipe up on [viewer], let slide off. */
+    private static void swipeUp(SavedChainTest.ReelsViewer viewer) {
+        swipe(viewer, 600, 300);
+        idle(SavedChain.SLIDE_MS + 50);
+    }
+
     private static String statusLine() {
         for (String line : HookStatus.report()) {
             if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":")) return line;
@@ -378,8 +385,32 @@ public class FeedReelsRowTest {
         }
     }
 
+    /** Facebook's own viewer never goes on by itself, so a reel from the row stays where it ended (#599, 0.26.0). */
     @Test
-    public void aReelFromTheRowThatEndsOpensTheNextTile() {
+    public void aReelFromTheRowThatEndsStays() {
+        Settings.PLAY_REELS_ONCE.save(true);
+        openFeed(6);
+        press(0);
+        Object player = new Object();
+        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
+        assertNotNull("a reel opened from the row's first tile started no chain", SavedChain.chainForTests());
+
+        SavedChain.ended(player);
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
+        assertFalse("a reel from the row that ended closed its viewer and went on", viewer.isFinishing());
+        noTileTapped();
+        assertNotNull("the reel's end dropped the chain, so a swipe wouldn't go on", SavedChain.chainForTests());
+        assertFalse(statusLine(), statusLine().contains(SavedChain.ROW_NEXT));
+
+        Settings.PLAY_REELS_ONCE.save(false);
+        SavedChain.ended(player);
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
+        assertFalse("a reel from the row that ended and started over closed its viewer", viewer.isFinishing());
+        noTileTapped();
+    }
+
+    @Test
+    public void aSwipeUpOnAReelFromTheRowOpensTheNextTile() {
         assertFalse("the switch starts on", Settings.FEED_REELS_ROW_IN_ORDER.defaultValue);
         assertFalse("Saved's switch is on too", Settings.SAVED_VIDEOS_IN_ORDER.get());
         openFeed(6);
@@ -392,9 +423,8 @@ public class FeedReelsRowTest {
         assertTrue("the tile wasn't taken for a row", chain.card.row);
         assertEquals("the chain's tile", "View reel by author 0", chain.card.label);
 
-        SavedChain.ended(player);
-        idle(0);
-        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        swipeUp(viewer);
+        assertTrue("a swipe up left the viewer", viewer.isFinishing());
         backToFeed();
         idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
         assertEquals("the next tile wasn't tapped", TAP, touchesOf(1));
@@ -417,9 +447,8 @@ public class FeedReelsRowTest {
         assertTrue("the tile wasn't taken for a row", chain.card.row);
         assertEquals("the chain's tile", "View reel by author 0", chain.card.label);
 
-        SavedChain.ended(player);
-        idle(0);
-        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        swipeUp(viewer);
+        assertTrue("a swipe up left the viewer", viewer.isFinishing());
         backToFeed();
         idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
         assertEquals("the next tile wasn't tapped through the layer", TAP, touchesOf(1));
@@ -436,18 +465,15 @@ public class FeedReelsRowTest {
         assertTrue("the narrower first tile wasn't taken for a row", chain.card.row);
         assertEquals("the chain's tile", "View reel by author 0", chain.card.label);
 
-        SavedChain.ended(player);
-        idle(0);
-        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        swipeUp(viewer);
+        assertTrue("a swipe up left the viewer", viewer.isFinishing());
         backToFeed();
         idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 100);
         assertEquals("the wider tile after the first wasn't tapped", TAP, touchesOf(1));
 
-        Object second = new Object();
-        SavedChainTest.ReelsViewer next = playing(FEED, second);
-        SavedChain.ended(second);
-        idle(0);
-        assertTrue("the second reel ended and the viewer stayed", next.isFinishing());
+        SavedChainTest.ReelsViewer next = playing(FEED, new Object());
+        swipeUp(next);
+        assertTrue("a swipe up on the second reel left the viewer", next.isFinishing());
         backToFeed();
         idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS + SavedChain.PRESS_MS + 100);
         assertEquals("the third tile wasn't tapped", TAP, touchesOf(2));
@@ -461,9 +487,8 @@ public class FeedReelsRowTest {
         Object player = new Object();
         SavedChainTest.ReelsViewer viewer = playing(FEED, player);
         assertNotNull("a reel opened from the row started no chain", SavedChain.chainForTests());
-        SavedChain.ended(player);
-        idle(0);
-        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        swipeUp(viewer);
+        assertTrue("a swipe up left the viewer", viewer.isFinishing());
         backToFeed();
         feed.row.slide(8, 15);
         idle(SavedChain.SETTLE_MS + 50);
@@ -478,11 +503,9 @@ public class FeedReelsRowTest {
     public void theNextTilePastTheRowsEdgeIsScrolledIntoViewSideways() {
         openFeed(6);
         press(1);
-        Object player = new Object();
-        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
-        SavedChain.ended(player);
-        idle(0);
-        assertTrue("the reel ended and the viewer stayed", viewer.isFinishing());
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+        swipeUp(viewer);
+        assertTrue("a swipe up left the viewer", viewer.isFinishing());
         backToFeed();
         idle(SavedChain.SETTLE_MS + 50);
         assertTrue("the row wasn't scrolled sideways to the next tile", feed.row.offset > 0);
@@ -536,12 +559,10 @@ public class FeedReelsRowTest {
         openFeed(3);
         feed.row.scrollBy(90, 0);
         press(2);
-        Object player = new Object();
-        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
         assertNotNull("the row's last tile started no chain", SavedChain.chainForTests());
-        SavedChain.ended(player);
-        idle(0);
-        assertTrue("the last reel ended and the viewer stayed", viewer.isFinishing());
+        swipeUp(viewer);
+        assertTrue("a swipe up on the last reel left the viewer", viewer.isFinishing());
         backToFeed();
         idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + 500);
         noTileTapped();
@@ -590,10 +611,8 @@ public class FeedReelsRowTest {
         Settings.SAVED_VIDEOS_STAY_ON_END.save(true);
         openFeed(6);
         press(0);
-        Object player = new Object();
-        SavedChainTest.ReelsViewer viewer = playing(FEED, player);
-        SavedChain.ended(player);
-        idle(0);
-        assertTrue("Stay on a saved video when it ends held the row's reel", viewer.isFinishing());
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+        swipeUp(viewer);
+        assertTrue("Stay on a saved video when it ends held the row's reel on a swipe", viewer.isFinishing());
     }
 }
