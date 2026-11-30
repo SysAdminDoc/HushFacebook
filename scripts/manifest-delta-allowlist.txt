@@ -43,6 +43,19 @@ exported-added activity:app.morphe.extension.facebook.misc.OpenInFacebook
 # so another app can't have it copy Facebook's private files out. Then it opens Facebook's chats.
 exported-added activity:app.morphe.extension.facebook.chats.ShareToChats
 
+# Pick the app icon (App icon under Appearance). Android shows one home screen icon per enabled
+# launcher entry, so the patch adds an alias per Icon style next to Facebook's launcher alias
+# com.facebook.katana.LoginActivity. Each one is a copy of that alias, exported like it, with the
+# same target activity and launcher filter and another mipmap, and each starts off. The extension
+# turns on the one picked and turns the rest off, so other apps reach the same login screen they
+# already reached through Facebook's own alias, and nothing more.
+exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_facebook
+exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_hushfacebook
+exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_white_on_black
+exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_black_on_white
+exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_hushfacebook_white_on_black
+exported-added activity-alias:com.facebook.katana.LoginActivity.hushfacebook_hushfacebook_black_on_white
+
 # GmsCore support, for phones without Google Play services. Push comes from microG-RE there, which
 # sends under its own app.revanced.android.c2dm names, so Facebook asks for that RECEIVE permission
 # in place of Google's. Nothing is granted that Google's name didn't grant, to a different sender.
