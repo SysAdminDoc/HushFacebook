@@ -20,6 +20,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Fixed
 
 * `Plain emoji in comments` shows every emoji your phone can draw now, the way Messenger's picker does. Hearts, keycaps, flags and the joined ones like professions and families were missing, so the grid looked like part of a set. (#624)
+* With `Hide "People you may know" in the Friends tab` on, the Friends tab stops loading once it reaches People you may know, so it doesn't spin for minutes, and it stays blank instead of showing Facebook's empty screen with Upload contacts. (#600)
 
 ## 0.26.0 (2026-11-29)
 

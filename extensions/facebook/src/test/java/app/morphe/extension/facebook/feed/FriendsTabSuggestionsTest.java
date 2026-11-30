@@ -20,6 +20,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -28,8 +29,10 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
+import app.morphe.extension.shared.settings.preference.LogBufferManager;
 
 /**
  * The Friends tab hook (#600): with Hide "People you may know" in the Friends tab on, the People you
@@ -160,5 +163,99 @@ public class FriendsTabSuggestionsTest {
         assertEquals(null, FriendsTabSuggestions.rows(null));
         List<Object> empty = Arrays.asList();
         assertSame(empty, FriendsTabSuggestions.rows(empty));
+    }
+
+    /** Stands in for Facebook's PaginableList: its rows so far, whether there's a next page, and a copy without one. */
+    public static class Paged {
+        final List<Object> rows;
+        final boolean next;
+
+        Paged(boolean next, List<Object> rows) {
+            this.next = next;
+            this.rows = new ArrayList<>(rows);
+        }
+
+        public boolean hasNextPage() {
+            return next;
+        }
+
+        public List<Object> underlyingList() {
+            return rows;
+        }
+
+        public static Paged withoutPaging(List<Object> rows) {
+            return new Paged(false, rows);
+        }
+    }
+
+    private static String report() {
+        return String.join("\n", HookStatus.report());
+    }
+
+    /**
+     * #600: once the loaded rows reach the suggestions, every friend request is loaded and the rest is
+     * hidden, so the list goes to Facebook's paging without a next page, and the same list asked about
+     * again gets the same answer back.
+     */
+    @Test
+    public void aTabThatReachedTheSuggestionsStopsPaging() {
+        BaseSettings.DEBUG.save(true);
+        try {
+            LogBufferManager.clearLogBuffer();
+            Paged list = new Paged(true, FriendsTabSuggestionsForTests.tab());
+            Object answer = FriendsTabSuggestions.paging(list);
+            assertTrue(answer instanceof Paged);
+            assertFalse("no next page", ((Paged) answer).hasNextPage());
+            assertEquals("the same rows", list.rows, ((Paged) answer).rows);
+            assertSame("asked again, the same answer", answer, FriendsTabSuggestions.paging(list));
+            assertTrue(LogBufferManager.buildExportText().contains(FriendsTabSuggestions.PAGING_STOPPED));
+            assertTrue(report().contains(FriendsTabSuggestions.PAGING_STOPPED));
+            Paged onlySuggestions = new Paged(true, Arrays.asList(row(FriendsTabSuggestions.PERSON)));
+            assertFalse(((Paged) FriendsTabSuggestions.paging(onlySuggestions)).hasNextPage());
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+            LogBufferManager.clearLogBuffer();
+        }
+    }
+
+    /** Friend requests still coming, the last page, the switch off or rows it can't read: Facebook's list pages on. */
+    @Test
+    public void otherwiseTheTabPagesOn() {
+        Paged requests = new Paged(true, Arrays.asList(header("FRIEND_REQUESTS"), row("FriendRequestsFriendingTabRow")));
+        assertSame(requests, FriendsTabSuggestions.paging(requests));
+        Paged last = new Paged(false, FriendsTabSuggestionsForTests.tab());
+        assertSame(last, FriendsTabSuggestions.paging(last));
+        Paged odd = new Paged(true, Arrays.asList(new NotATree(), row(FriendsTabSuggestions.PERSON)));
+        assertSame(odd, FriendsTabSuggestions.paging(odd));
+        assertEquals(null, FriendsTabSuggestions.paging(null));
+        Settings.HIDE_FRIENDS_TAB_PEOPLE_YOU_MAY_KNOW.save(false);
+        Paged list = new Paged(true, FriendsTabSuggestionsForTests.tab());
+        assertSame(list, FriendsTabSuggestions.paging(list));
+        assertFalse(report().contains(FriendsTabSuggestions.PAGING_STOPPED));
+    }
+
+    /**
+     * #600: a tab whose every row the switch hid isn't empty to Facebook, so it stays blank instead of
+     * drawing "No new requests" and Upload Contacts. A tab with a request left, an empty list from
+     * Facebook or the switch off keeps Facebook's answer.
+     */
+    @Test
+    public void aTabOfOnlyHiddenRowsStaysBlank() {
+        List<Object> hidden = Arrays.asList(header(FriendsTabSuggestions.SECTION_TYPE), row(FriendsTabSuggestions.PERSON));
+        assertTrue(FriendsTabSuggestions.rows(hidden).isEmpty());
+        assertTrue("every row hidden", FriendsTabSuggestions.hasRows(false));
+        assertTrue(FriendsTabSuggestions.hasRows(true));
+        assertTrue(report().contains(FriendsTabSuggestions.KEPT_BLANK));
+
+        assertEquals(2, FriendsTabSuggestions.rows(FriendsTabSuggestionsForTests.tab()).size());
+        assertFalse("a request left", FriendsTabSuggestions.hasRows(false));
+
+        FriendsTabSuggestions.rows(hidden);
+        FriendsTabSuggestions.rows(Arrays.asList());
+        assertFalse("Facebook's own empty list", FriendsTabSuggestions.hasRows(false));
+
+        FriendsTabSuggestions.rows(hidden);
+        Settings.HIDE_FRIENDS_TAB_PEOPLE_YOU_MAY_KNOW.save(false);
+        assertFalse("switched off", FriendsTabSuggestions.hasRows(false));
     }
 }

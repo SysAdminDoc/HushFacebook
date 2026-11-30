@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -115,13 +116,122 @@ class FriendsTabSuggestionsFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
+    /**
+     * The tab's paginated list goes through the extension right after the section gets it from the
+     * cache and before it's stored in Facebook's paging section, and the section's "has rows" answer to
+     * the tab's screen goes through it right before the callback (#600). Both hooks go in after the rows
+     * hook, as the patch puts them, and the paging hook shares the rows hook's method on 588.
+     */
+    @Test
+    fun `each declared build stops the Friends tab's paging and answers whether it has rows`() {
+        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val sections = FixtureDex.classesHolding(bundle, FRIENDS_TAB_SECTION)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                // Every class the section reads a list off or stores something in: the load results and
+                // Facebook's paging section among them.
+                val owners = sections.flatMap { it.methods }.flatMap { it.implementation?.instructions?.toList() ?: emptyList() }
+                    .filter { it.opcode == Opcode.IGET_OBJECT || it.opcode == Opcode.IPUT_OBJECT }
+                    .map { ((it as ReferenceInstruction).reference as FieldReference).definingClass }
+                    .filter { owner -> sections.none { it.type == owner } }
+                    .toSet()
+                val context = PatchContexts.of(sections + FixtureDex.classes(bundle, owners).values)
+                val rowsRead = context.friendsTabRowsReads().single()
+                val sites = context.friendsTabPagingSites()
+                assertEquals("$name: lists handed to the paging section", 1, sites.size)
+                val site = sites.single()
+                val code = site.method.code()
+                // Positive control: the list is the cache's, asked for by the tab's own key just before.
+                val ask = code[site.index - 1]
+                assertEquals("$name: the list comes from the cache", "getCachedPaginableTreeList",
+                    ((ask as ReferenceInstruction).reference as MethodReference).name)
+                assertTrue("$name: by the tab's key",
+                    code.subList(maxOf(0, site.index - 4), site.index).any { it.string() == FRIENDS_TAB_LIST })
+                val answers = context.friendsTabRowsAnswers()
+                assertEquals("$name: calls telling the tab's screen whether it has rows", 1, answers.size)
+                val answer = answers.single()
+                val answerCode = answer.method.code()
+                val shared = site.method.sameAs(rowsRead.method)
+
+                context.hookFriendsTabSuggestions()
+                context.hookFriendsTabPaging()
+                context.hookFriendsTabRowsAnswer()
+
+                val paged = context.mutableClassDefBy(site.method.definingClass).methods.single { it.sameAs(site.method) }
+                val pagedCode = paged.code()
+                assertEquals("$name: three instructions added to the paging site's method",
+                    code.size + 3 + (if (shared) 5 else 0), pagedCode.size)
+                val hookAt = pagedCode.indexOfFirst { it.call() == FRIENDS_TAB_PAGING }
+                assertTrue("$name: the paging hook is in", hookAt > 1)
+                assertEquals("$name: right after the list is kept", Opcode.MOVE_RESULT_OBJECT, pagedCode[hookAt - 1].opcode)
+                assertEquals("$name: into the list's register", site.register,
+                    (pagedCode[hookAt - 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the cache's call before it", "getCachedPaginableTreeList",
+                    ((pagedCode[hookAt - 2] as ReferenceInstruction).reference as MethodReference).name)
+                val hook = pagedCode[hookAt]
+                assertEquals("$name: the paging hook takes the list", listOf(Opcode.INVOKE_STATIC_RANGE, site.register, 1),
+                    listOf(hook.opcode, (hook as RegisterRangeInstruction).startRegister, hook.registerCount))
+                assertEquals("$name: and its answer is the list", listOf(Opcode.MOVE_RESULT_OBJECT, site.register),
+                    listOf(pagedCode[hookAt + 1].opcode, (pagedCode[hookAt + 1] as OneRegisterInstruction).registerA))
+                val cast = pagedCode[hookAt + 2]
+                assertEquals("$name: cast back to the list's type",
+                    listOf(Opcode.CHECK_CAST, site.register, "Lcom/facebook/graphservice/interfaces/PaginableList;"),
+                    listOf(cast.opcode, (cast as OneRegisterInstruction).registerA,
+                        ((cast as ReferenceInstruction).reference as TypeReference).type))
+                assertEquals("$name: Facebook's next instruction follows", code[site.index + 1].opcode, pagedCode[hookAt + 3].opcode)
+                assertTrue("$name: nothing jumps into the paging hook",
+                    paged.implementation!!.instructions.filterIsInstance<BuilderOffsetInstruction>()
+                        .none { it.target.location.index in hookAt + 1..hookAt + 2 })
+
+                val answered = context.mutableClassDefBy(answer.method.definingClass).methods.single { it.sameAs(answer.method) }
+                val answeredCode = answered.code()
+                val sharedAnswer = answer.method.sameAs(rowsRead.method) || answer.method.sameAs(site.method)
+                if (!sharedAnswer) assertEquals("$name: two instructions added before the callback", answerCode.size + 2, answeredCode.size)
+                val callAt = answeredCode.indexOfFirst { it.call()?.endsWith("(Ljava/lang/String;Ljava/lang/String;IIZZZZ)V") == true }
+                val call = answeredCode[callAt]
+                val slot = (call as RegisterRangeInstruction).startRegister + 5
+                assertEquals("$name: the hooked register is the callback's has rows boolean", answer.register, slot)
+                val asked = answeredCode[callAt - 2]
+                assertEquals("$name: calls the has rows hook", FRIENDS_TAB_HAS_ROWS, asked.call())
+                assertEquals("$name: with the answer", listOf(Opcode.INVOKE_STATIC_RANGE, slot, 1),
+                    listOf(asked.opcode, (asked as RegisterRangeInstruction).startRegister, asked.registerCount))
+                assertEquals("$name: and keeps its answer", listOf(Opcode.MOVE_RESULT, slot),
+                    listOf(answeredCode[callAt - 1].opcode, (answeredCode[callAt - 1] as OneRegisterInstruction).registerA))
+                assertTrue("$name: nothing jumps past the has rows hook",
+                    answered.implementation!!.instructions.filterIsInstance<BuilderOffsetInstruction>()
+                        .none { it.target.location.index in callAt - 1..callAt })
+                // Positive control: the answer is the state flag the rows method sets.
+                val setByRows = rowsRead.method.code().filter { it.opcode == Opcode.IPUT_BOOLEAN }
+                    .map { ((it as ReferenceInstruction).reference as FieldReference).let { field -> "${field.definingClass}->${field.name}" } }
+                    .toSet()
+                val flag = answeredCode.subList(0, callAt - 2).lastOrNull { read ->
+                    read.opcode == Opcode.IGET_BOOLEAN &&
+                        ((read as ReferenceInstruction).reference as FieldReference).let { "${it.definingClass}->${it.name}" } in setByRows
+                }
+                assertNotNull("$name: the has rows flag the rows method sets is read before the callback", flag)
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    private fun Method.sameAs(other: Method) = name == other.name && definingClass == other.definingClass &&
+        parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
+
     @Test
     fun `the extension has the hook`() {
         val type = FRIENDS_TAB_ROWS.substringBefore("->")
-        val hook = ExtensionDex.classDef(type).methods.singleOrNull { it.name == "rows" }
-        assertNotNull("the extension has no FriendsTabSuggestions.rows", hook)
-        assertEquals("rows' shape", FRIENDS_TAB_ROWS,
-            "${hook!!.definingClass}->${hook.name}(${hook.parameterTypes.joinToString("")})${hook.returnType}")
-        assertTrue("rows isn't static", AccessFlags.STATIC.isSet(hook.accessFlags))
+        for (shape in listOf(FRIENDS_TAB_ROWS, FRIENDS_TAB_PAGING, FRIENDS_TAB_HAS_ROWS)) {
+            val wanted = shape.substringAfter("->").substringBefore("(")
+            val hook = ExtensionDex.classDef(type).methods.singleOrNull { it.name == wanted }
+            assertNotNull("the extension has no FriendsTabSuggestions.$wanted", hook)
+            assertEquals("$wanted's shape", shape,
+                "${hook!!.definingClass}->${hook.name}(${hook.parameterTypes.joinToString("")})${hook.returnType}")
+            assertTrue("$wanted isn't static", AccessFlags.STATIC.isSet(hook.accessFlags))
+        }
     }
 }
