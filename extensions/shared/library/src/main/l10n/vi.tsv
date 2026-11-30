@@ -3355,3 +3355,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	Cuộn qua thanh tua
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Vuốt lên hoặc xuống bắt đầu trên thanh tua của video bảng tin sẽ cuộn bảng tin, và thanh chỉ nâng lên và tua video khi bạn kéo sang ngang. Chạm vào thanh vẫn nhảy tới đó. Cần bật Thanh tua trên video bảng tin.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Ẩn Chia sẻ khi nhấn giữ bình luận
+Hide View edit history on a held comment	Ẩn Xem lịch sử chỉnh sửa khi nhấn giữ bình luận
+Holding a comment no longer offers Share comment, or sharing it to a group.	Nhấn giữ bình luận sẽ không còn có Chia sẻ bình luận hay chia sẻ vào nhóm.
+Holding a comment that was edited no longer offers View edit history.	Nhấn giữ bình luận đã chỉnh sửa sẽ không còn có Xem lịch sử chỉnh sửa.

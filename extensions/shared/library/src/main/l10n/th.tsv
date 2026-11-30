@@ -3355,3 +3355,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	เลื่อนผ่านแถบเลื่อนได้
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	การปัดขึ้นหรือลงที่เริ่มบนแถบเลื่อนของวิดีโอบนฟีดจะเลื่อนฟีด และแถบจะยกขึ้นและเลื่อนวิดีโอก็ต่อเมื่อคุณลากไปด้านข้าง การแตะบนแถบยังคงข้ามไปตรงนั้น ต้องเปิดแถบเลื่อนในวิดีโอบนฟีด
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	ซ่อน "แชร์" เมื่อกดค้างที่ความคิดเห็น
+Hide View edit history on a held comment	ซ่อน "ดูประวัติการแก้ไข" เมื่อกดค้างที่ความคิดเห็น
+Holding a comment no longer offers Share comment, or sharing it to a group.	การกดค้างที่ความคิดเห็นจะไม่มี "แชร์ความคิดเห็น" หรือการแชร์ไปยังกลุ่มให้เลือกอีกต่อไป
+Holding a comment that was edited no longer offers View edit history.	การกดค้างที่ความคิดเห็นที่ถูกแก้ไขจะไม่มี "ดูประวัติการแก้ไข" ให้เลือกอีกต่อไป

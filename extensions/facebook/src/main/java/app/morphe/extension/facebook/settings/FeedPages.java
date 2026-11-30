@@ -1202,6 +1202,10 @@ final class FeedPages {
                     L10n.t("Holding a comment no longer offers Report comment or Report to group admins.")));
             comments.addPreference(toggle(context, Settings.HIDE_HELD_COMMENT_HIDE,
                     L10n.t("Holding a comment no longer offers Hide comment. A held comment left with nothing to offer does nothing at all.")));
+            comments.addPreference(toggle(context, Settings.HIDE_HELD_COMMENT_SHARE,
+                    L10n.t("Holding a comment no longer offers Share comment, or sharing it to a group.")));
+            comments.addPreference(toggle(context, Settings.HIDE_HELD_COMMENT_EDIT_HISTORY,
+                    L10n.t("Holding a comment that was edited no longer offers View edit history.")));
             comments.addPreference(toggle(context, Settings.KEEP_COMMENT_KEYBOARD_CLOSED,
                     L10n.t("Comments open without the keyboard popping up, even on a post with no comments yet. Tap the comment box when you want to write.")));
             comments.addPreference(toggle(context, Settings.KEEP_COMMENTS_CLOSED_ON_TEXT_TAP,

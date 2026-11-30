@@ -3355,3 +3355,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	Scorri oltre la barra di scorrimento
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Uno scorrimento verso l'alto o il basso che parte dalla barra di scorrimento di un video del feed fa scorrere il feed, e la barra si alza e sposta il video solo quando trascini di lato. Un tocco sulla barra salta ancora lì. Richiede Barra di scorrimento nei video del feed attiva.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Nascondi Condividi tenendo premuto un commento
+Hide View edit history on a held comment	Nascondi Visualizza cronologia modifiche tenendo premuto un commento
+Holding a comment no longer offers Share comment, or sharing it to a group.	Tenendo premuto un commento non vengono più offerti Condividi commento e la condivisione in un gruppo.
+Holding a comment that was edited no longer offers View edit history.	Tenendo premuto un commento modificato non viene più offerto Visualizza cronologia modifiche.

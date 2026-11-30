@@ -3355,3 +3355,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	Über die Suchleiste scrollen
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Ein Wischen nach oben oder unten, das auf der Suchleiste eines Feed-Videos beginnt, scrollt den Feed, und die Leiste hebt sich und spult das Video erst, wenn du seitwärts ziehst. Ein Tippen auf die Leiste springt weiterhin dorthin. Benötigt Suchleiste bei Feed-Videos.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	„Teilen“ bei gedrückt gehaltenem Kommentar ausblenden
+Hide View edit history on a held comment	„Bearbeitungsverlauf anzeigen“ bei gedrückt gehaltenem Kommentar ausblenden
+Holding a comment no longer offers Share comment, or sharing it to a group.	Wenn du einen Kommentar gedrückt hältst, werden „Kommentar teilen“ und das Teilen in einer Gruppe nicht mehr angeboten.
+Holding a comment that was edited no longer offers View edit history.	Wenn du einen bearbeiteten Kommentar gedrückt hältst, wird „Bearbeitungsverlauf anzeigen“ nicht mehr angeboten.

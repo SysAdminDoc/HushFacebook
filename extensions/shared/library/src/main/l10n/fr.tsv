@@ -3355,3 +3355,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	Défiler par-dessus la barre de lecture
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Un balayage vers le haut ou le bas qui commence sur la barre de lecture d'une vidéo du fil fait défiler le fil, et la barre ne monte et ne déplace la vidéo que lorsque vous faites glisser sur le côté. Un appui sur la barre y saute toujours. Nécessite Barre de lecture sur les vidéos du fil.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Masquer Partager lors d'un appui long sur un commentaire
+Hide View edit history on a held comment	Masquer Voir l'historique des modifications lors d'un appui long sur un commentaire
+Holding a comment no longer offers Share comment, or sharing it to a group.	Un appui long sur un commentaire ne propose plus Partager le commentaire ni le partage dans un groupe.
+Holding a comment that was edited no longer offers View edit history.	Un appui long sur un commentaire modifié ne propose plus Voir l'historique des modifications.

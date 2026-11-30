@@ -1853,7 +1853,7 @@ public class Settings extends BaseSettings {
     /**
      * Holding a comment shows it without the row of reactions above it (#607,
      * {@link app.morphe.extension.facebook.comments.HeldComment}). Off by default. A change shows
-     * on the next comment held, as do the four switches after it.
+     * on the next comment held, as do the six switches after it.
      */
     public static final BooleanSetting HIDE_HELD_COMMENT_REACTIONS =
             new BooleanSetting("hushfacebook_hide_held_comment_reactions", FALSE);
@@ -1873,6 +1873,14 @@ public class Settings extends BaseSettings {
     /** Holding a comment no longer offers Hide comment (#607). Off by default. */
     public static final BooleanSetting HIDE_HELD_COMMENT_HIDE =
             new BooleanSetting("hushfacebook_hide_held_comment_hide", FALSE);
+
+    /** Holding a comment no longer offers Share comment or sharing it to a group (#607). Off by default. */
+    public static final BooleanSetting HIDE_HELD_COMMENT_SHARE =
+            new BooleanSetting("hushfacebook_hide_held_comment_share", FALSE);
+
+    /** Holding an edited comment no longer offers View edit history (#607). Off by default. */
+    public static final BooleanSetting HIDE_HELD_COMMENT_EDIT_HISTORY =
+            new BooleanSetting("hushfacebook_hide_held_comment_edit_history", FALSE);
 
     /**
      * Comments open with the keyboard closed, even where Facebook would open it for the first

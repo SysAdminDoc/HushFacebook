@@ -3413,3 +3413,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	Прокрутка поверх полосы перемотки
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Свайп вверх или вниз, начатый на полосе перемотки видео в Ленте, прокручивает Ленту, а полоса поднимается и перематывает видео, только когда вы тянете вбок. Нажатие на полосу по-прежнему переходит в это место. Нужна включённая Полоса перемотки для видео в Ленте.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Скрывать «Поделиться» при удержании комментария
+Hide View edit history on a held comment	Скрывать «Посмотреть историю изменений» при удержании комментария
+Holding a comment no longer offers Share comment, or sharing it to a group.	При удержании комментария больше не предлагаются «Поделиться комментарием» и публикация в группе.
+Holding a comment that was edited no longer offers View edit history.	При удержании изменённого комментария больше не предлагается «Посмотреть историю изменений».

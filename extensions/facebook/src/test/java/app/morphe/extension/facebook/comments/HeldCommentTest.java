@@ -62,6 +62,8 @@ public class HeldCommentTest {
         Settings.HIDE_HELD_COMMENT_COPY.resetToDefault();
         Settings.HIDE_HELD_COMMENT_REPORT.resetToDefault();
         Settings.HIDE_HELD_COMMENT_HIDE.resetToDefault();
+        Settings.HIDE_HELD_COMMENT_SHARE.resetToDefault();
+        Settings.HIDE_HELD_COMMENT_EDIT_HISTORY.resetToDefault();
         idle();
         HookStatus.clear();
     }
@@ -173,6 +175,32 @@ public class HeldCommentTest {
         assertFalse("a plugin row emptied the next glimpse", HeldComment.leftEmpty());
         assertEquals(FamilyNames.COMMENT_SHEET_OPTIONS + ": invoked 9, 2 found, 0 missing. Counted: "
                 + HeldComment.OPTION_HIDDEN + " 3", statusLine());
+    }
+
+    @Test
+    public void shareAndEditHistoryGoOnlyUnderTheirOwnSwitches() {
+        String groupShare = MENU + "commentshare.GroupCommentShareBottomSheetMenuPlugin";
+        String sharing = MENU + "commentsharing.CommentSharingPlugin";
+        String history = MENU + "viewedithistory.ViewEditHistoryPlugin";
+        String edit = MENU + "editcomment.EditCommentBottomSheetMenuPlugin";
+        Settings.HIDE_HELD_COMMENT_REPLY.save(true);
+        Settings.HIDE_HELD_COMMENT_COPY.save(true);
+        Settings.HIDE_HELD_COMMENT_REPORT.save(true);
+        Settings.HIDE_HELD_COMMENT_HIDE.save(true);
+        assertFalse("Share went under the other switches", HeldComment.dropsSheetPlugin(sharing));
+        assertFalse("View edit history went under the other switches", HeldComment.dropsSheetPlugin(history));
+        Settings.HIDE_HELD_COMMENT_SHARE.save(true);
+        assertEquals("Share stayed on the glimpse, or Pin, Delete or Edit went with it",
+                "SHARE_SHEET GROUP_SHARE FIND_SUPPORT REPLY REPORT_TO_ADMIN COPY HIDE REPORT", dropped());
+        assertTrue("Share comment stayed on the older sheet", HeldComment.dropsSheetPlugin(sharing));
+        assertTrue("sharing to a group stayed on the older sheet", HeldComment.dropsSheetPlugin(groupShare));
+        assertFalse("View edit history went with Share", HeldComment.dropsSheetPlugin(history));
+        Settings.HIDE_HELD_COMMENT_SHARE.save(false);
+        Settings.HIDE_HELD_COMMENT_EDIT_HISTORY.save(true);
+        assertTrue("View edit history stayed", HeldComment.dropsSheetPlugin(history));
+        assertFalse("Share went with View edit history", HeldComment.dropsSheetPlugin(sharing));
+        assertFalse("Edit went with View edit history", HeldComment.dropsSheetPlugin(edit));
+        assertEquals("FIND_SUPPORT REPLY REPORT_TO_ADMIN COPY HIDE REPORT", dropped());
     }
 
     @Test

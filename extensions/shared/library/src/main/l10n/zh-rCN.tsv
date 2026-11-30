@@ -3350,3 +3350,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	可在进度条上滚动
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	从动态视频进度条上开始的上下滑动会滚动动态，只有横向拖动时进度条才会升起并调整视频进度。点按进度条仍会跳到该处。需要开启动态视频上的进度条。
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	长按评论时隐藏分享
+Hide View edit history on a held comment	长按评论时隐藏查看编辑记录
+Holding a comment no longer offers Share comment, or sharing it to a group.	长按评论时不再提供分享评论或分享到小组。
+Holding a comment that was edited no longer offers View edit history.	长按编辑过的评论时不再提供查看编辑记录。

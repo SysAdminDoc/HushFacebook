@@ -20,10 +20,10 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 
 /**
  * What a held comment offers (#607). Holding a comment opens Facebook's glimpse: the comment lifted
- * over the screen, a row of reactions above it and a list of options under it. Five switches each
+ * over the screen, a row of reactions above it and a list of options under it. Seven switches each
  * take one part away: the reactions, Reply, Copy, Report (Report comment and Report to group
- * admins alike) and Hide comment. Every other option, Edit and Delete on your own comments among
- * them, stays. With everything a comment offers taken away, holding it does nothing, where
+ * admins alike), Hide comment, Share (Share comment and sharing to a group alike) and View edit
+ * history. Every other option, Edit and Delete on your own comments among them, stays. With everything a comment offers taken away, holding it does nothing, where
  * Facebook would open its older comment sheet instead. Some accounts get that older sheet in place
  * of the glimpse, and the same switches take the same rows, and its row of reactions, off it.
  */
@@ -48,6 +48,12 @@ public final class HeldComment {
     static final String SHEET_PLUGINS = "held comment sheet plugin rows";
     static final String SHEET_ROWS = "held comment sheet rows";
     static final String SHEET_REACTIONS = "held comment sheet reactions";
+
+    /**
+     * The kind View edit history goes by here. 588's kinds of option have no constant for it, so
+     * it's known by the older sheet's plugin row alone.
+     */
+    static final String EDIT_HISTORY = "VIEW_EDIT_HISTORY";
 
     /** Resource names of the sheet's icons, by id, "" for an id with no name. */
     private static final Map<Integer, String> ICON_NAMES = new ConcurrentHashMap<>();
@@ -101,6 +107,11 @@ public final class HeldComment {
                 return Settings.HIDE_HELD_COMMENT_REPORT;
             case "HIDE":
                 return Settings.HIDE_HELD_COMMENT_HIDE;
+            case "SHARE_SHEET":
+            case "GROUP_SHARE":
+                return Settings.HIDE_HELD_COMMENT_SHARE;
+            case EDIT_HISTORY:
+                return Settings.HIDE_HELD_COMMENT_EDIT_HISTORY;
             default:
                 return null;
         }
@@ -176,6 +187,11 @@ public final class HeldComment {
                 return "REPORT_TO_ADMIN";
             case "CommentFRXBottomSheetMenuPlugin":
                 return "FIND_SUPPORT";
+            case "GroupCommentShareBottomSheetMenuPlugin":
+            case "CommentSharingPlugin":
+                return "SHARE_SHEET";
+            case "ViewEditHistoryPlugin":
+                return EDIT_HISTORY;
             default:
                 return null;
         }

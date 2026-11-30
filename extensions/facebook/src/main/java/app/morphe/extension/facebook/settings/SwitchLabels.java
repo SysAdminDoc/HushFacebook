@@ -188,6 +188,8 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_HELD_COMMENT_COPY) return L10n.t("Hide Copy on a held comment");
         if (setting == Settings.HIDE_HELD_COMMENT_REPORT) return L10n.t("Hide Report on a held comment");
         if (setting == Settings.HIDE_HELD_COMMENT_HIDE) return L10n.t("Hide the Hide comment option");
+        if (setting == Settings.HIDE_HELD_COMMENT_SHARE) return L10n.t("Hide Share on a held comment");
+        if (setting == Settings.HIDE_HELD_COMMENT_EDIT_HISTORY) return L10n.t("Hide View edit history on a held comment");
         if (setting == Settings.KEEP_COMMENT_KEYBOARD_CLOSED) return L10n.t("Keep the keyboard closed when comments open");
         if (setting == Settings.KEEP_COMMENTS_CLOSED_ON_TEXT_TAP) return L10n.t("Post text doesn't open comments");
         if (setting == Settings.HIDE_COMMENT_BOX_LINE) return L10n.t("Hide the line over the comment box");

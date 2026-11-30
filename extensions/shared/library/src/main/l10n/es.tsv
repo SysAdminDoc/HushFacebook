@@ -3355,3 +3355,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	Desplazarse por encima de la barra de progreso
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Un deslizamiento hacia arriba o hacia abajo que empieza en la barra de progreso de un video del feed desplaza el feed, y la barra solo sube y mueve el video cuando arrastras hacia los lados. Un toque en la barra sigue saltando a ese punto. Requiere Barra de progreso en videos del feed activada.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Ocultar Compartir al mantener pulsado un comentario
+Hide View edit history on a held comment	Ocultar Ver historial de ediciones al mantener pulsado un comentario
+Holding a comment no longer offers Share comment, or sharing it to a group.	Al mantener pulsado un comentario ya no se ofrece Compartir comentario ni compartirlo en un grupo.
+Holding a comment that was edited no longer offers View edit history.	Al mantener pulsado un comentario editado ya no se ofrece Ver historial de ediciones.

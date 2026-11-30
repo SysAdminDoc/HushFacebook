@@ -415,6 +415,8 @@ public final class SettingsBackup {
             Settings.HIDE_HELD_COMMENT_COPY,
             Settings.HIDE_HELD_COMMENT_REPORT,
             Settings.HIDE_HELD_COMMENT_HIDE,
+            Settings.HIDE_HELD_COMMENT_SHARE,
+            Settings.HIDE_HELD_COMMENT_EDIT_HISTORY,
             Settings.KEEP_COMMENT_KEYBOARD_CLOSED,
             Settings.KEEP_COMMENTS_CLOSED_ON_TEXT_TAP,
             Settings.HIDE_COMMENT_BOX_LINE,

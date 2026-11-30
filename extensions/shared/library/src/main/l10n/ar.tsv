@@ -2430,3 +2430,8 @@ Posts show their text in the regular font and size, without the bold, the bigger
 # context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
 Scroll past the seek bar	التمرير فوق شريط التقدم
 A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	التمرير لأعلى أو لأسفل الذي يبدأ على شريط التقدم لفيديو في الخلاصة يمرّر الخلاصة، ولا يرتفع الشريط ولا يحرّك الفيديو إلا عند السحب جانبياً. النقر على الشريط ما زال ينتقل إلى ذلك الموضع. يتطلب تشغيل شريط التقدم على فيديوهات الخلاصة.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	إخفاء المشاركة عند الضغط مطولا على تعليق
+Hide View edit history on a held comment	إخفاء عرض سجل التعديل عند الضغط مطولا على تعليق
+Holding a comment no longer offers Share comment, or sharing it to a group.	الضغط مطولا على تعليق لم يعد يعرض مشاركة التعليق أو مشاركته في مجموعة.
+Holding a comment that was edited no longer offers View edit history.	الضغط مطولا على تعليق تم تعديله لم يعد يعرض خيار عرض سجل التعديل.
