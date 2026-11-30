@@ -1,7 +1,7 @@
 ![Hushfacebook. Keep the people. Cut the noise.](assets/readme-hero.png)
 
 <p align="center">
-  <a href="https://github.com/SysAdminDoc/Hushfacebook/releases"><img src="https://img.shields.io/badge/version-0.25.0-0866FF" alt="Version 0.25.0"></a>
+  <a href="https://github.com/SysAdminDoc/Hushfacebook/releases"><img src="https://img.shields.io/badge/version-0.26.0-0866FF" alt="Version 0.26.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%2011%2B-3DDC84" alt="Platform Android 11+">
   <img src="https://img.shields.io/badge/Facebook-588.0.0.42.55-0866FF" alt="Facebook 588.0.0.42.55">
@@ -161,7 +161,7 @@ A few rows hand a link to another app instead of going online themselves. **Send
 | Minimum Android version | Android 11 |
 | Download | [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/) |
 
-There are 130 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to that build. Older Facebook versions like 587 and 586 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and drops the one before. On a 64-bit phone with Android 9 or 10, take build `707615023` of 588 instead, the (arm64-v8a) (480dpi) (Android 9.0+) bundle. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 130 patches apply to what it makes, where 0.23.0 and older leave a few out that you uncheck before patching. Users on Android 10 have patched it this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all.
+There are 132 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to that build. Older Facebook versions like 587 and 586 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and drops the one before. On a 64-bit phone with Android 9 or 10, take build `707615023` of 588 instead, the (arm64-v8a) (480dpi) (Android 9.0+) bundle. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 132 patches apply to what it makes, where 0.23.0 and older leave a few out that you uncheck before patching. Users on Android 10 have patched it this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all.
 
 SHA-256 of the .apkm files the patches are checked against:
 

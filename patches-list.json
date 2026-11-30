@@ -1,5 +1,5 @@
 {
-  "version": "v0.25.0",
+  "version": "v0.26.0",
   "appNames": {
     "com.facebook.katana": "Facebook"
   },
@@ -4967,7 +4967,8 @@
       "category": "Theme",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
