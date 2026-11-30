@@ -3346,3 +3346,6 @@ Pictures beside comments show at %1$s dp.	Bilder neben Kommentaren erscheinen mi
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	„Übersetzung anzeigen“ bei Beiträgen ausblenden
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Entfernt Facebooks Link „Übersetzung anzeigen“ unter Beiträgen in einer anderen Sprache, damit du ihn nicht aus Versehen antippst. Ist auch „Automatische Übersetzung ausschalten“ an, erscheint jeder Beitrag so, wie er geschrieben wurde, ohne Link.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	Angebot der Forum-App überspringen
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Schließt Facebooks Angebot, die Forum-App zu installieren, wenn du eine Gruppe öffnest, so wie es der Schließen-Button tun würde. Gruppen funktionieren wie bisher.

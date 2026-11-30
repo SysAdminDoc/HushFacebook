@@ -4,6 +4,10 @@
  */
 package app.morphe.extension.facebook.misc;
 
+import android.app.Activity;
+import android.view.LayoutInflater;
+import android.view.View;
+
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
@@ -19,7 +23,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
  * What the Hide Meta upsells patch asks wherever Facebook pushes Meta's other products outside the
- * Menu. Eight switches, all off by default: Edits (the Reels composer header's button and badge, and
+ * Menu. Nine switches, all off by default: Edits (the Reels composer header's button and badge, and
  * the server's Edits pill under feed videos, which the feed's requests stop asking for), Threads
  * cross-posting (the composer's onboarding), Threads in the share sheet, Muse in the share sheet
  * (Meta's AI agent app; on 582 the share sheet component behind a reel's long-press share row reads
@@ -29,13 +33,14 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Facebook's promotion slots) and Meta AI's Imagine (the Imagine me button under posts, the post
  * composer's Imagine and Create story's Imagine tile), and the other Meta AI buttons under posts
  * (AI styles, Meta AI's deep dive and chat starter, a business's AI agent and visual search, from
- * the same post button selector as Imagine me, plus the deep dive Facebook puts under a caption).
+ * the same post button selector as Imagine me, plus the deep dive Facebook puts under a caption),
+ * and the Forum app's offer screen as you go into a group.
  *
  * <p>Off, paused, before the settings are ready, or when anything here fails, every answer is
  * Facebook's own.
  */
 public final class MetaUpsells {
-    /** Counted under the patch's name each time one of the eight is answered away. */
+    /** Counted under the patch's name each time one of the nine is answered away. */
     static final String EDITS_HIDDEN = "Edits promotion kept out";
     static final String EDITS_ATTRIBUTION_HIDDEN = "Made with Edits label over a feed video kept out";
     static final String EDITS_PILL_HIDDEN = "Made with Edits pill under a video kept out";
@@ -49,6 +54,7 @@ public final class MetaUpsells {
     static final String MUSE_SHARE_HIDDEN = "Muse share button kept out";
     static final String META_AI_BUTTON_HIDDEN = "Meta AI post button kept out";
     static final String CAPTION_DEEP_DIVE_HIDDEN = "Meta AI deep dive under a caption kept out";
+    static final String FORUM_HIDDEN = "Forum app offer kept out";
 
     /** The post call-to-action plugin for Imagine me, as the CTA selector's name table gives it. */
     public static final String IMAGINE_ME_PLUGIN =
@@ -296,6 +302,31 @@ public final class MetaUpsells {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "deep dive under a caption", failure);
             return false;
+        }
+    }
+
+    /**
+     * The hook first thing in the onCreateView of Facebook's Forum interstitial, the screen that
+     * offers Meta's Forum app as you go into a group (#636), handed the fragment and its inflater.
+     * While the Forum switch is on it finishes the fragment's activity, which is all the screen's
+     * own close button does after logging, and answers an empty view for the fragment to hold until
+     * the activity goes. Null leaves the screen to Facebook.
+     */
+    @Nullable
+    public static View forumOfferView(@Nullable Object fragment, @Nullable LayoutInflater inflater) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (fragment == null || inflater == null
+                    || !(Utils.settingsReady() && Settings.HIDE_FORUM_OFFER.get())) return null;
+            // androidx's Fragment.getActivity(), public and kept under its own name in Facebook's dex.
+            Object activity = fragment.getClass().getMethod("getActivity").invoke(fragment);
+            if (!(activity instanceof Activity)) return null;
+            ((Activity) activity).finish();
+            hid("Forum app offer", FORUM_HIDDEN);
+            return new View(inflater.getContext());
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "Forum app offer", failure);
+            return null;
         }
     }
 

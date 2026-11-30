@@ -10,11 +10,16 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.view.LayoutInflater;
+import android.view.View;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -32,7 +37,7 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
- * Hide Meta upsells: each of the eight switches starts off, and on it answers away only its own
+ * Hide Meta upsells: each of the nine switches starts off, and on it answers away only its own
  * promotions, counted. A no stays a no, Kotlin's suspend marker passes the Meta Verified hook
  * untouched, other post buttons, story tools and share targets stay in order, and off or paused every
  * answer is Facebook's.
@@ -43,7 +48,7 @@ public class MetaUpsellsTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     /**
-     * The eight switches, filled in once the rule has set the context: naming Settings in a static
+     * The nine switches, filled in once the rule has set the context: naming Settings in a static
      * field loads it at class init, before any context, and leaves BaseSettings broken for every
      * test that runs after it in this sandbox.
      */
@@ -62,6 +67,26 @@ public class MetaUpsellsTest {
 
     private static final List<ShareItem> SHARE_ITEMS = Arrays.asList(ShareItem.values());
 
+    /**
+     * Stands in for Facebook's Forum interstitial fragment: androidx's Fragment hands out its
+     * activity through a public getActivity() the same way.
+     */
+    public static final class ForumScreen {
+        private final Activity activity;
+
+        ForumScreen() {
+            this(Robolectric.buildActivity(Activity.class).setup().get());
+        }
+
+        ForumScreen(Activity activity) {
+            this.activity = activity;
+        }
+
+        public Activity getActivity() {
+            return activity;
+        }
+    }
+
     /** Another post button the call-to-action selector can show. */
     private static final String OTHER_CTA = "com.facebook.feed.plugins.calltoaction.impl.aistyles.AIStylesPlugin";
 
@@ -70,7 +95,7 @@ public class MetaUpsellsTest {
         switches = new BooleanSetting[] {Settings.HIDE_EDITS_UPSELLS, Settings.HIDE_THREADS_CROSS_POSTING,
                 Settings.HIDE_THREADS_SHARE_BUTTON, Settings.HIDE_MUSE_SHARE_BUTTON, Settings.HIDE_META_VERIFIED_UPSELLS,
                 Settings.HIDE_AVATAR_UPSELLS, Settings.HIDE_META_AI_IMAGINE,
-                Settings.HIDE_META_AI_POST_BUTTONS};
+                Settings.HIDE_META_AI_POST_BUTTONS, Settings.HIDE_FORUM_OFFER};
         HookStatus.clear();
     }
 
@@ -91,7 +116,7 @@ public class MetaUpsellsTest {
     /**
      * Whether each part hides, in the switches' order: Edits, Threads cross-posting, Threads in the
      * share sheet, Muse in the share sheet, Meta Verified, avatar stickers, Imagine, the other Meta AI
-     * post buttons.
+     * post buttons, the Forum app offer.
      */
     private static boolean[] hiding() {
         boolean edits = !MetaUpsells.editsHeader(true) && !MetaUpsells.fetchEditsPill(true)
@@ -109,13 +134,16 @@ public class MetaUpsellsTest {
         boolean metaAiButtons = true;
         for (String plugin : MetaUpsells.META_AI_POST_PLUGINS) metaAiButtons &= MetaUpsells.hidesImagineCta(plugin);
         metaAiButtons &= MetaUpsells.hidesDeepDiveBelowCaption();
-        return new boolean[] {edits, threads, threadsShare, museShare, verified, avatar, imagine, metaAiButtons};
+        ForumScreen screen = new ForumScreen();
+        boolean forum = MetaUpsells.forumOfferView(screen, LayoutInflater.from(screen.getActivity())) != null
+                && screen.getActivity().isFinishing();
+        return new boolean[] {edits, threads, threadsShare, museShare, verified, avatar, imagine, metaAiButtons, forum};
     }
 
     @Test
     public void everySwitchStartsOffAndFacebookDecides() {
         for (BooleanSetting setting : switches) assertFalse(setting.key + " starts on", setting.get());
-        assertTrue(Arrays.toString(hiding()), Arrays.equals(new boolean[8], hiding()));
+        assertTrue(Arrays.toString(hiding()), Arrays.equals(new boolean[9], hiding()));
         assertSame("Create story's tools were copied with the switch off", TOOLS, MetaUpsells.storyTools(TOOLS));
         assertSame("the share sheet's items were copied with the switch off", SHARE_ITEMS, MetaUpsells.shareTargets(SHARE_ITEMS));
         assertEquals("Meta Verified", MetaUpsells.metaVerifiedLabel("Meta Verified"));
@@ -126,7 +154,7 @@ public class MetaUpsellsTest {
     public void eachSwitchHidesOnlyItsOwnAndIsCounted() {
         for (int on = 0; on < switches.length; on++) {
             for (BooleanSetting setting : switches) setting.save(setting == switches[on]);
-            boolean[] expected = new boolean[8];
+            boolean[] expected = new boolean[9];
             expected[on] = true;
             // Asked once per switch: each ask counts, so the counts below are one round of asks.
             boolean[] hid = hiding();
@@ -142,6 +170,7 @@ public class MetaUpsellsTest {
         assertTrue(line, line.contains(MetaUpsells.MUSE_SHARE_HIDDEN + " 1"));
         assertTrue(line, line.contains(MetaUpsells.META_AI_BUTTON_HIDDEN + " 5"));
         assertTrue(line, line.contains(MetaUpsells.CAPTION_DEEP_DIVE_HIDDEN + " 1"));
+        assertTrue(line, line.contains(MetaUpsells.FORUM_HIDDEN + " 1"));
     }
 
     /**
@@ -298,6 +327,32 @@ public class MetaUpsellsTest {
         assertEquals(Boolean.FALSE, MetaUpsells.fetchEditsPill((Boolean) null));
     }
 
+    /**
+     * The Forum offer (#636): on, the screen's activity is finished as its close button does and
+     * the fragment gets an empty view. Off, or with no activity to finish, or handed something that
+     * isn't a fragment, Facebook shows the screen.
+     */
+    @Test
+    public void theForumOfferClosesLikeItsCloseButtonOnlyWhileOn() {
+        ForumScreen off = new ForumScreen();
+        assertNull(MetaUpsells.forumOfferView(off, LayoutInflater.from(off.getActivity())));
+        assertFalse("the switch was off and the screen still closed", off.getActivity().isFinishing());
+
+        Settings.HIDE_FORUM_OFFER.save(true);
+        ForumScreen on = new ForumScreen();
+        View answer = MetaUpsells.forumOfferView(on, LayoutInflater.from(on.getActivity()));
+        assertTrue("no view for the fragment to hold", answer != null);
+        assertTrue("the screen's activity is still open", on.getActivity().isFinishing());
+
+        Activity host = Robolectric.buildActivity(Activity.class).setup().get();
+        assertNull("a fragment with no activity yet", MetaUpsells.forumOfferView(new ForumScreen(null),
+                LayoutInflater.from(host)));
+        assertNull("not a fragment", MetaUpsells.forumOfferView(new Object(), LayoutInflater.from(host)));
+        assertFalse(host.isFinishing());
+        assertNull(MetaUpsells.forumOfferView(null, LayoutInflater.from(host)));
+        assertTrue(statusLine(), statusLine().contains(MetaUpsells.FORUM_HIDDEN + " 1"));
+    }
+
     @Test
     public void pausedEveryAnswerIsFacebooks() {
         for (BooleanSetting setting : switches) setting.save(true);
@@ -305,7 +360,7 @@ public class MetaUpsellsTest {
                 HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP}) {
             PauseForTests.pause(reason);
             assertTrue("a Hushfacebook paused by " + reason + " hid " + Arrays.toString(hiding()),
-                    Arrays.equals(new boolean[8], hiding()));
+                    Arrays.equals(new boolean[9], hiding()));
             PauseForTests.resume();
         }
     }

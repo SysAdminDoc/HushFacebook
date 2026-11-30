@@ -338,6 +338,22 @@ public class PausedHooksTest {
     /** Stands in for Facebook's enum of share sheet items, named the same way. */
     private enum ShareItem { SHARE_NOW, SHARE_TO_HATCH, SHARE_TO_THREADS }
 
+    /** Stands in for Facebook's Forum interstitial, which hands out its activity as androidx's Fragment does. */
+    public static final class ForumScreen {
+        private final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        public Activity getActivity() {
+            return activity;
+        }
+    }
+
+    /** Whether the Forum offer hook answered a view or finished a fresh screen's activity. */
+    private static boolean forumOfferSkipped() {
+        ForumScreen screen = new ForumScreen();
+        View answer = MetaUpsells.forumOfferView(screen, android.view.LayoutInflater.from(screen.getActivity()));
+        return answer != null || screen.getActivity().isFinishing();
+    }
+
     /** Stands in for Facebook's icon enum, whose constants the reel sidebar walks one button each. */
     private enum SidebarIcon { LIKE, BOOKMARK, APP_WHATSAPP }
 
@@ -1288,7 +1304,8 @@ public class PausedHooksTest {
                 () -> !MetaUpsells.imagineCapability(true),
                 () -> MetaUpsells.storyTools(Arrays.asList(StoryTool.values())).size() == 1,
                 () -> MetaUpsells.hidesImagineCta(MetaUpsells.META_AI_POST_PLUGINS.get(0)),
-                MetaUpsells::hidesDeepDiveBelowCaption));
+                MetaUpsells::hidesDeepDiveBelowCaption,
+                PausedHooksTest::forumOfferSkipped));
         // The share sheet's footer is built without Send to group, and a new-group entry answers off.
         probes.put(PatchFamily.SHARE_SHEET_ITEMS, Arrays.asList(
                 () -> ShareSheetGroups.sendToGroupButton(new Object()) == null,

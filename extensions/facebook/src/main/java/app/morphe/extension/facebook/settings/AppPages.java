@@ -266,6 +266,9 @@ final class AppPages {
             upsells.addPreference(toggle(context, Settings.HIDE_META_AI_POST_BUTTONS,
                     L10n.t("Hides the other Meta AI buttons Facebook puts under posts. The post's next button shows instead, if "
                             + "it has one.")));
+            upsells.addPreference(toggle(context, Settings.HIDE_FORUM_OFFER,
+                    L10n.t("Closes Facebook's offer to install the Forum app when you go into a group, the way its close "
+                            + "button would. Groups work as before.")));
         }
     }
 

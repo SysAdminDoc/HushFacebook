@@ -3346,3 +3346,6 @@ Pictures beside comments show at %1$s dp.	Ảnh cạnh bình luận hiện ở c
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Ẩn Xem bản dịch trên bài viết
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Bỏ liên kết Xem bản dịch của Facebook khỏi các bài viết bằng ngôn ngữ khác để bạn không chạm nhầm. Khi bật cả Tắt tự động dịch, mọi bài viết hiển thị đúng như khi được viết, không có liên kết.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	Bỏ qua lời mời cài ứng dụng Forum
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Đóng lời mời cài đặt ứng dụng Forum của Facebook khi bạn vào một nhóm, giống như nút đóng của nó. Các nhóm vẫn hoạt động như trước.

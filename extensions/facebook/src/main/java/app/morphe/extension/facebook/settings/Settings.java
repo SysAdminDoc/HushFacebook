@@ -3005,6 +3005,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_meta_ai_post_buttons", FALSE);
 
     /**
+     * The screen offering Meta's Forum app that Facebook can open as you go into a group: closed
+     * before it shows, the way its own close button closes it (#636). Off until it's turned on.
+     */
+    public static final BooleanSetting HIDE_FORUM_OFFER =
+            new BooleanSetting("hushfacebook_hide_forum_offer", FALSE);
+
+    /**
      * Meta AI in Facebook's search: the answer a results page adds on top, the Meta AI modules and
      * "Ask Meta AI" prompts among the results, and the suggestions Facebook's server sets to open in
      * Meta AI. People, groups, pages and posts stay, and so do the Meta AI button and the results

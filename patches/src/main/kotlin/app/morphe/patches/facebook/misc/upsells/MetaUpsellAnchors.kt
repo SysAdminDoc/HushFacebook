@@ -87,6 +87,17 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * and Create story's Imagine tile. See ImagineAnchors.kt.
  *
  * Threads in the share sheet: the button that shares a post to Threads. See ShareSheetAnchors.kt.
+ *
+ * Forum (#636, read from 588 on 2026-11-30). Facebook can open fb://forum_interstitial as you go
+ * into a group: an activity holding ForumInterstitialFragment (kept, built by the fragment factory
+ * from its name, so nothing news it). Its onCreateView picks what to show: with Forum installed it
+ * opens Forum and finishes; otherwise either an install sheet (ForumInstallFullScreen, LX/0OZE, an
+ * InstallFragmentBase LX/0Og7, shown from onViewCreated when onCreateView set A08) or its own
+ * scrolling page. The page's close button (LX/0PLI;->onClick) logs and calls
+ * getActivity().finish(), and Back logs and lets the activity finish. The hook goes in first thing
+ * in onCreateView: on the extension's yes the activity is finished as the close button does and
+ * the extension's empty view is returned, so A08 stays false and onViewCreated shows nothing.
+ * onCreateView has no switch dispatch for Redex to have merged into it.
  */
 
 internal const val PATCH = "Hide Meta upsells"
@@ -101,6 +112,12 @@ internal const val META_VERIFIED_LABEL = "$META_UPSELLS->metaVerifiedLabel(Ljava
 internal const val HIDES_AVATAR_UPSELL = "$META_UPSELLS->hidesAvatarUpsell()Z"
 internal const val HIDES_EDITS_ATTRIBUTION = "$META_UPSELLS->hidesEditsAttribution()Z"
 internal const val HIDES_DEEP_DIVE_PILL = "$META_UPSELLS->hidesDeepDivePill(Ljava/lang/String;)Z"
+internal const val FORUM_OFFER_VIEW =
+    "$META_UPSELLS->forumOfferView(Ljava/lang/Object;Landroid/view/LayoutInflater;)Landroid/view/View;"
+
+/** The screen that offers the Forum app as you go into a group. */
+internal const val FORUM_INTERSTITIAL = "Lcom/facebook/groups/ember/interstitial/ForumInterstitialFragment;"
+private val CREATE_VIEW_PARAMETERS = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;")
 
 /** The plugin socket the builder of the pill under a feed video names, and a pill type it compares the pill's type with. */
 internal const val DEEP_DIVE_SOCKET = "DeepDivePillSocket"
@@ -392,6 +409,30 @@ internal fun MutableMethod.drawNothingWhenHidden(hook: String = HIDES_AVATAR_UPS
     )
 }
 
+/** The Forum interstitial's onCreateView(LayoutInflater, ViewGroup, Bundle), where it picks what to show. */
+internal fun forumOfferCreateView(fragment: ClassDef): Method = fragment.methods.singleOrNull {
+    it.name == "onCreateView" && it.returnType == "Landroid/view/View;" &&
+        it.parameterTypes.map(CharSequence::toString) == CREATE_VIEW_PARAMETERS
+} ?: refuse("${fragment.type} declares no onCreateView(LayoutInflater, ViewGroup, Bundle)")
+
+/**
+ * Hands [FORUM_OFFER_VIEW] the fragment and its inflater (p0 and p1, side by side) first thing,
+ * and returns the view it answers, so Facebook shows nothing; on a null Facebook picks as before.
+ */
+internal fun MutableMethod.skipForumOfferWhenHidden() {
+    if (localRegisterCount() < 1) refuse("$definingClass->$name has no local register")
+    addInstructionsWithLabels(
+        0,
+        """
+            invoke-static/range { p0 .. p1 }, $FORUM_OFFER_VIEW
+            move-result-object v0
+            if-eqz v0, :offer
+            return-object v0
+        """,
+        ExternalLabel("offer", getInstruction(0)),
+    )
+}
+
 private fun BytecodePatchContext.holders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
 
@@ -415,6 +456,10 @@ internal fun BytecodePatchContext.hideMetaUpsells() {
     if (captionGetter.localRegisterCount() < 1) refuse("${captionGetter.definingClass}->${captionGetter.name} has no local register")
     val composerImagine = enumConstant(enumNaming(COMPOSER_CAPABILITIES), COMPOSER_IMAGINE)
     val storyImagine = enumConstant(enumNaming(STORY_TOOLS_NAMES), STORY_IMAGINE)
+
+    // Forum: the interstitial's onCreateView, which takes a local register too.
+    val forumOffer = forumOfferCreateView(classDefByOrNull(FORUM_INTERSTITIAL) ?: refuse("this Facebook build has no $FORUM_INTERSTITIAL"))
+    if (forumOffer.localRegisterCount() < 1) refuse("${forumOffer.definingClass}->${forumOffer.name} has no local register")
 
     // Guava's copy Create story's tools hand back through. The share sheet's Threads button is
     // shareSheetHookPatch's, a dependency, which finds its own.
@@ -524,4 +569,7 @@ internal fun BytecodePatchContext.hideMetaUpsells() {
     }
     val builder = mutableClassDefBy(storyBuilder.first).findMutableMethodOf(storyBuilder.second)
     builder.filterStoryTools(storyToolList(builder, storyImagine)!!)
+
+    // Forum: the offer screen finishes before it shows on a yes.
+    mutableClassDefBy(FORUM_INTERSTITIAL).findMutableMethodOf(forumOffer).skipForumOfferWhenHidden()
 }

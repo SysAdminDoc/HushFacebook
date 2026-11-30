@@ -116,8 +116,9 @@ class HideMetaUpsellsFixtureTest {
             for (bundle in bundles) {
                 val name = bundle.name
                 val kept = FixtureDex.classes(bundle,
-                    setOf(LANDING_SERIALIZER, VERIFIED_SHEET_HANDLER, VERIFIED_LABEL_PLUGIN, CAPTION_DEEP_DIVE_PLUGIN))
-                assertEquals("$name: kept classes", 4, kept.size)
+                    setOf(LANDING_SERIALIZER, VERIFIED_SHEET_HANDLER, VERIFIED_LABEL_PLUGIN, CAPTION_DEEP_DIVE_PLUGIN,
+                        FORUM_INTERSTITIAL))
+                assertEquals("$name: kept classes", 5, kept.size)
 
                 // Edits: both flags, read outside the configuration's own classes too.
                 val fields = editsFlagFields(kept.getValue(LANDING_SERIALIZER))
@@ -365,6 +366,25 @@ class HideMetaUpsellsFixtureTest {
                 val inserted = shared.indices.filter { shared[it].opcode == Opcode.RETURN_OBJECT }.flatMap { (it - 4) until it }.toSet()
                 val untouched = shared.filterIndexed { at, _ -> at !in inserted }
                 assertEquals("$name: the rest of the item list stays", picked.map { it.opcode }, untouched.map { it.opcode })
+
+                // The Forum offer (#636): onCreateView hands the fragment and its inflater over first
+                // and returns the answer; a null goes on to Facebook's own first instruction.
+                val createView = forumOfferCreateView(kept.getValue(FORUM_INTERSTITIAL))
+                val created = patched(createView)
+                val forumWhere = "$name: ${createView.descriptor()}"
+                val ask = created[0] as RegisterRangeInstruction
+                assertEquals("$forumWhere asks first", listOf(Opcode.INVOKE_STATIC_RANGE, FORUM_OFFER_VIEW),
+                    listOf(created[0].opcode, created[0].called()))
+                assertEquals("$forumWhere hands over p0 and p1",
+                    listOf(createView.implementation!!.registerCount - 1 - createView.parameterTypes.size, 2),
+                    listOf(ask.startRegister, ask.registerCount))
+                assertEquals("$forumWhere returns the answer", listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.RETURN_OBJECT),
+                    created.subList(1, 4).map { it.opcode })
+                assertEquals("$forumWhere returns the register it read", (created[1] as OneRegisterInstruction).registerA,
+                    (created[3] as OneRegisterInstruction).registerA)
+                assertEquals("$forumWhere: no answer goes on to Facebook's code", 4, landing(created, 2))
+                assertEquals("$forumWhere: Facebook's code stays", createView.code().map { it.opcode },
+                    created.drop(4).map { it.opcode })
 
                 val status = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == "metaUpsells" }
                 assertEquals("$name: SettingsStatus.metaUpsells() isn't switched on", 1,

@@ -1508,7 +1508,7 @@
     },
     {
       "name": "Hide Meta upsells",
-      "description": "Hides Meta's pushes for its other products, such as Edits, Threads cross-posting, Meta Verified, avatar stickers and Meta AI's Imagine, so you see fewer sales pitches. Starts off. Turn on the parts you want in Hushfacebook settings > Meta's other products.",
+      "description": "Hides Meta's pushes for its other products, such as Edits, Threads cross-posting, Meta Verified, avatar stickers, Meta AI's Imagine and the Forum app, so you see fewer sales pitches. Starts off. Turn on the parts you want in Hushfacebook settings > Meta's other products.",
       "category": "Interface",
       "use": true,
       "dependencies": [

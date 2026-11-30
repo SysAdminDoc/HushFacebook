@@ -3346,3 +3346,6 @@ Pictures beside comments show at %1$s dp.	Yorumların yanındaki fotoğraflar %1
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Gönderilerde Çevirisini gör'ü gizle
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Başka dildeki gönderilerin altındaki Facebook'un Çevirisini gör bağlantısını kaldırır, böylece yanlışlıkla dokunmazsın. Otomatik çeviriyi kapat da açıksa her gönderi yazıldığı gibi, bağlantısız görünür.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	Forum uygulaması teklifini atla
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Bir gruba girdiğinde Facebook'un Forum uygulamasını yükleme teklifini, kendi kapat düğmesinin yapacağı gibi kapatır. Gruplar eskisi gibi çalışır.

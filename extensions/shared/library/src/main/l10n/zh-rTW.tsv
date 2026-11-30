@@ -3350,3 +3350,6 @@ Pictures beside comments show at %1$s dp.	留言旁邊的大頭貼顯示為 %1$s
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	隱藏貼文下方的查看翻譯
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	移除其他語言貼文下方 Facebook 的「查看翻譯」連結，以免誤觸。同時開啟停用自動翻譯後，每則貼文都以原文顯示，沒有連結.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	略過 Forum 應用程式推薦
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	進入社團時，像按下關閉按鈕一樣關掉 Facebook 安裝 Forum 應用程式的推薦。社團照常運作.

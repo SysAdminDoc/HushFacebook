@@ -20,7 +20,8 @@ import app.morphe.util.executeBytecode
  * Verified offer sheet after you post and the label under some posts' headers, the avatar sticker
  * promotions in comments and Facebook's own promotion slots, and Meta AI's Imagine: the Imagine me
  * button under posts, the post composer's Imagine and Create story's Imagine tile, plus the other
- * Meta AI buttons under posts. Posting, the other ways to share and ordinary stickers are untouched.
+ * Meta AI buttons under posts, and the screen offering the Forum app as you go into a group.
+ * Posting, the other ways to share, ordinary stickers and groups are untouched.
  *
  * Every anchor is a kept class name, an enum constant's name or a literal (see
  * MetaUpsellAnchors.kt, ImagineAnchors.kt and ShareSheetAnchors.kt), and every one is required.
@@ -35,8 +36,8 @@ import app.morphe.util.executeBytecode
 val hideMetaUpsellsPatch = patch(
     name = "Hide Meta upsells",
     description = "Hides Meta's pushes for its other products, such as Edits, Threads cross-posting, Meta " +
-        "Verified, avatar stickers and Meta AI's Imagine, so you see fewer sales pitches. Starts off. Turn on " +
-        "the parts you want in Hushfacebook settings > Meta's other products.",
+        "Verified, avatar stickers, Meta AI's Imagine and the Forum app, so you see fewer sales pitches. Starts " +
+        "off. Turn on the parts you want in Hushfacebook settings > Meta's other products.",
 ) {
     category("Interface")
     dependsOn(settingsPatch)

@@ -11,6 +11,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Added
 
 * `Hide See translation on posts` under News feed takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With `Turn off auto-translation` on too, every post shows the way it was written with no link under it. It starts off. (#638)
+* `Skip the Forum app offer` under Meta's other products closes the screen Facebook opens to push its Forum app when you go into a group, the same way that screen's close button does. It starts off. (#636)
 
 ## 0.26.0 (2026-11-29)
 
