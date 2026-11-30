@@ -4,7 +4,14 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import android.graphics.Typeface;
+import android.text.Spannable;
 import android.text.SpannableString;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.MetricAffectingSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
 
 import java.lang.reflect.Method;
 import java.util.Collections;
@@ -63,6 +70,9 @@ public final class FullPostText {
     /** Counted each time a reel caption that would start cut starts whole. */
     static final String REEL_CAPTION_WHOLE = "reel caption opened whole";
 
+    /** The member the report names once a post's text has gone through Plain post text, and its count. */
+    static final String PLAIN = "post text made plain";
+
     /** The key a story's id is cached under on its GraphQL model (Facebook's own truncation map reads it, 585). */
     static final int STORY_ID = 0xe6297af8;
 
@@ -85,6 +95,8 @@ public final class FullPostText {
     private static volatile boolean logged;
 
     private static volatile boolean reelLogged;
+
+    private static volatile boolean plainLogged;
 
     private FullPostText() {
     }
@@ -178,6 +190,62 @@ public final class FullPostText {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, TAP, failure);
         }
+    }
+
+    /**
+     * The hook on a post's text on its way into Facebook's builder, and into the step that builds a
+     * post opened to its whole text (#639). With Plain post text on, it answers a copy without the
+     * spans that make a group post's headings and styled lines bold, bigger or smaller, or put them
+     * in the code font: StyleSpan's bold (bold italic keeps its italic), RelativeSizeSpan,
+     * TypefaceSpan, and an AbsoluteSizeSpan over any letters. An AbsoluteSizeSpan over nothing but
+     * line breaks stays, since that's the gap Facebook leaves between paragraphs. Colors, links,
+     * mentions and indents stay. Off, or when nothing in the text is styled that way, the text
+     * itself comes back.
+     */
+    public static Spannable plain(Spannable text) {
+        try {
+            HookStatus.bound(FAMILY, PLAIN);
+            if (text == null || text.length() == 0 || !Utils.settingsReady() || !Settings.PLAIN_POST_TEXT.get()) {
+                return text;
+            }
+            HookStatus.invoked(FAMILY);
+            Spannable plain = null;
+            for (MetricAffectingSpan span : text.getSpans(0, text.length(), MetricAffectingSpan.class)) {
+                Object replacement = null;
+                if (span instanceof StyleSpan) {
+                    int style = ((StyleSpan) span).getStyle();
+                    if ((style & Typeface.BOLD) == 0) continue;
+                    if ((style & Typeface.ITALIC) != 0) replacement = new StyleSpan(Typeface.ITALIC);
+                } else if (span instanceof AbsoluteSizeSpan) {
+                    if (!hasLetters(text, text.getSpanStart(span), text.getSpanEnd(span))) continue;
+                } else if (!(span instanceof RelativeSizeSpan) && !(span instanceof TypefaceSpan)) {
+                    continue;
+                }
+                if (plain == null) plain = new SpannableString(text);
+                if (replacement != null) {
+                    plain.setSpan(replacement, plain.getSpanStart(span), plain.getSpanEnd(span), plain.getSpanFlags(span));
+                }
+                plain.removeSpan(span);
+            }
+            if (plain == null) return text;
+            HookStatus.counted(FAMILY, PLAIN);
+            if (!plainLogged) {
+                plainLogged = true;
+                Logger.printDebug(() -> "Full post text: a post's text shows without its bold, sizes and code font");
+            }
+            return plain;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAIN, failure);
+            return text;
+        }
+    }
+
+    /** Whether [start, end) of the text holds anything but whitespace. */
+    private static boolean hasLetters(CharSequence text, int start, int end) {
+        for (int i = Math.max(0, start); i < Math.min(end, text.length()); i++) {
+            if (!Character.isWhitespace(text.charAt(i))) return true;
+        }
+        return false;
     }
 
     /** The story's id, or the story itself when it has none or it can't be read. */

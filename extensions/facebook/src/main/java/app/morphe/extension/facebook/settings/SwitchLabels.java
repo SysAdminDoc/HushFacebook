@@ -90,6 +90,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_POST_SONGS) return L10n.t("Hide songs under names");
         if (setting == Settings.BOLD_POST_TIMES) return L10n.t("Bold post times");
         if (setting == Settings.SHOW_FULL_POST_TEXT) return L10n.t("Show full post text");
+        if (setting == Settings.PLAIN_POST_TEXT) return L10n.t("Plain post text");
         if (setting == Settings.SHOW_FULL_NAMES) return L10n.t("Show full names");
         if (setting == Settings.SHOW_FULL_REEL_CAPTIONS) return L10n.t("Show full reel captions");
         if (setting == Settings.DIM_OPEN_REEL_CAPTIONS) return L10n.t("Dark box behind open captions");

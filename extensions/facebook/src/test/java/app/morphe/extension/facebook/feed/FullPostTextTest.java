@@ -10,7 +10,16 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.graphics.Typeface;
+import android.text.Spannable;
 import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
 
 import org.junit.After;
 import org.junit.Before;
@@ -49,6 +58,7 @@ public class FullPostTextTest {
         PauseForTests.resume();
         Settings.SHOW_FULL_POST_TEXT.resetToDefault();
         Settings.SHOW_FULL_REEL_CAPTIONS.resetToDefault();
+        Settings.PLAIN_POST_TEXT.resetToDefault();
         HookStatus.clear();
         FullPostText.forgetForTests();
     }
@@ -191,5 +201,75 @@ public class FullPostTextTest {
             PauseForTests.resume();
         }
         assertEquals(FamilyNames.FULL_POST_TEXT + ": invoked 2, 2 found, 0 missing", statusLine());
+    }
+
+    /**
+     * A group post's rich text as Facebook's message builder hands it over (#639): a heading made
+     * bigger and bold, a line in the code font, a bold italic word, a paragraph gap sized over a
+     * line break, and a link color.
+     */
+    private static SpannableStringBuilder richPost() {
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        text.append("So Beautiful");
+        text.setSpan(new RelativeSizeSpan(1.28f), 0, 12, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new StyleSpan(Typeface.BOLD), 0, 12, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.append("\n");
+        text.setSpan(new AbsoluteSizeSpan(8, true), 12, 13, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int code = text.length();
+        text.append("npm install");
+        text.setSpan(new TypefaceSpan("monospace"), code, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.append(" and ");
+        int both = text.length();
+        text.append("really");
+        text.setSpan(new StyleSpan(Typeface.BOLD_ITALIC), both, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.append(" ");
+        int big = text.length();
+        text.append("big");
+        text.setSpan(new AbsoluteSizeSpan(30, true), big, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(0xff1877f2), big, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
+    @Test
+    public void plainPostTextTakesTheBoldSizesAndCodeFontOff() {
+        Settings.PLAIN_POST_TEXT.save(true);
+        SpannableStringBuilder post = richPost();
+        int before = post.getSpans(0, post.length(), Object.class).length;
+
+        Spannable plain = FullPostText.plain(post);
+
+        assertEquals(post.toString(), plain.toString());
+        assertEquals("a heading stayed bigger", 0, plain.getSpans(0, plain.length(), RelativeSizeSpan.class).length);
+        assertEquals("a line stayed in the code font", 0, plain.getSpans(0, plain.length(), TypefaceSpan.class).length);
+        for (StyleSpan style : plain.getSpans(0, plain.length(), StyleSpan.class)) {
+            assertEquals("bold stayed on " + plain.subSequence(plain.getSpanStart(style), plain.getSpanEnd(style)),
+                    Typeface.ITALIC, style.getStyle());
+        }
+        StyleSpan[] italic = plain.getSpans(0, plain.length(), StyleSpan.class);
+        assertEquals("bold italic lost its italic", 1, italic.length);
+        assertEquals("really", plain.subSequence(plain.getSpanStart(italic[0]), plain.getSpanEnd(italic[0])).toString());
+        AbsoluteSizeSpan[] sizes = plain.getSpans(0, plain.length(), AbsoluteSizeSpan.class);
+        assertEquals("the paragraph gap went or the sized word kept its size", 1, sizes.length);
+        assertEquals("\n", plain.subSequence(plain.getSpanStart(sizes[0]), plain.getSpanEnd(sizes[0])).toString());
+        assertEquals("the link color went", 1, plain.getSpans(0, plain.length(), ForegroundColorSpan.class).length);
+        assertEquals("Facebook's own text lost its spans", before, post.getSpans(0, post.length(), Object.class).length);
+        assertEquals(FamilyNames.FULL_POST_TEXT + ": invoked 1, 1 found, 0 missing. Counted: "
+                + FullPostText.PLAIN + " 1", statusLine());
+    }
+
+    @Test
+    public void plainPostTextLeavesTextAloneWhenOffPausedOrUnstyled() {
+        SpannableStringBuilder post = richPost();
+        assertSame("off, the text changed", post, FullPostText.plain(post));
+        Settings.PLAIN_POST_TEXT.save(true);
+        SpannableString unstyled = new SpannableString("Just words");
+        unstyled.setSpan(new StyleSpan(Typeface.ITALIC), 0, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        assertSame("a post with nothing to take off was copied", unstyled, FullPostText.plain(unstyled));
+        assertNull(FullPostText.plain(null));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("a paused Hushfacebook still changed the text", post, FullPostText.plain(post));
+        PauseForTests.resume();
+        assertTrue("Show full post text's own switch turned this on", FullPostText.plain(post) != post);
+        assertFalse(Settings.SHOW_FULL_POST_TEXT.get());
     }
 }

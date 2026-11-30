@@ -113,12 +113,12 @@ private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANG
 
 private val VIRTUAL_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 
-private fun callsStep(instruction: Instruction, step: MethodReference) =
+internal fun callsStep(instruction: Instruction, step: MethodReference) =
     (instruction.opcode in STATIC_CALLS || instruction.opcode in VIRTUAL_CALLS) &&
         (instruction as ReferenceInstruction).reference.toString() == step.toString()
 
 /** The register [call] hands the step its text in: its first argument, after `this` on a virtual call. */
-private fun stepText(call: Instruction): Int? {
+internal fun stepText(call: Instruction): Int? {
     val skip = if (call.opcode in VIRTUAL_CALLS) 1 else 0
     return when (call) {
         is RegisterRangeInstruction -> call.startRegister + skip

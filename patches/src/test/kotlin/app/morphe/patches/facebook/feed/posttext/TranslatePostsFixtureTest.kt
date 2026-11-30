@@ -177,7 +177,13 @@ class TranslatePostsFixtureTest {
                     assertEquals(Opcode.MOVE_RESULT_OBJECT, both[at + 1].opcode)
                     assertEquals(Opcode.IF_EQZ, both[at + 2].opcode)
                     assertEquals("$name: the text's hook after ${order.map { it.name }}", true, both[0].names(TRANSLATION_TEXT))
-                    assertEquals("$name: hooks after ${order.map { it.name }}", original.size + 2 * (returns + 2), both.size)
+                    // Plain post text takes the text Translate posts answers, whichever ran first (#639).
+                    assertEquals("$name: plain text right after the translation, ${order.map { it.name }}", true,
+                        both[2].names(PLAIN_TEXT))
+                    assertEquals(textRegister to 1, (both[2] as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+                    assertEquals(Opcode.MOVE_RESULT_OBJECT, both[3].opcode)
+                    assertEquals(textRegister, (both[3] as OneRegisterInstruction).registerA)
+                    assertEquals("$name: hooks after ${order.map { it.name }}", original.size + 2 * (returns + 3), both.size)
                 }
                 checked += version
             }
@@ -255,6 +261,77 @@ class TranslatePostsFixtureTest {
                         assertEquals("$where: the step's answer is handed over", result, (patched[at + 2] as RegisterRangeInstruction).startRegister)
                         assertEquals(Opcode.MOVE_RESULT_OBJECT, patched[at + 3].opcode)
                         assertEquals(result, (patched[at + 3] as OneRegisterInstruction).registerA)
+                    }
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * Plain post text (#639): the text going into the builder and into every step call that shows a
+     * post's whole text goes through the extension first, so a group post's bold headings come off
+     * whether the post opens cut or whole. The places that only measure the text stay as they were.
+     */
+    @Test
+    fun `each declared build makes a post's text plain on the way in, cut or whole`() {
+        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val (builder, cutters) = postTextBuilder(bundle, FixtureDex.methodsWhere(bundle, { true }) {
+                    !it.definingClass.startsWith(EXTENSION_CLASSES) && callerShaped(it)
+                })
+                val step = wholeTextStep(builder)
+                assertTrue("$name: the builder runs its text through no step of its class", step != null)
+                val callsStep = { instruction: Instruction -> instruction.names(step.toString()) }
+                val callers = FixtureDex.methodsWhere(bundle, { true }) { method ->
+                    !method.definingClass.startsWith(EXTENSION_CLASSES) && method.implementation != null &&
+                        !(method.definingClass == builder.definingClass && MethodUtil.methodSignaturesMatch(method, builder)) &&
+                        method.implementation!!.instructions.any(callsStep)
+                }
+                val classes = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + builder.definingClass + cutters)
+                val context = PatchContexts.of(classes.values.toList())
+                context.addPlainText(builder)
+
+                val builderCode = builder.code()
+                val builderPatched = context.mutableClassDefBy(builder.definingClass).methods.single {
+                    it.name == builder.name && MethodUtil.methodSignaturesMatch(it, builder)
+                }.code()
+                val textRegister = builder.implementation!!.registerCount - builder.parameterTypes.size
+                assertEquals("$name: two instructions in the builder", builderCode.size + 2, builderPatched.size)
+                assertTrue("$name: the builder's text isn't made plain first", builderPatched[0].names(PLAIN_TEXT))
+                assertEquals(textRegister to 1, (builderPatched[0] as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, builderPatched[1].opcode)
+                assertEquals(textRegister, (builderPatched[1] as OneRegisterInstruction).registerA)
+
+                val after = callers.associateWith { caller ->
+                    context.mutableClassDefBy(caller.definingClass).methods.single {
+                        it.name == caller.name && MethodUtil.methodSignaturesMatch(it, caller)
+                    }.code()
+                }
+                val (measuring, showing) = callers.partition { after.getValue(it).size == it.code().size }
+                val (shown, measured) = wholeTextPlaces.getValue(version)[name.substringAfter("-$version-").substringBefore(".apkm")]
+                    ?: throw AssertionError("$name has no pin")
+                assertEquals("$name: the places a post's whole text is made plain, and what the ones measuring it answer",
+                    shown to measured, showing.size to measuring.map { it.returnType }.sorted())
+                for (caller in showing) {
+                    val original = caller.code()
+                    val calls = original.count(callsStep)
+                    val patched = after.getValue(caller)
+                    val where = "$name: ${caller.definingClass}->${caller.name}"
+                    assertEquals("$where: two instructions per call", original.size + 2 * calls, patched.size)
+                    for ((at, call) in patched.withIndex().filter { callsStep(it.value) }) {
+                        val skip = if (call.opcode == Opcode.INVOKE_VIRTUAL || call.opcode == Opcode.INVOKE_VIRTUAL_RANGE) 1 else 0
+                        val text = (call as? RegisterRangeInstruction)?.let { it.startRegister + skip }
+                            ?: (call as FiveRegisterInstruction).let { if (skip == 1) it.registerD else it.registerC }
+                        assertTrue("$where: the text going in at $at isn't made plain", patched[at - 2].names(PLAIN_TEXT))
+                        assertEquals("$where: the text is handed over", text to 1,
+                            (patched[at - 2] as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+                        assertEquals(Opcode.MOVE_RESULT_OBJECT, patched[at - 1].opcode)
+                        assertEquals("$where: the answer replaces the text", text, (patched[at - 1] as OneRegisterInstruction).registerA)
                     }
                 }
                 checked += version

@@ -267,11 +267,17 @@ class ShowFullPostTextFixtureTest {
                 val patched = context.mutableClassDefBy(owner.type).methods.single {
                     it.name == cut.method.name && it.parameterTypes == cut.method.parameterTypes
                 }.code()
-                assertEquals("$name: two instructions for the hook", original.size + 2, patched.size)
+                assertEquals("$name: two instructions for the hook and two for plain text", original.size + 4, patched.size)
+                // Plain post text (#639): the post's text goes through the extension first thing.
+                val textRegister = cut.method.implementation!!.registerCount - cut.method.parameterTypes.size
+                assertTrue("$name: the text isn't made plain first", patched[0].names(PLAIN_TEXT))
+                assertEquals(textRegister to 1, (patched[0] as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, patched[1].opcode)
+                assertEquals(textRegister, (patched[1] as OneRegisterInstruction).registerA)
                 val calls = patched.withIndex().filter { it.value.names(CUT) }
                 assertEquals("$name: calls of the extension", 1, calls.size)
                 val (at, call) = calls.single()
-                assertEquals("$name: the hook's place", cut.hookIndex, at)
+                assertEquals("$name: the hook's place", cut.hookIndex + 2, at)
                 assertEquals("$name: the call", Opcode.INVOKE_STATIC, call.opcode)
                 val handed = call as FiveRegisterInstruction
                 assertEquals("$name: the cut and the story handed over", listOf(cut.register, cut.story),

@@ -3344,3 +3344,6 @@ Takes Facebook's See translation link off posts in another language, so it's not
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	跳过 Forum 应用推荐
 Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	进入小组时，像点关闭按钮一样关掉 Facebook 安装 Forum 应用的推荐。小组照常使用.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	帖子文字用普通格式
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	帖子以普通字体和字号显示文字，去掉部分帖子使用的粗体、较大的标题和代码字体。斜体保留。

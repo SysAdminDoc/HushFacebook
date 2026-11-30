@@ -3349,3 +3349,6 @@ Takes Facebook's See translation link off posts in another language, so it's not
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	Пропускане на предложението за приложението Forum
 Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Затваря предложението на Facebook да инсталирате приложението Forum, когато влизате в група, както би го затворил бутонът за затваряне. Групите работят както преди.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	Обикновен текст на публикациите
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Публикациите показват текста си с обикновения шрифт и размер, без удебеляването, по-големите заглавия и шрифта за код, които някои публикации използват. Курсивът остава.

@@ -4089,6 +4089,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting(ReelCaptionSetting.FEED_KEY, FALSE);
 
     /**
+     * A post's text shows in the regular font and size, without the bold, the bigger or smaller sizes
+     * and the code font that a group post's headings and other text styles give it
+     * ({@link app.morphe.extension.facebook.feed.FullPostText#plain}, #639). Italics stay. A change
+     * shows on the posts drawn after it.
+     */
+    public static final BooleanSetting PLAIN_POST_TEXT =
+            new BooleanSetting("hushfacebook_plain_post_text", FALSE);
+
+    /**
      * How many lines a long post's text shows before See more (#497,
      * {@link app.morphe.extension.facebook.feed.FoldLongText}). Facebook's own fold until a count is
      * picked, and {@link #SHOW_FULL_POST_TEXT} on wins over it. A change shows on the posts drawn

@@ -91,7 +91,7 @@ public enum PatchFamily {
     FULL_POST_TEXT(FamilyNames.FULL_POST_TEXT, "fullPostText", null,
             Settings.SHOW_FULL_POST_TEXT, Settings.SHOW_FULL_REEL_CAPTIONS, Settings.DIM_OPEN_REEL_CAPTIONS,
             Settings.DIM_FOLDED_REEL_CAPTIONS, Settings.DIM_REEL_NAMES, Settings.DIM_FEED_VIDEO_NAMES,
-            Settings.SHOW_FULL_NAMES, Settings.DIM_STORY_NAMES, Settings.SOFT_TEXT_BOXES),
+            Settings.SHOW_FULL_NAMES, Settings.DIM_STORY_NAMES, Settings.SOFT_TEXT_BOXES, Settings.PLAIN_POST_TEXT),
     /** Set by its lists, posts, comments and reel captions, which start at Facebook's own fold (#497, #506). */
     FOLD_LONG_TEXT(FamilyNames.FOLD_LONG_TEXT, "foldLongText", Settings.FOLD_POST_TEXT),
     TRANSLATE_POSTS(FamilyNames.TRANSLATE_POSTS, "translatePosts", null,

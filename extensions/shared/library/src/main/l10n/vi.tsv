@@ -3349,3 +3349,6 @@ Takes Facebook's See translation link off posts in another language, so it's not
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	Bỏ qua lời mời cài ứng dụng Forum
 Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Đóng lời mời cài đặt ứng dụng Forum của Facebook khi bạn vào một nhóm, giống như nút đóng của nó. Các nhóm vẫn hoạt động như trước.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	Chữ bài viết bình thường
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Bài viết hiện chữ bằng phông và cỡ chữ thường, bỏ chữ đậm, tiêu đề lớn hơn và phông mã mà một số bài viết dùng. Chữ nghiêng vẫn giữ.

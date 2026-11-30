@@ -73,6 +73,7 @@ internal const val CUT = "$FULL_POST_TEXT->cut(${SPANNABLE_STRING}Ljava/lang/Obj
 internal const val FIRST_STATE = "$FULL_POST_TEXT->allowTruncation(Z)Z"
 internal const val TAP = "$FULL_POST_TEXT->truncation(Ljava/lang/Object;Z)V"
 internal const val CAPTION_FIRST_STATE = "$FULL_POST_TEXT->reelCaptionExpanded(Z)Z"
+internal const val PLAIN_TEXT = "$FULL_POST_TEXT->plain($SPANNABLE)$SPANNABLE"
 
 private const val BOOLEAN = "Ljava/lang/Boolean;"
 private const val BOOLEAN_VALUE = "$BOOLEAN->booleanValue()Z"
@@ -117,7 +118,8 @@ val showFullPostTextPatch = patch(
         "A tap on the text folds it back. Starts off. Turn posts on in Hushfacebook settings > News feed, " +
         "and reel captions under Reels and Watch, where an open or folded caption can also sit on a dark box like subtitles. " +
         "The names on reels and stories can get the same box, and so can a name drawn over a video in the feed. " +
-        "A long name at the top of a post can wrap onto a second line instead of getting cut off.",
+        "A long name at the top of a post can wrap onto a second line instead of getting cut off. " +
+        "Posts can also show their text in the regular font and size, without bold or bigger headings.",
 ) {
     category("Feed")
     dependsOn(settingsPatch)
@@ -276,11 +278,57 @@ val showFullPostTextPatch = patch(
         } catch (missing: PatchException) {
             patchLog.warning("${missing.message}, so the dark boxes behind story and reel names aren't in this build")
         }
+        // Last, so the indexes the cut was read at above still hold.
+        addPlainText(builder)
         enableStatus("fullPostText")
     }
 }
 
 internal fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
+
+/**
+ * Plain post text (#639): a post's text goes through the extension on its way into [builder], and
+ * into each call of the step that builds a post opened to its whole text ([wholeTextStep]), so the
+ * bold, sizes and code font a group post's rich text gets from Facebook's message builder can come
+ * off before the text is cut or shown. Translate posts hooks the same two places with the same
+ * register, and either patch may run first: here the text goes in after Translate's own hook at the
+ * builder's top, and right before each step call, so a post is translated, then made plain.
+ */
+internal fun BytecodePatchContext.addPlainText(builder: Method) {
+    val method = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
+    val first = method.implementation!!.instructions.firstOrNull()
+    val translated = (first as? ReferenceInstruction)?.reference?.toString() == TRANSLATION_TEXT
+    method.addInstructions(
+        if (translated) 2 else 0,
+        """
+            invoke-static/range { p1 .. p1 }, $PLAIN_TEXT
+            move-result-object p1
+        """,
+    )
+    val step = wholeTextStep(builder)
+    val hooked = if (step == null) 0 else wholeTextCallers(builder, step).sumOf { caller ->
+        val mutable = mutableClassDefBy(caller.definingClass).findMutableMethodOf(caller)
+        val code = mutable.implementation!!.instructions.toList()
+        var count = 0
+        // From the last one up, so each index still holds when its turn comes.
+        for ((index, call) in code.withIndex().filter { callsStep(it.value, step) }.reversed()) {
+            if (code.getOrNull(index + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) continue
+            val text = stepText(call) ?: continue
+            mutable.addInstructionsAtControlFlowLabel(
+                index,
+                """
+                    invoke-static/range { v$text .. v$text }, $PLAIN_TEXT
+                    move-result-object v$text
+                """,
+            )
+            count++
+        }
+        count
+    }
+    if (hooked == 0) {
+        patchLog.warning("$PATCH: found no place a post's whole text is built, so Plain post text leaves an opened post as it is")
+    }
+}
 
 /**
  * The feed's text cut: its method, where the hook goes (right after the cut's answer lands), the

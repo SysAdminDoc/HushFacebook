@@ -2424,3 +2424,6 @@ Takes Facebook's See translation link off posts in another language, so it's not
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	تخطي عرض تطبيق Forum
 Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	يغلق عرض فيسبوك لتثبيت تطبيق Forum عند دخولك إلى مجموعة، كما يفعل زر الإغلاق فيه. تعمل المجموعات كما كانت.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	نص المنشورات العادي
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	تعرض المنشورات نصها بالخط والحجم العاديين، بدون الخط العريض والعناوين الأكبر وخط الكود الذي تستخدمه بعض المنشورات. يبقى الخط المائل.

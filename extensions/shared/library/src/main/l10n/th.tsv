@@ -3349,3 +3349,6 @@ Takes Facebook's See translation link off posts in another language, so it's not
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	ข้ามข้อเสนอแอป Forum
 Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	ปิดข้อเสนอของ Facebook ให้ติดตั้งแอป Forum เมื่อคุณเข้าไปในกลุ่ม เหมือนกับที่ปุ่มปิดของมันทำ กลุ่มยังใช้งานได้เหมือนเดิม
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	ข้อความโพสต์แบบธรรมดา
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	โพสต์จะแสดงข้อความด้วยฟอนต์และขนาดปกติ โดยไม่มีตัวหนา หัวข้อขนาดใหญ่ และฟอนต์โค้ดที่บางโพสต์ใช้ ตัวเอียงยังคงอยู่

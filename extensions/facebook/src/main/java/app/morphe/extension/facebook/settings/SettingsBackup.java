@@ -214,6 +214,7 @@ public final class SettingsBackup {
             Settings.HIDE_POST_SONGS,
             Settings.BOLD_POST_TIMES,
             Settings.SHOW_FULL_POST_TEXT,
+            Settings.PLAIN_POST_TEXT,
             Settings.SHOW_FULL_NAMES,
             Settings.SHOW_FULL_REEL_CAPTIONS,
             Settings.DIM_OPEN_REEL_CAPTIONS,

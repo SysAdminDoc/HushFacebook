@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.posttext.CHARACTER_STYLE
 import app.morphe.patches.facebook.feed.posttext.CUT
+import app.morphe.patches.facebook.feed.posttext.PLAIN_TEXT
 import app.morphe.patches.facebook.feed.posttext.SPANNABLE_STRING
 import app.morphe.patches.facebook.feed.posttext.TRANSLATION_TEXT
 import app.morphe.patches.facebook.feed.posttext.captionComponents
@@ -327,14 +328,15 @@ class FoldFixtureTest {
                     assertEquals(Opcode.MOVE_RESULT_OBJECT, all[cut + 1].opcode)
                     assertEquals(Opcode.IF_EQZ, all[cut + 2].opcode)
                     assertTrue("$name: the text's hook after $names", all[0].names(TRANSLATION_TEXT))
+                    assertTrue("$name: plain text right after the translation, $names", all[2].names(PLAIN_TEXT))
                     val foldCode = if (wrapper == null) all else together.after(builder).code()
                     assertLineHook("$name after $names", foldCode, limit, POST_LINES)
                     assertConfigHook("$name after $names", builderCode, foldCode, POST_CHARS, POST_LINES)
                     assertCutHooks("$name after $names", foldCode, cuts)
                     if (wrapper == null) {
-                        assertEquals("$name: hooks after $names", textCode.size + 2 * (returns + 2) + foldHooks, all.size)
+                        assertEquals("$name: hooks after $names", textCode.size + 2 * (returns + 3) + foldHooks, all.size)
                     } else {
-                        assertEquals("$name: hooks after $names", textCode.size + 2 * (returns + 2), all.size)
+                        assertEquals("$name: hooks after $names", textCode.size + 2 * (returns + 3), all.size)
                         assertEquals("$name: the cut's hooks after $names", builderCode.size + foldHooks, foldCode.size)
                     }
                     assertEquals(made.size, together.after(maker).code().size)
