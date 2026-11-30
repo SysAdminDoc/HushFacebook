@@ -13,8 +13,11 @@ import java.io.File;
  * first now and hand the CLI the merged APK, which it patches as it is, so the table and manifest
  * the patched APK was rebuilt from are a file they hold.
  *
- * <p>The arguments are the CLI's own (PatchCommand, 1.17.0): {@code merge$default} with every
- * default but the last flag, which it passes as false, the same value the default gives it.
+ * <p>The arguments are the merger's own defaults, written out because Java can't call Kotlin's
+ * {@code merge$default}. Patcher 2.7.0 (morphe-desktop 2.5.0) dropped the last flag and takes a
+ * target device and a step listener instead: no device, so every split in the bundle is merged
+ * and none is left out for a phone's ABI, language or screen density, and a listener that does
+ * nothing, which is what the default is.
  *
  *   java -cp &lt;cli jar&gt; MergeSplits.java &lt;bundle&gt; &lt;merged.apk&gt;
  */
@@ -30,7 +33,7 @@ public final class MergeSplits {
             System.err.println("[merge] no bundle at " + bundle.getPath());
             System.exit(2);
         }
-        new ApkMerger().merge(bundle, merged, true, null, true, null, false);
+        new ApkMerger().merge(bundle, merged, true, null, true, null, null, step -> kotlin.Unit.INSTANCE);
         // The merger answers nothing, so the file is the only evidence it worked.
         if (!merged.isFile() || merged.length() == 0) {
             System.err.println("[merge] the merge of " + bundle.getName() + " wrote no APK at " + merged.getPath());
