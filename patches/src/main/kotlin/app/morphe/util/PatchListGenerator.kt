@@ -51,6 +51,30 @@ import com.google.gson.JsonObject
 import java.io.File
 import java.net.URLClassLoader
 import java.util.jar.Manifest
+import kotlin.reflect.KClass
+import kotlin.reflect.KType
+import kotlin.reflect.KVariance
+
+/**
+ * [this] type the way the catalog has always written it, which is how kotlin-reflect prints one:
+ * `kotlin.String`, `kotlin.collections.List<kotlin.String>`, `kotlin.Int?`. Patcher 2.7.0 no
+ * longer brings kotlin-reflect along, and without it `KType.toString()` gives the Java name and a
+ * note instead (`java.lang.String (Kotlin reflection is not available)`), which Manager would show
+ * as the option's type. The class names come from the standard library's own Java-to-Kotlin table.
+ */
+internal fun KType.catalogName(): String {
+    val owner = classifier
+    val name = (owner as? KClass<*>)?.qualifiedName ?: owner.toString()
+    val parts = if (arguments.isEmpty()) "" else arguments.joinToString(", ", "<", ">") { argument ->
+        val type = argument.type ?: return@joinToString "*"
+        when (argument.variance) {
+            KVariance.IN -> "in "
+            KVariance.OUT -> "out "
+            else -> ""
+        } + type.catalogName()
+    }
+    return name + parts + if (isMarkedNullable) "?" else ""
+}
 
 typealias PackageName = String
 typealias VersionName = String
@@ -122,7 +146,7 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
                     option.title,
                     option.description,
                     option.required,
-                    option.type.toString(),
+                    option.type.catalogName(),
                     option.default,
                     option.values,
                 )

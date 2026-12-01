@@ -11,6 +11,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.reflect.typeOf
 
 /**
  * The dependency list in the shipped catalog is a set, so it reads like one.
@@ -143,6 +144,39 @@ class CatalogDependencyTest {
         assertTrue(
             "no row in the catalog records a dependency, so the cases above prove nothing",
             withDependencies >= 10,
+        )
+    }
+
+    /**
+     * An option's type reads as Kotlin's name for it. Patcher 2.7.0 stopped bringing kotlin-reflect,
+     * and the generator's `KType.toString()` turned every String option into
+     * `java.lang.String (Kotlin reflection is not available)`.
+     */
+    @Test
+    fun `an option type is written the way kotlin-reflect writes it`() {
+        assertEquals("kotlin.String", typeOf<String>().catalogName())
+        assertEquals("kotlin.Boolean", typeOf<Boolean>().catalogName())
+        assertEquals("kotlin.Int?", typeOf<Int?>().catalogName())
+        assertEquals("kotlin.collections.List<kotlin.String>", typeOf<List<String>>().catalogName())
+        assertEquals(
+            "kotlin.collections.Map<kotlin.String, kotlin.Any?>",
+            typeOf<Map<String, Any?>>().catalogName(),
+        )
+    }
+
+    @Test
+    fun `no option type in the catalog carries a reflection note`() {
+        val offenders = catalogPatches().flatMap { patch ->
+            patch.getAsJsonArray("options")?.map { it.asJsonObject }.orEmpty()
+                .map { it["type"].asString }
+                .filter { !it.startsWith("kotlin.") || it.contains("reflection") }
+                .map { patch["name"].asString + " -> " + it }
+        }
+        assertEquals(
+            "an option type should read as Kotlin names it. Regenerate the catalog with " +
+                ":patches:generatePatchesList",
+            emptyList<String>(),
+            offenders,
         )
     }
 }
