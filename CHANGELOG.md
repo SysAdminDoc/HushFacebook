@@ -12,6 +12,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 * `Hide See translation on posts` under News feed takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With `Turn off auto-translation` on too, every post shows the way it was written with no link under it. It starts off. (#638)
 * `Hide Share on a held comment` and `Hide View edit history on a held comment` under Comments and writing take those rows off the menu you get when you hold a comment. Share also covers sharing the comment to a group. Both start off. (#607)
+* `Hide the Marketplace feed` under Marketplace opens Marketplace without the feed of listings it picks for you, so you can go straight to searching. Search results still show. It starts off. (#643)
 * `Plain post text` under News feed shows posts in the regular font and size. Some group posts come with big bold headings or lines in a code font, and with this on they read like any other post. Italics, links and mentions stay. It starts off. (#639)
 * `Scroll past the seek bar` under Videos lets a swipe up or down that starts on a feed video's seek bar scroll the feed. Before, the bar grabbed that swipe, rose up and moved the video. Now it only does that when you drag sideways, and a tap on the bar still jumps there. It starts off. (#650)
 * `Skip the Forum app offer` under Meta's other products closes the screen Facebook opens to push its Forum app when you go into a group, the same way that screen's close button does. It starts off. (#636)

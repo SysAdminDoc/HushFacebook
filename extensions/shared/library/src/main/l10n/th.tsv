@@ -3360,3 +3360,6 @@ Hide Share on a held comment	ซ่อน "แชร์" เมื่อกด�
 Hide View edit history on a held comment	ซ่อน "ดูประวัติการแก้ไข" เมื่อกดค้างที่ความคิดเห็น
 Holding a comment no longer offers Share comment, or sharing it to a group.	การกดค้างที่ความคิดเห็นจะไม่มี "แชร์ความคิดเห็น" หรือการแชร์ไปยังกลุ่มให้เลือกอีกต่อไป
 Holding a comment that was edited no longer offers View edit history.	การกดค้างที่ความคิดเห็นที่ถูกแก้ไขจะไม่มี "ดูประวัติการแก้ไข" ให้เลือกอีกต่อไป
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	ซ่อนฟีด Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace จะเปิดขึ้นโดยไม่มีฟีดรายการสินค้าที่เลือกมาให้คุณ คุณจึงไปที่การค้นหาได้ทันที ผลการค้นหายังแสดงอยู่

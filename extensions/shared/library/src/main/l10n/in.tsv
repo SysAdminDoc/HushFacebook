@@ -3360,3 +3360,6 @@ Hide Share on a held comment	Sembunyikan Bagikan saat menahan komentar
 Hide View edit history on a held comment	Sembunyikan Lihat riwayat edit saat menahan komentar
 Holding a comment no longer offers Share comment, or sharing it to a group.	Menahan komentar tidak lagi menawarkan Bagikan komentar atau membagikannya ke grup.
 Holding a comment that was edited no longer offers View edit history.	Menahan komentar yang sudah diedit tidak lagi menawarkan Lihat riwayat edit.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Sembunyikan feed Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace terbuka tanpa feed tawaran yang dipilihnya untukmu, jadi kamu langsung ke pencarian. Hasil pencarian tetap muncul.

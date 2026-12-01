@@ -65,6 +65,9 @@ final class MarketplaceSearchAds {
     static final String DEPTH_BUDGET = "search depth budget";
     static final String NODE_BUDGET = "search node budget";
 
+    /** Why a home feed listing was taken out, as the counter and the log tell it (#643). */
+    static final String FEED_REMOVED = "feed listings hidden";
+
     /** What an ad story's type name ends with in Facebook's schema. */
     static final String AD_STORY = "AdStory";
 
@@ -111,17 +114,28 @@ final class MarketplaceSearchAds {
         private final boolean ads;
         /** The advanced search's title rules for this answer, or null. */
         @Nullable private final MarketplaceSearchSyntax.Filter filter;
+        /**
+         * Whether every listing comes out: a home feed answer with Hide the Marketplace feed on
+         * (#643). Its lists also say there's no next page, so an empty feed asks for no more.
+         */
+        private final boolean everything;
 
         Answer(String query, boolean reading) {
             this(query, reading, null);
         }
 
         Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter) {
+            this(query, ads, filter, false);
+        }
+
+        Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything) {
             this.query = query;
             this.ads = ads;
             this.filter = filter;
-            this.reading = ads || filter != null;
+            this.everything = everything;
+            this.reading = ads || filter != null || everything;
             if (!reading) log(query + " answer went on unread, the switch is off.");
+            else if (everything) log(query + " answer: its listings come out, Hide the Marketplace feed is on.");
             else if (filter != null) log(query + " answer: titles filtered by " + filter.describe() + (ads ? "" : ", ads left in") + ".");
         }
 
@@ -131,6 +145,7 @@ final class MarketplaceSearchAds {
          */
         @Nullable
         private String why(String s, Value result) {
+            if (everything) return FEED_REMOVED;
             if (ads) {
                 String ad = adReason(s, result);
                 if (ad != null) return ad;
@@ -143,6 +158,7 @@ final class MarketplaceSearchAds {
 
         /** What the counter says [why] took a result out for. */
         private String counted(String why) {
+            if (why.equals(FEED_REMOVED)) return FEED_REMOVED;
             return why.startsWith(MarketplaceSearchSyntax.RULE) ? MarketplaceSearchSyntax.REMOVED : REMOVED;
         }
 
@@ -348,6 +364,7 @@ final class MarketplaceSearchAds {
         /** Takes the ads out of every list of results in [value], which lies at [at], or somewhere unknown when null. */
         private void clean(String s, Value value, @Nullable List<Object> at, Part part) {
             if (value.kind == '{') {
+                if (everything) endList(s, value);
                 for (int i = 0; i < value.items.size(); i++) {
                     Value child = value.items.get(i);
                     if (child.kind != '{' && child.kind != '[') continue;
@@ -368,6 +385,7 @@ final class MarketplaceSearchAds {
                 int seen = 0;
                 int took = 0;
                 int titles = 0;
+                int feed = 0;
                 for (int i = 0; i < value.items.size(); i++) {
                     Value item = value.items.get(i);
                     if (item.kind != '{') continue;
@@ -376,7 +394,9 @@ final class MarketplaceSearchAds {
                     if (why == null) continue;
                     item.remove();
                     if (list != null) list.add(i);
-                    if (REMOVED.equals(counted(why))) took++;
+                    String counter = counted(why);
+                    if (REMOVED.equals(counter)) took++;
+                    else if (FEED_REMOVED.equals(counter)) feed++;
                     else titles++;
                     part.took(why);
                 }
@@ -384,12 +404,21 @@ final class MarketplaceSearchAds {
                 FeedFilterCounters.sawList(ROUTE, seen);
                 FeedFilterCounters.removed(ROUTE, took, REMOVED);
                 if (titles > 0) FeedFilterCounters.removed(ROUTE, titles, MarketplaceSearchSyntax.REMOVED);
+                if (feed > 0) FeedFilterCounters.removed(ROUTE, feed, FEED_REMOVED);
             }
             for (int i = 0; i < value.items.size(); i++) {
                 Value item = value.items.get(i);
                 if (!item.gone && (item.kind == '{' || item.kind == '[')) {
                     clean(s, item, at == null ? null : with(at, i), part);
                 }
+            }
+        }
+
+        /** [object]'s has_next_page, when it says true, turned to false. */
+        private void endList(String s, Value object) {
+            Value next = object.member(s, "has_next_page");
+            if (next != null && next.kind == '0' && next.end - next.start == 4 && s.startsWith("true", next.start)) {
+                next.replace("false");
             }
         }
 

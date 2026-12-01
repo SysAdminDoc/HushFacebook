@@ -3360,3 +3360,6 @@ Hide Share on a held comment	Nascondi Condividi tenendo premuto un commento
 Hide View edit history on a held comment	Nascondi Visualizza cronologia modifiche tenendo premuto un commento
 Holding a comment no longer offers Share comment, or sharing it to a group.	Tenendo premuto un commento non vengono più offerti Condividi commento e la condivisione in un gruppo.
 Holding a comment that was edited no longer offers View edit history.	Tenendo premuto un commento modificato non viene più offerto Visualizza cronologia modifiche.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Nascondi il feed di Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace si apre senza il feed di inserzioni che sceglie per te, così passi subito alla ricerca. I risultati di ricerca restano.

@@ -2435,3 +2435,6 @@ Hide Share on a held comment	إخفاء المشاركة عند الضغط مط�
 Hide View edit history on a held comment	إخفاء عرض سجل التعديل عند الضغط مطولا على تعليق
 Holding a comment no longer offers Share comment, or sharing it to a group.	الضغط مطولا على تعليق لم يعد يعرض مشاركة التعليق أو مشاركته في مجموعة.
 Holding a comment that was edited no longer offers View edit history.	الضغط مطولا على تعليق تم تعديله لم يعد يعرض خيار عرض سجل التعديل.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	إخفاء موجز Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	يفتح Marketplace بدون موجز الإعلانات الذي يختاره لك، فتنتقل مباشرة إلى البحث. نتائج البحث تبقى ظاهرة.

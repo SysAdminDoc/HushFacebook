@@ -3360,3 +3360,6 @@ Hide Share on a held comment	Скриване на „Споделяне“ пр
 Hide View edit history on a held comment	Скриване на „Преглед на историята на редакциите“ при задържане на коментар
 Holding a comment no longer offers Share comment, or sharing it to a group.	При задържане на коментар вече не се предлагат „Споделяне на коментара“ и споделяне в група.
 Holding a comment that was edited no longer offers View edit history.	При задържане на редактиран коментар вече не се предлага „Преглед на историята на редакциите“.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Скриване на емисията на Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace се отваря без емисията с обяви, която избира за теб, и минаваш направо към търсенето. Резултатите от търсене остават.

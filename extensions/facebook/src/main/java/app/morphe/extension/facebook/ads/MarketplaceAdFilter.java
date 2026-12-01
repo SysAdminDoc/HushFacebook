@@ -153,6 +153,12 @@ public final class MarketplaceAdFilter {
     /** Where the response hooks report under the patch's family. */
     static final String SEARCH_ANSWER = "Marketplace search answer";
 
+    /** The report's name for a home feed answer read with Hide the Marketplace feed on (#643). */
+    static final String FEED_ANSWER = "Marketplace feed answer";
+
+    /** What the home feed's queries are named for, after {@link #MARKETPLACE}. */
+    static final String HOME_FEED = "HomeFeed";
+
     /** Where the listing date reports under the patch's family. */
     static final String LISTING_DATE = "Marketplace listing date";
     /** Where the line under a listing's price reports. */
@@ -297,11 +303,18 @@ public final class MarketplaceAdFilter {
             MarketplaceResponseDiagnostics.piece(piece, trackingName, request);
             if (MarketplaceListingAge.listingPage(trackingName)) return listingPiece(piece, request);
             String query = searchQuery(trackingName);
-            if (query == null) return piece;
+            String feed = query == null ? homeFeedQuery(trackingName) : null;
+            if (query == null && feed == null) return piece;
             synchronized (answers) {
-                answer = answers.get(request);
-                if (answer == null) {
-                    answer = newAnswer(query);
+                if (answers.containsKey(request)) {
+                    answer = answers.get(request);
+                    // A home feed answer that began with its switch off goes on unread to its end.
+                    if (answer == null) return piece;
+                } else if (feed != null && !hidesFeed()) {
+                    answers.put(request, null);
+                    return piece;
+                } else {
+                    answer = feed != null ? newFeedAnswer(feed) : newAnswer(query);
                     answers.put(request, answer);
                 }
             }
@@ -330,8 +343,9 @@ public final class MarketplaceAdFilter {
                 return rest == null ? read : read + rest;
             }
             String query = searchQuery(trackingName);
-            if (query == null) return text;
-            MarketplaceSearchAds.Answer answer = newAnswer(query);
+            String feed = query == null ? homeFeedQuery(trackingName) : null;
+            if (query == null && (feed == null || !hidesFeed())) return text;
+            MarketplaceSearchAds.Answer answer = feed != null ? newFeedAnswer(feed) : newAnswer(query);
             String read = answer.read(text);
             String rest = answer.rest();
             return rest.isEmpty() ? read : read + rest;
@@ -432,6 +446,42 @@ public final class MarketplaceAdFilter {
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, SEARCH_ANSWER);
         return new MarketplaceSearchAds.Answer(query, switchedOn(),
                 advancedSearch() ? MarketplaceSearchSyntax.active() : null);
+    }
+
+    /** A home feed answer's reading, with every listing taken out (#643). Only made while that's on. */
+    private static MarketplaceSearchAds.Answer newFeedAnswer(String query) {
+        HookStatus.invoked(FamilyNames.SPONSORED_MARKETPLACE);
+        RuntimeException failure = failNextForTests;
+        if (failure != null) {
+            failNextForTests = null;
+            throw failure;
+        }
+        HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER);
+        return new MarketplaceSearchAds.Answer(query, false, null, true);
+    }
+
+    /**
+     * Whether Marketplace's home feed comes without its listings (#643). Out while paused or
+     * before the settings are ready.
+     */
+    static boolean hidesFeed() {
+        try {
+            return Utils.settingsReady() && !HushfacebookPause.isPaused() && Settings.HIDE_MARKETPLACE_FEED.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "feed switch read", failure);
+            return false;
+        }
+    }
+
+    /**
+     * The query's name when [trackingName] is one of the Marketplace home feed's, the head of its
+     * listings, their next pages and its themed rows alike, else null.
+     */
+    @Nullable
+    static String homeFeedQuery(@Nullable String trackingName) {
+        String query = marketplaceQuery(trackingName);
+        if (query == null || !query.startsWith(MARKETPLACE + HOME_FEED) || query.endsWith(MUTATION)) return null;
+        return query;
     }
 
     /**

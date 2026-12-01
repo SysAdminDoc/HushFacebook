@@ -3360,3 +3360,6 @@ Hide Share on a held comment	Basılı tutulan yorumda Paylaş'ı gizle
 Hide View edit history on a held comment	Basılı tutulan yorumda Düzenleme geçmişini gör'ü gizle
 Holding a comment no longer offers Share comment, or sharing it to a group.	Bir yorumu basılı tuttuğunda artık Yorumu paylaş veya bir grupta paylaşma sunulmaz.
 Holding a comment that was edited no longer offers View edit history.	Düzenlenmiş bir yorumu basılı tuttuğunda artık Düzenleme geçmişini gör sunulmaz.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Marketplace akışını gizle
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace, senin için seçtiği ilan akışı olmadan açılır, böylece doğrudan aramaya geçersin. Arama sonuçları görünmeye devam eder.

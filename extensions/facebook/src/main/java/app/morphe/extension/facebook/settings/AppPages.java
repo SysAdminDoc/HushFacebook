@@ -347,6 +347,10 @@ final class AppPages {
             marketplace.addPreference(toggle(context, Settings.MARKETPLACE_LISTING_DATE,
                     L10n.t("A listing's page says how long ago it was listed and the date, under its price and next to its place. "
                             + "Facebook only shows it for new listings.")));
+            // Read as each answer of the home feed starts, so a change shows the next time it loads (#643).
+            marketplace.addPreference(toggle(context, Settings.HIDE_MARKETPLACE_FEED,
+                    L10n.t("Marketplace opens without the feed of listings it picks for you, so you go straight to "
+                            + "searching. Search results still show.")));
         }
         if (build.contains(PatchFamily.SELLER_VIEW_PROFILE)) {
             // Read as a seller's page opens, so a change shows on the next one.

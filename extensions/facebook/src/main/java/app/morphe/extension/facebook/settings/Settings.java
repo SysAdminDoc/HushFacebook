@@ -857,6 +857,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_marketplace_listing_date", TRUE);
 
     /**
+     * Marketplace's home comes without its feed of listings (#643): the home feed's answers reach
+     * the screen with their listings taken out and no next page
+     * ({@link app.morphe.extension.facebook.ads.MarketplaceSearchAds}). Search and its results stay.
+     * Read as each answer starts, so a change shows the next time the feed loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_MARKETPLACE_FEED =
+            new BooleanSetting("hushfacebook_hide_marketplace_feed", FALSE);
+
+    /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
      * Facebook profile ({@link app.morphe.extension.facebook.navigation.MarketplaceSellerProfile}).
      * Off or paused, the page asks Facebook's experiment flag again, which shows it to some accounts.

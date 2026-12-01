@@ -296,6 +296,7 @@ public final class SettingsBackup {
             Settings.MARKETPLACE_ADVANCED_SEARCH,
             Settings.MARKETPLACE_FILTERS_BUTTON,
             Settings.MARKETPLACE_LISTING_DATE,
+            Settings.HIDE_MARKETPLACE_FEED,
             Settings.SHOW_SELLER_VIEW_PROFILE,
             Settings.REMOVE_LISTING_GAP,
             Settings.BLOCK_GAME_ADS,
