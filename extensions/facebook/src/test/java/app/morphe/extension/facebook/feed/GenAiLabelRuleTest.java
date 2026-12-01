@@ -227,6 +227,86 @@ public class GenAiLabelRuleTest {
         assertNull(line(FeedFilter.AI_LABEL_ROUTE));
     }
 
+    /** The guard for a share: [attached] answers the post the share wraps, the flags answer per story. */
+    private static boolean shareGuard(Object unit, StoryFlag.Accessor attached, StoryFlag.Accessor detected,
+            StoryFlag.Accessor label) {
+        return FeedFilter.hideEdge(Category.ORGANIC, unit, true, true, story -> null, true, detected, false,
+                ShowcaseType.PATCHED, false, PostText.MESSAGE, attached, label);
+    }
+
+    /**
+     * #651: a friend's share of a post Facebook labels as AI. The label is drawn in the wrapped
+     * post's header and its flag sits on that post, so the share itself reads clean and used to stay.
+     */
+    @Test
+    public void aShareOfAPostDetectedAsAiIsHidden() {
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        GraphQLStory share = new GraphQLStory();
+        GraphQLStory wrapped = new GraphQLStory();
+        BaseModelWithTree flagged = FeedGuardForTests.detectedInfo(true);
+        StoryFlag.Accessor detected = story -> story == wrapped ? flagged : FeedGuardForTests.detectedInfo(false);
+        Answer label = new Answer(FeedGuardForTests.selfDisclosureInfo(false));
+
+        assertTrue(shareGuard(share, story -> story == share ? wrapped : null, detected, label));
+        assertEquals("the wrapped post's flag was read once", 1, flagged.reads);
+        assertEquals("the creator label was asked for with its switch off", 0, label.calls);
+        assertTrue(feedLine(), feedLine().contains("Last reason: shared was_detected_as_ai_generated"));
+        assertEquals(FeedFilter.AI_SHARED_ROUTE + ": 1 lists, 1 items, 1 removed. Last reason: flag true. "
+                + "Removed: flag true 1. Kinds: flag true 1", line(FeedFilter.AI_SHARED_ROUTE));
+        assertEquals("the share's own flag was read first and kept it",
+                FeedFilter.AI_ROUTE + ": 1 lists, 1 items, 0 removed. Kinds: flag false 1", line(FeedFilter.AI_ROUTE));
+
+        // The mutation control: the same share of a post with no AI flag stays.
+        assertFalse(shareGuard(share, story -> story == share ? new GraphQLStory() : null, detected, label));
+        assertEquals(FeedFilter.AI_SHARED_ROUTE + ": 2 lists, 2 items, 1 removed. Last reason: flag true. "
+                + "Removed: flag true 1. Kinds: flag false 1, flag true 1", line(FeedFilter.AI_SHARED_ROUTE));
+    }
+
+    /** With the label switch on, a share of a post only its creator labelled goes too; with it off it stays. */
+    @Test
+    public void aShareOfAPostItsCreatorLabelledFollowsTheLabelSwitch() {
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        GraphQLStory share = new GraphQLStory();
+        GraphQLStory wrapped = new GraphQLStory();
+        StoryFlag.Accessor attached = story -> story == share ? wrapped : null;
+        StoryFlag.Accessor detected = story -> FeedGuardForTests.detectedInfo(false);
+        StoryFlag.Accessor label = story -> FeedGuardForTests.selfDisclosureInfo(story == wrapped);
+
+        assertFalse("the detection switch alone hid a share of a post only its creator labelled",
+                shareGuard(share, attached, detected, label));
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        assertTrue(shareGuard(share, attached, detected, label));
+        assertTrue(feedLine(), feedLine().contains("Last reason: shared was_self_disclosed_as_ai_generated"));
+        assertEquals(FeedFilter.AI_SHARED_ROUTE + ": 2 lists, 2 items, 1 removed. Last reason: creator label flag true. "
+                        + "Removed: creator label flag true 1. Kinds: creator label flag true 1, flag false 1",
+                line(FeedFilter.AI_SHARED_ROUTE));
+    }
+
+    /** A post that shares nothing, a share of something that isn't a story, and an unfilled stub stay uncounted. */
+    @Test
+    public void aPostThatWrapsNoStoryIsNotReadAsAShare() {
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        StoryFlag.Accessor flagged = story -> FeedGuardForTests.detectedInfo(true);
+        GraphQLStory post = new GraphQLStory();
+        StoryFlag.Accessor detectedOnlyInside = story -> FeedGuardForTests.detectedInfo(story != post);
+        assertFalse(shareGuard(post, story -> null, detectedOnlyInside, new Answer(null)));
+        assertFalse(shareGuard(post, story -> new Object(), detectedOnlyInside, new Answer(null)));
+        assertFalse(shareGuard(post, PostText.ATTACHED, detectedOnlyInside, new Answer(null)));
+        assertFalse(shareGuard(post, story -> { throw new IllegalStateException(); }, detectedOnlyInside, new Answer(null)));
+        assertNull(line(FeedFilter.AI_SHARED_ROUTE));
+        assertTrue("the guard still hides a post flagged itself", shareGuard(post, story -> null, flagged, new Answer(null)));
+    }
+
+    /** With both switches off the wrapped post isn't read. */
+    @Test
+    public void bothSwitchesOffReadNoShare() {
+        GraphQLStory share = new GraphQLStory();
+        Answer detected = new Answer(FeedGuardForTests.detectedInfo(true));
+        assertFalse(shareGuard(share, story -> story == share ? new GraphQLStory() : null, detected, new Answer(null)));
+        assertEquals(0, detected.calls);
+        assertNull(line(FeedFilter.AI_SHARED_ROUTE));
+    }
+
     /** A post an earlier rule already hid isn't read again. */
     @Test
     public void anEarlierRuleWins() {

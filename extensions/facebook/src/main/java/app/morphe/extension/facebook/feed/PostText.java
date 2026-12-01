@@ -251,6 +251,30 @@ public final class PostText {
         return REPOST;
     }
 
+    /**
+     * The story a share wraps, or null when [feedUnit] isn't a story or wraps none, the wrapped one
+     * isn't a story, either one's native tree is gone, or the stub wasn't filled in. Counts nothing:
+     * the rule that asks counts what it reads of the wrapped story itself (#651).
+     */
+    @Nullable
+    static Object wrappedStory(@Nullable Object feedUnit, StoryFlag.Accessor attached) {
+        if (feedUnit == null) return null;
+        Class<?> story = members().story;
+        if (story == null || !story.isInstance(feedUnit) || FeedFilter.released(feedUnit)) return null;
+        Object wrapped;
+        try {
+            wrapped = attached.model(feedUnit);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.POST_WORDS, "attached story accessor", failure);
+            return null;
+        }
+        if (wrapped == null || wrapped == StoryFlag.NOT_PATCHED || !story.isInstance(wrapped)
+                || FeedFilter.released(wrapped)) {
+            return null;
+        }
+        return wrapped;
+    }
+
     /** Whether a part read cleanly, with words or with none. */
     private static boolean readable(Outcome outcome) {
         return outcome == Outcome.TEXT || outcome == Outcome.NO_TEXT;

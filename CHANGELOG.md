@@ -32,6 +32,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Hide the AI content label on reels` also takes "AI content" off the line under a reel's author, next to the sound, where some reels in the Reels tab still showed it. (#574)
 * `Hide hashtags in reel captions` also takes them out of the open description some reels show their caption in, under a title, and out of a tag written right after an emoji with no space in between. Chord names like D#m7 stay as they are. (#594)
 * With `Double tap to skip` on, a double tap on the right side of a reel skips forward again. On some accounts Facebook only counts a thin strip along each side of the player, and on the right that strip sits under the like, comment and share buttons, so only a skip back ever worked. While the switch is on, each side is now a third of the player. (#648)
+* With `Hide AI-detected posts` on, a friend's share of a post Facebook marks as AI is hidden too, and `Also hide posts labeled as AI` covers a share of a post its creator labeled. The AI label sits on the shared post inside it, and only the share itself was being checked. (#651)
 
 ## 0.26.0 (2026-11-29)
 

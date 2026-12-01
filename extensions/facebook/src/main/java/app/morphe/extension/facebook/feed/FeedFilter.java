@@ -193,6 +193,13 @@ public final class FeedFilter {
      */
     static final String AI_LABEL_ROUTE = "Creator AI label flag";
     /**
+     * The shares the GenAI rules read the wrapped post of, counted only while either GenAI switch is
+     * on, with what the wrapped post's flags read as the kind (#651).
+     */
+    static final String AI_SHARED_ROUTE = "Shared post GenAI flags";
+    /** What a share hidden for the post it wraps names before the flag (#651). */
+    static final String SHARED = "shared ";
+    /**
      * The stories the "Suggested for you" rule read, counted only while its switch is on, with what
      * each read of Facebook's recommendation flag found as the kind.
      */
@@ -507,7 +514,8 @@ public final class FeedFilter {
                         + (suggestedPatched && groupReaders != null
                                 ? " group=" + GroupPosts.describe(feedUnit, groupReaders) : "")
                         + (aiPatched ? " genai=" + flagValue(GenAiLabel.FLAG, feedUnit, aiAccessor)
-                                + " ailabel=" + flagValue(GenAiLabel.SELF_LABEL, feedUnit, aiLabelAccessor) : "")
+                                + " ailabel=" + flagValue(GenAiLabel.SELF_LABEL, feedUnit, aiLabelAccessor)
+                                + sharedFlags(feedUnit, attachedAccessor, aiAccessor, aiLabelAccessor) : "")
                         + (ENGAGEMENT_PROMO.equals(categoryName) ? " qp=" + promotionId(feedUnit) : "")
                         + (wordsPatched ? " author=" + PostSources.authorKind(feedUnit, PostSources.ACTORS)
                                 + " friend=" + PostSources.friendKind(feedUnit, PostSources.ACTORS) : "")
@@ -586,6 +594,10 @@ public final class FeedFilter {
             }
             if (reason == null && aiLabelled) {
                 reason = flagReason(GenAiLabel.SELF_LABEL, AI_LABEL_ROUTE, feedUnit, aiLabelAccessor);
+            }
+            // A share's AI label sits on the post it wraps, whose header Facebook draws inside it (#651).
+            if (reason == null && aiPatched && (aiLabelled || Settings.HIDE_AI_DETECTED_POSTS.get())) {
+                reason = sharedAiReason(feedUnit, attachedAccessor, aiAccessor, aiLabelled ? aiLabelAccessor : null);
             }
             if (reason == null) kind = HiddenTally.Kind.YOUR_FILTERS;
             if (reason == null && wordsPatched && Settings.HIDE_POSTS_WITH_WORDS.get()
@@ -703,6 +715,35 @@ public final class FeedFilter {
         if (!outcome.hides) return null;
         FeedFilterCounters.removed(route, 1, why);
         return flag.flag;
+    }
+
+    /**
+     * The GenAI rules for a share (#651). Facebook draws a shared post's header, AI label included,
+     * inside the share, and the flag behind that label sits on the wrapped post, not on the share.
+     * Reads the wrapped post's detected flag, then its creator label when [label] is passed (that
+     * switch on), and answers the flag that hides it with {@link #SHARED} in front, otherwise null. A
+     * post that shares nothing, or a build whose attached story stub wasn't filled in, isn't counted.
+     */
+    @Nullable
+    static String sharedAiReason(Object feedUnit, StoryFlag.Accessor attached, StoryFlag.Accessor detected,
+            @Nullable StoryFlag.Accessor label) {
+        Object wrapped = PostText.wrappedStory(feedUnit, attached);
+        if (wrapped == null) return null;
+        StoryFlag flag = GenAiLabel.FLAG;
+        StoryFlag.Outcome outcome = flag.read(wrapped, detected);
+        if (!outcome.hides && label != null) {
+            StoryFlag.Outcome labelled = GenAiLabel.SELF_LABEL.read(wrapped, label);
+            if (labelled.hides) {
+                flag = GenAiLabel.SELF_LABEL;
+                outcome = labelled;
+            }
+        }
+        String why = (flag == GenAiLabel.SELF_LABEL ? "creator label " : "") + flag.reason(outcome);
+        FeedFilterCounters.sawList(AI_SHARED_ROUTE, 1);
+        FeedFilterCounters.sawKind(AI_SHARED_ROUTE, why);
+        if (!outcome.hides) return null;
+        FeedFilterCounters.removed(AI_SHARED_ROUTE, 1, why);
+        return SHARED + flag.flag;
     }
 
     /**
@@ -1093,6 +1134,15 @@ public final class FeedFilter {
     }
 
     /** What a story flag reads for the debug line: true, false, or none when there's nothing to read. */
+    /** For the debug line: what both GenAI flags of the post a share wraps read, or nothing for a post that shares none. */
+    private static String sharedFlags(Object feedUnit, StoryFlag.Accessor attached, StoryFlag.Accessor detected,
+            StoryFlag.Accessor label) {
+        Object wrapped = PostText.wrappedStory(feedUnit, attached);
+        if (wrapped == null) return "";
+        return " shared genai=" + flagValue(GenAiLabel.FLAG, wrapped, detected)
+                + " ailabel=" + flagValue(GenAiLabel.SELF_LABEL, wrapped, label);
+    }
+
     private static String flagValue(StoryFlag flag, Object feedUnit, StoryFlag.Accessor accessor) {
         StoryFlag.Outcome outcome = flag.read(feedUnit, accessor);
         if (outcome == StoryFlag.Outcome.FLAGGED) return "true";
