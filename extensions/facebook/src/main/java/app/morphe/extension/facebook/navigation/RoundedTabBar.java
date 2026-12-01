@@ -230,6 +230,16 @@ public final class RoundedTabBar {
         if (bar != anchor && bar instanceof ViewGroup) ((ViewGroup) bar).offsetDescendantRectToMyCoords(anchor, out);
     }
 
+    /** Whether [row] shows in [bar]: it and every view between them visible (#646). */
+    static boolean shown(View row, View bar) {
+        View view = row;
+        while (true) {
+            if (view.getVisibility() != View.VISIBLE) return false;
+            if (view == bar || !(view.getParent() instanceof View)) return true;
+            view = (View) view.getParent();
+        }
+    }
+
     /** The phone's navigation bar at the bottom of [window], the gesture handle or the buttons, in pixels. */
     static int navigationInset(View window) {
         WindowInsets insets = insetsForTests != null ? insetsForTests : window.getRootWindowInsets();
@@ -663,6 +673,12 @@ public final class RoundedTabBar {
             int height = window.getHeight();
             View bar = TranslucentBars.barOf(anchor, height);
             if (bar.getWidth() <= 0 || anchor.getHeight() <= 0) return;
+            if (!shown(anchor, bar)) {
+                // Hide the tab bar on the Reels tab hides Facebook's row of tabs, not the holder the
+                // pill is cut from, so the glass would stay over the reel on its own (#646).
+                glass.remove();
+                return;
+            }
             View before = shaped.get();
             if (before != null && before != bar) letGo();
             anchor.getLocationInWindow(at);

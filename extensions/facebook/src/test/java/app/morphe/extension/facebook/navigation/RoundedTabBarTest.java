@@ -657,4 +657,30 @@ public class RoundedTabBarTest {
         screen.shaper.update();
         assertFalse("nothing picked, no bubble", screen.shaper.glass.bubbleIn(screen.tabBar));
     }
+
+    @Test
+    public void aRowOfTabsHiddenOnTheReelsTabTakesTheGlassWithIt() {
+        // #646, #640: Hide the tab bar on the Reels tab hides Facebook's row of tabs, not the holder
+        // the pill is cut from, so the light edge and the shadow stayed over the reel on their own.
+        Settings.GLASS_TAB_BAR.save(true);
+        RoundedTabBarForTests screen = new RoundedTabBarForTests();
+        sixTabs(screen, 1);
+        GlassLook glass = screen.shaper.glass;
+        assertTrue(glass.isOn(screen.holder));
+        assertTrue(glass.bubbleIn(screen.tabBar));
+
+        screen.tabBar.setVisibility(View.GONE);
+        screen.layOut();
+        screen.shaper.update();
+        assertFalse("the rim and the shadow go with the row", glass.isOn(screen.holder));
+        assertNull(glass.rim.getCallback());
+        assertNull(glass.shadow.getCallback());
+        assertFalse("and so does the bubble", glass.bubbleIn(screen.tabBar));
+
+        screen.tabBar.setVisibility(View.VISIBLE);
+        screen.layOut();
+        screen.shaper.update();
+        assertTrue("on the next tab they're back", glass.isOn(screen.holder));
+        assertTrue(glass.bubbleIn(screen.tabBar));
+    }
 }
