@@ -18,7 +18,7 @@ final class L10nTableFr {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(4582);
+        Map<String, String> table = new HashMap<>(4588);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -918,11 +918,13 @@ final class L10nTableFr {
                 "Copier le lien et les autres partages de lien du menu de partage donnent l'adresse facebook.com propre \u00e0 la publication au lieu d'un lien facebook.com/share/ cr\u00e9\u00e9 pour ce seul partage.");
         table.put("Copy or save a report to send with a bug report. Links, IDs, cookies and sign-in details are left out. Check it before sharing.",
                 "Copiez ou enregistrez un rapport \u00e0 joindre \u00e0 un signalement de bug. Les liens, identifiants, cookies et informations de connexion n'y figurent pas. V\u00e9rifiez-le avant de le partager.");
-        table.put("Copy quick report",
-                "Copier le rapport rapide");
+        table.put("Copy photo",
+                "Copier la photo");
     }
 
     private static void fill7(Map<String, String> table) {
+        table.put("Copy quick report",
+                "Copier le rapport rapide");
         table.put("Copy reel captions",
                 "Copier les l\u00e9gendes des reels");
         table.put("Copying diagnostic report...",
@@ -1041,11 +1043,11 @@ final class L10nTableFr {
                 "Le mode sombre utilise %1$s au lieu du gris fonc\u00e9. Activez le mode sombre dans Facebook pour le voir.");
         table.put("Dark mode uses black instead of dark gray. Turn on dark mode in Facebook to see it.",
                 "Le mode sombre utilise du noir au lieu du gris fonc\u00e9. Activez le mode sombre dans Facebook pour le voir.");
-        table.put("Dark mode's backgrounds use %1$s. Restart Facebook to see the change.",
-                "Les fonds du mode sombre utilisent %1$s. Red\u00e9marrez Facebook pour voir le changement.");
     }
 
     private static void fill8(Map<String, String> table) {
+        table.put("Dark mode's backgrounds use %1$s. Restart Facebook to see the change.",
+                "Les fonds du mode sombre utilisent %1$s. Red\u00e9marrez Facebook pour voir le changement.");
         table.put("Data saver",
                 "\u00c9conomie de donn\u00e9es");
         table.put("Dating",
@@ -1164,11 +1166,11 @@ final class L10nTableFr {
                 "\u00c9v\u00e8nements n'est pas dans votre barre d'onglets. \u00c9pinglez-le dans Param\u00e8tres, Barre d'onglets, Personnaliser la barre, puis red\u00e9marrez Facebook. Vos onglets normaux restent disponibles.");
         table.put("Events only",
                 "\u00c9v\u00e8nements uniquement");
-        table.put("Events only chooses the opening tab. Your previous choice stays saved.",
-                "\u00c9v\u00e8nements uniquement choisit l'onglet d'ouverture. Votre choix pr\u00e9c\u00e9dent reste enregistr\u00e9.");
     }
 
     private static void fill9(Map<String, String> table) {
+        table.put("Events only chooses the opening tab. Your previous choice stays saved.",
+                "\u00c9v\u00e8nements uniquement choisit l'onglet d'ouverture. Votre choix pr\u00e9c\u00e9dent reste enregistr\u00e9.");
         table.put("Every letter the same width, like a typewriter.",
                 "Toutes les lettres ont la m\u00eame largeur, comme sur une machine \u00e0 \u00e9crire.");
         table.put("Every switch but Debug logging and Lock Facebook acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.",
@@ -1287,11 +1289,11 @@ final class L10nTableFr {
                 "Celle de Facebook");
         table.put("Facebook's own screen for security testing. It can make Facebook trust security certificates you installed, or send its data through a proxy (a go-between server). Hushfacebook doesn't change anything there.",
                 "L'\u00e9cran de Facebook pour les tests de s\u00e9curit\u00e9. Il peut faire en sorte que Facebook fasse confiance aux certificats de s\u00e9curit\u00e9 que vous avez install\u00e9s, ou faire passer ses donn\u00e9es par un proxy (un serveur interm\u00e9diaire). Hushfacebook n'y change rien.");
-        table.put("Facebook's own setting blocks it. Open Settings, Tab bar, Customize the bar and choose Hide next to Reels, which some accounts call Video. If neither is listed, choose the %1$s patch in Morphe Manager and patch again.",
-                "Un r\u00e9glage de Facebook le bloque. Ouvrez Param\u00e8tres, Barre d'onglets, Personnaliser la barre et choisissez Masquer \u00e0 c\u00f4t\u00e9 de Reels, que certains comptes appellent Vid\u00e9o. Si aucun des deux n'appara\u00eet, choisissez le patch %1$s dans Morphe Manager et patchez \u00e0 nouveau.");
     }
 
     private static void fill10(Map<String, String> table) {
+        table.put("Facebook's own setting blocks it. Open Settings, Tab bar, Customize the bar and choose Hide next to Reels, which some accounts call Video. If neither is listed, choose the %1$s patch in Morphe Manager and patch again.",
+                "Un r\u00e9glage de Facebook le bloque. Ouvrez Param\u00e8tres, Barre d'onglets, Personnaliser la barre et choisissez Masquer \u00e0 c\u00f4t\u00e9 de Reels, que certains comptes appellent Vid\u00e9o. Si aucun des deux n'appara\u00eet, choisissez le patch %1$s dans Morphe Manager et patchez \u00e0 nouveau.");
         table.put("Facebook's page asking you to allow Location Services, the one with Skip and Continue, doesn't show. Location you turn on yourself still works.",
                 "La page de Facebook qui vous demande d'autoriser les Services de localisation, celle avec Passer et Continuer, ne s'affiche pas. La localisation que vous activez vous-m\u00eame fonctionne toujours.");
         table.put("Facebook's real number shows. Type digits to show your own.",
@@ -1410,11 +1412,11 @@ final class L10nTableFr {
                 "Pleine hauteur");
         table.put("Full length on the seek bar",
                 "Dur\u00e9e totale sur la barre de lecture");
-        table.put("Full player button by the speaker",
-                "Bouton lecteur complet pr\u00e8s du son");
     }
 
     private static void fill11(Map<String, String> table) {
+        table.put("Full player button by the speaker",
+                "Bouton lecteur complet pr\u00e8s du son");
         table.put("Full player button on feed videos",
                 "Bouton lecteur complet sur les vid\u00e9os du fil");
         table.put("Full report saved to %1$s",
@@ -1533,11 +1535,11 @@ final class L10nTableFr {
                 "Masquer les r\u00e9sum\u00e9s de commentaires de Meta AI");
         table.put("Hide Meta AI in search",
                 "Masquer Meta AI dans la recherche");
-        table.put("Hide Meta AI in the feed",
-                "Masquer Meta AI dans le fil");
     }
 
     private static void fill12(Map<String, String> table) {
+        table.put("Hide Meta AI in the feed",
+                "Masquer Meta AI dans le fil");
         table.put("Hide Meta AI questions under posts",
                 "Masquer les questions Meta AI sous les publications");
         table.put("Hide Meta AI's Imagine",
@@ -1656,11 +1658,11 @@ final class L10nTableFr {
                 "Masquer les publications avec photo");
         table.put("Hide pictures on the Blocked list",
                 "Masquer les photos de la liste Bloqu\u00e9s");
-        table.put("Hide post",
-                "Masquer la publication");
     }
 
     private static void fill13(Map<String, String> table) {
+        table.put("Hide post",
+                "Masquer la publication");
         table.put("Hide post cards between reels",
                 "Masquer les cartes de publications entre les reels");
         table.put("Hide post prompts",
@@ -1779,11 +1781,11 @@ final class L10nTableFr {
                 "Masquer l'onglet \u00c9v\u00e8nements");
         table.put("Hide the Explore tab",
                 "Masquer l'onglet Explorer");
-        table.put("Hide the Facebook logo",
-                "Masquer le logo Facebook");
     }
 
     private static void fill14(Map<String, String> table) {
+        table.put("Hide the Facebook logo",
+                "Masquer le logo Facebook");
         table.put("Hide the Feeds header",
                 "Masquer l'en-t\u00eate des Fils");
         table.put("Hide the Feeds tab",
@@ -1902,11 +1904,11 @@ final class L10nTableFr {
                 "Masquer les secondes saut\u00e9es");
         table.put("Hide the slow connection message",
                 "Masquer le message de connexion lente");
-        table.put("Hide the speaker button on reels",
-                "Masquer le bouton du son sur les reels");
     }
 
     private static void fill15(Map<String, String> table) {
+        table.put("Hide the speaker button on reels",
+                "Masquer le bouton du son sur les reels");
         table.put("Hide the status bar",
                 "Masquer la barre d'\u00e9tat");
         table.put("Hide the tab bar on the Reels tab",
@@ -2025,11 +2027,11 @@ final class L10nTableFr {
                 "Masque la ligne \u00ab\u00a0Que voulez-vous dire\u00a0?\u00a0\u00bb en haut de l'Accueil. Le bouton de cr\u00e9ation de la barre du haut permet toujours de publier.");
         table.put("Hides the Edits button in the Reels composer and the Edits pill under videos. You can still make reels in Facebook.",
                 "Masque le bouton Edits dans l'\u00e9diteur de reels et la pastille Edits sous les vid\u00e9os. Vous pouvez toujours cr\u00e9er des reels dans Facebook.");
-        table.put("Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.",
-                "Masque le logo Facebook dans la barre du haut. L'espace vide garde la m\u00eame taille et ouvre toujours les param\u00e8tres Hushfacebook quand vous le maintenez. Red\u00e9marrez Facebook pour voir le changement.");
     }
 
     private static void fill16(Map<String, String> table) {
+        table.put("Hides the Facebook logo in the top bar. The empty spot is the same size and still opens Hushfacebook settings when you press and hold it. Restart Facebook to see the change.",
+                "Masque le logo Facebook dans la barre du haut. L'espace vide garde la m\u00eame taille et ouvre toujours les param\u00e8tres Hushfacebook quand vous le maintenez. Red\u00e9marrez Facebook pour voir le changement.");
         table.put("Hides the For you searches Facebook suggests when you open search. Your recent searches and the suggestions as you type stay.",
                 "Masque les recherches Pour vous que Facebook sugg\u00e8re quand vous ouvrez la recherche. Vos recherches r\u00e9centes et les suggestions pendant la saisie restent.");
         table.put("Hides the Imagine me button on posts and the Imagine option when you write a post or create a story. Everything else works as before.",
@@ -2148,11 +2150,11 @@ final class L10nTableFr {
                 "L'Accueil affiche les publications les plus r\u00e9centes des amis, groupes et Pages que vous suivez, comme Tout dans l'onglet Fils, ou le filtre que vous choisissez ci-dessous. Les filtres de l'onglet Fils ne changent pas.");
         table.put("Home shows the same posts as All in the Feeds tab.",
                 "L'Accueil affiche les m\u00eames publications que Tout dans l'onglet Fils.");
-        table.put("Home, Feeds, Video and Reels open again in %1$d minute.",
-                "Accueil, Fils, Vid\u00e9o et Reels rouvrent dans %1$d minute.");
     }
 
     private static void fill17(Map<String, String> table) {
+        table.put("Home, Feeds, Video and Reels open again in %1$d minute.",
+                "Accueil, Fils, Vid\u00e9o et Reels rouvrent dans %1$d minute.");
         table.put("Home, Feeds, Video and Reels open again in %1$d minutes.",
                 "Accueil, Fils, Vid\u00e9o et Reels rouvrent dans %1$d minutes.");
         table.put("Home, Feeds, Video and Reels open again in under a minute.",
@@ -2271,11 +2273,11 @@ final class L10nTableFr {
                 "Dans la liste des personnes qui ont r\u00e9agi \u00e0 une publication, le bouton de chaque ligne, comme Ajouter en ami(e) ou Envoyer un message, devient Bloquer. Un toucher ouvre l'\u00e9cran de blocage de Facebook.");
         table.put("In this order: %1$s. Facebook opens on the first one. Restart Facebook after you change this.",
                 "Dans cet ordre\u00a0: %1$s. Facebook s'ouvre sur le premier. Red\u00e9marrez Facebook apr\u00e8s avoir modifi\u00e9 ce param\u00e8tre.");
-        table.put("In-app proxy",
-                "Proxy dans l'appli");
     }
 
     private static void fill18(Map<String, String> table) {
+        table.put("In-app proxy",
+                "Proxy dans l'appli");
         table.put("Indigo",
                 "Indigo");
         table.put("Inline feed video controls",
@@ -2394,11 +2396,11 @@ final class L10nTableFr {
                 "Aimer ou ne plus aimer cette Page ?");
         table.put("Like or unlike this comment?",
                 "Aimer ou ne plus aimer ce commentaire\u00a0?");
-        table.put("Like or unlike this post?",
-                "Aimer ou ne plus aimer cette publication\u00a0?");
     }
 
     private static void fill19(Map<String, String> table) {
+        table.put("Like or unlike this post?",
+                "Aimer ou ne plus aimer cette publication\u00a0?");
         table.put("Like or unlike this reel?",
                 "Aimer ou ne plus aimer ce reel\u00a0?");
         table.put("Likes and reactions to your posts and comments stop showing up in your notifications. Comments still come through.",
@@ -2463,6 +2465,8 @@ final class L10nTableFr {
                 "Les longues publications se replient l\u00e0 o\u00f9 Facebook les replie.");
         table.put("Long press opens comments",
                 "L'appui long ouvre les commentaires");
+        table.put("Long press to copy feed photos",
+                "Appui long pour copier les photos du fil d'actualit\u00e9");
         table.put("Long press to save Marketplace photos",
                 "Appui long pour enregistrer les photos Marketplace");
         table.put("Long reel captions fold where Facebook folds them.",
@@ -2515,13 +2519,13 @@ final class L10nTableFr {
                 "Th\u00e8me Material You");
         table.put("Material You uses %1$s in place of your wallpaper's accent. Restart Facebook to see the change.",
                 "Material You utilise %1$s \u00e0 la place de la couleur d'accent de votre fond d'\u00e9cran. Red\u00e9marrez Facebook pour voir le changement.");
+    }
+
+    private static void fill20(Map<String, String> table) {
         table.put("Material You uses your wallpaper's accent. Pick a color to use it instead.",
                 "Material You utilise la couleur d'accent de votre fond d'\u00e9cran. Choisissez une couleur pour l'utiliser \u00e0 la place.");
         table.put("Maximum",
                 "Maximale");
-    }
-
-    private static void fill20(Map<String, String> table) {
         table.put("Medium",
                 "Moyenne");
         table.put("Memories",
@@ -2638,13 +2642,13 @@ final class L10nTableFr {
                 "Ne sont plus dans votre liste d'amis : %1$s.");
         table.put("No matches",
                 "Aucun r\u00e9sultat");
+    }
+
+    private static void fill21(Map<String, String> table) {
         table.put("No matching settings",
                 "Aucun param\u00e8tre correspondant");
         table.put("No more matches",
                 "Plus aucun r\u00e9sultat");
-    }
-
-    private static void fill21(Map<String, String> table) {
         table.put("No more reels came. %1$d went in the reel queue.",
                 "Plus aucun reel n'est arriv\u00e9. Ajout\u00e9s \u00e0 la file des reels\u00a0: %1$d.");
         table.put("No more reminders that it's a friend's birthday.",
@@ -2761,13 +2765,13 @@ final class L10nTableFr {
                 "Une fois que Protection contre le marquage a estomp\u00e9 les boutons, ils restent estomp\u00e9s sur Reels quoi que vous touchiez ou fassiez glisser, sur le reel suivant aussi. Ils fonctionnent toujours. Quitter Reels les fait revenir.");
         table.put("Once a day, when Facebook starts, checks GitHub for a newer Hushfacebook and tells you at the top of this page. Nothing downloads on its own.",
                 "Une fois par jour, au d\u00e9marrage de Facebook, v\u00e9rifie sur GitHub si une nouvelle version de Hushfacebook existe et vous le signale en haut de cette page. Rien ne se t\u00e9l\u00e9charge tout seul.");
+    }
+
+    private static void fill22(Map<String, String> table) {
         table.put("Once dimmed, the buttons, caption and bars show at %1$s percent.",
                 "Une fois assombris, les boutons, la l\u00e9gende et les barres s'affichent \u00e0 %1$s pour cent.");
         table.put("Once dimmed, the buttons, caption and bars show at %1$s percent. Type a number to change it.",
                 "Une fois assombris, les boutons, la l\u00e9gende et les barres s'affichent \u00e0 %1$s pour cent. Saisissez un nombre pour le modifier.");
-    }
-
-    private static void fill22(Map<String, String> table) {
         table.put("One name, ID or site per line",
                 "Un nom, ID ou site par ligne");
         table.put("One per line, up to %1$d: a name as Facebook shows it (a person, Page or group), a profile, Page or group ID, or a site like example.com, which also covers addresses like m.example.com. Capital letters don't matter. A Facebook link works when it has the ID in it.",
@@ -2884,13 +2888,13 @@ final class L10nTableFr {
                 "Mettre les reels en pause quand les commentaires sont ouverts");
         table.put("Pause story",
                 "Mettre la story en pause");
+    }
+
+    private static void fill23(Map<String, String> table) {
         table.put("Pause this reel",
                 "Mettre ce reel en pause");
         table.put("Pause, backup and diagnostics",
                 "Pause, sauvegarde et diagnostic");
-    }
-
-    private static void fill23(Map<String, String> table) {
         table.put("Paused",
                 "En pause");
         table.put("Paused with Hushfacebook. Your Events choice stays saved. Tabs already hidden return after a restart while paused.",
@@ -3007,13 +3011,13 @@ final class L10nTableFr {
                 "Les publications dans une autre langue s'affichent traduites, avec Voir l'original en dessous. Le texte de chaque publication est envoy\u00e9 \u00e0 Google Traduction au moment de son affichage.");
         table.put("Posts in search results. Off to begin with, so what you search for still shows.",
                 "Publications dans les r\u00e9sultats de recherche. D\u00e9sactiv\u00e9 au d\u00e9part, pour que ce que vous cherchez s'affiche quand m\u00eame.");
+    }
+
+    private static void fill24(Map<String, String> table) {
         table.put("Posts in the feed show all of their text, so there's no See more to tap. Tap the text to fold it back. Reel captions have their own switch under Reels and Watch.",
                 "Les publications du fil affichent tout leur texte, il n'y a donc plus de Voir plus \u00e0 toucher. Touchez le texte pour le replier. Les l\u00e9gendes des reels ont leur propre option dans Reels et Watch.");
         table.put("Posts on Home, the feed Facebook opens on.",
                 "Publications sur l'Accueil, le fil sur lequel Facebook s'ouvre.");
-    }
-
-    private static void fill24(Map<String, String> table) {
         table.put("Posts on people's profiles and on Pages.",
                 "Publications sur les profils des personnes et sur les Pages.");
         table.put("Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.",
@@ -3130,13 +3134,13 @@ final class L10nTableFr {
                 "Reel %1$d");
         table.put("Reel caption",
                 "L\u00e9gende du reel");
+    }
+
+    private static void fill25(Map<String, String> table) {
         table.put("Reel from %1$s",
                 "Reel de %1$s");
         table.put("Reel post dates will show how long ago they were posted.",
                 "Les dates des reels indiqueront depuis combien de temps ils ont \u00e9t\u00e9 publi\u00e9s.");
-    }
-
-    private static void fill25(Map<String, String> table) {
         table.put("Reel post dates will show the day they were posted.",
                 "Les dates des reels indiqueront le jour de leur publication.");
         table.put("Reel queue canceled",
@@ -3253,13 +3257,13 @@ final class L10nTableFr {
                 "Rejouer la story");
         table.put("Report",
                 "Signaler");
+    }
+
+    private static void fill26(Map<String, String> table) {
         table.put("Report a problem",
                 "Signaler un probl\u00e8me");
         table.put("Reports, restart and app information",
                 "Rapports, red\u00e9marrage et infos sur l'appli");
-    }
-
-    private static void fill26(Map<String, String> table) {
         table.put("Request community note",
                 "Demander une note de la communaut\u00e9");
         table.put("Reset settings",
@@ -3376,13 +3380,13 @@ final class L10nTableFr {
                 "Enregistr\u00e9 dans %1$s en %2$s, car le fichier plus grand d\u00e9passe 512 Mo");
         table.put("Saved to %1$s in lower quality than on Facebook",
                 "Enregistr\u00e9 dans %1$s en qualit\u00e9 inf\u00e9rieure \u00e0 celle de Facebook");
+    }
+
+    private static void fill27(Map<String, String> table) {
         table.put("Saved to the gallery",
                 "Enregistr\u00e9 dans la galerie");
         table.put("Saved to the gallery at %1$s, since the bigger file is over 512 MB",
                 "Enregistr\u00e9 dans la galerie en %1$s, car le fichier plus grand d\u00e9passe 512 Mo");
-    }
-
-    private static void fill27(Map<String, String> table) {
         table.put("Saved to the gallery in lower quality than on Facebook",
                 "Enregistr\u00e9 dans la galerie en qualit\u00e9 inf\u00e9rieure \u00e0 celle de Facebook");
         table.put("Saved to your gallery. Attach it in a chat.",
@@ -3499,13 +3503,13 @@ final class L10nTableFr {
                 "Envoyer le lien \u00e0");
         table.put("Send the link to an app",
                 "Envoyer le lien \u00e0 une appli");
+    }
+
+    private static void fill28(Map<String, String> table) {
         table.put("Send to app",
                 "Envoyer \u00e0 une appli");
         table.put("Sends photos and videos in Facebook chats at full quality. Photos lose location and camera details. Big files and videos with a location tag are still shrunk.",
                 "Envoie les photos et vid\u00e9os des discussions Facebook en pleine qualit\u00e9. Les photos perdent leur position et les d\u00e9tails de l'appareil photo. Les gros fichiers et les vid\u00e9os avec un lieu identifi\u00e9 sont toujours r\u00e9duits.");
-    }
-
-    private static void fill28(Map<String, String> table) {
         table.put("Serif",
                 "Serif");
         table.put("Set a screen lock in your phone's settings first, so Facebook has something to ask for.",
@@ -3622,13 +3626,13 @@ final class L10nTableFr {
                 "Afficher la date de publication sous forme de");
         table.put("Show the post date on reels",
                 "Afficher la date de publication sur les reels");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("Show the time on every story",
                 "Afficher l'heure sur chaque story");
         table.put("Show time in Reels",
                 "Afficher l'heure dans les Reels");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("Show translation",
                 "Afficher la traduction");
         table.put("Show when listings went up",
@@ -3745,13 +3749,13 @@ final class L10nTableFr {
                 "Reste \u00e0 l'\u00e9cran");
         table.put("Still want to open Facebook?",
                 "Vous voulez toujours ouvrir Facebook\u00a0?");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("Stop Story auto-advance",
                 "Arr\u00eater l'encha\u00eenement des stories");
         table.put("Stop link history in Facebook's browser",
                 "Arr\u00eater l'historique des liens dans le navigateur de Facebook");
-    }
-
-    private static void fill30(Map<String, String> table) {
         table.put("Stop update prompts",
                 "Arr\u00eater les invitations \u00e0 mettre \u00e0 jour");
         table.put("Stopped going through reels",
@@ -3868,13 +3872,13 @@ final class L10nTableFr {
                 "Retire de la barre du haut le bouton + pour cr\u00e9er une publication, un reel ou une story. Red\u00e9marrez Facebook pour voir le changement.");
         table.put("Takes the Back arrow off the top of a video or reel you open, and Menu off the top of the Reels tab. Your phone's back gesture or button still goes back.",
                 "Retire la fl\u00e8che Retour du haut d'une vid\u00e9o ou d'un reel que vous ouvrez, et Menu du haut de l'onglet Reels. Le geste ou le bouton Retour de votre t\u00e9l\u00e9phone fonctionne toujours.");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.",
                 "Retire la vignette Cr\u00e9er une story du d\u00e9but de la barre des stories. Les stories restent. S'applique au prochain chargement de la barre par Facebook.");
         table.put("Takes the Follow button off the top of a story from someone you don't follow. Applies from the next story you open.",
                 "Retire le bouton Suivre du haut de la story d'une personne que vous ne suivez pas. S'applique \u00e0 partir de la prochaine story que vous ouvrez.");
-    }
-
-    private static void fill31(Map<String, String> table) {
         table.put("Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.",
                 "Retire le bouton S'abonner du haut des profils et des Pages, Abonn\u00e9 compris. Le J'aime d'une Page reste. S'applique la prochaine fois que vous ouvrez un profil.");
         table.put("Takes the Fullscreen button off the space under a wide video in Reels. A change shows from the next video.",
@@ -3991,13 +3995,13 @@ final class L10nTableFr {
                 "Ce fichier de police d\u00e9passe %1$d Mo. Votre police n'a pas chang\u00e9.");
         table.put("That font has no emoji in it. Your emoji didn't change.",
                 "Cette police ne contient aucun emoji. Vos emoji n'ont pas chang\u00e9.");
+    }
+
+    private static void fill32(Map<String, String> table) {
         table.put("That isn't a .ttf or .otf font file. Your emoji didn't change.",
                 "Ce n'est pas un fichier de police .ttf ou .otf. Vos emoji n'ont pas chang\u00e9.");
         table.put("That isn't a .ttf or .otf font file. Your font didn't change.",
                 "Ce n'est pas un fichier de police .ttf ou .otf. Votre police n'a pas chang\u00e9.");
-    }
-
-    private static void fill32(Map<String, String> table) {
         table.put("That isn't a Hushfacebook settings file. Nothing was changed.",
                 "Ce n'est pas un fichier de param\u00e8tres Hushfacebook. Rien n'a \u00e9t\u00e9 modifi\u00e9.");
         table.put("That isn't a picture Android can open. The top of Home didn't change.",
@@ -4114,13 +4118,13 @@ final class L10nTableFr {
                 "Les fonds sombres sont noirs \u00e0 %1$s pour cent.");
         table.put("The dark boxes are %1$s percent black. Type a number to change it.",
                 "Les fonds sombres sont noirs \u00e0 %1$s pour cent. Saisissez un nombre pour le modifier.");
+    }
+
+    private static void fill33(Map<String, String> table) {
         table.put("The dark boxes fade out at their edges instead of ending sharp. A change shows from the next reel or story.",
                 "Les fonds sombres s'estompent sur leurs bords au lieu de s'arr\u00eater net. Le changement s'applique \u00e0 partir du prochain reel ou de la prochaine story.");
         table.put("The date",
                 "La date");
-    }
-
-    private static void fill33(Map<String, String> table) {
         table.put("The diagnostic report couldn't be copied. Try again.",
                 "Le rapport de diagnostic n'a pas pu \u00eatre copi\u00e9. R\u00e9essayez.");
         table.put("The diagnostic report couldn't be saved yet. Try again in a moment.",
@@ -4237,13 +4241,13 @@ final class L10nTableFr {
                 "Le haut de l'Accueil affiche %1$s. Red\u00e9marrez Facebook pour voir le changement.");
         table.put("The top of Home shows %1$s after the logo. Restart Facebook to see the change.",
                 "Le haut de l'Accueil affiche %1$s apr\u00e8s le logo. Red\u00e9marrez Facebook pour voir le changement.");
+    }
+
+    private static void fill34(Map<String, String> table) {
         table.put("The top of Home will show Facebook's own logo.",
                 "Le haut de l'Accueil affichera le logo de Facebook.");
         table.put("The top of Home will show no emoji after the logo.",
                 "Le haut de l'Accueil n'affichera aucun emoji apr\u00e8s le logo.");
-    }
-
-    private static void fill34(Map<String, String> table) {
         table.put("The video wasn't saved. Try again.",
                 "La vid\u00e9o n'a pas \u00e9t\u00e9 enregistr\u00e9e. R\u00e9essayez.");
         table.put("The whole View more replies row opens the replies, not just its words.",
@@ -4360,13 +4364,13 @@ final class L10nTableFr {
                 "Annuler la r\u00e9initialisation");
         table.put("Unfollow",
                 "Ne plus suivre");
+    }
+
+    private static void fill35(Map<String, String> table) {
         table.put("Unlock",
                 "D\u00e9verrouiller");
         table.put("Unlock Facebook",
                 "D\u00e9verrouiller Facebook");
-    }
-
-    private static void fill35(Map<String, String> table) {
         table.put("Until I leave the page",
                 "Jusqu'\u00e0 ce que je quitte la page");
         table.put("Until you clear it",
@@ -4483,13 +4487,13 @@ final class L10nTableFr {
                 "Les vid\u00e9os iront dans un sous-dossier nomm\u00e9 %1$s.");
         table.put("Videos will go in the save folder itself.",
                 "Les vid\u00e9os iront directement dans le dossier d'enregistrement.");
+    }
+
+    private static void fill36(Map<String, String> table) {
         table.put("Videos will go to %1$s and photos to %2$s.",
                 "Les vid\u00e9os iront dans %1$s et les photos dans %2$s.");
         table.put("Videos will save at %1$s or the closest quality below it. A video with nothing that low will save at the closest quality above.",
                 "Les vid\u00e9os seront enregistr\u00e9es en %1$s ou dans la qualit\u00e9 la plus proche en dessous. Une vid\u00e9o qui n'a rien d'aussi bas sera enregistr\u00e9e dans la qualit\u00e9 la plus proche au-dessus.");
-    }
-
-    private static void fill36(Map<String, String> table) {
         table.put("Videos will save at the best quality.",
                 "Les vid\u00e9os seront enregistr\u00e9es dans la meilleure qualit\u00e9.");
         table.put("Videos will save at their lowest quality, for the smallest files.",
@@ -4596,6 +4600,8 @@ final class L10nTableFr {
                 "Avec Pincer pour zoomer activ\u00e9, l'\u00e9cran autour d'une photo ou d'une story s'assombrit pendant le zoom. D\u00e9sactivez-le pour garder le reste de l'\u00e9cran tel quel.");
         table.put("With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.",
                 "Avec Barre d'onglets arrondie activ\u00e9e, la barre prend un bord de verre clair et une ombre douce, et la surbrillance derri\u00e8re l'onglet o\u00f9 vous \u00eates glisse jusqu'\u00e0 celui que vous choisissez.");
+        table.put("With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.",
+                "Avec Enregistrer n'importe quelle photo activ\u00e9, un appui long sur une photo du fil d'actualit\u00e9 propose Copier la photo, qui met la photo dans le presse-papiers pour la coller dans une discussion ou une autre appli.");
         table.put("With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.",
                 "Avec Enregistrer n'importe quelle photo activ\u00e9, un appui long sur une photo ouverte depuis une annonce Marketplace l'enregistre.");
         table.put("With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.",
@@ -4604,15 +4610,15 @@ final class L10nTableFr {
                 "Avec Enregistrer n'importe quelle photo activ\u00e9, une publication avec des photos propose aussi Enregistrer la photo dans son menu \u00e0 3 points. Une publication avec plusieurs photos les enregistre toutes, l'une apr\u00e8s l'autre.");
         table.put("With Save videos other apps can open on, a full size video Facebook only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 10 minutes stay smaller.",
                 "Avec Enregistrer des vid\u00e9os lisibles par d'autres applis activ\u00e9, une vid\u00e9o en taille d'origine que Facebook n'a qu'en VP9 ou AV1 est convertie en H.264 sur votre t\u00e9l\u00e9phone au lieu d'\u00eatre enregistr\u00e9e plus petite. C'est plus lent, et les vid\u00e9os de plus de 10 minutes restent plus petites.");
+    }
+
+    private static void fill37(Map<String, String> table) {
         table.put("With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.",
                 "Avec Barre de lecture sur les stories activ\u00e9, la barre s'estompe quelques secondes apr\u00e8s le d\u00e9but de la story ou votre dernier toucher. Un toucher ou une pause la fait revenir.");
         table.put("With Seek bar on stories on, the time so far and the story's length show at the right end of the bar, like 0:03 / 0:15.",
                 "Avec Barre de lecture sur les stories activ\u00e9e, le temps \u00e9coul\u00e9 et la dur\u00e9e de la story s'affichent \u00e0 l'extr\u00e9mit\u00e9 droite de la barre, par exemple 0:03 / 0:15.");
         table.put("With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.",
                 "Avec Afficher la date de publication sur les reels activ\u00e9, place la date \u00e0 la fin de la l\u00e9gende au lieu de sous le nom, o\u00f9 la chanson et les autres libell\u00e9s l'encombrent. Un changement s'applique \u00e0 partir du reel suivant.");
-    }
-
-    private static void fill37(Map<String, String> table) {
         table.put("With Stop Story auto-advance on, a finished story plays again from the start instead of waiting on its last frame. Tap or swipe to move on.",
                 "Avec Arr\u00eater l'encha\u00eenement des stories activ\u00e9, une story termin\u00e9e reprend depuis le d\u00e9but au lieu d'attendre sur sa derni\u00e8re image. Touchez ou balayez pour passer \u00e0 la suite.");
         table.put("With Take breaks on, a break will last %1$s.",
@@ -4727,15 +4733,15 @@ final class L10nTableFr {
                 "Vos mots sur l'Accueil");
         table.put("Your words on profiles and Pages",
                 "Vos mots sur les profils et les Pages");
+    }
+
+    private static void fill38(Map<String, String> table) {
         table.put("Your words on the Reels tab",
                 "Vos mots sur l'onglet Reels");
         table.put("ads",
                 "pubs");
         table.put("answered",
                 "a r\u00e9pondu");
-    }
-
-    private static void fill38(Map<String, String> table) {
         table.put("facebook.com and m.me links open here now.",
                 "Les liens facebook.com et m.me s'ouvrent d\u00e9sormais ici.");
         table.put("facebook.com links open here now.",

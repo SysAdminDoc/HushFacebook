@@ -53,7 +53,7 @@ public final class PhotoSearch {
     /** What the intent says the photo is when the fetch couldn't tell. */
     static final String ANY_IMAGE = "image/*";
 
-    private static final AtomicLong NEXT = new AtomicLong(System.currentTimeMillis());
+    static final AtomicLong NEXT = new AtomicLong(System.currentTimeMillis());
 
     /** Save any photo and this switch on, Hushfacebook running and its settings ready. */
     static boolean enabled() {
@@ -156,8 +156,8 @@ public final class PhotoSearch {
         return new File(folder, PREFIX + number);
     }
 
-    /** Deletes every photo an earlier search left. */
-    private static void clear(File folder) {
+    /** Deletes every photo an earlier search or copy left. */
+    static void clear(File folder) {
         File[] left = folder.listFiles();
         if (left == null) return;
         for (File old : left) Downloader.delete(old);

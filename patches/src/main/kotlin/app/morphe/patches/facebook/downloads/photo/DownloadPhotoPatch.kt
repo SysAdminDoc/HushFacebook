@@ -95,6 +95,11 @@ internal val SUBATTACHMENTS_FIELD = "subattachments".hashCode()
  * extension's ListingPhoto each photo's view and sources, ListingPhoto notes a finger going down on
  * that view, and React Native's touch dispatcher hands it every touch to time the press
  * (ListingPhotoAnchors.kt).
+ *
+ * Its fifth switch copies a feed photo on a long press. It needs no hook of its own: the
+ * extension's FeedPhotoCopy wraps each screen's window callback from the settings patch's activity
+ * callbacks, and puts the photo on the clipboard through the provider [declarePhotoSearchProvider]
+ * declares.
  */
 @Suppress("unused")
 val downloadPhotoPatch = patch(

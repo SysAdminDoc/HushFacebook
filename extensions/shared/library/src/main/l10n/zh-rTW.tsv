@@ -3163,6 +3163,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	長按儲存 Marketplace 相片
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	開啟「儲存任何相片」後，長按從 Marketplace 商品開啟的相片即可儲存.
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	複製相片
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	長按複製動態消息中的相片
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	開啟「儲存任何相片」後，長按動態消息中的相片會顯示「複製相片」，將相片放入剪貼簿，以便貼到聊天或其他應用程式中.
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	在首頁使用你的字詞
 Your words on the Reels tab	在 Reels 分頁使用你的字詞

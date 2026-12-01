@@ -3159,6 +3159,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	กดค้างเพื่อบันทึกรูปภาพ Marketplace
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	เมื่อเปิด "บันทึกรูปภาพใดก็ได้" การกดค้างที่รูปภาพที่คุณเปิดจากรายการใน Marketplace จะบันทึกรูปภาพนั้น
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	คัดลอกรูปภาพ
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	กดค้างเพื่อคัดลอกรูปภาพในฟีดข่าว
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	เมื่อเปิด "บันทึกรูปภาพใดก็ได้" การกดค้างที่รูปภาพในฟีดข่าวจะแสดงคัดลอกรูปภาพ ซึ่งจะใส่รูปภาพไว้ในคลิปบอร์ดเพื่อวางในแชทหรือแอปอื่น
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	คำของคุณบนหน้าหลัก
 Your words on the Reels tab	คำของคุณในแท็บ Reels

@@ -80,8 +80,8 @@ public class FileDownloadsSettingsTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             int at = indexOfKey(rows, Settings.SAVE_FILES_TO_DOWNLOADS.key);
-            assertEquals("not right after Long press to save Marketplace photos",
-                    indexOfKey(rows, Settings.MARKETPLACE_PHOTO_SAVE.key) + 1, at);
+            assertEquals("not right after Long press to copy feed photos",
+                    indexOfKey(rows, Settings.COPY_FEED_PHOTOS.key) + 1, at);
             assertEquals("the shared rows don't follow it", at + 1, indexOfKey(rows, Settings.ASK_BEFORE_DOWNLOAD.key));
             assertEquals("Downloads", String.valueOf(holder(page.getPreferenceScreen(), rows.get(at))));
         }

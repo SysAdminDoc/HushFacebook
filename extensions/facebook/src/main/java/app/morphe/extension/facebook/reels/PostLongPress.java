@@ -398,6 +398,19 @@ public final class PostLongPress {
         return timing && SystemClock.uptimeMillis() - downAt >= ViewConfiguration.getLongPressTimeout() - HELD_SLACK;
     }
 
+    /**
+     * Whether the press under way opened a post's comments or its reaction tray, so the rest of it is
+     * already taken from Facebook (Long press to copy feed photos leaves such a press alone).
+     */
+    public static boolean tookPress() {
+        return swallowing;
+    }
+
+    /** Whether [view] itself draws text: a TextView, or a Litho host listing text it draws. */
+    public static boolean drawsOwnText(View view) {
+        return view instanceof TextView || Boolean.TRUE.equals(textContent(view));
+    }
+
     private static void stop() {
         timing = false;
         pressedRoot = new WeakReference<>(null);

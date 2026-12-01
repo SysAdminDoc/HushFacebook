@@ -791,6 +791,8 @@ final class VideoPages {
                         L10n.t("With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.")));
                 downloads.addPreference(toggle(context, Settings.MARKETPLACE_PHOTO_SAVE,
                         L10n.t("With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.")));
+                downloads.addPreference(toggle(context, Settings.COPY_FEED_PHOTOS,
+                        L10n.t("With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.")));
             }
             if (build.contains(PatchFamily.FILE_DOWNLOADS)) {
                 downloads.addPreference(toggle(context, Settings.SAVE_FILES_TO_DOWNLOADS,
