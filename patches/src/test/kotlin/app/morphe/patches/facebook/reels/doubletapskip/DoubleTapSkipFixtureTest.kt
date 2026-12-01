@@ -79,26 +79,45 @@ class DoubleTapSkipFixtureTest {
                 val reads = owners.flatMap { owner -> owner.methods.flatMap { readsOf(it, flag) } }
                 assertTrue("$name: the lambda and a player builder read the flag, found ${reads.size}", reads.size >= 2)
 
+                // The lambda's one read of its edge, the share of the view's width a double tap skips
+                // from (#648), found here by its kept name.
+                val lambda = lambdas.single()
+                val invoke = skipInvoke(lambda)!!
+                val invokeCode = invoke.implementation!!.instructions.toList()
+                val edgeReads = invokeCode.indices.filter { at ->
+                    val field = fieldOf(invokeCode[at])
+                    invokeCode[at].opcode == Opcode.IGET && field != null && field.definingClass == lambda.type &&
+                        field.name == "\$edgeWidthPercent" && field.type == "F"
+                }
+                assertEquals("$name: the lambda reads its edge once", 1, edgeReads.size)
+                val edgeRegister = (invokeCode[edgeReads.single()] as TwoRegisterInstruction).registerA
+
                 doubleTapSkipPatch.execute(context)
 
-                for ((method, inMethod) in reads.groupBy { it.method }) {
+                val methods = (reads.map { it.method } + invoke).distinctBy { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" }
+                for (method in methods) {
+                    val inMethod = reads.filter { same(it.method, method) && it.method.definingClass == method.definingClass }
+                    val edge = if (method.definingClass == lambda.type && same(method, invoke)) edgeReads.single() else null
                     val code = method.implementation!!.instructions.toList()
                     val body = context.mutableClassDefBy(method.definingClass).methods.single { same(it, method) }
                         .implementation!!.instructions.toList()
                     val where = "$name: ${method.definingClass}->${method.name}"
-                    assertEquals("$where: two instructions added after each read", code.size + 2 * inMethod.size, body.size)
+                    // Each read, the flag's and the lambda's edge, gets its two instructions right after it.
+                    val asks = inMethod.map { Triple(it.result, it.register, SKIP_FLAG_CALL) } +
+                        listOfNotNull(edge?.let { Triple(it, edgeRegister, SKIP_EDGE_CALL) })
+                    assertEquals("$where: two instructions added after each read", code.size + 2 * asks.size, body.size)
                     val added = mutableSetOf<Int>()
-                    inMethod.sortedBy { it.result }.forEachIndexed { earlier, read ->
-                        val at = read.result + 1 + 2 * earlier
+                    asks.sortedBy { it.first }.forEachIndexed { earlier, (after, register, call) ->
+                        val at = after + 1 + 2 * earlier
                         val ask = body[at]
-                        assertEquals("$where: the ask's form after ${read.result}", Opcode.INVOKE_STATIC_RANGE, ask.opcode)
-                        assertEquals("$where: the ask after ${read.result}", SKIP_FLAG_CALL, (ask as ReferenceInstruction).reference.toString())
-                        assertEquals("$where: the ask after ${read.result} reads the answer", read.register,
+                        assertEquals("$where: the ask's form after $after", Opcode.INVOKE_STATIC_RANGE, ask.opcode)
+                        assertEquals("$where: the ask after $after", call, (ask as ReferenceInstruction).reference.toString())
+                        assertEquals("$where: the ask after $after reads the answer", register,
                             (ask as RegisterRangeInstruction).startRegister)
-                        assertEquals("$where: the ask after ${read.result} reads one register", 1, ask.registerCount)
+                        assertEquals("$where: the ask after $after reads one register", 1, ask.registerCount)
                         val answer = body[at + 1]
-                        assertEquals("$where: the answer after ${read.result}", Opcode.MOVE_RESULT, answer.opcode)
-                        assertEquals("$where: the answer's register after ${read.result}", read.register,
+                        assertEquals("$where: the answer after $after", Opcode.MOVE_RESULT, answer.opcode)
+                        assertEquals("$where: the answer's register after $after", register,
                             (answer as OneRegisterInstruction).registerA)
                         added += at
                         added += at + 1

@@ -60,6 +60,34 @@ public class DoubleTapSkipTest {
         assertTrue(DoubleTapSkip.flag(true));
     }
 
+    /**
+     * A report's Reels tab skipped back on a double tap at the left edge but never forward. Facebook's
+     * edge comes from a server value and was a tenth of the player or less there (on the S22 a double
+     * tap 180 pixels in from the right edge of a 1080 wide reel liked it), so on the right the whole
+     * strip sat under the like, comment and share buttons.
+     */
+    @Test
+    public void theEdgeIsFacebooksWithTheSwitchOff() {
+        assertEquals(0.1f, DoubleTapSkip.edge(0.1f), 0f);
+        assertEquals(0.2f, DoubleTapSkip.edge(0.2f), 0f);
+    }
+
+    @Test
+    public void onWidensANarrowEdgeToAThird() {
+        Settings.DOUBLE_TAP_SKIP.save(true);
+        assertEquals(1f / 3f, DoubleTapSkip.edge(0.1f), 0f);
+        assertEquals(1f / 3f, DoubleTapSkip.edge(0.2f), 0f);
+        assertEquals(1f / 3f, DoubleTapSkip.edge(0f), 0f);
+        assertEquals("a wider edge Facebook picked stays", 0.45f, DoubleTapSkip.edge(0.45f), 0f);
+    }
+
+    @Test
+    public void pausedLeavesFacebooksEdge() {
+        Settings.DOUBLE_TAP_SKIP.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals(0.1f, DoubleTapSkip.edge(0.1f), 0f);
+    }
+
     /** The "+5s" label as Facebook makes it: hidden until a skip shows it. */
     private static TextView label() {
         TextView label = new TextView(RuntimeEnvironment.getApplication());

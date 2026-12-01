@@ -67,6 +67,16 @@ import java.util.EnumSet
  * while the switch is on. Every load of the id there has to be a read the patch knows, and at
  * least one has to sit outside the lambda, or it refuses before it changes anything.
  *
+ * The edge (#648, read from 588 on 2026-11-30): the lambda's invoke reads $edgeWidthPercent once
+ * (588 arm64 LX/09In;). Its builder (LX/08n7;->A1B, FbShortsVideoControlComponent) sets it from a
+ * MobileConfig double over 100, held to half, or a fifth when that reads 0 or less. On the S22 the
+ * account's value made it under a sixth: a double tap 40 pixels in from either side of a 1080 wide
+ * reel skipped, 140 in from the left or 180 in from the right went on to the like. On the right that
+ * strip sits under the like, comment and share buttons, so a report's Reels tab only ever skipped
+ * back. The patch hands that read to the extension's edge(F)F, which widens a narrower edge to a
+ * third while the switch is on. When the read can't be found, it warns and the skip keeps
+ * Facebook's edge.
+ *
  * The skip seconds (#476, read from 587 on 2026-11-14): the lambda's invoke checks the view it's
  * handed against one type with instance-of, the player's gesture view (587 arm64 LX/0CXf;, armv7
  * LX/0CX8;, a FrameLayout), and keeps it in a static WeakReference for the overlay. That view holds
@@ -199,6 +209,33 @@ internal fun BytecodePatchContext.askAfterSkipFlagReads(reads: List<FlagRead>) {
     }
 }
 
+internal const val SKIP_EDGE_CALL = "$EXTENSION_PACKAGE/reels/DoubleTapSkip;->edge(F)F"
+
+private const val EDGE_FIELD = "\$edgeWidthPercent"
+
+/** Where [invoke], the lambda's, reads its [EDGE_FIELD]: its one iget of it, or a refusal. */
+internal fun edgeRead(invoke: Method): Int {
+    val code = invoke.code()
+    val reads = code.indices.filter { at ->
+        val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
+        code[at].opcode == Opcode.IGET && field != null && field.definingClass == invoke.definingClass &&
+            field.name == EDGE_FIELD && field.type == "F"
+    }
+    return reads.singleOrNull() ?: refuse("expected one read of $EDGE_FIELD in ${invoke.definingClass}->invoke, found ${reads.size}")
+}
+
+/** Hands the edge [invoke] reads at [at] to the extension, into the same register, before anything uses it. */
+internal fun BytecodePatchContext.askAfterEdgeRead(invoke: Method, at: Int) {
+    val register = (invoke.code()[at] as TwoRegisterInstruction).registerA
+    mutableClassDefBy(invoke.definingClass).findMutableMethodOf(invoke).addInstructions(
+        at + 1,
+        """
+            invoke-static/range { v$register .. v$register }, $SKIP_EDGE_CALL
+            move-result v$register
+        """,
+    )
+}
+
 internal const val SKIP_LABEL_CALL = "$EXTENSION_PACKAGE/reels/DoubleTapSkip;->label(Landroid/view/View;I)V"
 
 private const val VIEW = "Landroid/view/View;"
@@ -315,15 +352,26 @@ val doubleTapSkipPatch = patch(
     executeBytecode {
         requireStatusMethod("doubleTapSkip")
         val reads = findSkipFlagReads()
+        val invoke = reads.first().method
         val labelShows = try {
-            findSkipLabelShows(reads.first().method)
+            findSkipLabelShows(invoke)
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a skip still shows its seconds.")
             emptyList()
         }
-        // The label calls keep their size, so the reads' indices still hold after them.
+        val edge = try {
+            edgeRead(invoke)
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a double tap skips only from Facebook's own edge.")
+            null
+        }
+        // The label calls keep their size, so the reads' indices still hold after them. The lambda's
+        // edge read and its flag read share a method, so the later of the two goes in first.
         askBeforeShowingSkipLabel(labelShows)
+        val flagInInvoke = reads.first().result
+        if (edge != null && edge > flagInInvoke) askAfterEdgeRead(invoke, edge)
         askAfterSkipFlagReads(reads)
+        if (edge != null && edge < flagInInvoke) askAfterEdgeRead(invoke, edge)
         enableStatus("doubleTapSkip")
     }
 }

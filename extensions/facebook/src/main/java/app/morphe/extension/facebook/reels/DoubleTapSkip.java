@@ -22,6 +22,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * of that test to {@link #flag}, which answers yes while the switch is on. A double tap in the
  * middle of the player still does what it did.
  *
+ * <p>How wide each side is comes from another server value, and on some accounts it's a tenth of the
+ * player or less, which on the right falls under the like, comment and share buttons. While the
+ * switch is on, {@link #edge} makes each side a third of the player when Facebook's is narrower
+ * (#648).
+ *
  * <p>Each skip shows the seconds over the player, "+5s" or "-10s", in a label the player's gesture
  * view keeps. The patch hands each of Facebook's setVisibility calls on that label to {@link #label},
  * which keeps it hidden while Hide the skip seconds is on (#476), whichever of the two turned the
@@ -37,7 +42,33 @@ public final class DoubleTapSkip {
     /** Counted each time the skip label is kept hidden where Facebook showed it. */
     static final String SECONDS_HIDDEN = "skip seconds hidden";
 
+    /** Counted each time a double tap's edge is widened from the narrower one Facebook gave. */
+    static final String EDGE_WIDENED = "double-tap skip edge widened";
+
+    /** How much of the player's width, on the left and on the right, a double tap skips from while the switch is on. */
+    static final float EDGE = 1f / 3f;
+
     private DoubleTapSkip() {
+    }
+
+    /**
+     * Injection point, right after the double-tap skip reads how much of the player's width, on the
+     * left and on the right, a double tap skips from (#648): Facebook's share, or {@link #EDGE} when
+     * Facebook's is narrower and the switch is on. Facebook's comes from a server value, and on some
+     * accounts it's so narrow that the right side's strip sits under the like, comment and share
+     * buttons, so only a skip back ever worked. Never throws.
+     */
+    public static float edge(float facebooks) {
+        try {
+            HookStatus.invoked(FamilyNames.DOUBLE_TAP_SKIP);
+            HookStatus.bound(FamilyNames.DOUBLE_TAP_SKIP, "double-tap skip edge");
+            if (!(facebooks < EDGE) || !Utils.settingsReady() || !Settings.DOUBLE_TAP_SKIP.get()) return facebooks;
+            HookStatus.counted(FamilyNames.DOUBLE_TAP_SKIP, EDGE_WIDENED);
+            return EDGE;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DOUBLE_TAP_SKIP, "double-tap skip edge", failure);
+            return facebooks;
+        }
     }
 
     /**
