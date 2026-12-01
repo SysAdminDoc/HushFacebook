@@ -4,14 +4,18 @@
  */
 package app.morphe.patches.facebook.reels
 
+import app.morphe.ExtensionDex
 import app.morphe.Fixtures
+import app.morphe.PatchContexts
 import app.morphe.RepoFiles
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,6 +31,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -351,6 +356,73 @@ class ReelAnchorsFixtureTest {
         }
         assertEquals("a declared build went unchecked: $checked", versions.toSet(), checked.keys)
         assertTrue("no reel footer read a list of the story's own on any bundle", footersRead.isNotEmpty())
+    }
+
+    /**
+     * The words of a reel's AI label on the line under its author (#574), on every declared build: the
+     * reel footer asks one static method for each label's words, and that method's branch for the GenAI
+     * type returns what one call answers. The patch hands those words to the extension right before
+     * that return, and nothing else in the method moves. On the S22 a Reels tab reel showed "AI
+     * content" there with every attribution list filtered.
+     */
+    @Test
+    fun `every declared build words a reel's AI label in one method, and its words go through the extension`() {
+        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val declutter = "$EXTENSION_PACKAGE/reels/ReelDeclutter;"
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val footers = FixtureDex.classesHolding(bundle, SUBTITLE_LABEL).flatMap { methodsHolding(it, SUBTITLE_LABEL) }
+                assertTrue("$name: no reel footer names $SUBTITLE_LABEL", footers.isNotEmpty())
+                val called = footers.flatMap { footer -> (footer.implementation?.instructions?.toList() ?: emptyList()) }
+                    .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+                    .mapNotNull { ((it as ReferenceInstruction).reference as? MethodReference)?.definingClass }
+                val classes = FixtureDex.classes(bundle, footers.map { it.definingClass }.toSet() + called)
+                val resolve = { call: MethodReference ->
+                    classes[call.definingClass]?.methods?.firstOrNull {
+                        it.name == call.name && it.returnType == call.returnType &&
+                            it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+                    }
+                }
+                val wording = footers.flatMap { aiLabelWording(it, resolve) }.distinctBy { it.toString() }
+                assertEquals("$name: methods wording the footer's labels with a GenAI branch: $wording", 1, wording.size)
+                val stock = resolve(wording.single())!!
+                val back = aiWordsReturn(stock)!!
+                val original = stock.implementation!!.instructions.toList()
+                val words = (original[back] as OneRegisterInstruction).registerA
+
+                // Negative control: an extension without the hook stops this part.
+                val extension = ExtensionDex.classDef(declutter)
+                val bare = ImmutableClassDef(
+                    extension.type, extension.accessFlags, extension.superclass, extension.interfaces, extension.sourceFile,
+                    extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "aiLabelWords" },
+                )
+                assertThrows("$name: hooked with no aiLabelWords in the extension", PatchException::class.java) {
+                    PatchContexts.of(classes.values.toList() + bare).hideAiLabelWords()
+                }
+
+                val context = PatchContexts.of(classes.values.toList() + extension)
+                context.hideAiLabelWords()
+                val patched = context.mutableClassDefBy(stock.definingClass).methods.single {
+                    it.name == stock.name && it.parameterTypes.map(CharSequence::toString) == stock.parameterTypes.map(CharSequence::toString)
+                }.implementation!!.instructions.toList()
+                val asks = patched.indices.filter { (patched[it] as? ReferenceInstruction)?.reference?.toString() == AI_LABEL_WORDS }
+                assertEquals("$name: the words are handed to the extension once, right before the branch returns them", listOf(back), asks)
+                assertEquals("$name: the words handed over", words to 1,
+                    (patched[back] as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+                assertEquals("$name: the answer kept", Opcode.MOVE_RESULT_OBJECT, patched[back + 1].opcode)
+                assertEquals("$name: in the words' register", words, (patched[back + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: and returned", Opcode.RETURN_OBJECT, patched[back + 2].opcode)
+                val kind = { opcode: Opcode -> if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode }
+                assertEquals("$name: the rest is Facebook's",
+                    original.filter { it.opcode != Opcode.NOP }.map { kind(it.opcode) },
+                    patched.filterIndexed { at, it -> at != back && at != back + 1 && it.opcode != Opcode.NOP }.map { kind(it.opcode) })
+                checked += version
+            }
+        }
+        assertEquals("a declared build went unchecked", versions.toSet(), checked)
     }
 
     /** The names of [story]'s siblings [footer] calls: statics of its class taking what it takes and answering an ImmutableList. */

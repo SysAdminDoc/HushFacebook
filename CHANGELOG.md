@@ -28,6 +28,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * A copy of Facebook installed with Clone install opens chats in the Messenger copy beside it with `Open chats in Messenger` on, even when Meta's Messenger is installed too. It used to open Meta's. (#595)
 * `Glass tab bar` no longer leaves its light edge and shadow over a reel when `Hide the tab bar on the Reels tab` is on. The row of tabs went away there but the glass stayed behind on its own. (#646, #640)
 * With `Play the feed's Reels row in order` on, a reel you opened from a Reels row in your feed no longer jumps to the row's next reel when it ends, so `Play reels once` works there too. A swipe up still opens the next one. (#599)
+* `Hide the AI content label on reels` also takes "AI content" off the line under a reel's author, next to the sound, where some reels in the Reels tab still showed it. (#574)
 * `Hide hashtags in reel captions` also takes them out of the open description some reels show their caption in, under a title, and out of a tag written right after an emoji with no space in between. Chord names like D#m7 stay as they are. (#594)
 * With `Double tap to skip` on, a double tap on the right side of a reel skips forward again. On some accounts Facebook only counts a thin strip along each side of the player, and on the right that strip sits under the like, comment and share buttons, so only a skip back ever worked. While the switch is on, each side is now a third of the player. (#648)
 

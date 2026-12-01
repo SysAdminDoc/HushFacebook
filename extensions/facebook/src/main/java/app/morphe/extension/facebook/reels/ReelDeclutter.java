@@ -175,6 +175,8 @@ public final class ReelDeclutter {
     static final String AI_LABEL_ATTRIBUTION = "XFBFBShortsGenAITransparencyAttribution";
     /** Counted under its own name each time a reel's attribution list is handed over without its AI label. */
     static final String AI_LABEL_ROUTE = "Reel AI label";
+    /** Counted under its own name each time Facebook words a reel's AI label for the line under its author. */
+    static final String AI_WORDS_ROUTE = "Reel AI label words";
 
     /** Counted under its own name for each reel caption built, and each run of hashtags left off one (#594). */
     static final String HASHTAGS_ROUTE = "Reel caption hashtags";
@@ -438,6 +440,29 @@ public final class ReelDeclutter {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel AI label", failure);
             Logger.printException(() -> "Reel AI label: could not filter the attributions", failure);
             return null;
+        }
+    }
+
+    /**
+     * Injection point, right before Facebook hands back its words for a reel's GenAI attribution, the
+     * label on the line under the author (#574): the words, "AI content" or "AI info", or null while
+     * Hide the AI content label on reels is on. Facebook words that label from the attribution itself,
+     * whichever list it came in, and leaves out a label it gets no words for. Never throws: anything
+     * going wrong answers the words it was handed.
+     */
+    @Nullable
+    public static String aiLabelWords(@Nullable String words) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            if (words == null) return null;
+            FeedFilterCounters.sawList(AI_WORDS_ROUTE, 1);
+            if (!Utils.settingsReady() || !Settings.HIDE_REEL_AI_LABEL.get()) return words;
+            FeedFilterCounters.removed(AI_WORDS_ROUTE, 1, AI_LABEL_ATTRIBUTION);
+            logOnce(AI_WORDS_ROUTE, () -> "Reel AI label: left off the line under the author");
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel AI label words", failure);
+            return words;
         }
     }
 

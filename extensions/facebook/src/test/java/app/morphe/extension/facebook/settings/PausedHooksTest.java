@@ -815,6 +815,8 @@ public class PausedHooksTest {
                 ReelDeclutter::hideEditsLabel,
                 // A reel's "AI info" label, left out of its attributions (#574).
                 () -> ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))) != null,
+                // And its words on the line under the author.
+                () -> ReelDeclutter.aiLabelWords("AI content") == null,
                 // A reel caption's runs of hashtags (#594).
                 () -> !"Drive #a #b".contentEquals(ReelDeclutter.captionText("Drive #a #b")),
                 // And from the label screen readers get for it.
