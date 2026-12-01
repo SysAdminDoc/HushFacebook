@@ -142,6 +142,12 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so screen readers may still read the hashtags in some reel captions.")
         }
+        // The open description some reels show their caption in, under a title, draws it on its own.
+        try {
+            hideDescriptionHashtags()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide hashtags in reel captions leaves them in a reel's open description.")
+        }
         // #296: the post date under a reel's author, behind a server switch. Its story type is the
         // one the audio line's hide reads its reel by (#490).
         val storyType = showReelPostDate()

@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.feed.posttext.findCaptionBuild
@@ -217,27 +218,82 @@ private fun BytecodePatchContext.labelCaptionRows() {
     val render = captionRender()
     val writes = labelWrites(render) { classDefByOrNull(it) }
     if (writes.isEmpty()) throw PatchException("$PATCH: ${render.definingClass} gives the caption's row no label")
-    val liveness = RegisterLiveness.of(render)
-    val registers = render.implementation!!.registerCount
+    askAtPuts(render, writes.map { it to CAPTION_LABEL }, "the caption row's label")
+}
+
+/**
+ * Each put in [puts], an index and the extension call it goes through, puts the extension's answer
+ * instead: the put becomes the call on the value, so a branch onto the put lands on the call, and the
+ * answer goes to a register nothing reads from there on, then into the same field of the same object.
+ */
+private fun askAtPuts(method: MutableMethod, puts: List<Pair<Int, String>>, what: String) {
+    val liveness = RegisterLiveness.of(method)
+    val registers = method.implementation!!.registerCount
     // From the bottom up, so the indices above still hold.
-    writes.sortedDescending().forEach { at ->
-        val write = render.getInstruction<TwoRegisterInstruction>(at)
+    puts.sortedByDescending { it.first }.forEach { (at, hook) ->
+        val write = method.getInstruction<TwoRegisterInstruction>(at)
         val field = (write as ReferenceInstruction).reference as FieldReference
-        val label = write.registerA
-        val builder = write.registerB
-        // The put names its registers in four bits, so the label's new register has to fit there too.
-        val answer = (0 until minOf(registers, 16)).firstOrNull { it != label && it != builder && it !in liveness.liveInto(at) }
-            ?: throw PatchException("$PATCH: no free register for the caption row's label in ${render.definingClass}")
-        // The call takes the put's place, so a branch onto the put lands on the call.
-        render.replaceInstruction(at, "invoke-static/range { v$label .. v$label }, $CAPTION_LABEL")
-        render.addInstructions(
+        val value = write.registerA
+        val owner = write.registerB
+        // The put names its registers in four bits, so the answer's register has to fit there too.
+        val answer = (0 until minOf(registers, 16)).firstOrNull { it != value && it != owner && it !in liveness.liveInto(at) }
+            ?: throw PatchException("$PATCH: no free register for $what in ${method.definingClass}")
+        method.replaceInstruction(at, "invoke-static/range { v$value .. v$value }, $hook")
+        method.addInstructions(
             at + 1,
             """
                 move-result-object v$answer
-                iput-object v$answer, v$builder, ${field.definingClass}->${field.name}:${field.type}
+                iput-object v$answer, v$owner, ${field.definingClass}->${field.name}:${field.type}
             """,
         )
     }
+}
+
+/*
+ * The open description some reels show instead of their caption (#594, read from 588, 2026-11-30, arm64):
+ * a reel whose story asks for it opens its caption into a description component of its own
+ * (`LX/0RLO;`, made by `LX/0RCi;` from the description's render, `LX/0S3x;->A00`), which never calls
+ * the caption builder [hideCaptionHashtags] hooks. Its render, the method naming
+ * [OPEN_DESCRIPTION], puts the caption with the reel's title above it into the same kind of text
+ * builder's text field (`LX/0458;->A0A`), and behind a server switch a second version over it, then
+ * labels its row with the caption for screen readers (`LX/03Fo;->A09`).
+ */
+internal const val OPEN_DESCRIPTION = "FbShortsCaptionAndBrowseExpandedDescriptionComponentSpec"
+
+/** Where [method] puts a text into a caption builder's text field, [text]. */
+internal fun textPuts(method: Method, text: FieldReference): List<Int> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.filter { at ->
+        val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
+        code[at].opcode == Opcode.IPUT_OBJECT && field != null &&
+            field.definingClass == text.definingClass && field.name == text.name && field.type == text.type
+    }
+}
+
+/**
+ * A reel's open description ([OPEN_DESCRIPTION]) hands each text it puts into its text builder to
+ * [CAPTION_TEXT] and its row's label to [CAPTION_LABEL] on the way in.
+ */
+internal fun BytecodePatchContext.hideDescriptionHashtags() {
+    val extension = classDefByOrNull("$EXTENSION_PACKAGE/reels/ReelDeclutter;")
+        ?: throw PatchException("$PATCH: the extension has no ReelDeclutter")
+    for (hook in listOf(CAPTION_TEXT, CAPTION_LABEL)) {
+        if (extension.methods.none { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook }) {
+            throw PatchException("$PATCH: the extension has no $hook")
+        }
+    }
+    val text = try {
+        findCaptionBuild().text
+    } catch (exception: PatchException) {
+        throw PatchException("$PATCH: ${exception.message?.substringAfter(": ")}")
+    }
+    val renders = methodsNaming(OPEN_DESCRIPTION) { textPuts(it, text).isNotEmpty() }
+    val found = renders.singleOrNull() ?: throw PatchException(
+        "$PATCH: expected one render of a reel's open description putting its text into a text builder, found ${renders.size}",
+    )
+    val render = mutableClassDefBy(found.definingClass).findMutableMethodOf(found)
+    val puts = textPuts(render, text).map { it to CAPTION_TEXT } + labelWrites(render) { classDefByOrNull(it) }.map { it to CAPTION_LABEL }
+    askAtPuts(render, puts, "a reel's open description")
 }
 
 /** Where [method] reads another class's CharSequence field, the label of the video row a reel's page is. */

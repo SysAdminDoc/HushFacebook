@@ -443,9 +443,11 @@ public final class ReelDeclutter {
 
     /**
      * Injection point, right after the builder of a reel caption's text is handed the caption (#594),
-     * so the collapsed caption, the open one and its dark box all start from what this answers. The
-     * caption without its hashtag runs while Hide hashtags in reel captions is on ({@link ReelHashtags}),
-     * or the one Facebook gave. Never throws: a failure answers Facebook's caption.
+     * so the collapsed caption, the open one and its dark box all start from what this answers. The open
+     * description some reels show instead, a title above the caption, puts its text into the same builder
+     * on its own, and each of those puts comes here too. The caption without its hashtag runs while Hide
+     * hashtags in reel captions is on ({@link ReelHashtags}), or the one Facebook gave. Never throws: a
+     * failure answers Facebook's caption.
      *
      * @param caption the caption Facebook put into the builder, null or empty for a reel without one.
      */

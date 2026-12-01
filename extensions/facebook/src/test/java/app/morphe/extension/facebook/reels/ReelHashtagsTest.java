@@ -59,6 +59,17 @@ public class ReelHashtagsTest {
         assertEquals("", without("#rangerover #fyp"));
     }
 
+    /**
+     * A later report's caption: chord names with a sharp inside a word stay, the tags at the end go, and
+     * so do they in the reel's open description, the title above the caption.
+     */
+    @Test
+    public void sharpsInsideChordNamesStay() {
+        String caption = "hermosa progresion de acordes\nEmaj7 Edim7 D#m7 Ddim7 C#m7 F#7 Bmaj7 Cdim7\nPiano - acordes";
+        assertEquals(caption, without(caption + "\n#piano #music #acordes #progresion"));
+        assertEquals("Melody Sound\n\n" + caption, without("Melody Sound\n\n" + caption + "\n#piano #music #acordes #progresion"));
+    }
+
     @Test
     public void aRunInsideALineGoesWithTheSpaceBeforeIt() {
         assertEquals("Great day at the beach", without("Great day #sun #fun at the beach"));
@@ -86,6 +97,25 @@ public class ReelHashtagsTest {
         assertEquals("नमस्ते", without("नमस्ते #भारत #यात्रा"));
         // A zero-width space between tags still makes them one run.
         assertEquals("Nice", without("Nice " + (char) 0x200B + "#a" + (char) 0x200B + "#b"));
+    }
+
+    /**
+     * A caption seen on a reel in the Reels tab ends its last sentence with an emoji and the tag right
+     * after it, no space between, and Facebook still links the tag. An emoji, with its variation selector
+     * or skin tone, starts a tag the way a space does; a link's # and a sharp inside a word still don't.
+     */
+    @Test
+    public void aTagRightAfterAnEmojiCounts() {
+        String envelope = new String(Character.toChars(0x1F48C));
+        String sentence = "Tubers available now for pre-order at shop.example.com " + envelope;
+        assertEquals(sentence, without(sentence + "#dahliatubersale"));
+        String heart = (char) 0x2763 + "" + (char) 0xFE0F;
+        assertEquals("Love these " + heart, without("Love these " + heart + "#dahlias #garden"));
+        String wave = new String(Character.toChars(0x1F44B)) + new String(Character.toChars(0x1F3FD));
+        assertEquals("Hi " + wave, without("Hi " + wave + "#hello"));
+        for (String kept : new String[]{"See example.com/#faq", "Go to page#top", "Play D#m7 then C#"}) {
+            assertSame(kept, ReelHashtags.without(kept), ReelHashtags.without(kept));
+        }
     }
 
     @Test

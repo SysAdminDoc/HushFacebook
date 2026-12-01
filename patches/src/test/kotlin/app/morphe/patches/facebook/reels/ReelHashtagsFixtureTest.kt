@@ -309,4 +309,91 @@ class ReelHashtagsFixtureTest {
         assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
         assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
     }
+
+    /**
+     * #594: the open description some reels show their caption in, a component of its own that never
+     * calls the caption builder (588 `LX/0RLO;`), hands each text it puts into its text builder to the
+     * extension, and its row's label too, on every declared build and ABI. Each put becomes the
+     * extension call on its value and puts the answer into the same field from a register nothing still
+     * needs, so every way to a put goes through the extension.
+     */
+    @Test
+    fun `each declared build hands a reel's open description to the extension`() {
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for ((version, bundles) in declaredBundles()) {
+            for (bundle in bundles) {
+                val name = bundle.name
+                val builders = FixtureDex.methodsWhere(bundle, { true }) {
+                    !it.definingClass.startsWith(EXTENSION_CLASSES) && captionBuilder(it)
+                }
+                assertEquals("$name: static methods building a reel caption's text", 1, builders.size)
+                val host = FixtureDex.classes(bundle, setOf(builders.single().definingClass)).values.toList()
+                val descriptions = naming(bundle, OPEN_DESCRIPTION)
+                val putOwners = descriptions.classes.flatMap { owner -> owner.methods.flatMap { method ->
+                    method.implementation?.instructions?.toList().orEmpty().filter { it.opcode == Opcode.IPUT_OBJECT }
+                        .mapNotNull { it.field()?.takeIf { field -> field.type == CHAR_SEQUENCE_TYPE }?.definingClass }
+                } }.toSet()
+                val classes = (host + descriptions.classes + FixtureDex.classes(bundle, putOwners).values).distinctBy { it.type }
+                val byType = classes.associateBy { it.type }
+                val extension = ExtensionDex.classDef(declutter)
+
+                // Read off the unpatched dex: the one method naming the description that puts a text into the
+                // caption builder's text field, once or twice, and labels its row once.
+                val before = PatchContexts.of(classes)
+                val text = before.findCaptionBuild().text
+                val renders = descriptions.classes.flatMap { owner ->
+                    owner.methods.filter { descriptions.names(it) && textPuts(it, text).isNotEmpty() }
+                }
+                assertEquals("$name: one render of a reel's open description puts its text", 1, renders.size)
+                val render = mutableIn(before, renders.single())
+                val renderCode = render.code()
+                val texts = textPuts(render, text)
+                assertTrue("$name: it puts its text once or twice, not ${texts.size} times", texts.size in 1..2)
+                val labels = labelPuts(render) { byType[it] }
+                assertEquals("$name: it labels its row once", 1, labels.size)
+
+                val context = PatchContexts.of(classes + extension)
+                context.hideDescriptionHashtags()
+                val patched = mutableIn(context, render)
+                val patchedCode = patched.code()
+                val liveness = RegisterLiveness.of(patched)
+                for ((hook, puts) in listOf(CAPTION_TEXT to texts, CAPTION_LABEL to labels)) {
+                    val asks = patchedCode.indices.filter { patchedCode[it].names(hook) }
+                    assertEquals("$name: one call of $hook per put", puts.size, asks.size)
+                    for ((ask, put) in asks.zip(puts.sorted())) {
+                        val original = renderCode[put] as TwoRegisterInstruction
+                        assertEquals("$name: the call at $ask hands over the put's value", listOf(original.registerA), patchedCode[ask].namedRegisters())
+                        assertEquals("$name: its answer comes back", Opcode.MOVE_RESULT_OBJECT, patchedCode[ask + 1].opcode)
+                        val answer = (patchedCode[ask + 1] as OneRegisterInstruction).registerA
+                        assertTrue("$name: into a register the put can name", answer < 16)
+                        assertEquals("$name: then the put", Opcode.IPUT_OBJECT, patchedCode[ask + 2].opcode)
+                        val moved = patchedCode[ask + 2] as TwoRegisterInstruction
+                        assertEquals("$name: of the answer into the same builder", answer to original.registerB, moved.registerA to moved.registerB)
+                        assertEquals("$name: and the same field", renderCode[put].field().toString(), patchedCode[ask + 2].field().toString())
+                        assertTrue("$name: nothing branches past the call at $ask", nothingBranchesOnto(patched, ask + 1..ask + 2))
+                        assertTrue("$name: the answer's register held nothing still needed", answer !in liveness.liveInto(ask + 3))
+                    }
+                }
+                assertEquals("$name: two instructions per put", renderCode.count { it.opcode != Opcode.NOP } + 2 * (texts.size + labels.size),
+                    patchedCode.count { it.opcode != Opcode.NOP })
+
+                // Negative controls: an extension without captionText, or no open description, stops this part.
+                val bare = ImmutableClassDef(
+                    extension.type, extension.accessFlags, extension.superclass, extension.interfaces, extension.sourceFile,
+                    extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "captionText" },
+                )
+                assertThrows("$name: hooked with no captionText in the extension", PatchException::class.java) {
+                    PatchContexts.of(classes + bare).hideDescriptionHashtags()
+                }
+                assertThrows("$name: hooked with no open description", PatchException::class.java) {
+                    PatchContexts.of(host + extension).hideDescriptionHashtags()
+                }
+                checked += version
+                abis += name.substringAfter("-$version-").substringBefore(".apkm")
+            }
+        }
+        assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
 }

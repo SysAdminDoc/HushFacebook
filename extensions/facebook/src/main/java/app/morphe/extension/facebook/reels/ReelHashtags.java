@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * Which hashtags Hide hashtags in reel captions leaves off a reel's caption (#594).
  *
- * <p>A hashtag is a {@code #} at the start of the caption or after a space, followed by letters,
+ * <p>A hashtag is a {@code #} at the start of the caption, after a space or right after an emoji, followed by letters,
  * digits, marks or underscores. Hashtags with only spaces or line breaks between them make a run. A
  * run goes when it ends the caption, fills its lines on its own, or holds two hashtags or more, so a
  * caption's block of tags goes and a tag someone wrote as a word of a sentence ("I love #cars so
@@ -90,7 +90,7 @@ final class ReelHashtags {
         int length = text.length();
         int at = 0;
         while (at < length) {
-            if (text.charAt(at) != '#' || (at > 0 && !gap(text.charAt(at - 1)))) {
+            if (text.charAt(at) != '#' || (at > 0 && !startsTag(text, at))) {
                 at++;
                 continue;
             }
@@ -104,6 +104,18 @@ final class ReelHashtags {
             at = Math.max(end, at + 1);
         }
         return tags;
+    }
+
+    /**
+     * Whether a hashtag can start at the # at [at], past the caption's start: after a gap, or right after
+     * an emoji (with its variation selector, skin tone, joiner or keycap), where Facebook links a tag too.
+     * A # after a letter, a digit or a link's slash isn't a tag (D#m7, page#top, example.com/#faq).
+     */
+    private static boolean startsTag(CharSequence text, int at) {
+        char before = text.charAt(at - 1);
+        if (gap(before) || before == 0xFE0F || before == 0x200D || before == 0x20E3) return true;
+        int type = Character.getType(Character.codePointBefore(text, at));
+        return type == Character.OTHER_SYMBOL || type == Character.MODIFIER_SYMBOL;
     }
 
     /** Whether a hashtag goes on past [point]: a letter, a digit, a mark (Thai and Hindi vowel signs) or an underscore. */
