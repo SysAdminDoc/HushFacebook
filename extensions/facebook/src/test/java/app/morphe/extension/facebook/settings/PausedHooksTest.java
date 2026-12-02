@@ -819,6 +819,8 @@ public class PausedHooksTest {
                 () -> ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))) != null,
                 // And its words on the line under the author.
                 () -> ReelDeclutter.aiLabelWords("AI content") == null,
+                // And the button on that line, built from the reel's own AI fields.
+                () -> ReelDeclutter.hideAiLabelButton(new Object()),
                 // A reel caption's runs of hashtags (#594).
                 () -> !"Drive #a #b".contentEquals(ReelDeclutter.captionText("Drive #a #b")),
                 // And from the label screen readers get for it.

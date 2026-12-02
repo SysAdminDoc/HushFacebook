@@ -131,7 +131,7 @@ val cleanUpReelsPatch = patch(
         hideEditsLabel()
         // #574: the "AI content" label, drawn from the reel's attributions wherever Facebook reads them.
         hideAiLabel()
-        // #574: and its words on the line under a reel's author, which Facebook takes from the attribution itself.
+        // #574: and the button on the line under a reel's author, which Facebook builds from the reel's own AI fields.
         try {
             hideAiLabelWords()
         } catch (exception: PatchException) {
