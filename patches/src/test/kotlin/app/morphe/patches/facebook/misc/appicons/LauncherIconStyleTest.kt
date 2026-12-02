@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.misc.appicons
 
 import app.morphe.Fixtures
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.reandroid.apk.ApkModule
 import com.reandroid.apk.ApkModuleXmlDecoder
 import org.junit.Assert.assertEquals
@@ -315,7 +314,7 @@ class LauncherIconStyleTest {
 
     @Test
     fun `each declared build's icon restyles from its own themed vector`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

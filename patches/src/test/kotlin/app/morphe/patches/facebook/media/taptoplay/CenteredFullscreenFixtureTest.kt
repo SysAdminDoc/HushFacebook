@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.shared.redexOriginalName
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -36,7 +35,7 @@ import org.junit.Test
 class CenteredFullscreenFixtureTest {
     @Test
     fun `each declared build's full screen player starts quiet mode through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

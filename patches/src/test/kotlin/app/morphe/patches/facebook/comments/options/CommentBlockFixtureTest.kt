@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -44,7 +43,7 @@ class CommentBlockFixtureTest {
         FixtureDex.classesHolding(bundle, string).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
 
     private fun bundles(check: (File) -> Unit) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

@@ -9,7 +9,6 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.layout.theme.REACT_TEXT_MANAGER
 import app.morphe.patches.facebook.layout.theme.reactTextBuilders
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -33,7 +32,7 @@ import org.junit.Test
  * two returns, a SpannableString's and a SpannableStringBuilder's. No name is used here.
  */
 class MarketplacePriceLineFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     /** The text view manager, every one-method interface and every class with a static Spannable builder. */
     private fun reactClasses(bundle: File): Collection<ClassDef> {

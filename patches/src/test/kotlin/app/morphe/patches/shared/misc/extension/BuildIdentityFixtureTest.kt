@@ -7,7 +7,6 @@ package app.morphe.patches.shared.misc.extension
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -59,7 +58,7 @@ class BuildIdentityFixtureTest {
         val bytes = javaClass.classLoader.getResourceAsStream("extensions/shared.mpe")!!.use { it.readBytes() }
         val utils = DexBackedDexFile(Opcodes.getDefault(), ByteBuffer.wrap(bytes)).classes
             .single { it.type == EXTENSION_CLASS_DESCRIPTOR }
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val host = "Lcom/facebook/base/activity/FbFragmentActivity;"
         val values = listOf("unknown", "unverified",

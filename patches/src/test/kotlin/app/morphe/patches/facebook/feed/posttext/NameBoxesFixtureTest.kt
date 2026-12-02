@@ -15,7 +15,6 @@ import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.tableIndexAt
 import app.morphe.patches.facebook.feed.tableIndices
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -82,7 +81,7 @@ class NameBoxesFixtureTest {
         // group reel's author line is `LX/0X81;` (FbShortsViewerVideoGroupAuthorKComponent), whose `render`
         // makes the picture's `LX/02gk;` at 220 and the names' at 642 (style v97, list v105 = v10: the group's
         // name row added at 347 and the row under it at 631).
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Hosts(
                 "LX/03rh;", 2, setOf("LX/0BEu;", "LX/0BF0;"), 3, "LX/09BS;", "LX/03GS;", setOf("LX/09BT;", "LX/02pb;"),
                 setOf("A0B/p1", "A0D/p2"), setOf("A0B/v11", "A0D/v8"), "LX/09BS;->A02:LX/02ta;",
@@ -129,7 +128,7 @@ class NameBoxesFixtureTest {
     }
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

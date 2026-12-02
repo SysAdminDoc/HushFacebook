@@ -11,7 +11,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findFreeRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Format
@@ -42,7 +41,7 @@ import java.io.File
 class AnalyticsUploadsFixtureTest {
     @Test
     fun `each declared build has every anchor once`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

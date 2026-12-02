@@ -8,7 +8,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -35,7 +34,7 @@ import org.junit.Test
  * without it.
  */
 class FriendListFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
 

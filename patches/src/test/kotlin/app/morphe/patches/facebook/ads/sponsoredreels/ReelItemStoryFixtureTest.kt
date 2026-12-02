@@ -9,7 +9,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -46,7 +45,7 @@ class ReelItemStoryFixtureTest {
      * Redex can name them differently per ABI, as on 582, 583, 587 and 588.
      */
     private val expected = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to ("LX/0AE1;" to "Dxo"),
             "armeabi-v7a" to ("LX/0AE4;" to "Dxo"),
             "arm64-v8a-minapi28-storeless" to ("LX/0Ub7;" to "DyA"),
@@ -81,7 +80,7 @@ class ReelItemStoryFixtureTest {
 
     @Test
     fun `the item interface, its story getter and the sponsored data accessor in each declared build`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expected.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {

@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.layout.theme
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -30,7 +29,7 @@ import org.junit.Test
  * the text's register after route four, with AMOLED first or not.
  */
 class BloksColourPairFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun bundles(version: String) = Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }
 

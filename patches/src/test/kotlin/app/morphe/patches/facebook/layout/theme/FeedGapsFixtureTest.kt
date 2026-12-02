@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.layout.theme
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -32,7 +31,7 @@ import org.junit.Test
  * on the way down to ViewGroup's.
  */
 class FeedGapsFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun bundles(version: String) = Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }
 

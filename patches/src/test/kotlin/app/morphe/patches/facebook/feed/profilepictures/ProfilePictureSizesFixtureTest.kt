@@ -10,7 +10,6 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -40,7 +39,7 @@ import org.junit.Test
  * shape. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class ProfilePictureSizesFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
     private val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
     // ProfilePictures.COMMENT_SIZES and REPLY_SIZES: what the comment hook looks up by name.

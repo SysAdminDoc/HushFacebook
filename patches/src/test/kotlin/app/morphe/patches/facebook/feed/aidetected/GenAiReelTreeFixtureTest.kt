@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -46,7 +45,7 @@ class GenAiReelTreeFixtureTest {
 
     @Test
     fun `every declared build keeps the Reels tab's model in a holder, where its menu reads the detected info`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val extensionHolders = ExtensionDex.classes().flatMap { methodsHolding(it, TRANSPARENCY_ATTRIBUTION) }
         val checked = mutableSetOf<String>()

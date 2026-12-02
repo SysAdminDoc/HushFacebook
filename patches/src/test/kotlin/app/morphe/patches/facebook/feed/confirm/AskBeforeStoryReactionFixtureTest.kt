@@ -20,7 +20,6 @@ import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.stories.taps.PAUSE_BUTTON
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -60,7 +59,7 @@ import org.junit.Test
  * Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class AskBeforeStoryReactionFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
     private val markers = mapOf(STORY_REACTION to STORY_REACTION_NAME, STORY_SINGLE_REACTION to SINGLE_REACTION)
 
     private fun Method.stock() = implementation!!.instructions.toList()

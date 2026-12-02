@@ -8,7 +8,6 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -28,7 +27,7 @@ import org.junit.Test
  * too. None of those names is used here.
  */
 class LiveCommentBarFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun referencesType(method: com.android.tools.smali.dexlib2.iface.Method, type: String) =
         method.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type == type } == true

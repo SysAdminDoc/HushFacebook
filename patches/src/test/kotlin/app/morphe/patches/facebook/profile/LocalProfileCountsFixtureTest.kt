@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.profile
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -28,7 +27,7 @@ import org.junit.Test
  * name Facebook keeps. The node classes are found by shape, never by their obfuscated names.
  */
 class LocalProfileCountsFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Test
     fun `every string a Bloks node answers goes through the extension and the screen reports itself, on each declared build`() {

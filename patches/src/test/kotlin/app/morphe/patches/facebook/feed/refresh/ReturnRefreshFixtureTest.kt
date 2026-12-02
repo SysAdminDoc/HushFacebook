@@ -12,7 +12,6 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -59,7 +58,7 @@ class ReturnRefreshFixtureTest {
      * NewsFeedFragment's onSetUserVisibleHint calls both itself.
      */
     private val relayShapes = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to emptyList<String>(),
             "armeabi-v7a" to emptyList(),
             "arm64-v8a-minapi28-storeless" to emptyList(),
@@ -98,7 +97,7 @@ class ReturnRefreshFixtureTest {
 
     @Test
     fun `each declared build holds the feed on every check of a return`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

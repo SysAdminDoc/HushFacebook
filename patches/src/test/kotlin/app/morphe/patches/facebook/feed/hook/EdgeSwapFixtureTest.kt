@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.shared.AddNewEdgeToCollectionFingerprint
 import app.morphe.patches.facebook.shared.FEED_UNIT_EDGE
 import app.morphe.patches.facebook.shared.redexOriginalName
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -51,7 +50,7 @@ class EdgeSwapFixtureTest {
 
     @Test
     fun `each declared build has one swap runnable, and the guard goes in before its swap`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

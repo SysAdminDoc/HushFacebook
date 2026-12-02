@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.shared
 
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,7 +18,7 @@ import org.junit.Test
 class FeedFunnelFixtureTest {
     @Test
     fun `every declared build carries one funnel in the pinned shape`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {

@@ -10,7 +10,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -48,7 +47,7 @@ class ReelsAdPoolTest {
      * letter on, to A0U and A0W.
      */
     private val expected = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to ("LX/06Oo;" to listOf("A0U", "A0W")),
             "armeabi-v7a" to ("LX/06Op;" to listOf("A0U", "A0W")),
             "arm64-v8a-minapi28-storeless" to ("LX/06Sp;" to listOf("A0V", "A0X")),
@@ -95,7 +94,7 @@ class ReelsAdPoolTest {
 
     @Test
     fun `the pool's two vends answer no ad first in each declared build`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expected.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -124,7 +123,7 @@ class ReelsAdPoolTest {
      * share the two class names and override the same vend, A0W.
      */
     private val rowPool = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Triple("LX/05x2;", "LX/03Dt;", setOf("A0W")),
             "armeabi-v7a" to Triple("LX/05x2;", "LX/03Dt;", setOf("A0W")),
             "arm64-v8a-minapi28-storeless" to Triple("LX/062i;", "LX/03Ck;", setOf("A0X")),
@@ -133,7 +132,7 @@ class ReelsAdPoolTest {
 
     @Test
     fun `the feed row's pool answers no ad first on every route the loader asks it by`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", rowPool.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {

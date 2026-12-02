@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.navigation.hidetabs
 
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,7 +18,7 @@ import org.junit.Test
 class HideTabsFixtureTest {
     @Test
     fun `each declared build carries a class for every hideable tab`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

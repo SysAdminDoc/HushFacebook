@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY_ATTACHMENT
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.refresh.enumConstant
 import app.morphe.patches.facebook.feed.resolveStatic
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -48,13 +47,13 @@ import org.junit.Test
  * (`LX/01CB;->A1P`) that makes the pair and adds it. None of those names is used here.
  */
 class PostActionButtonsFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     /**
      * Per build, the register of the list the row collects its items in, past v15 on 588.
      */
     private val collected = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to 16, "armeabi-v7a" to 16, "arm64-v8a-minapi28-storeless" to 20,
         ),
     )

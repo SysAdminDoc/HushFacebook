@@ -10,7 +10,6 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.resolveStatic
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -34,7 +33,7 @@ import java.io.File
 class GenAiReelFixtureTest {
     @Test
     fun `every declared build has one attribution finder, whose answer the reel label reads the flag on`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val extensionHolders = ExtensionDex.classes().flatMap { methodsHolding(it, TRANSPARENCY_ATTRIBUTION) }
         val checked = mutableSetOf<String>()

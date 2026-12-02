@@ -17,7 +17,6 @@ import app.morphe.patches.facebook.shared.AddNewEdgeToCollectionFingerprint
 import app.morphe.patches.facebook.shared.FEED_UNIT_EDGE
 import app.morphe.patches.facebook.shared.admittedAsFeedFunnel
 import app.morphe.patches.facebook.shared.outlinedFunnelBody
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -60,7 +59,7 @@ class StoriesTrayAdapterFixtureTest {
 
     /** Every declared build's bundles, each handed to [check], which says what it checked. */
     private fun forEveryDeclaredBuild(check: (File) -> String) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {

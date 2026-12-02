@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.downloads.photo.isSavePhotoAction
 import app.morphe.patches.facebook.downloads.photo.photoDownloadGates
 import app.morphe.patches.facebook.downloads.photo.unlockPhotoSave
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -39,7 +38,7 @@ import org.junit.Test
  * passes, whether or not Download any photo has already hooked the same method.
  */
 class ViewerVideoMenuFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 

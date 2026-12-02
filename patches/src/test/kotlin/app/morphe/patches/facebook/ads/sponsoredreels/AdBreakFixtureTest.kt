@@ -8,7 +8,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -44,7 +43,7 @@ private const val DEFERRED_CARD_STATE_LITERAL = "UnresolvedWithDeferredCardState
  * fetch's ListenableFuture field.
  */
 class AdBreakFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private val listenable = "Lcom/google/common/util/concurrent/ListenableFuture;"
     private val settable = "Lcom/google/common/util/concurrent/SettableFuture;"
@@ -57,7 +56,7 @@ class AdBreakFixtureTest {
      * executor at the same index.
      */
     private val videoQuery = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to ("LX/02LJ;" to 553),
             "armeabi-v7a" to ("LX/02LJ;" to 553),
             "arm64-v8a-minapi28-storeless" to ("LX/02MC;" to 553),

@@ -11,7 +11,6 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -39,7 +38,7 @@ class SubtitlePiecesFixtureTest {
     private val expected = mapOf(
         // 588, read 2026-11-20: StoryAttributionPlugin->A01 logs the song's impression after asking
         // A00, and LX/02oy;->A02 and LX/02xj;->A00 read the time from LX/02xl;->A0B.
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to (
                 "Lcom/facebook/feed/plugins/header/subtitle/impl/storyattribution/StoryAttributionPlugin;->A00(LX/03PL;)LX/0ZaQ;" to
                     "LX/02xl;->A0B:Ljava/lang/CharSequence;"
@@ -52,7 +51,7 @@ class SubtitlePiecesFixtureTest {
     private fun Instruction.names(call: String) = (this as? ReferenceInstruction)?.reference?.toString() == call
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.media.taptoplay.touchDispatches
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -48,7 +47,7 @@ class TranslatePostsFixtureTest {
      * whether it runs past its lines (a yes/no) and to pick how the post opens (a number).
      */
     private val wholeTextPlaces = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to (2 to listOf("Ljava/lang/Integer;", "Z")),
             "armeabi-v7a" to (2 to listOf("Ljava/lang/Integer;", "Z")),
             // Read 2026-11-20: `LX/046x;->A00` and `LX/0474;->A0A` show it, `LX/02nC;->A0A` and `LX/045m;->A01` measure it.
@@ -108,7 +107,7 @@ class TranslatePostsFixtureTest {
 
     @Test
     fun `each declared build runs a post's text and every return through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -193,7 +192,7 @@ class TranslatePostsFixtureTest {
 
     @Test
     fun `each declared build translates a post opened to its whole text`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -276,7 +275,7 @@ class TranslatePostsFixtureTest {
      */
     @Test
     fun `each declared build makes a post's text plain on the way in, cut or whole`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

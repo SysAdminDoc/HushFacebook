@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.feed
 
 import app.morphe.Fixtures
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -41,7 +40,7 @@ class StoriesYouMightLikeFixtureTest {
 
     @Test
     fun `every declared build reads the unconnected flag once, in the Discover unit's component`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {

@@ -8,7 +8,6 @@ import app.morphe.Fixtures
 import app.morphe.RepoFiles
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.shared.FEED_STORY_CATEGORY
-import app.morphe.patches.shared.compat.AppCompatibilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +21,7 @@ import java.io.File
 class FeedReelsCategoryTest {
     @Test
     fun `every declared build files reels rows under the categories the patch requires`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

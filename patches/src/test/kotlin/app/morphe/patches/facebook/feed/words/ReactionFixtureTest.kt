@@ -15,7 +15,6 @@ import app.morphe.patches.facebook.feed.aidetected.GRAPHQL_STORY_ATTACHMENT
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.feed.treeTypeTag
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -50,7 +49,7 @@ class ReactionFixtureTest {
 
     @Test
     fun `every declared build has one feedback and one reactors accessor, and the patch fills both stubs`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {

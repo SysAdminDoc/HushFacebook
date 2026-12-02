@@ -33,7 +33,6 @@ import app.morphe.patches.facebook.reels.doubletap.turnOffDoubleTapLikePatch
 import app.morphe.patches.facebook.reels.doubletap.typesMadeBy
 import app.morphe.patches.facebook.reels.hold.SPEED_UP_LOG
 import app.morphe.patches.facebook.reels.hold.isLongPressHandler
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -81,7 +80,7 @@ class OpenCommentsFixtureTest {
     private fun sameMethod(a: Method, b: Method) = key(a) == key(b)
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

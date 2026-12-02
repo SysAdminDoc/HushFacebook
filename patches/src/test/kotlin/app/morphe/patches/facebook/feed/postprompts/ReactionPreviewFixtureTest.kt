@@ -12,7 +12,6 @@ import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.INLINE_REACTIONS
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -43,7 +42,7 @@ class ReactionPreviewFixtureTest {
 
     @Test
     fun `each declared build's two reaction drawers answer through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
@@ -258,7 +257,7 @@ class ReactionPreviewFixtureTest {
 
     @Test
     fun `each declared build's reaction count text goes through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()

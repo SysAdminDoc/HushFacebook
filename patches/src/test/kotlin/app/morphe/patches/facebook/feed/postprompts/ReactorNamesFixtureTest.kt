@@ -8,7 +8,6 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -42,7 +41,7 @@ class ReactorNamesFixtureTest {
      * builder (`A01`), read 2026-11-20, so there the shape is told apart from that builder alone.
      */
     private val soleBooleanChecks = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to emptySet<String>(),
             "armeabi-v7a" to emptySet<String>(),
             "arm64-v8a-minapi28-storeless" to setOf(SOCIAL_SENTENCE),
@@ -64,7 +63,7 @@ class ReactorNamesFixtureTest {
 
     @Test
     fun `each declared build's reactor checks ask the extension first`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()

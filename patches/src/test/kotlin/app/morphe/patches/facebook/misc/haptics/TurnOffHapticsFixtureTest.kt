@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.misc.haptics
 
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -29,7 +28,7 @@ class TurnOffHapticsFixtureTest {
 
     @Test
     fun `each declared build sends every View haptic and the vibrator effects`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

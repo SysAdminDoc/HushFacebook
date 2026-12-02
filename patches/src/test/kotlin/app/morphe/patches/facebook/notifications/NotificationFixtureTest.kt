@@ -16,7 +16,6 @@ import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.resignedtrust.FB_USER_SESSION
 import app.morphe.patches.facebook.misc.resignedtrust.sessionLookupEnd
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -91,7 +90,7 @@ class NotificationFixtureTest {
 
     @Test
     fun `each declared build has one post method, typed pushes and every blockable kind`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val kinds = extensionKinds()
         assertEquals("a kind that must always post can be blocked", emptySet<String>(), kinds.intersect(alwaysPost.toSet()))
         assertTrue("server-only kinds the extension doesn't block", kinds.containsAll(serverOnly))

@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.downloads.reel
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -38,7 +37,7 @@ class VideoIdFixtureTest {
         val prefix = ExtensionDex.stringConstant(REEL_DOWNLOAD, "ID_PREFIX")
         val params = "L" + ExtensionDex.stringConstant(REEL_DOWNLOAD, "VIDEO_PLAYER_PARAMS").replace('.', '/') + ";"
         assertTrue("the extension's prefix is empty", prefix.isNotEmpty())
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

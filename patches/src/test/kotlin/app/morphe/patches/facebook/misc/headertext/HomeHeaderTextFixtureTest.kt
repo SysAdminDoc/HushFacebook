@@ -16,7 +16,6 @@ import app.morphe.patches.facebook.misc.settings.LOGO_TOUCH_STAND_IN
 import app.morphe.patches.facebook.misc.settings.WORDMARK_NAVIGATION_BAR
 import app.morphe.patches.facebook.misc.settings.logoTouchListenerIndex
 import app.morphe.patches.facebook.misc.settings.sendToStandIn
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -46,7 +45,7 @@ class HomeHeaderTextFixtureTest {
 
     @Test
     fun `each declared build takes the text after its stock wordmark`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

@@ -16,7 +16,6 @@ import app.morphe.patches.facebook.feed.aidetected.attachmentsAccessors
 import app.morphe.patches.facebook.feed.hasPublicTypeTag
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -52,7 +51,7 @@ class PostTextFixtureTest {
 
     @Test
     fun `every declared build has one message accessor, the one toString reads as message text`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {

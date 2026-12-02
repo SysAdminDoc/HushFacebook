@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.stories.suggested
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
@@ -19,7 +18,7 @@ class KeptBucketTypeFixtureTest {
     // These are the bucket-accessor enum types already pinned by SuggestedStoriesFixtureTest, by
     // build and then by the bundle's ABI, since Redex can name the enum differently per ABI.
     private val types = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to "LX/02Ev;",
             "armeabi-v7a" to "LX/02Ev;",
             "arm64-v8a-minapi28-storeless" to "LX/02Fo;",
@@ -28,7 +27,7 @@ class KeptBucketTypeFixtureTest {
 
     @Test
     fun `every supported bucket enum distinguishes STORY and the two actual music names`() {
-        val declared = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val declared = Fixtures.versions()
         assertEquals("the declared fixture builds", types.keys, declared)
         val checked = mutableSetOf<String>()
         for ((version, byAbi) in types) {

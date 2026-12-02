@@ -12,7 +12,6 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -49,7 +48,7 @@ class ViewerDatesFixtureTest {
         // `LX/0HGL;` of the session and the time in v0/v1 and adds v8 to its column's list at 1477 and 1733.
         // It copies its context p1 into v3 as it starts. The open story's title wraps its name with
         // `LX/04eM;->A0R`, handed a value `LX/02H2;->A01` makes from the context.
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Found(
                 setOf("LX/09Og;->A10@1477/v8, scratch v0, context v3", "LX/09Og;->A10@1733/v8, scratch v0, context v3"),
                 "LX/04eM;->A0R(LX/01I1;LX/01SY;LX/02H3;)LX/01OH;",
@@ -70,7 +69,7 @@ class ViewerDatesFixtureTest {
     }
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

@@ -14,7 +14,6 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.namedRegisters
@@ -50,7 +49,7 @@ class ReelPostDateFixtureTest {
 
     @Test
     fun `each declared build hands the post date's server switch to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
@@ -208,7 +207,7 @@ class ReelPostDateFixtureTest {
      */
     @Test
     fun `each declared build hands the reason-alone flag to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -270,7 +269,7 @@ class ReelPostDateFixtureTest {
      */
     @Test
     fun `each declared build hands New for you's two inserts to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         val config = "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;"
@@ -347,7 +346,7 @@ class ReelPostDateFixtureTest {
      */
     @Test
     fun `each declared build hands a group video's poster to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -435,7 +434,7 @@ class ReelPostDateFixtureTest {
      */
     @Test
     fun `each declared build hands a silent reel's sound label to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -596,7 +595,7 @@ class ReelPostDateFixtureTest {
      */
     @Test
     fun `each declared build hands the song chip's scrolling flag to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -658,7 +657,7 @@ class ReelPostDateFixtureTest {
      */
     @Test
     fun `each declared build hands the footer's date row and rows to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -756,7 +755,7 @@ class ReelPostDateFixtureTest {
      */
     @Test
     fun `each declared build hands the caption date's server switches to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         val captionRender = "FbShortsViewerDescriptionComponentSpec_Text_Component_"
@@ -866,7 +865,7 @@ class ReelPostDateFixtureTest {
      */
     @Test
     fun `each declared build hands the footer's story to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {

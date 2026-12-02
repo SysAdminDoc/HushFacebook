@@ -21,7 +21,6 @@ import app.morphe.patches.facebook.feed.loadedClass
 import app.morphe.patches.facebook.feed.modelAccessors
 import app.morphe.patches.facebook.feed.treeTypeTag
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -74,7 +73,7 @@ class GroupJoinStateFixtureTest {
 
     @Test
     fun `each declared build has one group target and one join state, and the stubs call them`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -150,7 +149,7 @@ class GroupJoinStateFixtureTest {
      */
     @Test
     fun `each declared build has one accessor for each piece of a story's shape, and the stubs call them`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -226,7 +225,7 @@ class GroupJoinStateFixtureTest {
      */
     @Test
     fun `each declared build reinterprets a tree as another class, and the stub answers the class of to`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -300,7 +299,7 @@ class GroupJoinStateFixtureTest {
 
     @Test
     fun `each declared build asks Home for join states through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

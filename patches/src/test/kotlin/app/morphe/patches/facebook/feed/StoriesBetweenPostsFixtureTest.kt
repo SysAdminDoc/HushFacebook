@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.feed
 
 import app.morphe.Fixtures
 import app.morphe.RepoFiles
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -37,7 +36,7 @@ class StoriesBetweenPostsFixtureTest {
 
     @Test
     fun `every declared build answers the single Stories tile and viewer on the shared Stories model`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {

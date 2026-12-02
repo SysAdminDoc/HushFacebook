@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.notifications.BUILDER_PARAMETER
 import app.morphe.patches.facebook.notifications.TRAY_MANAGER
 import app.morphe.patches.facebook.notifications.TRAY_NOTIFICATION
 import app.morphe.patches.facebook.notifications.isPostMethod
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -125,7 +124,7 @@ class MessengerHandoffFixtureTest {
 
     @Test
     fun `each declared build has two VOIP handlers, one ring parse and one chat dispatcher, each with a local to borrow`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val kinds = extensionChatKinds()
         val pushKinds = extensionChatPushKinds()

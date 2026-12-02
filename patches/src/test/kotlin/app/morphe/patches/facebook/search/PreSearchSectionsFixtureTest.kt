@@ -11,7 +11,6 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -87,7 +86,7 @@ class PreSearchSectionsFixtureTest {
 
     @Test
     fun `each declared build hands each pre-search entry to the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
@@ -200,7 +199,7 @@ class PreSearchSectionsFixtureTest {
 
     /** Runs [check] on every declared build's bundles, then asserts each build and ABI was seen. */
     private fun forEachBundle(check: (name: String, bundle: File, entry: String, classes: List<ClassDef>) -> Unit) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
@@ -233,7 +232,7 @@ class PreSearchSectionsFixtureTest {
      * the one loop body too (2026-11-20).
      */
     private val querySites = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to
+        "588.0.0.42.55" to
             mapOf("arm64-v8a" to listOf(1), "armeabi-v7a" to listOf(1), "arm64-v8a-minapi28-storeless" to listOf(1)),
     )
 

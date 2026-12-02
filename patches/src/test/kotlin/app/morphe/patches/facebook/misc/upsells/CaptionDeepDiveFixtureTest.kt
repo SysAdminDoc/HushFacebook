@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.comments.summaries.isNameTable
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.methodsHolding
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -44,7 +43,7 @@ class CaptionDeepDiveFixtureTest {
      * and the table's case hands the answer straight back to the collector (`LX/02sT;->A0A`, case 7).
      */
     private val answerUses = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to listOf(HANDED_BACK),
             "armeabi-v7a" to listOf(HANDED_BACK),
             "arm64-v8a-minapi28-storeless" to listOf(HANDED_BACK),
@@ -55,7 +54,7 @@ class CaptionDeepDiveFixtureTest {
 
     @Test
     fun `each declared build's caption deep dive getter answers null through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

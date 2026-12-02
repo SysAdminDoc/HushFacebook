@@ -10,7 +10,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.resolveStatic
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -49,7 +48,7 @@ class StoryEyeFixtureTest {
     }
 
     private fun versions(): Set<String> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions
     }
@@ -60,7 +59,7 @@ class StoryEyeFixtureTest {
      * build lays it out first too (`LX/0BPt;->A03` makes `LX/0DF7;` at 104 and counts at 126, 2026-11-20).
      */
     private val listenerLaidOutFirst = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to
+        "588.0.0.42.55" to
             mapOf("arm64-v8a" to true, "armeabi-v7a" to true, "arm64-v8a-minapi28-storeless" to true),
     )
 

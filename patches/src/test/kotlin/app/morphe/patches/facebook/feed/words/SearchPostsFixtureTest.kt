@@ -19,7 +19,6 @@ import app.morphe.patches.facebook.search.KEPT_MODULES
 import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.hasPageModulesHook
 import app.morphe.patches.facebook.search.pageConstructorOf
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -93,7 +92,7 @@ class SearchPostsFixtureTest {
 
     @Test
     fun `each declared build finds the search module's post and filters the page once`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

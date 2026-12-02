@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.profile.childGetters
 import app.morphe.patches.facebook.profile.filterChildren
 import app.morphe.patches.facebook.profile.isBloksNode
 import app.morphe.patches.facebook.profile.isChildGetter
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -41,7 +40,7 @@ private const val VALUE_AT = "Landroid/util/SparseArray;->valueAt(I)Ljava/lang/O
  * `LX/04cX;->K4p(LX/0w2e;)Z` (01IP's walks its keys through a static read instead).
  */
 class MenuBloksFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Test
     fun `every attribute a Bloks node's walk reads goes through the Menu hook before the visitor, on each declared build`() {

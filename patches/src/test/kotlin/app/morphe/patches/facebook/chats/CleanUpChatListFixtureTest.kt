@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -48,7 +47,7 @@ import org.junit.Test
  * class, the row sets one flag to 1 once, and the hook takes the flag right after.
  */
 class CleanUpChatListFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
@@ -96,7 +95,7 @@ class CleanUpChatListFixtureTest {
 
     /** How often the picker row writes its Meta AI flag's register before the button's test, by build and ABI. */
     private val flagWrites = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to 3,
             "armeabi-v7a" to 3,
             "arm64-v8a-minapi28-storeless" to 3,

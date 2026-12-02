@@ -15,7 +15,6 @@ import app.morphe.patches.facebook.downloads.photo.isSavePhotoAction
 import app.morphe.patches.facebook.downloads.photo.photoDownloadGates
 import app.morphe.patches.facebook.downloads.photo.unlockPhotoSave
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ReferenceIndex
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.Opcode
@@ -175,8 +174,11 @@ class PatchScanFixtureTest {
     }
 
     @Test
-    fun `indexed scans retain every full APK colour photo and Bloks site on the declared build`() {
-        val version = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet().single()
+    fun `indexed scans retain every full APK colour photo and Bloks site on each build`() {
+        for (version in Fixtures.versions()) scanIndexed(version)
+    }
+
+    private fun scanIndexed(version: String) {
         val bundle = Fixtures.files { it.name == "facebook-$version-arm64-v8a.apkm" }.single()
         val classes = mutableListOf<DexBackedClassDef>()
         var dexFiles = 0

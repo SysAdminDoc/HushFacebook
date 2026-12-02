@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.profile
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -26,7 +25,7 @@ import org.junit.Test
  * and `LX/5Cl;` with its own two. None of those names is used here.
  */
 class ProfileNotesFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Test
     fun `every list the Bloks node hands out goes through the extension, on each declared build`() {

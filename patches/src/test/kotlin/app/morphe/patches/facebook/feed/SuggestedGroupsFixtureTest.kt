@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.feed
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.suggested.GROUPS_YOU_SHOULD_JOIN_TYPE
 import app.morphe.patches.facebook.feed.suggested.PEOPLE_YOU_MAY_KNOW_TYPE
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -41,7 +40,7 @@ class SuggestedGroupsFixtureTest {
 
     @Test
     fun `every declared build answers the suggested groups tag once, on the People you may know model`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val groupsTag = treeTypeTag(GROUPS_YOU_SHOULD_JOIN_TYPE)
         val checked = mutableMapOf<String, String>()

@@ -9,7 +9,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -35,7 +34,7 @@ import org.junit.Test
  * `LX/0BQe;`. None of those names is used here.
  */
 class PreSearchPageFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun Instruction.call() = ((this as ReferenceInstruction).reference as MethodReference).let {
         "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}"

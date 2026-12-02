@@ -8,7 +8,6 @@ import app.morphe.Fixtures
 import app.morphe.RepoFiles
 import app.morphe.patches.facebook.feed.reels.categoryNames
 import app.morphe.patches.facebook.shared.FEED_STORY_CATEGORY
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.iface.Method
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,7 +56,7 @@ class FeedKindTypeNamesFixtureTest {
 
     @Test
     fun `every declared build still knows each kind's type name`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -76,7 +75,7 @@ class FeedKindTypeNamesFixtureTest {
     @Test
     fun `every declared build still builds the suggested story categories`() {
         assertEquals(listOf("INJECTED_STORY", "TRENDING"), suggestedCategories)
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

@@ -8,7 +8,6 @@ import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.literalReads
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -66,7 +65,7 @@ class EmojiProviderFixtureTest {
      * a holder is set; 586's Android 9 build had none, and 588's has the same check (2026-11-20).
      */
     private val otherReaders = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to listOf("LX/01Y4;->A0B(Ljava/lang/Object;)V"),
             "armeabi-v7a" to listOf("LX/01Y4;->A0B(Ljava/lang/Object;)V"),
             "arm64-v8a-minapi28-storeless" to listOf("LX/01Yu;->A0B(Ljava/lang/Object;)V"),
@@ -78,7 +77,7 @@ class EmojiProviderFixtureTest {
 
     @Test
     fun `each declared build has one emoji typeface provider, the only way out of Meta's emoji font`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

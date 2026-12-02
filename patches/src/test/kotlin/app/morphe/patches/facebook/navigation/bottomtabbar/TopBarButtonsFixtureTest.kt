@@ -18,7 +18,6 @@ import app.morphe.patches.facebook.misc.settings.LOGO_TOUCH_STAND_IN
 import app.morphe.patches.facebook.misc.settings.WORDMARK_NAVIGATION_BAR
 import app.morphe.patches.facebook.misc.settings.logoTouchListenerIndex
 import app.morphe.patches.facebook.misc.settings.sendToStandIn
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readsAfter
@@ -65,7 +64,7 @@ class TopBarButtonsFixtureTest {
     // spec, per declared build and ABI (each its own Redex output), read from the fixtures 2026-11-18:
     // the profile top bar's For You entry point.
     private val refusedWorders = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to setOf("LX/0AVp;->A05"),
             "armeabi-v7a" to setOf("LX/0AVs;->A05"),
             "arm64-v8a-minapi28-storeless" to setOf("LX/0AdU;->A05"),
@@ -80,7 +79,7 @@ class TopBarButtonsFixtureTest {
 
     @Test
     fun `each declared build resolves the button, its count and the logo and takes the hooks`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableListOf<String>()
         for (version in versions) {
@@ -371,7 +370,7 @@ class TopBarButtonsFixtureTest {
 
     @Test
     fun `each declared build resolves the newer bar's Messenger glyph and its counts and takes the hooks`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableListOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -500,7 +499,7 @@ class TopBarButtonsFixtureTest {
 
     @Test
     fun `each declared build resolves the Litho bar's count read and takes the hooks`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableListOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

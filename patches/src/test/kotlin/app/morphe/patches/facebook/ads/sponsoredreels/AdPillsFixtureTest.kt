@@ -10,7 +10,6 @@ import app.morphe.patches.facebook.ads.sponsoredposts.HOLDS_FEED_AD_PILL
 import app.morphe.patches.facebook.ads.sponsoredposts.SPONSORED_POSTS_PATCH
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -37,7 +36,7 @@ import org.junit.Test
  * names is used here.
  */
 class AdPillsFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Before
     @After

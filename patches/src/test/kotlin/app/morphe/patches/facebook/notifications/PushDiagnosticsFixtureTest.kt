@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.PatchLogCapture
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -27,7 +26,7 @@ import org.junit.Test
 /** Every declared ABI proves kept, typed outcomes and read-only injection without Redex class names. */
 class PushDiagnosticsFixtureTest {
     @Test fun `each declared ABI gets server transport and receive observers without payload reads`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         for (version in versions) {
             val bundles = Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }
             for (abi in Fixtures.declaredAbis()) assertTrue("$version: $abi fixture missing", bundles.any { it.name.contains("-$abi.") })

@@ -19,7 +19,6 @@ import app.morphe.patches.facebook.misc.upsells.SHARE_TO_THREADS
 import app.morphe.patches.facebook.misc.upsells.enumConstant
 import app.morphe.patches.facebook.misc.upsells.isEnumNaming
 import app.morphe.patches.facebook.misc.upsells.isShareItemList
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -51,7 +50,7 @@ class ShareSheetItemsFixtureTest {
 
     @Test
     fun `each declared build's share sheet item list answers through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

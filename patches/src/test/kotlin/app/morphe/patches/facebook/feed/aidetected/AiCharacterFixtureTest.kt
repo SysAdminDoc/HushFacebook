@@ -10,7 +10,6 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.resolveStatic
-import app.morphe.patches.shared.compat.AppCompatibilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,7 +32,7 @@ private const val SUBATTACHMENTS_FIELD = "subattachments"
 class AiCharacterFixtureTest {
     @Test
     fun `every declared build has the attachments, their style list and one public style finder`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val extensionHolders = ExtensionDex.classes().flatMap { methodsHolding(it, AI_CHARACTER_STYLE) }
         assertTrue("the extension no longer holds \"$AI_CHARACTER_STYLE\", so the patcher's search no longer " +

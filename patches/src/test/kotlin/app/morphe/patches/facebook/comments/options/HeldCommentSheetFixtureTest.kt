@@ -10,7 +10,6 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.downloads.photo.COMMENT_SHEET_SOCKET
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -36,7 +35,7 @@ import org.junit.Test
  * row's pick handler `LX/0brn;`. None of those names is used here.
  */
 class HeldCommentSheetFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 

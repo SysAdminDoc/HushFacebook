@@ -16,7 +16,6 @@ import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.reels.prompts.INTEREST_PROMPT
 import app.morphe.patches.facebook.reels.prompts.isOverlayEnum
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -57,12 +56,12 @@ class HideAffiliateLinksFixtureTest {
 
     /** How many Z predicates the reel overlay asks before adding the card, and how many are [REC_PILL], per build. */
     private val expectedReelChecks = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to (2 to 1),
+        "588.0.0.42.55" to (2 to 1),
     )
 
     /** Whether the CTA filter still carries its kept name, per build: 585 dropped it. */
     private val namedCtaFilter = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to false,
+        "588.0.0.42.55" to false,
     )
 
     /**
@@ -72,10 +71,10 @@ class HideAffiliateLinksFixtureTest {
      * plugin's check, so it's CHECK there.
      */
     private val commentCardForm = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to "CASE",
+        "588.0.0.42.55" to "CASE",
     )
     private val android9CommentCardForm = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to "CHECK",
+        "588.0.0.42.55" to "CHECK",
     )
 
     /**
@@ -83,12 +82,12 @@ class HideAffiliateLinksFixtureTest {
      * key through a string table where it stores it; 588 arm64 `LX/0AXq;->A02`) rather than in its one store.
      */
     private val profileEntryRead = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to true,
+        "588.0.0.42.55" to true,
     )
 
     /** Per build and ABI, how many times the profile's reader reads the banner tag (arm64 588: `LX/0AXq;->A02` twice). */
     private val profileEntryReadCount = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2),
+        "588.0.0.42.55" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2),
     )
 
     private val INSTANCE_CALLS = setOf(
@@ -161,7 +160,7 @@ class HideAffiliateLinksFixtureTest {
         filterIndexed { index, instruction -> instruction.opcode != Opcode.NOP || getOrNull(index + 1)?.opcode !in PAYLOADS }
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

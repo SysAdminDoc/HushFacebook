@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.feed
 
 import app.morphe.Fixtures
-import app.morphe.patches.shared.compat.AppCompatibilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,7 +22,7 @@ import org.junit.Test
 class RecommendationAccessorFixtureTest {
     @Test
     fun `every declared build has one recommendation accessor, the one Facebook's filter reads`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {

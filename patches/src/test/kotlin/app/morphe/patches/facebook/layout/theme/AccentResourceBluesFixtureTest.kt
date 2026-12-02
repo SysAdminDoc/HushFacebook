@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.reandroid.arsc.chunk.TableBlock
 import com.reandroid.arsc.model.ResourceEntry
 import com.reandroid.arsc.value.DataType
@@ -30,7 +29,7 @@ import org.w3c.dom.Document
 class AccentResourceBluesFixtureTest {
     @Test
     fun `each declared build's table holds the bio link's and the button's blues`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

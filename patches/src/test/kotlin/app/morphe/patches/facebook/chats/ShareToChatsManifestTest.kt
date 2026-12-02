@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.chats
 
 import app.morphe.Fixtures
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.reandroid.apk.ApkModule
 import com.reandroid.apk.ApkModuleXmlDecoder
 import org.junit.Assert.assertEquals
@@ -79,7 +78,7 @@ class ShareToChatsManifestTest {
 
     @Test
     fun `each declared build gets one share target, turned off`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val manifest = decodedManifest(bundle)

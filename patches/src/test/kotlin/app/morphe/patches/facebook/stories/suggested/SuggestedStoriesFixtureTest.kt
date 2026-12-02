@@ -12,7 +12,6 @@ import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -47,7 +46,7 @@ class SuggestedStoriesFixtureTest {
      * of 586's builds lay it out the same way, as 585's did.
      */
     private val expected = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to (7 to 4),
+        "588.0.0.42.55" to (7 to 4),
     )
 
     /**
@@ -56,7 +55,7 @@ class SuggestedStoriesFixtureTest {
      * 586 they share both, on 587 neither, and on 588 both again.
      */
     private val expectedType = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to ("Grm" to "LX/02Ev;"),
             "armeabi-v7a" to ("Grm" to "LX/02Ev;"),
             "arm64-v8a-minapi28-storeless" to ("GsW" to "LX/02Fo;"),
@@ -68,7 +67,7 @@ class SuggestedStoriesFixtureTest {
      * build and then by ABI (issues #313 and #317).
      */
     private val expectedOwner = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Triple("EXJ", "Gre", "LX/03Yn;"),
             "armeabi-v7a" to Triple("EXJ", "Gre", "LX/03Yn;"),
             "arm64-v8a-minapi28-storeless" to Triple("EXf", "GsO", "LX/03ZQ;"),
@@ -80,7 +79,7 @@ class SuggestedStoriesFixtureTest {
      * stories looks a bucket watched on this phone up by, with getId() (#218).
      */
     private val expectedExpires = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to "DY9",
             "armeabi-v7a" to "DY9",
             "arm64-v8a-minapi28-storeless" to "DYV",
@@ -92,7 +91,7 @@ class SuggestedStoriesFixtureTest {
      * (issues #313 and #317). 586's Android 9 build gives it one register more.
      */
     private val expectedParser = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to (7 to 5),
             "armeabi-v7a" to (7 to 5),
             "arm64-v8a-minapi28-storeless" to (8 to 6),
@@ -101,7 +100,7 @@ class SuggestedStoriesFixtureTest {
 
     /** The query builders that set skip_srtt_item_list, per build and then by ABI (issue #21). */
     private val expectedSkips = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to setOf("LX/025J;->A03", "LX/025J;->A08"),
             "armeabi-v7a" to setOf("LX/025J;->A03", "LX/025J;->A08"),
             "arm64-v8a-minapi28-storeless" to setOf("LX/026B;->A03", "LX/026B;->A08"),
@@ -121,7 +120,7 @@ class SuggestedStoriesFixtureTest {
 
     @Test
     fun `each declared build has one tray data list, one suggested flag and one label helper`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expected.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -248,7 +247,7 @@ class SuggestedStoriesFixtureTest {
      */
     @Test
     fun `each declared build's tray parser filters its buckets first`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expectedParser.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -291,7 +290,7 @@ class SuggestedStoriesFixtureTest {
      */
     @Test
     fun `each tray fetch asks the extension before it sets skip_srtt_item_list`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expectedSkips.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {

@@ -14,7 +14,6 @@ import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.tableIndices
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -46,7 +45,7 @@ import org.junit.Test
  * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class PhotoCarouselFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     /** The layouts a poster picks, which the extension passes over by these ends of their names. */
     private val posterLayouts = listOf(".PhotoLayoutColumnsPlugin", ".PhotoLayoutBannerPlugin", ".PhotoLayoutFramePlugin")

@@ -17,7 +17,6 @@ import app.morphe.patches.facebook.misc.upsells.IMAGINE_CTA_SOCKET
 import app.morphe.patches.facebook.misc.upsells.captionDeepDiveGetter
 import app.morphe.patches.facebook.misc.upsells.ctaCheck
 import app.morphe.patches.facebook.misc.upsells.ctaTable
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -50,7 +49,7 @@ class HideMetaAiQuestionsFixtureTest {
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -84,7 +83,7 @@ class VideoCommentBandFixtureTest {
      * build's (LX/0AtF;->render 1085, `move-object v13, v1`, read 2026-11-19).
      */
     private val configOverwrites = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to
+        "588.0.0.42.55" to
             mapOf("arm64-v8a" to 1, "armeabi-v7a" to 1, "arm64-v8a-minapi28-storeless" to 1),
     )
 
@@ -185,7 +184,7 @@ class VideoCommentBandFixtureTest {
 
     @Test
     fun `each declared build's Shorts viewer drops the comment bar's band, keeps the video's full height and lowers the seek bar`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()

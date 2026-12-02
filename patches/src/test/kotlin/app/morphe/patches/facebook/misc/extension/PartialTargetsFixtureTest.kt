@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.ads.telemetry.AD_TELEMETRY
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.suggested.DROPPED_SUGGESTED_FEED_UNITS
 import app.morphe.patches.facebook.feed.suggested.SUGGESTED_FEED_UNITS
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.apksig.apk.ApkUtils
 import com.android.apksig.internal.apk.AndroidBinXmlParser
 import com.android.apksig.util.DataSources
@@ -34,12 +33,12 @@ import org.junit.Test
  */
 class PartialTargetsFixtureTest {
     private val expectedMissing = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to DROPPED_SUGGESTED_FEED_UNITS,
+        "588.0.0.42.55" to DROPPED_SUGGESTED_FEED_UNITS,
     )
 
     @Test
     fun `each declared build lacks only the targets its patch log names`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expectedMissing.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {

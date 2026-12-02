@@ -18,7 +18,6 @@ import app.morphe.patches.facebook.media.taptoplay.FB_SHORTS
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.grootPlays
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -103,7 +102,7 @@ class DownloadReelFixtureTest {
 
     @Test
     fun `the reel button and the More sheet row go in with proved registers on each declared build`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val actual = sortedMapOf<String, String>()
         for (version in versions) {

@@ -10,7 +10,6 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -44,7 +43,7 @@ class CaptionBackdropFixtureTest {
     private val expected = mapOf(
         // 588, read 2026-11-18: the builder method is `A02` on its class, its line limit `LX/0458;->A01:I`.
         // Its caption's text goes into `A0A` right after the builder is made (read 2026-11-23, #490).
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Place("LX/09GM;", "LX/0458;", "LX/01SY;", "LX/02FS;", "LX/0458;->A0A:Ljava/lang/CharSequence;"),
         ),
     )
@@ -54,7 +53,7 @@ class CaptionBackdropFixtureTest {
      * the probe.
      */
     private val expectedHost = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to "LX/09GM;",
             "armeabi-v7a" to "LX/09GP;",
             "arm64-v8a-minapi28-storeless" to "LX/09LA;",
@@ -72,7 +71,7 @@ class CaptionBackdropFixtureTest {
     }.let { ((it as ReferenceInstruction).reference as FieldReference).let { field -> "${field.definingClass}->${field.name}:${field.type}" } }
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

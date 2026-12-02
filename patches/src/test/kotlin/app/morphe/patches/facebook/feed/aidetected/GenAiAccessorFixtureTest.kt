@@ -10,7 +10,6 @@ import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.hasPublicBooleanReader
 import app.morphe.patches.facebook.feed.hasPublicTypeTag
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -55,7 +54,7 @@ class GenAiAccessorFixtureTest {
 
     @Test
     fun `every declared build has one detected-info accessor, the one its AI label reads`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val accessorNames = mutableMapOf<String, String>()
         for (version in versions) {
@@ -95,7 +94,7 @@ class GenAiAccessorFixtureTest {
 
     @Test
     fun `every declared build has one creator-label accessor, the one its AI label reads the self-disclosed flag through`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val accessorNames = mutableMapOf<String, String>()
         for (version in versions) {

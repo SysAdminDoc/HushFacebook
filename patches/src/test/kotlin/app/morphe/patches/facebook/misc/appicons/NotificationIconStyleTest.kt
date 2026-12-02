@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.misc.appicons
 
 import app.morphe.Fixtures
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.reandroid.apk.ApkModule
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -125,7 +124,7 @@ class NotificationIconStyleTest {
 
     @Test
     fun `each declared build ships its f notification icons as square pictures`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val glob = Regex("""res/drawable[^/]*/(\w+)\.\w+""")
         for (version in versions) {

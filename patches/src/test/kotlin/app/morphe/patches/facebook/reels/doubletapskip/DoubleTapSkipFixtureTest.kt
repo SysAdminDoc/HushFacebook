@@ -10,7 +10,6 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.shared.MOBILE_CONFIG
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -41,7 +40,7 @@ import org.junit.Test
  * `LX/8bK;->A0l` and `LX/8XQ;->A00`. None of those names is used here.
  */
 class DoubleTapSkipFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun same(a: Method, b: Method) = a.name == b.name && a.returnType == b.returnType &&
         a.parameterTypes.map(CharSequence::toString) == b.parameterTypes.map(CharSequence::toString)

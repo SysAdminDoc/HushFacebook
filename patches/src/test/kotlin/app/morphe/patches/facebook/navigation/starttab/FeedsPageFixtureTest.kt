@@ -8,7 +8,6 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -39,7 +38,7 @@ class FeedsPageFixtureTest {
         val launch = ExtensionDex.stringConstant(route, "FEEDS_LAUNCH_LINK")
         assertTrue("the launch link isn't the Feeds page's: $launch", launch.startsWith(feedsEntry.substringBefore('{')))
 
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

@@ -9,7 +9,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -32,7 +31,7 @@ import org.junit.Test
  * method `LX/8rP;->A04` with its 1000 ms wait. None of those names is used here.
  */
 class TapShowsControlsFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun same(a: Method, b: Method) = a.name == b.name && a.returnType == b.returnType &&
         a.parameterTypes.map(CharSequence::toString) == b.parameterTypes.map(CharSequence::toString)

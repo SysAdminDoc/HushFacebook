@@ -16,7 +16,6 @@ import app.morphe.patches.facebook.feed.reels.categoryNames
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -70,7 +69,7 @@ class MetaAiSearchFixtureTest {
 
     /** Whether the parser reads the route flag through the suggestion model's accessor, per build: 585 does, not TreeJNI itself. */
     private val readThroughModel = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to true,
+        "588.0.0.42.55" to true,
     )
 
     private val Instruction.call: MethodReference?
@@ -81,7 +80,7 @@ class MetaAiSearchFixtureTest {
 
     @Test
     fun `each declared build has every anchor once, and the patch goes in on its own classes`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

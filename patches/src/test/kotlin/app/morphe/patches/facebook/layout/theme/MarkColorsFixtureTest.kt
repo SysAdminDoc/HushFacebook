@@ -6,7 +6,6 @@ package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +15,7 @@ import org.junit.Test
  * the badge and logo tokens the extension goes by, as the patch checks when it applies.
  */
 class MarkColorsFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Test
     fun `the token enum holds the badge and logo tokens, on each declared build`() {

@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.notifications
 
 import app.morphe.Fixtures
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.reandroid.arsc.chunk.TableBlock
 import com.reandroid.arsc.model.ResourceEntry
 import java.io.File
@@ -27,7 +26,7 @@ import org.junit.Test
 class NotificationChimeFixtureTest {
     @Test
     fun `each declared build carries the chime the notification sound row saves`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

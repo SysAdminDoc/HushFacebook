@@ -9,7 +9,6 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.resolveStatic
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -39,7 +38,7 @@ import org.junit.Test
 class SaveStoryActionFixtureTest {
     @Test
     fun `every declared build has one save action among the story menu's types, created by one menu method`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -77,7 +76,7 @@ class SaveStoryActionFixtureTest {
      */
     @Test
     fun `every declared build adds its save item where a titled copy can follow, and the menu draws that title`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -177,7 +176,7 @@ class SaveStoryActionFixtureTest {
     /** The control: on each declared build a method the menu doesn't create has the action's shape and names the event too. */
     @Test
     fun `the composer's save button names the event in the same shape, outside the menu's types`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
         assertTrue("no declared build's fixture to check the control on", bundles.isNotEmpty())
         for (bundle in bundles) {

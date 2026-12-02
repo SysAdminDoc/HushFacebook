@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.chats
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -27,7 +26,7 @@ import org.junit.Test
  * `LX/45j;->A0Y` and the call is posted by `LX/45m;->A1P`. None of those names is used here.
  */
 class ReadReceiptFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun Instruction.called() = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
 

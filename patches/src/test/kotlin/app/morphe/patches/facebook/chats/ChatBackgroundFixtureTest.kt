@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.chats
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -24,7 +23,7 @@ import org.junit.Test
  * `threadKey` field, and only its onCreateView logs the mark. No obfuscated name is used here.
  */
 class ChatBackgroundFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Test
     fun `the chat screen hands its fragment and view to the extension first, on each declared build`() {

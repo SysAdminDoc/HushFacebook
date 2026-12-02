@@ -20,7 +20,6 @@ import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.refresh.enumConstant
 import app.morphe.patches.facebook.reels.gesture.COMPOSER_ACTION
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
@@ -94,7 +93,7 @@ private val EXPAND_NUMBERS = mapOf("588.0.0.42.55" to 2)
 
 class CommentSheetOptionsFixtureTest {
     private fun bundles(check: (File) -> Unit) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

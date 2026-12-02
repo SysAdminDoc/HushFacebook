@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.shared.redexOriginalName
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -37,7 +36,7 @@ import java.io.File
  * answering it. Read from 588 (2026-11-28); no obfuscated name is used here.
  */
 class CommentEmojiFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()

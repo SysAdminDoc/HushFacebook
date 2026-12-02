@@ -9,7 +9,6 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.layout.theme.DARK_MODE_ANSWER
 import app.morphe.patches.facebook.layout.theme.DarkModeFingerprint
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -42,7 +41,7 @@ class LightReelsTabBarsFixtureTest {
         DarkModeFingerprint.clearMatch()
     }
 
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     /**
      * Per build, what the Video tab's reads of its reels-in-tab answer paint, and whether its status bar
@@ -50,7 +49,7 @@ class LightReelsTabBarsFixtureTest {
      * bar to the helper.
      */
     private val darkPaints = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to (setOf(DarkPaint.TOP_BAR) to true),
             "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR) to true),
             "arm64-v8a-minapi28-storeless" to (setOf(DarkPaint.TOP_BAR) to true),

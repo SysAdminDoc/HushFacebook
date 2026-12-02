@@ -18,7 +18,6 @@ import app.morphe.patches.facebook.downloads.video.VideoFeedStoryMenuFingerprint
 import app.morphe.patches.facebook.downloads.video.fillsPostMenu
 import app.morphe.patches.facebook.downloads.video.opensPostMenu
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -45,7 +44,7 @@ import org.junit.Test
  * the post's attachments, an attachment's media, the post a share wraps and an album's attachments.
  */
 class PostMenuPhotoFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Before
     @After

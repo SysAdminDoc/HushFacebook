@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.coexist
 
 import app.morphe.Fixtures
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.reandroid.apk.ApkModule
 import com.reandroid.apk.ApkModuleXmlDecoder
 import org.junit.Assert.assertEquals
@@ -27,7 +26,7 @@ import javax.xml.parsers.DocumentBuilderFactory
  */
 class AppLabelFixtureTest {
     private fun bundles(check: (File) -> Unit) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {

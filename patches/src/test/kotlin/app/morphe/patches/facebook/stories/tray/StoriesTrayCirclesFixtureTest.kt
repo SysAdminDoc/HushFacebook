@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.stories.tray
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -31,7 +30,7 @@ import org.junit.Test
  * down, every one is found by shape.
  */
 class StoriesTrayCirclesFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Test
     fun `the row reports its list id and each container goes to the extension, on each declared build`() {

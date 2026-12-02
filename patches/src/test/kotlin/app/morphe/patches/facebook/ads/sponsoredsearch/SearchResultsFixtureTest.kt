@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.search.KEPT_MODULES
 import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.pageConstructorOf
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -38,7 +37,7 @@ class SearchResultsFixtureTest {
      * it again), per build.
      */
     private val expected = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to Triple(12, 3, 1),
+        "588.0.0.42.55" to Triple(12, 3, 1),
     )
 
     private fun locals(method: Method): Int {
@@ -48,7 +47,7 @@ class SearchResultsFixtureTest {
 
     @Test
     fun `each declared build has one search page, one module class and one module list`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expected.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {

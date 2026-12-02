@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.feed.treeTypeTag
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -40,7 +39,7 @@ class ProfilePostsFixtureTest {
      * ABI. 586's Android 9 build gives it two registers more.
      */
     private val expected = mapOf<String, Map<String, Pair<Int, Int?>>>(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to (37 to null),
             "armeabi-v7a" to (37 to null),
             "arm64-v8a-minapi28-storeless" to (39 to null),
@@ -54,7 +53,7 @@ class ProfilePostsFixtureTest {
 
     @Test
     fun `each declared build has one timeline story render method reading sponsored_data`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expected.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {

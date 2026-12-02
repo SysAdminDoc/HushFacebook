@@ -18,7 +18,6 @@ import app.morphe.patches.facebook.misc.settings.SettingsPatchHosts.on
 import app.morphe.patches.facebook.misc.settings.SettingsPatchHosts.setContentDescription
 import app.morphe.patches.facebook.misc.settings.SettingsPatchHosts.setOnClickListener
 import app.morphe.patches.facebook.misc.settings.SettingsPatchHosts.setOnTouchListener
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -371,7 +370,7 @@ class LogoLongPressTest {
      */
     @Test
     fun eachDeclaredBuildGivesTheLogoItsTouchListenerWhereThePatchLooks() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("a declared build has no pin", versions, pins.keys)
         val checked = mutableSetOf<String>()
         for (version in versions) {
