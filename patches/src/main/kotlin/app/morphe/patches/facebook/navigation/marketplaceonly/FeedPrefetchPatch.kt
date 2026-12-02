@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.navigation.tabbar.callRegisters
 import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.executeBytecode
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -116,13 +117,14 @@ private fun screenOnGuard(method: Method): PrefetchGuard? {
     if (code.none { it.literal == "main_feed" } || code.none { it.literal == "SUPPLEMENTAL_FETCH_SCREEN_ON" }) return null
     val cas = code.indices.singleOrNull { code[it].call?.toString() == "$ATOMIC_BOOLEAN->compareAndSet(ZZ)Z" }
         ?: return null
-    if (cas < 2 || cas + 9 >= code.size) return null
+    if (cas + 9 >= code.size) return null
     val args = code[cas].callRegisters()
     if (args.size != 3) return null
-    // The scheduler's pending flag is consumed, not set or merely read.
-    for ((instruction, register, value) in listOf(Triple(code[cas - 2], args[1], 1L), Triple(code[cas - 1], args[2], 0L))) {
-        if ((instruction as? OneRegisterInstruction)?.registerA != register ||
-            (instruction as? WideLiteralInstruction)?.wideLiteral != value) return null
+    // The scheduler's pending flag is consumed, not set or merely read. 589 loads the true once at
+    // the top of the body and reuses it, so each operand is read from the one constant reaching it.
+    for ((register, value) in listOf(args[1] to 1L, args[2] to 0L)) {
+        val writer = method.writersReaching(cas, register).singleOrNull()?.takeIf { it >= 0 } ?: return null
+        if (code[writer].opcode !in CONSTANTS || (code[writer] as? WideLiteralInstruction)?.wideLiteral != value) return null
     }
     if (code[cas + 1].opcode != Opcode.MOVE_RESULT) return null
     val result = (code[cas + 1] as OneRegisterInstruction).registerA
