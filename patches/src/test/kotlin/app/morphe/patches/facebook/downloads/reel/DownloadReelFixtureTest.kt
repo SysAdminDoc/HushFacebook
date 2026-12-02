@@ -65,11 +65,18 @@ class DownloadReelFixtureTest {
 
     /** What the block did on each ABI: how far in front of the assembly call it went, its first scratch register, and where it read the helper's six values (session, scoped context, player, story, buttons, markers); then where the render's layout flag is handed to the extension, and its register (#316). Both 588 phone ABIs lay the render out alike (read 2026-11-18): the builder is the render, the block goes in where the button loop exits into the straight run to the assembly call, and v2 to v7 are each written after it before anything reads them (v6 and v7 only past the call). */
     private val expected = mapOf(
-        "arm64-v8a" to "before=39 scratch=2 sources=[71, 1, 33, 11, 23, 21] layout=240 v8",
-        "armeabi-v7a" to "before=39 scratch=2 sources=[71, 1, 33, 11, 23, 21] layout=240 v8",
+        "588.0.0.42.55 arm64-v8a" to "before=39 scratch=2 sources=[71, 1, 33, 11, 23, 21] layout=240 v8",
+        "588.0.0.42.55 armeabi-v7a" to "before=39 scratch=2 sources=[71, 1, 33, 11, 23, 21] layout=240 v8",
         // 588's Android 9 build reads the player from its copy (v31) and the layout flag in the builder.
-        "arm64-v8a-minapi28-storeless" to "before=43 scratch=1 sources=[68, 10, 31, 14, 23, 21] layout=193 v7",
+        "588.0.0.42.55 arm64-v8a-minapi28-storeless" to "before=43 scratch=1 sources=[68, 10, 31, 14, 23, 21] layout=193 v7",
+        // 589's render (LX/09Mw;->A18, read 2026-12-02): the loop exits at 510 into the run to the
+        // assembly call at 550, v2 to v7 are written at 513 to 518 before anything reads them, the
+        // player comes from its field copy (v31) and the layout flag meets at 227 in v6.
+        "589.0.0.103.55 arm64-v8a" to "before=40 scratch=2 sources=[100, 8, 31, 12, 23, 21] layout=227 v6",
     )
+
+    /** How many values the More sheet's builder hands its row helper first thing: 589's lookup takes the user session too. */
+    private val rowValues = mapOf("588.0.0.42.55" to 6, "589.0.0.103.55" to 7)
 
     /** A render of the same Litho method as [render]: its name, its one scoped parameter and its return type. */
     private fun rendersLike(method: Method, render: Method) = method.name == render.name &&
@@ -192,15 +199,16 @@ class DownloadReelFixtureTest {
                             it.parameterTypes.map(CharSequence::toString) == sheetBuilder.parameterTypes.map(CharSequence::toString)
                     }
                     .implementation!!.instructions.toList()
-                val rowCall = sheetBody[6] as RegisterRangeInstruction
+                val values = rowValues.getValue(version)
+                val rowCall = sheetBody[values] as RegisterRangeInstruction
                 assertEquals(
-                    "${bundle.name}: the More sheet asks the row helper first thing, from v0 to v5",
-                    "$ROW_HELPER 0 6",
+                    "${bundle.name}: the More sheet asks the row helper first thing, from v0 up",
+                    "$ROW_HELPER 0 $values",
                     "${((rowCall as ReferenceInstruction).reference as MethodReference).name} ${rowCall.startRegister} ${rowCall.registerCount}",
                 )
                 assertEquals(
                     "${bundle.name}: the builder keeps the rest of its own code",
-                    sheetBuilder.implementation!!.instructions.count() + 7,
+                    sheetBuilder.implementation!!.instructions.count() + values + 1,
                     sheetBody.size,
                 )
                 assertTrue(
@@ -312,7 +320,7 @@ class DownloadReelFixtureTest {
                         unpadded(withoutLayoutHook(renderCode)),
                     )
                 }
-                actual[abi] = "before=${assemblyAt - (injectAt - hookShift)} scratch=$scratch sources=$sources layout=$layoutOriginal v$flagRegister"
+                actual["$version $abi"] = "before=${assemblyAt - (injectAt - hookShift)} scratch=$scratch sources=$sources layout=$layoutOriginal v$flagRegister"
 
                 // The helper builds the Download, Cast (#182) and Clean mode (#391) buttons, each behind
                 // its own switch, and adds each and its marker itself.
@@ -430,7 +438,7 @@ class DownloadReelFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
-        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(actual.keys))
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(actual.keys.map { it.substringAfter(" ") }))
         // The Android 9 bundle sits outside the fixture folder until its target can be declared, so its pin is read when it's there.
         assertEquals("where the block went and what it read", expected.filterKeys { it in actual || "-minapi" !in it }, actual)
     }

@@ -614,7 +614,8 @@ class DownloadReelShapesTest {
     /**
      * The button factory's parameters: up to 585 one accessibility action (LX/02xx; on 585), two
      * labels and the icon; 586 (LX/02mx;->A00) takes a second action of the same type right after
-     * the first, so the labels, the icon and the int each move up one.
+     * the first, so the labels, the icon and the int each move up one. 589 (LX/02fG;->A00) puts the
+     * component context and the factory's own instance between the icon and the Booleans.
      */
     @Test
     fun `the button factory takes one action up to 585 and two on 586`() {
@@ -638,5 +639,12 @@ class DownloadReelShapesTest {
         assertEquals("labels of two types", null, buttonFactoryLayout(oneLabel))
         val noInt = factory(2, 4).toMutableList().apply { set(16, "Z") }
         assertEquals("no int after the handlers", null, buttonFactoryLayout(noInt))
+
+        fun withExtras(vararg extras: String) = factory(2, 4).toMutableList().apply { addAll(7, extras.toList()) }
+        val latest = buttonFactoryLayout(withExtras("Lfixture/Context;", "Lfixture/Factory;"))!!
+        assertEquals("589: the int moves up two more", listOf(2, 4, 6, 18, 4, 2),
+            listOf(latest.actions, latest.label, latest.icon, latest.int, latest.trailingBooleans, latest.extras))
+        assertEquals("one value after the icon", null, buttonFactoryLayout(withExtras("Lfixture/Context;")))
+        assertEquals("a primitive after the icon", null, buttonFactoryLayout(withExtras("Lfixture/Context;", "I")))
     }
 }

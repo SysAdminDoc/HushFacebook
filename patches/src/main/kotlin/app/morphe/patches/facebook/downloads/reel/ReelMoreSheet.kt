@@ -54,6 +54,11 @@ private const val OBJECT = "Ljava/lang/Object;"
 /** The helper this adds to the sheet builder's class. */
 internal const val ROW_HELPER = "hushfacebookDownloadRow"
 
+private const val MORE_SHEET_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+
+/** What the player state lookup takes: origin and video id, after the user session on 589. */
+private val LOOKUP_SHAPES = listOf(listOf(PLAYER_ORIGIN, STRING), listOf(MORE_SHEET_SESSION, PLAYER_ORIGIN, STRING))
+
 /**
  * A reel's More sheet, the one with Playback speed, Captions and Clear mode, as the patch finds it.
  *
@@ -70,7 +75,10 @@ internal const val ROW_HELPER = "hushfacebookDownloadRow"
 internal class MoreSheet(
     /** The method that adds the Clear mode row, where the Download row goes in first. */
     val builder: MutableMethod,
-    /** The player state lookup: (PlayerOrigin, String) on the store, answering a class holding VideoPlayerParams. */
+    /**
+     * The player state lookup: (PlayerOrigin, String) on the store, answering a class holding
+     * VideoPlayerParams. 589 hands it the user session first.
+     */
     val lookup: MethodReference,
     /** How the builder calls it, `invoke-virtual/range` or `invoke-interface/range`. */
     val lookupInvoke: String,
@@ -119,10 +127,10 @@ internal fun BytecodePatchContext.moreSheet(patch: String): MoreSheet {
     val parameters = builderMethod.parameterTypes.map(CharSequence::toString)
 
     // The player state: looked up on one of the builder's parameters by origin and video id, and
-    // holding the player params the save reads.
+    // holding the player params the save reads. 589 hands the lookup the user session first.
     val lookupCall = instructions.filter { instruction ->
         val reference = instruction.methodReference() ?: return@filter false
-        reference.parameterTypes.map(CharSequence::toString) == listOf(PLAYER_ORIGIN, STRING) &&
+        reference.parameterTypes.map(CharSequence::toString) in LOOKUP_SHAPES &&
             reference.definingClass in parameters &&
             classDefByOrNull(reference.returnType)?.fields?.any { it.type == VIDEO_PLAYER_PARAMS } == true
     }.distinctBy { instruction -> instruction.methodReference()!!.let { "${it.definingClass}->${it.name}" } }
@@ -273,6 +281,8 @@ internal fun BytecodePatchContext.addDownloadRow(
         .singleOrPatchException("$patch: the one $what parameter of ${builder.definingClass}->${builder.name}")
 
     val store = parameter(sheet.lookup.definingClass, "player state store")
+    val lookupParameters = sheet.lookup.parameterTypes.map(CharSequence::toString)
+    val session = if (lookupParameters.first() == MORE_SHEET_SESSION) parameter(MORE_SHEET_SESSION, "user session") else null
     val origin = parameter(PLAYER_ORIGIN, "PlayerOrigin")
     val id = parameter(STRING, "video id")
     // 585 hands the builder its scoped context twice: the sheet's own, read for the row titles
@@ -284,15 +294,19 @@ internal fun BytecodePatchContext.addDownloadRow(
     val list = parameter(LIST, "row list")
     val story = storyType?.let { type -> parameters.indices.singleOrNull { parameters[it] == type } }
 
-    // The six values go to v0 to v5 first thing in the builder. Nothing can read a local at the top
-    // of a method before writing it, which is proved here rather than trusted, before anything changes.
-    builder.requireFreeAt(patch, 0, (0..5).toList())
+    // The six values, seven with the session, go to v0 up first thing in the builder. Nothing can
+    // read a local at the top of a method before writing it, which is proved here rather than
+    // trusted, before anything changes.
+    val values = listOfNotNull(store, session, origin, id, scoped, list)
+    builder.requireFreeAt(patch, 0, (0..values.size).toList())
 
     implementClick(sheet, MENU_HANDLER)
 
     // The helper, with fresh registers: v0 to v7 for the handler, v8 up for the row.
     val rowParameters = sheet.row.parameterTypes.map(CharSequence::toString)
-    val helperParameters = listOf(sheet.lookup.definingClass, PLAYER_ORIGIN, STRING, scopedType, LIST, OBJECT)
+    val helperParameters = listOf(sheet.lookup.definingClass) + lookupParameters + listOf(scopedType, LIST, OBJECT)
+    // The helper's parameters after the lookup's: the scoped context, the list and the story.
+    val looked = lookupParameters.size
     val locals = maxOf(16, 9 + rowParameters.size)
     val icon = sheet.downloadIcon
     val wrap = sheet.iconWrap
@@ -309,16 +323,16 @@ internal fun BytecodePatchContext.addDownloadRow(
         addInstructions(
             0,
             """
-                if-eqz p1, :done
-                ${sheet.lookupInvoke} { p0 .. p2 }, ${sheet.lookup.definingClass}->${sheet.lookup.name}($PLAYER_ORIGIN$STRING)${sheet.lookup.returnType}
+                if-eqz p${looked - 1}, :done
+                ${sheet.lookupInvoke} { p0 .. p$looked }, ${sheet.lookup.definingClass}->${sheet.lookup.name}(${lookupParameters.joinToString("")})${sheet.lookup.returnType}
                 move-result-object v1
                 if-eqz v1, :done
-                move-object/from16 v0, p3
+                move-object/from16 v0, p${looked + 1}
                 iget-object v2, v0, $scopedType->$contextField:$CONTEXT
                 const-string v3, "$hdField"
                 const-string v4, "$sdField"
                 const-string v5, "$manifestField"
-                move-object/from16 v6, p5
+                move-object/from16 v6, p${looked + 3}
                 invoke-static/range { v1 .. v6 }, $MENU_HANDLER->forReel($OBJECT$CONTEXT$STRING$STRING$STRING$OBJECT)$MENU_HANDLER
                 move-result-object v7
                 if-eqz v7, :done
@@ -331,7 +345,7 @@ internal fun BytecodePatchContext.addDownloadRow(
                 new-instance v8, ${sheet.row.definingClass}
 ${rowArguments(rowParameters, sheet.click, wrap.returnType)}
                 invoke-direct/range { v8 .. v${8 + rowParameters.size} }, ${sheet.row.definingClass}-><init>(${rowParameters.joinToString("")})V
-                move-object/from16 v0, p4
+                move-object/from16 v0, p${looked + 2}
                 invoke-interface { v0, v8 }, $LIST->add($OBJECT)Z
                 :done
                 return-void
@@ -341,17 +355,14 @@ ${rowArguments(rowParameters, sheet.click, wrap.returnType)}
     mutableClassDefBy(builder.definingClass).methods.add(helper)
 
     // First thing in the builder, before its own checks.
-    val storyMove = story?.let { "move-object/from16 v5, ${builder.parameterRegister(it)}" } ?: "const/4 v5, 0x0"
+    val last = values.size
+    val moves = values.mapIndexed { register, value -> "move-object/from16 v$register, ${builder.parameterRegister(value)}" }
+    val storyMove = story?.let { "move-object/from16 v$last, ${builder.parameterRegister(it)}" } ?: "const/4 v$last, 0x0"
     builder.addInstructions(
         0,
-        """
-            move-object/from16 v0, ${builder.parameterRegister(store)}
-            move-object/from16 v1, ${builder.parameterRegister(origin)}
-            move-object/from16 v2, ${builder.parameterRegister(id)}
-            move-object/from16 v3, ${builder.parameterRegister(scoped)}
-            move-object/from16 v4, ${builder.parameterRegister(list)}
-            $storyMove
-            invoke-static/range { v0 .. v5 }, ${builder.definingClass}->$ROW_HELPER(${helperParameters.joinToString("")})V
-        """,
+        buildString {
+            (moves + storyMove).forEach(::appendLine)
+            appendLine("invoke-static/range { v0 .. v$last }, ${builder.definingClass}->$ROW_HELPER(${helperParameters.joinToString("")})V")
+        },
     )
 }

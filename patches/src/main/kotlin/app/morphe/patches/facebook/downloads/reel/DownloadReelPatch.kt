@@ -72,6 +72,7 @@ private const val FB_USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSessio
 private const val CONTEXT = "Landroid/content/Context;"
 private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val LIST = "Ljava/util/List;"
+private const val BOXED_BOOLEAN = "Ljava/lang/Boolean;"
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 private const val OBJECT = "Ljava/lang/Object;"
 
@@ -315,12 +316,13 @@ val downloadReelPatch = patch(
         val parameters = factory.parameterTypes.map(CharSequence::toString)
 
         // 577 takes 19 parameters, 580 one boolean more (a MobileConfig flag Facebook reads for
-        // its own buttons), 586 a second accessibility action after the first. The booleans after
-        // the int are filled in order, so the shape is checked rather than one count.
+        // its own buttons), 586 a second accessibility action after the first, 589 the component
+        // context and the factory's own instance after the icon. The booleans after the int are
+        // filled in order, so the shape is checked rather than one count.
         val layout = buttonFactoryLayout(parameters)
         check(layout != null) {
             "The button factory takes ${parameters.size} parameters $parameters, expected the session, the mode, " +
-                "one or two actions, two labels, the icon, ten more, the int and three or four booleans"
+                "one or two actions, two labels, the icon, none or two more, ten more, the int and three or four booleans"
         }
 
         val modeType = parameters[1]
@@ -431,12 +433,13 @@ val downloadReelPatch = patch(
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            MutableMethodImplementation(HELPER_LOCALS + 6),
+            MutableMethodImplementation(FACTORY_BLOCK + parameters.size + 6),
         ).toMutable().apply {
             fun button(icon: String, testId: String, label: String, kind: Int) = buildButton(
                 factory = factory,
                 parameters = parameters,
                 actions = layout.actions,
+                extras = layout.extras,
                 trailingBooleans = layout.trailingBooleans,
                 mode = mode,
                 icon = icon,
@@ -706,18 +709,19 @@ internal fun BytecodePatchContext.addMissingSidebarDiagnostic() {
 /** How many values [sidebarButtonBlock] hands the helper: the session, the scoped context, the player, the story and the two lists. */
 internal const val SIDEBAR_BLOCK_ARGUMENTS = 6
 
-/** The locals the helper keeps for the button's factory call, whose 21 arguments (586) sit in v40 up to v60. */
-private const val HELPER_LOCALS = 61
+/** The first local of the helper's block for the button's factory call (21 arguments on 586 sit in v40 up to v60, 23 on 589 up to v62). */
+private const val FACTORY_BLOCK = 40
 
 /**
  * Where the button factory keeps its values: [actions] accessibility actions of one type from
- * index 2 (one up to 585, two on 586), then two labels of another type, the icon, ten values
- * ending in four handlers, the int, and [trailingBooleans] booleans.
+ * index 2 (one up to 585, two on 586), then two labels of another type, the icon, [extras] values
+ * 589 put after the icon (the component context and the factory's own instance), ten values ending
+ * in four handlers, the int, and [trailingBooleans] booleans.
  */
-internal class ButtonFactoryLayout(val actions: Int, val trailingBooleans: Int) {
+internal class ButtonFactoryLayout(val actions: Int, val trailingBooleans: Int, val extras: Int = 0) {
     val label get() = 2 + actions
     val icon get() = 4 + actions
-    val int get() = 14 + actions
+    val int get() = 14 + actions + extras
 }
 
 /** The layout of the button factory taking [parameters], or null when they have another shape. */
@@ -725,7 +729,12 @@ internal fun buttonFactoryLayout(parameters: List<String>): ButtonFactoryLayout?
     val action = parameters.getOrNull(2) ?: return null
     val actions = parameters.drop(2).takeWhile { it == action }.size
     if (actions !in 1..2) return null
-    val layout = ButtonFactoryLayout(actions, parameters.size - 15 - actions)
+    // The two Booleans come right after the icon up to 588; 589 puts two objects in between.
+    val afterIcon = 5 + actions
+    val extras = (afterIcon until parameters.size).firstOrNull { parameters[it] == BOXED_BOOLEAN }?.minus(afterIcon) ?: return null
+    if (extras != 0 && extras != 2) return null
+    if (parameters.subList(afterIcon, afterIcon + extras).any { !it.startsWith("L") }) return null
+    val layout = ButtonFactoryLayout(actions, parameters.size - 15 - actions - extras, extras)
     if (layout.trailingBooleans !in 3..4) return null
     if (parameters[layout.label + 1] != parameters[layout.label]) return null
     if (parameters.subList(layout.int - 4, layout.int).any { it != FUNCTION1 }) return null
@@ -1169,9 +1178,11 @@ $it
  *
  * Register use here is dictated by the instruction formats, not by taste. An `invoke-direct` with
  * arguments and an `iget` both take **4-bit** registers, so everything they touch has to sit in
- * `v0` to `v15`. The factory takes nineteen to twenty-one arguments, and thus needs as many
+ * `v0` to `v15`. The factory takes nineteen to twenty-three arguments, and thus needs as many
  * **consecutive** registers, so its block sits high at `v40` and each value is moved up once it is
- * built. The accessibility actions (two since 586) go in as null, as Facebook's own sidebar button
+ * built. 589's factory (arm64 LX/02fG;->A00) takes the component context and its own instance after
+ * the icon and reads them only when its last boolean is on, which it never is here, so both go in
+ * as null. The accessibility actions (two since 586) go in as null, as Facebook's own sidebar button
  * passes them: an action makes the button long-clickable, and its long press opened an empty gray
  * pop-up (#518). The first Boolean is no too. On 588 (arm64 LX/09Hd;->A0D) yes asks for the label
  * Facebook shows on a long press while the phone's font size is above default, and that label is
@@ -1187,6 +1198,7 @@ private fun buildButton(
     factory: MethodReference,
     parameters: List<String>,
     actions: Int,
+    extras: Int,
     trailingBooleans: Int,
     mode: FieldReference,
     icon: String,
@@ -1205,8 +1217,10 @@ private fun buildButton(
 ): String {
     val signature = "${factory.definingClass}->${factory.name}" +
         parameters.joinToString("", "(", ")") + factory.returnType
-    // Everything after the actions moves up one register for each action past the first (586's second).
+    // Everything after the actions moves up one register for each action past the first (586's second),
+    // and everything after the icon one more for each value 589 put after it.
     val shift = actions - 1
+    val tail = shift + extras
 
     return """
         move-object/from16 v0, p1
@@ -1238,19 +1252,20 @@ ${(1..shift).joinToString("") { "        move-object/from16 v${42 + it}, v2\n" }
 
         move-object/from16 v40, v6
         sget-object v41, ${mode.definingClass}->${mode.name}:${mode.type}
-        sget-object v${46 + shift}, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-        sget-object v${47 + shift}, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-        const-string v${48 + shift}, "$testId"
-        const-string v${49 + shift}, "$CAPTION"
-        const/16 v${50 + shift}, 0x0
-        move-object/from16 v${51 + shift}, v11
-        move-object/from16 v${52 + shift}, v12
-        move-object/from16 v${53 + shift}, v13
-        move-object/from16 v${54 + shift}, v14
-        const/16 v${55 + shift}, 0x11
-${trailingBooleanArguments(trailingBooleans, 56 + shift)}
+${(0 until extras).joinToString("") { "        const/16 v${46 + shift + it}, 0x0\n" }}
+        sget-object v${46 + tail}, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+        sget-object v${47 + tail}, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+        const-string v${48 + tail}, "$testId"
+        const-string v${49 + tail}, "$CAPTION"
+        const/16 v${50 + tail}, 0x0
+        move-object/from16 v${51 + tail}, v11
+        move-object/from16 v${52 + tail}, v12
+        move-object/from16 v${53 + tail}, v13
+        move-object/from16 v${54 + tail}, v14
+        const/16 v${55 + tail}, 0x11
+${trailingBooleanArguments(trailingBooleans, 56 + tail)}
 
-        invoke-static/range { v40 .. v${55 + shift + trailingBooleans} }, $signature
+        invoke-static/range { v40 .. v${55 + tail + trailingBooleans} }, $signature
         move-result-object v0
         move-object/from16 v1, p4
         invoke-interface { v1, v0 }, $LIST_ADD
