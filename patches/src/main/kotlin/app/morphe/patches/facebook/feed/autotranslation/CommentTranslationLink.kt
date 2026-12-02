@@ -17,6 +17,7 @@ import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -69,6 +70,7 @@ internal class CommentTranslationLink(
     val handlerScope: FieldReference,
     val componentContext: FieldReference,
     val stateOf: MethodReference,
+    val unwrap: MethodReference?,
     val withUpdates: MethodReference,
     val state: String,
     val flags: List<FieldReference>,
@@ -100,13 +102,17 @@ private fun argumentsOf(instruction: Instruction): List<Int>? = when (instructio
     else -> null
 }
 
-/** One read of a component's state: the static getter, the lazy-update step on the context, and the state's class. */
-private class StateRead(val stateOf: MethodReference, val withUpdates: MethodReference, val state: String)
+/**
+ * One read of a component's state: the static getter, the step 589 takes out of its answer, if
+ * any, the lazy-update step on the context, and the state's class.
+ */
+private class StateRead(val stateOf: MethodReference, val unwrap: MethodReference?, val withUpdates: MethodReference, val state: String)
 
 /**
  * The state reads in [code]: a static call taking one context and returning a container, its
  * move-result, a virtual call on that same context taking that container and returning one, its
- * move-result, and a cast of that answer to the state's class.
+ * move-result, and a cast of that answer to the state's class. 589 first takes the container's one
+ * no-argument getter and hands its answer on instead.
  */
 private fun stateReads(code: List<Instruction>): List<StateRead> = code.indices.mapNotNull { index ->
     val first = code[index]
@@ -118,24 +124,37 @@ private fun stateReads(code: List<Instruction>): List<StateRead> = code.indices.
     if (!context.startsWith("L") || !container.startsWith("L")) return@mapNotNull null
     val taken = code.getOrNull(index + 1)
     if (taken?.opcode != Opcode.MOVE_RESULT_OBJECT) return@mapNotNull null
-    val second = code.getOrNull(index + 2) ?: return@mapNotNull null
-    if (second.opcode != Opcode.INVOKE_VIRTUAL && second.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@mapNotNull null
+    var held = (taken as OneRegisterInstruction).registerA
+    var step = index + 2
+    val unwrap = code.getOrNull(step)?.takeIf { it.opcode in LINK_VIRTUALS }?.let(::linkMethodOf)?.takeIf { call ->
+        call.definingClass == container && call.parameterTypes.isEmpty() && call.returnType.startsWith("L") &&
+            argumentsOf(code[step]) == listOf(held) && code.getOrNull(step + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    if (unwrap != null) {
+        held = (code[step + 1] as OneRegisterInstruction).registerA
+        step += 2
+    }
+    val kept = unwrap?.returnType ?: container
+    val second = code.getOrNull(step) ?: return@mapNotNull null
+    if (second.opcode !in LINK_VIRTUALS) return@mapNotNull null
     val withUpdates = linkMethodOf(second) ?: return@mapNotNull null
-    if (withUpdates.definingClass != context || withUpdates.returnType != container ||
-        withUpdates.parameterTypes.map { it.toString() } != listOf(container)
+    if (withUpdates.definingClass != context || withUpdates.returnType != kept ||
+        withUpdates.parameterTypes.map { it.toString() } != listOf(kept)
     ) {
         return@mapNotNull null
     }
     val contextRegister = argumentsOf(first)?.singleOrNull() ?: return@mapNotNull null
-    if (argumentsOf(second) != listOf(contextRegister, (taken as OneRegisterInstruction).registerA)) return@mapNotNull null
-    val result = code.getOrNull(index + 3)
+    if (argumentsOf(second) != listOf(contextRegister, held)) return@mapNotNull null
+    val result = code.getOrNull(step + 1)
     if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) return@mapNotNull null
-    val cast = code.getOrNull(index + 4)
+    val cast = code.getOrNull(step + 2)
     if (cast?.opcode != Opcode.CHECK_CAST) return@mapNotNull null
     if ((cast as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) return@mapNotNull null
     val state = ((cast as ReferenceInstruction).reference as? TypeReference)?.type ?: return@mapNotNull null
-    StateRead(stateOf, withUpdates, state)
+    StateRead(stateOf, unwrap, withUpdates, state)
 }
+
+private val LINK_VIRTUALS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
 
 /**
  * The comment body's See translation link, found in [bodyType] (the class [findCommentTypeReads]
@@ -145,9 +164,13 @@ private fun stateReads(code: List<Instruction>): List<StateRead> = code.indices.
  * dispatch, (Object)Object, is the one the body calls on handlers. Its render is the one method
  * that builds a handler, from a call whose last argument is a constant click id the event method
  * also loads, and whose answer lands where nothing branches to the instruction after it. Refuses
- * unless each part is there exactly once. Changes nothing.
+ * unless each part is there exactly once. Changes nothing. [classOf] reads a class of the APK, for
+ * a builder that keeps the click id itself (589).
  */
-internal fun BytecodePatchContext.findCommentTranslationLink(bodyType: String): CommentTranslationLink {
+internal fun BytecodePatchContext.findCommentTranslationLink(
+    bodyType: String,
+    classOf: (String) -> ClassDef? = { classDefByOrNull(it) },
+): CommentTranslationLink {
     val body = classDefByOrNull(bodyType) ?: refuseLink("the comment body $bodyType isn't in the app")
     val events = body.methods.filter {
         it.returnType == LINK_OBJECT && it.parameterTypes.size == 2 &&
@@ -199,14 +222,25 @@ internal fun BytecodePatchContext.findCommentTranslationLink(bodyType: String): 
     if (call + 2 in branchTargets(renderCode)) {
         refuseLink("${render.definingClass}->${render.name} branches to the instruction after its $handler lands")
     }
-    if (builder.parameterTypes.lastOrNull()?.toString() != "I") {
-        refuseLink("${builder.asSmali()} doesn't take a click id last")
+    // 589's builder keeps the click id itself: a static (`LX/07cJ;->A0Q`) handing its arguments on
+    // with the id loaded first.
+    val (idCaller, idCall) = if (builder.parameterTypes.lastOrNull()?.toString() == "I") render to call else {
+        val own = classOf(builder.definingClass)?.methods?.singleOrNull {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.name == builder.name && it.returnType == builder.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)
+        } ?: refuseLink("${builder.asSmali()} doesn't take a click id last")
+        val ownCode = own.implementation?.instructions?.toList().orEmpty()
+        val handOns = ownCode.indices.filter { at ->
+            linkMethodOf(ownCode[at])?.let { it.returnType == builder.returnType && it.parameterTypes.lastOrNull()?.toString() == "I" } == true
+        }
+        own to (handOns.singleOrNull() ?: refuseLink("${builder.asSmali()} doesn't take a click id last, or hand one on once"))
     }
-    val id = argumentsOf(renderCode[call])?.lastOrNull()
-        ?: refuseLink("${render.definingClass}->${render.name} hands ${builder.asSmali()} no click id")
-    val writers = render.writersReaching(call, id)
+    val idCode = idCaller.implementation!!.instructions.toList()
+    val id = argumentsOf(idCode[idCall])?.lastOrNull()
+        ?: refuseLink("${idCaller.definingClass}->${idCaller.name} hands ${builder.asSmali()} no click id")
+    val writers = idCaller.writersReaching(idCall, id)
     val literals = writers.map { at ->
-        val writer = renderCode.getOrNull(at)
+        val writer = idCode.getOrNull(at)
         if (writer == null || writer.opcode !in LINK_CONSTS) refuseLink("the click id given to ${builder.asSmali()} isn't a constant")
         (writer as WideLiteralInstruction).wideLiteral
     }.distinct()
@@ -221,6 +255,7 @@ internal fun BytecodePatchContext.findCommentTranslationLink(bodyType: String): 
         handlerScope = scope,
         componentContext = componentContext,
         stateOf = stateRead.stateOf,
+        unwrap = stateRead.unwrap,
         withUpdates = stateRead.withUpdates,
         state = stateRead.state,
         flags = flags,
@@ -279,6 +314,15 @@ internal fun linkHelper(link: CommentTranslationLink): MutableMethod = Immutable
     )
 }
 
+/** The tap helper's step out of the state getter's answer in v3, as the event method takes it on 589. */
+private fun unwrapSmali(link: CommentTranslationLink): String = link.unwrap?.let {
+    """
+        if-eqz v3, :no
+        invoke-virtual { v3 }, ${it.asSmali()}
+        move-result-object v3
+    """.trimIndent()
+}.orEmpty()
+
 /**
  * (Object)Z on the body: for a handler of the link's class whose scope still names a component
  * context, reads the comment's state as the event method does, with lazy updates applied, so a tap
@@ -309,6 +353,7 @@ internal fun tapHelper(link: CommentTranslationLink): MutableMethod = ImmutableM
             if-eqz v2, :no
             invoke-static { v2 }, ${link.stateOf.asSmali()}
             move-result-object v3
+            ${unwrapSmali(link)}
             invoke-virtual { v2, v3 }, ${link.withUpdates.asSmali()}
             move-result-object v3
             instance-of v4, v3, ${link.state}

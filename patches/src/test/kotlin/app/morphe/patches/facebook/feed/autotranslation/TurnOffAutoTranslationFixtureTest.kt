@@ -44,6 +44,12 @@ import org.junit.Test
  * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class TurnOffAutoTranslationFixtureTest {
+    /** Whether a build's comment body takes one more step out of the state getter's answer before its lazy updates. */
+    private val unwrapsState = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    /** Whether a build's link builder keeps the click id itself, handing it on from a static of its own class. */
+    private val keepsClickId = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
     private companion object {
         /** The Reels queries' variable that keeps the server from translating a reel's caption (#579), as 588 names it. */
         const val SKIP_CAPTION_TRANSLATION = "skip_ucs_caption_translation"
@@ -171,10 +177,23 @@ class TurnOffAutoTranslationFixtureTest {
                 val name = bundle.name
                 val anchors = anchors(bundle)
                 assertEquals("$name: models with a translation_type getter", 1, anchors.models.size)
-                val context = PatchContexts.of(
-                    anchors.models + anchors.enumClass + anchors.footer + anchors.outlined + anchors.commentEnum + anchors.commentBodies +
-                        anchors.queryHolders + anchors.setterClasses + ExtensionDex.classDef(SETTINGS_STATUS),
-                )
+                val anchored = anchors.models + anchors.enumClass + anchors.footer + anchors.outlined + anchors.commentEnum +
+                    anchors.commentBodies + anchors.queryHolders + anchors.setterClasses + ExtensionDex.classDef(SETTINGS_STATUS)
+                // 589's link builder hands the click id on from a static of its own class (LX/07cJ;->A0Q), which
+                // no anchor holds: a first look finds that class, and the patch runs with it.
+                val idKeeper = PatchContexts.of(anchored).let { look ->
+                    val link = look.findCommentTranslationLink(look.findCommentTypeReads().first().method.definingClass) { type ->
+                        look.classDefByOrNull(type) ?: FixtureDex.classes(bundle, setOf(type))[type]
+                    }
+                    val keepsId = link.builder.parameterTypes.lastOrNull()?.toString() != "I"
+                    if (keepsId && anchored.none { it.type == link.builder.definingClass }) {
+                        FixtureDex.classes(bundle, setOf(link.builder.definingClass)).values.toList()
+                    } else {
+                        emptyList()
+                    }
+                }
+                assertEquals("$name: a builder that keeps the click id itself", keepsClickId.getValue(version), idKeeper.isNotEmpty())
+                val context = PatchContexts.of(anchored + idKeeper)
                 val setterMethod = anchors.setterClasses.single { it.type == anchors.querySetter.definingClass }.methods.single {
                     it.name == anchors.querySetter.name && it.returnType == "V" &&
                         it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/Boolean;")
@@ -201,6 +220,12 @@ class TurnOffAutoTranslationFixtureTest {
                 assertEquals("$linkWhere: the state is read from that context",
                     listOf(link.componentContext.type), link.stateOf.parameterTypes.map(CharSequence::toString))
                 assertEquals("$linkWhere: lazy updates applied on that context", link.componentContext.type, link.withUpdates.definingClass)
+                assertEquals("$linkWhere: a step out of the getter's answer", unwrapsState.getValue(version), link.unwrap != null)
+                link.unwrap?.let { unwrap ->
+                    assertEquals("$linkWhere: on the getter's answer", link.stateOf.returnType, unwrap.definingClass)
+                    assertEquals("$linkWhere: whose answer the lazy updates take", listOf(unwrap.returnType),
+                        link.withUpdates.parameterTypes.map(CharSequence::toString))
+                }
                 assertEquals("$linkWhere: the state's two flags", 2, link.flags.map { it.toString() }.distinct().size)
                 assertTrue("$linkWhere: flags on the state", link.flags.all { it.definingClass == link.state && it.type == "Z" })
                 assertEquals("$linkWhere: the handler's dispatch", link.handler, link.dispatch.definingClass)
@@ -289,7 +314,7 @@ class TurnOffAutoTranslationFixtureTest {
                 val wanted = listOf(
                     link.handler, link.handlerScope.toString(), link.componentContext.toString(), link.stateOf.toString(),
                     link.withUpdates.toString(), link.state, link.dispatch.toString(),
-                ) + link.flags.map { it.toString() }
+                ) + link.flags.map { it.toString() } + listOfNotNull(link.unwrap?.toString())
                 for (reference in wanted) assertTrue("$linkWhere: the tap helper holds $reference", reference in tapRefs)
                 val tapCode = tapHelper.implementation!!.instructions.toList()
                 assertEquals("$linkWhere: both flags read", 2, tapCode.count { it.opcode == Opcode.IGET_BOOLEAN })
