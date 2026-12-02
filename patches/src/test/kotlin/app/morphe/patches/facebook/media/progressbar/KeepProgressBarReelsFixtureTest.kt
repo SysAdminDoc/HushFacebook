@@ -36,6 +36,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -1829,12 +1830,29 @@ class KeepProgressBarReelsFixtureTest {
         listOf(held.reel, held.host, held.index).forEach { field ->
             assertTrue("$where: the registry stores $field", registryCode.any { it.opcode == Opcode.IPUT_OBJECT && it.reference() == field })
         }
-        assertEquals("$where: the hide flag is the one the registry tests", registryCode[returns.test - 1].reference(), held.hideFlag)
+        // 589's registry has no hide flag, so the helper reads none.
+        val flagged = returns.hasFlag
+        if (flagged) {
+            assertEquals("$where: the hide flag is the one the registry tests", registryCode[returns.test - 1].reference(), held.hideFlag)
+        } else {
+            assertNull("$where: a hide flag the registry doesn't have", held.hideFlag)
+        }
+        // 589's load finds the registry in a static of its own class it calls on the scrubber.
         val loadCode = load.method.code()
-        assertTrue("$where: the load finds the registry by that context and lookup", loadCode.indices.any { at ->
-            loadCode[at].reference() == held.lookup && loadCode.getOrNull(at - 2)?.reference() == held.context
-        })
-        assertTrue("$where: on the id ${held.id}", loadCode.any { it is NarrowLiteralInstruction && it.narrowLiteral == held.id })
+        val finders = loadCode.mapNotNull { call ->
+            (call.takeIf { it.opcode == Opcode.INVOKE_STATIC } as? ReferenceInstruction)?.reference as? MethodReference
+        }.filter { it.definingClass == load.method.definingClass && it.returnType == registry.definingClass }
+            .distinctBy { it.toString() }.mapNotNull { call ->
+                val owner = known.getOrPut(call.definingClass) { FixtureDex.classes(bundle, setOf(call.definingClass))[call.definingClass] }
+                owner?.methods?.singleOrNull {
+                    it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+                }
+            }
+        val finding = (listOf(load.method) + finders).map { it.code() }.filter { code ->
+            code.indices.any { at -> code[at].reference() == held.lookup && code.getOrNull(at - 2)?.reference() == held.context }
+        }
+        assertEquals("$where: the load or a static it calls finds the registry by that context and lookup", 1, finding.size)
+        assertTrue("$where: on the id ${held.id}", finding.single().any { it is NarrowLiteralInstruction && it.narrowLiteral == held.id })
 
         val context = PatchContexts.of(listOf(base, ExtensionDex.classDef(PROGRESS_BAR)))
         context.fillHandOverHeld(base.type, held, returns, load)
@@ -1852,12 +1870,16 @@ class KeepProgressBarReelsFixtureTest {
             AccessFlags.PUBLIC.isSet(helperMethod.accessFlags) && AccessFlags.STATIC.isSet(helperMethod.accessFlags))
         assertEquals("$where: the helper's registers, ten locals and the scrubber", 11, helperMethod.implementation!!.registerCount)
         val helper = helperMethod.code()
+        // Past the registry's cast, every place sits two earlier with no hide flag to test.
+        val f = if (flagged) 0 else 2
         assertEquals("$where: the helper's code", listOf(
             // The registry, found the way the load finds it.
             Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST, Opcode.INVOKE_STATIC,
             Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
+        ) + listOfNotNull(
             // Nothing while it hides every bar.
-            Opcode.IGET_BOOLEAN, Opcode.IF_NEZ,
+            Opcode.IGET_BOOLEAN.takeIf { flagged }, Opcode.IF_NEZ.takeIf { flagged },
+        ) + listOf(
             // The scrubber's session, reel, host, surface and origin, none of the last three missing.
             Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IF_EQZ,
             Opcode.IGET_OBJECT, Opcode.IF_EQZ,
@@ -1874,28 +1896,30 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: on the context and the id", listOf((helper[2] as OneRegisterInstruction).registerA, (helper[3] as OneRegisterInstruction).registerA),
             (helper[4] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
         assertEquals("$where: cast to the registry", registry.definingClass, helper[6].reference())
-        assertEquals("$where: the hide flag", held.hideFlag, helper[7].reference())
+        if (flagged) assertEquals("$where: the hide flag", held.hideFlag, helper[7].reference())
+        val fields = listOf(9, 10, 12, 13, 15, 18).map { it - f }
         assertEquals("$where: the arguments' fields", listOf(held.session, held.reel, held.host, held.surface, held.origin, held.index),
-            listOf(9, 10, 12, 13, 15, 18).map { helper[it].reference() })
+            fields.map { helper[it].reference() })
         assertEquals("$where: each in its argument's register", (2..6).toList() + 8,
-            listOf(9, 10, 12, 13, 15, 18).map { (helper[it] as TwoRegisterInstruction).registerA })
-        assertEquals("$where: no key", 7, (helper[17] as OneRegisterInstruction).registerA)
-        assertEquals("$where: the index unboxed", "Ljava/lang/Integer;->intValue()I", helper[20].reference())
-        val landings = mapOf(8 to 29, 11 to 29, 14 to 29, 16 to 29, 19 to 23, 22 to 24)
+            fields.map { (helper[it] as TwoRegisterInstruction).registerA })
+        assertEquals("$where: no key", 7, (helper[17 - f] as OneRegisterInstruction).registerA)
+        assertEquals("$where: the index unboxed", "Ljava/lang/Integer;->intValue()I", helper[20 - f].reference())
+        val landings = (if (flagged) mapOf(8 to 29) else emptyMap()) +
+            mapOf(11 to 29, 14 to 29, 16 to 29, 19 to 23, 22 to 24).entries.associate { (from, to) -> from - f to to - f }
         assertEquals("$where: the branches land on the return, the index's 0 and the hand-over", landings,
             landings.keys.associateWith { (helper[it] as BuilderOffsetInstruction).target.location.index })
         assertEquals("$where: the default saved, set to the scrubber's own holder and put back",
             listOf(returns.defaultHolder, load.ownHolder, returns.defaultHolder, returns.defaultHolder),
-            listOf(24, 25, 26, 28).map { helper[it].reference() })
+            listOf(24, 25, 26, 28).map { helper[it - f].reference() })
         val scrubber = helperMethod.implementation!!.registerCount - 1
         assertEquals("$where: the saved default in v9, the holder read off the scrubber into its register, and stored",
             listOf(9, scrubber, scrubber, scrubber, 9),
-            listOf((helper[24] as TwoRegisterInstruction).registerA, (helper[25] as TwoRegisterInstruction).registerA,
-                (helper[25] as TwoRegisterInstruction).registerB, (helper[26] as TwoRegisterInstruction).registerA,
-                (helper[28] as TwoRegisterInstruction).registerA))
-        val call = helper[27] as RegisterRangeInstruction
+            listOf((helper[24 - f] as TwoRegisterInstruction).registerA, (helper[25 - f] as TwoRegisterInstruction).registerA,
+                (helper[25 - f] as TwoRegisterInstruction).registerB, (helper[26 - f] as TwoRegisterInstruction).registerA,
+                (helper[28 - f] as TwoRegisterInstruction).registerA))
+        val call = helper[27 - f] as RegisterRangeInstruction
         assertEquals("$where: the helper runs the registry's hand-over",
-            "${registry.definingClass}->${registry.name}(${types.joinToString("")})V", helper[27].reference())
+            "${registry.definingClass}->${registry.name}(${types.joinToString("")})V", helper[27 - f].reference())
         assertEquals("$where: on the registry and its eight arguments", listOf(HAND_OVER_PARAMETERS + 1, 0), listOf(call.registerCount, call.startRegister))
         extensionHas(where, "$PROGRESS_BAR->$HAND_OVER_HELD_STUB(Ljava/lang/Object;)V")
     }

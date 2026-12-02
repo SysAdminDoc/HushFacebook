@@ -3253,7 +3253,8 @@ internal class HeldHandOver(
     val context: String,
     val lookup: String,
     val id: Int,
-    val hideFlag: String,
+    /** Null on 589, whose registry has none. */
+    val hideFlag: String?,
     val session: String,
     val reel: String,
     val host: String,
@@ -3263,10 +3264,47 @@ internal class HeldHandOver(
 )
 
 /**
+ * 589's load (`LX/0A4V;->onLoad`) stores its holder in what a static of its own class answers on the
+ * scrubber (`LX/0A4V;->A04`), which finds the registry the way 588's load does inline and casts it.
+ * That static, the index of its cast and the register holding the scrubber there, or null unless the
+ * registry at [store] in [method] comes from such a call on [self] and [classOf] has it.
+ */
+private fun registryFinder(
+    method: Method,
+    store: Int,
+    registry: Int,
+    self: Int,
+    registryType: String,
+    classOf: (String) -> ClassDef?,
+): Triple<Method, Int, Int>? {
+    val code = method.implementation!!.instructions.toList()
+    val result = method.writersReaching(store, registry).singleOrNull()
+        ?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
+    val call = code[result - 1] as? FiveRegisterInstruction ?: return null
+    val called = (code[result - 1] as ReferenceInstruction).reference as? MethodReference ?: return null
+    if (code[result - 1].opcode != Opcode.INVOKE_STATIC || call.registerCount != 1 || call.registerC != self ||
+        method.writersReaching(result - 1, self) != listOf(-1) || called.returnType != registryType ||
+        called.definingClass != method.definingClass || called.parameterTypes.map(CharSequence::toString) != listOf(method.definingClass)
+    ) {
+        return null
+    }
+    val finder = classOf(called.definingClass)?.methods?.singleOrNull {
+        it.name == called.name && it.returnType == registryType &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(method.definingClass) && AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return null
+    val finderCode = finder.implementation?.instructions?.toList() ?: return null
+    val back = finderCode.indices.singleOrNull { finderCode[it].opcode == Opcode.RETURN_OBJECT } ?: return null
+    val cast = finder.writersReaching(back, (finderCode[back] as OneRegisterInstruction).registerA).singleOrNull()
+        ?.takeIf { it > 0 && finderCode[it].opcode == Opcode.CHECK_CAST && finderCode[it].reference() == registryType } ?: return null
+    return Triple(finder, cast, finder.implementation!!.registerCount - 1)
+}
+
+/**
  * Finds the [HeldHandOver] for [base], whose [load] stores the scrubber's own holder as the registry's
  * default, and whose registry hands a reel over in [returns]' method. The registry is the one the load
  * stores in: a cast of what a static `(Context, int)` call answers on a constant and on what a static
- * `(View)` call answers on the scrubber. The reel, host and index fields are the ones the registry stores
+ * `(View)` call answers on the scrubber, in the load or (589) in a static of its own it calls on the
+ * scrubber ([registryFinder]). The reel, host and index fields are the ones the registry stores
  * its arguments in (the index boxed), and the session, surface and origin fields the one field of each
  * argument's type in [base] and the classes it extends that [classOf] has. Refuses unless each part is
  * there once and every field is public or [base]'s own.
@@ -3290,42 +3328,52 @@ internal fun heldHandOver(base: ClassDef, load: ScrubberLoad, returns: RegistryR
     val store = code.indices.singleOrNull { code[it].opcode == Opcode.IPUT_OBJECT && code[it].reference() == returns.defaultHolder }
         ?: refuse("$where no longer stores the registry's default holder ${returns.defaultHolder} once")
     val registry = (code[store] as TwoRegisterInstruction).registerB
-    val cast = writer(store, registry, Opcode.CHECK_CAST)?.takeIf { code[it].reference() == registryType }
+    val self = method.implementation!!.registerCount - 1 -
+        method.parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.sum()
+    val (finder, cast, scrubber) = writer(store, registry, Opcode.CHECK_CAST)?.takeIf { code[it].reference() == registryType }
+        ?.let { Triple(method, it, self) }
+        ?: registryFinder(method, store, registry, self, registryType, classOf)
         ?: refuse("$where no longer stores its holder in a $registryType it has just cast")
-    val found = writer(cast, registry, Opcode.MOVE_RESULT_OBJECT) ?: refuse("$where no longer casts a call's answer as the registry")
-    val lookupCall = code[found - 1] as? FiveRegisterInstruction
-    val lookup = (code[found - 1] as? ReferenceInstruction)?.reference as? MethodReference
-    if (code[found - 1].opcode != Opcode.INVOKE_STATIC || lookupCall == null || lookupCall.registerCount != 2 || lookup == null ||
+    val finderCode = finder.implementation!!.instructions.toList()
+    fun finderWriter(at: Int, register: Int, opcode: Opcode) =
+        finder.writersReaching(at, register).singleOrNull()?.takeIf { it > 0 && finderCode[it].opcode == opcode }
+    val found = finderWriter(cast, (finderCode[cast] as OneRegisterInstruction).registerA, Opcode.MOVE_RESULT_OBJECT)
+        ?: refuse("$where no longer casts a call's answer as the registry")
+    val lookupCall = finderCode[found - 1] as? FiveRegisterInstruction
+    val lookup = (finderCode[found - 1] as? ReferenceInstruction)?.reference as? MethodReference
+    if (finderCode[found - 1].opcode != Opcode.INVOKE_STATIC || lookupCall == null || lookupCall.registerCount != 2 || lookup == null ||
         lookup.parameterTypes.map(CharSequence::toString) != listOf("Landroid/content/Context;", "I") || lookup.returnType != "Ljava/lang/Object;"
     ) {
         refuse("$where no longer finds the registry with a static (Context, int) call")
     }
-    val idAt = method.writersReaching(found - 1, lookupCall.registerD).singleOrNull()
-    val id = idAt?.takeIf { it >= 0 && code[it].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16) }
-        ?.let { (code[it] as NarrowLiteralInstruction).narrowLiteral }
+    val idAt = finder.writersReaching(found - 1, lookupCall.registerD).singleOrNull()
+    val id = idAt?.takeIf { it >= 0 && finderCode[it].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16) }
+        ?.let { (finderCode[it] as NarrowLiteralInstruction).narrowLiteral }
         ?: refuse("$where no longer asks for the registry by a constant id")
-    val contextAt = writer(found - 1, lookupCall.registerC, Opcode.MOVE_RESULT_OBJECT)
+    val contextAt = finderWriter(found - 1, lookupCall.registerC, Opcode.MOVE_RESULT_OBJECT)
         ?: refuse("$where no longer asks for the registry with a context a call answers")
-    val contextCall = code[contextAt - 1] as? FiveRegisterInstruction
-    val context = (code[contextAt - 1] as? ReferenceInstruction)?.reference as? MethodReference
-    val self = method.implementation!!.registerCount - 1 -
-        method.parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.sum()
-    if (code[contextAt - 1].opcode != Opcode.INVOKE_STATIC || contextCall == null || contextCall.registerCount != 1 || context == null ||
+    val contextCall = finderCode[contextAt - 1] as? FiveRegisterInstruction
+    val context = (finderCode[contextAt - 1] as? ReferenceInstruction)?.reference as? MethodReference
+    if (finderCode[contextAt - 1].opcode != Opcode.INVOKE_STATIC || contextCall == null || contextCall.registerCount != 1 || context == null ||
         context.parameterTypes.map(CharSequence::toString) != listOf("Landroid/view/View;") || context.returnType != "Landroid/content/Context;" ||
-        contextCall.registerC != self || method.writersReaching(contextAt - 1, self) != listOf(-1)
+        contextCall.registerC != scrubber || finder.writersReaching(contextAt - 1, scrubber) != listOf(-1)
     ) {
         refuse("$where no longer takes the registry's context from the scrubber with a static (View) call")
     }
 
     val registryCode = returns.method.implementation!!.instructions.toList()
-    val hideFlag = registryCode[returns.test - 1].reference()?.takeIf { it.substringBefore("->") == registryType }
-        ?: refuse("$registryType's hide flag is no longer a field of its own")
-    val hideField = classOf(registryType)?.fields?.singleOrNull { "${it.definingClass}->${it.name}:${it.type}" == hideFlag }
-        ?: refuse("$hideFlag, $registryType's hide flag, went missing")
     val basePackage = base.type.substringBeforeLast('/')
     fun reachable(flags: Int, owner: String) = owner == base.type || !AccessFlags.PRIVATE.isSet(flags) &&
         (AccessFlags.PUBLIC.isSet(flags) || AccessFlags.PROTECTED.isSet(flags) || owner.substringBeforeLast('/') == basePackage)
-    if (!reachable(hideField.accessFlags, registryType)) refuse("$hideFlag, $registryType's hide flag, isn't for the scrubber to read")
+    // 589's registry has no hide flag to read ([RegistryReturns.hasFlag]).
+    val hideFlag = if (!returns.hasFlag) null else {
+        val flag = registryCode[returns.test - 1].reference()?.takeIf { it.substringBefore("->") == registryType }
+            ?: refuse("$registryType's hide flag is no longer a field of its own")
+        val hideField = classOf(registryType)?.fields?.singleOrNull { "${it.definingClass}->${it.name}:${it.type}" == flag }
+            ?: refuse("$flag, $registryType's hide flag, went missing")
+        if (!reachable(hideField.accessFlags, registryType)) refuse("$flag, $registryType's hide flag, isn't for the scrubber to read")
+        flag
+    }
     val chain = generateSequence(base) { owner -> owner.superclass?.let(classOf) }.take(32).toList()
     val owners = chain.map { it.type }.toSet()
     fun usable(field: String, what: String): String {
@@ -3394,7 +3442,7 @@ internal fun isHandOverHeldStub(method: Method) = method.name == HAND_OVER_HELD_
  * The helper on the scrubber base for #632: the registry's hand-over of the reel the scrubber it's
  * handed holds, run as the registry runs it on a swipe, on the scrubber's own session, reel, host,
  * surface, origin and index with no key, so the registry takes its default holder, which is the
- * scrubber's own for the call and what it was after. A registry with its hide flag set, or a scrubber
+ * scrubber's own for the call and what it was after. A registry with its hide flag set (589's has none), or a scrubber
  * with no reel, surface or player origin to hand over, is left alone.
  * Ten locals: the registry and its nine arguments' worth in v0 to v8, the old default in v9.
  */
@@ -3420,8 +3468,7 @@ internal fun handOverHeldHelper(base: String, held: HeldHandOver, returns: Regis
                 invoke-static { v1, v0 }, ${held.lookup}
                 move-result-object v0
                 check-cast v0, ${registry.definingClass}
-                iget-boolean v2, v0, ${held.hideFlag}
-                if-nez v2, :hidden
+                ${held.hideFlag?.let { "iget-boolean v2, v0, $it\n                if-nez v2, :hidden" }.orEmpty()}
                 iget-object v2, p0, ${held.session}
                 iget-object v3, p0, ${held.reel}
                 if-eqz v3, :hidden
