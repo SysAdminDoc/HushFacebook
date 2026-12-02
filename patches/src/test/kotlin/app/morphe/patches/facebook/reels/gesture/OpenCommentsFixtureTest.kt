@@ -57,7 +57,7 @@ import java.io.File
 
 /**
  * Open comments with a gesture (#179) on every Facebook build the bundle declares (arm64 and
- * armv7): one Comment button object whose static click handler holds "tap_comment_button" and whose
+ * armv7): one Comment button object whose static click handler holds "ufi_comment_tap" and whose
  * constructor takes the reel the double-tap like takes, the reel like helper's double-tap like, the
  * gesture view's heart, and the long-press handlers with their Unit return, plus for Clean mode the
  * click's own sheet calls and what each handler keeps for them. The patch's hooks are put

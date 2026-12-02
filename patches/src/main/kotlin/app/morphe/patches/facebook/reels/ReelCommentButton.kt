@@ -34,7 +34,7 @@ import com.android.tools.smali.dexlib2.util.MethodUtil
  * - Both places that build the button ask the reel's feedback tree (TreeJNI) for
  *   "can_viewer_comment" by its field key, the name's String.hashCode(), and build nothing for a no:
  *   the UDD sidebar's own builder (LX/AF0;->A01, the one method creating the class whose click
- *   handler holds "tap_comment_button") and the shared per-type factory (LX/93I;->A06, see
+ *   handler holds "ufi_comment_tap") and the shared per-type factory (LX/93I;->A06, see
  *   ReelSaveButton.kt).
  * - 585 (arm64 and armeabi-v7a) keeps the builder in the button's own class: an instance method (arm64
  *   LX/09eL;->A01, next to the click handler A00) reads both keys, and nothing outside the class news

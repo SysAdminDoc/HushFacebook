@@ -13,9 +13,10 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
  *
  * - The Comment button on a reel's sidebar is one object per reel (arm64 LX/ARV;, armv7 LX/ATE;),
  *   public and final. Its static click handler (A00) takes the clicked view, the object and a
- *   boolean, and is the one method in either build with that shape holding "tap_comment_button" (the
- *   same click, logged "ufi_comment_tap", or "ufi_comment_count_tap" when the boolean says the
- *   count was tapped). The object has one constructor, made by the sidebar's builder, and takes the
+ *   boolean, and is the one method in either build with that shape holding "ufi_comment_tap" (the
+ *   click's log, or "ufi_comment_count_tap" when the boolean says the count was tapped). Up to 588
+ *   it held "tap_comment_button" too; 589 moved that mark into a method of another object the
+ *   handler calls (LX/07UG;->A01). The object has one constructor, made by the sidebar's builder, and takes the
  *   reel the sidebar draws: the one parameter whose type is the type the reel like helper's
  *   double-tap like takes first (arm64 LX/5mF;, armv7 LX/5me;). Pressing the handler with the
  *   gesture's own view and the reel's object opens the same sheet the button opens.
@@ -101,7 +102,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 internal const val GESTURE_PATCH = "Open comments with a gesture"
 
 /** The log name the Comment button's click handler holds. */
-internal const val COMMENT_TAP = "tap_comment_button"
+internal const val COMMENT_TAP = "ufi_comment_tap"
 
 /** The field name Kotlin gives the reel a lambda captured. */
 internal const val ITEM_FIELD = "\$shortFormVideoUnit"
