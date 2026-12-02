@@ -19,6 +19,8 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.RoundRectShape;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
@@ -163,6 +165,77 @@ public class GlassSheetTest {
             high.setBackgroundColor(Color.BLACK);
             assertNull("a box at the top counted", GlassSheet.sheetIn(box(activity, 0, 0, 1080, 2316, high)));
         }
+    }
+
+    /**
+     * #641 on the S22 (f641-e and f641-g, 2026-12-02): the post menu's dialog window holds the sheet
+     * five levels down inside its content, [0,1144] or [0,523] to [1080,2274], with the grab handle
+     * and the rows in it, and beside the content, one level down, Android's strip for the navigation
+     * bar's colour, [0,2274][1080,2316]. The frost went on the strip. Now the sheet is found, in dark
+     * and light, even with a colour drawn by a drawable of no type this reads, and the strip under it
+     * gets the same frost: the middle of each carries the screen's colours, not a flat colour, and
+     * the frost keeps to the sheet's round corners. A strip alone is no sheet.
+     */
+    @Test
+    public void theSheetIsFrostedNotTheNavigationBarsStripUnderIt() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            Bitmap screen = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            screen.eraseColor(Color.BLUE);
+            for (int top : new int[]{1144, 523}) {
+                for (int colour : new int[]{Color.BLACK, Color.WHITE}) {
+                    String which = "sheet from " + top + ", #" + Integer.toHexString(colour);
+                    View handle = box(activity, 0, 0, 1080, 34);
+                    View rows = box(activity, 0, 34, 1080, 2274 - top - 34);
+                    FrameLayout sheet = box(activity, 0, top - 75, 1080, 2274 - top,
+                            box(activity, 0, 0, 1080, 2274 - top, handle, rows));
+                    ShapeDrawable shape = new ShapeDrawable(new RoundRectShape(new float[]{40, 40, 40, 40, 0, 0, 0, 0}, null, null));
+                    shape.getPaint().setColor(colour);
+                    sheet.setBackground(shape);
+                    FrameLayout scrim = box(activity, 0, 75, 1080, 2199, sheet);
+                    FrameLayout content = box(activity, 0, 0, 1080, 2316, box(activity, 0, 0, 1080, 2316, scrim));
+                    content.setId(android.R.id.content);
+                    View strip = new View(activity);
+                    FrameLayout.LayoutParams under = new FrameLayout.LayoutParams(1080, 42);
+                    under.topMargin = 2274;
+                    strip.setLayoutParams(under);
+                    strip.setBackground(new ColorDrawable(colour));
+                    FrameLayout decor = box(activity, 0, 0, 1080, 2316, box(activity, 0, 0, 1080, 2316, content), strip);
+                    assertEquals(which + ": the strip isn't where the S22 had it", 2274, strip.getTop());
+
+                    GlassSheet.Sheet found = GlassSheet.sheetIn(decor);
+                    assertNotNull(which + ": the sheet wasn't found", found);
+                    assertSame(which + ": the frost would go on " + found.view, sheet, found.view);
+                    assertEquals(which, colour, found.colour);
+                    assertSame(which + ": the strip under the sheet", strip, GlassSheet.barUnder(decor, found));
+
+                    GlassSheet.Glass glass = GlassSheet.frost(found, decor, screen, 0x80);
+                    assertSame(glass, sheet.getBackground());
+                    Bitmap drawn = drawn(glass, sheet.getWidth(), sheet.getHeight());
+                    carriesTheScreen(which + ", the sheet's middle", drawn.getPixel(540, sheet.getHeight() / 2));
+                    assertEquals(which + ": the frost spilled past the round corner", 0, Color.alpha(drawn.getPixel(2, 2)));
+                    GlassSheet.Glass bar = GlassSheet.frostBar(strip, decor, screen, 0x80);
+                    assertSame(bar, strip.getBackground());
+                    carriesTheScreen(which + ", the strip", drawn(bar, 1080, 42).getPixel(540, 21));
+                }
+            }
+            FrameLayout alone = box(activity, 0, 2274, 1080, 42);
+            alone.setBackgroundColor(Color.BLACK);
+            assertNull("a strip along the bottom counted", GlassSheet.sheetIn(box(activity, 0, 0, 1080, 2316, alone)));
+        }
+    }
+
+    private static Bitmap drawn(Drawable drawable, int width, int height) {
+        Bitmap drawn = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        drawable.setBounds(0, 0, width, height);
+        drawable.draw(new Canvas(drawn));
+        return drawn;
+    }
+
+    /** Whether [pixel] shows the screen's blue under a half coat of black or white, not a flat colour. */
+    private static void carriesTheScreen(String what, int pixel) {
+        assertTrue(what + " is flat: #" + Integer.toHexString(pixel),
+                Color.alpha(pixel) == 255 && Color.blue(pixel) - Color.red(pixel) > 100);
     }
 
     /** The blur spreads a bright dot to the pixels around it and leaves a flat colour as it was. */

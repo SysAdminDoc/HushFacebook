@@ -13,6 +13,8 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
@@ -79,6 +81,8 @@ public final class GlassSheet {
     static final float MIN_WIDTH = 0.9f;
     /** The most of its window's height a sheet takes; taller is a page, not a sheet. */
     static final float MAX_HEIGHT = 0.9f;
+    /** The least of its window's height a sheet takes; a bar along the bottom is thinner. */
+    static final float MIN_HEIGHT = 0.1f;
     /** How low a sheet's bottom sits, of its window's height, at least. */
     static final float MIN_BOTTOM = 0.8f;
     /** The least alpha of a colour that counts as the sheet's own fill. */
@@ -186,6 +190,7 @@ public final class GlassSheet {
         Bitmap copy = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         float density = sheet.view.getResources().getDisplayMetrics().density;
         int radius = Math.round(TranslucentBars.frostRadius(density) / SCALE);
+        View bar = barUnder(root, sheet);
         PixelCopy.request(window, copy, result -> {
             try {
                 if (result != PixelCopy.SUCCESS) {
@@ -194,12 +199,16 @@ public final class GlassSheet {
                     return;
                 }
                 blur(copy, radius);
-                Glass glass = frost(sheet, decor, copy, TranslucentBars.keptAlpha(true));
+                int kept = TranslucentBars.keptAlpha(true);
+                Glass glass = frost(sheet, decor, copy, kept);
                 root.getViewTreeObserver().addOnPreDrawListener(glass);
+                if (bar != null) frostBar(bar, decor, copy, kept);
                 HookStatus.counted(FAMILY, FROSTED);
                 Logger.printDebug(() -> "Frosted post menu: " + box(sheet.view) + " frosted, its colour #"
-                        + Integer.toHexString(sheet.colour) + " from " + box(sheet.fill) + ", blur " + radius + " px of a "
-                        + copy.getWidth() + "x" + copy.getHeight() + " copy");
+                        + Integer.toHexString(sheet.colour) + " from " + box(sheet.fill) + " ("
+                        + (sheet.drawn == null ? "none" : sheet.drawn.getClass().getName()) + "), blur " + radius
+                        + " px of a " + copy.getWidth() + "x" + copy.getHeight() + " copy"
+                        + (bar != null ? ", the bar under it " + box(bar) + " too" : ", no bar under it"));
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "frosted post menu", failure);
             }
@@ -222,23 +231,27 @@ public final class GlassSheet {
     }
 
     /**
-     * The sheet in the window whose root is [root]: the highest view at least {@link #MIN_WIDTH} of
-     * the window's width and at most {@link #MAX_HEIGHT} of its height, reaching down to
-     * {@link #MIN_BOTTOM} of it or lower, that paints a solid colour or holds a view that does across
-     * it, by where the views are laid out, so a sheet still sliding up counts. Null with none.
+     * The sheet in the window whose root is [root]: the highest view of the window's content at
+     * least {@link #MIN_WIDTH} of the window's width and between {@link #MIN_HEIGHT} and
+     * {@link #MAX_HEIGHT} of its height, reaching down to {@link #MIN_BOTTOM} of it or lower, that
+     * paints a solid colour or holds a view that does across it, by where the views are laid out,
+     * so a sheet still sliding up counts. Null with none. The window's own bar backgrounds sit
+     * beside its content and never count: on the S22 the navigation bar's, a solid strip along the
+     * bottom one level under the root, was frosted in place of the sheet five levels down (#641).
      */
     @Nullable
     static Sheet sheetIn(View root) {
         int width = root.getWidth();
         int height = root.getHeight();
         if (width <= 0 || height <= 0) return null;
+        View content = root.findViewById(android.R.id.content);
         ArrayDeque<View> level = new ArrayDeque<>();
-        level.add(root);
+        level.add(content != null ? content : root);
         for (int depth = 0; depth <= MAX_DEPTH && !level.isEmpty(); depth++) {
             ArrayDeque<View> next = new ArrayDeque<>();
             for (View view : level) {
-                if (view != root && view.getVisibility() == View.VISIBLE
-                        && view.getWidth() >= width * MIN_WIDTH && view.getHeight() > 0
+                if (view != root && view.getVisibility() == View.VISIBLE && !barBackground(view)
+                        && view.getWidth() >= width * MIN_WIDTH && view.getHeight() >= height * MIN_HEIGHT
                         && view.getHeight() <= height * MAX_HEIGHT
                         && laidOutTop(view, root) + view.getHeight() >= height * MIN_BOTTOM) {
                     Sheet sheet = filled(view);
@@ -266,6 +279,7 @@ public final class GlassSheet {
                 if (spans(inside, view)) {
                     Drawable drawn = inside.getBackground();
                     int colour = colourOf(drawn);
+                    if (colour == 0 && drawn != null) colour = sampled(drawn, inside.getWidth(), inside.getHeight());
                     if (Color.alpha(colour) >= OPAQUE) return new Sheet(view, inside, drawn, colour);
                 }
                 if (inside instanceof ViewGroup) {
@@ -276,6 +290,70 @@ public final class GlassSheet {
             level = next;
         }
         return null;
+    }
+
+    /** Whether [view] is one of the views Android paints a window's status or navigation bar colour with. */
+    private static boolean barBackground(View view) {
+        int id = view.getId();
+        return id == android.R.id.navigationBarBackground || id == android.R.id.statusBarBackground;
+    }
+
+    /**
+     * The view painting the window's navigation bar colour right under [sheet] along the bottom of
+     * the window, beside the window's content, when it paints a plain solid colour: it gets the
+     * frost too, so the glass reaches the screen's edge (S22: [0,2274][1080,2316] under a sheet
+     * ending at 2274). Only a plain colour: Android paints it again whenever the bars change, a
+     * plain colour by replacing whatever is there, but a divider's layers by reading them back as
+     * layers. Null with none.
+     */
+    @Nullable
+    static View barUnder(View root, Sheet sheet) {
+        if (!(root instanceof ViewGroup)) return null;
+        int bottom = laidOutTop(sheet.view, root) + sheet.view.getHeight();
+        ViewGroup window = (ViewGroup) root;
+        for (int i = 0; i < window.getChildCount(); i++) {
+            View bar = window.getChildAt(i);
+            if (bar instanceof ViewGroup || bar.getVisibility() != View.VISIBLE) continue;
+            Drawable drawn = bar.getBackground();
+            if (!(drawn instanceof ColorDrawable) || Color.alpha(((ColorDrawable) drawn).getColor()) < OPAQUE) continue;
+            if (bar.getWidth() < root.getWidth() * MIN_WIDTH || bar.getBottom() != root.getHeight()) continue;
+            if (Math.abs(bar.getTop() - bottom) <= 1) return bar;
+        }
+        return null;
+    }
+
+    /** Gives [bar], the navigation bar's colour under a frosted sheet, the same frost under its own colour. */
+    static Glass frostBar(View bar, View screen, Bitmap copy, int kept) {
+        int colour = ((ColorDrawable) bar.getBackground()).getColor();
+        Glass glass = new Glass(bar, screen, copy, new ColorDrawable(colour), kept, null);
+        bar.setBackground(glass);
+        return glass;
+    }
+
+    /**
+     * The colour a drawable this can't read by its type paints across its middle: drawn small, at
+     * [width] x [height] over {@link #SCALE}, and read at four points that have to agree. 0 when
+     * they don't, or it can't be drawn. Its bounds are put back after.
+     */
+    static int sampled(Drawable drawn, int width, int height) {
+        int w = Math.min(256, Math.max(8, width / SCALE));
+        int h = Math.min(256, Math.max(8, height / SCALE));
+        Rect was = drawn.copyBounds();
+        Bitmap small = null;
+        try {
+            small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            drawn.setBounds(0, 0, w, h);
+            drawn.draw(new Canvas(small));
+            int colour = small.getPixel(w / 2, h / 2);
+            if (small.getPixel(w / 4, h / 2) != colour || small.getPixel(3 * w / 4, h / 2) != colour
+                    || small.getPixel(w / 2, 3 * h / 4) != colour) return 0;
+            return colour;
+        } catch (Throwable unreadable) {
+            return 0;
+        } finally {
+            drawn.setBounds(was);
+            if (small != null) small.recycle();
+        }
     }
 
     /** Whether [inside] covers most of [sheet]: nearly all its width and over half its height. */
@@ -330,9 +408,11 @@ public final class GlassSheet {
      * painted the colour inside the sheet stops painting it, so the frost shows through it.
      */
     static Glass frost(Sheet sheet, View screen, Bitmap copy, int kept) {
+        // A copy of what painted the colour keeps its shape. Without one, the sheet's own background
+        // can serve, as it leaves the sheet for the frost; failing that, the plain colour.
         Drawable coat = sheet.drawn.getConstantState() != null
                 ? sheet.drawn.getConstantState().newDrawable(sheet.view.getResources()).mutate()
-                : new ColorDrawable(sheet.colour);
+                : sheet.fill == sheet.view ? sheet.drawn : new ColorDrawable(sheet.colour);
         Glass glass = new Glass(sheet.view, screen, copy, coat, kept, radiiOf(sheet.drawn));
         if (sheet.fill != sheet.view) {
             Drawable own = sheet.fill.getBackground();
@@ -361,7 +441,8 @@ public final class GlassSheet {
 
     /**
      * The frost behind a sheet: a blurred copy of the screen, drawn where the screen is so it stays
-     * lined up as the sheet moves, inside the sheet's round corners, under the sheet's colour.
+     * lined up as the sheet moves, inside the sheet's round corners, under the sheet's colour. A
+     * coat whose corners this can't read by its type cuts the frost to its own shape instead.
      */
     static final class Glass extends Drawable implements ViewTreeObserver.OnPreDrawListener {
         final View sheet;
@@ -370,7 +451,11 @@ public final class GlassSheet {
         final Drawable coat;
         @Nullable
         final float[] radii;
+        private final int kept;
+        /** Whether the coat's own shape, drawn whole, cuts the frost: a coat of unknown shape. */
+        private final boolean shaped;
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        private final Paint cut = new Paint();
         private final Path corners = new Path();
         private final RectF area = new RectF();
         private final int[] sheetAt = new int[2];
@@ -385,6 +470,9 @@ public final class GlassSheet {
             this.copy = copy;
             this.coat = coat;
             this.radii = radii;
+            this.kept = kept;
+            this.shaped = radii == null && !(coat instanceof ColorDrawable);
+            cut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
             coat.setAlpha(kept);
         }
 
@@ -395,20 +483,29 @@ public final class GlassSheet {
             screen.getLocationOnScreen(screenAt);
             lastX = sheetAt[0];
             lastY = sheetAt[1];
-            int save = canvas.save();
+            area.set(bounds);
+            coat.setBounds(bounds);
+            int save = shaped ? canvas.saveLayer(area, null) : canvas.save();
             if (radii != null) {
                 corners.reset();
-                area.set(bounds);
                 corners.addRoundRect(area, radii, Path.Direction.CW);
                 canvas.clipPath(corners);
             } else {
                 canvas.clipRect(bounds);
             }
+            canvas.save();
             canvas.translate(screenAt[0] - sheetAt[0], screenAt[1] - sheetAt[1]);
             canvas.scale(screen.getWidth() / (float) copy.getWidth(), screen.getHeight() / (float) copy.getHeight());
             canvas.drawBitmap(copy, 0, 0, paint);
+            canvas.restore();
+            if (shaped) {
+                // Only what the coat covers, drawn whole, keeps the frost: round corners of any kind.
+                canvas.saveLayer(area, cut);
+                coat.setAlpha(255);
+                coat.draw(canvas);
+                coat.setAlpha(kept);
+            }
             canvas.restoreToCount(save);
-            coat.setBounds(bounds);
             coat.draw(canvas);
         }
 
