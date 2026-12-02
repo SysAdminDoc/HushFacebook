@@ -125,14 +125,29 @@ internal fun captionHelpers(components: Collection<ClassDef>): Set<String> = com
 }.toSet()
 
 /**
+ * The classes of the outlined static `(Z)Ljava/lang/Boolean;` calls [states] flip their flag through:
+ * 589 boxes the flipped "expanded" in `LX/07cJ;->A0l`.
+ */
+internal fun captionFlippers(states: Collection<ClassDef>): Set<String> = states.flatMap { it.methods }.flatMap { method ->
+    method.implementation?.instructions?.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { call ->
+            (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                call.returnType == "Ljava/lang/Boolean;" && call.parameterTypes.map { it.toString() } == listOf("Z") &&
+                call.definingClass.startsWith("LX/")
+        }?.definingClass
+    }.orEmpty()
+}.toSet()
+
+/**
  * The classes the caption's finder reads out of [bundle]: the update's senders, the component, its
- * state classes and its [captionHelpers].
+ * state classes, its [captionHelpers] and the states' [captionFlippers].
  */
 internal fun captionTypes(bundle: File, found: List<Method>): Set<String> {
     val components = captionComponents(found)
     val componentClasses = FixtureDex.classes(bundle, components).values
+    val states = captionStates(componentClasses)
     return found.filter(::captionMarked).map { it.definingClass }.toSet() + components +
-        captionStates(componentClasses) + captionHelpers(componentClasses)
+        states + captionHelpers(componentClasses) + captionFlippers(FixtureDex.classes(bundle, states).values)
 }
 
 /**
@@ -167,6 +182,9 @@ class ShowFullPostTextFixtureTest {
             // Read 2026-11-20: `LX/0474;->A07` casts the story into v1 and keeps `LX/047J;->A06`'s cut in v4.
             "arm64-v8a-minapi28-storeless" to Place("LX/0474;", 4, 1, "LX/02mH;", "LX/045u;"),
         ),
+        // 589, read 2026-12-02: `LX/03ps;->A05` casts the story into v2 at 10 and keeps the cut in v4,
+        // and `LX/02qV;->A1F` sets `LX/03nM;->A04`.
+        "589.0.0.103.55" to mapOf("arm64-v8a" to Place("LX/03ps;", 4, 2, "LX/02qV;", "LX/03nM;")),
     )
 
     /** Each declared build's reel caption component, by ABI. */
@@ -177,6 +195,7 @@ class ShowFullPostTextFixtureTest {
             "arm64-v8a-minapi28-storeless" to "LX/09FO;"),
         "588.0.0.42.55" to mapOf("arm64-v8a" to "LX/09Og;", "armeabi-v7a" to "LX/09Oj;",
             "arm64-v8a-minapi28-storeless" to "LX/09TU;"),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to "LX/09Ct;"),
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()

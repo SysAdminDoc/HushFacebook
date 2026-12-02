@@ -720,16 +720,42 @@ private fun holdsField(code: List<Instruction>, at: Int, register: Int, field: S
 /**
  * Whether [method] is a state update toggling [field]: it stores the field and flips the field's own
  * value with `xor 1`. 588's state class runs all its updates in one method (`LX/09Os;->A01`), which
- * reads and stores its other booleans too, so the `xor` has to start from this one.
+ * reads and stores its other booleans too, so the `xor` has to start from this one. 589 flips it in
+ * an outlined static ([flipsBoxed]) that [outlined] reads.
  */
-private fun toggles(method: Method, field: String): Boolean {
+private fun toggles(method: Method, field: String, outlined: (MethodReference) -> Method?): Boolean {
     val code = method.implementation?.instructions?.toList() ?: return false
     if (code.none { it.opcode == Opcode.IPUT_BOOLEAN && (it as ReferenceInstruction).reference.toString() == field }) return false
     return code.indices.any { at ->
         val flip = code[at]
-        flip.opcode == Opcode.XOR_INT_LIT8 && (flip as NarrowLiteralInstruction).narrowLiteral == 1 &&
-            holdsField(code, at, (flip as TwoRegisterInstruction).registerB, field)
+        val flipped = when {
+            flip.opcode == Opcode.XOR_INT_LIT8 && (flip as NarrowLiteralInstruction).narrowLiteral == 1 ->
+                (flip as TwoRegisterInstruction).registerB
+            flipsBoxed(flip, outlined) -> firstArgument(flip)
+            else -> null
+        }
+        flipped != null && holdsField(code, at, flipped, field)
     }
+}
+
+/**
+ * Whether [instruction] calls a static `(Z)Boolean` whose body ([outlined]) boxes its parameter
+ * flipped: `xor 1` of it, `Boolean.valueOf` of that and its answer returned, the helper Redex
+ * outlines a flip and its boxing into (589 `LX/07cJ;->A0l`).
+ */
+private fun flipsBoxed(instruction: Instruction, outlined: (MethodReference) -> Method?): Boolean {
+    if (instruction.opcode != Opcode.INVOKE_STATIC) return false
+    val call = (instruction as ReferenceInstruction).reference as? MethodReference ?: return false
+    if (call.returnType != BOOLEAN || call.parameterTypes.map(CharSequence::toString) != listOf("Z")) return false
+    val body = outlined(call)?.implementation ?: return false
+    val code = body.instructions.toList()
+    val parameter = body.registerCount - 1
+    val flip = code.getOrNull(0) as? TwoRegisterInstruction ?: return false
+    val boxed = code.getOrNull(2) as? OneRegisterInstruction ?: return false
+    return code.size == 4 && code[0].opcode == Opcode.XOR_INT_LIT8 && (code[0] as NarrowLiteralInstruction).narrowLiteral == 1 &&
+        flip.registerB == parameter && calls(code[1], BOOLEAN_OF) && firstArgument(code[1]) == flip.registerA &&
+        code[2].opcode == Opcode.MOVE_RESULT_OBJECT && code[3].opcode == Opcode.RETURN_OBJECT &&
+        (code[3] as OneRegisterInstruction).registerA == boxed.registerA
 }
 
 /**
@@ -765,7 +791,14 @@ internal fun BytecodePatchContext.findCaptionStart(): CaptionStart {
     }
     val stores = unboxed.filter { (method, index) ->
         val field = booleanSet(method.implementation!!.instructions.elementAt(index))!!
-        classDefByOrNull(field.definingClass)?.methods?.any { toggles(it, field.toString()) } == true
+        classDefByOrNull(field.definingClass)?.methods?.any { method ->
+            toggles(method, field.toString()) { call ->
+                classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+                    it.name == call.name && it.returnType == call.returnType &&
+                        it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+                }
+            }
+        } == true
     }
     val (method, store) = stores.singleOrNull() ?: refuse(
         "expected one state $component starts from a Boolean that its state class flips, found ${stores.size} of " +

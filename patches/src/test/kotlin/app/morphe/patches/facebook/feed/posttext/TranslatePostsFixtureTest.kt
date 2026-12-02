@@ -53,6 +53,8 @@ class TranslatePostsFixtureTest {
             // Read 2026-11-20: `LX/046x;->A00` and `LX/0474;->A0A` show it, `LX/02nC;->A0A` and `LX/045m;->A01` measure it.
             "arm64-v8a-minapi28-storeless" to (2 to listOf("Ljava/lang/Integer;", "Z")),
         ),
+        // Read 2026-12-02: `LX/03pV;->A00` and `LX/03ps;->A08` show it, `LX/02uC;->A0A` and `LX/10dk;->A00` measure it.
+        "589.0.0.103.55" to mapOf("arm64-v8a" to (2 to listOf("Ljava/lang/Integer;", "Z"))),
     )
 
     private fun callsOf(method: Method): List<MethodReference> = method.implementation?.instructions
