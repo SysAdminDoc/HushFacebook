@@ -1014,6 +1014,17 @@ public final class ProgressBar {
         }
     }
 
+    /**
+     * A load or light mount of a scrubber whose views hold no time label. Either one makes the
+     * scrubber the registry's pick, and a pick with no label hands the next reel to a bar no one sees
+     * while the one on screen stays on the last reel, so while the bar is kept this says which (#505).
+     */
+    private static void noLabel(@Nullable Object scrubber, String what) {
+        if (scrubber == null || !barKept()) return;
+        Logger.printDebug(() -> "Reel bar: scrubber " + Integer.toHexString(System.identityHashCode(scrubber)) + " "
+                + what + " with no time label, so no bar can show it");
+    }
+
     /** Whether Keep the progress bar is on, once settings can be read. */
     private static boolean barKept() {
         return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get();
@@ -1049,7 +1060,10 @@ public final class ProgressBar {
      */
     public static void mounts(@Nullable ViewGroup label, @Nullable Object scrubber) {
         try {
-            if (label == null) return;
+            if (label == null) {
+                noLabel(scrubber, "took a reel");
+                return;
+            }
             if (scrubber != null) scrubbers.put(label, new WeakReference<>(scrubber));
             CaptionRoom.mounted(label);
             ReelBarFollow.mounted(label);
@@ -1075,7 +1089,10 @@ public final class ProgressBar {
      */
     public static void loads(@Nullable ViewGroup label, @Nullable Object scrubber, @Nullable String reel) {
         try {
-            if (label == null) return;
+            if (label == null) {
+                noLabel(scrubber, "loaded " + reelName(reel));
+                return;
+            }
             if (scrubber != null) scrubbers.put(label, new WeakReference<>(scrubber));
             TranslucentBars.controlsMounted();
             HandOver over = handOvers.remove(label);

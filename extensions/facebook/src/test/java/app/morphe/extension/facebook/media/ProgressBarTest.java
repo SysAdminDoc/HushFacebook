@@ -1761,6 +1761,28 @@ public class ProgressBarTest {
             String handing = reelBarLines();
             assertTrue("a hand-over didn't name its scrubber: " + handing,
                     handing.contains("handing the bar from") && handing.contains("scrubber " + scrubberName));
+
+            // A scrubber with no time label that loads or takes a reel makes itself the registry's
+            // pick, so the next pick with no label needs to say where that scrubber came from (#505).
+            Object unseen = new Object();
+            String unseenName = Integer.toHexString(System.identityHashCode(unseen));
+            ShadowLog.clear();
+            ProgressBar.loads(null, unseen, "d");
+            String loaded = reelBarLines();
+            assertTrue("a scrubber with no time label loaded a reel without a word: " + loaded,
+                    loaded.contains("scrubber " + unseenName) && loaded.contains(ProgressBar.reelName("d"))
+                            && loaded.contains("no time label"));
+            ShadowLog.clear();
+            ProgressBar.mounts(null, unseen);
+            String mounted = reelBarLines();
+            assertTrue("a scrubber with no time label took a reel without a word: " + mounted,
+                    mounted.contains("scrubber " + unseenName) && mounted.contains("no time label"));
+
+            Settings.KEEP_PROGRESS_BAR.save(false);
+            ShadowLog.clear();
+            ProgressBar.loads(null, unseen, "d");
+            ProgressBar.mounts(null, unseen);
+            assertEquals("with the bar not kept, a scrubber with no time label was logged", "", reelBarLines());
         } finally {
             BaseSettings.DEBUG.resetToDefault();
         }
