@@ -11,10 +11,12 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.methodsNaming
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.upsells.enumConstant
 import app.morphe.patches.facebook.misc.upsells.isEnumNaming
+import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
@@ -82,6 +84,8 @@ internal val GROUP_ICON_NAMES = listOf(GROUP_PLUS, "GROUPS")
 /** A Litho component's `render`, a name the framework keeps. */
 private const val RENDER = "render"
 
+private const val MAP = "Ljava/util/Map;"
+
 private const val PATCH = "Share sheet items (group buttons)"
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
@@ -112,7 +116,9 @@ internal fun BytecodePatchContext.hookShareSheetGroups() {
         .filter { isEnumNaming(it, GROUP_ICON_NAMES) }
     val groupPlus = enumConstant(icons.singleOrNull() ?: refuse("expected one icon enum naming GROUP_PLUS, found ${icons.size}"), GROUP_PLUS)
 
-    val footer = singleRender(SHARE_FOOTER_ANCHOR) { isShareFooter(it) }
+    val footer = singleRender(SHARE_FOOTER_ANCHOR) { render ->
+        isShareFooter(render) { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
+    }
     val button = sendToGroupButton(footer) ?: refuse("the share sheet footer builds no Send to group button it keeps")
     val body = singleRender(SHARE_BODY_ANCHOR) { true }
     val bodyGuards = newGroupGuards(body, groupPlus)
@@ -158,16 +164,36 @@ private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
 /**
  * Whether [method] is the share sheet footer's render: it asks [THREAD_KEY] a static boolean
- * question about one ThreadKey, whether a pick is a group chat, and builds FDSButtons.
+ * question about one ThreadKey, whether a pick is a group chat, and builds FDSButtons. 589 asks it
+ * in a static `(Map)Z` helper looping over the picks (`LX/0uHW;->A00`), which [outlined] finds.
  */
-internal fun isShareFooter(method: Method): Boolean {
+internal fun isShareFooter(method: Method, outlined: (MethodReference) -> Method? = { null }): Boolean {
     val code = method.code()
-    return code.any { instruction ->
-        val call = instruction.reference() as? MethodReference
-        instruction.opcode == Opcode.INVOKE_STATIC && call?.definingClass == THREAD_KEY && call.returnType == "Z" &&
-            call.parameterTypes.map { it.toString() } == listOf(THREAD_KEY)
-    } && code.any { it.isFdsButtonInit() }
+    return code.any { asksGroupChat(it) || asksGroupChatOutlined(it, outlined) } && code.any { it.isFdsButtonInit() }
 }
+
+/** Whether [instruction] asks [THREAD_KEY] a static boolean question about one ThreadKey. */
+private fun asksGroupChat(instruction: Instruction): Boolean {
+    val call = instruction.reference() as? MethodReference
+    return instruction.opcode == Opcode.INVOKE_STATIC && call?.definingClass == THREAD_KEY && call.returnType == "Z" &&
+        call.parameterTypes.map { it.toString() } == listOf(THREAD_KEY)
+}
+
+/** Whether [instruction] calls a static `(Map)Z` helper whose body ([outlined]) [asksGroupChat]. */
+private fun asksGroupChatOutlined(instruction: Instruction, outlined: (MethodReference) -> Method?): Boolean {
+    val call = instruction.reference() as? MethodReference ?: return false
+    if (instruction.opcode != Opcode.INVOKE_STATIC || call.returnType != "Z" || call.parameterTypes.map { it.toString() } != listOf(MAP)) {
+        return false
+    }
+    return outlined(call)?.code()?.any(::asksGroupChat) == true
+}
+
+/** The classes of the static `(Map)Z` helpers [method] calls, which [isShareFooter] reads. */
+internal fun outlinedGroupAsks(method: Method): Set<String> = method.code().mapNotNull { instruction ->
+    (instruction.reference() as? MethodReference)?.takeIf {
+        instruction.opcode == Opcode.INVOKE_STATIC && it.returnType == "Z" && it.parameterTypes.map { type -> type.toString() } == listOf(MAP)
+    }?.definingClass
+}.toSet()
 
 private fun Instruction.isFdsButtonInit(): Boolean {
     val called = reference() as? MethodReference ?: return false
@@ -208,7 +234,8 @@ internal fun sendToGroupButton(footer: Method): GroupButton? {
 
 /**
  * Each new-group entry [method] draws with [groupPlus]: the nearest branch before the icon is read
- * has to be an if-eqz that skips past it, and the boolean it tests has to be set last by a
+ * has to be an if-eqz that skips past it (or, laid out of line, the one if-eqz that keeps it from
+ * running, [skipOutOfLine]), and the boolean it tests has to be set last by a
  * move-result of a call answering a boolean or by an iget-boolean. The hook goes right after that,
  * so every later read of the boolean sees the answer, the search row's padding included.
  */
@@ -220,14 +247,13 @@ internal fun newGroupGuards(method: Method, groupPlus: FieldReference): List<Gro
     val reads = code.indices.filter {
         code[it].opcode == Opcode.SGET_OBJECT && code[it].reference()?.toString() == groupPlus.toString()
     }
+    val flow by lazy { ControlFlow.of(method) }
     return reads.map { read ->
-        val branch = (read - 1 downTo 0).firstOrNull { code[it] is OffsetInstruction }
-            ?: refuse("${method.definingClass}->${method.name} reads $GROUP_PLUS with no branch before it")
-        val guard = code[branch]
-        if (guard.opcode != Opcode.IF_EQZ || offsets[branch] + (guard as OffsetInstruction).codeOffset <= offsets[read]) {
-            refuse("${method.definingClass}->${method.name}: the branch before $GROUP_PLUS isn't an if-eqz past it")
-        }
-        val register = (guard as OneRegisterInstruction).registerA
+        val branch = (read - 1 downTo 0).firstOrNull { code[it] is OffsetInstruction }?.takeIf {
+            code[it].opcode == Opcode.IF_EQZ && offsets[it] + (code[it] as OffsetInstruction).codeOffset > offsets[read]
+        } ?: skipOutOfLine(flow, read)
+            ?: refuse("${method.definingClass}->${method.name}: no if-eqz before $GROUP_PLUS skips it")
+        val register = (code[branch] as OneRegisterInstruction).registerA
         val set = (branch - 1 downTo 0).firstOrNull { writesRegister(code[it], register) }
             ?: refuse("${method.definingClass}->${method.name}: nothing sets v$register before its $GROUP_PLUS guard")
         val setter = code[set]
@@ -239,4 +265,32 @@ internal fun newGroupGuards(method: Method, groupPlus: FieldReference): List<Gro
         if (!boolean) refuse("${method.definingClass}->${method.name}: v$register isn't a boolean before its $GROUP_PLUS guard")
         GroupGuard(set + 1, register)
     }
+}
+
+/**
+ * The if-eqz that keeps [read] from running when it's out of line: its branch never gets to [read]
+ * while its fall-through does, with no other such if-eqz on the way. 589's search row
+ * (LX/0adi;->render) lays its button out after the return and picks its icon by the row's mode,
+ * GROUP_PLUS or FRIENDS_PLUS under one label, after its own field says the button shows.
+ */
+private fun skipOutOfLine(flow: ControlFlow, read: Int): Int? {
+    val code = flow.instructions
+    fun reaches(from: Int, avoiding: Set<Int>): Boolean {
+        val seen = BooleanArray(code.size)
+        val pending = ArrayDeque(listOf(from))
+        while (pending.isNotEmpty()) {
+            val at = pending.removeLast()
+            if (at == read) return true
+            if (seen[at] || at in avoiding) continue
+            seen[at] = true
+            pending += flow.normal[at]
+        }
+        return false
+    }
+    val skips = code.indices.filter { at ->
+        val taken = flow.normal[at].filter { it != at + 1 }
+        code[at].opcode == Opcode.IF_EQZ && taken.isNotEmpty() && taken.none { reaches(it, setOf(at)) } &&
+            reaches(at + 1, setOf(at))
+    }.toSet()
+    return skips.filter { reaches(it + 1, skips) }.singleOrNull()
 }

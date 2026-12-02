@@ -92,7 +92,12 @@ class ShareSheetGroupsFixtureTest {
                 assertEquals("$name: icon enums naming $GROUP_PLUS", 1, icons.size)
                 val groupPlus = enumConstant(icons.single(), GROUP_PLUS)
 
-                val footers = renders(bundle, SHARE_FOOTER_ANCHOR) { isShareFooter(it) }
+                // 589's footer asks whether a pick is a group chat in a static helper of another class.
+                val named = renders(bundle, SHARE_FOOTER_ANCHOR)
+                val helpers = FixtureDex.classes(bundle, named.flatMap { outlinedGroupAsks(it.second) }.toSet())
+                val footers = named.filter { (_, render) ->
+                    isShareFooter(render) { call -> helpers[call.definingClass]?.let { resolveStatic(it, call) } }
+                }
                 assertEquals("$name: share sheet footers", 1, footers.size)
                 val (footerClass, footer) = footers.single()
                 val button = sendToGroupButton(footer)
@@ -131,8 +136,8 @@ class ShareSheetGroupsFixtureTest {
                     search.code()[searchGuards.single().insertAt - 1].opcode)
 
                 // The footer anchor's holders too, since 582's footer asks one of them, a string table, for it.
-                val pool = (icons + footerClass + bodyClass + searchClass + FixtureDex.classesHolding(bundle, SHARE_FOOTER_ANCHOR))
-                    .associateBy { it.type }.values
+                val pool = (icons + footerClass + bodyClass + searchClass + FixtureDex.classesHolding(bundle, SHARE_FOOTER_ANCHOR) +
+                    helpers.values).associateBy { it.type }.values
                 val context = PatchContexts.of(pool)
                 shareSheetGroupsPatch.execute(context)
 
