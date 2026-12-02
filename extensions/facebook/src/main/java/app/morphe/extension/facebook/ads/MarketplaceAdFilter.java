@@ -176,6 +176,14 @@ public final class MarketplaceAdFilter {
      */
     static final String HIGHLIGHTS = "SurfaceHighlights";
 
+    /**
+     * Marketplace's client cache check (#643, round 3). Facebook sent it only with Hide the
+     * Marketplace feed on, after the home's own answer came back without its listings and before
+     * four listings stood under Today's picks, while every other home answer had been emptied (S22,
+     * 588, 2026-12-02; the control run never asked for it). Its answer is read like the home's own.
+     */
+    static final String CACHE_CHECK = "MarketplaceClientCacheInvalidationQuery";
+
     /** What a held key goes in RelayPrefetcher's list with, so it matches nothing Relay asks for. */
     static final String HELD_KEY = " (held back by Hide the Marketplace feed)";
 
@@ -570,8 +578,8 @@ public final class MarketplaceAdFilter {
     /**
      * The query's name when [trackingName] is one of Marketplace's home queries whose answers carry
      * listings: the home feed's ({@link #homeFeedQuery}), the home's own and the pull-to-refresh
-     * one that asks for it again, {@link #HOME_QUERY} and the highlights' ({@link #HIGHLIGHTS}).
-     * Else null.
+     * one that asks for it again, {@link #HOME_QUERY}, the highlights' ({@link #HIGHLIGHTS}) and
+     * the client cache check ({@link #CACHE_CHECK}). Else null.
      */
     @Nullable
     static String homeQuery(@Nullable String trackingName) {
@@ -580,7 +588,7 @@ public final class MarketplaceAdFilter {
         String query = marketplaceQuery(trackingName);
         if (query == null || query.endsWith(MUTATION)) return null;
         return query.startsWith(MARKETPLACE + HOME_APP) || query.startsWith(MARKETPLACE + HIGHLIGHTS)
-                || query.equals(HOME_QUERY) ? query : null;
+                || query.equals(HOME_QUERY) || query.equals(CACHE_CHECK) ? query : null;
     }
 
     /**

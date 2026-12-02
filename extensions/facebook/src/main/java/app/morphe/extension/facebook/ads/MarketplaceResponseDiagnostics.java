@@ -68,6 +68,7 @@ final class MarketplaceResponseDiagnostics {
             "MarketplaceSurfaceHighlightsSurfaceQuery",
             "MarketplaceSurfaceHighlightsRefetchQuery",
             "MarketplaceHomeFeedOrganicThemedQuery",
+            "MarketplaceClientCacheInvalidationQuery",
     };
     // The last group is what a listing's seller may be. The S22's 2026-10-20 capture had every
     // seller object unrecognized, so whether a page or business sells it couldn't be told.
@@ -108,12 +109,15 @@ final class MarketplaceResponseDiagnostics {
     // unnamed, and the listing's time is one of those. Keys are Facebook's schema names, never
     // values, and only a lowercase snake_case key of up to 48 characters is named. The home's own
     // answer, its highlights and its themed row name theirs too (#643), so a capture shows which
-    // field still carries the listings that stand over Today's picks.
+    // field still carries the listings that stand over Today's picks. Round 3 adds the feed's own
+    // answer and the client cache check, which Facebook sent only with the feed hidden, since four
+    // listings stayed under Today's picks with every other home answer emptied.
     private static final Set<String> NAMED_KEY_QUERIES = new HashSet<>(Arrays.asList(
             "MarketplacePDPSurfaceQuery", "MarketplaceProductDetailsPageAppQuery",
             "MarketplacePlainHomeAppQuery", "MarketplacePlainHomeAppCsbRefetchQuery",
             "MarketplaceSurfaceHighlightsSurfaceQuery", "MarketplaceSurfaceHighlightsRefetchQuery",
-            "MarketplaceHomeFeedOrganicThemedQuery"));
+            "MarketplaceHomeFeedOrganicThemedQuery", "MarketplaceHomeFeedQueryRendererQuery",
+            "MarketplaceClientCacheInvalidationQuery"));
     private static final int MAX_KEY_CHARS = 48;
     private static final Map<Object, Observer> observers = new WeakHashMap<>();
     private static final Map<String, Set<String>> shapes = new HashMap<>();

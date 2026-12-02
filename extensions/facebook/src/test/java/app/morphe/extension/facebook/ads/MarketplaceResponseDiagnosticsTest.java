@@ -154,7 +154,9 @@ public class MarketplaceResponseDiagnosticsTest {
                 + "\"highlight_items\":[{\"__typename\":\"GroupCommerceProductItem\",\"id\":\"987654321012345\","
                 + "\"marketplace_listing_title\":\"SensitiveListingText\"}]}}}}";
         String[] queries = {"MarketplaceSurfaceHighlightsSurfaceQuery", "MarketplaceSurfaceHighlightsRefetchQuery",
-                "MarketplaceHomeFeedOrganicThemedQuery", "MarketplacePlainHomeAppQuery", "MarketplacePlainHomeAppCsbRefetchQuery"};
+                "MarketplaceHomeFeedOrganicThemedQuery", "MarketplacePlainHomeAppQuery", "MarketplacePlainHomeAppCsbRefetchQuery",
+                // Round 3 (#643): the feed's own answer and the cache check sent only with the switch on.
+                "MarketplaceHomeFeedQueryRendererQuery", "MarketplaceClientCacheInvalidationQuery"};
         for (String query : queries) {
             assertSame(response, MarketplaceAdFilterForTests.responseWhole(query, response));
         }

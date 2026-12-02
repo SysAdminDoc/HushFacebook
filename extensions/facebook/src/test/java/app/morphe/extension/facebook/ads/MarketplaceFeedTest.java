@@ -24,6 +24,7 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
@@ -47,6 +48,7 @@ public class MarketplaceFeedTest {
     private static final String EDGES = "\"viewer\",\"marketplace_feed_stories\",\"edges\"";
     private static final String HOME = "MarketplacePlainHomeAppQuery";
     private static final String HOME_REFRESH = "MarketplacePlainHomeAppCsbRefetchQuery";
+    private static final String CACHE_CHECK = "MarketplaceClientCacheInvalidationQuery";
 
     /** The key 588's RelayPrefetcher keeps the home's answer under, fetched ahead (S22 log, 2026-12-02). */
     private static final String HOME_KEY = "_SKIP_QUERY_PARAMS_MarketplacePlainHomeAppQuery";
@@ -69,6 +71,7 @@ public class MarketplaceFeedTest {
         PauseForTests.resume();
         Settings.HIDE_MARKETPLACE_FEED.resetToDefault();
         Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS.resetToDefault();
+        BaseSettings.DEBUG.resetToDefault();
         FeedFilterCounters.clear();
         HookStatus.clear();
         LogBufferManager.clearLogBuffer();
@@ -208,7 +211,6 @@ public class MarketplaceFeedTest {
         assertSame(search, MarketplaceAdFilterForTests.responseWhole(SEARCH, search));
         String other = feed(true, MarketplaceSearchAdsTest.listing(1));
         assertSame(other, MarketplaceAdFilterForTests.responseWhole("MarketplaceRecentSearchStoreQuery", other));
-        assertSame(other, MarketplaceAdFilterForTests.responseWhole("MarketplaceClientCacheInvalidationQuery", other));
     }
 
     @Test
@@ -413,6 +415,39 @@ public class MarketplaceFeedTest {
         assertTrue(counters, counters.contains(MarketplaceSearchAds.FEED_REMOVED + " 2"));
     }
 
+    /**
+     * #643 on the S22, round 3: with every home answer emptied, four listings still stood under
+     * Today's picks. The one Marketplace answer that reached React Native unread between the
+     * emptied home and those tiles was MarketplaceClientCacheInvalidationQuery's, which Facebook
+     * sent only with the switch on (the control run never asked for it). With the switch on it
+     * loses its listings like the home's own answer, whole or in pieces, keeps what isn't a
+     * listing, and is held back when fetched ahead. The log counts its results and says the
+     * listings came out, not ads (round 3 read "7 listings, took out 6 ads").
+     */
+    @Test
+    public void theClientCacheCheckLosesItsListingsWhileTheFeedIsHidden() {
+        String whole = home(true, heading(), bareItem(1), MarketplaceSearchAdsTest.listing(2), wrapped(3));
+        assertSame(whole, MarketplaceAdFilterForTests.responseWhole(CACHE_CHECK, whole));
+        assertFalse(MarketplaceAdFilter.holdsPrefetch("_SKIP_QUERY_PARAMS_" + CACHE_CHECK));
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        assertEquals(home(false, heading()), MarketplaceAdFilterForTests.responseWhole(CACHE_CHECK, whole));
+        String counters = counterLine();
+        assertTrue(counters, counters.contains(MarketplaceSearchAds.FEED_REMOVED + " 3"));
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("Marketplace ads: " + CACHE_CHECK
+                + " answer, part 1: 8 results, took out 3 listings (" + MarketplaceSearchAds.FEED_REMOVED + " 3)."));
+        assertFalse(report, report.contains(" ads (" + MarketplaceSearchAds.FEED_REMOVED));
+        Object request = new Object();
+        String piece = MarketplaceAdFilterForTests.responsePiece(CACHE_CHECK, whole + "\r\n", request);
+        assertNull(MarketplaceAdFilter.responseEnd(request));
+        assertEquals(home(false, heading()) + "\r\n", piece);
+        String kept = home(true, heading());
+        assertEquals(kept, MarketplaceAdFilterForTests.responseWhole(CACHE_CHECK, kept));
+        assertTrue(MarketplaceAdFilter.holdsPrefetch("_SKIP_QUERY_PARAMS_" + CACHE_CHECK));
+    }
+
     @Test
     public void offTheHomeAnswersGoOnAsTheyCame() {
         String whole = home(true, MarketplaceSearchAdsTest.listing(1), bareItem(2));
@@ -442,8 +477,7 @@ public class MarketplaceFeedTest {
         assertNotEquals(HOME_KEY, listed);
         // Whatever else Facebook fetches ahead still reaches Relay, Marketplace's other queries and
         // keys that name no query included.
-        for (String other : new String[] {"_SKIP_QUERY_PARAMS_GemstoneHomeSurfaceQuery",
-                "_SKIP_QUERY_PARAMS_MarketplaceClientCacheInvalidationQuery", "28943273872040988",
+        for (String other : new String[] {"_SKIP_QUERY_PARAMS_GemstoneHomeSurfaceQuery", "28943273872040988",
                 "_SKIP_QUERY_PARAMS_MarketplaceHomeFeedSeenMutation", "Marketplace", "", null}) {
             assertFalse(other, MarketplaceAdFilter.holdsPrefetch(other));
             assertSame(other, MarketplaceAdFilter.prefetchedId(other));

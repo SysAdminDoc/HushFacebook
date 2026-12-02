@@ -373,12 +373,12 @@ final class MarketplaceSearchAds {
                 if (moved != index) path.items.get(at.size() - 1).replace(Integer.toString(moved));
                 if (removing) clean(s, data, at, part);
                 log(query + " answer, part " + parts + ": streamed listing " + index
-                        + (moved != index ? ", now " + moved : "") + part.said(false) + ".");
+                        + (moved != index ? ", now " + moved : "") + part.said(false, everything || listings) + ".");
                 return;
             }
             if (path != null && at != null) renumber(path, at);
             if (data != null && removing) clean(s, data, at, part);
-            log(query + " answer, part " + parts + ": " + (removing ? part.said(true) : "only its indices were read") + ".");
+            log(query + " answer, part " + parts + ": " + (removing ? part.said(true, everything || listings) : "only its indices were read") + ".");
         }
 
         /** Moves each index of [at], a deferred payload's path, the way its list's results moved. */
@@ -569,13 +569,19 @@ final class MarketplaceSearchAds {
             took.put(why, count == null ? 1 : count + 1);
         }
 
-        String said(boolean whole) {
+        /**
+         * The log's account of this part. A home answer ([feed]) counts results, since its lists
+         * carry categories and notifications beside listings, and says listings came out, not ads
+         * (#643 round 3 read "7 listings, took out 6 ads").
+         */
+        String said(boolean whole, boolean feed) {
             int count = 0;
             for (int each : took.values()) count += each;
-            if (!whole) return count == 0 ? "" : ", took out " + count + " ad" + (count == 1 ? "" : "s") + " (" + reasons() + ")";
+            String out = "took out " + count + (feed ? " listing" : " ad") + (count == 1 ? "" : "s") + " (" + reasons() + ")";
+            if (!whole) return count == 0 ? "" : ", " + out;
             if (listings == 0) return "no listings in it";
-            if (count == 0) return listings + " listings, no ads";
-            return listings + " listings, took out " + count + " ad" + (count == 1 ? "" : "s") + " (" + reasons() + ")";
+            if (count == 0) return listings + (feed ? " results, none taken out" : " listings, no ads");
+            return listings + (feed ? " results, " : " listings, ") + out;
         }
 
         private String reasons() {
