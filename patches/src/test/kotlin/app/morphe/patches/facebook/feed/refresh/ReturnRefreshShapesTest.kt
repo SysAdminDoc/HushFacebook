@@ -119,6 +119,17 @@ class ReturnRefreshShapesTest {
             """,
         )).let { it.refresh to it.register })
 
+        // 589: the data's interface makes the refresh.
+        assertEquals(3 to 1, tabAutoRefresh(dispatch(
+            """
+                const/4 v1, 0x0
+                const-string v0, "$TAB_DATA_FETCH"
+                sget-object v2, Lfixture/Cause;->A02:Lfixture/Cause;
+                ${refreshCall.replace("invoke-virtual", "invoke-interface")}
+                return-void
+            """,
+        )).let { it.refresh to it.register })
+
         val refused = mapOf(
             "a jump straight to the refresh" to dispatch(
                 """

@@ -8,6 +8,7 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -20,18 +21,23 @@ import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.reels.lambdaCase
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
+import app.morphe.util.argumentRegister
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.literalReads
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -71,10 +77,12 @@ internal const val NO_AUTO_SCROLL = "NONE"
 private const val HOLD_AUTO_SCROLL = "$EXTENSION_PACKAGE/feed/ReturnRefresh;->holdAutoScroll()Z"
 
 /**
- * What the feed's stale-post executor logs as it re-ranks, which no other method of 577, 580 or 581
- * loads. NewsFeedFragment's onSetUserVisibleHint and the worker it posts on pause hand it their decision.
+ * What the feed's stale-post executor logs as it refreshes from the network and clears the feed, which
+ * no other method of 588 or 589 loads. NewsFeedFragment's onSetUserVisibleHint and the worker it posts on
+ * pause hand it their decision. Its re-rank log ("maybeRefreshStalePost-RE_RANK") went into a lambda the
+ * executor posts in 589.
  */
-internal const val STALE_POST_RE_RANK = "maybeRefreshStalePost-RE_RANK"
+internal const val STALE_POST_CLEAR = "maybeRefreshStalePost-REFRESH_FROM_NETWORK_AND_CLEAR_UI"
 private const val HOLD_STALE_POST = "$EXTENSION_PACKAGE/feed/ReturnRefresh;->holdStalePost()Z"
 
 /**
@@ -105,7 +113,8 @@ private const val HOLD_TAB_ENTRY_HOT_LOAD = "$EXTENSION_PACKAGE/feed/ReturnRefre
 
 /**
  * What NewsFeedFragment's onBackPressed logs as it refreshes a feed already at the top, which no
- * other method of 584 or 585 loads.
+ * other method of 584 or 585 loads. 589 logs it in a merged lambda's case that onBackPressed makes
+ * ([handsBackAtTopOn]).
  */
 internal const val BACK_AT_TOP = "handleFeedRefreshOnBackPressedAtTop"
 private const val ON_BACK_PRESSED = "onBackPressed"
@@ -196,10 +205,10 @@ val blockReturnRefreshPatch = patch(
 
         // Inside the app: the Home tab coming back into view and the feed coming back from another
         // screen, which reach the stale-post executor, the hot-start check and the tab's data fetch.
-        val executors = classDefByStrings(STALE_POST_RE_RANK, StringComparisonType.EQUALS)
+        val executors = classDefByStrings(STALE_POST_CLEAR, StringComparisonType.EQUALS)
             .flatMap { it.methods.filter(::isStalePostExecutor) }
         val executor = executors.singleOrNull() ?: throw PatchException(
-            "Expected one static (owner, int, boolean) stale-post executor holding $STALE_POST_RE_RANK, found ${executors.size}",
+            "Expected one static (owner, int, boolean) stale-post executor holding $STALE_POST_CLEAR, found ${executors.size}",
         )
 
         val hotStarts = classDefByStrings(HOT_START_CHECK, StringComparisonType.EQUALS)
@@ -207,7 +216,9 @@ val blockReturnRefreshPatch = patch(
         val hotStart = hotStarts.singleOrNull() ?: throw PatchException(
             "Expected one (owner, String...) or instance (String...) hot-start check holding $HOT_START_CHECK, found ${hotStarts.size}",
         )
-        if (hotStart.implementation!!.instructions.none { callsMethod(it, check) }) {
+        // 589 asks it through an interface the check's class implements.
+        val checkInterfaces = classDefByOrNull(check.definingClass)?.interfaces.orEmpty().toSet()
+        if (hotStart.implementation!!.instructions.none { asksCheck(it, check, checkInterfaces) }) {
             throw PatchException("The hot-start check ${hotStart.definingClass}->${hotStart.name} doesn't ask the warm-start check")
         }
 
@@ -225,10 +236,9 @@ val blockReturnRefreshPatch = patch(
         val friendlyLoaders = classDefByStrings(FRIENDLY_FEED_PREFETCH, StringComparisonType.EQUALS).map { it.type }.toSet()
         val classDefOf = { type: String -> classDefByOrNull(type) }
 
-        val backs = classDefByStrings(BACK_AT_TOP, StringComparisonType.EQUALS)
-            .flatMap { it.methods.filter(::isHomeBack) }
+        val backs = homeBacks()
         val back = backs.singleOrNull() ?: throw PatchException(
-            "Expected one $ON_BACK_PRESSED()Z holding $BACK_AT_TOP, found ${backs.size}",
+            "Expected one $ON_BACK_PRESSED()Z holding $BACK_AT_TOP or making the lambda that does, found ${backs.size}",
         )
         homeBackToTop(back)
 
@@ -493,11 +503,11 @@ internal fun MutableMethod.holdAutoScrollFirst(enum: ClassDef) {
     )
 }
 
-/** Whether [method] is the feed's stale-post executor: a static (its own class, int, boolean) void that logs its re-rank. */
+/** Whether [method] is the feed's stale-post executor: a static (its own class, int, boolean) void that logs its clearing refresh. */
 internal fun isStalePostExecutor(method: Method): Boolean =
     AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.implementation != null &&
         method.parameterTypes.map { it.toString() } == listOf(method.definingClass, "I", "Z") &&
-        holdsString(method, STALE_POST_RE_RANK)
+        holdsString(method, STALE_POST_CLEAR)
 
 /**
  * Whether [method] is the feed's hot-start check: a void or boolean taking the caller's source first,
@@ -528,6 +538,18 @@ private fun callsMethod(instruction: Instruction, method: Method): Boolean {
     return target.definingClass == method.definingClass && target.name == method.name &&
         target.returnType == method.returnType &&
         target.parameterTypes.map { it.toString() } == method.parameterTypes.map { it.toString() }
+}
+
+/**
+ * Whether [instruction] asks the warm-start [check]: a call to it, or an interface call to the same
+ * name and signature on one of [interfaces], the ones the check's class implements.
+ */
+internal fun asksCheck(instruction: Instruction, check: Method, interfaces: Set<String>): Boolean {
+    if (callsMethod(instruction, check)) return true
+    if (instruction.opcode != Opcode.INVOKE_INTERFACE && instruction.opcode != Opcode.INVOKE_INTERFACE_RANGE) return false
+    val target = (instruction as ReferenceInstruction).reference as? MethodReference ?: return false
+    return target.definingClass in interfaces && target.name == check.name && target.returnType == check.returnType &&
+        target.parameterTypes.map { it.toString() } == check.parameterTypes.map { it.toString() }
 }
 
 /**
@@ -565,7 +587,8 @@ internal class TabAutoRefresh(val refresh: Int, val register: Int)
 /**
  * The forced refresh of NewsFeedTabDataFetch's dispatch: the virtual (cause, String) void call that
  * comes first after the dispatch loads its source and takes it, with nothing between them but an
- * sget-object of the cause (582 loads it there, 583 at the head of the refresh's block). Only the
+ * sget-object of the cause (582 loads it there, 583 at the head of the refresh's block). 589 makes
+ * it through the data's interface (`invoke-interface`), which reads the same way. Only the
  * instruction before the call reaches it, so code put in front of the call runs on every way in,
  * where dexlib2 would leave a jump to the call landing on the call itself. A local that nothing
  * reads from the call on is free for a hook there. Throws naming what differs.
@@ -583,7 +606,7 @@ internal fun tabAutoRefresh(method: Method): TabAutoRefresh {
     } ?: throw PatchException("$what calls nothing right after loading its source")
     val call = instructions[refresh]
     val target = (call as? ReferenceInstruction)?.reference as? MethodReference
-    if (call.opcode != Opcode.INVOKE_VIRTUAL || target == null || target.returnType != "V" ||
+    if ((call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_INTERFACE) || target == null || target.returnType != "V" ||
         target.parameterTypes.size != 2 || target.parameterTypes[1].toString() != STRING ||
         (call as FiveRegisterInstruction).registerCount != 3 || call.registerE != sourceRegister
     ) {
@@ -694,9 +717,56 @@ internal fun MutableMethod.holdTabEntryHotLoadBeforeIt(friendlyLoaders: Set<Stri
 }
 
 /** Whether [method] is NewsFeedFragment's onBackPressed: an instance boolean of no parameters that logs its refresh at the top. */
-internal fun isHomeBack(method: Method): Boolean =
+internal fun isHomeBack(method: Method): Boolean = isBackPress(method) && holdsString(method, BACK_AT_TOP)
+
+private fun isBackPress(method: Method): Boolean =
     !AccessFlags.STATIC.isSet(method.accessFlags) && method.name == ON_BACK_PRESSED && method.returnType == "Z" &&
-        method.parameterTypes.isEmpty() && method.implementation != null && holdsString(method, BACK_AT_TOP)
+        method.parameterTypes.isEmpty() && method.implementation != null
+
+/**
+ * Whether [method] is NewsFeedFragment's onBackPressed on 589, which moved the refresh at the top
+ * into a Redex-merged lambda (arm64 `LX/038j;->A05`, made with key 0x18): onBackPressed's shape,
+ * and it makes a [lambda] with a constant key whose case is [holder], the lambda's static method
+ * that logs [BACK_AT_TOP].
+ */
+internal fun handsBackAtTopOn(method: Method, lambda: ClassDef, holder: Method): Boolean {
+    if (!isBackPress(method)) return false
+    val code = method.implementation!!.instructions.toList()
+    return code.indices.any { at ->
+        val made = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        if ((code[at].opcode != Opcode.INVOKE_DIRECT && code[at].opcode != Opcode.INVOKE_DIRECT_RANGE) || made == null ||
+            made.definingClass != lambda.type || made.name != "<init>" ||
+            made.parameterTypes.map { it.toString() } != listOf("Ljava/lang/Object;", "I")
+        ) return@any false
+        val keyRegister = code[at].argumentRegister(2) ?: return@any false
+        val writer = method.writersReaching(at, keyRegister).singleOrNull()?.takeIf { it >= 0 } ?: return@any false
+        val key = (code[writer] as? NarrowLiteralInstruction)?.takeIf { code[writer].opcode in KEY_CONSTANTS }?.narrowLiteral
+            ?: return@any false
+        val case = lambdaCase(lambda, key) ?: return@any false
+        case.definingClass == holder.definingClass && case.name == holder.name &&
+            case.parameterTypes.map { it.toString() } == holder.parameterTypes.map { it.toString() }
+    }
+}
+
+private val KEY_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+
+/**
+ * NewsFeedFragment's onBackPressed in this build: the one method holding [BACK_AT_TOP] when it's
+ * onBackPressed itself, as up to 588, or else, as on 589, the onBackPressed that makes the lambda
+ * whose case holds it.
+ */
+private fun BytecodePatchContext.homeBacks(): List<Method> {
+    val holders = classDefByStrings(BACK_AT_TOP, StringComparisonType.EQUALS)
+        .flatMap { owner -> owner.methods.filter { holdsString(it, BACK_AT_TOP) }.map { owner to it } }
+    holders.map { it.second }.filter(::isHomeBack).takeIf { it.isNotEmpty() }?.let { return it }
+    val (lambda, holder) = holders.singleOrNull() ?: return emptyList()
+    val backs = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(lambda.type)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        backs += classDef.methods.filter { handsBackAtTopOn(it, lambda, holder) }
+    }
+    return backs
+}
 
 /**
  * The index of the if-eqz in NewsFeedFragment's onBackPressed that sends a feed that isn't at the

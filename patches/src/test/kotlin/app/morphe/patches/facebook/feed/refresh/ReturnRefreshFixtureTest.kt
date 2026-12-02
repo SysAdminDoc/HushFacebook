@@ -54,7 +54,7 @@ class ReturnRefreshFixtureTest {
 
     /**
      * Per build, the methods of the executor's class that ask the hot-start check and hand the executor
-     * its decision, by their parameters and answer. 587 had one; 588 has none again, since
+     * its decision, by their parameters and answer. 587 had one; 588 and 589 have none again, since
      * NewsFeedFragment's onSetUserVisibleHint calls both itself.
      */
     private val relayShapes = mapOf(
@@ -63,7 +63,18 @@ class ReturnRefreshFixtureTest {
             "armeabi-v7a" to emptyList(),
             "arm64-v8a-minapi28-storeless" to emptyList(),
         ),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to emptyList(),
+        ),
     )
+
+    /** Per build, whether onBackPressed makes a merged lambda that refreshes at the top (589) rather than logging it itself. */
+    private val backInLambda = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    /** Per build, whether the hot-start check asks the warm-start check through an interface its class implements (589). */
+    private val checkThroughInterface = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    private fun versionOf(name: String) = backInLambda.keys.firstOrNull { name.contains("-$it-") } ?: throw AssertionError("$name has no pin")
 
     private fun Method.body(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -155,7 +166,7 @@ class ReturnRefreshFixtureTest {
 
         // Inside the app: the stale-post executor, the hot-start check and NewsFeedTabDataFetch's
         // dispatch, each the one method of its shape loading its text.
-        val executorOwners = FixtureDex.classesHolding(bundle, STALE_POST_RE_RANK)
+        val executorOwners = FixtureDex.classesHolding(bundle, STALE_POST_CLEAR)
         val executors = executorOwners.flatMap { it.methods.filter(::isStalePostExecutor) }
         assertEquals("$name: stale-post executors: ${executors.map(::signature)}", 1, executors.size)
         val hotOwners = FixtureDex.classesHolding(bundle, HOT_START_CHECK)
@@ -189,11 +200,20 @@ class ReturnRefreshFixtureTest {
 
         // Back on a scrolled Home (#247): NewsFeedFragment's onBackPressed, the one method loading its
         // refresh-at-the-top text, sends a feed that isn't at the top to its scroll there.
-        val backOwners = FixtureDex.classesHolding(bundle, BACK_AT_TOP)
-        val backs = backOwners.flatMap { owner -> owner.methods.filter { holdsString(it, BACK_AT_TOP) } }
-        assertEquals("$name: methods loading \"$BACK_AT_TOP\": ${backs.map(::signature)}", 1, backs.size)
-        val back = backs.single()
-        assertTrue("$name: ${signature(back)} isn't onBackPressed", isHomeBack(back))
+        // 589 moved the refresh at the top into a merged lambda's case, which onBackPressed makes.
+        val holderOwners = FixtureDex.classesHolding(bundle, BACK_AT_TOP)
+        val holders = holderOwners.flatMap { owner -> owner.methods.filter { holdsString(it, BACK_AT_TOP) } }
+        assertEquals("$name: methods loading \"$BACK_AT_TOP\": ${holders.map(::signature)}", 1, holders.size)
+        val holder = holders.single()
+        val inLambda = backInLambda.getValue(versionOf(name))
+        val back = if (!inLambda) holder else {
+            val lambda = holderOwners.single()
+            FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == lambda.type } }) {
+                handsBackAtTopOn(it, lambda, holder)
+            }.also { assertEquals("$name: onBackPressed making ${lambda.type}'s back-at-top case", 1, it.size) }.single()
+        }
+        assertTrue("$name: ${signature(back)} isn't onBackPressed", inLambda || isHomeBack(back))
+        val backOwners = (holderOwners + FixtureDex.classes(bundle, setOf(back.definingClass)).values).distinctBy { it.type }
         // Throws on a shape the hook can't go into: see homeBackToTop.
         val backTest = homeBackToTop(back)
         val atTop = (back.body()[backTest] as OneRegisterInstruction).registerA
@@ -302,8 +322,11 @@ class ReturnRefreshFixtureTest {
         assertEquals("$name: the hot-start check's first call", noteHotStart, hotBody[0].call())
         assertEquals("$name: the rest of the hot-start check", hotStart.body().map { it.opcode },
             hotBody.drop(1).map { it.opcode })
+        val warmInterfaces = warmOwners.single { it.type == warmStart.definingClass }.interfaces.toSet()
         assertTrue("$name: the hot-start check doesn't ask the warm-start check",
-            hotBody.any { it.call() == signature(warmStart) })
+            hotBody.any { asksCheck(it, warmStart, warmInterfaces) })
+        assertEquals("$name: the hot-start check asks the warm-start check through an interface",
+            checkThroughInterface.getValue(versionOf(name)), hotBody.none { it.call() == signature(warmStart) })
 
         // The dispatch asks where it loaded the refresh's cause, in that register, and a yes lands
         // right after the refresh, on the data fetch's own callback.
