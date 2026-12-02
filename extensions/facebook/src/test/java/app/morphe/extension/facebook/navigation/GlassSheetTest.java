@@ -17,7 +17,11 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -29,6 +33,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+
+import com.facebook.litho.ComponentHost;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -331,6 +337,170 @@ public class GlassSheetTest {
             GlassSheet.frost(found, decor, screen, 0x80);
             assertEquals("the card stayed solid", 0x80, card.getBackground().getAlpha());
             assertEquals("the icon's colour changed", 255, icon.getBackground().getAlpha());
+        }
+    }
+
+    /** 588's mount items as its ComponentHost keeps them: a sparse array, its values in an Object[] (A03). */
+    public static final class MountItems {
+        public int[] A02 = new int[0];
+        public Object[] A03 = new Object[0];
+    }
+
+    /** One mount item, holding what it mounted in A05. */
+    public static final class MountItem {
+        public final Object A05;
+
+        MountItem(Object content) {
+            A05 = content;
+        }
+    }
+
+    /** A card as 588's sheet holds one: a Litho host that draws what's mounted in it over its rows. */
+    public static final class Card extends ComponentHost {
+        Card(Context context, Drawable... mounted) {
+            super(context);
+            MountItems items = new MountItems();
+            // A sparse array keeps spare slots empty.
+            items.A03 = new Object[mounted.length + 2];
+            for (int i = 0; i < mounted.length; i++) items.A03[i] = new MountItem(mounted[i]);
+            A0O = items;
+            setWillNotDraw(false);
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            super.dispatchDraw(canvas);
+            for (Object item : ((MountItems) A0O).A03) {
+                if (item != null) ((Drawable) ((MountItem) item).A05).draw(canvas);
+            }
+        }
+    }
+
+    /**
+     * A 16 px frame round a card in one colour, the way a border draws: it takes its colour from a
+     * field at every draw and heeds neither alpha nor a colour filter.
+     */
+    public static final class Frame extends Drawable {
+        final int colour;
+        private final Paint paint = new Paint();
+
+        Frame(int colour) {
+            this.colour = colour;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            paint.setColor(colour);
+            Rect at = getBounds();
+            canvas.drawRect(at.left, at.top, at.right, at.top + 16, paint);
+            canvas.drawRect(at.left, at.bottom - 16, at.right, at.bottom, paint);
+            canvas.drawRect(at.left, at.top, at.left + 16, at.bottom, paint);
+            canvas.drawRect(at.right - 16, at.top, at.right, at.bottom, paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** A ring a framework drawable draws: a 16 px stroke in [colour] with nothing inside. */
+    private static GradientDrawable ring(int colour) {
+        GradientDrawable ring = new GradientDrawable();
+        ring.setColor(Color.TRANSPARENT);
+        ring.setStroke(16, colour);
+        return ring;
+    }
+
+    /**
+     * #641 round 3 (apkD, 2026-12-02): frosted, 588's cards still sat in a 16 px rim of solid black
+     * (white in light mode), with 32 px bands between two cards, as each card's Litho view is a 16
+     * px frame wider than its rows and something it mounts paints that frame the sheet's colour.
+     * Now a drawable mounted in the sheet that paints nothing but the sheet's colour stops painting,
+     * whether it heeds alpha or not, so the rim and the bands show the frost, while a mounted icon
+     * of another colour keeps it.
+     */
+    @Test
+    public void theFrameRoundEachCardInTheSheetsColourLetsTheFrostThrough() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            Bitmap screen = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            screen.eraseColor(Color.BLUE);
+            for (int colour : new int[]{Color.BLACK, Color.WHITE}) {
+                String which = "#" + Integer.toHexString(colour);
+                Frame frame = new Frame(colour);
+                frame.setBounds(0, 0, 1048, 380);
+                ColorDrawable icon = new ColorDrawable(Color.RED);
+                icon.setBounds(40, 30, 80, 70);
+                GradientDrawable ring = ring(colour);
+                ring.setBounds(0, 0, 1048, 300);
+                Card first = laid(new Card(activity, frame, icon), 0, 0, 1048, 380);
+                Card second = laid(new Card(activity, ring), 0, 380, 1048, 300);
+                RoundFrame sheet = laid(new RoundFrame(activity), 0, 448, 1080, 1751,
+                        box(activity, 0, 0, 1080, 34), box(activity, 16, 40, 1048, 1683, first, second));
+                sheet.A00 = colour;
+                FrameLayout decor = box(activity, 0, 0, 1080, 2316, box(activity, 0, 75, 1080, 2199, sheet));
+
+                GlassSheet.Sheet found = GlassSheet.sheetIn(decor);
+                assertNotNull(which + ": the sheet wasn't found", found);
+                GlassSheet.Glass glass = GlassSheet.frost(found, decor, screen, 0x80);
+                Bitmap drawn = drawnView(sheet);
+                carriesTheScreen(which + ", the rim beside the first card", drawn.getPixel(24, 230));
+                carriesTheScreen(which + ", the band under the first card", drawn.getPixel(500, 412));
+                carriesTheScreen(which + ", the band over the second card", drawn.getPixel(500, 428));
+                carriesTheScreen(which + ", the rim beside the second card", drawn.getPixel(1056, 600));
+                int kept = drawn.getPixel(76, 90);
+                assertTrue(which + ": the red icon changed: #" + Integer.toHexString(kept),
+                        Color.red(kept) > 200 && Color.blue(kept) < 50);
+                assertSame(which, glass, sheet.getBackground());
+            }
+        }
+    }
+
+    /**
+     * #641 round 3: the frost comes while the sheet still slides up, and on a second open the More
+     * options card wasn't mounted yet, so it stayed solid. Now a card mounted after the frost has
+     * its rows coated and its frame cleared once the sheet stops where it is.
+     */
+    @Test
+    public void aCardMountedWhileTheSheetSlidesUpIsCoatedOnceItSettles() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            Bitmap screen = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            screen.eraseColor(Color.BLUE);
+            View firstRow = box(activity, 16, 16, 1016, 116);
+            firstRow.setBackground(new ColorDrawable(0xFF242526));
+            FrameLayout list = box(activity, 16, 40, 1048, 1683, laid(new Card(activity), 0, 0, 1048, 148, firstRow));
+            RoundFrame sheet = laid(new RoundFrame(activity), 0, 448, 1080, 1751, box(activity, 0, 0, 1080, 34), list);
+            sheet.A00 = Color.BLACK;
+            FrameLayout decor = box(activity, 0, 0, 1080, 2316, box(activity, 0, 75, 1080, 2199, sheet));
+            sheet.setTranslationY(300);
+
+            GlassSheet.Glass glass = GlassSheet.frost(GlassSheet.sheetIn(decor), decor, screen, 0x80);
+            assertEquals("the first card's row stayed solid", 0x80, firstRow.getBackground().getAlpha());
+            View lateRow = box(activity, 16, 16, 1016, 116);
+            lateRow.setBackground(new ColorDrawable(0xFF242526));
+            Frame frame = new Frame(Color.BLACK);
+            frame.setBounds(0, 0, 1048, 148);
+            list.addView(laid(new Card(activity, frame), 0, 148, 1048, 148, lateRow));
+            glass.onPreDraw();
+            sheet.setTranslationY(120);
+            glass.onPreDraw();
+            sheet.setTranslationY(0);
+            glass.onPreDraw();
+            glass.onPreDraw();
+
+            assertEquals("the card mounted late stayed solid", 0x80, lateRow.getBackground().getAlpha());
+            carriesTheScreen("the rim beside the card mounted late", drawnView(sheet).getPixel(24, 260));
+            assertEquals("cards coated", 2, glass.cards);
         }
     }
 

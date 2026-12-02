@@ -14,6 +14,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -41,6 +42,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -71,7 +73,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>588's sheet has no background at all (S22, 2026-12-02): its frame (X.0CYW, a FrameLayout)
  * fills itself in its own dispatchDraw with the colour in its one int field, inside round corners
  * it keeps in a float[8]. The frost reads that fill and keeps the field empty ({@link Painted}), and
- * solid cards inside the sheet, like light mode's grey ones, get the coat's opacity too.
+ * solid cards inside the sheet, like light mode's grey ones, get the coat's opacity too. Drawables
+ * Litho mounts inside that paint only the sheet's colour, the frame round each card, stop painting
+ * ({@link #clearFrames}), and both are done again once the sheet settles or mounts a card.
  */
 public final class GlassSheet {
     /** Counted each time a post menu sheet gets its frost. */
@@ -105,6 +109,12 @@ public final class GlassSheet {
     static final int PASSES = 3;
     /** How far inside the sheet a card with a solid colour can sit; 588's rows are about ten down. */
     static final int CARD_DEPTH = 20;
+    /** How far apart, summed over red, green and blue, a pixel can be from the sheet's colour and still be it. */
+    static final int NEAR = 24;
+    /** How many cleared frames the log names. */
+    static final int FRAMES_NAMED = 6;
+    /** Litho's host view, whose name Redex keeps: it draws drawables of its own, mounted rather than set. */
+    private static final String LITHO_HOST = "com.facebook.litho.ComponentHost";
 
     private static final String FAMILY = FamilyNames.POST_MENU_ITEMS;
 
@@ -224,7 +234,8 @@ public final class GlassSheet {
                         + (sheet.painted != null ? "its own draw, " + sheet.fill.getClass().getName() + "."
                                 + sheet.painted.colour.getName() + (glass.radii != null ? ", round corners" : "")
                                 : sheet.drawn == null ? "none" : sheet.drawn.getClass().getName())
-                        + "), " + glass.cards + " cards inside coated, blur "
+                        + "), " + glass.cards + " cards inside coated, " + glass.frames
+                        + " frames in its colour cleared" + glass.framesSaid + ", blur "
                         + radius + " px of a " + copy.getWidth() + "x" + copy.getHeight() + " copy"
                         + (bar != null ? ", the bar under it " + box(bar) + " too" : ", no bar under it")
                         + ", the sheet:\n" + describe(sheet.view, 14, 80));
@@ -392,6 +403,192 @@ public final class GlassSheet {
             level = next;
         }
         return coated;
+    }
+
+    /**
+     * Has every drawable inside [sheet] that paints nothing but the sheet's own colour stop painting
+     * it, so the frost shows there too (#641 round 3). 588's cards are Litho views a 16 px frame
+     * wider than their rows on every side, and something drawn with them, not a background, filled
+     * that frame black in dark mode and white in light: a 16 px rim around each card and a 32 px
+     * band between two. Litho draws such drawables itself, mounted in its host views, so this reads
+     * them there, and from foregrounds. Each one found is made see-through, or failing that
+     * filtered clear, or failing that drawn nowhere. Answers how many, and names them in [said].
+     */
+    static int clearFrames(Sheet sheet, StringBuilder said) {
+        int cleared = 0;
+        ArrayDeque<View> level = new ArrayDeque<>();
+        level.add(sheet.view);
+        for (int depth = 0; depth <= CARD_DEPTH && !level.isEmpty(); depth++) {
+            ArrayDeque<View> next = new ArrayDeque<>();
+            for (View view : level) {
+                if (view.getVisibility() != View.VISIBLE) continue;
+                for (Drawable drawn : drawnBy(view)) {
+                    if (drawn instanceof Glass || !paintsOnly(drawn, sheet.colour)) continue;
+                    String how = clear(drawn);
+                    if (cleared++ < FRAMES_NAMED) {
+                        said.append(cleared == 1 ? ": " : ", ").append(drawn.getClass().getName())
+                                .append(" in ").append(view.getClass().getName()).append(' ')
+                                .append(box(view)).append(' ').append(how);
+                    }
+                }
+                if (view instanceof ViewGroup) {
+                    ViewGroup group = (ViewGroup) view;
+                    for (int i = 0; i < group.getChildCount(); i++) next.add(group.getChildAt(i));
+                }
+            }
+            level = next;
+        }
+        return cleared;
+    }
+
+    /** Has [drawn] paint nothing, the gentlest way it heeds. Answers which. */
+    private static String clear(Drawable drawn) {
+        drawn.mutate();
+        drawn.setAlpha(0);
+        if (painted(drawn) == null) return "see-through";
+        drawn.setColorFilter(new PorterDuffColorFilter(Color.TRANSPARENT, PorterDuff.Mode.SRC_IN));
+        if (painted(drawn) == null) return "filtered clear";
+        drawn.setBounds(0, 0, 0, 0);
+        return "drawn nowhere";
+    }
+
+    /**
+     * Whether [drawn], drawn small, paints something, all of it [colour]: every pixel it touches is
+     * that colour, edges blended in or not, and some it covers whole.
+     */
+    static boolean paintsOnly(Drawable drawn, int colour) {
+        int[] pixels = painted(drawn);
+        if (pixels == null) return false;
+        boolean solid = false;
+        for (int pixel : pixels) {
+            int alpha = Color.alpha(pixel);
+            if (alpha == 0) continue;
+            if (Math.abs(Color.red(pixel) - Color.red(colour)) + Math.abs(Color.green(pixel) - Color.green(colour))
+                    + Math.abs(Color.blue(pixel) - Color.blue(colour)) > NEAR) return false;
+            if (alpha >= OPAQUE) solid = true;
+        }
+        return solid;
+    }
+
+    /**
+     * What [drawn] paints, drawn at {@link #SCALE} times smaller than its bounds, as colours with
+     * their alpha; null when it paints nothing at all, has no size or can't be drawn. Its bounds
+     * are put back after.
+     */
+    @Nullable
+    private static int[] painted(Drawable drawn) {
+        Rect was = drawn.copyBounds();
+        if (was.width() <= 0 || was.height() <= 0) return null;
+        int w = Math.min(256, Math.max(8, was.width() / SCALE));
+        int h = Math.min(256, Math.max(8, was.height() / SCALE));
+        Bitmap small = null;
+        try {
+            small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            drawn.setBounds(0, 0, w, h);
+            drawn.draw(new Canvas(small));
+            int[] pixels = new int[w * h];
+            small.getPixels(pixels, 0, w, 0, 0, w, h);
+            for (int pixel : pixels) if (Color.alpha(pixel) != 0) return pixels;
+            return null;
+        } catch (Throwable unreadable) {
+            return null;
+        } finally {
+            drawn.setBounds(was);
+            if (small != null) small.recycle();
+        }
+    }
+
+    /**
+     * The drawables [view] draws besides its background: its foreground, and when it's one of
+     * Litho's hosts, what's mounted in it. 588's ComponentHost keeps its mount items in a sparse
+     * array (A0O, its values in an Object[]) and the ones going away in a list (A0C), each item
+     * holding what it mounted (A05); read by shape, not by name.
+     */
+    static List<Drawable> drawnBy(View view) {
+        List<Drawable> found = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && view.getForeground() != null) found.add(view.getForeground());
+        Class<?> host = view.getClass();
+        while (host != null && !LITHO_HOST.equals(host.getName())) host = host.getSuperclass();
+        if (host == null) return found;
+        for (Field field : host.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+            Object held;
+            try {
+                field.setAccessible(true);
+                held = field.get(view);
+            } catch (Throwable unreadable) {
+                continue;
+            }
+            if (held == null || held instanceof View) continue;
+            for (Object item : itemsIn(held)) {
+                Drawable content = drawableIn(item);
+                if (content != null && !found.contains(content)) found.add(content);
+            }
+        }
+        return found;
+    }
+
+    /** What [held] holds: a list's or an array's items, or the items in the Object[] of a class of Facebook's. */
+    private static List<Object> itemsIn(Object held) {
+        List<Object> items = new ArrayList<>();
+        if (held instanceof Drawable) {
+            items.add(held);
+        } else if (held instanceof Collection) {
+            for (Object item : ((Collection<?>) held).toArray()) if (item != null) items.add(item);
+        } else if (held instanceof Object[]) {
+            for (Object item : (Object[]) held) if (item != null) items.add(item);
+        } else if (!framework(held.getClass())) {
+            for (Field field : held.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType() != Object[].class) continue;
+                try {
+                    field.setAccessible(true);
+                    Object[] values = (Object[]) field.get(held);
+                    if (values != null) for (Object item : values) if (item != null) items.add(item);
+                } catch (Throwable unreadable) {
+                    // Nothing this can read there.
+                }
+            }
+        }
+        return items;
+    }
+
+    /** The drawable [item] is or holds in a field of its own, a mount item's content, or null. */
+    @Nullable
+    private static Drawable drawableIn(Object item) {
+        if (item instanceof Drawable) return (Drawable) item;
+        if (item instanceof View) return null;
+        for (Class<?> at = item.getClass(); at != null && !framework(at); at = at.getSuperclass()) {
+            for (Field field : at.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                try {
+                    field.setAccessible(true);
+                    Object value = field.get(item);
+                    if (value instanceof Drawable) return (Drawable) value;
+                } catch (Throwable unreadable) {
+                    // Not this one.
+                }
+            }
+        }
+        return null;
+    }
+
+    /** How many views [view] holds, itself included, down to {@link #CARD_DEPTH}: more when a card mounts. */
+    static int viewsIn(View view) {
+        int count = 0;
+        ArrayDeque<View> level = new ArrayDeque<>();
+        level.add(view);
+        for (int depth = 0; depth <= CARD_DEPTH && !level.isEmpty(); depth++) {
+            ArrayDeque<View> next = new ArrayDeque<>();
+            for (View at : level) {
+                count++;
+                if (at instanceof ViewGroup) {
+                    ViewGroup group = (ViewGroup) at;
+                    for (int i = 0; i < group.getChildCount(); i++) next.add(group.getChildAt(i));
+                }
+            }
+            level = next;
+        }
+        return count;
     }
 
     /**
@@ -596,6 +793,10 @@ public final class GlassSheet {
             }
         }
         glass.cards = coatCards(sheet, kept);
+        StringBuilder said = new StringBuilder();
+        glass.frames = clearFrames(sheet, said);
+        glass.framesSaid = said.toString();
+        glass.watch(sheet);
         sheet.view.setBackground(glass);
         return glass;
     }
@@ -648,6 +849,18 @@ public final class GlassSheet {
         private Painted painted;
         /** For the log: the cards inside the sheet coated. */
         int cards;
+        /** For the log: the frames in the sheet's colour cleared, and the first of them named. */
+        int frames;
+        String framesSaid = "";
+        /** The sheet coated again once it settles or a card mounts, or null when that's done with. */
+        @Nullable
+        private Sheet watched;
+        /** Where the sheet was at the last pre-draw and how many views it held then, to tell when it settled. */
+        private int heldX = Integer.MIN_VALUE;
+        private int heldY = Integer.MIN_VALUE;
+        private int heldViews;
+        /** Whether the sheet moved or mounted something since it was last coated. */
+        private boolean unsettled;
 
         Glass(View sheet, View screen, Bitmap copy, Drawable coat, int kept, @Nullable float[] radii) {
             this.sheet = sheet;
@@ -726,13 +939,62 @@ public final class GlassSheet {
             }
         }
 
-        /** Draws again when the sheet moved on the screen since the last frame, so the frost keeps up. */
+        /** Coats [sheet] again once it stops moving, and whenever it mounts a card after that. */
+        void watch(Sheet sheet) {
+            watched = sheet;
+            heldViews = viewsIn(sheet.view);
+        }
+
+        /**
+         * Draws again when the sheet moved on the screen since the last frame, so the frost keeps
+         * up, and coats it again once it settles or mounts a card.
+         */
         @Override
         public boolean onPreDraw() {
             if (sheet.getBackground() != this) return true;
             sheet.getLocationOnScreen(sheetAt);
             if (sheetAt[0] != lastX || sheetAt[1] != lastY) invalidateSelf();
+            settle();
             return true;
+        }
+
+        /**
+         * The frost first comes while the sheet still slides up, before its last cards are mounted
+         * (#641 round 3: More options stayed solid on a second open). Once a pre-draw finds the
+         * sheet where the last one did, after it moved or mounted views, the cards and frames
+         * inside are coated again; what's done already isn't counted twice.
+         */
+        private void settle() {
+            Sheet at = watched;
+            if (at == null) return;
+            try {
+                int views = viewsIn(at.view);
+                boolean moved = sheetAt[0] != heldX || sheetAt[1] != heldY;
+                heldX = sheetAt[0];
+                heldY = sheetAt[1];
+                if (views != heldViews) {
+                    heldViews = views;
+                    unsettled = true;
+                }
+                if (moved) {
+                    unsettled = true;
+                    return;
+                }
+                if (!unsettled) return;
+                unsettled = false;
+                int more = coatCards(at, kept);
+                StringBuilder said = new StringBuilder();
+                int cleared = clearFrames(at, said);
+                cards += more;
+                frames += cleared;
+                if (more + cleared == 0) return;
+                invalidateSelf();
+                Logger.printDebug(() -> "Frosted post menu: settled " + box(at.view) + ", " + more
+                        + " more cards coated, " + cleared + " more frames in its colour cleared" + said);
+            } catch (Throwable failure) {
+                watched = null;
+                HookStatus.threw(FAMILY, "frosted post menu", failure);
+            }
         }
 
         @Override
