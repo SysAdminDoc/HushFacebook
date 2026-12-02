@@ -36,6 +36,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Hide AI-detected posts` on, a friend's share of a post Facebook marks as AI is hidden too, and `Also hide posts labeled as AI` covers a share of a post its creator labeled. The AI label sits on the shared post inside it, and only the share itself was being checked. (#651)
 * `Hide suggested groups in Discover` now also empties the Discover page you get from the Discover button at the top of the Groups tab. That page draws its Suggested for you grid on its own, so the groups and their Join buttons stayed. (#625)
 * With `Open chats in Messenger` on, a chat link or a chat notification that used to stop on Facebook's "Get Messenger" screen opens Messenger instead, HushMessenger or Meta's, whichever is installed. Facebook opens that screen straight from links and notifications, so it never went past the switch. (#614)
+* Restart in Hushfacebook settings no longer hangs on "isn't responding" on some phones. Facebook's crash reporter took the restart for a crash and held the app while it wrote a report, so it's switched off just before the restart now. (#612)
 
 ## 0.26.0 (2026-11-29)
 

@@ -458,7 +458,29 @@ public class Utils {
         // Killed rather than System.exit (#612): exit runs the app's native exit handlers, and
         // Facebook's crash reporter can wait in there past Android's five seconds, which hung the
         // restart on "isn't responding". Settings are already committed by now.
+        stopNativeCrashReporter();
         Process.killProcess(Process.myPid());
+    }
+
+    /** Facebook's native crash reporter, by its kept name. */
+    private static final String BREAKPAD = "com.facebook.breakpad.BreakpadManager";
+
+    /**
+     * Uninstalls Facebook's native crash reporter, Breakpad, when it's running (#612). It hooks the
+     * kill a restart ends with: a process killing itself gets a crash dump first, written by a
+     * child the killing thread waits on, and on the main thread of a slow phone that wait ran past
+     * Android's five seconds, so the restart hung on "isn't responding" anyway. Best effort: an app
+     * without Breakpad, or one where it fails, restarts as before.
+     */
+    static void stopNativeCrashReporter() {
+        try {
+            Class<?> breakpad = Class.forName(BREAKPAD);
+            if (!Boolean.TRUE.equals(breakpad.getMethod("isActive").invoke(null))) return;
+            breakpad.getMethod("uninstall").invoke(null);
+            Logger.printDebug(() -> "Restart: the native crash reporter is uninstalled before the kill");
+        } catch (Throwable failure) {
+            Logger.printDebug(() -> "Restart: the native crash reporter stays as it was (" + failure + ")");
+        }
     }
 
     public static Resources getResources() {
