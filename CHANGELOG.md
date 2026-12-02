@@ -22,6 +22,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `Next reel in the window` on, a reel the window can't read no longer ends its wait for the next one, so the reel Facebook gets ready after it can still move into the window. (#626)
 * With `Seek bar on stories` on, the full reel you open from a story that shares it no longer gets the story's seek bar on top of Facebook's own, so there's one bar instead of two. That reel also plays at your `Reels quality` now, not your `Stories quality`, and `Video stories wait for a tap` leaves it to play like any other reel. (#563)
 * With `Hide the video comment box` on, a video you open from Home keeps its caption and side buttons above the seek bar. On some phones they slid down onto the bar there, while the same video from Recently watched looked fine. (#469)
 * With `Keep the progress bar` on and `Show a reel's time` off, a playing reel's caption sits right above the bar again instead of leaving an empty gap where the time would go. A tap that pauses the reel still lifts it with the time, the way Facebook does. (#649)

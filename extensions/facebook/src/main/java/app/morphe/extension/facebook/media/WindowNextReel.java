@@ -286,7 +286,15 @@ public final class WindowNextReel {
                 floating = screen.get();
                 pager = movedPager.get();
             }
-            if (floating == null || pager == null || !floating.isInPictureInPictureMode() || !on()) return;
+            if (floating == null || pager == null || !floating.isInPictureInPictureMode() || !on()) {
+                String why = floating == null ? "its screen is gone"
+                        : pager == null ? "the Reels viewer behind it is gone"
+                        : !on() ? "the switch is off"
+                        : "the screen isn't in the window any more";
+                Logger.printDebug(() -> "Picture-in-picture: player " + System.identityHashCode(player)
+                        + " came after the move on, but " + why + ", so it isn't taken");
+                return;
+            }
             if (!onTopPage(player, pager)) {
                 synchronized (WindowNextReel.class) {
                     if (look == round && settled != look) waiting = true;
@@ -328,6 +336,16 @@ public final class WindowNextReel {
                 lookAgainLater(look, player, TAKEN_BACK_TRIES);
             }
         } catch (Throwable failure) {
+            // A reel that can't be looked at leaves the wait for the next one, as a reel on another
+            // page does: its seen() had ended the wait, so the reel bound on top after it was never
+            // taken and the reel in the window played again (S22, 588, #626).
+            boolean waits;
+            synchronized (WindowNextReel.class) {
+                waits = look == round && settled != look;
+                if (waits) waiting = true;
+            }
+            Logger.printDebug(() -> "Picture-in-picture: player " + System.identityHashCode(player) + " couldn't be looked at ("
+                    + failure.getClass().getSimpleName() + ")" + (waits ? ", the window waits on" : ""));
             HookStatus.threw(FAMILY, HOOK, failure);
         }
     }

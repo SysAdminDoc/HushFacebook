@@ -30,6 +30,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * Next reel in the window (#578): a reel that ends in the picture-in-picture window used to play
@@ -511,6 +513,65 @@ public class WindowNextReelTest {
         assertTrue("a reel two pages on was taken: " + facebook.calls, facebook.calls.isEmpty());
         idle(WindowNextReel.WAIT_MS);
         assertEquals(List.of(page, -page, page, 1, -1, -page), pager.scrolls);
+    }
+
+    /**
+     * The second reel's end in the window (S22, 588, #626): a reel was bound after the move on and
+     * nothing more was heard until the wait ran out. A reel the window couldn't look at had taken
+     * the wait with it, so the reel bound for the page on top next was never taken.
+     */
+    @Test
+    public void aReelThatCantBeLookedAtLeavesTheWindowWaiting() {
+        Object broken = player("broken", -1);
+        PictureInPicture.Views lookup = PictureInPicture.videoViews;
+        PictureInPicture.videoViews = player -> {
+            if (player == broken) throw new ClassCastException("not a player");
+            return lookup.of(player);
+        };
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            PictureInPicture.playerEnded(first);
+            idle(0);
+            NextReel.bound(broken, REELS, null);
+            idle(0);
+            assertTrue("a reel that couldn't be looked at was taken: " + facebook.calls, facebook.calls.isEmpty());
+            String lines = windowLines();
+            assertTrue("a reel that couldn't be looked at went by without a word: " + lines,
+                    lines.contains("couldn't be looked at") && lines.contains("ClassCastException"));
+            NextReel.bound(player("next", 1), REELS, null);
+            idle(0);
+            assertEquals(List.of("arm next", "hand next", "close", "open", "play next"), facebook.calls);
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
+    @Test
+    public void aReelSeenOnceTheWindowClosedSaysWhyItWasntTaken() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            PictureInPicture.playerEnded(first);
+            idle(0);
+            screen.inWindow = false;
+            NextReel.bound(player("next", 1), REELS, null);
+            idle(0);
+            assertTrue("a reel was taken with no window: " + facebook.calls, facebook.calls.isEmpty());
+            String lines = windowLines();
+            assertTrue("the window leaving the next reel went by without a word: " + lines,
+                    lines.contains("isn't in the window"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
+    private static String windowLines() {
+        StringBuilder lines = new StringBuilder();
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.startsWith("Picture-in-picture:")) lines.append(item.msg).append('\n');
+        }
+        return lines.toString();
     }
 
     @Test
