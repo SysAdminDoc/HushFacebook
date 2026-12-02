@@ -595,6 +595,76 @@ public class MessengerHandoffTest {
     }
 
     /**
+     * Facebook's Get Messenger screen as fb://messaging links, notifications and its chat routes
+     * start it, with the chat's link in Facebook's launch extra when there's one.
+     */
+    private static Activity getMessengerScreen(String link) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("fb://messaging"))
+                .setClassName(MessengerIcon.FACEBOOK, "com.facebook.katana.orca.diode.DiodeMessengerActivity")
+                .putExtra("diode_trigger", "notification")
+                .putExtra("session", "Facebook's own");
+        if (link != null) intent.putExtra(MessengerHandoff.LAUNCH_LINK, link);
+        return Robolectric.buildActivity(Activity.class, intent).create().get();
+    }
+
+    /**
+     * #614: Facebook starts its Get Messenger screen straight from fb://messaging links and
+     * notifications, never through its two Messenger launches, and next to a re-signed Facebook it
+     * counts no Messenger, so the screen said "Install Messenger" with Messenger right there. With
+     * Open chats in Messenger on, the screen gives way to that Messenger and finishes, without
+     * Facebook's extras.
+     */
+    @Test
+    public void theGetMessengerScreenGivesWayToAMessengerFacebookDidntCount() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        Activity screen = getMessengerScreen(null);
+        assertTrue("the Get Messenger screen stayed with Messenger installed", MessengerHandoff.leaveDiode(screen));
+        assertTrue("the screen stayed open behind Messenger", screen.isFinishing());
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals("Messenger's home didn't open", MessengerIconForTests.HOME, started.getComponent());
+        assertTrue("Messenger got Facebook's own extras", started.getExtras() == null || started.getExtras().isEmpty());
+        assertTrue(statusLine(), statusLine().contains(MessengerHandoff.DIODE_LEFT + " 1"));
+    }
+
+    /** #614: with only a copy of Messenger, the screen opens the chat's link there. */
+    @Test
+    public void theGetMessengerScreenOpensTheChatInACopy() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        installCopyWithLinks();
+        Activity screen = getMessengerScreen("fb-messenger://user/4");
+        assertTrue("the Get Messenger screen stayed with a copy installed", MessengerHandoff.leaveDiode(screen));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerIconForTests.CLONE_PACKAGE, started.getPackage());
+        assertEquals("fb-messenger://user/4", String.valueOf(started.getData()));
+        assertTrue(screen.isFinishing());
+    }
+
+    /**
+     * Off, paused, with no screen, a screen Facebook already finished on its own, or no Messenger
+     * at all, the Get Messenger screen is Facebook's and nothing starts from here.
+     */
+    @Test
+    public void theGetMessengerScreenStaysFacebooksOtherwise() {
+        MessengerIconForTests.install();
+        Activity screen = getMessengerScreen(null);
+        assertFalse("an off switch skipped the screen", MessengerHandoff.leaveDiode(screen));
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("a pause skipped the screen", MessengerHandoff.leaveDiode(screen));
+        PauseForTests.resume();
+        assertFalse("no screen", MessengerHandoff.leaveDiode(null));
+        Activity finished = getMessengerScreen(null);
+        finished.finish();
+        assertFalse("a screen Facebook finished opened Messenger as well", MessengerHandoff.leaveDiode(finished));
+        MessengerIconForTests.uninstall();
+        assertFalse("no Messenger, yet the screen gave way", MessengerHandoff.leaveDiode(screen));
+        assertFalse(screen.isFinishing());
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+        assertFalse(String.valueOf(statusLine()).contains(MessengerHandoff.DIODE_LEFT));
+    }
+
+    /**
      * #568: a call started from a screen stays in Facebook's own call screen. Facebook's call
      * question sent it to Messenger when the microphone was turned down, and a re-signed Facebook
      * can't see Messenger, so the call opened the Play Store instead. A wrapped screen counts, and

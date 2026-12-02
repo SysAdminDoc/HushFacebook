@@ -21,11 +21,13 @@ import app.morphe.patches.facebook.notifications.isPostMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -33,6 +35,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -162,9 +165,27 @@ class MessengerIconFixtureTest {
                 // A copy of Messenger (#614): the one class holding both of Facebook's Messenger launches.
                 val launcherClass = FixtureDex.classesHolding(bundle, LAUNCH_MESSENGER)
                     .single { owner -> owner.methods.any(::isLinkLaunch) }
+                // The Get Messenger screen (#614), read before the patch: where it lays itself out,
+                // the routes Facebook sends there, and the one of them that follows its own start.
+                val diodeClass = FixtureDex.classes(bundle, setOf(DIODE_SCREEN)).getValue(DIODE_SCREEN)
+                val stockDiode = diodeClass.methods.single { it.name == "onActivityCreate" }.implementation!!.instructions.toList()
+                val diodeAddress = IntArray(stockDiode.size + 1)
+                stockDiode.forEachIndexed { at, instruction -> diodeAddress[at + 1] = diodeAddress[at] + instruction.codeUnits }
+                val layout = stockDiode.indexOfFirst { it.call?.name == "setContentView" }
+                assertTrue("$name: the Get Messenger screen lays out a resource id",
+                    layout > 0 && stockDiode[layout - 1].opcode in setOf(Opcode.CONST, Opcode.CONST_HIGH16))
+                val toLayout = stockDiode.indices.filter { at ->
+                    (stockDiode[at] as? OffsetInstruction)?.let { diodeAddress[at] + it.codeOffset } == diodeAddress[layout - 1]
+                }
+                val afterStart = toLayout.filter { stockDiode[it].opcode == Opcode.IF_EQZ && stockDiode[it - 1].opcode == Opcode.MOVE_RESULT }
+                assertEquals("$name: routes to Get Messenger right after Facebook's start", 1, afterStart.size)
+                assertTrue("$name: Get Messenger has a route that starts nothing", toLayout.size > 1)
+                val started = (stockDiode[afterStart.single()] as OneRegisterInstruction).registerA
+                val screen = (stockDiode[layout] as FiveRegisterInstruction).registerC
                 val context = PatchContexts.of(
                     (listOf(tapClass, classes.getValue(handlerType), classes.getValue(FRAGMENT_ACTIVITY), router, gateClass,
-                        chatsHomeClass, callCheckClass, launcherClass, ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(HANDOFF)) +
+                        chatsHomeClass, callCheckClass, launcherClass, diodeClass,
+                        ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(HANDOFF)) +
                         handoffClasses + reelsEntryHolders)
                         .distinctBy { it.type },
                 )
@@ -277,6 +298,33 @@ class MessengerIconFixtureTest {
                     Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN), callCode.subList(0, 6).map { it.opcode })
                 assertEquals("$name: the call question's early answer isn't false", 0,
                     (callCode[4] as NarrowLiteralInstruction).narrowLiteral)
+                // Get Messenger, between its resource id and its layout, asks the extension only when
+                // Facebook's start left 0 in its answer, hands it the screen, and returns on a yes; a
+                // no, and every start that went through, goes on to the layout (#614).
+                val diode = context.mutableClassDefBy(DIODE_SCREEN).methods.single { it.name == "onActivityCreate" }
+                val diodeCode = diode.implementation!!.instructions.toList()
+                assertEquals("$name: Get Messenger's guard", listOf(Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
+                    Opcode.IF_EQZ, Opcode.RETURN_VOID), diodeCode.subList(layout, layout + 5).map { it.opcode })
+                assertEquals("$name: what Get Messenger asks", LEAVE_DIODE, diodeCode[layout + 1].call.toString())
+                assertEquals("$name: what Get Messenger hands the extension", listOf(screen), diodeCode[layout + 1].registers())
+                for (at in listOf(layout, layout + 2, layout + 3)) {
+                    assertEquals("$name: Get Messenger's guard reads Facebook's start", started,
+                        (diodeCode[at] as OneRegisterInstruction).registerA)
+                }
+                assertEquals("$name: Get Messenger still lays out", "setContentView", diodeCode[layout + 5].call?.name)
+                for (at in listOf(layout, layout + 3)) {
+                    assertSame("$name: Get Messenger's guard goes on to the layout", diodeCode[layout + 5],
+                        (diodeCode[at] as BuilderOffsetInstruction).target.location.instruction)
+                }
+                for (at in toLayout) {
+                    assertSame("$name: Facebook's route at $at no longer reaches the guard", diodeCode[layout - 1],
+                        (diodeCode[at] as BuilderOffsetInstruction).target.location.instruction)
+                }
+                fun kind(instruction: Instruction) =
+                    if (instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) Opcode.GOTO else instruction.opcode
+                assertEquals("$name: the rest of Get Messenger is Facebook's",
+                    stockDiode.filter { it.opcode != Opcode.NOP }.map(::kind),
+                    (diodeCode.take(layout) + diodeCode.drop(layout + 5)).filter { it.opcode != Opcode.NOP }.map(::kind))
                 checked += version
             }
         }

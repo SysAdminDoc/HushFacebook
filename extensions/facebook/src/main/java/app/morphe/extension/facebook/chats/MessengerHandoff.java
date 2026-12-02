@@ -105,6 +105,15 @@ public final class MessengerHandoff {
     static final String OPENED_PAST_KEY_CHECK = "Messenger launch opened a Messenger Facebook didn't count";
 
     /**
+     * Counted when Facebook's Get Messenger screen gave way to a Messenger it didn't count, which
+     * opened in its place (#614).
+     */
+    static final String DIODE_LEFT = "Get Messenger screen gave way to Messenger";
+
+    /** The extra Facebook's chat routes put the chat's link in on the way to its Get Messenger screen. */
+    static final String LAUNCH_LINK = "extra_launch_uri";
+
+    /**
      * Counted when a call started in Facebook's own call screen while the microphone or phone
      * permission wasn't granted, where Facebook's check could have sent it to Messenger (#568).
      */
@@ -358,6 +367,36 @@ public final class MessengerHandoff {
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSENGER_ICON, "Messenger launch", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Injection point, in Facebook's Get Messenger screen (DiodeMessengerActivity) right before it
+     * lays itself out, only when Facebook's own start of Messenger there didn't go through (#614).
+     * Facebook opens that screen straight from fb://messaging links, notifications and its chat
+     * routes, never through the two launches {@link #openInCopy} goes first in, and it counts
+     * Messenger only when it carries Facebook's own key. Next to a re-signed Facebook it showed
+     * "Install Messenger" with Messenger right there.
+     *
+     * <p>True when {@link #openInCopy} opened Messenger for the screen's intent, with the chat's
+     * link from {@link #LAUNCH_LINK} when there's one: the screen then finishes and lays out
+     * nothing. False leaves the screen as Facebook made it: off, paused, before the settings are
+     * ready, no Messenger at all, a screen Facebook already finished on its own, or on any failure.
+     * Never throws.
+     */
+    public static boolean leaveDiode(@Nullable Activity screen) {
+        try {
+            HookStatus.invoked(FamilyNames.MESSENGER_ICON);
+            if (screen == null || screen.isFinishing()) return false;
+            Intent intent = screen.getIntent();
+            String link = intent == null ? null : intent.getStringExtra(LAUNCH_LINK);
+            if (!openInCopy(screen, intent, link)) return false;
+            screen.finish();
+            HookStatus.counted(FamilyNames.MESSENGER_ICON, DIODE_LEFT);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSENGER_ICON, "Get Messenger screen", failure);
             return false;
         }
     }

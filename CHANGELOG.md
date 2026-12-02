@@ -35,6 +35,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Double tap to skip` on, a double tap on the right side of a reel skips forward again. On some accounts Facebook only counts a thin strip along each side of the player, and on the right that strip sits under the like, comment and share buttons, so only a skip back ever worked. While the switch is on, each side is now a third of the player. (#648)
 * With `Hide AI-detected posts` on, a friend's share of a post Facebook marks as AI is hidden too, and `Also hide posts labeled as AI` covers a share of a post its creator labeled. The AI label sits on the shared post inside it, and only the share itself was being checked. (#651)
 * `Hide suggested groups in Discover` now also empties the Discover page you get from the Discover button at the top of the Groups tab. That page draws its Suggested for you grid on its own, so the groups and their Join buttons stayed. (#625)
+* With `Open chats in Messenger` on, a chat link or a chat notification that used to stop on Facebook's "Get Messenger" screen opens Messenger instead, HushMessenger or Meta's, whichever is installed. Facebook opens that screen straight from links and notifications, so it never went past the switch. (#614)
 
 ## 0.26.0 (2026-11-29)
 

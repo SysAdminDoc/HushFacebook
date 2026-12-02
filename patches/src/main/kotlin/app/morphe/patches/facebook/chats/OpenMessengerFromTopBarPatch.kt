@@ -172,6 +172,13 @@ val openMessengerFromTopBarPatch = patch(
             patchLog.warning("${missing.message}, so $CHATS_SWITCH needs Meta's Messenger in this build")
             null
         }
+        // Its Get Messenger screen, which links and notifications open straight, gives way too (#614).
+        val diode = if (gate == null) null else try {
+            diodeScreen()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so a chat link Facebook opens itself can still end on Get Messenger")
+            null
+        }
         // Calls stay in Facebook's call screen (#568), with no switch; a build without the question keeps the rest.
         val callCheck = try {
             callPermissionCheck()
@@ -206,6 +213,9 @@ val openMessengerFromTopBarPatch = patch(
                 mutableClassDefBy(launchers.plain.definingClass).methods.single { it.isSameAs(launchers.plain) }
                     .openInCopyFirst(link = null)
                 copyRouteInBuild.returnEarly(true)
+            }
+            if (diode != null) {
+                mutableClassDefBy(DIODE_SCREEN).methods.single { it.isSameAs(diode.method) }.leaveDiodeFirst(diode)
             }
         }
         if (callCheck != null) {
@@ -404,6 +414,26 @@ internal fun MutableMethod.openInCopyFirst(link: Int?) {
             if-eqz v0, :facebook
             return-void
         """, ExternalLabel("facebook", getInstruction(0)))
+}
+
+/**
+ * Just before Facebook's Get Messenger screen lays itself out (#614), when Facebook's own start of
+ * Messenger there started nothing: hand the extension the screen, and return before the layout on
+ * its word. The start's answer is 0 whenever the extension is asked, so its answer goes in the same
+ * register and a no leaves it 0, as Facebook had it.
+ */
+internal fun MutableMethod.leaveDiodeFirst(at: DiodeLayout) {
+    addInstructionsWithLabels(
+        at.layout,
+        """
+            if-nez v${at.started}, :layout
+            invoke-static { v${at.screen} }, $LEAVE_DIODE
+            move-result v${at.started}
+            if-eqz v${at.started}, :layout
+            return-void
+        """,
+        ExternalLabel("layout", getInstruction(at.layout)),
+    )
 }
 
 internal fun MutableMethod.keepCallInFacebookFirst() {
