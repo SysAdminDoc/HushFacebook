@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -181,6 +182,7 @@ public final class TapToPlay {
     static final int PARTWAY_LOGGED = 20;
     static final String REEL_PARTWAY = "Reel start with the player partway in";
     private static int partwayLogged;
+    private static boolean userResumeLogged;
 
     private static final ArmedPlayers ARMED = new ArmedPlayers();
     /** When a link from another app last opened a Facebook screen, on the uptime clock. */
@@ -274,6 +276,35 @@ public final class TapToPlay {
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a reel's "
                 + (trigger == null ? "start" : trigger + " start") + " came " + at + " ms in, "
                 + (allowed ? "allowed" : "held"));
+    }
+
+    /** How many frames under the hook {@link #noteUserResume} names. */
+    static final int USER_RESUME_FRAMES = 10;
+
+    /**
+     * An allowed BY_USER start on a reel whose player wasn't armed and was already partway in: a
+     * paused reel going again with no start the gate let through before (D#655, a reporter's paused
+     * reel played again as its comments opened, 126 ms after the tap). Facebook's own tap on the
+     * video sends the same start, so the first one in a process is logged with the frames that sent
+     * it, under this class's own, and a report names what started the reel.
+     */
+    static void noteUserResume(@Nullable String trigger, boolean armedBefore, boolean allowed, int at,
+                               Supplier<StackTraceElement[]> frames) {
+        if (!"BY_USER".equals(trigger) || armedBefore || !allowed || at == NO_POSITION || at < PARTWAY_MS) return;
+        synchronized (LOG_LOCK) {
+            if (userResumeLogged) return;
+            userResumeLogged = true;
+        }
+        StringBuilder sent = new StringBuilder();
+        int named = 0;
+        for (StackTraceElement frame : frames.get()) {
+            if (named >= USER_RESUME_FRAMES) break;
+            if (frame.getClassName().startsWith("app.morphe.extension.")) continue;
+            if (named++ > 0) sent.append(" < ");
+            sent.append(frame.getClassName()).append('.').append(frame.getMethodName());
+        }
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a paused reel's BY_USER start came "
+                + at + " ms in, sent by " + sent);
     }
 
     /**
@@ -602,9 +633,14 @@ public final class TapToPlay {
             HookStatus.bound(FamilyNames.TAP_TO_PLAY, hook);
             String name = trigger instanceof Enum ? ((Enum<?>) trigger).name() : null;
             boolean reel = groot && playsReel(player);
+            boolean armedBefore = player != null && ARMED.armed(player);
             boolean allowed = decide(player, name, reel && BY_AUTOPLAY.equals(name), SystemClock.uptimeMillis(), path,
                     groot && player != null ? screenOf(player) : null);
-            if (reel) notePosition(position(player), name, allowed);
+            if (reel) {
+                int at = position(player);
+                notePosition(at, name, allowed);
+                noteUserResume(name, armedBefore, allowed, at, () -> new Throwable().getStackTrace());
+            }
             // A held FbGrootPlayer start mustn't open in Picture-in-picture's window when Facebook is left (#90).
             if (groot && !allowed) PictureInPicture.startHeld(player);
             return allowed;
@@ -942,6 +978,7 @@ public final class TapToPlay {
             SETTINGS_LOGGED.clear();
             reelButtonLogged = false;
             partwayLogged = 0;
+            userResumeLogged = false;
         }
         failNext = null;
         VideoStarts.forget();

@@ -822,6 +822,39 @@ public class TapToPlayTest {
         assertEquals(log, TapToPlay.PARTWAY_LOGGED - 1, occurrences(log, "Tap to play: a reel's start came 9000 ms in, allowed"));
     }
 
+    /**
+     * D#655: a paused reel that a BY_USER start played again, with no start let through on its player
+     * before, is logged once a process with the frames that sent it, under the patch's own. Anything
+     * else never even builds the frames.
+     */
+    @Test
+    public void aPausedReelPlayedByAUserStartNamesItsSenderOnce() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        java.util.function.Supplier<StackTraceElement[]> never = () -> {
+            throw new AssertionError("frames built for a start that isn't logged");
+        };
+        TapToPlay.noteUserResume("BY_USER", true, true, 4_066, never);
+        TapToPlay.noteUserResume("BY_USER", false, false, 4_066, never);
+        TapToPlay.noteUserResume("BY_AUTOPLAY", false, true, 4_066, never);
+        TapToPlay.noteUserResume("BY_USER", false, true, TapToPlay.PARTWAY_MS - 1, never);
+        TapToPlay.noteUserResume("BY_USER", false, true, TapToPlay.NO_POSITION, never);
+        TapToPlay.noteUserResume(null, false, true, 4_066, never);
+        StackTraceElement[] frames = {
+                new StackTraceElement("app.morphe.extension.facebook.media.TapToPlay", "allow", "TapToPlay.java", 1),
+                new StackTraceElement("app.morphe.extension.facebook.media.TapToPlay", "allowStart", "TapToPlay.java", 2),
+                new StackTraceElement("com.facebook.video.player.FbGrootPlayer", "play", null, -1),
+                new StackTraceElement("X.09IA", "A04", null, -1),
+                new StackTraceElement("X.08n7", "A0X", null, -1),
+        };
+        TapToPlay.noteUserResume("BY_USER", false, true, 4_066, () -> frames);
+        TapToPlay.noteUserResume("BY_USER", false, true, 5_000, () -> frames);
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "Tap to play: a paused reel's BY_USER start came"));
+        assertEquals(log, 1, occurrences(log, "Tap to play: a paused reel's BY_USER start came 4066 ms in, "
+                + "sent by com.facebook.video.player.FbGrootPlayer.play < X.09IA.A04 < X.08n7.A0X"));
+    }
+
     /** No answer, an answer that isn't an enum, or an enum with no OFF: Facebook's own answer stands. */
     @Test
     public void anAnswerItCantReadStands() {
