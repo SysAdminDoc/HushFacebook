@@ -2452,9 +2452,14 @@ public class FeedVideoControlsTest {
         drain();
         assertNotNull(bar());
 
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
         card.setTranslationX(400);
         refreshAfterLayout();
         assertNull("a card part way through a swipe", bar());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "Story seek bar: none, its card is moving (680 of 1080 px showing from x 400),"
+                + " player origin fb_stories_video_view"));
         card.setTranslationX(0);
         refreshAfterLayout();
         assertNotNull(bar());

@@ -783,7 +783,12 @@ public final class FeedVideoControls {
             return miss(control, "scrolled out of view");
         }
         // A card part way through a swipe to the next person's stories shows only part of its width.
-        if (visible.width() < card.getWidth() - 1) return miss(control, "its card is moving");
+        // The box goes in the debug line: a story sharing a reel drops its bar this way between taps,
+        // and a swipe touches a screen edge where a card clipped or scaled in place doesn't (#563).
+        if (visible.width() < card.getWidth() - 1) {
+            return miss(control, "its card is moving", "(" + visible.width() + " of " + card.getWidth()
+                    + " px showing from x " + visible.left + ")");
+        }
         // The feed's row of stories plays narrow previews. A wide video in the viewer is short but spans the card.
         if (shown.width() * 2 < visible.width()) return miss(control, "too small for the story viewer");
         storyLayout(id, container, surface, card);
