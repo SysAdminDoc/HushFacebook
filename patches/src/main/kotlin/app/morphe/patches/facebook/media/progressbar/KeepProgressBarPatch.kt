@@ -186,6 +186,12 @@ internal const val END_SCROLL_STUB = "endScroll"
 
 /** The helper the patch adds to the scrubber base, which [END_SCROLL_STUB] calls. */
 internal const val END_SCROLL_HELPER = "hushfacebookEndScroll"
+
+/** The extension's stub the patch fills with the registry's hand-over of the reel a scrubber holds (#632). */
+internal const val HAND_OVER_HELD_STUB = "handOverHeld"
+
+/** The helper the patch adds to the scrubber base, which [HAND_OVER_HELD_STUB] calls. */
+internal const val HAND_OVER_HELD_HELPER = "hushfacebookHandOverHeld"
 internal const val BAR_RELEASED = "$PROGRESS_BAR->barReleased(Ljava/lang/Object;Landroid/view/View;)V"
 internal const val SEEK_BAR_LISTENER = "Landroid/widget/SeekBar\$OnSeekBarChangeListener;"
 internal const val ON_STOP_TRACKING = "onStopTrackingTouch(Landroid/widget/SeekBar;)V"
@@ -452,6 +458,8 @@ val keepProgressBarPatch = patch(
         load.method.freeLocalsAt(PATCH, load.at, 3)
         val holderClear = holderClear(progress.base, returns)
         holderClear.method.freeLocalsAt(PATCH, holderClear.store, 2, targets = listOf(holderClear.store + 1))
+        // #632: the extension has the registry hand a scrubber that reloaded on its reel that reel again.
+        val held = heldHandOver(progress.base, load, returns) { classDefByOrNull(it) }
         // Only a mount of the base's own is run virtually, so only then can a class extending it skip it.
         val baseMount = another.mount.definingClass == progress.base.type
         val delay = frameDelay(progress)
@@ -622,6 +630,7 @@ val keepProgressBarPatch = patch(
         fillUpdateAgain(progress)
         fillEndScroll(progress, scroll)
         fillHandOverAgain(returns, another)
+        fillHandOverHeld(progress.base.type, held, returns, load)
         if (plugin != null && sizes != null) {
             mutableClassDefBy(plugin.type).methods.single { it.sameAs(sizes.shrink) }
                 .fullSizeInstead(plugin.type, sizes.fullSize)
@@ -2959,6 +2968,227 @@ internal fun BytecodePatchContext.fillHandOverAgain(returns: RegistryReturns, an
             iput-object p1, p0, ${another.info}
         """,
     )
+}
+
+/**
+ * What the scrubber base's helper for #632 needs to run the registry's hand-over on a scrubber of its
+ * own: the load's way to the registry, a static from the scrubber to a context ([context]) and a static
+ * from that context and the registry's id ([id]) to the registry ([lookup]); the registry's hide flag
+ * ([hideFlag]); and the fields of the base, or a class it extends, holding the registry's arguments:
+ * the session, the reel, the host, the surface, the player origin and the reel's index (an Integer).
+ */
+internal class HeldHandOver(
+    val context: String,
+    val lookup: String,
+    val id: Int,
+    val hideFlag: String,
+    val session: String,
+    val reel: String,
+    val host: String,
+    val surface: String,
+    val origin: String,
+    val index: String,
+)
+
+/**
+ * Finds the [HeldHandOver] for [base], whose [load] stores the scrubber's own holder as the registry's
+ * default, and whose registry hands a reel over in [returns]' method. The registry is the one the load
+ * stores in: a cast of what a static `(Context, int)` call answers on a constant and on what a static
+ * `(View)` call answers on the scrubber. The reel, host and index fields are the ones the registry stores
+ * its arguments in (the index boxed), and the session, surface and origin fields the one field of each
+ * argument's type in [base] and the classes it extends that [classOf] has. Refuses unless each part is
+ * there once and every field is public or [base]'s own.
+ */
+internal fun heldHandOver(base: ClassDef, load: ScrubberLoad, returns: RegistryReturns, classOf: (String) -> ClassDef?): HeldHandOver {
+    val method = load.method
+    val where = "${method.definingClass}->${method.name}"
+    if (!AccessFlags.PUBLIC.isSet(base.accessFlags)) refuse("${base.type}, which the extension calls for the registry's hand-over, isn't public")
+    val code = method.implementation!!.instructions.toList()
+    val registryType = returns.method.definingClass
+    val types = returns.method.parameterTypes.map(CharSequence::toString)
+    val registryAccess = returns.method.accessFlags
+    if (types.size != HAND_OVER_PARAMETERS || types[0] != "Landroid/content/Context;" || types[6] != "Ljava/lang/Integer;" || types[7] != "I" ||
+        returns.method.returnType != "V" || AccessFlags.STATIC.isSet(registryAccess) || AccessFlags.PRIVATE.isSet(registryAccess) ||
+        returns.method.name == "<init>"
+    ) {
+        refuse("$registryType->${returns.method.name} is no longer a void (Context, ..., Integer, int) method the scrubber can call")
+    }
+    fun writer(at: Int, register: Int, opcode: Opcode) =
+        method.writersReaching(at, register).singleOrNull()?.takeIf { it > 0 && code[it].opcode == opcode }
+    val store = code.indices.singleOrNull { code[it].opcode == Opcode.IPUT_OBJECT && code[it].reference() == returns.defaultHolder }
+        ?: refuse("$where no longer stores the registry's default holder ${returns.defaultHolder} once")
+    val registry = (code[store] as TwoRegisterInstruction).registerB
+    val cast = writer(store, registry, Opcode.CHECK_CAST)?.takeIf { code[it].reference() == registryType }
+        ?: refuse("$where no longer stores its holder in a $registryType it has just cast")
+    val found = writer(cast, registry, Opcode.MOVE_RESULT_OBJECT) ?: refuse("$where no longer casts a call's answer as the registry")
+    val lookupCall = code[found - 1] as? FiveRegisterInstruction
+    val lookup = (code[found - 1] as? ReferenceInstruction)?.reference as? MethodReference
+    if (code[found - 1].opcode != Opcode.INVOKE_STATIC || lookupCall == null || lookupCall.registerCount != 2 || lookup == null ||
+        lookup.parameterTypes.map(CharSequence::toString) != listOf("Landroid/content/Context;", "I") || lookup.returnType != "Ljava/lang/Object;"
+    ) {
+        refuse("$where no longer finds the registry with a static (Context, int) call")
+    }
+    val idAt = method.writersReaching(found - 1, lookupCall.registerD).singleOrNull()
+    val id = idAt?.takeIf { it >= 0 && code[it].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16) }
+        ?.let { (code[it] as NarrowLiteralInstruction).narrowLiteral }
+        ?: refuse("$where no longer asks for the registry by a constant id")
+    val contextAt = writer(found - 1, lookupCall.registerC, Opcode.MOVE_RESULT_OBJECT)
+        ?: refuse("$where no longer asks for the registry with a context a call answers")
+    val contextCall = code[contextAt - 1] as? FiveRegisterInstruction
+    val context = (code[contextAt - 1] as? ReferenceInstruction)?.reference as? MethodReference
+    val self = method.implementation!!.registerCount - 1 -
+        method.parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.sum()
+    if (code[contextAt - 1].opcode != Opcode.INVOKE_STATIC || contextCall == null || contextCall.registerCount != 1 || context == null ||
+        context.parameterTypes.map(CharSequence::toString) != listOf("Landroid/view/View;") || context.returnType != "Landroid/content/Context;" ||
+        contextCall.registerC != self || method.writersReaching(contextAt - 1, self) != listOf(-1)
+    ) {
+        refuse("$where no longer takes the registry's context from the scrubber with a static (View) call")
+    }
+
+    val registryCode = returns.method.implementation!!.instructions.toList()
+    val hideFlag = registryCode[returns.test - 1].reference()?.takeIf { it.substringBefore("->") == registryType }
+        ?: refuse("$registryType's hide flag is no longer a field of its own")
+    val hideField = classOf(registryType)?.fields?.singleOrNull { "${it.definingClass}->${it.name}:${it.type}" == hideFlag }
+        ?: refuse("$hideFlag, $registryType's hide flag, went missing")
+    val basePackage = base.type.substringBeforeLast('/')
+    fun reachable(flags: Int, owner: String) = owner == base.type || !AccessFlags.PRIVATE.isSet(flags) &&
+        (AccessFlags.PUBLIC.isSet(flags) || AccessFlags.PROTECTED.isSet(flags) || owner.substringBeforeLast('/') == basePackage)
+    if (!reachable(hideField.accessFlags, registryType)) refuse("$hideFlag, $registryType's hide flag, isn't for the scrubber to read")
+    val chain = generateSequence(base) { owner -> owner.superclass?.let(classOf) }.take(32).toList()
+    val owners = chain.map { it.type }.toSet()
+    fun usable(field: String, what: String): String {
+        val owner = chain.firstOrNull { it.type == field.substringBefore("->") }
+        val declared = owner?.fields?.singleOrNull { "${it.definingClass}->${it.name}:${it.type}" == field }
+            ?: refuse("$field, the scrubber's $what, isn't a field of ${base.type} or a class it extends")
+        if (AccessFlags.STATIC.isSet(declared.accessFlags)) refuse("$field, the scrubber's $what, is static")
+        if (!reachable(declared.accessFlags, declared.definingClass)) refuse("$field, the scrubber's $what, isn't for the scrubber to read")
+        return field
+    }
+    fun onlyField(type: String, what: String): String {
+        val fields = chain.flatMap { owner -> owner.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type } }
+        val field = fields.singleOrNull()
+            ?: refuse("${base.type} and the classes it extends hold ${fields.size} field(s) of $type for the scrubber's $what, expected one")
+        return usable("${field.definingClass}->${field.name}:${field.type}", what)
+    }
+    val first = returns.method.implementation!!.registerCount - HAND_OVER_PARAMETERS
+    fun unchanged(at: Int, register: Int) = returns.method.writersReaching(at, register) == listOf(-1)
+    fun stored(argument: Int, what: String): String {
+        val register = first + argument
+        val fields = registryCode.indices.filter { at ->
+            registryCode[at].opcode == Opcode.IPUT_OBJECT && (registryCode[at] as TwoRegisterInstruction).registerA == register &&
+                unchanged(at, register)
+        }.mapNotNull { registryCode[it].reference() }
+            .filter { it.substringBefore("->") in owners && it.substringAfter(":") == types[argument] }.distinct()
+        val field = fields.singleOrNull()
+            ?: refuse("${registryType}->${returns.method.name} stores its $what in ${fields.size} field(s) of the scrubber, expected one")
+        return usable(field, what)
+    }
+    val index = first + HAND_OVER_PARAMETERS - 1
+    val boxes = registryCode.indices.filter { at ->
+        val field = registryCode[at].reference()
+        if (registryCode[at].opcode != Opcode.IPUT_OBJECT || field == null || field.substringBefore("->") !in owners ||
+            field.substringAfter(":") != "Ljava/lang/Integer;"
+        ) {
+            return@filter false
+        }
+        val result = returns.method.writersReaching(at, (registryCode[at] as TwoRegisterInstruction).registerA).singleOrNull()
+        val box = result?.let { registryCode.getOrNull(it - 1) }
+        result != null && registryCode[result].opcode == Opcode.MOVE_RESULT_OBJECT && box != null && box.opcode == Opcode.INVOKE_STATIC &&
+            box.reference() == "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;" &&
+            (box as FiveRegisterInstruction).registerC == index && unchanged(result - 1, index)
+    }.mapNotNull { registryCode[it].reference() }.distinct()
+    val boxed = boxes.singleOrNull()
+        ?: refuse("${registryType}->${returns.method.name} stores its reel's index boxed in ${boxes.size} field(s) of the scrubber, expected one")
+    return HeldHandOver(
+        context = context.toString(),
+        lookup = lookup.toString(),
+        id = id,
+        hideFlag = hideFlag,
+        session = onlyField(types[1], "session"),
+        reel = stored(2, "reel"),
+        host = stored(3, "host"),
+        surface = onlyField(types[4], "surface"),
+        origin = onlyField(types[5], "player origin"),
+        index = usable(boxed, "reel's index"),
+    )
+}
+
+/** Whether [method] is the extension's [HAND_OVER_HELD_STUB]: static, void, taking one Object. */
+internal fun isHandOverHeldStub(method: Method) = method.name == HAND_OVER_HELD_STUB &&
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+    method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+
+/**
+ * The helper on the scrubber base for #632: the registry's hand-over of the reel the scrubber it's
+ * handed holds, run as the registry runs it on a swipe, on the scrubber's own session, reel, host,
+ * surface, origin and index with no key, so the registry takes its default holder, which is the
+ * scrubber's own for the call and what it was after. A registry with its hide flag set, or a scrubber
+ * with no reel, surface or player origin to hand over, is left alone.
+ * Ten locals: the registry and its nine arguments' worth in v0 to v8, the old default in v9.
+ */
+internal fun handOverHeldHelper(base: String, held: HeldHandOver, returns: RegistryReturns, load: ScrubberLoad): MutableMethod {
+    val registry = returns.method
+    return ImmutableMethod(
+        base,
+        HAND_OVER_HELD_HELPER,
+        listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
+        "V",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        null,
+        null,
+        MutableMethodImplementation(11),
+    ).toMutable().apply {
+        addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, $base
+                invoke-static { p0 }, ${held.context}
+                move-result-object v1
+                const v0, ${held.id}
+                invoke-static { v1, v0 }, ${held.lookup}
+                move-result-object v0
+                check-cast v0, ${registry.definingClass}
+                iget-boolean v2, v0, ${held.hideFlag}
+                if-nez v2, :hidden
+                iget-object v2, p0, ${held.session}
+                iget-object v3, p0, ${held.reel}
+                if-eqz v3, :hidden
+                iget-object v4, p0, ${held.host}
+                iget-object v5, p0, ${held.surface}
+                if-eqz v5, :hidden
+                iget-object v6, p0, ${held.origin}
+                if-eqz v6, :hidden
+                const/4 v7, 0x0
+                iget-object v8, p0, ${held.index}
+                if-eqz v8, :first
+                invoke-virtual { v8 }, Ljava/lang/Integer;->intValue()I
+                move-result v8
+                goto :call
+                :first
+                const/4 v8, 0x0
+                :call
+                iget-object v9, v0, ${returns.defaultHolder}
+                iget-object p0, p0, ${load.ownHolder}
+                iput-object p0, v0, ${returns.defaultHolder}
+                invoke-virtual/range { v0 .. v8 }, ${registry.definingClass}->${registry.name}(${registry.parameterTypes.joinToString("")})V
+                iput-object v9, v0, ${returns.defaultHolder}
+                :hidden
+                return-void
+            """,
+        )
+    }
+}
+
+/**
+ * Adds [handOverHeldHelper] to the scrubber [base] and fills the extension's [HAND_OVER_HELD_STUB]
+ * with a call to it.
+ */
+internal fun BytecodePatchContext.fillHandOverHeld(base: String, held: HeldHandOver, returns: RegistryReturns, load: ScrubberLoad) {
+    val owner = mutableClassDefBy(base)
+    if (owner.methods.none { it.name == HAND_OVER_HELD_HELPER }) owner.methods.add(handOverHeldHelper(base, held, returns, load))
+    val stub = mutableClassDefBy(PROGRESS_BAR).methods.singleOrNull(::isHandOverHeldStub)
+        ?: refuse("$PROGRESS_BAR has no static void $HAND_OVER_HELD_STUB(Object)")
+    stub.addInstructions(0, "invoke-static { p0 }, $base->$HAND_OVER_HELD_HELPER(Ljava/lang/Object;)V")
 }
 
 /**

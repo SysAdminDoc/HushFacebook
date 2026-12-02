@@ -240,6 +240,16 @@ public final class ProgressBar {
     /** Counted each time a reel's bar update is run again because nothing had drawn the reel since its light mount. */
     static final String UPDATE_AGAIN = "Reel bar update run again after a hand-over";
 
+    /** Counted each time a scrubber reloaded on its reel, with nothing drawn since, is handed that reel again by Facebook's registry (#632). */
+    static final String HELD_HAND_OVER = "Reel bar handed its reel again after a reload that drew nothing";
+
+    /**
+     * The watch's run at which a scrubber reloaded on the reel it held, with nothing drawn since, is
+     * handed that reel again: the second, about a second after the reload, once one more run of the
+     * update has had its chance to draw (#632).
+     */
+    static final int HELD_HAND_OVER_RUN = 2;
+
     /** Counted each time a reel's bar still marked as hidden for a scroll is shown, the scroll having ended long before. */
     static final String SCROLL_ENDED = "Reel bar shown after a scroll that never reported its end";
 
@@ -379,6 +389,10 @@ public final class ProgressBar {
         @Nullable final String reel;
         int checks;
         int runs;
+        /** Started by a load, not a light mount. */
+        boolean loaded;
+        /** Started by a load of the reel the scrubber's last load took, which nothing drew since (#632). */
+        boolean reloaded;
 
         Watch(Object scrubber, @Nullable String reel) {
             this.scrubber = new WeakReference<>(scrubber);
@@ -474,6 +488,10 @@ public final class ProgressBar {
 
         void handOver(Object registry, Object context, Object session, Object reel, Object host, Object surface,
                       Object origin, @Nullable Integer key, int index);
+
+        /** Facebook's registry handing [scrubber] the reel it holds again, as {@link #handOverHeld} does. */
+        default void handOverHeld(Object scrubber) {
+        }
     }
 
     /** The hand-over {@link #missesHandOver} is holding for a scrubber's load. */
@@ -491,6 +509,9 @@ public final class ProgressBar {
 
     /** Whether the registry runs now because {@link #registryNoPlayer} ran its hand-over again. */
     private static boolean askingAgain;
+
+    /** Whether the registry runs now because {@link #handOverHeldAgain} asked it to hand a reloaded scrubber its reel. */
+    private static boolean handingHeld;
 
     /** The label of the hand-over running now, between {@link #handsOver} and {@link #leftOnLastReel}. */
     @Nullable
@@ -552,6 +573,7 @@ public final class ProgressBar {
         noPlayerAsk = null;
         noPlayerTries = 0;
         askingAgain = false;
+        handingHeld = false;
     }
 
     private ProgressBar() {
@@ -810,12 +832,15 @@ public final class ProgressBar {
      * The hook in the registry, right ahead of {@link #registryAsks}, with every argument of the call
      * as Facebook got it. Kept as the hand-over to run again until the call hides every bar, finds no
      * scrubber or ends, so {@link #registryNoPlayer} can run it once the reel's player can be made.
+     * A call {@link #handOverHeldAgain} made keeps nothing, and leaves one of Facebook's own waiting
+     * for its player as it was.
      */
     public static void asksHandOver(@Nullable Object registry, @Nullable Object context, @Nullable Object session,
                                     @Nullable Object reel, @Nullable Object host, @Nullable Object surface,
                                     @Nullable Object origin, @Nullable Integer key, int index) {
         try {
             currentAsk = null;
+            if (handingHeld) return;
             if (!askingAgain) {
                 noPlayerAsk = null;
                 noPlayerTries = 0;
@@ -906,6 +931,14 @@ public final class ProgressBar {
                                      Object origin, @Nullable Integer key, int index) {
     }
 
+    /**
+     * Filled in by the patch: Facebook's registry hand-over of the reel [scrubber] holds, on the
+     * scrubber's own session, reel, surface and origin, with the scrubber as the registry's pick.
+     * Does nothing until filled.
+     */
+    public static void handOverHeld(Object scrubber) {
+    }
+
     /** Filled in by the patch: [scrubber]'s bar info. Answers null until filled. */
     @Nullable
     public static Object heldBarInfo(Object scrubber) {
@@ -943,6 +976,39 @@ public final class ProgressBar {
             try {
                 again.run();
             } finally {
+                Object built = barInfoSwapped(scrubber, info);
+                if (built != null) barInfoSwapped(scrubber, built);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel hand-over again", failure);
+        }
+    }
+
+    /**
+     * Has Facebook's registry hand [scrubber] the reel it holds again. The full-screen viewer binds a
+     * feed video's scrubber to the player's event bus with no hand-over, and when Facebook then moves
+     * the player to another view it reloads the scrubber on that same bus, which has no player left:
+     * the bar never draws, its time stays at 0:00, and a drag moves the thumb and seeks nothing
+     * (#632). Only the registry's hand-over takes the bus the reel's player has now, which is why
+     * swiping to another video and back fixed the bar. As in {@link #runHandOverAgain}, the bar info is
+     * taken away for the call and comes back unless the hand-over built another.
+     */
+    private static void handOverHeldAgain(Object scrubber, @Nullable String reel) {
+        try {
+            HookStatus.counted(FAMILY, HELD_HAND_OVER);
+            Logger.printDebug(() -> "Reel bar: scrubber " + Integer.toHexString(System.identityHashCode(scrubber)) + " reloaded "
+                    + reelName(reel) + " and nothing drew it since, so Facebook's registry hands it that reel again");
+            handingHeld = true;
+            Object info = barInfoSwapped(scrubber, null);
+            try {
+                HandOverAgain forced = handOverAgainForTests;
+                if (forced != null) {
+                    forced.handOverHeld(scrubber);
+                } else {
+                    handOverHeld(scrubber);
+                }
+            } finally {
+                handingHeld = false;
                 Object built = barInfoSwapped(scrubber, info);
                 if (built != null) barInfoSwapped(scrubber, built);
             }
@@ -1086,6 +1152,8 @@ public final class ProgressBar {
      * with no hand-over and no light mount, as after a feed refresh (#120), so a hold on its bar ends
      * here as it does at a mount, and the scrubber is watched until its update draws the reel. A
      * hand-over that came just too early for this scrubber runs again once the load is through.
+     * A load of the reel the scrubber's last load took, with nothing drawn since, is a reload, which
+     * {@link #check} looks at again if it draws nothing either (#632).
      */
     public static void loads(@Nullable ViewGroup label, @Nullable Object scrubber, @Nullable String reel) {
         try {
@@ -1096,7 +1164,13 @@ public final class ProgressBar {
             if (scrubber != null) scrubbers.put(label, new WeakReference<>(scrubber));
             TranslucentBars.controlsMounted();
             HandOver over = handOvers.remove(label);
-            watch(label, scrubber, reel);
+            Watch before = watches.get(label);
+            Watch watch = watch(label, scrubber, reel);
+            if (watch != null) {
+                watch.loaded = true;
+                watch.reloaded = before != null && before.loaded && reel != null && reel.equals(before.reel)
+                        && before.scrubber.get() == scrubber;
+            }
             boolean back = over != null && showBarAgain(over);
             Logger.printDebug(() -> "Reel bar: scrubber " + Integer.toHexString(System.identityHashCode(scrubber))
                     + " loaded " + reelName(reel) + (back ? ", so its bar shows again" : ""));
@@ -1154,23 +1228,29 @@ public final class ProgressBar {
         }
     }
 
-    /** Starts watching [label]'s scrubber after a light mount while the bar is kept, in place of any earlier watch. */
-    private static void watch(View label, @Nullable Object scrubber, @Nullable String reel) {
+    /**
+     * Starts watching [label]'s scrubber after a light mount or a load while the bar is kept, in place
+     * of any earlier watch, and answers the new watch, or null when there's none.
+     */
+    @Nullable
+    private static Watch watch(View label, @Nullable Object scrubber, @Nullable String reel) {
         if (scrubber == null || !Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) {
             watches.remove(label);
-            return;
+            return null;
         }
         Watch watch = new Watch(scrubber, reel);
         watches.put(label, watch);
         WeakReference<View> held = new WeakReference<>(label);
         Utils.runOnMainThreadDelayed(() -> check(held, watch), UPDATE_CHECK_MS);
+        return watch;
     }
 
     /**
      * One check of a watch {@link #watch} started: unless its scrubber's update drew the reel, another
      * mount took the label or the switch went off, runs the update again and checks again later.
      * While the bar is hidden for holding the last reel there's nothing of the reel's own to draw, so
-     * only the next check comes.
+     * only the next check comes. A reload on screen that still drew nothing at the {@link
+     * #HELD_HAND_OVER_RUN}th run has the registry hand the scrubber its reel again first (#632).
      */
     private static void check(WeakReference<View> held, Watch watch) {
         try {
@@ -1186,6 +1266,11 @@ public final class ProgressBar {
                 HookStatus.invoked(FAMILY);
                 HookStatus.bound(FAMILY, "reel bar update again");
                 watch.runs++;
+                if (watch.runs == HELD_HAND_OVER_RUN && watch.reloaded && over == null && label.isShown()) {
+                    handOverHeldAgain(scrubber, watch.reel);
+                    // A hand-over that went through ran the light mount, which started a watch of its own.
+                    if (watches.get(label) != watch) return;
+                }
                 HookStatus.counted(FAMILY, UPDATE_AGAIN);
                 if (watch.runs == 1) {
                     Logger.printDebug(() -> "Reel bar: nothing drew " + reelName(watch.reel) + " since Facebook handed over the bar, so its update runs again");
@@ -1433,6 +1518,8 @@ public final class ProgressBar {
      * still holds the last reel, so while the bar is kept this hides the bar and its time label
      * (invisible, which keeps the layout) instead of leaving them stopped on the last reel, and
      * {@link #lookFor} keeps Facebook's looks from showing them until a reel takes the scrubber.
+     * A hand-over {@link #handOverHeldAgain} asked for was of the reel the scrubber still holds, so
+     * one that stops short leaves the bar as it was.
      */
     public static void leftOnLastReel() {
         try {
@@ -1443,6 +1530,12 @@ public final class ProgressBar {
             if (label == null) return;
             HandOver over = handOvers.get(label);
             if (over == null || over.mounted) return;
+            if (handingHeld) {
+                handOvers.remove(label);
+                Logger.printDebug(() -> "Reel bar: Facebook's registry stopped short of handing " + reelName(over.shown)
+                        + " again, so the bar stays as it was");
+                return;
+            }
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
             hide(label, over);
             HookStatus.counted(FAMILY, LAST_REEL_HIDDEN);

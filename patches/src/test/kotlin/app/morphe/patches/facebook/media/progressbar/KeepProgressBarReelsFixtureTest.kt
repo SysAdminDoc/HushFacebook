@@ -19,6 +19,7 @@ import app.morphe.util.RegisterLiveness
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -1676,5 +1677,108 @@ class KeepProgressBarReelsFixtureTest {
         extensionHas(where, "$PROGRESS_BAR->$HAND_OVER_AGAIN_STUB(${MISSES_HAND_OVER.substringAfter("(")}")
         extensionHas(where, "$PROGRESS_BAR->$HELD_BAR_INFO_STUB(Ljava/lang/Object;)Ljava/lang/Object;")
         extensionHas(where, "$PROGRESS_BAR->$SET_BAR_INFO_STUB(Ljava/lang/Object;Ljava/lang/Object;)V")
+    }
+
+    /**
+     * #632: Facebook moves a feed video's player to another view right after it opens full screen, and
+     * the scrubber reloads on the same reel keeping the old player's bus, so a seek finds no player until
+     * the registry hands the reel over again, which only a swipe away and back did. The extension has the
+     * registry hand a scrubber that reloaded on its reel, with nothing drawn since, that reel again,
+     * through a helper on the base that runs the registry's method the way a swipe does, with no key, so
+     * the registry takes its default holder, set to the scrubber's own for the call and put back after.
+     */
+    @Test
+    fun `each declared build lets the extension have the registry hand a scrubber its reel again`() = bundles { bundle ->
+        val name = bundle.name
+        val found = scrubber(bundle)
+        val base = found.progress.base
+        val holders = FixtureDex.classesHolding(bundle, NEW_REELS_UNIT_SHOWN).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        val handOver = reelHandOver(holders, base.type)
+        val returns = registry(bundle, handOver).returns
+        val another = anotherVideo(base, barInfo(base, found.lengthChecks?.minimum).builder.returnType, handOver)
+        val load = scrubberLoad(base, another, returns)
+        val registry = returns.method
+        val where = "$name: ${base.type}"
+        val known = mutableMapOf<String, ClassDef?>(base.type to base)
+        val held = heldHandOver(base, load, returns) { type -> known.getOrPut(type) { FixtureDex.classes(bundle, setOf(type))[type] } }
+
+        // What the helper hands the registry is what the registry takes and keeps on the scrubber.
+        val types = registry.parameterTypes.map(CharSequence::toString)
+        assertEquals("$where: the fields hold the registry's session, reel, host, surface, origin and boxed index",
+            listOf(types[1], types[2], types[3], types[4], types[5], "Ljava/lang/Integer;"),
+            listOf(held.session, held.reel, held.host, held.surface, held.origin, held.index).map { it.substringAfter(":") })
+        val registryCode = registry.code()
+        listOf(held.reel, held.host, held.index).forEach { field ->
+            assertTrue("$where: the registry stores $field", registryCode.any { it.opcode == Opcode.IPUT_OBJECT && it.reference() == field })
+        }
+        assertEquals("$where: the hide flag is the one the registry tests", registryCode[returns.test - 1].reference(), held.hideFlag)
+        val loadCode = load.method.code()
+        assertTrue("$where: the load finds the registry by that context and lookup", loadCode.indices.any { at ->
+            loadCode[at].reference() == held.lookup && loadCode.getOrNull(at - 2)?.reference() == held.context
+        })
+        assertTrue("$where: on the id ${held.id}", loadCode.any { it is NarrowLiteralInstruction && it.narrowLiteral == held.id })
+
+        val context = PatchContexts.of(listOf(base, ExtensionDex.classDef(PROGRESS_BAR)))
+        context.fillHandOverHeld(base.type, held, returns, load)
+        // d8 leaves the stub no local of its own, so it hands the scrubber to a helper on the base.
+        val stubMethod = context.mutableClassDefBy(PROGRESS_BAR).methods.single(::isHandOverHeldStub)
+        val stub = stubMethod.code()
+        assertEquals("$where: the stub calls the helper", listOf(Opcode.INVOKE_STATIC, Opcode.RETURN_VOID), stub.map { it.opcode })
+        assertEquals("$where: the stub calls the helper", "${base.type}->$HAND_OVER_HELD_HELPER(Ljava/lang/Object;)V", stub[0].reference())
+        val parameter = stubMethod.implementation!!.registerCount - 1
+        assertEquals("$where: with the scrubber it's handed", listOf(1, parameter),
+            (stub[0] as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC) })
+
+        val helperMethod = context.mutableClassDefBy(base.type).methods.single { it.name == HAND_OVER_HELD_HELPER }
+        assertTrue("$where: the helper is public static",
+            AccessFlags.PUBLIC.isSet(helperMethod.accessFlags) && AccessFlags.STATIC.isSet(helperMethod.accessFlags))
+        assertEquals("$where: the helper's registers, ten locals and the scrubber", 11, helperMethod.implementation!!.registerCount)
+        val helper = helperMethod.code()
+        assertEquals("$where: the helper's code", listOf(
+            // The registry, found the way the load finds it.
+            Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST, Opcode.INVOKE_STATIC,
+            Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
+            // Nothing while it hides every bar.
+            Opcode.IGET_BOOLEAN, Opcode.IF_NEZ,
+            // The scrubber's session, reel, host, surface and origin, none of the last three missing.
+            Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+            Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+            // No key, and the reel's index, or 0 with none.
+            Opcode.CONST_4, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.GOTO, Opcode.CONST_4,
+            // The scrubber's own holder as the default for the hand-over, then the old default back.
+            Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IPUT_OBJECT, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.IPUT_OBJECT,
+            Opcode.RETURN_VOID,
+        ), helper.map { it.opcode })
+        assertEquals("$where: the scrubber is cast to the base", base.type, helper[0].reference())
+        assertEquals("$where: its context", held.context, helper[1].reference())
+        assertEquals("$where: the registry's id", held.id, (helper[3] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$where: the registry's lookup", held.lookup, helper[4].reference())
+        assertEquals("$where: on the context and the id", listOf((helper[2] as OneRegisterInstruction).registerA, (helper[3] as OneRegisterInstruction).registerA),
+            (helper[4] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        assertEquals("$where: cast to the registry", registry.definingClass, helper[6].reference())
+        assertEquals("$where: the hide flag", held.hideFlag, helper[7].reference())
+        assertEquals("$where: the arguments' fields", listOf(held.session, held.reel, held.host, held.surface, held.origin, held.index),
+            listOf(9, 10, 12, 13, 15, 18).map { helper[it].reference() })
+        assertEquals("$where: each in its argument's register", (2..6).toList() + 8,
+            listOf(9, 10, 12, 13, 15, 18).map { (helper[it] as TwoRegisterInstruction).registerA })
+        assertEquals("$where: no key", 7, (helper[17] as OneRegisterInstruction).registerA)
+        assertEquals("$where: the index unboxed", "Ljava/lang/Integer;->intValue()I", helper[20].reference())
+        val landings = mapOf(8 to 29, 11 to 29, 14 to 29, 16 to 29, 19 to 23, 22 to 24)
+        assertEquals("$where: the branches land on the return, the index's 0 and the hand-over", landings,
+            landings.keys.associateWith { (helper[it] as BuilderOffsetInstruction).target.location.index })
+        assertEquals("$where: the default saved, set to the scrubber's own holder and put back",
+            listOf(returns.defaultHolder, load.ownHolder, returns.defaultHolder, returns.defaultHolder),
+            listOf(24, 25, 26, 28).map { helper[it].reference() })
+        val scrubber = helperMethod.implementation!!.registerCount - 1
+        assertEquals("$where: the saved default in v9, the holder read off the scrubber into its register, and stored",
+            listOf(9, scrubber, scrubber, scrubber, 9),
+            listOf((helper[24] as TwoRegisterInstruction).registerA, (helper[25] as TwoRegisterInstruction).registerA,
+                (helper[25] as TwoRegisterInstruction).registerB, (helper[26] as TwoRegisterInstruction).registerA,
+                (helper[28] as TwoRegisterInstruction).registerA))
+        val call = helper[27] as RegisterRangeInstruction
+        assertEquals("$where: the helper runs the registry's hand-over",
+            "${registry.definingClass}->${registry.name}(${types.joinToString("")})V", helper[27].reference())
+        assertEquals("$where: on the registry and its eight arguments", listOf(HAND_OVER_PARAMETERS + 1, 0), listOf(call.registerCount, call.startRegister))
+        extensionHas(where, "$PROGRESS_BAR->$HAND_OVER_HELD_STUB(Ljava/lang/Object;)V")
     }
 }
