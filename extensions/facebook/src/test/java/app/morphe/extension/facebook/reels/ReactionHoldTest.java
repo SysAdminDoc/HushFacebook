@@ -82,6 +82,8 @@ public class ReactionHoldTest {
     private int[] trayKeys = STOCK;
     /** Whether its accessibility helper lists Facebook's label node after the reactions, as 587 and 588's do. */
     private boolean trayLabel;
+    /** Whether a screen reader runs, so the tray's helper builds each reaction's node. */
+    private boolean screenReader;
     /** The last tray shown. */
     private Tray tray;
     /** Whether the tray shows in a popup window over Like, as Facebook shows it, rather than inside the screen. */
@@ -214,7 +216,7 @@ public class ReactionHoldTest {
 
     /** What Facebook does on Like's long press: makes the tray, which the patch hands over, and shows it. */
     private void showTray() {
-        tray = new Tray(activity, trayKeys, trayLabel, picked);
+        tray = new Tray(activity, trayKeys, trayLabel, screenReader, picked);
         ReactionHold.dockMade(tray);
         if (trayInPopup) {
             // As 588's reaction picker does: a focusable popup the tray's size over Like, placed from the
@@ -258,25 +260,40 @@ public class ReactionHoldTest {
     /**
      * The reaction tray, holding [keys] place by place and noting which place it clicks. As 588's
      * does on a phone with no screen reader running, its accessibility helper (LX/0iVu) lists one
-     * node per place, by the place's number, then with [label] the node -3, a label it never clicks;
-     * it builds no reaction's node (none has a label, and Facebook's ExploreByTouchHelper throws); and
-     * it draws the reactions on a pill that ends short of its popup's bottom.
+     * node per place, by the place's number, then with [label] the node -3, a label it never clicks:
+     * the tray's own class, one pixel at the pill's top left, described by a label string. Unless a
+     * [screenReader] runs it builds no reaction's node (none has a label, and Facebook's
+     * ExploreByTouchHelper throws), nor any node it doesn't list. It draws the reactions on a pill
+     * that ends short of its popup's bottom.
      */
     private static final class Tray extends View {
         /** The id of the label node 587's and 588's helpers list after the reactions. */
         static final int LABEL = -3;
+        static final String TRAY_CLASS = "com.facebook.feedback.sharedcomponents.reactions.dock.RopeStyleUFIDockView";
+        static final String NO_LABEL = "Callbacks must add text or a content description in populateNodeForVirtualViewId()";
+        private static final String[] NAMES = {"Like", "Love", "Care", "Haha", "Wow", "Sad", "Angry"};
         private final int[] keys;
         private final boolean label;
+        private final boolean screenReader;
         private final List<Integer> picked;
         /** The pill behind the reactions, in the tray's own coordinates. */
         final Drawable pill = new ColorDrawable(0xFFFFFFFF);
 
-        Tray(Context context, int[] keys, boolean label, List<Integer> picked) {
+        Tray(Context context, int[] keys, boolean label, boolean screenReader, List<Integer> picked) {
             super(context);
             this.keys = keys;
             this.label = label;
+            this.screenReader = screenReader;
             this.picked = picked;
             pill.setBounds(10, 20, 880, 140);
+        }
+
+        /** Where on the screen the label node sits: one pixel at the pill's top left. */
+        Rect labelBounds() {
+            int[] at = new int[2];
+            getLocationOnScreen(at);
+            Rect pillBounds = pill.getBounds();
+            return new Rect(at[0] + pillBounds.left, at[1] + pillBounds.top, at[0] + pillBounds.left + 1, at[1] + pillBounds.top + 1);
         }
 
         /** What the patch's stub reads at [place]. */
@@ -297,9 +314,23 @@ public class ReactionHoldTest {
             return new AccessibilityNodeProvider() {
                 @Override
                 public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
-                    if (id != View.NO_ID) {
-                        throw new RuntimeException("Callbacks must add text or a content description in populateNodeForVirtualViewId()");
+                    if (label && id == LABEL) {
+                        AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(Tray.this, LABEL);
+                        info.setClassName(TRAY_CLASS);
+                        info.setBoundsInScreen(labelBounds());
+                        info.setVisibleToUser(true);
+                        info.setContentDescription("Reactions");
+                        return info;
                     }
+                    if (screenReader && id >= 0 && id < keys.length) {
+                        AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(Tray.this, id);
+                        info.setClassName("android.view.View");
+                        info.setBoundsInScreen(reaction(id));
+                        info.setVisibleToUser(true);
+                        info.setContentDescription(NAMES[id]);
+                        return info;
+                    }
+                    if (id != View.NO_ID) throw new RuntimeException(NO_LABEL);
                     AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(Tray.this);
                     for (int i = 0; i < keys.length; i++) info.addChild(Tray.this, i);
                     if (label) info.addChild(Tray.this, LABEL);
@@ -573,16 +604,69 @@ public class ReactionHoldTest {
         trayKeys = STOCK;
         trayLabel = true;
         holdFor(HoldReaction.LOVE);
+        Rect label = tray.labelBounds();
         root.removeView(tray);
         holdFor(HoldReaction.HAHA);
         assertEquals(List.of(1, 3), picked);
-        List<String> named = new ArrayList<>();
-        for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
-            if (line.msg != null && line.msg.contains("the tray lists 8")) named.add(line.msg);
+        List<String> named = trayLines();
+        assertEquals(named.toString(), 1, named.size());
+        // #607: each place's node, and each node past the places, as the helper builds it or why it can't.
+        StringBuilder wanted = new StringBuilder("the tray lists 8 nodes and holds 7 reactions: ");
+        String[] files = {"like", "love", "care", "haha", "wow", "sad", "angry"};
+        for (int place = 0; place < files.length; place++) {
+            wanted.append(place).append(' ').append(files[place]).append(" (no node: ").append(Tray.NO_LABEL).append("), ");
         }
+        wanted.append("and node -3 outside its reaction list (").append(Tray.TRAY_CLASS).append(' ')
+                .append(label.toShortString()).append(" shown, described \"Reactions\")");
+        assertTrue(named.get(0), named.get(0).endsWith(wanted.toString()));
+    }
+
+    @Test
+    public void withAScreenReaderEachReactionsNodeIsDescribed() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        trayKeys = STOCK;
+        trayLabel = true;
+        screenReader = true;
+        holdFor(HoldReaction.LOVE);
+        assertEquals(List.of(1), picked);
+        List<String> named = trayLines();
         assertEquals(named.toString(), 1, named.size());
         assertTrue(named.get(0), named.get(0).contains(
-                "the tray lists 8: like, love, care, haha, wow, sad, angry, and 1 node outside its reaction list"));
+                "1 love (android.view.View " + tray.reaction(1).toShortString() + " shown, described \"Love\"), 2 care ("));
+    }
+
+    @Test
+    public void aTrayOfSevenReactionsAndNothingElseIsNotLogged() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        trayKeys = STOCK;
+        holdFor(HoldReaction.SAD);
+        assertEquals(List.of(5), picked);
+        assertTrue(trayLines().toString(), trayLines().isEmpty());
+    }
+
+    @Test
+    public void aTrayListingSevenOfWhichOneIsNoReactionIsLogged() {
+        // Counted by what each place is: seven listed nodes with a placeholder among them hold six reactions.
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        trayKeys = new int[] {1, 2, ReactionHold.NOT_A_REACTION, 4, 3, 7, 8};
+        holdFor(HoldReaction.LOVE);
+        assertEquals(List.of(1), picked);
+        List<String> named = trayLines();
+        assertEquals(named.toString(), 1, named.size());
+        assertTrue(named.get(0), named.get(0).contains("the tray lists 7 nodes and holds 6 reactions: 0 like ("));
+        assertTrue(named.get(0), named.get(0).contains(", 2 not a reaction (no node: "));
+    }
+
+    /** The debug lines describing a tray. */
+    private static List<String> trayLines() {
+        List<String> named = new ArrayList<>();
+        for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+            if (line.msg != null && line.msg.contains("Feed post reactions: the tray lists")) named.add(line.msg);
+        }
+        return named;
     }
 
     @Test

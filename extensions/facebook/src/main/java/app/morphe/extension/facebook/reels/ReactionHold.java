@@ -102,6 +102,12 @@ public final class ReactionHold {
     private static final int MOST_PLACES = 32;
     /** Whether a tray that doesn't list seven was described in the log, which happens once a process. */
     private static boolean described;
+    /**
+     * The node ids below the host's (-1) tried for the nodes a helper lists past its places, the
+     * ones it doesn't click by place: 587's and 588's label is -3 (LX/0iVu, a one pixel node).
+     */
+    private static final int FIRST_EXTRA = -2;
+    private static final int LAST_EXTRA = -9;
     /** What {@link #reactionKeyStub} answers for a place past the tray's last one. */
     static final int PAST_THE_END = -2;
     /** What {@link #reactionKeyStub} answers for a place holding something other than a feed reaction. */
@@ -466,35 +472,88 @@ public final class ReactionHold {
     }
 
     /**
-     * Logs what [dock], behind [provider], holds place by place, once a process when its helper
-     * doesn't list seven nodes and the chosen reaction was [found], and each time it wasn't.
+     * Logs what [dock], behind [provider], holds node by node, once a process when the chosen
+     * reaction was [found] and its helper lists anything but seven reactions, and each time it
+     * wasn't found. The reactions are counted by what each place holds, never by how many nodes
+     * the helper lists: 587's and 588's list a label node after the seven (#607).
      */
     private static void describe(View dock, AccessibilityNodeProvider provider, boolean found) {
-        int listed = reactions(provider);
-        if (found && (listed == REACTIONS || described)) return;
+        if (found && described) return;
+        int listed = nodes(provider);
+        if (found && listed == REACTIONS && reactionsIn(dock) == REACTIONS) return;
         if (found) described = true;
-        String line = described(dock, listed);
+        String line = described(dock, provider, listed);
         Logger.printDebug(() -> "Feed post reactions: the tray lists " + line);
     }
 
+    /** How many places of [dock]'s list hold a reaction, by what each one holds. */
+    static int reactionsIn(View dock) {
+        int reactions = 0;
+        for (int place = 0; place < MOST_PLACES; place++) {
+            int key = keys.at(dock, place);
+            if (key == PAST_THE_END) break;
+            if (key != NOT_A_REACTION) reactions++;
+        }
+        return reactions;
+    }
+
     /**
-     * [listed], the nodes [dock]'s helper lists, then what each place in its list holds by name
-     * ("love", "not a reaction", "reaction 11"), then how many nodes it lists past them.
+     * [listed], the nodes [dock]'s helper lists, and how many reactions its places hold by what
+     * each one is, then each place by number with what it holds ("love", "not a reaction",
+     * "reaction 11") and its node, then each node the helper lists past them, by id, with its node.
+     * A node is its class, where it is on the screen, whether it shows, and any text, description
+     * and view id, or why the helper couldn't build it (#607, so a report shows what the extra node is).
      */
-    static String described(View dock, int listed) {
-        StringBuilder line = new StringBuilder().append(listed).append(':');
+    static String described(View dock, @Nullable AccessibilityNodeProvider provider, int listed) {
+        StringBuilder each = new StringBuilder();
         int places = 0;
+        int reactions = 0;
         for (; places < MOST_PLACES; places++) {
             int key = keys.at(dock, places);
             if (key == PAST_THE_END) break;
-            line.append(places == 0 ? " " : ", ").append(named(key));
+            if (key != NOT_A_REACTION) reactions++;
+            String node;
+            try {
+                node = node(provider == null ? null : provider.createAccessibilityNodeInfo(places));
+            } catch (RuntimeException failure) {
+                node = " (no node: " + failure.getMessage() + ")";
+            }
+            each.append(places == 0 ? "" : ", ").append(places).append(' ').append(named(key)).append(node);
         }
         int more = listed - places;
-        if (more > 0) {
-            line.append(places == 0 ? " " : ", and ").append(more).append(more == 1 ? " node" : " nodes")
-                    .append(" outside its reaction list");
+        int found = 0;
+        for (int id = FIRST_EXTRA; id >= LAST_EXTRA && found < more && provider != null; id--) {
+            AccessibilityNodeInfo extra;
+            try {
+                extra = provider.createAccessibilityNodeInfo(id);
+            } catch (RuntimeException none) {
+                continue;
+            }
+            if (extra == null) continue;
+            found++;
+            each.append(each.length() == 0 ? "" : found == more ? ", and " : ", ")
+                    .append("node ").append(id).append(" outside its reaction list").append(node(extra));
         }
-        return line.toString();
+        if (more > found) {
+            int left = more - found;
+            each.append(each.length() == 0 ? "" : ", and ").append(left).append(left == 1 ? " node" : " nodes")
+                    .append(" outside its reaction list it couldn't build");
+        }
+        return listed + (listed == 1 ? " node" : " nodes") + " and holds " + reactions
+                + (reactions == 1 ? " reaction: " : " reactions: ") + each;
+    }
+
+    /** " (class [left,top][right,bottom] shown or hidden, then any text, description and view id)", or " (no node)". */
+    private static String node(@Nullable AccessibilityNodeInfo node) {
+        if (node == null) return " (no node)";
+        Rect bounds = new Rect();
+        node.getBoundsInScreen(bounds);
+        StringBuilder about = new StringBuilder(" (").append(node.getClassName()).append(' ')
+                .append(bounds.toShortString()).append(node.isVisibleToUser() ? " shown" : " hidden");
+        if (node.getText() != null) about.append(", text \"").append(node.getText()).append('"');
+        if (node.getContentDescription() != null) about.append(", described \"").append(node.getContentDescription()).append('"');
+        if (node.getViewIdResourceName() != null) about.append(", id ").append(node.getViewIdResourceName());
+        return about.append(')').toString();
     }
 
     /** What the reaction whose FeedbackReaction id is [key] is called in a settings file, or what else the place holds. */
@@ -525,8 +584,8 @@ public final class ReactionHold {
         return null;
     }
 
-    /** How many reactions the tray behind [provider] lists, or -1 when it can't say. */
-    static int reactions(@Nullable AccessibilityNodeProvider provider) {
+    /** How many nodes the tray behind [provider] lists, reactions or not, or -1 when it can't say. */
+    static int nodes(@Nullable AccessibilityNodeProvider provider) {
         if (provider == null) return -1;
         AccessibilityNodeInfo tray = provider.createAccessibilityNodeInfo(View.NO_ID);
         return tray == null ? -1 : tray.getChildCount();
