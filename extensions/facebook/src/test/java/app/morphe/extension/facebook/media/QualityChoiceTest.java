@@ -218,6 +218,10 @@ public class QualityChoiceTest {
         assertSame(QualityChoice.Surface.STORY, QualityChoice.surfaceOf("FB_STORIES", null));
         // A reel shared into a story plays in the story viewer.
         assertSame(QualityChoice.Surface.STORY, QualityChoice.surfaceOf("fb_stories", "fb_shorts_in_stories_reshare_sticker"));
+        // The full reel opened from that story plays in the reel viewer, under the story's origin (#563).
+        assertSame(QualityChoice.Surface.REEL, QualityChoice.surfaceOf("fb_stories_video_view", "fb_shorts_viewer"));
+        assertSame(QualityChoice.Surface.REEL, QualityChoice.surfaceOf("FB_STORIES", "FB_SHORTS_VIEWER"));
+        assertSame(QualityChoice.Surface.STORY, QualityChoice.surfaceOf("fb_stories_video_view", "fb_stories_viewer"));
         assertSame(QualityChoice.Surface.REEL, QualityChoice.surfaceOf("fb_shorts_tab", "fb_shorts_viewer"));
         assertSame(QualityChoice.Surface.REEL, QualityChoice.surfaceOf("feed", "fb_shorts_native_in_feed_unit"));
         assertSame(QualityChoice.Surface.REEL, QualityChoice.surfaceOf(null, "FB_SHORTS_VIEWER"));

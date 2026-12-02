@@ -683,7 +683,8 @@ public final class TapToPlay {
     /**
      * Whether a PlayerOrigin's text, "origin::subOrigin" or just "origin", is a story's. The story
      * viewer's players say fb_stories_video_view, and a story opened from somewhere else carries
-     * the story viewer as its sub-origin. A reel's sub-origin makes it a reel.
+     * the story viewer as its sub-origin. A reel's sub-origin makes it a reel, and the reel viewer's
+     * does even under the story viewer's origin, as the full reel opened from a story plays (#563).
      */
     public static boolean isStoryOrigin(@Nullable String origin) {
         if (origin == null) return false;

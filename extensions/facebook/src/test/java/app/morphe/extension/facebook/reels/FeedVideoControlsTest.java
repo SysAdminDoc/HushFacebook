@@ -2263,6 +2263,55 @@ public class FeedVideoControlsTest {
         assertEquals(9000, bar.getProgress());
     }
 
+    @Test public void aFullReelOpenedFromAStoryGetsNoStoryBar() {
+        storyShows();
+        // A Page's story that shares a reel, tapped through to the full reel. The reel viewer plays it
+        // under the story viewer's origin and draws its own bar, so a story bar there made two (#563).
+        player.origin = "fb_stories_video_view::fb_shorts_viewer";
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        storyBarOn();
+        save(Settings.FEED_VIDEO_SEEK_BAR, true);
+        for (int pass = 0; pass < 3; pass++) {
+            FeedVideoControls.changed(player);
+            drain();
+        }
+        assertNull("the reel viewer's own bar is the only one", bar());
+        assertFalse(FeedVideoControls.storyBarShowing());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log,
+                "Story seek bar: none, player origin fb_stories_video_view::fb_shorts_viewer isn't a story's"));
+    }
+
+    @Test public void debugLoggingNamesAStorysPlayerOriginWhenItsBarShowsOrMisses() {
+        storyShows();
+        player.origin = "fb_stories_video_view::fb_stories_viewer";
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        storyBarOn();
+        for (int pass = 0; pass < 3; pass++) {
+            FeedVideoControls.changed(player);
+            drain();
+        }
+        assertNotNull("a story keeps its bar", bar());
+        assertEquals("Story position", bar().getContentDescription());
+        String shown = "Story seek bar: shown, player origin fb_stories_video_view::fb_stories_viewer";
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, shown));
+        player.params.ordinary = false;
+        FeedVideoControls.changed(player);
+        drain();
+        assertNull(bar());
+        player.params.ordinary = true;
+        FeedVideoControls.changed(player);
+        drain();
+        assertNotNull(bar());
+        log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "Story seek bar: none, no video id, or an ad, audio or GIF,"
+                + " player origin fb_stories_video_view::fb_stories_viewer"));
+        assertEquals("and the bar coming back says so again", 2, occurrences(log, shown));
+    }
+
     @Test public void theStorySwitchLeavesFeedVideosAlone() {
         save(Settings.STORY_SEEK_BAR, true);
         player.length = 60000;

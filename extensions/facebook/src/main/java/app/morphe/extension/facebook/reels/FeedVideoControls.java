@@ -38,6 +38,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -399,17 +400,41 @@ public final class FeedVideoControls {
         return storySeekOn() && Settings.STORY_SEEK_BAR_TIMES.get();
     }
 
-    /** Whether [player] plays a story, which gets the seek bar and none of the feed's buttons. */
-    private static boolean storyPlayer(Object player) {
+    /**
+     * Whether [player] plays a story, which gets the seek bar and none of the feed's buttons. The full
+     * reel opened from a story plays in the reel viewer, which draws its own bar, so it isn't one (#563).
+     */
+    private static boolean storyPlayer(Control control, Object player) {
         Object origin = access.origin(player);
-        return origin != null && TapToPlay.isStoryOrigin(origin.toString());
+        String name = origin == null ? null : origin.toString();
+        control.origin = name;
+        boolean story = name != null && TapToPlay.isStoryOrigin(name);
+        if (!story && name != null && storySeekOn() && name.toLowerCase(Locale.ROOT).contains("fb_stories")) {
+            storySaid(control, "none, player origin " + name + " isn't a story's");
+        }
+        return story;
+    }
+
+    /**
+     * Debug logging only: the story seek bar shown on [control]'s video or turned down, with its
+     * player origin, once each time that changes, so a device log names the origin of a bar that
+     * shouldn't be there (#563).
+     */
+    private static void storySaid(Control control, String what) {
+        if (!BaseSettings.DEBUG.get()) {
+            control.storySaid = null;
+            return;
+        }
+        if (what.equals(control.storySaid)) return;
+        control.storySaid = what;
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Story seek bar: " + what);
     }
 
     private static void refresh(Control control) {
         try {
             Object player = control.player.get();
             ViewGroup container = control.expected.get();
-            boolean story = player != null && storyPlayer(player);
+            boolean story = player != null && storyPlayer(control, player);
             control.story = story;
             // Facebook's full screen player has its own controls, so a video there gets only the cast button (#182).
             boolean full = !story && container != null && inFullPlayer(container);
@@ -770,7 +795,10 @@ public final class FeedVideoControls {
         content.getLocationInWindow(at);
         at[0] += content.getPaddingLeft();
         at[1] += content.getPaddingTop();
-        if (bar != null) bar.offset(-at[0], -at[1]);
+        if (bar != null) {
+            bar.offset(-at[0], -at[1]);
+            storySaid(control, "shown, player origin " + control.origin);
+        }
         control.missed = null;
         return new Target(params, id, surface, (FrameLayout) content, 0, 0, 0, 0, 0, bar, live, null, false);
     }
@@ -905,8 +933,9 @@ public final class FeedVideoControls {
         } else if (!why.equals(control.missedBar)) {
             control.missedBar = why;
             String what = control.story ? "Story seek bar" : "Feed video seek bar";
+            String origin = storyOrigin(control);
             Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
-                    () -> what + ": none, " + why + (detail == null ? "" : " " + detail));
+                    () -> what + ": none, " + why + (detail == null ? "" : " " + detail) + origin);
         }
         return null;
     }
@@ -1106,10 +1135,21 @@ public final class FeedVideoControls {
         } else if (!why.equals(control.missed)) {
             control.missed = why;
             String what = control.story ? "Story seek bar" : "Inline feed button";
+            String origin = storyOrigin(control);
             Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
-                    () -> what + ": none, " + why + (detail == null ? "" : " " + detail));
+                    () -> what + ": none, " + why + (detail == null ? "" : " " + detail) + origin);
         }
         return null;
+    }
+
+    /**
+     * For a story's debug line, the player origin it names, which also lets the bar's next showing
+     * be logged again (#563). Empty for any other video.
+     */
+    private static String storyOrigin(Control control) {
+        if (!control.story) return "";
+        control.storySaid = null;
+        return ", player origin " + control.origin;
     }
 
     private static void surfaces(View view, List<View> found) {
@@ -1401,6 +1441,10 @@ public final class FeedVideoControls {
         @Nullable String missed;
         /** The same for the seek bar, which can miss while the buttons show. */
         @Nullable String missedBar;
+        /** The player origin its last refresh read, which the story seek bar's debug lines name (#563). */
+        @Nullable volatile String origin;
+        /** The last line the debug log gave on the story seek bar showing or turned down, or null (#563). */
+        @Nullable String storySaid;
         private WeakReference<ViewGroup> observed = new WeakReference<>(null);
         private WeakReference<ViewTreeObserver> observer = new WeakReference<>(null);
         @Nullable Button button;

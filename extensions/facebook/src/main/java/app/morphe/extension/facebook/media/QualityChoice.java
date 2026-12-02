@@ -209,11 +209,14 @@ public final class QualityChoice {
     }
 
     /**
-     * Where a player of [origin] and [subOrigin] plays: a story for an fb_stories origin, a reel for
-     * an fb_shorts origin or sub-origin, then a story for an fb_stories sub-origin, else a video.
-     * Case doesn't count, as it doesn't for Facebook's own check.
+     * Where a player of [origin] and [subOrigin] plays: a reel for the reel viewer's sub-origin, then
+     * a story for an fb_stories origin, a reel for an fb_shorts origin or sub-origin, then a story for
+     * an fb_stories sub-origin, else a video. Case doesn't count, as it doesn't for Facebook's own check.
      */
     static Surface surfaceOf(@Nullable String origin, @Nullable String subOrigin) {
+        // The full reel opened from a story that shares it plays in the reel viewer under the story's
+        // origin, while a reel shared into a story plays in the story viewer under another sub-origin (#563).
+        if (reelViewer(subOrigin)) return Surface.REEL;
         if (startsWith(origin, "fb_stories")) return Surface.STORY;
         if (startsWith(origin, "fb_shorts") || startsWith(subOrigin, "fb_shorts")) return Surface.REEL;
         if (startsWith(subOrigin, "fb_stories")) return Surface.STORY;
@@ -222,6 +225,11 @@ public final class QualityChoice {
 
     private static boolean startsWith(@Nullable String name, String prefix) {
         return name != null && name.toLowerCase(Locale.US).startsWith(prefix);
+    }
+
+    /** Whether [subOrigin] is a reel viewer's, such as fb_shorts_viewer. */
+    private static boolean reelViewer(@Nullable String subOrigin) {
+        return startsWith(subOrigin, "fb_shorts") && subOrigin.toLowerCase(Locale.US).endsWith("_viewer");
     }
 
     /**

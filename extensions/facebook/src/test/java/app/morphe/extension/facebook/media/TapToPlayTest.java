@@ -1476,6 +1476,10 @@ public class TapToPlayTest {
         assertTrue(TapToPlay.isStoryOrigin("FB_STORIES_VIDEO_VIEW::fb_stories_tray"));
         assertTrue("a story opened from the feed", TapToPlay.isStoryOrigin("newsfeed::fb_stories_video_view"));
         assertFalse("a reel opened from a story", TapToPlay.isStoryOrigin("newsfeed::fb_shorts_viewer"));
+        assertFalse("its full reel under the story viewer's origin (#563)",
+                TapToPlay.isStoryOrigin("fb_stories_video_view::fb_shorts_viewer"));
+        assertTrue("while a story keeps its own", TapToPlay.isStoryOrigin("fb_stories_video_view::fb_stories_viewer"));
+        assertTrue(TapToPlay.isStoryOrigin("newsfeed::fb_stories_viewer"));
         assertFalse(TapToPlay.isStoryOrigin("fb_shorts_viewer::fb_stories_video_view"));
         assertFalse(TapToPlay.isStoryOrigin("newsfeed"));
         assertFalse(TapToPlay.isStoryOrigin(""));
