@@ -685,6 +685,57 @@ public class WindowNextReelTest {
         assertFalse(statusLine(), counted(WindowNextReel.NONE_BOUND));
     }
 
+    /**
+     * #626, S22 2026-12-02 (Home's Reels row and the Reels tab): at the second reel's end in the
+     * window nothing was bound after the move on, and as the viewer went back a page and on again
+     * Facebook bound the page it passed on the way back again, the reel the window had first. Its
+     * page was gone again by the time it was looked at, so the window took it as a reel whose video
+     * shows nowhere yet and that first reel played again, while the viewer behind went on to the
+     * third one. The reel on the page on top once the viewer is on is the one taken.
+     */
+    @Test
+    public void aReelBoundForThePagePassedOnTheWayBackIsNotTakenForTheNextOne() {
+        // Its page was built again on the way back and let go once the viewer was on again.
+        Object passed = player("passed", -1);
+        pager.bindsOnScroll = () -> {
+            if (pager.scrolls.equals(List.of(page, -page))) NextReel.bound(passed, REELS, null);
+        };
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        idle(WindowNextReel.NUDGE_MS);
+        assertEquals("the viewer didn't go back a page and on again", List.of(page, -page, page), pager.scrolls);
+        assertTrue("the reel bound for the page passed on the way back was taken: " + facebook.calls,
+                facebook.calls.isEmpty());
+        // It starting again later, still on no page, doesn't take the window either.
+        NextReel.bound(passed, REELS, null);
+        idle(0);
+        assertTrue("the reel bound for the page passed on the way back was taken: " + facebook.calls,
+                facebook.calls.isEmpty());
+        NextReel.bound(player("next", 1), REELS, null);
+        idle(0);
+        assertEquals(List.of("arm next", "hand next", "close", "open", "play next"), facebook.calls);
+        idle(WindowNextReel.WAIT_MS);
+        assertEquals("the viewer moved after the window took the next reel", List.of(page, -page, page), pager.scrolls);
+        assertFalse(statusLine(), counted(WindowNextReel.NONE_BOUND));
+    }
+
+    /** As above, with the next reel's page on top already laid out as the viewer is on again: it's taken then. */
+    @Test
+    public void theReelOnThePageOnTopIsTakenOverTheOnePassedOnTheWayBack() {
+        Object passed = player("passed", -1);
+        Object next = player("next", 1);
+        pager.bindsOnScroll = () -> {
+            if (pager.scrolls.equals(List.of(page, -page))) NextReel.bound(passed, REELS, null);
+            if (pager.scrolls.equals(List.of(page, -page, page))) NextReel.bound(next, REELS, null);
+        };
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        idle(WindowNextReel.NUDGE_MS);
+        assertEquals(List.of("arm next", "hand next", "close", "open", "play next"), facebook.calls);
+        idle(WindowNextReel.WAIT_MS);
+        assertEquals(List.of(page, -page, page), pager.scrolls);
+    }
+
     @Test
     public void aNextReelBoundOnlyOnceTheViewerWasLaidOutIsTaken() {
         Object next = player("next", 1);
