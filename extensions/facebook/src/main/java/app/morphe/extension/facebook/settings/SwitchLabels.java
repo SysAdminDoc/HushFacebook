@@ -343,6 +343,7 @@ final class SwitchLabels {
         if (setting == Settings.POST_MENU_SPEED) return L10n.t("Playback speed in the post menu");
         if (setting == Settings.POST_MENU_SPEED_ON_TOP) return L10n.t("Playback speed on the menu's first page");
         if (setting == Settings.FULL_POST_MENU) return L10n.t("Open the full post menu");
+        if (setting == Settings.FROSTED_POST_MENU) return L10n.t("Frosted post menu");
         if (setting == Settings.HOLD_REEL_FOR_2X) return L10n.t("Hold a reel for 2x");
         if (setting == Settings.HOLD_REEL_RIGHT_EDGE) return L10n.t("Only on the right edge");
         if (setting == Settings.HOLD_FEED_VIDEO_FOR_2X) return L10n.t("Hold a feed video for 2x");

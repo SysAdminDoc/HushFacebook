@@ -3382,3 +3382,6 @@ Marketplace opens without the feed of listings it picks for you, so you go strai
 # context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
 Text (SMS)	Текстово съобщение (SMS)
 More (Android share menu)	Още (менюто за споделяне на Android)
+# context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
+Frosted post menu	Матово меню на публикацията
+A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	Менюто с три точки на публикацията става от матово стъкло, през което се вижда размитата лента, в тъмен и светъл режим. Използва същите Плътност на лентите и Сила на размиването като Прозрачни ленти.

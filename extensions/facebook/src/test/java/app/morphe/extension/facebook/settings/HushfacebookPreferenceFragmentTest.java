@@ -1091,6 +1091,8 @@ public class HushfacebookPreferenceFragmentTest {
             List<Preference> without = rowsOf(controller);
             assertEquals("the row showed without the patch", -1, indexOfKey(without, FeedPages.POST_MENU_ITEMS_ROW));
             assertEquals("the switch showed without the patch", -1, indexOfKey(without, Settings.FULL_POST_MENU.key));
+            assertEquals("the frosted switch showed without the patch", -1,
+                    indexOfKey(without, Settings.FROSTED_POST_MENU.key));
         }
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.POST_MENU_ITEMS);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -1098,6 +1100,9 @@ public class HushfacebookPreferenceFragmentTest {
             // Open the full post menu sits right under the list (#629).
             assertEquals("Open the full post menu isn't under the list", indexOfKey(rows, FeedPages.POST_MENU_ITEMS_ROW) + 1,
                     indexOfKey(rows, Settings.FULL_POST_MENU.key));
+            // Frosted post menu sits right under that (#641).
+            assertEquals("Frosted post menu isn't under Open the full post menu", indexOfKey(rows, Settings.FULL_POST_MENU.key) + 1,
+                    indexOfKey(rows, Settings.FROSTED_POST_MENU.key));
             Preference items = rows.get(indexOfKey(rows, FeedPages.POST_MENU_ITEMS_ROW));
             assertEquals("3-dot menu items to hide", String.valueOf(items.getTitle()));
             assertEquals("None picked yet.", String.valueOf(items.getSummary()));

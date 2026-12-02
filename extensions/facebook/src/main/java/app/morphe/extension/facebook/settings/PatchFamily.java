@@ -352,7 +352,7 @@ public enum PatchFamily {
     SHARE_SHEET_ITEMS(FamilyNames.SHARE_SHEET_ITEMS, "shareSheetItems", Settings.HIDDEN_SHARE_ITEMS,
             new BooleanSetting[]{Settings.HIDE_SHARE_GROUP_BUTTONS, Settings.HIDE_SHARE_PEOPLE_ROW}),
     POST_MENU_ITEMS(FamilyNames.POST_MENU_ITEMS, "postMenuItems", Settings.HIDDEN_POST_MENU_ITEMS,
-            new BooleanSetting[]{Settings.FULL_POST_MENU}),
+            new BooleanSetting[]{Settings.FULL_POST_MENU, Settings.FROSTED_POST_MENU}),
     META_AI_SEARCH(FamilyNames.META_AI_SEARCH, "metaAiSearch", null,
             Settings.HIDE_META_AI_IN_SEARCH),
     SEARCH_HISTORY(FamilyNames.SEARCH_HISTORY, "searchHistory", null,

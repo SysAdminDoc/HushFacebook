@@ -3382,3 +3382,6 @@ Marketplace opens without the feed of listings it picks for you, so you go strai
 # context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
 Text (SMS)	문자 메시지(SMS)
 More (Android share menu)	더 보기(Android 공유 메뉴)
+# context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
+Frosted post menu	반투명 유리 게시물 메뉴
+A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	게시물의 점 3개 메뉴가 뒤의 피드를 흐리게 비추는 반투명 유리로 바뀌어요. 다크 모드와 라이트 모드 모두 돼요. 반투명 바와 같은 바 불투명도와 흐림 강도를 써요.

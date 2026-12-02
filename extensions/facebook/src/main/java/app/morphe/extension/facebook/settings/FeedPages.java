@@ -605,6 +605,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.FULL_POST_MENU,
                         L10n.t("A post's 3-dot menu shows all its rows on the first tap, with no extra step to "
                                 + "reach the rest.")));
+                // Asked as each sheet opens, so a change shows on the next one (#641).
+                feed.addPreference(toggle(context, Settings.FROSTED_POST_MENU,
+                        L10n.t("A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark "
+                                + "mode and light. It uses the same Bar opacity and Blur strength as See-through bars.")));
             }
         }
     }

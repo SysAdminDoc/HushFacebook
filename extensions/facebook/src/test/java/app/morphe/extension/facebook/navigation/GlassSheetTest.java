@@ -1,0 +1,275 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.navigation;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import org.junit.After;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.time.Duration;
+
+import app.morphe.extension.facebook.misc.PostMenuItems;
+import app.morphe.extension.facebook.settings.PatchFamily;
+import app.morphe.extension.facebook.settings.PatchFamilyForTests;
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.HookStatus;
+
+/**
+ * Frosted post menu (#641): a post's three-dot sheet, a dialog window of its own, shows the screen
+ * behind it blurred under a see-through coat of its own colour.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 31)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class GlassSheetTest {
+
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    /** A row of the sorted menu's metadata, whose A01 is its kind. */
+    public static final class Meta {
+        Object A01;
+    }
+
+    /** A sorted post menu with nothing on its first page. */
+    public static final class Sorted {
+        public boolean A05;
+        public final java.util.List<Object> A07 = new java.util.ArrayList<>();
+        public final java.util.List<Object> A08 = new java.util.ArrayList<>();
+    }
+
+    @After
+    public void restore() {
+        Settings.FROSTED_POST_MENU.resetToDefault();
+        Settings.SEE_THROUGH_OPACITY.resetToDefault();
+        PatchFamilyForTests.reset();
+        GlassSheet.forgetForTests();
+        HookStatus.clear();
+    }
+
+    /**
+     * A view laid out at [left, top] with [width] x [height], holding [children]. Its layout params
+     * say the same, so the box it goes in keeps it there when that one lays out.
+     */
+    private static FrameLayout box(Activity activity, int left, int top, int width, int height, View... children) {
+        FrameLayout box = new FrameLayout(activity);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(width, height);
+        at.leftMargin = left;
+        at.topMargin = top;
+        box.setLayoutParams(at);
+        for (View child : children) box.addView(child);
+        box.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        box.layout(left, top, left + width, top + height);
+        return box;
+    }
+
+    private static GradientDrawable roundTop(int colour, float radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(colour);
+        shape.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
+        return shape;
+    }
+
+    /** The post menu's window on main: a scrim from below the status bar holding the sheet along the bottom. */
+    @Test
+    public void thePostMenuSheetIsFoundAlongTheBottomOfItsWindow() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            View list = box(activity, 0, 60, 1080, 1000);
+            FrameLayout sheet = box(activity, 0, 1069, 1080, 1130, list);
+            sheet.setBackground(roundTop(Color.BLACK, 40));
+            FrameLayout scrim = box(activity, 0, 75, 1080, 2199, sheet);
+            scrim.setBackgroundColor(0x99000000);
+            FrameLayout root = box(activity, 0, 0, 1080, 2316, scrim);
+
+            GlassSheet.Sheet found = GlassSheet.sheetIn(root);
+            assertNotNull("the sheet wasn't found", found);
+            assertSame(sheet, found.view);
+            assertSame("the colour isn't the sheet's own", sheet, found.fill);
+            assertEquals(Color.BLACK, found.colour);
+            float[] radii = GlassSheet.radiiOf(found.drawn);
+            assertNotNull("the round top corners were lost", radii);
+            assertEquals(40f, radii[0], 0f);
+            assertEquals(0f, radii[4], 0f);
+        }
+    }
+
+    /** A sheet whose colour a view inside it paints, across it, still counts, by that view's colour. */
+    @Test
+    public void aSheetPaintedByTheViewAcrossItCounts() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            View handle = box(activity, 0, 0, 1080, 60);
+            FrameLayout rows = box(activity, 0, 60, 1080, 1070);
+            rows.setBackground(new ColorDrawable(Color.WHITE));
+            FrameLayout sheet = box(activity, 0, 1069, 1080, 1130, handle, rows);
+            FrameLayout root = box(activity, 0, 0, 1080, 2316, box(activity, 0, 75, 1080, 2199, sheet));
+
+            GlassSheet.Sheet found = GlassSheet.sheetIn(root);
+            assertNotNull("the sheet wasn't found", found);
+            assertSame(sheet, found.view);
+            assertSame(rows, found.fill);
+            assertEquals(Color.WHITE, found.colour);
+        }
+    }
+
+    /** A page as tall as the window, a sheet with no colour and a see-through one are no sheet. */
+    @Test
+    public void aPageOrASheetWithNoSolidColourIsNoSheet() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            FrameLayout page = box(activity, 0, 75, 1080, 2241);
+            page.setBackgroundColor(Color.BLACK);
+            assertNull("a page counted", GlassSheet.sheetIn(box(activity, 0, 0, 1080, 2316, page)));
+
+            FrameLayout bare = box(activity, 0, 1069, 1080, 1130, box(activity, 0, 0, 1080, 300));
+            assertNull("a sheet with no colour counted", GlassSheet.sheetIn(box(activity, 0, 0, 1080, 2316, bare)));
+
+            FrameLayout faint = box(activity, 0, 1069, 1080, 1130);
+            faint.setBackgroundColor(0x80000000);
+            assertNull("a see-through sheet counted", GlassSheet.sheetIn(box(activity, 0, 0, 1080, 2316, faint)));
+
+            FrameLayout high = box(activity, 0, 75, 1080, 700);
+            high.setBackgroundColor(Color.BLACK);
+            assertNull("a box at the top counted", GlassSheet.sheetIn(box(activity, 0, 0, 1080, 2316, high)));
+        }
+    }
+
+    /** The blur spreads a bright dot to the pixels around it and leaves a flat colour as it was. */
+    @Test
+    public void theBlurSpreadsDetailAndKeepsAFlatColour() {
+        Bitmap dot = Bitmap.createBitmap(9, 9, Bitmap.Config.ARGB_8888);
+        dot.eraseColor(Color.BLACK);
+        dot.setPixel(4, 4, Color.WHITE);
+        GlassSheet.blur(dot, 1);
+        int centre = Color.red(dot.getPixel(4, 4));
+        int beside = Color.red(dot.getPixel(5, 4));
+        assertTrue("the dot stayed sharp: " + centre, centre < 255 && centre > 0);
+        assertTrue("nothing spread beside the dot: " + beside, beside > 0);
+        assertEquals("the blur made the picture see-through", 255, Color.alpha(dot.getPixel(0, 0)));
+
+        Bitmap flat = Bitmap.createBitmap(9, 9, Bitmap.Config.ARGB_8888);
+        flat.eraseColor(0xFF336699);
+        GlassSheet.blur(flat, 3);
+        assertEquals(0xFF336699, flat.getPixel(0, 0));
+        assertEquals(0xFF336699, flat.getPixel(4, 8));
+
+        Bitmap kept = Bitmap.createBitmap(9, 9, Bitmap.Config.ARGB_8888);
+        kept.eraseColor(Color.BLACK);
+        kept.setPixel(4, 4, Color.WHITE);
+        GlassSheet.blur(kept, 0);
+        assertEquals("a blur of 0 changed the picture", Color.WHITE, kept.getPixel(4, 4));
+    }
+
+    /**
+     * The frost draws the screen's copy where the screen is, so the sheet over the screen's blue
+     * bottom shows blue, under the sheet's black at the alpha kept; the view that painted the colour
+     * inside the sheet paints nothing now.
+     */
+    @Test
+    public void theFrostShowsTheScreenBehindUnderTheSheetsColour() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            FrameLayout screen = new FrameLayout(activity);
+            FrameLayout sheet = new FrameLayout(activity);
+            FrameLayout rows = new FrameLayout(activity);
+            rows.setBackground(new ColorDrawable(Color.BLACK));
+            sheet.addView(rows, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            screen.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 80, Gravity.BOTTOM));
+            activity.setContentView(screen);
+            shadowOf(Looper.getMainLooper()).idle();
+            assertTrue("the screen wasn't laid out", screen.getHeight() > 200);
+
+            Bitmap copy = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888);
+            copy.setPixel(0, 0, Color.RED);
+            copy.setPixel(1, 0, Color.RED);
+            copy.setPixel(0, 1, Color.BLUE);
+            copy.setPixel(1, 1, Color.BLUE);
+            GlassSheet.Sheet found = new GlassSheet.Sheet(sheet, rows, rows.getBackground(), Color.BLACK);
+            GlassSheet.Glass glass = GlassSheet.frost(found, screen, copy, 0x80);
+
+            assertSame(glass, sheet.getBackground());
+            assertEquals("the rows still paint their black", 0, rows.getBackground().getAlpha());
+            Bitmap drawn = Bitmap.createBitmap(sheet.getWidth(), sheet.getHeight(), Bitmap.Config.ARGB_8888);
+            glass.setBounds(0, 0, sheet.getWidth(), sheet.getHeight());
+            glass.draw(new Canvas(drawn));
+            int middle = drawn.getPixel(sheet.getWidth() / 2, sheet.getHeight() / 2);
+            assertEquals("the screen's red showed under the sheet", 0, Color.red(middle));
+            assertTrue("the screen's blue didn't show through the coat: #" + Integer.toHexString(middle),
+                    Color.blue(middle) > 100 && Color.blue(middle) < 160);
+        }
+    }
+
+    /**
+     * With the switch on, the window a post menu opens after its rows are sorted gets the frost; with
+     * it off, Facebook's sheet is left as it is.
+     */
+    @Test
+    public void theSheetAPostMenuOpensIsFrostedOnlyWithTheSwitchOn() {
+        PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            FrameLayout off = openSheet(activity);
+            GlassSheet.Sheet before = GlassSheet.sheetIn(off.getRootView());
+            assertNotNull("the test sheet isn't a sheet", before);
+            Drawable facebooks = off.getBackground();
+            arrangeAMenu();
+            assertSame("the sheet changed with the switch off", facebooks, off.getBackground());
+
+            Settings.FROSTED_POST_MENU.save(true);
+            FrameLayout on = openSheet(activity);
+            arrangeAMenu();
+            assertTrue("the sheet wasn't frosted: " + on.getBackground(), on.getBackground() instanceof GlassSheet.Glass);
+        }
+    }
+
+    /** Opens a sheet's window over [activity] the way Facebook does: full screen, see-through, the sheet at the bottom. */
+    private static FrameLayout openSheet(Activity activity) {
+        Dialog dialog = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
+        FrameLayout scrim = new FrameLayout(activity);
+        FrameLayout sheet = new FrameLayout(activity);
+        sheet.setBackground(roundTop(Color.BLACK, 12));
+        scrim.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 200, Gravity.BOTTOM));
+        dialog.setContentView(scrim, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        dialog.show();
+        shadowOf(Looper.getMainLooper()).idle();
+        return sheet;
+    }
+
+    /** Has the post menu hook sort a menu, then lets the main thread run past the wait for its window. */
+    private static void arrangeAMenu() {
+        PostMenuItems.arrange(new Sorted(), Meta.class.getName(), "A01", "A08", "A05");
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(GlassSheet.WAIT_MS + 500));
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+}

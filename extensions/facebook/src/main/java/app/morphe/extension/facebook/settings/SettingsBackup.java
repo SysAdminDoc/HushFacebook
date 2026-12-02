@@ -505,6 +505,7 @@ public final class SettingsBackup {
             Settings.HIDE_SHARE_GROUP_BUTTONS,
             Settings.HIDE_SHARE_PEOPLE_ROW,
             Settings.FULL_POST_MENU,
+            Settings.FROSTED_POST_MENU,
             Settings.STOP_UPDATE_PROMPTS,
             Settings.DOWNLOAD_STORIES,
             Settings.SAVE_STORY_PHOTOS,

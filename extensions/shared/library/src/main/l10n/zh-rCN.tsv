@@ -3377,3 +3377,6 @@ Marketplace opens without the feed of listings it picks for you, so you go strai
 # context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
 Text (SMS)	短信 (SMS)
 More (Android share menu)	更多（Android 分享菜单）
+# context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
+Frosted post menu	磨砂玻璃帖子菜单
+A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	帖子的三点菜单变成磨砂玻璃，背后的动态模糊可见，深色和浅色模式都适用。它使用与透明栏相同的栏的不透明度和模糊强度。

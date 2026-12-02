@@ -20,6 +20,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Skip the Forum app offer` under Meta's other products closes the screen Facebook opens to push its Forum app when you go into a group, the same way that screen's close button does. It starts off. (#636)
 * `Long press to copy feed photos` under Downloads lets you hold a photo in the feed and tap Copy photo, which puts it on the clipboard at the biggest size the post has, ready to paste into a chat or another app. Holding a post's text still copies the text, and videos and reels keep Facebook's own hold. It needs `Save any photo` and starts off. (#634, thanks Anon-Exploiter)
 * `Menu tiles to hide` under Menu now lists the rows of the Menu's Subscriptions group, such as Meta Verified or Facebook Plus. Open the Menu once so the list can pick them up, then tick the ones you don't want. Tick them all and the Subscriptions heading goes as well. (#653)
+* `Frosted post menu` under News feed turns a post's 3-dot menu into frosted glass with the feed blurred behind it, in dark and light mode. It follows the Bar opacity and Blur strength you set for See-through bars and needs Android 10 or newer. It starts off. (#641)
 
 ### Fixed
 

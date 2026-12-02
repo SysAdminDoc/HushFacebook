@@ -51,8 +51,9 @@ public final class WindowsAbove {
         return out;
     }
 
+    /** The activity [context] is, or wraps, or null for a context of no activity. */
     @Nullable
-    private static Activity activityOf(Context context) {
+    public static Activity activityOf(Context context) {
         for (int depth = 0; context != null && depth < 10; depth++) {
             if (context instanceof Activity) return (Activity) context;
             context = context instanceof ContextWrapper ? ((ContextWrapper) context).getBaseContext() : null;

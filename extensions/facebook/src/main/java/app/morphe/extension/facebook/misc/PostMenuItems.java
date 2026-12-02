@@ -26,6 +26,7 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.download.MenuTop;
 import app.morphe.extension.facebook.media.PostMenuSpeed;
+import app.morphe.extension.facebook.navigation.GlassSheet;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
@@ -232,6 +233,8 @@ public final class PostMenuItems {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "post menu Download on the first page", failure);
         }
+        // The sheet shows after this, and its window gets the frost once it's up (#641).
+        if (PatchFamily.POST_MENU_ITEMS.inBuild()) GlassSheet.menuSorted();
     }
 
     /**

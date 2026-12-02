@@ -2969,6 +2969,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_full_post_menu", FALSE);
 
     /**
+     * A post's three-dot menu sheet turns to frosted glass: the screen behind it blurred under a
+     * see-through coat of the sheet's own colour, in dark mode and light (#641,
+     * {@link app.morphe.extension.facebook.navigation.GlassSheet}). It rides on Post menu items'
+     * sheet hook and takes the bars' Bar opacity and Blur strength. Asked as each sheet opens, so a
+     * change shows on the next one. Android 10 and newer.
+     */
+    public static final BooleanSetting FROSTED_POST_MENU =
+            new BooleanSetting("hushfacebook_frosted_post_menu", FALSE);
+
+    /**
      * The Menu tiles kept out of the shortcut list (#153), as the first word of each tile's deep link
      * ({@code marketplace}, {@code gaming}), separated by commas. Empty, the Menu is Facebook's own.
      */

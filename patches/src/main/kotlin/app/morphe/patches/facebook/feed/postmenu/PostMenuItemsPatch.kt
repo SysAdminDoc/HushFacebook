@@ -30,7 +30,8 @@ val postMenuItemsPatch = patch(
     name = "Post menu items",
     description = "Lets you hide rows you never use from the three-dot menu of posts and reels, such as " +
         "Interested, Not interested or Cast, so you can't tap them by accident. Nothing is hidden until you pick. " +
-        "A switch can also show a post's whole menu on the first tap. Both are in Hushfacebook settings > News feed.",
+        "Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. " +
+        "They're all in Hushfacebook settings > News feed.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, facebookExtensionPatch, postMenuSheetHookPatch)

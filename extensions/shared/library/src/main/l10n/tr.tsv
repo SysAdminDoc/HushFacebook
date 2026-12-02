@@ -3382,3 +3382,6 @@ Marketplace opens without the feed of listings it picks for you, so you go strai
 # context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
 Text (SMS)	Kısa mesaj (SMS)
 More (Android share menu)	Daha fazla (Android paylaşım menüsü)
+# context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
+Frosted post menu	Buzlu cam gönderi menüsü
+A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	Bir gönderinin üç nokta menüsü buzlu cama dönüşür ve arkasındaki akış bulanık görünür. Koyu ve açık modda çalışır. Saydam çubuklar ile aynı Çubuk opaklığı ve Bulanıklık gücü değerlerini kullanır.
