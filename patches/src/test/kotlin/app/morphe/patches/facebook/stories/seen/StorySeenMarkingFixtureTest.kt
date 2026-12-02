@@ -279,9 +279,13 @@ class StorySeenMarkingFixtureTest {
         val same = code[static("Z", STORY_BUCKET, STORY_BUCKET).single()] as FiveRegisterInstruction
         val compare = code[static("Z", STORY_CARD, STORY_CARD).single()] as FiveRegisterInstruction
         val lookups = static("I", STORY_BUCKET, STORY_CARD)
-        val first = code[swap.replacing - 2] as FiveRegisterInstruction
-        assertEquals("$name: the first hook follows the first lookup of the old card", lookups.first(), swap.replacing - 2)
-        assertEquals("$name: the first lookup's result", Opcode.MOVE_RESULT, code[swap.replacing - 1].opcode)
+        val first = code[lookups.first()] as FiveRegisterInstruction
+        val lookedUp = code[lookups.first() + 1]
+        assertEquals("$name: the first lookup's result", Opcode.MOVE_RESULT, lookedUp.opcode)
+        // The first hook follows the first lookup of the old card, or, where that lookup writes its
+        // index over the old bucket or card (589), comes right before it.
+        val overwrites = (lookedUp as OneRegisterInstruction).registerA in setOf(same.registerD, first.registerD)
+        assertEquals("$name: the first hook's place", lookups.first() + if (overwrites) 0 else 2, swap.replacing)
         assertTrue("$name: the old card is looked up again after the card check", lookups.any { it > swap.check && (code[it] as FiveRegisterInstruction).registerD == swap.card })
         val move = code[swap.navigate] as FiveRegisterInstruction
         val navigate = code[swap.navigate].call!!

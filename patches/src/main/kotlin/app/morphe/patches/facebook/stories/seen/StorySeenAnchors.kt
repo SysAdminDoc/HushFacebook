@@ -145,8 +145,8 @@ private const val JAVA_CLASS = "Ljava/lang/Class;"
 
 /**
  * Whether [method] makes the seen query itself, the way 586 does with no query class: it creates an
- * instance and hands its constructor a class and then [SEEN_MUTATION], loaded into a register
- * nothing writes before that call.
+ * instance and hands its constructor a class (589: two) and then [SEEN_MUTATION], loaded into a
+ * register nothing writes before that call.
  */
 internal fun makesSeenQuery(method: Method): Boolean {
     val code = method.implementation?.instructions?.toList() ?: return false
@@ -160,8 +160,9 @@ internal fun makesSeenQuery(method: Method): Boolean {
                 val created = code.subList(0, at).lastOrNull {
                     it.opcode == Opcode.NEW_INSTANCE && (it as OneRegisterInstruction).registerA == registers.first()
                 }
-                if (registers.getOrNull(2) == name &&
-                    call.parameterTypes.take(2).map(Any::toString) == listOf(JAVA_CLASS, STRING) &&
+                val parameters = call.parameterTypes.map(Any::toString)
+                val named = parameters.indexOfFirst { it != JAVA_CLASS }
+                if (named >= 1 && parameters[named] == STRING && registers.getOrNull(1 + named) == name &&
                     ((created as? ReferenceInstruction)?.reference as? TypeReference)?.type == call.definingClass
                 ) return true
             }
@@ -835,8 +836,13 @@ internal fun MethodReference.smali(): String = "$definingClass->$name(${paramete
  * extension that bucket and the card. The next goes right before the card check and swaps the card it
  * was on for the extension's answer, and the last, right before that navigateToCard, swaps the index
  * for the answer's.
+ *
+ * 589 (arm64, LX/0BIc;->A0J, read 2026-12-02) moves the viewer by writing its navigation state on most
+ * ways out and calls navigateToCard (JP7) only when the card isn't found again. Those ways look up the
+ * card the check takes second, so the card hook covers them. Its first lookup writes the index found
+ * over the old bucket, so the first hook goes right before that lookup instead.
  */
-internal const val DATA_CHANGED = "StoryViewerNavigationDelegate.onDataChanged"
+internal const val DATA_CHANGED ="StoryViewerNavigationDelegate.onDataChanged"
 internal const val REPLACING = "$STORY_SEEN->replacing($OBJECT$OBJECT)V"
 internal const val CARD_AFTER_LOADING = "$STORY_SEEN->cardAfterLoading($OBJECT$OBJECT)$OBJECT"
 internal const val INDEX_AFTER_LOADING = "$STORY_SEEN->indexAfterLoading($OBJECT${OBJECT}I)I"
@@ -929,12 +935,15 @@ private fun loadingSwapIn(method: Method, self: Int, moves: Opcode, navigates: (
     if (lookups.any { (code[it] as FiveRegisterInstruction).registerC != same.registerC }) return null
     if (later.any { it.registerD != compare.registerD }) return null
     val result = code.getOrNull(first + 1)
-    if (result?.opcode != Opcode.MOVE_RESULT || (result as OneRegisterInstruction).registerA in setOf(same.registerD, firstLookup.registerD)) return null
+    if (result?.opcode != Opcode.MOVE_RESULT) return null
+    // 589 (LX/0BIc;->A0J) keeps the index found in the old bucket's register, so the first hook goes
+    // in front of the lookup there, while both registers still hold what it reads.
+    val replacing = if ((result as OneRegisterInstruction).registerA in setOf(same.registerD, firstLookup.registerD)) first else first + 2
     val written = code.subList(bucketCheck + 1, first).any {
         it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == same.registerD
     }
     val targets = branchTargets(code)
-    if (written || first + 2 in targets || cardCheck in targets) return null
+    if (written || replacing in targets || cardCheck in targets) return null
     val navigate = code.indices.singleOrNull { i ->
         i > cardCheck && code[i].call(moves)?.let {
             navigates(it) && it.returnType == "V" && it.parameterTypes.size == 2 && it.parameterTypes[1].toString() == "I"
@@ -944,7 +953,7 @@ private fun loadingSwapIn(method: Method, self: Int, moves: Opcode, navigates: (
     val index = code[navigate - 1]
     if (index.opcode != Opcode.IGET || (index as TwoRegisterInstruction).registerA != move.registerE || navigate in targets) return null
     if (move.registerE in setOf(same.registerC, compare.registerD)) return null
-    val swap = LoadingSwap(first + 2, same.registerD, firstLookup.registerD, cardCheck, same.registerC, compare.registerD, navigate, move.registerE)
+    val swap = LoadingSwap(replacing, same.registerD, firstLookup.registerD, cardCheck, same.registerC, compare.registerD, navigate, move.registerE)
     return if (maxOf(swap.replaced, swap.oldCard, swap.bucket, swap.card, swap.index) < 16) swap else null
 }
 

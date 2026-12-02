@@ -170,11 +170,16 @@ class StorySeenShapesTest {
 
     private val query = "Lfixture/Query;"
     private val queryInit = ImmutableMethodReference(query, "<init>", listOf("Ljava/lang/Class;", "Ljava/lang/String;"), "V")
+    private val twoClassInit = ImmutableMethodReference(
+        query, "<init>", listOf("Ljava/lang/Class;", "Ljava/lang/Class;", "Ljava/lang/String;"), "V",
+    )
 
     /**
      * 586's builder (`LX/0CRf;->getRequest`): no query class, it creates Facebook's generic query and
      * hands its constructor the result class and then the name, loaded into [nameRegister].
      * [overwrite] writes that register between the load and the call, [created] is what it creates.
+     * [twoClasses] is 589's constructor (`LX/0BXC;->getRequest`), which takes a second class first;
+     * [nameAsClass] hands the name in the second class's place there.
      */
     private fun queryMaker(
         name: String = SEEN_MUTATION,
@@ -182,6 +187,8 @@ class StorySeenShapesTest {
         overwrite: Boolean = false,
         created: String = query,
         swapped: Boolean = false,
+        twoClasses: Boolean = false,
+        nameAsClass: Boolean = false,
     ) = method(
         "getRequest", builderParameters, request, 7,
         listOfNotNull(
@@ -190,7 +197,11 @@ class StorySeenShapesTest {
             string(nameRegister, name),
             if (overwrite) string(nameRegister, "fbandroid") else null,
             ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, ImmutableTypeReference(created)),
-            if (swapped) {
+            if (nameAsClass) {
+                ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 4, 0, 2, nameRegister, 2, 0, twoClassInit)
+            } else if (twoClasses) {
+                ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 4, 0, 2, 2, nameRegister, 0, twoClassInit)
+            } else if (swapped) {
                 ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 3, 0, nameRegister, 2, 0, 0, queryInit)
             } else {
                 ImmutableInstruction35c(Opcode.INVOKE_DIRECT, 3, 0, 2, nameRegister, 0, 0, queryInit)
@@ -220,6 +231,15 @@ class StorySeenShapesTest {
         assertFalse(makesSeenQuery(queryMaker(swapped = true)))
         assertFalse(makesSeenQuery(queryMaker(created = "Lfixture/Other;")))
         assertFalse(isRequestBuilder(queryMaker(name = "DirectReplyMutation"), null))
+    }
+
+    @Test
+    fun `589's query takes two classes before the name`() {
+        assertTrue(makesSeenQuery(queryMaker(twoClasses = true)))
+        assertTrue(isRequestBuilder(queryMaker(twoClasses = true), null))
+        assertFalse(makesSeenQuery(queryMaker(twoClasses = true, name = "DirectReplyMutation")))
+        assertFalse(makesSeenQuery(queryMaker(twoClasses = true, overwrite = true)))
+        assertFalse(makesSeenQuery(queryMaker(nameAsClass = true)))
     }
 
     private fun MutableMethod.at(index: Int) = implementation!!.instructions.elementAt(index)
