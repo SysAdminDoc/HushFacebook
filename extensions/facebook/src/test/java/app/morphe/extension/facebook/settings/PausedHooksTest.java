@@ -629,11 +629,13 @@ public class PausedHooksTest {
                 // So is the line naming who reacted.
                 PostPrompts::hideReactorNames));
         // A post header gets no person to draw a picture from, a comment row no picture to add, and a
-        // reel's author line takes Facebook's no-picture layout.
+        // reel's author line takes Facebook's no-picture layout. A group reel's member picture gets a
+        // Page's corner.
         probes.put(PatchFamily.PROFILE_PICTURES, Arrays.asList(
                 () -> ProfilePictures.feedPicture("person") == null,
                 () -> ProfilePictures.commentPicture("picture") == null,
-                () -> ProfilePictures.reelPictureHidden(false)));
+                () -> ProfilePictures.reelPictureHidden(false),
+                () -> ProfilePictures.reelGroupPictureCorner() != 0));
         // A post the store remembers is dropped by the feed guard while the switch is on.
         probes.put(PatchFamily.SEEN_POSTS, Collections.singletonList(SeenPostsForTests::hidesARememberedPost));
         // The pill socket's yes for Meta AI's questions is answered as a no, so it draws no row for

@@ -83,9 +83,9 @@ private val NULL_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16)
 val hideProfilePicturesPatch = patch(
     name = "Hide profile pictures",
     description = "Switches that take the profile picture off the top of posts, off comments and off reels, so " +
-        "the name starts where the picture was, a size for each of those pictures, and a switch that draws the ones " +
-        "on posts and comments as rounded squares. Everything starts off. Find them in Hushfacebook settings > " +
-        "News feed, Comments and writing, and Reels and Watch.",
+        "the name starts where the picture was, a size for each of those pictures, and switches that draw the ones " +
+        "on posts and comments, or the ones on reels, as rounded squares. Everything starts off. Find them in " +
+        "Hushfacebook settings > News feed, Comments and writing, and Reels and Watch.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, facebookExtensionPatch)
@@ -101,6 +101,13 @@ val hideProfilePicturesPatch = patch(
             mutableClassDefBy(PROFILE_PICTURES).methods.single { it.name == "reelPicturesInBuild" }.returnEarly(true)
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so reels keep Facebook's profile picture and its size.")
+        }
+        // #633: and drawn square, ring included, with a switch of its own.
+        try {
+            squareReelPictures().forEach { patchLog.warning("$it.") }
+            mutableClassDefBy(PROFILE_PICTURES).methods.single { it.name == "reelSquareInBuild" }.returnEarly(true)
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so reels keep Facebook's round profile picture.")
         }
         enableStatus("profilePictures")
     }

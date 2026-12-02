@@ -3362,6 +3362,9 @@ Pictures on reels show at Facebook's size.	Ảnh trên reel hiện ở kích th�
 Pictures on reels show at %1$s dp.	Ảnh trên reel hiện ở cỡ %1$s dp.
 Hide profile pictures on reels	Ẩn ảnh đại diện trên reel
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Bỏ ảnh đại diện ở cuối reel, để tên tác giả bắt đầu ở chỗ của ảnh. Thay đổi hiện từ reel tiếp theo.
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	Ảnh đại diện vuông trên reel
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Vẽ ảnh đại diện ở cuối reel thành hình vuông bo góc, hình dạng Facebook dùng cho ảnh của Trang, và vòng tin hoặc vòng TRỰC TIẾP cũng đổi theo. Thay đổi hiện từ reel tiếp theo.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Ẩn Xem bản dịch trên bài viết
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Bỏ liên kết Xem bản dịch của Facebook khỏi các bài viết bằng ngôn ngữ khác để bạn không chạm nhầm. Khi bật cả Tắt tự động dịch, mọi bài viết hiển thị đúng như khi được viết, không có liên kết.

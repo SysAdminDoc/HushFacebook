@@ -290,4 +290,206 @@ class ProfilePictureSizesFixtureTest {
         }
         assertTrue("no fixture bundle for ${versions.joinToString()}", checked.isNotEmpty())
     }
+
+    private val jumps = gotos + setOf(
+        Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+        Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+    )
+    private val virtuals = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+    private val invokes = virtuals + setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
+
+    private fun Instruction.called() = (this as ReferenceInstruction).reference as MethodReference
+    private fun MethodReference.parameters() = parameterTypes.map(CharSequence::toString)
+
+    /** The registers [call] hands its method, in order. */
+    private fun arguments(call: Instruction): List<Int> = when (call) {
+        is FiveRegisterInstruction ->
+            listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+        is RegisterRangeInstruction -> (call.startRegister until call.startRegister + call.registerCount).toList()
+        else -> emptyList()
+    }
+
+    /** The literal the last write of [register] before [at] in unpatched [code] loads, if it loads one. */
+    private fun loaded(code: List<Instruction>, at: Int, register: Int): Int? = (at - 1 downTo 0).map { code[it] }
+        .firstOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register }
+        .let { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+
+    /** The names an enum's static setup loads for the constant it stores in [field]: the strings since the store before it. */
+    private fun constantNames(enum: ClassDef, field: FieldReference): Set<String> {
+        val code = enum.methods.singleOrNull { it.name == "<clinit>" }?.code() ?: return emptySet()
+        val at = code.indices.singleOrNull { code[it].opcode == Opcode.SPUT_OBJECT && code[it].reference() == field.toString() }
+            ?: return emptySet()
+        val from = (at - 1 downTo 0).firstOrNull { code[it].opcode == Opcode.SPUT_OBJECT }?.plus(1) ?: 0
+        return (from until at).mapNotNull { ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
+    }
+
+    /** Whether some jump in unpatched [code] lands on [index]. */
+    private fun jumpedTo(code: List<Instruction>, index: Int) = code.indices.count { code[it].opcode in jumps && landsOn(code, it) == index }
+
+    @Test
+    fun `each declared build's reel author picture, rings and group picture hand their shape to the extension`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = listOf(REEL_BLANK_PICTURE, GROUP_REEL_AUTHOR).flatMap { holding(bundle, it) }.distinctBy { it.type }
+                val render = holders.flatMap { it.methods }.single { holdsString(it, REEL_BLANK_PICTURE) }
+                val near = FixtureDex.classes(bundle, named(holders) - holders.map { it.type }.toSet()).values
+                // What the line makes: its picture lambda and its story ring, and what those name.
+                val made = render.code().filter { it.opcode == Opcode.NEW_INSTANCE }.map { it.reference() }.toSet()
+                val far = FixtureDex.classes(bundle, named(near.filter { it.type in made }) - (holders + near).map { it.type }.toSet()).values
+                val context = PatchContexts.of((holders + near + far).distinctBy { it.type })
+
+                val picture = context.reelPictureSite(render)
+                val story = context.reelStoryRingSite(render)
+                val live = context.reelLiveRingSite(render)
+                val group = context.reelGroupPictureSite()
+                val lambdaBefore = picture.lambda.code()
+                val drawBefore = story.draw.code()
+                val ringBefore = live.ring.code()
+                val entryBefore = live.entry.code()
+                val groupBefore = group.render.code()
+
+                // Positive controls (#633): the reel picture is a person's (ACTOR) at a size a Page's MEDIUM
+                // corner covers (21 to 96), the token the extension swaps in, and its border reads a person's corner.
+                val shapeLoad = (picture.shapeAt - 1 downTo 0).map { lambdaBefore[it] }
+                    .first { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == picture.shapeRegister }
+                assertEquals("$name: the shape isn't a constant", Opcode.SGET_OBJECT, shapeLoad.opcode)
+                val shapeField = (shapeLoad as ReferenceInstruction).reference as FieldReference
+                val shapeEnum = context.classDefBy(picture.shapeType)
+                val shapeNames = constantNames(shapeEnum, shapeField)
+                assertTrue("$name: the reel picture's shape $shapeNames isn't a person's", "ACTOR" in shapeNames && "NON_ACTOR" !in shapeNames)
+                assertTrue("$name: the shape enum has no square", "NON_ACTOR" in shapeEnum.clinitStrings())
+                val cornersField = (lambdaBefore[picture.cornersAt] as ReferenceInstruction).reference as FieldReference
+                assertTrue("$name: the border isn't rounded as a person's",
+                    ROUND_CORNER_TOKEN in constantNames(context.classDefBy(picture.cornersType), cornersField))
+                val sizes = lambdaBefore.filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { read ->
+                    val field = (read as ReferenceInstruction).reference as FieldReference
+                    val enum = context.classDefByOrNull(field.definingClass) ?: return@mapNotNull null
+                    constantNames(enum, field).singleOrNull { it.startsWith("SIZE_") }
+                }
+                val size = sizes.singleOrNull()?.removePrefix("SIZE_")?.toIntOrNull()
+                assertTrue("$name: the reel picture's size $sizes isn't one a Page's MEDIUM corner covers", size != null && size in 21..96)
+
+                // The story ring: an arc from the top with its center left empty, standing 4 dp off the
+                // picture (the gap the extension adds to the corner).
+                val arc = arguments(drawBefore[story.arcAt])
+                assertEquals("$name: the arc's arguments", 6, arc.size)
+                assertEquals("$name: the arc doesn't start at the top", (-90f).toRawBits(), loaded(drawBefore, story.arcAt, arc[2]))
+                assertEquals("$name: the arc fills its center", 0, loaded(drawBefore, story.arcAt, arc[4]))
+                assertEquals("$name: the circle's arguments", 5, arguments(drawBefore[story.circleAt]).size)
+                val ringMakers = made.mapNotNull { context.classDefByOrNull(it) }.filter { classDef ->
+                    classDef.methods.any { method -> method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.reference() == story.draw.definingClass } }
+                }
+                val gaps = ringMakers.single().methods.flatMap { method ->
+                    val code = method.code()
+                    code.indices.filter { at ->
+                        code[at].opcode in virtuals && code[at].called().let { it.returnType == "V" && it.parameters().size == 2 && it.parameters()[1] == "F" } &&
+                            loaded(code, at, arguments(code[at])[2]) == 4f.toRawBits()
+                    }
+                }
+                assertTrue("$name: the story ring doesn't stand 4 dp off the picture", gaps.isNotEmpty())
+
+                // The LIVE ring: 6 px of stroke and 10 px of padding, the numbers the extension's corner uses.
+                val strokes = ringBefore.indices.filter { at ->
+                    ringBefore[at].opcode in virtuals && ringBefore[at].called().let { it.name == "setStroke" && it.parameters() == listOf("I", "I") } &&
+                        loaded(ringBefore, at, arguments(ringBefore[at])[1]) == 6
+                }
+                assertEquals("$name: the LIVE ring's 6 px stroke", 1, strokes.size)
+                val paddings = ringBefore.indices.filter { at ->
+                    ringBefore[at].opcode in virtuals && ringBefore[at].called().let { it.returnType == "V" && it.parameters().size == 2 && it.parameters()[1] == "I" } &&
+                        loaded(ringBefore, at, arguments(ringBefore[at])[2]) == 10
+                }
+                assertTrue("$name: the LIVE ring has no 10 px padding", paddings.isNotEmpty())
+                assertEquals("$name: something jumps to right after the LIVE ring turns oval", 0, jumpedTo(ringBefore, live.shapeAt + 1))
+
+                // The group reel: the member picture's options go straight to the image, and the group's own
+                // picture is made with the copy, corner and build the hook calls.
+                val options = group.build.substringAfterLast(')')
+                val handed = groupBefore[group.at + 1]
+                assertTrue("$name: the member picture's options don't go straight to the image",
+                    handed.opcode in invokes && handed.called().parameters() == listOf(options) && group.register in arguments(handed))
+                assertEquals("$name: the copy doesn't take options", "($options)", group.copy.substring(group.copy.indexOf('('), group.copy.indexOf(')') + 1))
+                assertTrue("$name: the corner isn't a float on the builder", group.corner.endsWith(";F)V"))
+
+                assertEquals("$name: a reel path wasn't found", emptyList<String>(), context.squareReelPictures())
+
+                // The picture: shape through the extension right before it's set, corner token right after it's read.
+                val lambdaAfter = context.patched(picture.lambda)
+                val shapeFirst = picture.cornersAt + 1 > picture.shapeAt
+                val shapeHookAt = picture.shapeAt + if (shapeFirst) 0 else 3
+                val cornersHookAt = picture.cornersAt + 1 + if (shapeFirst) 3 else 0
+                for ((what, at, hook, register, type) in listOf(
+                    Hooked("shape", shapeHookAt, REEL_PICTURE_SHAPE, picture.shapeRegister, picture.shapeType),
+                    Hooked("corner token", cornersHookAt, REEL_PICTURE_CORNERS, picture.cornersRegister, picture.cornersType),
+                )) {
+                    assertEquals("$name: the $what hook", hook, lambdaAfter[at].reference())
+                    assertEquals("$name: the $what hook reads its register", register, (lambdaAfter[at] as RegisterRangeInstruction).startRegister)
+                    assertEquals("$name: the $what doesn't come back", Opcode.MOVE_RESULT_OBJECT, lambdaAfter[at + 1].opcode)
+                    assertEquals("$name: the $what comes back elsewhere", register, (lambdaAfter[at + 1] as OneRegisterInstruction).registerA)
+                    assertEquals("$name: the $what comes back uncast", type, lambdaAfter[at + 2].reference())
+                }
+                assertEquals("$name: the shape isn't set right after its hook", lambdaBefore[picture.shapeAt].reference(), lambdaAfter[shapeHookAt + 3].reference())
+                assertEquals("$name: the token isn't read right before its hook", lambdaBefore[picture.cornersAt].reference(), lambdaAfter[cornersHookAt - 1].reference())
+                val lambdaLandings = lambdaAfter.filterIsInstance<BuilderOffsetInstruction>().map { it.target.location.index }
+                assertEquals("$name: a way to the shape skips its hook", 0, lambdaLandings.count { it == shapeHookAt + 3 })
+                assertEquals("$name: a way to the shape misses its hook", jumpedTo(lambdaBefore, picture.shapeAt), lambdaLandings.count { it == shapeHookAt })
+                assertEquals("$name: the picture grew by more than its hooks", lambdaBefore.count { it.opcode != Opcode.NOP } + 6,
+                    lambdaAfter.count { it.opcode != Opcode.NOP })
+
+                // The story ring: its circle and arc drawn by the extension from the same registers.
+                val drawAfter = context.patched(story.draw)
+                for ((at, hook) in listOf(story.circleAt to REEL_STORY_RING, story.arcAt to REEL_STORY_RING_ARC)) {
+                    assertTrue("$name: the ring's call at $at isn't static", drawAfter[at].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE))
+                    assertEquals("$name: the ring's call at $at", hook, drawAfter[at].reference())
+                    assertEquals("$name: the ring's call at $at reads other registers", arguments(drawBefore[at]), arguments(drawAfter[at]))
+                }
+                assertEquals("$name: the ring's draw changed size", drawBefore.size, drawAfter.size)
+
+                // The LIVE ring: marked first thing on the reel's way in, squared right after it turns oval.
+                val entryAfter = context.patched(live.entry)
+                assertEquals("$name: the LIVE ring isn't marked first", REEL_LIVE_RING_NEXT, entryAfter[0].reference())
+                assertEquals("$name: the way in grew by more than the mark", entryBefore.size + 1, entryAfter.size)
+                val ringAfter = context.patched(live.ring)
+                assertEquals("$name: the ring's oval moved", ringBefore[live.shapeAt].reference(), ringAfter[live.shapeAt].reference())
+                assertEquals("$name: the LIVE ring hook", REEL_LIVE_RING, ringAfter[live.shapeAt + 1].reference())
+                assertEquals("$name: the LIVE ring hook reads another register", live.drawable,
+                    (ringAfter[live.shapeAt + 1] as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: the ring's drawable", (ringBefore[live.shapeAt] as FiveRegisterInstruction).registerC, live.drawable)
+                assertEquals("$name: the ring builder grew by more than the hook", ringBefore.size + 1, ringAfter.size)
+
+                // The group reel: the member's options copied with the extension's corner, or left alone on a 0.
+                val groupAfter = context.patched(group.render)
+                val at = group.at
+                val r = group.register
+                assertEquals("$name: the member's options moved", groupBefore[at].reference(), groupAfter[at].reference())
+                assertEquals("$name: the group corner hook", REEL_GROUP_PICTURE_CORNER, groupAfter[at + 1].reference())
+                val t = (groupAfter[at + 2] as OneRegisterInstruction).registerA
+                assertTrue("$name: the corner's register v$t", t != r && t <= 15)
+                assertEquals("$name: the corner's test", Opcode.IF_EQZ, groupAfter[at + 3].opcode)
+                assertEquals("$name: a 0 doesn't skip to the image", at + 10, (groupAfter[at + 3] as BuilderOffsetInstruction).target.location.index)
+                assertEquals("$name: the skip lands on", Opcode.NOP, groupAfter[at + 10].opcode)
+                assertEquals("$name: the copy", group.copy, groupAfter[at + 4].reference())
+                assertEquals("$name: the copy's options", listOf(r), arguments(groupAfter[at + 4]))
+                assertEquals("$name: the copy comes back elsewhere", r, (groupAfter[at + 5] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the corner isn't a float", Opcode.INT_TO_FLOAT, groupAfter[at + 6].opcode)
+                assertEquals("$name: the corner", group.corner, groupAfter[at + 7].reference())
+                assertEquals("$name: the corner's arguments", listOf(r, t), arguments(groupAfter[at + 7]))
+                assertEquals("$name: the build", group.build, groupAfter[at + 8].reference())
+                assertEquals("$name: the built options come back elsewhere", r, (groupAfter[at + 9] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the image no longer gets the options", handed.reference(), groupAfter[at + 11].reference())
+                assertEquals("$name: the image's arguments", arguments(handed), arguments(groupAfter[at + 11]))
+                val groupLandings = groupAfter.filterIsInstance<BuilderOffsetInstruction>().map { it.target.location.index }
+                assertEquals("$name: a jump lands inside the group hook", listOf(at + 10),
+                    groupLandings.filter { it in at + 1..at + 11 })
+                assertEquals("$name: the line grew by more than the group hook", groupBefore.count { it.opcode != Opcode.NOP } + 9,
+                    groupAfter.count { it.opcode != Opcode.NOP })
+                checked += name
+            }
+        }
+        assertTrue("no fixture bundle for ${versions.joinToString()}", checked.isNotEmpty())
+    }
+
+    private data class Hooked(val what: String, val at: Int, val hook: String, val register: Int, val type: String)
 }

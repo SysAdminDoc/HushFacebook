@@ -10,6 +10,18 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PathMeasure;
+import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+
+import java.util.function.Consumer;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -17,6 +29,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
@@ -54,6 +67,8 @@ public class ProfilePicturesTest {
         Settings.SQUARE_PROFILE_PICTURES.resetToDefault();
         Settings.HIDE_REEL_PROFILE_PICTURES.resetToDefault();
         Settings.REEL_PICTURE_SIZE.resetToDefault();
+        Settings.SQUARE_REEL_PROFILE_PICTURES.resetToDefault();
+        ProfilePictures.reelLiveRing(null); // drops a LIVE ring mark a test left
         HookStatus.clear();
     }
 
@@ -307,5 +322,214 @@ public class ProfilePicturesTest {
         });
         assertTrue("on again after the pause", ProfilePictures.reelPictureHidden(false));
         assertEquals("on again after the pause", 72, ProfilePictures.reelPictureDp(40));
+    }
+
+    /** A stand-in for the design system's corner tokens, named as 588's are. */
+    enum Corner {
+        PROFILE_PHOTO_ACTOR_CORNER_RADIUS,
+        PROFILE_PHOTO_NON_ACTOR_SMALL_CORNER_RADIUS,
+        PROFILE_PHOTO_NON_ACTOR_MEDIUM_CORNER_RADIUS,
+    }
+
+    /** A Page's picture corner, 8 dp in the design system's default theme, and the story ring's 4 dp gap. */
+    private static final int PAGE_CORNER_DP = 8;
+    private static final int STORY_GAP_DP = 4;
+
+    /** A story ring as 588 draws one: a 6 px line centered 47 px from the middle of a 100 px square. */
+    private static final float MIDDLE = 50;
+    private static final float RADIUS = 47;
+    private static final float LINE = 6;
+
+    private static float density() {
+        return Resources.getSystem().getDisplayMetrics().density;
+    }
+
+    private static Paint line() {
+        Paint paint = new Paint();
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(LINE);
+        paint.setColor(Color.BLACK);
+        return paint;
+    }
+
+    private static RectF box() {
+        return new RectF(MIDDLE - RADIUS, MIDDLE - RADIUS, MIDDLE + RADIUS, MIDDLE + RADIUS);
+    }
+
+    private static Bitmap drawn(Consumer<Canvas> draw) {
+        Bitmap bitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888);
+        draw.accept(new Canvas(bitmap));
+        return bitmap;
+    }
+
+    private static boolean painted(Bitmap bitmap, float x, float y) {
+        return Color.alpha(bitmap.getPixel((int) x, (int) y)) != 0;
+    }
+
+    private static float length(Path path) {
+        PathMeasure measure = new PathMeasure(path, false);
+        float total = 0;
+        do {
+            total += measure.getLength();
+        } while (measure.nextContour());
+        return total;
+    }
+
+    private static GradientDrawable oval() {
+        GradientDrawable ring = new GradientDrawable();
+        ring.setShape(GradientDrawable.OVAL);
+        return ring;
+    }
+
+    @Test
+    public void theReelSquareSwitchStartsOffInItsPatch() {
+        assertFalse(Settings.SQUARE_REEL_PROFILE_PICTURES.defaultValue);
+        assertTrue(PatchFamily.PROFILE_PICTURES.switches.contains(Settings.SQUARE_REEL_PROFILE_PICTURES));
+        assertFalse("the extension says it squares reels before the patch says so", ProfilePictures.reelSquareInBuild());
+    }
+
+    @Test
+    public void theReelSquareSwitchGivesAReelsPictureAndItsBorderAPagesShape() {
+        assertSame("off, a reel's picture was squared", Shape.ACTOR, ProfilePictures.reelPictureShape(Shape.ACTOR));
+        assertSame("off, a reel's border was squared", Corner.PROFILE_PHOTO_ACTOR_CORNER_RADIUS,
+                ProfilePictures.reelPictureCorners(Corner.PROFILE_PHOTO_ACTOR_CORNER_RADIUS));
+        Settings.SQUARE_PROFILE_PICTURES.save(true);
+        assertSame("the posts and comments switch squared a reel", Shape.ACTOR, ProfilePictures.reelPictureShape(Shape.ACTOR));
+
+        Settings.SQUARE_PROFILE_PICTURES.save(false);
+        Settings.SQUARE_REEL_PROFILE_PICTURES.save(true);
+        assertSame(Shape.NON_ACTOR, ProfilePictures.reelPictureShape(Shape.ACTOR));
+        assertSame("a square picture changed", Shape.NON_ACTOR, ProfilePictures.reelPictureShape(Shape.NON_ACTOR));
+        assertSame(Corner.PROFILE_PHOTO_NON_ACTOR_MEDIUM_CORNER_RADIUS,
+                ProfilePictures.reelPictureCorners(Corner.PROFILE_PHOTO_ACTOR_CORNER_RADIUS));
+        assertSame("another corner changed", Corner.PROFILE_PHOTO_NON_ACTOR_SMALL_CORNER_RADIUS,
+                ProfilePictures.reelPictureCorners(Corner.PROFILE_PHOTO_NON_ACTOR_SMALL_CORNER_RADIUS));
+        assertSame("something that isn't a shape changed", actor, ProfilePictures.reelPictureShape(actor));
+        assertSame("the reels switch squared a post", Shape.ACTOR, ProfilePictures.postPictureShape(Shape.ACTOR));
+        String line = statusLine();
+        assertTrue(line, line.contains("Counted: " + ProfilePictures.PICTURE_SQUARED + " 1"));
+        assertFalse("a shape threw: " + line, line.contains("threw") || line.contains("Threw"));
+    }
+
+    @Test
+    public void theStoryAndLiveRingsStandOffThePicturesCornerByTheirGap() {
+        // The picture's corner plus the gap, less half the line, drawn centered on it.
+        assertEquals(PAGE_CORNER_DP + STORY_GAP_DP - LINE / 2, ProfilePictures.storyRingCorner(RADIUS, LINE, 1), 0.001f);
+        assertEquals(2 * (PAGE_CORNER_DP + STORY_GAP_DP) - LINE / 2, ProfilePictures.storyRingCorner(RADIUS, LINE, 2), 0.001f);
+        assertEquals("never rounder than a circle", 10, ProfilePictures.storyRingCorner(10, LINE, 3), 0.001f);
+        assertEquals("never less than square", 0, ProfilePictures.storyRingCorner(RADIUS, 30, 1), 0.001f);
+        // 588's LIVE ring: 10 px of padding and a 6 px line, both in pixels.
+        assertEquals(PAGE_CORNER_DP * 3 + 10 - 3, ProfilePictures.liveRingCorner(3), 0.001f);
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theStoryRingAroundAReelsPictureIsARoundedSquareWithTheSwitchOn() {
+        float corner = ProfilePictures.storyRingCorner(RADIUS, LINE, density());
+        float rounded = MIDDLE - RADIUS + corner - corner / (float) Math.sqrt(2);
+        float circle = MIDDLE - RADIUS / (float) Math.sqrt(2);
+
+        Bitmap off = drawn(canvas -> ProfilePictures.reelStoryRing(canvas, MIDDLE, MIDDLE, RADIUS, line()));
+        assertTrue("off, the ring isn't Facebook's circle", painted(off, circle, circle));
+        assertFalse("off, the ring has a corner", painted(off, rounded, rounded));
+
+        Settings.SQUARE_REEL_PROFILE_PICTURES.save(true);
+        Bitmap on = drawn(canvas -> ProfilePictures.reelStoryRing(canvas, MIDDLE, MIDDLE, RADIUS, line()));
+        assertTrue("on, the ring has no rounded corner", painted(on, rounded, rounded));
+        assertTrue("on, the ring has no bottom right corner", painted(on, 100 - rounded, 100 - rounded));
+        assertTrue("on, the ring lost its top", painted(on, MIDDLE, MIDDLE - RADIUS));
+        assertFalse("on, the ring is still a circle", painted(on, circle, circle));
+
+        // The colored arc: the same share of the rounded outline, from the same place, either way round.
+        Bitmap quarter = drawn(canvas -> ProfilePictures.reelStoryRingArc(canvas, box(), -90, 90, 0, line()));
+        assertTrue("a quarter from the top missed the top right corner", painted(quarter, 100 - rounded, rounded));
+        assertFalse("a quarter from the top reached the top left corner", painted(quarter, rounded, rounded));
+        assertFalse("a quarter from the top reached the bottom", painted(quarter, rounded, 100 - rounded));
+        Bitmap back = drawn(canvas -> ProfilePictures.reelStoryRingArc(canvas, box(), -90, -90, 0, line()));
+        assertTrue("a quarter back from the top missed the top left corner", painted(back, rounded, rounded));
+        assertFalse("a quarter back from the top went right", painted(back, 100 - rounded, rounded));
+        Bitmap whole = drawn(canvas -> ProfilePictures.reelStoryRingArc(canvas, box(), -90, 360, 0, line()));
+        assertTrue("a whole ring missed a corner", painted(whole, rounded, 100 - rounded) && painted(whole, 100 - rounded, 100 - rounded));
+
+        Settings.SQUARE_REEL_PROFILE_PICTURES.save(false);
+        Bitmap arc = drawn(canvas -> ProfilePictures.reelStoryRingArc(canvas, box(), -90, 90, 0, line()));
+        assertTrue("off, the arc isn't Facebook's", painted(arc, 100 - circle, circle));
+        assertFalse("off, the arc has a corner", painted(arc, 100 - rounded, rounded));
+        String line = statusLine();
+        assertTrue(line, line.contains("Counted: " + ProfilePictures.PICTURE_SQUARED + " 1"));
+        assertFalse("a ring threw: " + line, line.contains("threw") || line.contains("Threw"));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void anArcsShareOfTheOutlineWrapsPastTwelveOClock() {
+        RectF box = box();
+        float corner = PAGE_CORNER_DP + STORY_GAP_DP - LINE / 2;
+        float whole = length(ProfilePictures.outlinePart(box, corner, -90, 360));
+        assertEquals("the outline", 4 * (2 * RADIUS - 2 * corner) + 2 * Math.PI * corner, whole, 0.5);
+        assertEquals(whole / 4, length(ProfilePictures.outlinePart(box, corner, -90, 90)), 0.5);
+        assertEquals("from nine o'clock past twelve", whole * 3 / 4, length(ProfilePictures.outlinePart(box, corner, 180, 270)), 0.5);
+        assertEquals("back from three o'clock", whole / 8, length(ProfilePictures.outlinePart(box, corner, 0, -45)), 0.5);
+        assertEquals("back from three o'clock past twelve", whole / 2, length(ProfilePictures.outlinePart(box, corner, 0, -180)), 0.5);
+    }
+
+    @Test
+    public void onlyAReelAuthorsLiveRingTurnsSquare() {
+        Settings.SQUARE_REEL_PROFILE_PICTURES.save(true);
+        GradientDrawable elsewhere = oval();
+        ProfilePictures.reelLiveRing(elsewhere);
+        assertEquals("a LIVE ring off reels was squared", GradientDrawable.OVAL, elsewhere.getShape());
+
+        GradientDrawable reel = oval();
+        ProfilePictures.reelLiveRingNext();
+        ProfilePictures.reelLiveRing(reel);
+        assertEquals("a reel author's LIVE ring stayed round", GradientDrawable.RECTANGLE, reel.getShape());
+        assertEquals(ProfilePictures.liveRingCorner(density()), reel.getCornerRadius(), 0.001f);
+        GradientDrawable next = oval();
+        ProfilePictures.reelLiveRing(next);
+        assertEquals("the reel's mark carried over to the next ring", GradientDrawable.OVAL, next.getShape());
+
+        Settings.SQUARE_REEL_PROFILE_PICTURES.save(false);
+        GradientDrawable off = oval();
+        ProfilePictures.reelLiveRingNext();
+        ProfilePictures.reelLiveRing(off);
+        assertEquals("off, a reel author's LIVE ring was squared", GradientDrawable.OVAL, off.getShape());
+        Settings.SQUARE_REEL_PROFILE_PICTURES.save(true);
+        GradientDrawable later = oval();
+        ProfilePictures.reelLiveRing(later);
+        assertEquals("the mark outlived its ring", GradientDrawable.OVAL, later.getShape());
+        String line = statusLine();
+        assertTrue(line, line.contains("Counted: " + ProfilePictures.PICTURE_SQUARED + " 1"));
+    }
+
+    @Test
+    public void aGroupReelsMemberPictureGetsAPagesCornerWithTheSwitchOn() {
+        assertEquals("off, a group reel's picture got a corner", 0, ProfilePictures.reelGroupPictureCorner());
+        Settings.SQUARE_PROFILE_PICTURES.save(true);
+        assertEquals("the posts and comments switch cut a group reel's picture", 0, ProfilePictures.reelGroupPictureCorner());
+        Settings.SQUARE_REEL_PROFILE_PICTURES.save(true);
+        assertEquals(Math.max(1, Math.round(PAGE_CORNER_DP * density())), ProfilePictures.reelGroupPictureCorner());
+    }
+
+    @Test
+    public void pausedOrColdAReelKeepsItsRoundPicture() {
+        Settings.SQUARE_REEL_PROFILE_PICTURES.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertRound("paused");
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertRound("cold"));
+        assertSame("on again after the pause", Shape.NON_ACTOR, ProfilePictures.reelPictureShape(Shape.ACTOR));
+        assertTrue("on again after the pause", ProfilePictures.reelGroupPictureCorner() > 0);
+    }
+
+    private static void assertRound(String when) {
+        assertSame(when + ", a reel's picture was squared", Shape.ACTOR, ProfilePictures.reelPictureShape(Shape.ACTOR));
+        assertSame(when + ", a reel's border was squared", Corner.PROFILE_PHOTO_ACTOR_CORNER_RADIUS,
+                ProfilePictures.reelPictureCorners(Corner.PROFILE_PHOTO_ACTOR_CORNER_RADIUS));
+        assertEquals(when + ", a group reel's picture got a corner", 0, ProfilePictures.reelGroupPictureCorner());
+        GradientDrawable ring = oval();
+        ProfilePictures.reelLiveRingNext();
+        ProfilePictures.reelLiveRing(ring);
+        assertEquals(when + ", a reel author's LIVE ring was squared", GradientDrawable.OVAL, ring.getShape());
     }
 }

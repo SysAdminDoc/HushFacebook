@@ -2437,6 +2437,9 @@ Pictures on reels show at Facebook's size.	تظهر الصور في الريلز
 Pictures on reels show at %1$s dp.	تظهر الصور في الريلز بحجم %1$s dp.
 Hide profile pictures on reels	إخفاء الصور الرمزية في الريلز
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	يزيل صورة الملف الشخصي من أسفل الريلز، بحيث يبدأ اسم صاحب الريل من حيث كانت الصورة. يظهر التغيير من الريل التالي.
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	صور ملف شخصي مربعة في الريلز
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	يرسم صورة الملف الشخصي في أسفل الريلز كمربع بزوايا مستديرة، وهو الشكل الذي يعطيه فيسبوك لصورة الصفحة، وتتبعها حلقة القصة أو البث المباشر. يظهر التغيير من الريل التالي.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	إخفاء عرض الترجمة في المنشورات
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	يزيل رابط عرض الترجمة من فيسبوك عن المنشورات المكتوبة بلغة أخرى، حتى لا تضغط عليه بالخطأ. ومع تشغيل إيقاف الترجمة التلقائية أيضًا، يظهر كل منشور كما كُتب بلا رابط.

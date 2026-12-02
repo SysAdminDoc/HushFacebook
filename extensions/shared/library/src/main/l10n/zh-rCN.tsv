@@ -3357,6 +3357,9 @@ Pictures on reels show at Facebook's size.	Reels 上的头像按 Facebook 的大
 Pictures on reels show at %1$s dp.	Reels 上的头像显示为 %1$s dp.
 Hide profile pictures on reels	隐藏 Reels 中的头像
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	去掉 Reels 底部的头像，作者名字从头像原来的位置开始。更改会从下一个 Reels 开始显示。
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	Reels 中的方形头像
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	把 Reels 底部的头像画成圆角方形，也就是 Facebook 给公共主页头像用的形状，快拍或直播的圆环也随之改变。更改会从下一个 Reels 开始显示。
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	隐藏帖子下方的查看翻译
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	去掉其他语言帖子下方 Facebook 的“查看翻译”链接，免得误点。同时打开关闭自动翻译后，每条帖子都按原文显示，没有链接.

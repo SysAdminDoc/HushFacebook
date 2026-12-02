@@ -3362,6 +3362,9 @@ Pictures on reels show at Facebook's size.	Las fotos en los reels se ven al tama
 Pictures on reels show at %1$s dp.	Las fotos en los reels se ven a %1$s dp.
 Hide profile pictures on reels	Ocultar las fotos de perfil en los reels
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Quita la foto de perfil de la parte inferior de los reels, así el nombre del autor empieza donde estaba la foto. Un cambio se ve a partir del siguiente reel.
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	Fotos de perfil cuadradas en los reels
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Dibuja la foto de perfil de la parte inferior de los reels como un cuadrado redondeado, la forma que Facebook da a la foto de una página, y su anillo de historia o de EN VIVO la acompaña. Un cambio se ve a partir del siguiente reel.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Ocultar Ver traducción en las publicaciones
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Quita el enlace Ver traducción de Facebook de las publicaciones en otro idioma, para que no lo toques sin querer. Si también activas Desactivar la traducción automática, cada publicación se muestra tal como se escribió, sin enlace.

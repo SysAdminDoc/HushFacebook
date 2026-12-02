@@ -3362,6 +3362,9 @@ Pictures on reels show at Facebook's size.	Reels'teki fotoğraflar Facebook'un b
 Pictures on reels show at %1$s dp.	Reels'teki fotoğraflar %1$s dp boyutunda görünür.
 Hide profile pictures on reels	Reels'teki profil resimlerini gizle
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Reels'in altındaki profil resmini kaldırır, böylece sahibinin adı resmin olduğu yerden başlar. Değişiklik bir sonraki reel'den itibaren görünür.
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	Reels'te kare profil fotoğrafları
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Reels'in altındaki profil fotoğrafını, Facebook'un bir Sayfanın fotoğrafına verdiği şekil olan yuvarlatılmış kare olarak çizer, hikâye veya CANLI halkası da ona uyar. Değişiklik bir sonraki reel'den itibaren görünür.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Gönderilerde Çevirisini gör'ü gizle
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Başka dildeki gönderilerin altındaki Facebook'un Çevirisini gör bağlantısını kaldırır, böylece yanlışlıkla dokunmazsın. Otomatik çeviriyi kapat da açıksa her gönderi yazıldığı gibi, bağlantısız görünür.

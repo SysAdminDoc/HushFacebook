@@ -4,16 +4,28 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import android.content.res.Resources;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PathMeasure;
+import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * What the Hide profile pictures patch asks as a post header or a comment draws (#400).
@@ -79,6 +91,29 @@ public final class ProfilePictures {
 
     /** How Facebook's picture size enum names the size of a number of dp. */
     static final String SIZE_PREFIX = "SIZE_";
+
+    /**
+     * The corner tokens Facebook rounds a picture's border with, by their enum names: a person's,
+     * all the way round, and a Page's at the sizes a reel's picture comes in.
+     */
+    static final String ROUND_CORNERS = "PROFILE_PHOTO_ACTOR_CORNER_RADIUS";
+    static final String SQUARE_CORNERS = "PROFILE_PHOTO_NON_ACTOR_MEDIUM_CORNER_RADIUS";
+
+    /** The corner Facebook's theme gives a Page's picture from 21 to 96 dp, in dp. */
+    static final int SQUARE_CORNER_DP = 8;
+
+    /** How far the story ring around a reel's picture stands off it, in dp. */
+    static final int STORY_RING_GAP_DP = 4;
+
+    /** The LIVE ring's padding around a reel's picture and its stroke, in pixels as Facebook sets them. */
+    static final int LIVE_RING_PADDING_PX = 10;
+    static final int LIVE_RING_STROKE_PX = 6;
+
+    /** Set as a reel's author line asks for its LIVE ring, so the ring builder knows it's a reel's. */
+    private static final ThreadLocal<Boolean> reelLiveRingNext = new ThreadLocal<>();
+
+    /** The reel square lines already in the debug log this process. */
+    private static final Set<String> LOGGED = ConcurrentHashMap.newKeySet();
 
     private ProfilePictures() {
     }
@@ -360,6 +395,213 @@ public final class ProfilePictures {
             HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel picture", failure);
             return facebooks;
         }
+    }
+
+    /** Whether this build draws a reel's author picture square (#633); the patch answers true once it hooks it. */
+    public static boolean reelSquareInBuild() {
+        return false;
+    }
+
+    private static boolean reelSquare() {
+        return Utils.settingsReady() && Settings.SQUARE_REEL_PROFILE_PICTURES.get();
+    }
+
+    /**
+     * The shape a reel's author picture is drawn in, [shape] being Facebook's (a person's, round),
+     * a Page's rounded square with the reels square switch on (#633).
+     */
+    public static Object reelPictureShape(Object shape) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "reel picture shape");
+            Object square = renamed(shape, null, SQUARE_SHAPE);
+            if (square != shape) {
+                HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SQUARED);
+                logOnce("picture", () -> "Square reel pictures: drew a reel author's picture as a rounded square");
+            }
+            return square;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel picture shape", failure);
+            return shape;
+        }
+    }
+
+    /**
+     * The corner token the thin border over a reel's author picture is rounded with, [corners] being
+     * Facebook's, a Page's corner in place of a person's with the reels square switch on (#633), so
+     * the border follows the picture's new shape.
+     */
+    public static Object reelPictureCorners(Object corners) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "reel picture corners");
+            return renamed(corners, ROUND_CORNERS, SQUARE_CORNERS);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel picture corners", failure);
+            return corners;
+        }
+    }
+
+    /** The constant of [value]'s enum named [to], when the switch is on and [value] is named [from] (any, if null). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Object renamed(Object value, @Nullable String from, String to) {
+        if (!(value instanceof Enum) || !reelSquare()) return value;
+        String name = ((Enum<?>) value).name();
+        if (to.equals(name) || (from != null && !from.equals(name))) return value;
+        return Enum.valueOf((Class) ((Enum<?>) value).getDeclaringClass(), to);
+    }
+
+    /**
+     * Draws the story ring's track around a reel's author picture: Facebook's circle, or with the
+     * reels square switch on a rounded square standing off the picture's corners as the circle
+     * stands off its edge (#633).
+     */
+    public static void reelStoryRing(Canvas canvas, float cx, float cy, float radius, Paint paint) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "reel story ring");
+            if (reelSquare()) {
+                float corner = storyRingCorner(radius, paint.getStrokeWidth(), density());
+                canvas.drawRoundRect(new RectF(cx - radius, cy - radius, cx + radius, cy + radius), corner, corner, paint);
+                HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SQUARED);
+                logOnce("story", () -> "Square reel pictures: drew the story ring around a reel author's picture as a rounded square");
+                return;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel story ring", failure);
+        }
+        canvas.drawCircle(cx, cy, radius, paint);
+    }
+
+    /**
+     * Draws the colored part of that story ring, [sweep] degrees from [start] the way drawArc does
+     * ([useCenter] being its flag as an int): Facebook's arc, or the same share of the rounded
+     * square's outline from the same place with the reels square switch on (#633).
+     */
+    public static void reelStoryRingArc(Canvas canvas, RectF oval, float start, float sweep, int useCenter, Paint paint) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "reel story ring");
+            if (useCenter == 0 && reelSquare()) {
+                float corner = storyRingCorner(Math.min(oval.width(), oval.height()) / 2, paint.getStrokeWidth(), density());
+                canvas.drawPath(outlinePart(oval, corner, start, sweep), paint);
+                return;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel story ring", failure);
+        }
+        canvas.drawArc(oval, start, sweep, useCenter != 0, paint);
+    }
+
+    /**
+     * The corner of the story ring's line, in pixels: the picture's corner plus the gap to the ring,
+     * less half the line, which is drawn centered on it. Never more than [radius], a circle.
+     */
+    static float storyRingCorner(float radius, float stroke, float density) {
+        float corner = (SQUARE_CORNER_DP + STORY_RING_GAP_DP) * density - stroke / 2;
+        return Math.max(0, Math.min(radius, corner));
+    }
+
+    /**
+     * The part of [box]'s rounded outline ([corner] its corner) that an arc of [sweep] degrees from
+     * [start] covers, angles as drawArc reads them: 0 at three o'clock, clockwise.
+     */
+    static Path outlinePart(RectF box, float corner, float start, float sweep) {
+        float r = Math.max(0.01f, Math.min(corner, Math.min(box.width(), box.height()) / 2));
+        Path outline = new Path();
+        outline.moveTo(box.centerX(), box.top);
+        outline.lineTo(box.right - r, box.top);
+        outline.arcTo(box.right - 2 * r, box.top, box.right, box.top + 2 * r, -90, 90, false);
+        outline.lineTo(box.right, box.bottom - r);
+        outline.arcTo(box.right - 2 * r, box.bottom - 2 * r, box.right, box.bottom, 0, 90, false);
+        outline.lineTo(box.left + r, box.bottom);
+        outline.arcTo(box.left, box.bottom - 2 * r, box.left + 2 * r, box.bottom, 90, 90, false);
+        outline.lineTo(box.left, box.top + r);
+        outline.arcTo(box.left, box.top, box.left + 2 * r, box.top + 2 * r, 180, 90, false);
+        outline.lineTo(box.centerX(), box.top);
+        if (Math.abs(sweep) >= 360) return outline;
+
+        // The outline starts at twelve o'clock, a quarter turn after drawArc's zero.
+        PathMeasure measure = new PathMeasure(outline, false);
+        float length = measure.getLength();
+        float from = ((((start + 90) / 360f) % 1f) + 1f) % 1f * length;
+        float span = sweep / 360f * length;
+        if (span < 0) {
+            from += span;
+            span = -span;
+            if (from < 0) from += length;
+        }
+        Path part = new Path();
+        float to = from + span;
+        measure.getSegment(from, Math.min(to, length), part, true);
+        if (to > length) measure.getSegment(0, to - length, part, true);
+        return part;
+    }
+
+    /** Marks the LIVE ring about to be built as a reel author's (#633), the only one the switch squares. */
+    public static void reelLiveRingNext() {
+        try {
+            reelLiveRingNext.set(Boolean.TRUE);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel live ring", failure);
+        }
+    }
+
+    /**
+     * The LIVE ring Facebook has just made round, made a rounded square around a reel author's
+     * picture with the reels square switch on (#633). A LIVE ring anywhere else stays round.
+     */
+    public static void reelLiveRing(GradientDrawable ring) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "reel live ring");
+            boolean reels = Boolean.TRUE.equals(reelLiveRingNext.get());
+            reelLiveRingNext.remove();
+            if (!reels || ring == null || !reelSquare()) return;
+            ring.setShape(GradientDrawable.RECTANGLE);
+            ring.setCornerRadius(liveRingCorner(density()));
+            HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SQUARED);
+            logOnce("live", () -> "Square reel pictures: made the LIVE ring around a reel author's picture a rounded square");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel live ring", failure);
+        }
+    }
+
+    /**
+     * The LIVE ring's corner in pixels: the picture's corner plus the ring's padding, less half its
+     * line, which a GradientDrawable draws centered inside its edge.
+     */
+    static float liveRingCorner(float density) {
+        return SQUARE_CORNER_DP * density + LIVE_RING_PADDING_PX - LIVE_RING_STROKE_PX / 2f;
+    }
+
+    /**
+     * The corner in pixels a group reel's member picture is cut to, a Page's with the reels square
+     * switch on, or 0 for Facebook's circle (#633).
+     */
+    public static int reelGroupPictureCorner() {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "reel group picture");
+            if (!reelSquare()) return 0;
+            HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SQUARED);
+            int corner = Math.max(1, Math.round(SQUARE_CORNER_DP * density()));
+            logOnce("group", () -> "Square reel pictures: cut a group reel member's picture to a " + corner + " px corner");
+            return corner;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel group picture", failure);
+            return 0;
+        }
+    }
+
+    /** Writes [message] to the debug log once per process with Debug logging on, the line a device check reads. */
+    private static void logOnce(String key, Logger.LogMessage message) {
+        if (!Utils.settingsReady() || !BaseSettings.DEBUG.get()) return;
+        if (LOGGED.add(key)) Logger.printDebug(message);
+    }
+
+    private static float density() {
+        return Resources.getSystem().getDisplayMetrics().density;
     }
 
     /** The picture a comment row is about to add, or null with the comments switch on. */

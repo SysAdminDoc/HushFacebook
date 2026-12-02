@@ -6,6 +6,8 @@ package app.morphe.patches.facebook.feed.profilepictures
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.holdsString
@@ -23,11 +25,13 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -85,6 +89,14 @@ internal const val COMMENT_PICTURE_SIZE = "$PROFILE_PICTURES->commentPictureSize
 internal const val COMMENT_PICTURE_SHAPE = "$PROFILE_PICTURES->commentPictureShape(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val REEL_PICTURE_DP = "$PROFILE_PICTURES->reelPictureDp(I)I"
 internal const val REEL_PICTURE_HIDDEN = "$PROFILE_PICTURES->reelPictureHidden(Z)Z"
+internal const val REEL_PICTURE_SHAPE = "$PROFILE_PICTURES->reelPictureShape(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val REEL_PICTURE_CORNERS = "$PROFILE_PICTURES->reelPictureCorners(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val REEL_STORY_RING = "$PROFILE_PICTURES->reelStoryRing(Landroid/graphics/Canvas;FFFLandroid/graphics/Paint;)V"
+internal const val REEL_STORY_RING_ARC =
+    "$PROFILE_PICTURES->reelStoryRingArc(Landroid/graphics/Canvas;Landroid/graphics/RectF;FFILandroid/graphics/Paint;)V"
+internal const val REEL_LIVE_RING_NEXT = "$PROFILE_PICTURES->reelLiveRingNext()V"
+internal const val REEL_LIVE_RING = "$PROFILE_PICTURES->reelLiveRing(Landroid/graphics/drawable/GradientDrawable;)V"
+internal const val REEL_GROUP_PICTURE_CORNER = "$PROFILE_PICTURES->reelGroupPictureCorner()I"
 
 /** The trace a reel's author line names the stand-in it draws for a missing picture. */
 internal const val REEL_BLANK_PICTURE = "FbShortsViewerVideoAuthorComponentSpec:placeholder_only_for_blank_pfp"
@@ -524,4 +536,347 @@ internal fun BytecodePatchContext.sizeReelPictures() {
             """.trimIndent()
         },
     )
+}
+
+/*
+ * Square reel pictures (#633). Read from 588, 2026-12-02, arm64; the obfuscated names are for
+ * reviewers, the code never writes one down.
+ *
+ * - The reel author line (LX/08yM;->A1B above) makes its picture lazily, a Function0 (LX/09GZ;) whose
+ *   invoke builds the design system profile photo of the post header (LX/06Fa;) and sets its shape
+ *   enum to ACTOR, a person's round picture, then lays a thin border over it rounded by a corner
+ *   token (LX/02sS;->A0q, PROFILE_PHOTO_ACTOR_CORNER_RADIUS, 255 dp in the default theme, so round).
+ *   The shape goes through the extension right before it's set and the token right after it's read:
+ *   NON_ACTOR picks the corner by the picture's size (SIZE_32, so MEDIUM, 8 dp), and the border takes
+ *   that same MEDIUM token. Every picture builder the line picks draws this one picture.
+ * - An author with a story gets it inside a ring component (LX/0aNd;, made only by A1B) that draws a
+ *   Drawable of its own (LX/0wjS;, made only there): a grey circle and a colored arc over it, the arc's
+ *   sweep the share already watched. Both calls go to the extension, which draws a rounded square and
+ *   the same share of its outline with the switch on.
+ * - A live author gets a ring from the LIVE ring builder (LX/0S0p;->A01, holding "live_ring"), a
+ *   GradientDrawable it sets to OVAL first thing. That builder is shared with other surfaces, so A1B's
+ *   own way in (LX/0S0p;->A00) marks the call, and the hook after the OVAL makes only a marked ring a
+ *   rounded square, its corner standing off the picture's by the ring's padding.
+ * - A group reel's author line (LX/0X81;, its static setup naming GROUP_REEL_AUTHOR) sets up two image
+ *   options in its static setup: the group's picture, copied from the defaults with a corner of a
+ *   third of 36 dp, and the member's (LX/0X81;->A0A), the defaults with a circle. Its render reads the
+ *   member's once, right before handing it to the image; with the switch on the hook copies it and
+ *   gives it the corner the extension answers, with the same three calls the group's setup uses.
+ * - Left round: the two builders for in-feed reel units (LX/0ZiK;->A01 and A02) make a story-ringed
+ *   photo of their own that other surfaces share.
+ */
+
+/** The corner tokens a picture's border is rounded with, by name: a person's, round, and a Page's at a reel's size. */
+internal const val ROUND_CORNER_TOKEN = "PROFILE_PHOTO_ACTOR_CORNER_RADIUS"
+internal const val SQUARE_CORNER_TOKEN = "PROFILE_PHOTO_NON_ACTOR_MEDIUM_CORNER_RADIUS"
+
+/** The player origin the LIVE ring builder names the video a tap opens. */
+internal const val LIVE_RING_ORIGIN = "live_ring"
+
+/** What a group reel's author line names itself in its static setup. */
+internal const val GROUP_REEL_AUTHOR = "FbShortsViewerVideoGroupAuthorKComponent"
+
+private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
+private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
+private const val CANVAS = "Landroid/graphics/Canvas;"
+private const val PAINT = "Landroid/graphics/Paint;"
+private const val GRADIENT_DRAWABLE = "Landroid/graphics/drawable/GradientDrawable;"
+
+private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+private val VIRTUAL_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+
+private fun MethodReference.parameters() = parameterTypes.map(CharSequence::toString)
+
+private fun MethodReference.smali() = "$definingClass->$name(${parameters().joinToString("")})$returnType"
+
+/** The types [method] makes with new-instance, each once. */
+private fun newInstances(method: Method) =
+    method.code().filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() }.distinct()
+
+/** Where a reel author's picture sets its shape and reads its border's corner token. */
+internal data class ReelPictureSite(
+    /** The picture lambda's invoke. */
+    val lambda: Method,
+    /** The iput that sets the shape, the register it puts and the shape's enum. */
+    val shapeAt: Int,
+    val shapeRegister: Int,
+    val shapeType: String,
+    /** The sget of the corner token, the register it reads into and the token enum. */
+    val cornersAt: Int,
+    val cornersRegister: Int,
+    val cornersType: String,
+)
+
+/** Whether [type] is the design system's corner token enum, whose setup names a person's and a Page's picture corner. */
+private fun BytecodePatchContext.isCornerTokens(type: String): Boolean {
+    val setup = classDefByOrNull(type)?.methods?.firstOrNull { it.name == "<clinit>" } ?: return false
+    return holdsString(setup, ROUND_CORNER_TOKEN) && holdsString(setup, SQUARE_CORNER_TOKEN)
+}
+
+/**
+ * The picture [render] makes lazily: the one Function0 it makes whose invoke puts an enum holding the
+ * fdsShapeType, the one put of it, and the one read of the corner token enum there. Throws otherwise.
+ */
+internal fun BytecodePatchContext.reelPictureSite(render: Method): ReelPictureSite {
+    val found = newInstances(render).mapNotNull { type ->
+        val classDef = classDefByOrNull(type) ?: return@mapNotNull null
+        if (FUNCTION0 !in classDef.interfaces) return@mapNotNull null
+        val invoke = classDef.methods.singleOrNull {
+            it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;"
+        } ?: return@mapNotNull null
+        val code = invoke.code()
+        val shapes = code.indices.filter { index ->
+            code[index].opcode == Opcode.IPUT_OBJECT &&
+                classDefByOrNull(code[index].field().type)?.fields?.any { it.name == SHAPE_TYPE } == true
+        }
+        if (shapes.isEmpty()) null else Triple(invoke, code, shapes)
+    }
+    val (lambda, code, shapes) = found.singleOrNull()
+        ?: refuse("expected one picture a reel's author line makes with a shape, found ${found.size}")
+    val shapeAt = shapes.singleOrNull() ?: refuse("a reel author's picture sets its shape ${shapes.size} times, not once")
+    val corners = code.indices.filter { code[it].opcode == Opcode.SGET_OBJECT && isCornerTokens(code[it].field().type) }
+    val cornersAt = corners.singleOrNull() ?: refuse("a reel author's picture reads ${corners.size} corner tokens, not one")
+    return ReelPictureSite(
+        lambda, shapeAt, (code[shapeAt] as TwoRegisterInstruction).registerA, code[shapeAt].field().type,
+        cornersAt, (code[cornersAt] as OneRegisterInstruction).registerA, code[cornersAt].field().type,
+    )
+}
+
+/** Where the story ring around a reel author's picture draws its circle and its arc. */
+internal data class StoryRingSite(val draw: Method, val circleAt: Int, val arcAt: Int)
+
+private fun Instruction.callsCanvas(name: String) =
+    opcode in VIRTUAL_CALLS && method().definingClass == CANVAS && method().name == name
+
+/**
+ * The story ring [render] wraps a picture in: of the drawables the components it makes make, the one
+ * whose draw calls the canvas's drawCircle and drawArc, each once. Throws otherwise.
+ */
+internal fun BytecodePatchContext.reelStoryRingSite(render: Method): StoryRingSite {
+    val drawables = newInstances(render).flatMap { type ->
+        classDefByOrNull(type)?.methods?.flatMap { newInstances(it) } ?: emptyList()
+    }.distinct().filter { classDefByOrNull(it)?.superclass == DRAWABLE }
+    val rings = drawables.mapNotNull { type ->
+        val draw = classDefByOrNull(type)?.methods?.singleOrNull {
+            it.name == "draw" && it.parameterTypes.map(CharSequence::toString) == listOf(CANVAS)
+        } ?: return@mapNotNull null
+        val code = draw.code()
+        val circles = code.indices.filter { code[it].callsCanvas("drawCircle") }
+        val arcs = code.indices.filter { code[it].callsCanvas("drawArc") }
+        if (circles.isEmpty() || arcs.isEmpty()) null else Triple(draw, circles, arcs)
+    }
+    val (draw, circles, arcs) = rings.singleOrNull()
+        ?: refuse("expected one ring a reel's author line draws with a circle and an arc, found ${rings.size}")
+    val code = draw.code()
+    val circleAt = circles.singleOrNull()?.takeIf { code[it].method().parameters() == listOf("F", "F", "F", PAINT) }
+        ?: refuse("a reel author's story ring draws ${circles.size} circles, not one by its center and radius")
+    val arcAt = arcs.singleOrNull()?.takeIf {
+        code[it].method().parameters() == listOf("Landroid/graphics/RectF;", "F", "F", "Z", PAINT)
+    } ?: refuse("a reel author's story ring draws ${arcs.size} arcs, not one in a box")
+    return StoryRingSite(draw, circleAt, arcAt)
+}
+
+/** [call], a canvas call, as a call of [hook] taking the canvas and the same arguments in the same registers. */
+internal fun staticCallOver(call: Instruction, hook: String): String = when (call) {
+    is FiveRegisterInstruction -> "invoke-static { " +
+        listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG)
+            .take(call.registerCount).joinToString { "v$it" } + " }, $hook"
+    is RegisterRangeInstruction ->
+        "invoke-static/range { v${call.startRegister} .. v${call.startRegister + call.registerCount - 1} }, $hook"
+    else -> refuse("${call.opcode} isn't a call")
+}
+
+/** Where a reel author's LIVE ring is asked for and where its builder makes the ring round. */
+internal data class LiveRingSite(
+    /** The way in the reel's author line calls, which calls [ring]. */
+    val entry: Method,
+    val ring: Method,
+    /** The setShape that makes the ring an oval, and the ring's register. */
+    val shapeAt: Int,
+    val drawable: Int,
+)
+
+/**
+ * The LIVE ring builder [render] reaches: the static it calls of a class whose one method holding
+ * [LIVE_RING_ORIGIN] builds the ring, and in that builder the one GradientDrawable setShape handed a
+ * 1 (OVAL) loaded right before it. Throws otherwise.
+ */
+internal fun BytecodePatchContext.reelLiveRingSite(render: Method): LiveRingSite {
+    val calls = render.code().filter { it.opcode in STATIC_CALLS }.map { it.method() }.distinctBy { it.smali() }
+    val entries = calls.mapNotNull { call ->
+        val classDef = classDefByOrNull(call.definingClass) ?: return@mapNotNull null
+        val ring = classDef.methods.filter { holdsString(it, LIVE_RING_ORIGIN) }.singleOrNull() ?: return@mapNotNull null
+        val entry = classDef.methods.singleOrNull {
+            it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameters() && it.returnType == call.returnType
+        } ?: return@mapNotNull null
+        entry to ring
+    }
+    val (entry, ring) = entries.singleOrNull()
+        ?: refuse("expected one way a reel's author line asks for its LIVE ring, found ${entries.size}")
+    val ringCall = "${ring.definingClass}->${ring.name}(${ring.parameterTypes.joinToString("")})${ring.returnType}"
+    val entryCall = "${entry.definingClass}->${entry.name}(${entry.parameterTypes.joinToString("")})${entry.returnType}"
+    if (entryCall == ringCall) refuse("a reel's author line builds its LIVE ring with no way in of its own")
+    if (entry.code().none { it.opcode in STATIC_CALLS && it.method().smali() == ringCall }) {
+        refuse("the reel author's way to its LIVE ring doesn't call the ring builder")
+    }
+    val code = ring.code()
+    val ovals = code.indices.filter { index ->
+        val call = code[index]
+        val load = code.getOrNull(index - 1)
+        call.opcode == Opcode.INVOKE_VIRTUAL && call.method().let {
+            it.definingClass == GRADIENT_DRAWABLE && it.name == "setShape" && it.parameters() == listOf("I")
+        } && load != null && load.opcode in ZERO_LOADS &&
+            (load as OneRegisterInstruction).registerA == (call as FiveRegisterInstruction).registerD &&
+            (load as NarrowLiteralInstruction).narrowLiteral == 1
+    }
+    val shapeAt = ovals.singleOrNull() ?: refuse("the LIVE ring builder makes ${ovals.size} rings oval, not one")
+    return LiveRingSite(entry, ring, shapeAt, (code[shapeAt] as FiveRegisterInstruction).registerC)
+}
+
+/** Where a group reel's author line reads its member picture's options, and the calls that give options a corner. */
+internal data class GroupPictureSite(
+    val render: Method,
+    /** The sget of the member picture's options, and the register it reads into. */
+    val at: Int,
+    val register: Int,
+    /** Options to a builder of them, a builder and a corner in pixels, and a builder to options, as smali names them. */
+    val copy: String,
+    val corner: String,
+    val build: String,
+)
+
+private class ImageOptions(val field: FieldReference, val copy: MethodReference?, val corner: MethodReference?, val build: MethodReference)
+
+/**
+ * A group reel's author line: in the static setup of the class naming [GROUP_REEL_AUTHOR], the options
+ * it copies and gives a corner (the group's) and the options built the same way with no corner (the
+ * member's), then the one read of the member's in that class. Throws otherwise.
+ */
+internal fun BytecodePatchContext.reelGroupPictureSite(): GroupPictureSite {
+    val setups = classDefByStrings(GROUP_REEL_AUTHOR, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+        .mapNotNull { classDef -> classDef.methods.singleOrNull { it.name == "<clinit>" && holdsString(it, GROUP_REEL_AUTHOR) } }
+    val setup = setups.singleOrNull() ?: refuse("expected one group reel author line naming itself in its setup, found ${setups.size}")
+    val owner = classOf(setup.definingClass, "the group reel author line")
+    val code = setup.code()
+    val puts = code.indices.filter { code[it].opcode == Opcode.SPUT_OBJECT && code[it].field().definingClass == owner.type }
+
+    val options = puts.mapIndexedNotNull { n, at ->
+        val field = code[at].field()
+        val from = if (n == 0) 0 else puts[n - 1] + 1
+        val calls = (from until at).map { code[it] }.filter { it.opcode in STATIC_CALLS }.map { it.method() }
+        val build = calls.lastOrNull { it.returnType == field.type && it.parameterTypes.size == 1 } ?: return@mapIndexedNotNull null
+        val builder = build.parameterTypes.single().toString()
+        val copy = calls.firstOrNull { it.returnType == builder && it.parameters() == listOf(field.type) }
+        val corner = calls.firstOrNull { it.returnType == "V" && it.parameters() == listOf(builder, "F") }
+        ImageOptions(field, copy, corner, build)
+    }
+    val cut = options.filter { it.copy != null && it.corner != null }
+    val group = cut.singleOrNull() ?: refuse("the group reel author line sets up ${cut.size} pictures with a corner, not one")
+    val round = options.filter { it.corner == null && it.build.smali() == group.build.smali() }
+    val member = round.singleOrNull() ?: refuse("the group reel author line sets up ${round.size} round pictures, not one")
+
+    val reads = owner.methods.flatMap { method ->
+        val body = method.code()
+        body.indices.filter { body[it].opcode == Opcode.SGET_OBJECT && body[it].field().same(member.field) }.map { method to it }
+    }
+    val (render, at) = reads.singleOrNull()
+        ?: refuse("the group reel author line reads its member picture's options ${reads.size} times, not once")
+    val register = (render.code()[at] as OneRegisterInstruction).registerA
+    return GroupPictureSite(render, at, register, group.copy!!.smali(), group.corner!!.smali(), group.build.smali())
+}
+
+/**
+ * A reel author's picture drawn as a Page's rounded square with the reels square switch on (#633):
+ * the picture and its border, then each ring around it and a group reel's member picture where this
+ * build has them. Throws when the picture isn't there; answers what else wasn't, each as a sentence.
+ */
+internal fun BytecodePatchContext.squareReelPictures(): List<String> {
+    val render = methodHoldingAll("reel author line", REEL_BLANK_PICTURE)
+    val picture = reelPictureSite(render)
+    val missing = mutableListOf<String>()
+    fun <T> optional(what: String, find: () -> T): T? = try {
+        find()
+    } catch (exception: PatchException) {
+        missing += "${exception.message}, so $what stays round"
+        null
+    }
+    val story = optional("the story ring around a reel's picture") { reelStoryRingSite(render) }
+    val live = optional("the LIVE ring around a reel's picture") { reelLiveRingSite(render) }
+    val group = optional("a group reel's member picture") {
+        val site = reelGroupPictureSite()
+        if (site.register > 15) refuse("a group reel's author line keeps its member picture's options in v${site.register}")
+        if (site.at + 1 in jumpTargets(site.render)) {
+            refuse("something in a group reel's author line jumps to right after its member picture's options")
+        }
+        // A register the hook can hold the corner in: written before it's read past the options.
+        val free = try {
+            site.render.findFreeRegister(site.at + 1, site.register)
+        } catch (exception: IllegalArgumentException) {
+            refuse("a group reel's author line has no free register after its member picture's options")
+        }
+        if (free > 15) refuse("a group reel's author line has no free register under v16 after its member picture's options")
+        site to free
+    }
+
+    // The picture: its shape before it's set, its border's corner token right after it's read.
+    val lambda = mutableClassDefBy(picture.lambda.definingClass).findMutableMethodOf(picture.lambda)
+    val s = picture.shapeRegister
+    val c = picture.cornersRegister
+    val shapeHook = """
+        invoke-static/range { v$s .. v$s }, $REEL_PICTURE_SHAPE
+        move-result-object v$s
+        check-cast v$s, ${picture.shapeType}
+    """
+    val cornersHook = """
+        invoke-static/range { v$c .. v$c }, $REEL_PICTURE_CORNERS
+        move-result-object v$c
+        check-cast v$c, ${picture.cornersType}
+    """
+    // The later index first, so the earlier one stays where it was read.
+    if (picture.cornersAt + 1 > picture.shapeAt) {
+        lambda.addInstructions(picture.cornersAt + 1, cornersHook)
+        lambda.addInstructionsAtControlFlowLabel(picture.shapeAt, shapeHook)
+    } else {
+        lambda.addInstructionsAtControlFlowLabel(picture.shapeAt, shapeHook)
+        lambda.addInstructions(picture.cornersAt + 1, cornersHook)
+    }
+
+    // The story ring: its circle and its arc drawn by the extension, from the same registers.
+    story?.let { site ->
+        val draw = mutableClassDefBy(site.draw.definingClass).findMutableMethodOf(site.draw)
+        draw.replaceInstruction(site.arcAt, staticCallOver(draw.getInstruction(site.arcAt), REEL_STORY_RING_ARC))
+        draw.replaceInstruction(site.circleAt, staticCallOver(draw.getInstruction(site.circleAt), REEL_STORY_RING))
+    }
+
+    // The LIVE ring: marked on the reel's way in, squared right after the builder makes it oval.
+    live?.let { site ->
+        mutableClassDefBy(site.ring.definingClass).findMutableMethodOf(site.ring)
+            .addInstructions(site.shapeAt + 1, "invoke-static/range { v${site.drawable} .. v${site.drawable} }, $REEL_LIVE_RING")
+        mutableClassDefBy(site.entry.definingClass).findMutableMethodOf(site.entry)
+            .addInstructions(0, "invoke-static { }, $REEL_LIVE_RING_NEXT")
+    }
+
+    // A group reel's member picture: its options copied with the extension's corner when there's one.
+    group?.let { (site, t) ->
+        val method = mutableClassDefBy(site.render.definingClass).findMutableMethodOf(site.render)
+        val r = site.register
+        method.addInstructionsAtControlFlowLabel(
+            site.at + 1,
+            """
+                invoke-static { }, $REEL_GROUP_PICTURE_CORNER
+                move-result v$t
+                if-eqz v$t, :round
+                invoke-static { v$r }, ${site.copy}
+                move-result-object v$r
+                int-to-float v$t, v$t
+                invoke-static { v$r, v$t }, ${site.corner}
+                invoke-static { v$r }, ${site.build}
+                move-result-object v$r
+                :round
+                nop
+            """,
+        )
+    }
+    return missing
 }

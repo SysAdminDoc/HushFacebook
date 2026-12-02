@@ -71,6 +71,12 @@ final class VideoPages {
         return forced != null ? forced.contains(PatchFamily.PROFILE_PICTURES) : ProfilePictures.reelPicturesInBuild();
     }
 
+    /** Whether this build draws a reel's author picture square (#633), counted in with Hide profile pictures in a test. */
+    static boolean reelSquareInBuild() {
+        Set<PatchFamily> forced = PatchFamily.inBuildForTests;
+        return forced != null ? forced.contains(PatchFamily.PROFILE_PICTURES) : ProfilePictures.reelSquareInBuild();
+    }
+
     /** Whether this build carries the dark box behind a reel's name (#490), counted in as the caption's is. */
     static boolean reelNamesInBuild() {
         Set<PatchFamily> forced = PatchFamily.inBuildForTests;
@@ -377,6 +383,11 @@ final class VideoPages {
                     L10n.t("Takes the profile picture off the bottom of reels, so the author's name starts where the "
                             + "picture was. A change shows from the next reel.")));
             reels.addPreference(HushfacebookPreferenceFragment.reelPictureSizeRow(context));
+        }
+        if (build.contains(PatchFamily.PROFILE_PICTURES) && reelSquareInBuild()) {
+            reels.addPreference(toggle(context, Settings.SQUARE_REEL_PROFILE_PICTURES,
+                    L10n.t("Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook "
+                            + "gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.")));
         }
         // Show full post text's reel half, a switch of its own since #398, read as each caption starts.
         if (build.contains(PatchFamily.FULL_POST_TEXT)) {

@@ -3362,6 +3362,9 @@ Pictures on reels show at Facebook's size.	รูปบน Reels แสดงท
 Pictures on reels show at %1$s dp.	รูปบน Reels แสดงที่ขนาด %1$s dp
 Hide profile pictures on reels	ซ่อนรูปโปรไฟล์บน Reels
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	นำรูปโปรไฟล์ออกจากด้านล่างของ Reels เพื่อให้ชื่อผู้สร้างเริ่มที่ตำแหน่งที่เคยเป็นรูปภาพ การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	รูปโปรไฟล์ทรงสี่เหลี่ยมบน Reels
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	วาดรูปโปรไฟล์ที่ด้านล่างของ Reels เป็นสี่เหลี่ยมขอบมน ซึ่งเป็นรูปทรงที่ Facebook ใช้กับรูปของเพจ และวงแหวนสตอรี่หรือ LIVE จะเปลี่ยนตามไปด้วย การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	ซ่อน "ดูคำแปล" ในโพสต์
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	เอาลิงก์ "ดูคำแปล" ของ Facebook ออกจากโพสต์ที่เป็นภาษาอื่น จะได้ไม่เผลอแตะ เมื่อเปิด "ปิดการแปลภาษาอัตโนมัติ" ด้วย ทุกโพสต์จะแสดงตามที่เขียนไว้โดยไม่มีลิงก์

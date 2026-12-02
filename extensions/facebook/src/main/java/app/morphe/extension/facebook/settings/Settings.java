@@ -4108,6 +4108,16 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_reel_picture_size", "");
 
     /**
+     * The profile picture next to a reel's author drawn as a rounded square, the shape Facebook gives
+     * a Page's picture, with its story or LIVE ring following it, and a group reel's member picture
+     * too ({@link app.morphe.extension.facebook.feed.ProfilePictures#reelPictureShape}, #633). Off by
+     * default. A switch of its own, since Square profile pictures shipped for posts and comments.
+     * Read as each reel's author line draws.
+     */
+    public static final BooleanSetting SQUARE_REEL_PROFILE_PICTURES =
+            new BooleanSetting("hushfacebook_square_reel_profile_pictures", FALSE);
+
+    /**
      * Posts you've already scrolled past stay out of the feed on later loads
      * ({@link app.morphe.extension.facebook.feed.SeenPosts}). Off by default: it remembers which
      * posts you saw, on the phone only. Posts already on screen are never touched, and a change
