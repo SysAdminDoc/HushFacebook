@@ -3372,3 +3372,6 @@ Holding a comment that was edited no longer offers View edit history.	长按编�
 # context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
 Hide the Marketplace feed	隐藏 Marketplace 动态
 Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace 打开时不再显示为你挑选的商品动态，你可以直接搜索。搜索结果照常显示。
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	短信 (SMS)
+More (Android share menu)	更多（Android 分享菜单）

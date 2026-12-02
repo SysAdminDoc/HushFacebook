@@ -3377,3 +3377,6 @@ Holding a comment that was edited no longer offers View edit history.	수정된 
 # context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
 Hide the Marketplace feed	Marketplace 피드 숨기기
 Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace가 추천 판매글 피드 없이 열려서 바로 검색할 수 있어요. 검색 결과는 그대로 나와요.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	문자 메시지(SMS)
+More (Android share menu)	더 보기(Android 공유 메뉴)

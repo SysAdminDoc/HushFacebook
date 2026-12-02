@@ -56,13 +56,14 @@ public final class ShareSheetItems {
 
     /**
      * The types the list offers before Facebook has shown a sheet, in the order a sheet usually has
-     * them. Each is a constant of 582's item enum.
+     * them. Each is a constant of 582's item enum. SHARE_EXTERNAL is the More button at the end of
+     * the row, which opens Android's own share menu (#647).
      */
     static final List<String> COMMON = Collections.unmodifiableList(Arrays.asList(
             "SHARE_NOW", "SEND_AS_MESSAGE", "ADD_TO_STORY", "SHARE_TO_GROUP", "SHARE_TO_PAGE", "COPY_LINK",
             "SHARE_TO_META_AI", "SHARE_TO_THREADS", "SEND_IN_WHATSAPP", "SEND_IN_WHATSAPP_STATUS",
             "SEND_IN_INSTAGRAM_DIRECT", "SHARE_TO_INSTAGRAM_STORY", "SEND_IN_SMS", "SHARE_TO_SNAPCHAT",
-            "SEND_IN_TWITTER", "SHARE_TO_TELEGRAM", "SHARE_TO_DISCORD", "SHARE_TO_REDDIT"));
+            "SEND_IN_TWITTER", "SHARE_TO_TELEGRAM", "SHARE_TO_DISCORD", "SHARE_TO_REDDIT", "SHARE_EXTERNAL"));
 
     /** An enum constant's name, the only thing the settings ever hold. */
     private static final Pattern TYPE = Pattern.compile("[A-Z][A-Z0-9_]*");
@@ -190,6 +191,9 @@ public final class ShareSheetItems {
             case "SHARE_TO_GROUP": return L10n.t("Share to a group");
             case "SHARE_TO_PAGE": return L10n.t("Share to a Page");
             case "COPY_LINK": return L10n.t("Copy link");
+            // The sheet's Text and More buttons, by those words, so they're found in the list (#647).
+            case "SEND_IN_SMS": return L10n.t("Text (SMS)");
+            case "SHARE_EXTERNAL": return L10n.t("More (Android share menu)");
             default:
                 String app = appName(type);
                 return app != null ? app : readable(type);
@@ -211,7 +215,6 @@ public final class ShareSheetItems {
             case "SEND_IN_INSTAGRAM_DIRECT":
             case "SEND_IN_INSTAGRAM_MESSAGES": return "Instagram Direct";
             case "SHARE_TO_INSTAGRAM_STORY": return "Instagram Stories";
-            case "SEND_IN_SMS": return "SMS";
             case "SEND_IN_TWITTER":
             case "OFF_PLATFORM_TWITTER": return "X";
             case "SHARE_TO_SNAPCHAT":

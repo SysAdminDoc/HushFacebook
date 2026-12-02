@@ -3377,3 +3377,6 @@ Holding a comment that was edited no longer offers View edit history.	Düzenlenm
 # context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
 Hide the Marketplace feed	Marketplace akışını gizle
 Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace, senin için seçtiği ilan akışı olmadan açılır, böylece doğrudan aramaya geçersin. Arama sonuçları görünmeye devam eder.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	Kısa mesaj (SMS)
+More (Android share menu)	Daha fazla (Android paylaşım menüsü)

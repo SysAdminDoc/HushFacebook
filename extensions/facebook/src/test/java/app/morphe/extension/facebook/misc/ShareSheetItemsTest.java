@@ -223,4 +223,20 @@ public class ShareSheetItemsTest {
         assertEquals("Muse", ShareSheetItems.label("SHARE_TO_HATCH"));
         assertEquals("Share to cowatch", ShareSheetItems.label("SHARE_TO_COWATCH"));
     }
+
+    /**
+     * Each button along a post's share sheet can be picked before Facebook has shown a sheet, under
+     * a name the sheet's own label is in: Text is the SMS share and More is Android's share menu (#647).
+     */
+    @Test
+    public void everyButtonAlongThePostShareSheetCanBePickedByItsName() {
+        List<String> names = new ArrayList<>();
+        for (String type : ShareSheetItems.choices()) names.add(ShareSheetItems.label(type));
+        for (String button : Arrays.asList("Share to your story", "Send in Messenger", "WhatsApp", "WhatsApp Status",
+                "Share to a group", "Text (SMS)", "Telegram", "X", "More (Android share menu)")) {
+            assertTrue(button + " isn't in the list: " + names, names.contains(button));
+        }
+        assertEquals("More (Android share menu)", ShareSheetItems.label("SHARE_EXTERNAL"));
+        assertEquals("Text (SMS)", ShareSheetItems.label("SEND_IN_SMS"));
+    }
 }

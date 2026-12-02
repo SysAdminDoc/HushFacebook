@@ -3435,3 +3435,6 @@ Holding a comment that was edited no longer offers View edit history.	При у�
 # context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
 Hide the Marketplace feed	Скрыть ленту Marketplace
 Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace открывается без ленты объявлений, которую он подбирает для вас, и вы сразу переходите к поиску. Результаты поиска остаются.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	Текстовое сообщение (SMS)
+More (Android share menu)	Ещё (меню «Поделиться» Android)
