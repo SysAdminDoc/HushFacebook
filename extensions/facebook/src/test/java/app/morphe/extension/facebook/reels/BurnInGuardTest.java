@@ -466,6 +466,119 @@ public class BurnInGuardTest {
         return new View[]{bubble, picture, text, header, next, reply, card};
     }
 
+    /**
+     * #523 on 0.26.0, a note story on a 1080x2400 phone laid out the way its Debug report saw it:
+     * the note's parts sit beside the story's layers in one host, not in a layer, every box here
+     * the report's. The note's picture, its text, the part that takes taps and the small icon
+     * between the header and the reply bar stay bright. The header, the button in it, the two tap
+     * zones running the story's height, the strip over the reply bar and the reply bar dim, and so
+     * does Hushfacebook's story eye, though it sits in the middle.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    public void aTextNoteBesideTheStoryLayersStaysBright() {
+        storyBesideItsLayers(true, false);
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    public void aSongNoteBesideTheStoryLayersStaysBright() {
+        storyBesideItsLayers(true, true);
+    }
+
+    /** The same story with no note, a photo's, dims as it always did: the header, the tap zones, the strip and the reply bar. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-xxhdpi")
+    public void aPhotoStoryLaidOutTheSameWayKeepsItsLook() {
+        storyBesideItsLayers(false, false);
+    }
+
+    private void storyBesideItsLayers(boolean note, boolean song) {
+        String kind = !note ? "a photo story's " : song ? "a song note's " : "a text note's ";
+        ActivityController<StoryViewerActivity> story = Robolectric.buildActivity(StoryViewerActivity.class).setup();
+        try {
+            Activity screen = story.get();
+            FrameLayout frame = new FrameLayout(screen);
+            screen.setContentView(frame);
+            FrameLayout page = new FrameLayout(screen);
+            place(frame, page, 0, 0, 1080, 2356);
+            FrameLayout host = new FrameLayout(screen);
+            page.addView(host, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout media = new FrameLayout(screen);
+            place(host, media, 0, 130, 1080, 2050);
+            View under = song ? new TextureView(screen) : new View(screen);
+            media.addView(under, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            place(host, new View(screen), 0, 130, 1080, 2050);
+            place(host, new View(screen), 0, 130, 1080, 2050);
+            View back = clickable(screen);
+            place(host, back, 0, 130, 162, 2050);
+            View next = clickable(screen);
+            place(host, next, 918, 130, 1080, 2050);
+            View header = holding(screen, 1);
+            place(host, header, 0, 130, 1080, 412);
+            View button = clickable(screen);
+            place(host, button, 717, 226, 827, 336);
+            List<View> parts = new ArrayList<>();
+            if (note) {
+                View picture = new View(screen);
+                place(host, picture, 304, 912, 777, 1385);
+                View text = holding(screen, 1);
+                place(host, text, 244, 595, 756, 816);
+                View tapped = holding(screen, 2);
+                tapped.setOnClickListener(clicked -> { });
+                place(host, tapped, 701, 1488, 976, 1754);
+                View icon = new View(screen);
+                place(host, icon, 386, 803, 419, 836);
+                parts.add(picture);
+                parts.add(text);
+                parts.add(tapped);
+                parts.add(icon);
+            }
+            View strip = holding(screen, 1);
+            place(host, strip, 0, 2017, 1080, 2050);
+            View reply = holding(screen, 1);
+            place(host, reply, 0, 2050, 1080, 2226);
+            FrameLayout decor = (FrameLayout) screen.getWindow().getDecorView();
+            View eye = clickable(screen);
+            place(decor, eye, 920, 1680, 1040, 1800);
+            BurnInGuard.overlay(eye);
+            decor.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, 1080, 2400);
+            story.windowFocusChanged(true);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+
+            BurnInGuard.resumed(screen);
+            assertNotNull(kind + "story is guarded", BurnInGuard.reelOf(decor));
+            after(IDLE + 100);
+            assertEquals("the reporter's window", 1080, decor.getWidth());
+            assertEquals("the reporter's window", 2400, decor.getHeight());
+            assertEquals(kind + "picture", 1f, shownAlpha(under), 0f);
+            String[] names = {"picture", "text", "part that takes taps", "icon"};
+            for (int i = 0; i < parts.size(); i++) {
+                assertEquals(kind + names[i], 1f, shownAlpha(parts.get(i)), 0f);
+            }
+            assertEquals(kind + "header", BurnInGuard.IDLE_LEVEL, shownAlpha(header), 0f);
+            assertEquals(kind + "button in the header", BurnInGuard.IDLE_LEVEL, shownAlpha(button), 0f);
+            assertEquals(kind + "back tap zone", BurnInGuard.IDLE_LEVEL, shownAlpha(back), 0f);
+            assertEquals(kind + "next tap zone", BurnInGuard.IDLE_LEVEL, shownAlpha(next), 0f);
+            assertEquals(kind + "strip over the reply bar", BurnInGuard.IDLE_LEVEL, shownAlpha(strip), 0f);
+            assertEquals(kind + "reply bar", BurnInGuard.IDLE_LEVEL, shownAlpha(reply), 0f);
+            assertEquals(kind + "story eye", BurnInGuard.IDLE_LEVEL, shownAlpha(eye), 0f);
+            BurnInGuard.paused(screen);
+        } finally {
+            story.close();
+        }
+    }
+
+    /** A Litho host stand-in holding [children] views. */
+    private static View holding(Activity screen, int children) {
+        FrameLayout host = new FrameLayout(screen);
+        for (int i = 0; i < children; i++) host.addView(new View(screen));
+        return host;
+    }
+
     /** The share of its own drawing [view] shows at: its alpha times every parent's. */
     private static float shownAlpha(View view) {
         float alpha = 1f;

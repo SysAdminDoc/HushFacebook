@@ -73,7 +73,9 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
  * ({@link #onAFullPage}, #370). In the story viewer the story's own layers, the views about the size
  * of the window, stay bright with everything in them, a video under them or not ({@link #pictures}):
  * a photo story plays on no surface at all (#401), and a note's bubble sits on a layer over the
- * story, its song's video included (#523). Facebook's camera and story editor
+ * story, its song's video included (#523). So does what sits between the story's header and its
+ * reply bar ({@link #spareTheMiddle}): 588 lays a note's parts out beside the layers rather than in
+ * one, and only the header, the reply bar and the tap zones dim (#523). Facebook's camera and story editor
  * fill the screen with a preview too, and their shutter and tools are never dimmed ({@link #camera}).
  *
  * <p>The dim: once the Reels screen has gone the Dim after choice ({@link BurnInWait}) without a
@@ -157,6 +159,11 @@ public final class BurnInGuard {
     static final long SETTLE_MS = 600L;
     /** The most views looked at in one search, so a strange tree can't make a long one. */
     static final int MAX_VIEWS = 4000;
+    /**
+     * How far inside a story's picture its header may start, or its reply bar end, and still count as
+     * that edge's band ({@link #spareTheMiddle}).
+     */
+    static final float BAND_SLACK_DP = 16f;
     /** The views the Debug report's story lines name from each of kept and dimmed, biggest first. */
     static final int REPORT_VIEWS = 16;
 
@@ -601,7 +608,8 @@ public final class BurnInGuard {
      * Dims what shows beside the video in [decor]: going up from each of [surfaces] in the content
      * frame to the frame itself, the shown views at each level that hold none of them. What's inside
      * one of [surfaces] is never dimmed: a story's layer keeps its note, text and stickers bright
-     * (#523), and a video surface holds nothing. A view dimmed before that no longer is one of those
+     * (#523), and a video surface holds nothing. On a story, nor is what sits between its header and
+     * its reply bar ({@link #spareTheMiddle}). A view dimmed before that no longer is one of those
      * (a reel the pager moved on from) gets its alpha back.
      */
     private static void dimAll(View decor, List<View> surfaces) {
@@ -632,6 +640,7 @@ public final class BurnInGuard {
                 if (child.getVisibility() == View.VISIBLE && !bright.contains(child)) beside.add(child);
             }
         }
+        if (frontStory) spareTheMiddle(decor, surfaces, beside);
         for (View overlay : OVERLAYS.keySet()) {
             if (overlay != null && overlay.getVisibility() == View.VISIBLE && overlay.getParent() != null
                     && overlay.getRootView() == decor) {
@@ -648,6 +657,62 @@ public final class BurnInGuard {
         if (frontStory) noteStoryLayout(decor, surfaces, beside);
         float factor = factor(level());
         for (View view : beside) dim(view, factor);
+    }
+
+    /**
+     * On a story, takes out of [beside] what sits wholly between the story's header and its reply
+     * bar, so it stays bright: a note's bubble, picture and text, and stickers and text on views of
+     * their own. 588 lays a note out that way, its parts beside the story's layers rather than in one
+     * (#523, a 1080x2400 phone: the layers 1080x1920 at 130, the header 282 tall at their top, the
+     * reply bar right under them and a 33 px strip just over it, and the note's parts between).
+     * The story's picture is the shortest of [kept] filling {@link #REELS_SHARE} of the window. The
+     * header is a view of [beside] at least {@link #REELS_SHARE} of the window wide that starts
+     * within {@link #BAND_SLACK_DP} of the picture's top or above it and ends above its middle row;
+     * the reply bar, one as wide that ends within as much of its bottom or below it and starts below
+     * that row. Nothing is spared without both, and the tap zones running the picture's height, the
+     * bands themselves and anything above or below the picture still dim. Hushfacebook's own buttons
+     * ({@link #overlay}) aren't in [beside] yet, so they dim wherever they sit.
+     */
+    private static void spareTheMiddle(View decor, Collection<View> kept, Collection<View> beside) {
+        long least = (long) Math.ceil(REELS_SHARE * decor.getWidth() * decor.getHeight());
+        int[] at = new int[2];
+        int top = 0;
+        int bottom = 0;
+        boolean pictured = false;
+        for (View layer : kept) {
+            if ((long) layer.getWidth() * layer.getHeight() < least) continue;
+            if (pictured && layer.getHeight() >= bottom - top) continue;
+            layer.getLocationInWindow(at);
+            top = at[1];
+            bottom = at[1] + layer.getHeight();
+            pictured = true;
+        }
+        if (!pictured) return;
+        int middle = top + (bottom - top) / 2;
+        int slack = Math.round(BAND_SLACK_DP * decor.getResources().getDisplayMetrics().density);
+        int wide = (int) Math.ceil(REELS_SHARE * decor.getWidth());
+        int from = top;
+        int to = bottom;
+        boolean header = false;
+        boolean reply = false;
+        for (View band : beside) {
+            if (band.getWidth() < wide) continue;
+            band.getLocationInWindow(at);
+            int end = at[1] + band.getHeight();
+            if (at[1] <= top + slack && end <= middle) {
+                from = Math.max(from, end);
+                header = true;
+            } else if (end >= bottom - slack && at[1] >= middle) {
+                to = Math.min(to, at[1]);
+                reply = true;
+            }
+        }
+        if (!header || !reply) return;
+        for (Iterator<View> views = beside.iterator(); views.hasNext(); ) {
+            View view = views.next();
+            view.getLocationInWindow(at);
+            if (at[1] >= from && at[1] + view.getHeight() <= to) views.remove();
+        }
     }
 
     /** Whether [view] is one of [kept] or sits inside one, below [content]. */
