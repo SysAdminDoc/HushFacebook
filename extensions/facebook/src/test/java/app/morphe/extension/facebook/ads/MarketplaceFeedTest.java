@@ -276,6 +276,74 @@ public class MarketplaceFeedTest {
                 home(true, MarketplaceSearchAdsTest.listing(1))));
     }
 
+    /**
+     * 588's home answer as the S22 read it (#643, 2026-12-02): one list of units, each unit's node
+     * of a type no listing has, holding bare product items in an array of its own, beside the
+     * place, the categories and the search box. Names the capture left out stand in here.
+     */
+    private static String plainHome(String... units) {
+        return "{\"data\":{\"viewer\":{\"marketplace_home\":{\"id\":\"h\",\"search_placeholder\":\"Search Marketplace\","
+                + "\"location\":{\"latitude\":40.1,\"longitude\":-75.2,\"reverse_geocode\":{\"city\":\"Philadelphia\"}},"
+                + "\"marketplace_categories\":[{\"__typename\":\"MarketplaceCategory\",\"id\":\"c1\",\"name\":\"Vehicles\"}],"
+                + "\"home_units\":{\"edges\":[" + String.join(",", units) + "]}}}},"
+                + "\"extensions\":{\"is_final\":true}}";
+    }
+
+    /** A unit of the home: its heading, and what's under it. */
+    private static String unit(String type, String title, String... items) {
+        return "{\"node\":{\"__typename\":\"" + type + "\",\"id\":\"" + title + "\",\"title\":\"" + title
+                + "\",\"tracking\":null,\"items\":[" + String.join(",", items) + "]}}";
+    }
+
+    /** A product item the way the home's unit lists it, with no node around it and items of its own type inside. */
+    private static String product(int id) {
+        return "{\"__typename\":\"GroupCommerceProductItem\",\"id\":\"" + id + "\",\"marketplace_listing_title\":\"Lamp "
+                + id + "\",\"listing_price\":{\"amount_with_offset\":\"1000\",\"currency\":\"USD\"},"
+                + "\"marketplace_listing_seller\":{\"__typename\":\"User\",\"id\":\"u" + id + "\"},"
+                + "\"story\":{\"__typename\":\"Story\",\"id\":\"s" + id + "\"},"
+                + "\"if_viewer_can_buy\":{\"__typename\":\"GroupCommerceProductItem\",\"id\":\"" + id + "\"}}";
+    }
+
+    /**
+     * #643 on the S22, after the prefetch was held back: the home's listings sat in its one unit's
+     * own array, so nothing came out ("part 1: 1 listings, no ads"). With the switch on, the
+     * product items come out of a unit's array wherever they are, a unit left with nothing goes,
+     * and a unit with something else in it stays with that. The categories, the search box and a
+     * unit that holds no listing stay as they came, on a pull to refresh too.
+     */
+    @Test
+    public void theHomesListingsComeOutOfItsUnitsAndAnEmptiedUnitGoes() {
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        String seeAll = "{\"__typename\":\"MarketplaceSeeAllButton\",\"id\":\"more\"}";
+        String categories = unit("MarketplaceHomeCategoriesUnit", "Shop by category",
+                "{\"__typename\":\"MarketplaceCategory\",\"id\":\"c2\",\"name\":\"Free\"}");
+        String whole = plainHome(unit("MarketplaceHomeFeedUnit", "Today's picks", product(1), product(2), product(3)),
+                categories, unit("MarketplaceHomeFeedUnit", "Near you", product(4), seeAll, product(5)));
+        String cleaned = plainHome(categories, unit("MarketplaceHomeFeedUnit", "Near you", seeAll));
+        assertEquals(cleaned, MarketplaceAdFilterForTests.responseWhole(HOME, whole));
+        String counters = counterLine();
+        assertTrue(counters, counters.contains(MarketplaceSearchAds.FEED_REMOVED + " 5"));
+        assertEquals(cleaned, MarketplaceAdFilterForTests.responseWhole(HOME_REFRESH, whole));
+        String kept = plainHome(categories);
+        assertEquals(kept, MarketplaceAdFilterForTests.responseWhole(HOME, kept));
+    }
+
+    /** In pieces, a product item streamed into a unit's array gives way to no data too. */
+    @Test
+    public void aProductItemStreamedIntoAUnitComesOut() {
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        String first = plainHome(unit("MarketplaceHomeFeedUnit", "Today's picks", product(1)));
+        String second = "{\"label\":\"MarketplacePlainHome$stream$items\",\"path\":[\"viewer\",\"marketplace_home\","
+                + "\"home_units\",\"edges\",0,\"node\",\"items\",1],\"data\":" + product(2)
+                + ",\"extensions\":{\"is_final\":false}}";
+        Object request = new Object();
+        StringBuilder out = new StringBuilder();
+        out.append(MarketplaceAdFilterForTests.responsePiece(HOME_REFRESH, first + "\r\n", request));
+        out.append(MarketplaceAdFilterForTests.responsePiece(HOME_REFRESH, second + "\r\n", request));
+        assertNull(MarketplaceAdFilter.responseEnd(request));
+        assertEquals(plainHome() + "\r\n" + NO_DATA + "\r\n", out.toString());
+    }
+
     @Test
     public void offTheHomeAnswersGoOnAsTheyCame() {
         String whole = home(true, MarketplaceSearchAdsTest.listing(1), bareItem(2));

@@ -345,8 +345,10 @@ final class MarketplaceSearchAds {
             Value data = payload.member(s, "data");
             Value path = payload.member(s, "path");
             List<Object> at = path == null ? new ArrayList<>() : steps(s, path);
+            // In a home answer, a bare product item streamed into a unit's array is a listing too (#643).
             if (path != null && at != null && !at.isEmpty() && at.get(at.size() - 1) instanceof Integer
-                    && data != null && data.kind == '{' && data.member(s, "node") != null) {
+                    && data != null && data.kind == '{'
+                    && (data.member(s, "node") != null || listings && listingType(s, data) != null)) {
                 String list = key(at, at.size() - 1);
                 int index = (Integer) at.get(at.size() - 1);
                 TreeSet<Integer> out = listOf(list);
@@ -433,7 +435,14 @@ final class MarketplaceSearchAds {
                     if (item.kind != '{') continue;
                     seen++;
                     String why = why(s, item);
-                    if (why == null) continue;
+                    if (why == null) {
+                        if (!listings) continue;
+                        int inside = inside(s, item, at == null ? null : with(with(at, i), "node"), part);
+                        feed += inside;
+                        out += inside;
+                        if (item.gone && list != null) list.add(i);
+                        continue;
+                    }
                     item.remove();
                     out++;
                     if (list != null) list.add(i);
@@ -456,6 +465,50 @@ final class MarketplaceSearchAds {
                 }
             }
             return out;
+        }
+
+        /**
+         * #643, 588's home: a result that's no listing can carry listings in its node's own arrays,
+         * bare product items with no node around them (S22, 2026-12-02: the home's one unit held
+         * every pick under Today's picks). They come out of those arrays, and [result] leaves its
+         * list too when every array that held a listing is left empty, so no heading stands over
+         * nothing. [at] is where the node lies, or null. Answers how many listings came out.
+         */
+        private int inside(String s, Value result, @Nullable List<Object> at, Part part) {
+            Value node = result.member(s, "node");
+            if (node == null || node.kind != '{') return 0;
+            int took = 0;
+            boolean left = false;
+            for (int k = 0; k < node.items.size(); k++) {
+                Value array = node.items.get(k);
+                if (array.kind != '[') continue;
+                TreeSet<Integer> list = null;
+                int listed = 0;
+                int kept = 0;
+                for (int j = 0; j < array.items.size(); j++) {
+                    Value item = array.items.get(j);
+                    if (item.kind != '{' || listingType(s, item) == null) {
+                        kept++;
+                        continue;
+                    }
+                    listed++;
+                    item.remove();
+                    part.took(FEED_REMOVED);
+                    if (at == null) continue;
+                    if (list == null) {
+                        List<Object> where = with(at, s.substring(node.names.get(k)[0], node.names.get(k)[1]));
+                        list = listOf(key(where, where.size()));
+                    }
+                    list.add(j);
+                }
+                took += listed;
+                if (listed > 0 && kept > 0) left = true;
+            }
+            if (took == 0) return 0;
+            part.listings += took;
+            FeedFilterCounters.sawList(ROUTE, took);
+            if (!left) result.remove();
+            return took;
         }
 
         /** [object]'s has_next_page, when it says true, turned to false. */
