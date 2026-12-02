@@ -1093,8 +1093,8 @@ public final class CommentSheetOptions {
 
     /**
      * Whether a reel's time stays up over the seek bar in the Shorts viewer, which needs part of the
-     * band ({@link #TIME_ROOM_BAND_TAKEN_DP}). The scroller a video tapped in Home opens keeps its
-     * caption where it was whatever the video's height, so there the video takes the whole band.
+     * band ({@link #TIME_ROOM_BAND_TAKEN_DP}). The scroller a video tapped in Home opens leaves the
+     * whole band Facebook's, so this counts only with a full-screen player in front.
      */
     private static boolean timeRowKept() {
         return shortsScreenInFront() && Settings.KEEP_PROGRESS_BAR.get() && Settings.KEEP_PROGRESS_BAR_TIME.get();
@@ -1179,13 +1179,20 @@ public final class CommentSheetOptions {
      * bar, so while Hide the video comment box is on the video keeps its full height and 0 comes back,
      * unless the config's root kept a bar ({@link #keptShortsBar}) or the UP NEXT pill keeps the band
      * ({@link #bandKeptForUpNext}). While a reel's time stays up the video takes only part of it
-     * ({@link #timeRowKept}). A list handed no config keeps Facebook's band.
+     * ({@link #timeRowKept}). A list handed no config keeps Facebook's band, and so does the scroller
+     * a video tapped in Home opens in the main screen: {@link #shortsSeekBarBand} leaves its seek bar
+     * in Facebook's band, and on some phones its caption and side buttons follow the video's bottom,
+     * so a video given the band took them down onto the seek bar (#469).
      */
     public static int shortsVideoBand(int band, @Nullable Object config) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, VIDEO_HEIGHT);
             if (config == null || !Utils.settingsReady() || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()) return band;
+            if (!shortsScreenInFront()) {
+                bandLine(VIDEO_LINE, "video band " + band + " dp kept, no full-screen player in front (in front " + screenInFront + ")");
+                return band;
+            }
             boolean keeps = keepsBar(config);
             if (keeps || bandKeptForUpNext()) {
                 bandLine(VIDEO_LINE, "video band " + band + " dp kept (" + (keeps ? "its root kept a bar" : "Up next")

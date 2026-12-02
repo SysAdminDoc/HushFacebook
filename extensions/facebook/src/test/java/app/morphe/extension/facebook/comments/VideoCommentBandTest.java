@@ -189,20 +189,24 @@ public class VideoCommentBandTest {
     }
 
     /**
-     * The scroller a video tapped in Home opens drops a reel's comment bar too, and its video takes
-     * the band, but its caption stays put, so its seek bar keeps Facebook's band (#552). Only with a
-     * full-screen player in front does a drop take the seek bar down, and the watcher keeps track of
-     * which screen that is.
+     * The scroller a video tapped in Home opens drops a reel's comment bar too, but its seek bar keeps
+     * Facebook's band (#552), so its video keeps the band as well: on some phones that scroller's
+     * caption and side buttons follow the video's bottom, and a video given the band took them down
+     * onto the seek bar (#469, a Pixel, fine from Recently watched). Only with a full-screen player in
+     * front does a drop take the seek bar and the video down, and the watcher keeps track of which
+     * screen that is.
      */
     @Test
     public void theHomeScrollersSeekBarKeepsItsBandWhenItsBarGoes() {
         Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
         CommentSheetOptions.inFront(MAIN_SCREEN);
         assertTrue("the scroller kept its comment bar", render(viewer));
-        assertEquals("the scroller's video kept the band", 0, video(viewer));
+        assertEquals("the scroller's video took the band its seek bar keeps, so its caption went down onto the bar",
+                BAND, video(viewer));
         assertEquals("the scroller's seek bar went down under Up next", BAND, seekBar());
         CommentSheetOptions.inFront(null);
         assertEquals("the seek bar went down with no screen known", BAND, seekBar());
+        assertEquals("the video took the band with no screen known", BAND, video(viewer));
         CommentSheetOptions.inFront("com.facebook.katana.immersiveactivity.ImmersivePortraitActivity");
         assertEquals("the portrait player's seek bar stayed over the caption",
                 CommentSheetOptions.NO_BAR_SEEK_BAR_DP, seekBar());
@@ -229,7 +233,7 @@ public class VideoCommentBandTest {
         assertEquals("the video took Up next's band", BAND, video(viewer));
         assertEquals("the seek bar went under Up next", BAND, seekBar());
         CommentSheetOptions.inFront(MAIN_SCREEN);
-        assertEquals("the scroller's video kept the band", 0, video(viewer));
+        assertEquals("the scroller's video took the band", BAND, video(viewer));
         assertEquals(BAND, seekBar());
 
         CommentSheetOptions.inFront(SHORTS_SCREEN);
@@ -309,7 +313,7 @@ public class VideoCommentBandTest {
         assertEquals(CommentSheetOptions.NO_BAR_SEEK_BAR_DP, seekBar());
         Settings.KEEP_PROGRESS_BAR_TIME.save(true);
         CommentSheetOptions.inFront(MAIN_SCREEN);
-        assertEquals("the scroller's caption stays put, so its video took the band", 0, video(viewer));
+        assertEquals("the scroller's video took the band its seek bar keeps", BAND, video(viewer));
         CommentSheetOptions.inFront(SHORTS_SCREEN);
         Settings.HIDE_UP_NEXT.save(false);
         assertEquals("Up next kept its band", BAND, video(viewer));
