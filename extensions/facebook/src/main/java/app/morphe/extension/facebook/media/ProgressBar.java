@@ -364,6 +364,12 @@ public final class ProgressBar {
     private static final Map<View, HandOver> handOvers = new WeakHashMap<>();
 
     /**
+     * Each time label's scrubber, from that scrubber's last load or light mount, so a hand-over's
+     * debug line can say which scrubber Facebook's registry picked (#505).
+     */
+    private static final Map<View, WeakReference<Object>> scrubbers = new WeakHashMap<>();
+
+    /**
      * A scrubber Facebook's light mount just handed a reel, watched from the mount until its progress
      * update first draws that reel ({@link #refreshesTime} is reached), the next mount, or {@link
      * #UPDATE_CHECKS} checks.
@@ -534,6 +540,7 @@ public final class ProgressBar {
     /** Forgets every hand-over and the scrubber last picked, for tests, which share one process. */
     static void forgetHandOversForTests() {
         handOvers.clear();
+        scrubbers.clear();
         handingOver = null;
         lastLabel = null;
         lastBar = null;
@@ -954,12 +961,22 @@ public final class ProgressBar {
      * #120). While the bar is kept, this notes a hand-over to another reel for
      * {@link #leftOnLastReel}. The reel the scrubber holds coming back on screen ends any such hold
      * and shows the bar again.
+     *
+     * <p>While the bar is kept, a pick that goes no further says so in the debug log, naming the
+     * scrubber and whether it's on screen: one with no time label, or one already holding the reel
+     * shown, which Facebook hands nothing (#505).
      */
     public static void handsOver(@Nullable ViewGroup label, @Nullable View bar, @Nullable String held, @Nullable String shown) {
         try {
             handingOver = null;
             missedHandOver = null;
-            if (label == null) return;
+            if (label == null) {
+                if (barKept()) {
+                    Logger.printDebug(() -> "Reel bar: Facebook's registry picked a scrubber with no time label for "
+                            + reelName(shown) + " (it holds " + reelName(held) + "), so the bar can't follow");
+                }
+                return;
+            }
             lastLabel = new WeakReference<>(label);
             lastBar = new WeakReference<>(bar);
             lastShown = shown;
@@ -967,6 +984,9 @@ public final class ProgressBar {
                 HandOver over = handOvers.remove(label);
                 if (over != null && showBarAgain(over)) {
                     Logger.printDebug(() -> "Reel bar: " + reelName(shown) + " is back on screen, the bar shows again");
+                } else if (barKept()) {
+                    Logger.printDebug(() -> "Reel bar: " + scrubberSeen(label) + " already holds " + reelName(shown)
+                            + ", so Facebook hands nothing over");
                 }
                 return;
             }
@@ -987,10 +1007,24 @@ public final class ProgressBar {
             }
             handOvers.put(label, over);
             handingOver = new WeakReference<>(label);
-            Logger.printDebug(() -> "Reel bar: handing the bar from " + reelName(held) + " to " + reelName(shown));
+            Logger.printDebug(() -> "Reel bar: handing the bar from " + reelName(held) + " to " + reelName(shown)
+                    + " on " + scrubberSeen(label));
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel hand-over", failure);
         }
+    }
+
+    /** Whether Keep the progress bar is on, once settings can be read. */
+    private static boolean barKept() {
+        return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get();
+    }
+
+    /** The scrubber that last loaded or mounted with {@code label}, and whether it's on screen, for a debug line. */
+    private static String scrubberSeen(ViewGroup label) {
+        WeakReference<Object> held = scrubbers.get(label);
+        Object scrubber = held == null ? null : held.get();
+        String name = scrubber == null ? "an unseen scrubber" : "scrubber " + Integer.toHexString(System.identityHashCode(scrubber));
+        return name + (label.isShown() ? " (on screen)" : " (off screen)");
     }
 
     /**
@@ -1016,6 +1050,7 @@ public final class ProgressBar {
     public static void mounts(@Nullable ViewGroup label, @Nullable Object scrubber) {
         try {
             if (label == null) return;
+            if (scrubber != null) scrubbers.put(label, new WeakReference<>(scrubber));
             CaptionRoom.mounted(label);
             ReelBarFollow.mounted(label);
             TranslucentBars.controlsMounted();
@@ -1041,6 +1076,7 @@ public final class ProgressBar {
     public static void loads(@Nullable ViewGroup label, @Nullable Object scrubber, @Nullable String reel) {
         try {
             if (label == null) return;
+            if (scrubber != null) scrubbers.put(label, new WeakReference<>(scrubber));
             TranslucentBars.controlsMounted();
             HandOver over = handOvers.remove(label);
             watch(label, scrubber, reel);

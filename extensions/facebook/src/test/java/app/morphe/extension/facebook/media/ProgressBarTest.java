@@ -1718,6 +1718,63 @@ public class ProgressBarTest {
         assertEquals("no reel", ProgressBar.reelName(""));
     }
 
+    /**
+     * #505 (OnePlus 13, videos opened over Home, 0.26.0): the registry showed a reel and then nothing,
+     * no hand-over, no short stop, no reel left on the last one. Past its id test the registry leaves
+     * without a word in two ways: the scrubber it picked has no time label, or that scrubber's bar
+     * info already holds the reel on screen, and Facebook skips the hand-over. Each says so now, with
+     * the scrubber and whether it's on screen, so the next report shows which way it went.
+     */
+    @Test
+    public void aHandOverThatLeavesSilentlySaysWhichWay() {
+        BaseSettings.DEBUG.save(true);
+        try {
+            LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+            SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+            scrubberViews(label, bar);
+            Object scrubber = new Object();
+            String scrubberName = Integer.toHexString(System.identityHashCode(scrubber));
+
+            ShadowLog.clear();
+            ProgressBar.handsOver(null, bar, "a", "b");
+            ProgressBar.handsOver(label, bar, "b", "b");
+            assertEquals("with the bar not kept, a silent hand-over was logged", "", reelBarLines());
+
+            Settings.KEEP_PROGRESS_BAR.save(true);
+            ProgressBar.loads(label, scrubber, "b");
+            ShadowLog.clear();
+            ProgressBar.handsOver(null, bar, "a", "b");
+            String noLabel = reelBarLines();
+            assertTrue("a scrubber with no time label went by without a word: " + noLabel,
+                    noLabel.contains("no time label") && noLabel.contains(ProgressBar.reelName("b")));
+
+            ShadowLog.clear();
+            ProgressBar.handsOver(label, bar, "b", "b");
+            String holds = reelBarLines();
+            assertTrue("a scrubber already holding the reel on screen went by without a word: " + holds,
+                    holds.contains("already holds " + ProgressBar.reelName("b")));
+            assertTrue("the line didn't name the scrubber: " + holds, holds.contains("scrubber " + scrubberName));
+            assertTrue("the line didn't say the scrubber is off screen: " + holds, holds.contains("off screen"));
+
+            ShadowLog.clear();
+            ProgressBar.handsOver(label, bar, "b", "c");
+            String handing = reelBarLines();
+            assertTrue("a hand-over didn't name its scrubber: " + handing,
+                    handing.contains("handing the bar from") && handing.contains("scrubber " + scrubberName));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
+    /** Every "Reel bar:" line logged since the last ShadowLog.clear(), one per line. */
+    private static String reelBarLines() {
+        List<String> lines = new ArrayList<>();
+        for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+            if (item.msg != null && item.msg.contains("Reel bar:")) lines.add(item.msg);
+        }
+        return String.join("\n", lines);
+    }
+
     @Test
     public void aRunThatDrawsEndsTheWatchAndAReelThatNeverDrawsIsLeftAfterTheLastCheck() {
         Settings.KEEP_PROGRESS_BAR.save(true);
