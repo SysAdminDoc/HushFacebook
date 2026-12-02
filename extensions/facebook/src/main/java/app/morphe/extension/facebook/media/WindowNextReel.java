@@ -51,6 +51,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * bound, the viewer goes back a page and on again, then is laid out by hand ({@link #nudge}), and
  * when still nothing is bound within {@link #WAIT_MS}, it goes back a page and the reel plays again.
  *
+ * <p>The viewer moved on is the one the reel in the window showed in as the window's viewer opened
+ * ({@link #viewerOpening}), looked for from that reel's video before it moves into the window. The
+ * full-screen viewer a reel opens in from Home's Reels tray or a Page shows the next reel's top under
+ * each page, so its pages are shorter than it, and a look through the screen for a viewer with full
+ * pages found none there (#626).
+ *
  * <p>On or off, a reel left at its end in the window that isn't playing {@link #REPLAY_MS} later is
  * started again from its start, the way reels loop on the Reels tab: Facebook took it back to its
  * first frame and it stood there with no sound (#626). Not when the end's loop check said no, as Play
@@ -142,6 +148,8 @@ public final class WindowNextReel {
     private static WeakReference<Activity> screen = new WeakReference<>(null);
     private static WeakReference<Object> from = new WeakReference<>(null);
     private static WeakReference<ViewGroup> movedPager = new WeakReference<>(null);
+    /** The Reels viewer the reel in the window showed in as the window's viewer opened last (#626). */
+    private static WeakReference<ViewGroup> openedFrom = new WeakReference<>(null);
     /** When the reel the move on is for ended, for its loop check. */
     private static long endedAt;
     private static int movedBy;
@@ -240,10 +248,12 @@ public final class WindowNextReel {
             synchronized (WindowNextReel.class) {
                 if (waiting) return;
             }
-            ViewGroup pager = NextReel.pagerIn(floating, true);
-            int by = pager == null ? 0 : NextReel.pageHeight(pager);
+            ViewGroup pager = viewerBehind(floating);
+            int by = pager == null ? 0 : NextReel.reelPageHeight(pager);
             if (pager == null || by <= 0) {
-                Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended with no Reels viewer behind it to move on");
+                String why = noViewer(floating, pager);
+                Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended with no Reels viewer behind it to move on ("
+                        + why + ")");
                 replayLater(ended, at);
                 return;
             }
@@ -270,6 +280,86 @@ public final class WindowNextReel {
             }
             HookStatus.threw(FAMILY, HOOK, failure);
         }
+    }
+
+    /**
+     * The window's viewer is opening for [player], the reel armed for the window, and hides the
+     * screen first: the Reels viewer that reel's video still shows in is kept for the move on. Its
+     * pages can be shorter than it, which the look through the screen passes over (#626). An opening
+     * after the video moved into the window keeps the one found before.
+     */
+    static void viewerOpening(@Nullable Object player) {
+        try {
+            if (player == null || !on()) return;
+            ViewGroup pager = NextReel.pagerOf(videoOf(player));
+            if (pager == null) return;
+            synchronized (WindowNextReel.class) {
+                openedFrom = new WeakReference<>(pager);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
+    /** The window closed and Facebook shows its screen again: the viewer it opened from is let go. */
+    static synchronized void windowClosed() {
+        openedFrom = new WeakReference<>(null);
+    }
+
+    /**
+     * The Reels viewer behind the window on [floating]: the one the window's viewer opened from,
+     * else the first one with full pages on the screen, else the one a reel bound since shows in.
+     * Each with a page after the one on top. The full-screen viewer a reel opens in from Home's Reels
+     * tray or a Page shows the next reel's top under each page, so its pages are shorter than it
+     * (S22, 588: 2147 in 2274), and the look through the screen found no viewer there (#626).
+     */
+    @Nullable
+    static ViewGroup viewerBehind(Activity floating) {
+        ViewGroup kept;
+        List<Object> players = new ArrayList<>();
+        synchronized (WindowNextReel.class) {
+            kept = openedFrom.get();
+            for (Iterator<WeakReference<Object>> each = recent.descendingIterator(); each.hasNext(); ) {
+                Object player = each.next().get();
+                if (player != null) players.add(player);
+            }
+        }
+        if (behind(kept, floating)) return kept;
+        ViewGroup found = NextReel.pagerIn(floating, true);
+        if (found != null) return found;
+        for (Object player : players) {
+            ViewGroup pager;
+            try {
+                pager = NextReel.pagerOf(videoOf(player));
+            } catch (Throwable unreadable) {
+                // Passed over here; take() names a reel it can't look at.
+                continue;
+            }
+            if (behind(pager, floating)) return pager;
+        }
+        return null;
+    }
+
+    /** Whether [pager] is a list on [floating]'s screen with a page after the one on top. */
+    private static boolean behind(@Nullable ViewGroup pager, Activity floating) {
+        if (pager == null || !pager.isAttachedToWindow() || !pager.canScrollVertically(1)) return false;
+        android.view.Window own = floating.getWindow();
+        View decor = own == null ? null : own.peekDecorView();
+        return pager.getRootView() == decor || PictureInPicture.activityOf(pager.getContext()) == floating;
+    }
+
+    /** Why the move on found no Reels viewer to scroll on [floating], [pager] the one it found, for the log. */
+    private static String noViewer(Activity floating, @Nullable ViewGroup pager) {
+        String name = floating.getClass().getSimpleName();
+        if (pager != null) return "the one found, " + pager.getWidth() + "x" + pager.getHeight() + ", has no page on top over half its height";
+        ViewGroup kept;
+        synchronized (WindowNextReel.class) {
+            kept = openedFrom.get();
+        }
+        if (kept == null) return "none seen as the window opened, none on " + name;
+        if (!kept.isAttachedToWindow()) return "the one the window opened from is gone, none on " + name;
+        if (!kept.canScrollVertically(1)) return "the one the window opened from has no page after it";
+        return "the one the window opened from isn't on " + name;
     }
 
     /**
@@ -769,8 +859,7 @@ public final class WindowNextReel {
     /** The page of [pager] [player]'s video shows on, or null when it shows nowhere known in [pager]. */
     @Nullable
     private static View pageOf(Object player, ViewGroup pager) {
-        View video = PictureInPicture.videoViews.of(player);
-        if (video == null) video = PictureInPicture.views.of(player);
+        View video = videoOf(player);
         if (video == null) return null;
         View page = video;
         ViewParent parent = page.getParent();
@@ -779,6 +868,13 @@ public final class WindowNextReel {
             parent = page.getParent();
         }
         return parent == pager ? page : null;
+    }
+
+    /** The view [player]'s video shows in, or the one it's attached to, or null. */
+    @Nullable
+    private static View videoOf(Object player) {
+        View video = PictureInPicture.videoViews.of(player);
+        return video != null ? video : PictureInPicture.views.of(player);
     }
 
     private static boolean onTop(View page, ViewGroup pager) {
@@ -795,12 +891,13 @@ public final class WindowNextReel {
         while (recent.size() > RECENT) recent.removeFirst();
     }
 
-    /** Forgets any move on and the players kept. */
+    /** Forgets any move on, the players kept and the viewer the window opened from. */
     static synchronized void forget() {
         recent.clear();
         screen = new WeakReference<>(null);
         from = new WeakReference<>(null);
         movedPager = new WeakReference<>(null);
+        openedFrom = new WeakReference<>(null);
         movedBy = 0;
         waiting = false;
         round++;

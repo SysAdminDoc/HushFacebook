@@ -1387,7 +1387,9 @@ public final class PictureInPicture {
     /**
      * The hook, in the opening of the window's viewer, as it hides each view of the screen but its
      * own container: keeps how [view] showed, for {@link #shownAgain} on the way back. The viewer
-     * can open twice on the way into the window, so a hidden view keeps what was kept for it.
+     * can open twice on the way into the window, so a hidden view keeps what was kept for it. The
+     * armed reel's video is still on its page then, so Next reel in the window keeps the Reels viewer
+     * it shows in ({@link WindowNextReel#viewerOpening}).
      */
     public static void hiding(View view) {
         try {
@@ -1395,6 +1397,7 @@ public final class PictureInPicture {
             HookStatus.bound(FAMILY, "screen hidden");
             int now = view.getVisibility();
             if (now != View.GONE || !beforeWindow.containsKey(view)) beforeWindow.put(view, now);
+            WindowNextReel.viewerOpening(currentPlayer());
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "screen hidden", failure);
         }
@@ -1414,6 +1417,7 @@ public final class PictureInPicture {
         try {
             if (view != null && on()) {
                 HookStatus.bound(FAMILY, "screen shown again");
+                WindowNextReel.windowClosed();
                 Integer before = beforeWindow.remove(view);
                 int kept = before != null ? before : view instanceof ViewStub ? view.getVisibility() : visibility;
                 if (kept != visibility) {

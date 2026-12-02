@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.Window;
 
 import androidx.annotation.Nullable;
@@ -79,6 +80,8 @@ public final class NextReel {
     static final long LAID_OUT_WAIT_MS = 2500;
     /** The most views looked at for the Reels viewer's pager. */
     static final int MAX_VIEWS = 4000;
+    /** The most views above a reel's video looked at for the pager it shows in. */
+    static final int MAX_DEPTH = 64;
     /** How many times one reel's end moves the viewer on before it just plays again. */
     static final int MOVES = 3;
     /** How many loading pages one reel's end may run, so a page Facebook renders again and again can't ask on and on. */
@@ -729,6 +732,47 @@ public final class NextReel {
             }
         }
         return tallest;
+    }
+
+    /**
+     * The Reels viewer's pager [video] shows in: the first list ({@link #LIST}) above it with a page
+     * after the one holding [video], that page as wide as the list and over half as tall, or null.
+     * Its pages may be shorter than it, which {@link #pagerIn} passes over: the full-screen viewer a
+     * reel opens in from Home's Reels tray or a Page shows the next reel's top under each page (S22,
+     * 588: 2147 in 2274, #626).
+     */
+    @Nullable
+    static ViewGroup pagerOf(@Nullable View video) {
+        if (video == null) return null;
+        View page = video;
+        ViewParent parent = video.getParent();
+        for (int depth = 0; parent instanceof ViewGroup && depth < MAX_DEPTH; depth++) {
+            ViewGroup group = (ViewGroup) parent;
+            if (isList(group) && group.canScrollVertically(1) && isPage(page, group)) return group;
+            page = group;
+            parent = group.getParent();
+        }
+        return null;
+    }
+
+    /**
+     * The height of [pager]'s pages as {@link #pageHeight} reads them, or with none that tall, the
+     * height of the page on top when it's as wide as the pager and over half as tall, the next reel's
+     * top showing under it (#626). 0 with neither.
+     */
+    static int reelPageHeight(ViewGroup pager) {
+        int tallest = pageHeight(pager);
+        if (tallest > 0) return tallest;
+        for (int i = 0; i < pager.getChildCount(); i++) {
+            View page = pager.getChildAt(i);
+            if (Math.abs(page.getTop()) < pager.getHeight() / 2 && isPage(page, pager)) return page.getHeight();
+        }
+        return 0;
+    }
+
+    /** Whether [page] is as wide as [list] and over half as tall. */
+    private static boolean isPage(View page, ViewGroup list) {
+        return list.getWidth() > 0 && page.getWidth() == list.getWidth() && page.getHeight() * 2 > list.getHeight();
     }
 
     /** The pager's scroll offset, for the log, or -1. RecyclerView makes View's protected one public. */

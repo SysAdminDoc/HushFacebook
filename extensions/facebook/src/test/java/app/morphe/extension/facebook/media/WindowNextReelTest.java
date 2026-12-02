@@ -64,20 +64,30 @@ public class WindowNextReelTest {
     private static final int WIDTH = 720;
     private static final int HEIGHT = 1600;
 
-    /** Stands in for the Reels viewer's pager: pages its own height stacked down, moved by a scroll. */
+    /**
+     * Stands in for the Reels viewer's pager: pages its own height, or [pageHeight] tall, stacked
+     * down, moved by a scroll.
+     */
     static final class Pager extends RecyclerView {
         final List<Integer> scrolls = new ArrayList<>();
         /** What Facebook binds as the pager scrolls, as its own pager binds the pages it brings in. */
         Runnable bindsOnScroll;
         private int offset;
+        private int pageHeight;
 
         Pager(Context context) {
             super(context, true);
         }
 
+        /** Lays the pages out [height] tall, the next page's top showing under each one shorter than the pager. */
+        void pagesOf(int height) {
+            pageHeight = height;
+            onLayout(true, getLeft(), getTop(), getRight(), getBottom());
+        }
+
         @Override
         protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-            int height = bottom - top;
+            int height = pageHeight > 0 ? pageHeight : bottom - top;
             for (int i = 0; i < getChildCount(); i++) {
                 int pageTop = i * height - offset;
                 getChildAt(i).layout(0, pageTop, right - left, pageTop + height);
@@ -283,6 +293,75 @@ public class WindowNextReelTest {
     public void theHiddenReelsViewerIsFoundOnlyWhenAskedForHiddenOnes() {
         assertNull("the viewer behind the window was taken for a visible one", NextReel.pagerIn(screen));
         assertSame(pager, NextReel.pagerIn(screen, true));
+    }
+
+    /**
+     * The window's viewer opening around [player]'s video, as Facebook's does: it hides the screen,
+     * then moves the video into the window.
+     */
+    private void viewerOpensAround(Object player) {
+        PictureInPicture.hiding((View) pager.getParent());
+        View video = videos.get(player);
+        ((ViewGroup) video.getParent()).removeView(video);
+        windowViewer.addView(video);
+    }
+
+    /** The pager's pages a sixteenth shorter than it, as the full-screen viewer lays them out. */
+    private int nextReelsTopShowing() {
+        int shorter = page - page / 16;
+        pager.pagesOf(shorter);
+        return shorter;
+    }
+
+    /**
+     * #626, S22 2026-12-01: the full-screen viewer a reel opens in from Home's Reels tray or a Page
+     * shows the next reel's top under each page (2147 in 2274), and the look through the screen
+     * takes no list with pages shorter than it for a viewer, so a reel ending in the window from
+     * there stood at its end. The viewer the reel showed in as the window opened is moved on.
+     */
+    @Test
+    public void theViewerTheWindowOpenedFromMovesOnWithTheNextReelsTopUnderEachPage() {
+        int shorter = nextReelsTopShowing();
+        assertNull("the look through the screen took a list with pages shorter than it", NextReel.pagerIn(screen, true));
+        viewerOpensAround(first);
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        assertEquals("the Reels viewer behind the window wasn't moved on a page", List.of(shorter), pager.scrolls);
+        NextReel.bound(player("next", 1), REELS, null);
+        idle(0);
+        assertEquals(List.of("arm next", "hand next", "close", "open", "play next"), facebook.calls);
+        assertTrue(statusLine(), counted(WindowNextReel.MOVED_ON));
+        idle(WindowNextReel.WAIT_MS);
+        assertEquals("the viewer went back after the window took the next reel", List.of(shorter), pager.scrolls);
+    }
+
+    @Test
+    public void withNoViewerSeenAsTheWindowOpenedTheOneTheReelBoundAheadShowsInMovesOn() {
+        int shorter = nextReelsTopShowing();
+        Object ahead = player("ahead", 1);
+        NextReel.bound(ahead, REELS, null);
+        idle(0);
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        assertEquals("the Reels viewer behind the window wasn't moved on a page", List.of(shorter), pager.scrolls);
+        assertEquals(List.of("arm ahead", "hand ahead", "close", "open", "play ahead"), facebook.calls);
+    }
+
+    @Test
+    public void aReelEndingWithNoViewerToMoveOnSaysWhy() {
+        nextReelsTopShowing();
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            PictureInPicture.playerEnded(first);
+            idle(0);
+            assertTrue("a viewer was moved on: " + pager.scrolls, pager.scrolls.isEmpty());
+            String lines = windowLines();
+            assertTrue("the log didn't say why no viewer was moved on: " + lines,
+                    lines.contains("no Reels viewer behind it to move on (none seen as the window opened, none on Screen)"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
     }
 
     @Test
