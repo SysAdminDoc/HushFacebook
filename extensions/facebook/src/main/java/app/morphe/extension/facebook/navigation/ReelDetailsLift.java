@@ -4,10 +4,17 @@
  */
 package app.morphe.extension.facebook.navigation;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
+import android.os.SystemClock;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 
 import androidx.annotation.Nullable;
 
@@ -44,6 +51,21 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * left on, ends above the bar and isn't moved. The tap layers, the video and its cover stay where Facebook has
  * them. The details ride with the bar as it slides away and back, and a part no longer found goes
  * back where Facebook had it.
+ *
+ * <p>Facebook draws the shade that darkens a reel's bottom behind its caption as part of the same
+ * host, so the lift carried the shade up too: its darkest edge sat across the reel above the bar,
+ * and the strip under it, down through the bar, showed the video undimmed (#642). The strip the lift
+ * uncovers is painted with the colour of the part's own bottom edge, read as it's first lifted and
+ * every {@link #REREAD_MS} after, so the shade runs on down to where Facebook had it and follows it
+ * as it fades in or changes. The strip takes the part's own alpha too, since Facebook fades the
+ * details while a reel is seeked. A part whose bottom edge is clear gets nothing.
+ *
+ * <p>Those reads ride on the page's frames, and a playing reel is a surface that never redraws the
+ * page around it, so once a swipe settled the frames stopped. Litho mounts a reel's shade a moment
+ * after the rest of its details (a reel paged in read clear at first in a 588 log, 2026-12-02), so a
+ * part last read clear could keep no strip and the hard edge stayed. A read that comes back
+ * clear or changed asks the part for one more frame {@link #REREAD_MS} later, for
+ * {@link #SETTLE_MS} after the part was first held or last moved on screen.
  */
 final class ReelDetailsLift {
     /** Counted each time a reel's details are lifted above the tab bar. */
@@ -65,6 +87,40 @@ final class ReelDetailsLift {
 
     /** The parts this frame lifts and by how much, reused from frame to frame. */
     private final Map<View, Integer> wanted = new IdentityHashMap<>();
+
+    /** Each held part's fill of the strip its lift uncovers, by the part. */
+    final Map<View, Fill> fills = new WeakHashMap<>();
+
+    /**
+     * How long a held part's bottom edge colour is used before it's read again, in ms: Litho can
+     * mount the shade a frame after the rest, and fades it in.
+     */
+    static final long REREAD_MS = 500;
+
+    /**
+     * How long after a part is first held, or last moves on screen, a clear or changed read of its
+     * bottom edge asks for another frame to read it again, in ms.
+     */
+    static final long SETTLE_MS = 3000;
+
+    /**
+     * The strip under one lifted part, painted in the colour of the part's bottom edge on the
+     * overlay of the view holding it, so it moves with the reel through a swipe.
+     */
+    static final class Fill {
+        final ColorDrawable paint = new ColorDrawable(Color.TRANSPARENT);
+        /** The view whose overlay holds {@link #paint}, or null while it's on none. */
+        @Nullable ViewGroup owner;
+        /** When the part's bottom edge was last read, or 0 before it was, and its colour then. */
+        long readAt;
+        int edge;
+        /** When the part was first held or last moved, and its top in the window then. */
+        long settledFrom;
+        int seenTop;
+    }
+
+    /** Where a part is in the window, reused from part to part. */
+    private final int[] spot = new int[2];
 
     /**
      * One frame: the details of each reel in [list], the Reels list, moved up by as much as their
@@ -101,6 +157,7 @@ final class ReelDetailsLift {
             if (part == null) continue;
             if (!wanted.containsKey(part) || !part.isAttachedToWindow()) {
                 move(part, entry.getValue(), 0);
+                unfill(part);
                 each.remove();
             }
         }
@@ -112,6 +169,7 @@ final class ReelDetailsLift {
                 HookStatus.counted(FAMILY, LIFTED);
             }
             move(entry.getKey(), applied, entry.getValue());
+            fill(entry.getKey(), entry.getValue());
         }
         wanted.clear();
     }
@@ -120,10 +178,94 @@ final class ReelDetailsLift {
     void giveBack() {
         if (held.isEmpty()) return;
         for (Map.Entry<View, int[]> entry : held.entrySet()) {
-            if (entry.getKey() != null) move(entry.getKey(), entry.getValue(), 0);
+            if (entry.getKey() == null) continue;
+            move(entry.getKey(), entry.getValue(), 0);
+            unfill(entry.getKey());
         }
         held.clear();
     }
+
+    /**
+     * Paints the strip [part]'s lift of [lift] uncovers, from the part's bottom as it's drawn now
+     * down to where Facebook had it, in the colour of the part's own bottom edge.
+     */
+    private void fill(View part, int lift) {
+        Fill fill = fills.get(part);
+        if (fill == null) {
+            fill = new Fill();
+            fills.put(part, fill);
+        }
+        long now = SystemClock.uptimeMillis();
+        part.getLocationInWindow(spot);
+        if (fill.settledFrom == 0 || spot[1] != fill.seenTop) {
+            fill.settledFrom = Math.max(1, now);
+            fill.seenTop = spot[1];
+        }
+        if (fill.readAt == 0 || now - fill.readAt >= REREAD_MS) {
+            int before = fill.edge;
+            fill.readAt = Math.max(1, now);
+            fill.edge = bottomColour(part);
+            if ((Color.alpha(fill.edge) == 0 || fill.edge != before) && now - fill.settledFrom < SETTLE_MS) {
+                part.postInvalidateDelayed(REREAD_MS);
+            }
+        }
+        ViewParent parent = part.getParent();
+        ViewGroup owner = parent instanceof ViewGroup && Color.alpha(fill.edge) != 0 ? (ViewGroup) parent : null;
+        if (fill.owner != owner) {
+            if (fill.owner != null) fill.owner.getOverlay().remove(fill.paint);
+            if (owner != null) owner.getOverlay().add(fill.paint);
+            fill.owner = owner;
+        }
+        if (owner == null) return;
+        int shown = faded(fill.edge, part.getAlpha());
+        if (fill.paint.getColor() != shown) fill.paint.setColor(shown);
+        int top = part.getBottom() + Math.round(part.getTranslationY());
+        Rect at = fill.paint.getBounds();
+        if (at.left != part.getLeft() || at.top != top || at.right != part.getRight() || at.bottom != top + lift) {
+            fill.paint.setBounds(part.getLeft(), top, part.getRight(), top + lift);
+            owner.invalidate();
+        }
+    }
+
+    /** [colour] with its alpha scaled by [alpha], a view's own from 0 to 1. */
+    static int faded(int colour, float alpha) {
+        int scaled = Math.round(Color.alpha(colour) * Math.max(0f, Math.min(1f, alpha)));
+        return (colour & 0x00FFFFFF) | (scaled << 24);
+    }
+
+    /** Takes [part]'s fill off. */
+    private void unfill(View part) {
+        Fill fill = fills.remove(part);
+        if (fill == null || fill.owner == null) return;
+        fill.owner.getOverlay().remove(fill.paint);
+        fill.owner.invalidate();
+        fill.owner = null;
+    }
+
+    /**
+     * The colour [part] draws along its bottom edge, a little in from its left side where a caption
+     * doesn't reach: the bottom of Facebook's shade, with its alpha, or clear when nothing's drawn
+     * there or the part can't be drawn here.
+     */
+    static int bottomColour(View part) {
+        int width = part.getWidth();
+        int height = part.getHeight();
+        if (width <= EDGE_IN || height <= 0) return Color.TRANSPARENT;
+        Bitmap one = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        try {
+            Canvas canvas = new Canvas(one);
+            canvas.translate(-EDGE_IN, -(height - 1));
+            part.draw(canvas);
+            return one.getPixel(0, 0);
+        } catch (RuntimeException undrawable) {
+            return Color.TRANSPARENT;
+        } finally {
+            one.recycle();
+        }
+    }
+
+    /** How far in from a part's left side its bottom edge is read. */
+    static final int EDGE_IN = 2;
 
     /** The first view down from [row] with more than one child, through single-child hosts only, or null. */
     @Nullable
