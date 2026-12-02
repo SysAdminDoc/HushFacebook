@@ -45,6 +45,10 @@ class ProfilePictureSizesFixtureTest {
     // ProfilePictures.COMMENT_SIZES and REPLY_SIZES: what the comment hook looks up by name.
     private val commentSizes = listOf(20, 24, 28, 32, 40, 52, 60)
 
+    // Whether a build's group reel setup gives the group's picture its corner and builds it inline (589's
+    // LX/02nb;->A00(F) into LX/02nW;->A0M, then LX/02nR;'s constructor) rather than through statics.
+    private val groupSetupInline = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
 
@@ -405,12 +409,22 @@ class ProfilePictureSizesFixtureTest {
 
                 // The group reel: the member picture's options go straight to the image, and the group's own
                 // picture is made with the copy, corner and build the hook calls.
-                val options = group.build.substringAfterLast(')')
+                val options = group.options
+                val builder = group.copy.substringAfterLast(')')
                 val handed = groupBefore[group.at + 1]
                 assertTrue("$name: the member picture's options don't go straight to the image",
                     handed.opcode in invokes && handed.called().parameters() == listOf(options) && group.register in arguments(handed))
                 assertEquals("$name: the copy doesn't take options", "($options)", group.copy.substring(group.copy.indexOf('('), group.copy.indexOf(')') + 1))
-                assertTrue("$name: the corner isn't a float on the builder", group.corner.endsWith(";F)V"))
+                val inline = group.cornerField != null
+                assertEquals("$name: the group setup's corner and build inline", groupSetupInline.getValue(version), inline)
+                if (inline) {
+                    assertTrue("$name: the corner isn't made from a float", "(F)" in group.corner)
+                    assertEquals("$name: the corner doesn't go on the builder", builder, group.cornerField!!.substringBefore("->"))
+                    assertEquals("$name: the build isn't the options' constructor", "$options-><init>($builder)V", group.build)
+                } else {
+                    assertEquals("$name: the corner isn't a float on the builder", "($builder" + "F)V", group.corner.substring(group.corner.indexOf('(')))
+                    assertEquals("$name: the build doesn't make options", "($builder)$options", group.build.substring(group.build.indexOf('(')))
+                }
 
                 assertEquals("$name: a reel path wasn't found", emptyList<String>(), context.squareReelPictures())
 
@@ -467,22 +481,39 @@ class ProfilePictureSizesFixtureTest {
                 val t = (groupAfter[at + 2] as OneRegisterInstruction).registerA
                 assertTrue("$name: the corner's register v$t", t != r && t <= 15)
                 assertEquals("$name: the corner's test", Opcode.IF_EQZ, groupAfter[at + 3].opcode)
-                assertEquals("$name: a 0 doesn't skip to the image", at + 10, (groupAfter[at + 3] as BuilderOffsetInstruction).target.location.index)
-                assertEquals("$name: the skip lands on", Opcode.NOP, groupAfter[at + 10].opcode)
+                // The nop a 0 skips to: after the corner and the build, three more each when done inline.
+                val round = at + if (inline) 13 else 10
+                assertEquals("$name: a 0 doesn't skip to the image", round, (groupAfter[at + 3] as BuilderOffsetInstruction).target.location.index)
+                assertEquals("$name: the skip lands on", Opcode.NOP, groupAfter[round].opcode)
                 assertEquals("$name: the copy", group.copy, groupAfter[at + 4].reference())
                 assertEquals("$name: the copy's options", listOf(r), arguments(groupAfter[at + 4]))
                 assertEquals("$name: the copy comes back elsewhere", r, (groupAfter[at + 5] as OneRegisterInstruction).registerA)
                 assertEquals("$name: the corner isn't a float", Opcode.INT_TO_FLOAT, groupAfter[at + 6].opcode)
                 assertEquals("$name: the corner", group.corner, groupAfter[at + 7].reference())
-                assertEquals("$name: the corner's arguments", listOf(r, t), arguments(groupAfter[at + 7]))
-                assertEquals("$name: the build", group.build, groupAfter[at + 8].reference())
-                assertEquals("$name: the built options come back elsewhere", r, (groupAfter[at + 9] as OneRegisterInstruction).registerA)
-                assertEquals("$name: the image no longer gets the options", handed.reference(), groupAfter[at + 11].reference())
-                assertEquals("$name: the image's arguments", arguments(handed), arguments(groupAfter[at + 11]))
+                if (inline) {
+                    assertEquals("$name: the corner's arguments", listOf(t), arguments(groupAfter[at + 7]))
+                    assertEquals("$name: the corner comes back elsewhere", t, (groupAfter[at + 8] as OneRegisterInstruction).registerA)
+                    val put = groupAfter[at + 9] as TwoRegisterInstruction
+                    assertEquals("$name: the corner isn't stored", Opcode.IPUT_OBJECT, put.opcode)
+                    assertEquals("$name: the corner's field", group.cornerField, put.reference())
+                    assertEquals("$name: the corner goes elsewhere", listOf(t, r), listOf(put.registerA, put.registerB))
+                    assertEquals("$name: the options made", options, groupAfter[at + 10].reference())
+                    assertEquals("$name: the build", group.build, groupAfter[at + 11].reference())
+                    assertEquals("$name: the build's arguments", listOf(t, r), arguments(groupAfter[at + 11]))
+                    val moved = groupAfter[at + 12] as TwoRegisterInstruction
+                    assertEquals("$name: the built options don't come back", Opcode.MOVE_OBJECT, moved.opcode)
+                    assertEquals("$name: the built options come back elsewhere", listOf(r, t), listOf(moved.registerA, moved.registerB))
+                } else {
+                    assertEquals("$name: the corner's arguments", listOf(r, t), arguments(groupAfter[at + 7]))
+                    assertEquals("$name: the build", group.build, groupAfter[at + 8].reference())
+                    assertEquals("$name: the built options come back elsewhere", r, (groupAfter[at + 9] as OneRegisterInstruction).registerA)
+                }
+                assertEquals("$name: the image no longer gets the options", handed.reference(), groupAfter[round + 1].reference())
+                assertEquals("$name: the image's arguments", arguments(handed), arguments(groupAfter[round + 1]))
                 val groupLandings = groupAfter.filterIsInstance<BuilderOffsetInstruction>().map { it.target.location.index }
-                assertEquals("$name: a jump lands inside the group hook", listOf(at + 10),
-                    groupLandings.filter { it in at + 1..at + 11 })
-                assertEquals("$name: the line grew by more than the group hook", groupBefore.count { it.opcode != Opcode.NOP } + 9,
+                assertEquals("$name: a jump lands inside the group hook", listOf(round),
+                    groupLandings.filter { it in at + 1..round + 1 })
+                assertEquals("$name: the line grew by more than the group hook", groupBefore.count { it.opcode != Opcode.NOP } + round - at - 1,
                     groupAfter.count { it.opcode != Opcode.NOP })
                 checked += name
             }

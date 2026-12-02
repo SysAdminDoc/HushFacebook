@@ -700,6 +700,10 @@ internal data class LiveRingSite(
  * The LIVE ring builder [render] reaches: the static it calls of a class whose one method holding
  * [LIVE_RING_ORIGIN] builds the ring, and in that builder the one GradientDrawable setShape handed a
  * 1 (OVAL) loaded right before it. Throws otherwise.
+ *
+ * 589's line also looks a name up in a string table (LX/01B8;->A00(I), one static returning a name
+ * per id), and "live_ring" is one of its names: a method holding the origin that is its own way in
+ * counts only when nothing else does.
  */
 internal fun BytecodePatchContext.reelLiveRingSite(render: Method): LiveRingSite {
     val calls = render.code().filter { it.opcode in STATIC_CALLS }.map { it.method() }.distinctBy { it.smali() }
@@ -710,7 +714,7 @@ internal fun BytecodePatchContext.reelLiveRingSite(render: Method): LiveRingSite
             it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameters() && it.returnType == call.returnType
         } ?: return@mapNotNull null
         entry to ring
-    }
+    }.let { found -> found.filter { (entry, ring) -> entry != ring }.ifEmpty { found } }
     val (entry, ring) = entries.singleOrNull()
         ?: refuse("expected one way a reel's author line asks for its LIVE ring, found ${entries.size}")
     val ringCall = "${ring.definingClass}->${ring.name}(${ring.parameterTypes.joinToString("")})${ring.returnType}"
@@ -739,18 +743,58 @@ internal data class GroupPictureSite(
     /** The sget of the member picture's options, and the register it reads into. */
     val at: Int,
     val register: Int,
-    /** Options to a builder of them, a builder and a corner in pixels, and a builder to options, as smali names them. */
+    /** The options' type, and options to a builder of them, as smali names them. */
+    val options: String,
     val copy: String,
+    /**
+     * The corner: a static taking a builder and a corner in pixels, or, where the setup does that
+     * inline (589), a static turning the pixels into a corner and the builder field it goes in.
+     */
     val corner: String,
+    val cornerField: String?,
+    /** A builder to options: a static, or the options' constructor taking the builder (589). */
     val build: String,
+) {
+    val buildsWithConstructor get() = "-><init>(" in build
+}
+
+private class ImageOptions(
+    val field: FieldReference,
+    val copy: MethodReference?,
+    val corner: MethodReference?,
+    val cornerField: FieldReference?,
+    val build: MethodReference,
 )
 
-private class ImageOptions(val field: FieldReference, val copy: MethodReference?, val corner: MethodReference?, val build: MethodReference)
+/**
+ * A corner [slice] of a setup gives [builder] inline: a static turning a float into a corner, its
+ * answer stored straight into one of the builder's fields. Null when there's none.
+ */
+private fun inlineCorner(slice: List<Instruction>, builder: String): Pair<MethodReference, FieldReference>? =
+    slice.indices.firstNotNullOfOrNull { i ->
+        val result = slice.getOrNull(i + 1)
+        val put = slice.getOrNull(i + 2)
+        if (slice[i].opcode !in STATIC_CALLS || result?.opcode != Opcode.MOVE_RESULT_OBJECT || put?.opcode != Opcode.IPUT_OBJECT) {
+            return@firstNotNullOfOrNull null
+        }
+        val maker = slice[i].method()
+        val field = put.field()
+        val stored = (put as TwoRegisterInstruction).registerA == (result as OneRegisterInstruction).registerA
+        if (stored && maker.parameters() == listOf("F") && field.definingClass == builder && field.type == maker.returnType) {
+            maker to field
+        } else {
+            null
+        }
+    }
 
 /**
  * A group reel's author line: in the static setup of the class naming [GROUP_REEL_AUTHOR], the options
  * it copies and gives a corner (the group's) and the options built the same way with no corner (the
  * member's), then the one read of the member's in that class. Throws otherwise.
+ *
+ * 589's setup inlines the corner and the build 588 calls statics for (LX/0QQL;->A1J and A0Q): the
+ * corner as LX/02nb;->A00(F) stored into the builder's LX/02nW;->A0M, the build as LX/02nR;'s
+ * constructor taking the builder. The hook then does the same inline.
  */
 internal fun BytecodePatchContext.reelGroupPictureSite(): GroupPictureSite {
     val setups = classDefByStrings(GROUP_REEL_AUTHOR, StringComparisonType.EQUALS)
@@ -764,12 +808,17 @@ internal fun BytecodePatchContext.reelGroupPictureSite(): GroupPictureSite {
     val options = puts.mapIndexedNotNull { n, at ->
         val field = code[at].field()
         val from = if (n == 0) 0 else puts[n - 1] + 1
-        val calls = (from until at).map { code[it] }.filter { it.opcode in STATIC_CALLS }.map { it.method() }
-        val build = calls.lastOrNull { it.returnType == field.type && it.parameterTypes.size == 1 } ?: return@mapIndexedNotNull null
+        val slice = (from until at).map { code[it] }
+        val calls = slice.filter { it.opcode in STATIC_CALLS }.map { it.method() }
+        val build = calls.lastOrNull { it.returnType == field.type && it.parameterTypes.size == 1 }
+            ?: slice.lastOrNull { it.opcode == Opcode.INVOKE_DIRECT }?.method()
+                ?.takeIf { it.definingClass == field.type && it.name == "<init>" && it.parameterTypes.size == 1 }
+            ?: return@mapIndexedNotNull null
         val builder = build.parameterTypes.single().toString()
         val copy = calls.firstOrNull { it.returnType == builder && it.parameters() == listOf(field.type) }
         val corner = calls.firstOrNull { it.returnType == "V" && it.parameters() == listOf(builder, "F") }
-        ImageOptions(field, copy, corner, build)
+        val inline = if (corner == null) inlineCorner(slice, builder) else null
+        ImageOptions(field, copy, corner ?: inline?.first, inline?.second, build)
     }
     val cut = options.filter { it.copy != null && it.corner != null }
     val group = cut.singleOrNull() ?: refuse("the group reel author line sets up ${cut.size} pictures with a corner, not one")
@@ -783,7 +832,10 @@ internal fun BytecodePatchContext.reelGroupPictureSite(): GroupPictureSite {
     val (render, at) = reads.singleOrNull()
         ?: refuse("the group reel author line reads its member picture's options ${reads.size} times, not once")
     val register = (render.code()[at] as OneRegisterInstruction).registerA
-    return GroupPictureSite(render, at, register, group.copy!!.smali(), group.corner!!.smali(), group.build.smali())
+    return GroupPictureSite(
+        render, at, register, member.field.type, group.copy!!.smali(), group.corner!!.smali(),
+        group.cornerField?.smali(), group.build.smali(),
+    )
 }
 
 /**
@@ -861,21 +913,27 @@ internal fun BytecodePatchContext.squareReelPictures(): List<String> {
     group?.let { (site, t) ->
         val method = mutableClassDefBy(site.render.definingClass).findMutableMethodOf(site.render)
         val r = site.register
+        // Where the setup gives the corner and builds inline (589), the hook does the same.
+        val corner = site.cornerField?.let { field ->
+            listOf("invoke-static { v$t }, ${site.corner}", "move-result-object v$t", "iput-object v$t, v$r, $field")
+        } ?: listOf("invoke-static { v$r, v$t }, ${site.corner}")
+        val build = if (site.buildsWithConstructor) {
+            listOf("new-instance v$t, ${site.options}", "invoke-direct { v$t, v$r }, ${site.build}", "move-object v$r, v$t")
+        } else {
+            listOf("invoke-static { v$r }, ${site.build}", "move-result-object v$r")
+        }
         method.addInstructionsAtControlFlowLabel(
             site.at + 1,
-            """
-                invoke-static { }, $REEL_GROUP_PICTURE_CORNER
-                move-result v$t
-                if-eqz v$t, :round
-                invoke-static { v$r }, ${site.copy}
-                move-result-object v$r
-                int-to-float v$t, v$t
-                invoke-static { v$r, v$t }, ${site.corner}
-                invoke-static { v$r }, ${site.build}
-                move-result-object v$r
-                :round
-                nop
-            """,
+            (
+                listOf(
+                    "invoke-static { }, $REEL_GROUP_PICTURE_CORNER",
+                    "move-result v$t",
+                    "if-eqz v$t, :round",
+                    "invoke-static { v$r }, ${site.copy}",
+                    "move-result-object v$r",
+                    "int-to-float v$t, v$t",
+                ) + corner + build + listOf(":round", "nop")
+            ).joinToString("\n"),
         )
     }
     return missing
