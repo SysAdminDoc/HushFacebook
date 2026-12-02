@@ -30,7 +30,9 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  *
  * <p>The Groups tab's Discover page is groups to join and nothing else, a page the server lays out
  * whole. With Hide suggested groups in Discover on, {@link #discoverPage} hands the page's section
- * nothing to lay out, which is what it shows before the page has loaded (#625).
+ * nothing to lay out, which is what it shows before the page has loaded (#625). The Discover
+ * subtab draws its "Suggested for you" grid with a component of its own, which asks
+ * {@link #hideDiscoverSubtab} first and lays out nothing on a yes.
  *
  * <p>Off, paused, before the settings are ready, or when anything here fails, the card is Facebook's
  * own.
@@ -52,6 +54,11 @@ public final class SuggestedGroupsCard {
     static final String DISCOVER_PAGE_HIDDEN = "Groups tab Discover page left empty";
 
     private static final String DISCOVER_PAGE_HOOK = "Groups tab Discover page";
+
+    /** Counted each time the Groups tab's Discover subtab lays out as nothing. */
+    static final String DISCOVER_SUBTAB_HIDDEN = "Groups tab Discover subtab left empty";
+
+    private static final String DISCOVER_SUBTAB_HOOK = "Groups tab Discover subtab";
 
     private SuggestedGroupsCard() {
     }
@@ -86,6 +93,17 @@ public final class SuggestedGroupsCard {
         if (page == null) return null;
         return decide(Settings.HIDE_GROUPS_DISCOVER, DISCOVER_PAGE_HOOK, DISCOVER_PAGE_HIDDEN,
                 "Groups tab Discover page") ? null : page;
+    }
+
+    /**
+     * Injection point, first thing in the layout of the Groups tab's Discover subtab, its
+     * "Suggested for you" grid of groups to join (#625). Never throws.
+     *
+     * @return true for a subtab with nothing laid out, false to lay it out as Facebook would.
+     */
+    public static boolean hideDiscoverSubtab() {
+        return decide(Settings.HIDE_GROUPS_DISCOVER, DISCOVER_SUBTAB_HOOK, DISCOVER_SUBTAB_HIDDEN,
+                "Groups tab Discover subtab");
     }
 
     private static boolean decide(String hook, String counted, String what) {

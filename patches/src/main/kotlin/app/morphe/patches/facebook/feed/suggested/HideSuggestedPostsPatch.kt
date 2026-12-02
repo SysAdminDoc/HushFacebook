@@ -240,6 +240,12 @@ val hideSuggestedPostsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Hide suggested groups in Discover leaves the page as it is.")
         }
+        // The Discover subtab draws its grid of groups to join with a component of its own (#625).
+        try {
+            hookGroupsDiscoverSubtab()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide suggested groups in Discover leaves the Discover subtab as it is.")
+        }
         // A friend's post in a group you're not in is an ordinary story; its group's join state tells it apart (#195).
         try {
             if (fillGroupJoinStubs().targetGroup == null) {

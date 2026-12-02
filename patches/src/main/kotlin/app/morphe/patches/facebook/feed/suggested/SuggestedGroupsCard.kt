@@ -54,6 +54,13 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * reads its page off a prop (iget-object v1, p0, A02), and when that's null adds no child and answers
  * the empty children it started with. The hook hands that read to the extension right after it, so
  * with Hide suggested groups in Discover on the page lays out the way it does before it has loaded.
+ *
+ * The Discover subtab (Groups tab > Discover, GroupsTabDiscoverSubtabFragment, read from 588 on
+ * 2026-12-01) is drawn by a KComponent of its own (LX/0WEV;) whose constructor loads
+ * GroupsTabDiscoverSubtabQuery. Its render lays out the "Suggested for you" header and the two-column
+ * grid of groups with Join buttons, and never reaches the landing section, so #625's reporters still
+ * saw the grid. A KComponent's render answers Component?, and null lays out nothing, so the hook goes
+ * first there and answers null while the same switch is on.
  */
 
 private const val PATCH = "Hide suggested and promoted posts"
@@ -198,6 +205,40 @@ private fun BytecodePatchContext.answerNullOnYes(layout: Method, hook: String) {
             ExternalLabel("lay_out", getInstruction(0)),
         )
     }
+}
+
+/** The query the Discover subtab loads its groups with, named in its component's constructor. */
+internal const val DISCOVER_SUBTAB_QUERY = "GroupsTabDiscoverSubtabQuery"
+
+/** The view name the Discover subtab's render gives its list of groups. */
+internal const val DISCOVER_SUBTAB_LIST = "groups_tab_discover_subtab_related_groups_view"
+
+internal const val HIDES_DISCOVER_SUBTAB = "$EXTENSION_PACKAGE/feed/SuggestedGroupsCard;->hideDiscoverSubtab()Z"
+
+/**
+ * The Discover subtab's renders: `render` on a class outside the extension whose constructor names
+ * [DISCOVER_SUBTAB_QUERY], an instance method taking its scope and answering a component. The subtab's
+ * fragment and data fetch load the query too but have no render.
+ */
+internal fun BytecodePatchContext.discoverSubtabRenders(): List<Method> {
+    val owners = methodsNaming(DISCOVER_SUBTAB_QUERY) { it.name == "<init>" }.map { it.definingClass }.toSet()
+    return owners.flatMap { owner ->
+        classDefBy(owner).methods.filter { method ->
+            method.name == "render" && !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
+                method.parameterTypes.size == 1 && method.returnType.startsWith("L")
+        }
+    }
+}
+
+/**
+ * First thing in the Discover subtab's render: a yes from [HIDES_DISCOVER_SUBTAB] answers null, which
+ * lays out nothing. Refuses unless one render fits.
+ */
+internal fun BytecodePatchContext.hookGroupsDiscoverSubtab() {
+    val renders = discoverSubtabRenders()
+    val render = renders.singleOrNull()
+        ?: throw PatchException("expected one render on a component loading $DISCOVER_SUBTAB_QUERY, found ${renders.size}")
+    answerNullOnYes(render, HIDES_DISCOVER_SUBTAB)
 }
 
 /** The name the Groups tab's Discover page gives its section. */

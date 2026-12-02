@@ -126,4 +126,30 @@ public class SuggestedGroupsCardTest {
         assertNull(SuggestedGroupsCard.discoverPage(null));
         assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_PAGE_HIDDEN));
     }
+
+    /**
+     * The Discover subtab's grid of groups to join is drawn by its own component, not the landing
+     * page's section, so the same switch answers for it and counts it apart (#625).
+     */
+    @Test
+    public void theDiscoverSubtabGoesWithItsSwitchAndCountsApart() {
+        assertTrue(Settings.HIDE_SUGGESTED_GROUPS.get());
+        assertFalse(SuggestedGroupsCard.hideDiscoverSubtab());
+        Settings.HIDE_GROUPS_DISCOVER.save(true);
+        Settings.HIDE_SUGGESTED_GROUPS.save(false);
+        assertTrue(SuggestedGroupsCard.hideDiscoverSubtab());
+        String line = statusLine();
+        assertTrue(line, line.contains(SuggestedGroupsCard.DISCOVER_SUBTAB_HIDDEN + " 1"));
+        assertFalse(line, line.contains(SuggestedGroupsCard.DISCOVER_PAGE_HIDDEN));
+    }
+
+    @Test
+    public void theDiscoverSubtabStaysWhenPausedOrNotReady() {
+        Settings.HIDE_GROUPS_DISCOVER.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(SuggestedGroupsCard.hideDiscoverSubtab());
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse(SuggestedGroupsCard.hideDiscoverSubtab()));
+        assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_SUBTAB_HIDDEN));
+    }
 }
