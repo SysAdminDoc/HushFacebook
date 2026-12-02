@@ -42,6 +42,7 @@ import app.morphe.patches.facebook.reels.hold.holdReelFor2xPatch
 import app.morphe.patches.facebook.reels.hold.isLongPressHandler
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readsAfter
@@ -130,7 +131,26 @@ internal class GestureAnchors(
     val docks: List<Method>,
     /** The onTouch of the touch interceptor the reaction picker gives the tray's popup, and how it reads the tray's pill. */
     val trayTouch: TrayTouch,
+    /** How the extension reads which reaction each place in a tray's list holds. */
+    val trayReactions: TrayReactions,
 )
+
+/**
+ * What the extension reads a reaction tray's places through (#607): the tray's [list] of places, the
+ * list its accessibility helper numbers its nodes by; the [item] each place is and its [face] field,
+ * what the place shows (an interface with isPlaceholder); the one kind of face keeping a
+ * FeedbackReaction, by its [reaction] field; and that reaction's [id].
+ */
+internal class TrayReactions(
+    val list: FieldReference,
+    val item: String,
+    val face: FieldReference,
+    val reaction: FieldReference,
+    val id: FieldReference,
+) {
+    val faceType: String get() = face.type
+    val model: String get() = reaction.definingClass
+}
 
 /**
  * The tray popup's touch interceptor's [touch], and the fields it reads the tray's pill through: its
@@ -198,6 +218,8 @@ private fun Instruction.methodReference() = (this as? ReferenceInstruction)?.ref
 private fun MethodReference.parameters() = parameterTypes.map(CharSequence::toString)
 
 private fun MethodReference.key() = "$definingClass->$name${parameters().joinToString("", "(", ")")}$returnType"
+
+private fun FieldReference.fieldKey() = "$definingClass->$name:$type"
 
 /** The range form of a virtual or interface [call]'s opcode, or null for any other. */
 private fun rangeInvoke(call: Instruction) = when (call.opcode) {
@@ -378,12 +400,110 @@ internal fun BytecodePatchContext.findGestureAnchors(): GestureAnchors {
         ?: refuse("expected $FEEDBACK_PARAMS to have one constructor besides the Parcel one, found ${builds.size}")
     keyboardStore(params, keyboard)
         ?: refuse("expected $FEEDBACK_PARAMS's constructor to store ${keyboard.name} once, from a register nothing reads after the store")
-    val docks = dockConstructors(classDefByOrNull(UFI_DOCK) ?: refuse("this build has no $UFI_DOCK"))
+    val dock = classDefByOrNull(UFI_DOCK) ?: refuse("this build has no $UFI_DOCK")
+    val docks = dockConstructors(dock)
     val picker = reactionPicker(
         classDefByStrings(DOCK_NAME, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
     )
     val trayTouch = trayTouch(picker) { type -> classDefByOrNull(type) }
-    return GestureAnchors(button, click, constructor, itemParameter, doubleTapLike, heart, handlers, dispatch, params, keyboard, sheet, holderInit, docks, trayTouch)
+    val trayReactions = trayReactions(
+        dock,
+        classDefBy(picker.definingClass),
+        classOf = { type -> classDefByOrNull(type) },
+        reactions = classDefByStrings(FEEDBACK_REACTION_LABEL, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
+        keeping = { type ->
+            buildList {
+                classDefForEachReferencing(types = listOf(type)) { owner -> if (!owner.type.startsWith(EXTENSION_CLASSES)) add(owner) }
+            }
+        },
+    )
+    return GestureAnchors(
+        button, click, constructor, itemParameter, doubleTapLike, heart, handlers, dispatch, params, keyboard, sheet, holderInit, docks,
+        trayTouch, trayReactions,
+    )
+}
+
+/**
+ * How the extension reads which reaction each place in [dock]'s list holds: the list, the class each
+ * place is (made in [picker], the class opening the reaction picker), what the place shows, the one
+ * kind of that keeping a FeedbackReaction (among the classes [keeping] that type) and the reaction's
+ * id (from its toString, among [reactions], the classes holding its label). Each class and field the
+ * extension reads is public, since it reads them from its own package.
+ */
+internal fun trayReactions(
+    dock: ClassDef,
+    picker: ClassDef,
+    classOf: (String) -> ClassDef?,
+    reactions: List<ClassDef>,
+    keeping: (String) -> List<ClassDef>,
+): TrayReactions {
+    val list = trayList(dock)
+    val made = trayPlaceMade(picker)
+    val item = classOf(made.definingClass) ?: refuse("this build has no ${made.definingClass}, a place in the reaction tray")
+    val faceType = made.parameterTypes[1].toString()
+    val faces = item.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == faceType }
+    val face = faces.singleOrNull()
+        ?: refuse("expected ${item.type} to keep what it shows ($faceType) in one field, found ${faces.size}")
+    val shown = classOf(faceType) ?: refuse("this build has no $faceType, what a tray's place shows")
+    if (!AccessFlags.INTERFACE.isSet(shown.accessFlags)) refuse("$faceType, what a tray's place shows, isn't an interface")
+    if (shown.methods.none { it.name == PLACEHOLDER && it.returnType == "Z" && it.parameterTypes.isEmpty() }) {
+        refuse("$faceType has no $PLACEHOLDER()Z")
+    }
+    val (reaction, id) = reactionId(reactions)
+    val models = keeping(reaction.type).filter { owner -> owner.interfaces.any { it.toString() == faceType } }
+        .flatMap { owner -> owner.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == reaction.type } }
+        .distinctBy { "${it.definingClass}->${it.name}" }
+    val model = models.singleOrNull()
+        ?: refuse("expected one $faceType to keep a FeedbackReaction (${reaction.type}) in one field, found ${models.size}")
+    val owners = listOf(dock, item, shown, reaction) + (classOf(model.definingClass) ?: refuse("this build has no ${model.definingClass}"))
+    owners.filterNot { AccessFlags.PUBLIC.isSet(it.accessFlags) }.forEach { refuse("${it.type} isn't public, so the extension can't read it") }
+    listOf(list, face, model, id).filterNot { field ->
+        owners.first { it.type == field.definingClass }.fields.any { it.name == field.name && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+    }.forEach { refuse("${it.definingClass}->${it.name} isn't public, so the extension can't read it") }
+    return TrayReactions(list, item.type, face, model, id)
+}
+
+/** [dock]'s one instance list, its places in the order its accessibility helper numbers its nodes. */
+internal fun trayList(dock: ClassDef): FieldReference {
+    val lists = dock.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == TRAY_LIST }
+    return lists.singleOrNull() ?: refuse("expected ${dock.type} to keep one $TRAY_LIST, found ${lists.size}")
+}
+
+/** The one constructor [picker] calls for a place in the tray: taking the tray, what the place shows and a number. */
+internal fun trayPlaceMade(picker: ClassDef): MethodReference {
+    val made = picker.methods.flatMap { method -> method.implementation?.instructions?.toList().orEmpty() }
+        .filter { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
+        .mapNotNull { it.methodReference() }
+        .filter { call ->
+            val types = call.parameters()
+            call.name == "<init>" && types.size == 3 && types[0] == UFI_DOCK && types[1].startsWith("L") && types[2] == "I"
+        }
+        .distinctBy { it.key() }
+    return made.singleOrNull()
+        ?: refuse("expected ${picker.type} to make one kind of place in the tray, taking it, an object and a number, found ${made.size}")
+}
+
+/**
+ * The class of FeedbackReaction, the one among [holders] whose own toString holds
+ * [FEEDBACK_REACTION_LABEL], and its id: the one int field of its own that toString reads.
+ */
+internal fun reactionId(holders: List<ClassDef>): Pair<ClassDef, FieldReference> {
+    val labelled = holders.flatMap { owner ->
+        owner.methods.filter { method ->
+            method.name == "toString" && method.parameterTypes.isEmpty() && method.returnType == STRING &&
+                method.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == FEEDBACK_REACTION_LABEL
+                } == true
+        }.map { owner to it }
+    }
+    val (reaction, written) = labelled.singleOrNull()
+        ?: refuse("expected one toString holding \"$FEEDBACK_REACTION_LABEL\", found ${labelled.size}")
+    val ids = written.implementation!!.instructions.filter { it.opcode == Opcode.IGET }
+        .mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
+        .filter { it.definingClass == reaction.type && it.type == "I" }
+        .distinctBy { it.name }
+    val id = ids.singleOrNull() ?: refuse("expected ${reaction.type}'s toString to read one int of its own, found ${ids.size}")
+    return reaction to id
 }
 
 /**
@@ -487,7 +607,14 @@ internal fun BytecodePatchContext.applyGestureAnchors(anchors: GestureAnchors) {
         it.name == SHEET_STUB && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map(CharSequence::toString) == List(6) { OBJECT }
     } ?: refuse("$REEL_GESTURES has no static Z $SHEET_STUB taking six objects")
-    val doubleTap = mutableClassDefBy(anchors.doubleTapLike.definingClass).findMutableMethodOf(anchors.doubleTapLike)
+    val keyStub = mutableClassDefBy(REACTION_HOLD).methods.singleOrNull {
+        it.name == REACTION_KEY_STUB && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT, "I")
+    } ?: refuse("$REACTION_HOLD has no static I $REACTION_KEY_STUB(Object, int)")
+    if (mutableClassDefBy(REACTION_HOLD).methods.any { it.name == REACTION_KEY_HELPER }) {
+        refuse("$REACTION_HOLD already has a $REACTION_KEY_HELPER")
+    }
+    val doubleTap =mutableClassDefBy(anchors.doubleTapLike.definingClass).findMutableMethodOf(anchors.doubleTapLike)
     doubleTap.requireLocals(GESTURE_PATCH, 1)
     val itemRegister = doubleTap.parameterRegister(0)
     val handlers = anchors.handlers.map { hook ->
@@ -596,11 +723,25 @@ internal fun BytecodePatchContext.applyGestureAnchors(anchors: GestureAnchors) {
         }
     }
 
+    // What a tray's place holds, by the FeedbackReaction id of the reaction there, so the extension
+    // clicks a chosen reaction by what it is, never by where it sits (#607): the stub hands the tray
+    // and the place to a helper with a register of its own, since the stub may have none.
+    val keyHelper = "$REACTION_HOLD->$REACTION_KEY_HELPER(${OBJECT}I)I"
+    mutableClassDefBy(REACTION_HOLD).methods.add(reactionKeyHelper(anchors.trayReactions))
+    keyStub.addInstructions(
+        0,
+        """
+            invoke-static { p0, p1 }, $keyHelper
+            move-result p0
+            return p0
+        """,
+    )
+
     // First thing in the tray popup's touch interceptor: a press off a hold's tray closes it, and the
     // interceptor returns true before Facebook reads the touch as a pick. The tray's pill is read the
     // way the interceptor reads it, null when there's no tray to read it from.
     val tray = anchors.trayTouch
-    fun FieldReference.descriptor() = "${this.definingClass}->${this.name}:${this.type}"
+    fun FieldReference.descriptor() = fieldKey()
     val trayTouch = mutableClassDefBy(tray.touch.definingClass).findMutableMethodOf(tray.touch)
     trayTouch.addInstructionsWithLabels(
         0,
@@ -724,6 +865,61 @@ ${sheetArguments(sheet)}
             """,
         )
     }
+}
+
+/**
+ * The helper [REACTION_KEY_HELPER] the patch adds to the extension: given a tray and a place (p0
+ * and p1, with v0 its own), the FeedbackReaction id of the reaction at that place of the tray's list
+ * ([places]), -1 for a place holding anything else (a placeholder still loading included), and -2,
+ * the stub's own answer, for anything not a tray or a place past the list's end.
+ */
+private fun reactionKeyHelper(places: TrayReactions): MutableMethod = ImmutableMethod(
+    REACTION_HOLD,
+    REACTION_KEY_HELPER,
+    listOf(ImmutableMethodParameter(OBJECT, null, null), ImmutableMethodParameter("I", null, null)),
+    "I",
+    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+    null,
+    null,
+    MutableMethodImplementation(3),
+).toMutable().apply {
+    addInstructions(
+        0,
+        """
+            instance-of v0, p0, $UFI_DOCK
+            if-eqz v0, :end
+            check-cast p0, $UFI_DOCK
+            iget-object p0, p0, ${places.list.fieldKey()}
+            if-eqz p0, :end
+            if-ltz p1, :end
+            invoke-interface { p0 }, $LIST->size()I
+            move-result v0
+            if-ge p1, v0, :end
+            invoke-interface { p0, p1 }, $LIST->get(I)$OBJECT
+            move-result-object p0
+            instance-of v0, p0, ${places.item}
+            if-eqz v0, :other
+            check-cast p0, ${places.item}
+            iget-object p0, p0, ${places.face.fieldKey()}
+            if-eqz p0, :other
+            invoke-interface { p0 }, ${places.faceType}->$PLACEHOLDER()Z
+            move-result v0
+            if-nez v0, :other
+            instance-of v0, p0, ${places.model}
+            if-eqz v0, :other
+            check-cast p0, ${places.model}
+            iget-object p0, p0, ${places.reaction.fieldKey()}
+            if-eqz p0, :other
+            iget v0, p0, ${places.id.fieldKey()}
+            return v0
+            :other
+            const/4 v0, -0x1
+            return v0
+            :end
+            const/4 v0, -0x2
+            return v0
+        """,
+    )
 }
 
 /**

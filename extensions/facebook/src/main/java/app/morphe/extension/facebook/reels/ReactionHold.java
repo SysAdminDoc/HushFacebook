@@ -48,10 +48,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * gets a cancel, as when a hold opens comments.
  *
  * <p>With one reaction chosen, the tray is clicked through its accessibility helper, the one a
- * screen reader uses: a click on reaction n gives it and closes the tray. The patch hands every
- * tray made to {@link #dockMade}, and the one showing after the long click is clicked once it lists
- * its reactions. A tray that doesn't list seven, so that Facebook's order can't be counted on,
- * stays open to pick from.
+ * screen reader uses: a click on the node numbered n gives the reaction at place n of the tray's own
+ * list and closes the tray (588's LX/0iVu). The patch hands every tray made to {@link #dockMade},
+ * and the one showing after the long click is clicked once the chosen reaction is in its list,
+ * found by its FeedbackReaction id ({@link #reactionKeyStub}), never by its place or a label: the
+ * helper lists a label node after the reactions, a right-to-left layout reverses them, a tray can
+ * carry more than seven, and the labels are in the phone's language (#607). A tray without the
+ * chosen one, or still showing placeholders, stays open to pick from.
  *
  * <p>Like only skips the tray a long press on Like opens. A hold asks for the tray, so while one
  * opens it {@link #opening} lets it through.
@@ -79,7 +82,7 @@ public final class ReactionHold {
     // Why a hold's reaction didn't happen.
     static final String NO_LONG_PRESS = "feed post reactions: Like took no long press";
     static final String NO_TRAY = "feed post reactions: no tray showed";
-    static final String OTHER_TRAY = "feed post reactions: the tray doesn't list seven reactions";
+    static final String OTHER_TRAY = "feed post reactions: the tray doesn't list the chosen one";
     static final String NOT_CLICKED = "feed post reactions: the tray took no click";
     /** Counted for each tray to pick from moved up to the finger. */
     static final String PLACED = "feed post reactions opened by the finger";
@@ -90,8 +93,26 @@ public final class ReactionHold {
     /** Counted when the tray's window didn't take the Back that closes it. */
     static final String NOT_CLOSED = "feed post reactions: the tray's window didn't close";
 
-    /** How many reactions Facebook's tray lists: Like, Love, Care, Haha, Wow, Sad and Angry. */
+    /**
+     * How many nodes a tray's accessibility helper lists when it lists only Like, Love, Care, Haha,
+     * Wow, Sad and Angry. 587's and 588's add a label node after them (#607), so theirs list 8.
+     */
     static final int REACTIONS = 7;
+    /** The most places in a tray read, past any Facebook has shown. */
+    private static final int MOST_PLACES = 32;
+    /** Whether a tray that doesn't list seven was described in the log, which happens once a process. */
+    private static boolean described;
+    /** What {@link #reactionKeyStub} answers for a place past the tray's last one. */
+    static final int PAST_THE_END = -2;
+    /** What {@link #reactionKeyStub} answers for a place holding something other than a feed reaction. */
+    static final int NOT_A_REACTION = -1;
+
+    /** Reads what each place in a tray holds. Replaced by tests; in a patched build the patch fills {@link #reactionKeyStub}. */
+    interface Keys {
+        int at(Object dock, int place);
+    }
+
+    static Keys keys = ReactionHold::reactionKeyStub;
     /** How many more times, and how many milliseconds apart, the tray is looked for before a choice is clicked. */
     private static final int SHOW_TRIES = 10;
     private static final long SHOW_WAIT = 50L;
@@ -410,20 +431,21 @@ public final class ReactionHold {
             if (hold != holds) return;
             View dock = shownDock();
             AccessibilityNodeProvider provider = dock == null ? null : dock.getAccessibilityNodeProvider();
-            int listed = reactions(provider);
-            if (listed != REACTIONS) {
+            int place = provider == null ? -1 : placeOf(dock, choice.key);
+            if (place < 0) {
                 if (tries > 0) {
                     main().postDelayed(() -> chooseOnceShown(choice, hold, tries - 1), SHOW_WAIT);
                 } else {
                     counted(dock == null ? NO_TRAY : OTHER_TRAY);
-                    Logger.printDebug(() -> "Feed post reactions: the tray lists " + listed);
+                    if (provider != null) describe(dock, provider, false);
                 }
                 return;
             }
+            describe(dock, provider, true);
             boolean clicked;
             opening = true;
             try {
-                clicked = provider.performAction(choice.index, AccessibilityNodeInfo.ACTION_CLICK, null);
+                clicked = provider.performAction(place, AccessibilityNodeInfo.ACTION_CLICK, null);
             } finally {
                 opening = false;
             }
@@ -431,6 +453,66 @@ public final class ReactionHold {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed post reaction", failure);
         }
+    }
+
+    /** The place in [dock]'s list of the reaction whose FeedbackReaction id is [key], or -1. */
+    static int placeOf(View dock, int key) {
+        for (int place = 0; place < MOST_PLACES; place++) {
+            int held = keys.at(dock, place);
+            if (held == PAST_THE_END) return -1;
+            if (held == key) return place;
+        }
+        return -1;
+    }
+
+    /**
+     * Logs what [dock], behind [provider], holds place by place, once a process when its helper
+     * doesn't list seven nodes and the chosen reaction was [found], and each time it wasn't.
+     */
+    private static void describe(View dock, AccessibilityNodeProvider provider, boolean found) {
+        int listed = reactions(provider);
+        if (found && (listed == REACTIONS || described)) return;
+        if (found) described = true;
+        String line = described(dock, listed);
+        Logger.printDebug(() -> "Feed post reactions: the tray lists " + line);
+    }
+
+    /**
+     * [listed], the nodes [dock]'s helper lists, then what each place in its list holds by name
+     * ("love", "not a reaction", "reaction 11"), then how many nodes it lists past them.
+     */
+    static String described(View dock, int listed) {
+        StringBuilder line = new StringBuilder().append(listed).append(':');
+        int places = 0;
+        for (; places < MOST_PLACES; places++) {
+            int key = keys.at(dock, places);
+            if (key == PAST_THE_END) break;
+            line.append(places == 0 ? " " : ", ").append(named(key));
+        }
+        int more = listed - places;
+        if (more > 0) {
+            line.append(places == 0 ? " " : ", and ").append(more).append(more == 1 ? " node" : " nodes")
+                    .append(" outside its reaction list");
+        }
+        return line.toString();
+    }
+
+    /** What the reaction whose FeedbackReaction id is [key] is called in a settings file, or what else the place holds. */
+    private static String named(int key) {
+        if (key == NOT_A_REACTION) return "not a reaction";
+        HoldReaction reaction = HoldReaction.ofKey(key);
+        return reaction == null ? "reaction " + key : reaction.fileValue;
+    }
+
+    /**
+     * Filled in by the patch, which hands it to a helper it adds (reactionKey): the FeedbackReaction
+     * id of what [dock], a tray, holds at [place] in its own list of reactions, the place its
+     * accessibility helper clicks by. {@link #NOT_A_REACTION} when that isn't a loaded reaction (a
+     * placeholder while the reactions load), {@link #PAST_THE_END} past the last one or for anything
+     * not a tray, and the same while the patch hasn't filled it.
+     */
+    public static int reactionKeyStub(Object dock, int place) {
+        return PAST_THE_END;
     }
 
     /** The newest tray kept that shows on screen, or null. */
@@ -466,5 +548,6 @@ public final class ReactionHold {
         docks.clear();
         slideOnly = false;
         closing = false;
+        described = false;
     }
 }

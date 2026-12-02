@@ -36,6 +36,7 @@ import app.morphe.patches.facebook.reels.hold.isLongPressHandler
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -48,6 +49,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -104,7 +106,21 @@ class OpenCommentsFixtureTest {
         val interceptor: ClassDef,
         /** The interceptor's onTouch and the fields it reads the tray's pill through. */
         val tray: TrayTouch,
+        /** How the extension reads which reaction each place in a tray holds, and the classes that takes (#607). */
+        val places: TrayReactions,
+        val placeClasses: List<ClassDef>,
     )
+
+    /** Every class in [bundle] declaring a field of [type], what the patch's reference index hands it and more. */
+    private fun keeping(bundle: File, type: String): List<ClassDef> {
+        val found = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex ->
+            for (classDef in dex.classes) {
+                if (classDef.fields.any { it.type == type }) found += ImmutableClassDef.of(classDef)
+            }
+        }
+        return found
+    }
 
     /** The classes the patch reads in [bundle], each the only one of its kind. */
     private fun read(bundle: File): Found {
@@ -147,8 +163,18 @@ class OpenCommentsFixtureTest {
             .also { assertEquals("$name: reaction pickers", 1, it.size) }.single()
         val tray = trayTouch(picker) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         val interceptor = FixtureDex.classes(bundle, setOf(tray.touch.definingClass)).getValue(tray.touch.definingClass)
+        val places = trayReactions(
+            dock,
+            pickerHolders.single { it.type == picker.definingClass },
+            classOf = { type -> FixtureDex.classes(bundle, setOf(type))[type] },
+            reactions = FixtureDex.classesHolding(bundle, FEEDBACK_REACTION_LABEL),
+            keeping = { type -> keeping(bundle, type) },
+        )
+        val placeTypes = setOf(places.item, places.faceType, places.model, places.id.definingClass)
+        val placeClasses = FixtureDex.classes(bundle, placeTypes).values.toList()
+        assertEquals("$name: the classes a tray's places are read through", placeTypes, placeClasses.map { it.type }.toSet())
         return Found(helper, doubleTapLike, component, view, heart, button, click, handlers, attachmentClass, owners, activity,
-            feedbackParams, holder, dock, pickerHolders, interceptor, tray)
+            feedbackParams, holder, dock, pickerHolders, interceptor, tray, places, placeClasses)
     }
 
     @Test
@@ -280,6 +306,53 @@ class OpenCommentsFixtureTest {
                 assertTrue("$name: the picker never news up ${found.interceptor.type}", found.interceptor.type in listenersMade)
                 assertEquals("$name: the picker's setTouchInterceptor calls", 1,
                     pickerCode.count { it.call?.let { call -> call.definingClass == POPUP_WINDOW && call.name == SET_TOUCH_INTERCEPTOR } == true })
+
+                // #607: the tray's accessibility helper numbers its nodes by the tray's list, the one the
+                // extension reads, and lists one node more after them (-3, a label), so a tray of seven
+                // reactions lists 8. A click on node n hands the tray the place at n of that list.
+                val places = found.places
+                assertEquals("$name: the tray's list", listOf(UFI_DOCK, TRAY_LIST), listOf(places.list.definingClass, places.list.type))
+                val listed = FixtureDex.methodsWhere(bundle, { true }) { method ->
+                    method.name == "getVisibleVirtualViews" &&
+                        method.implementation?.instructions?.any { it.field?.toString() == places.list.toString() } == true
+                }
+                assertEquals("$name: accessibility helpers listing the tray's places", 1, listed.size)
+                assertTrue("$name: the helper lists no label node after the places", listed.single().code().any {
+                    it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == -3
+                })
+                val clicks = FixtureDex.methodsWhere(bundle, { true }) { method ->
+                    method.definingClass == listed.single().definingClass && method.name == "onPerformActionForVirtualView" &&
+                        method.implementation != null
+                }
+                assertTrue("$name: the helper's click doesn't take a place of the list", clicks.singleOrNull()?.code()?.let { code ->
+                    code.any { it.field?.toString() == places.list.toString() } &&
+                        code.any { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == places.item }
+                } == true)
+                // Each place keeps what it shows, an interface that says whether it's still a placeholder;
+                // the one kind of it keeping a FeedbackReaction does so in a field, and the reaction's id
+                // is the int its toString writes first. All of it public, as the helper reads it from the
+                // extension's package.
+                val byType = found.placeClasses.associateBy { it.type }
+                val face = byType.getValue(places.faceType)
+                assertTrue("$name: what a place shows isn't an interface", AccessFlags.INTERFACE.isSet(face.accessFlags))
+                assertTrue("$name: what a place shows has no $PLACEHOLDER()Z",
+                    face.methods.any { it.name == PLACEHOLDER && it.returnType == "Z" && it.parameterTypes.isEmpty() })
+                assertTrue("$name: ${places.model} doesn't show a place",
+                    byType.getValue(places.model).interfaces.any { it.toString() == places.faceType })
+                assertEquals("$name: the reaction's id", "I", places.id.type)
+                val reaction = byType.getValue(places.id.definingClass)
+                assertEquals("$name: the model keeps the reaction", reaction.type, places.reaction.type)
+                val written = reaction.methods.single { it.name == "toString" }.code()
+                val labelAt = written.indexOfFirst { (it as? ReferenceInstruction)?.reference?.let { ref -> (ref as? StringReference)?.string } == FEEDBACK_REACTION_LABEL }
+                val idAt = written.indexOfFirst { it.opcode == Opcode.IGET && it.field?.toString() == places.id.toString() }
+                assertTrue("$name: toString doesn't read the id before its label", idAt in 0 until labelAt)
+                (found.placeClasses + found.dock).forEach { owner ->
+                    assertTrue("$name: ${owner.type} isn't public", AccessFlags.PUBLIC.isSet(owner.accessFlags))
+                }
+                listOf(places.list, places.face, places.reaction, places.id).forEach { field ->
+                    val owner = (found.placeClasses + found.dock).single { it.type == field.definingClass }
+                    assertTrue("$name: $field isn't public", owner.fields.single { it.name == field.name }.let { AccessFlags.PUBLIC.isSet(it.accessFlags) })
+                }
                 checked += version
             }
         }
@@ -294,8 +367,8 @@ class OpenCommentsFixtureTest {
                 val name = bundle.name
                 val found = read(bundle)
                 val classes = (listOf(found.helper, found.component, found.view, found.attachmentClass, found.button, found.activity, found.feedbackParams, found.holder, found.dock, found.interceptor) +
-                    found.owners + found.handlers + found.pickerHolders + feedPhotoFixtureClasses(bundle)).distinctBy { it.type } +
-                    ExtensionDex.classDef(SETTINGS_STATUS) + ExtensionDex.classDef(REEL_GESTURES)
+                    found.owners + found.handlers + found.pickerHolders + found.placeClasses + feedPhotoFixtureClasses(bundle)).distinctBy { it.type } +
+                    ExtensionDex.classDef(SETTINGS_STATUS) + ExtensionDex.classDef(REEL_GESTURES) + ExtensionDex.classDef(REACTION_HOLD)
                 val context = PatchContexts.of(classes)
                 turnOffDoubleTapLikePatch.execute(context)
 
@@ -498,6 +571,53 @@ class OpenCommentsFixtureTest {
                 assertEquals("$name: the rest of the interceptor is Facebook's", trayTouchBefore.map { it.opcode },
                     trayTouch.drop(14).map { it.opcode })
 
+                // #607: the key stub hands the tray and the place (p0, p1) to the helper the patch adds and
+                // returns its answer; the helper, with one register of its own, reads the place the way the
+                // tray's accessibility helper does and answers the reaction's id, -1 for anything else in a
+                // place and -2 for no tray or a place past the end.
+                val places = anchors.trayReactions
+                assertEquals("$name: the places read", listOf(found.places.list, found.places.face, found.places.reaction, found.places.id).map { it.toString() },
+                    listOf(places.list, places.face, places.reaction, places.id).map { it.toString() })
+                val keyHelper = context.mutableClassDefBy(REACTION_HOLD).methods.single { it.name == REACTION_KEY_HELPER }
+                assertEquals("$name: the key helper's parameters", listOf(OBJECT, "I"), keyHelper.parameterTypes.map(CharSequence::toString))
+                assertEquals("$name: the key helper's answer", "I", keyHelper.returnType)
+                assertEquals("$name: the key helper's registers", 3, keyHelper.implementation!!.registerCount)
+                assertTrue("$name: the key helper isn't public static",
+                    AccessFlags.PUBLIC.isSet(keyHelper.accessFlags) && AccessFlags.STATIC.isSet(keyHelper.accessFlags))
+                val keyCode = keyHelper.code()
+                assertEquals("$name: shape of the key helper",
+                    listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IF_LTZ,
+                        Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_GE, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT_OBJECT,
+                        Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+                        Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_NEZ,
+                        Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+                        Opcode.IGET, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN),
+                    keyCode.map { it.opcode })
+                fun typeAt(at: Int) = (keyCode[at] as ReferenceInstruction).reference.toString()
+                assertEquals("$name: what the key helper casts to and reads",
+                    listOf(UFI_DOCK, UFI_DOCK, places.list.toString(), "Ljava/util/List;->size()I", "Ljava/util/List;->get(I)Ljava/lang/Object;",
+                        places.item, places.item, places.face.toString(), "${places.faceType}->$PLACEHOLDER()Z",
+                        places.model, places.model, places.reaction.toString(), places.id.toString()),
+                    listOf(0, 2, 3, 6, 9, 11, 13, 14, 16, 19, 21, 22, 24).map(::typeAt))
+                assertEquals("$name: the key helper's answers", listOf(-1, -2),
+                    listOf(26, 28).map { (keyCode[it] as NarrowLiteralInstruction).narrowLiteral })
+                // Where each branch lands: no tray or past the end on -2, anything else in the place on -1.
+                assertEquals("$name: the key helper's branches",
+                    mapOf(1 to 28, 4 to 28, 5 to 28, 8 to 28, 12 to 26, 15 to 26, 18 to 26, 20 to 26, 23 to 26),
+                    keyCode.withIndex().filter { it.value is BuilderOffsetInstruction }
+                        .associate { (at, branch) -> at to (branch as BuilderOffsetInstruction).target.location.index })
+                // It reads the place it's given (p1, after the one local) from the list it read off the tray.
+                val get = keyCode[9] as FiveRegisterInstruction
+                assertEquals("$name: the place read", listOf(2, 1, 2), listOf(get.registerCount, get.registerC, get.registerD))
+                val keyStub = context.mutableClassDefBy(REACTION_HOLD).methods.single { it.name == REACTION_KEY_STUB }.code()
+                assertEquals("$name: the key stub's hand-off", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN),
+                    keyStub.take(3).map { it.opcode })
+                assertEquals("$name: the key stub calls the helper", "$REACTION_HOLD->$REACTION_KEY_HELPER(${OBJECT}I)I", keyStub[0].call.toString())
+                val handed = keyStub[0] as FiveRegisterInstruction
+                val stubRegisters = context.mutableClassDefBy(REACTION_HOLD).methods.single { it.name == REACTION_KEY_STUB }.implementation!!.registerCount
+                assertEquals("$name: the key stub hands its two parameters", listOf(2, stubRegisters - 2, stubRegisters - 1),
+                    listOf(handed.registerCount, handed.registerC, handed.registerD))
+
                 // The stub in the extension presses the button's click handler.
                 val stub = context.mutableClassDefBy(REEL_GESTURES).methods.single { it.name == OPEN_STUB }.code()
                 assertEquals("$name: the stub's press", "${found.button.type}->${found.click.name}", stub.first { it.opcode == Opcode.INVOKE_STATIC }.call!!.let { it.definingClass + "->" + it.name })
@@ -554,6 +674,15 @@ class OpenCommentsFixtureTest {
             AccessFlags.PUBLIC.isSet(trayTouched!!.accessFlags) && AccessFlags.STATIC.isSet(trayTouched.accessFlags))
         assertEquals(TRAY_TOUCHED,
             "${trayTouched.definingClass}->${trayTouched.name}(${trayTouched.parameterTypes.joinToString("")})${trayTouched.returnType}")
+        // #607: the stub the patch fills to read a tray's places, and no method of the helper's name yet.
+        assertEquals(REACTION_HOLD, reactions.type)
+        val keyStub = reactions.methods.singleOrNull { it.name == REACTION_KEY_STUB }
+        assertNotNull("ReactionHold has no $REACTION_KEY_STUB", keyStub)
+        assertTrue("$REACTION_KEY_STUB isn't public static",
+            AccessFlags.PUBLIC.isSet(keyStub!!.accessFlags) && AccessFlags.STATIC.isSet(keyStub.accessFlags))
+        assertEquals("$REACTION_HOLD->$REACTION_KEY_STUB(${OBJECT}I)I",
+            "${keyStub.definingClass}->${keyStub.name}(${keyStub.parameterTypes.joinToString("")})${keyStub.returnType}")
+        assertTrue("ReactionHold already has a $REACTION_KEY_HELPER", reactions.methods.none { it.name == REACTION_KEY_HELPER })
     }
 
     private companion object {
