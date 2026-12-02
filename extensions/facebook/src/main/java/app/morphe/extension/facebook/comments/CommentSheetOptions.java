@@ -259,7 +259,7 @@ public final class CommentSheetOptions {
     /** Counted each time that video keeps the height the comment bar's band took off it. */
     static final String FULL_HEIGHT = "Video kept its full height";
 
-    /** Counted each time that video and its seek bar take only part of the band, leaving room for a reel's time. */
+    /** Counted each time that video and its seek bar take only part of the band, leaving room for the kept bar and a reel's time. */
     static final String TIME_ROOM = "Video left room for the reel's time";
 
     /**
@@ -1092,20 +1092,24 @@ public final class CommentSheetOptions {
     }
 
     /**
-     * Whether a reel's time stays up over the seek bar in the Shorts viewer, which needs part of the
-     * band ({@link #TIME_ROOM_BAND_TAKEN_DP}). The scroller a video tapped in Home opens leaves the
-     * whole band Facebook's, so this counts only with a full-screen player in front.
+     * Whether the Shorts viewer keeps part of the band ({@link #TIME_ROOM_BAND_TAKEN_DP}) for a kept
+     * seek bar, with or without a reel's time over it. With the time off the video once ran to its
+     * full height and the bar went down to {@link #NO_BAR_SEEK_BAR_DP} plus the nav bar's inset, so
+     * Facebook rested a playing reel's caption on the video's bottom across the bar's line, and the
+     * bar sat 50 px higher than with the time on (emulator 588, 2026-12-02, #585). The scroller a
+     * video tapped in Home opens leaves the whole band Facebook's, so this counts only with a
+     * full-screen player in front.
      */
-    private static boolean timeRowKept() {
-        return shortsScreenInFront() && Settings.KEEP_PROGRESS_BAR.get() && Settings.KEEP_PROGRESS_BAR_TIME.get();
+    private static boolean barRoomKept() {
+        return shortsScreenInFront() && Settings.KEEP_PROGRESS_BAR.get();
     }
 
-    /** The band, in dp, the seek bar keeps while {@link #timeRowKept}. */
+    /** The band, in dp, the seek bar keeps while {@link #barRoomKept}. */
     static int timeRoomBand(int band) {
         return Math.max(NO_BAR_SEEK_BAR_DP, band - TIME_ROOM_BAND_TAKEN_DP);
     }
 
-    /** The band, in dp, the video keeps while {@link #timeRowKept}: its seek bar's and the gap, at most Facebook's. */
+    /** The band, in dp, the video keeps while {@link #barRoomKept}: its seek bar's and the gap, at most Facebook's. */
     static int timeRoomVideoBand(int band) {
         return Math.min(band, timeRoomBand(band) + TIME_ROOM_GAP_DP);
     }
@@ -1148,7 +1152,7 @@ public final class CommentSheetOptions {
      * above (#375). Once this render dropped the comment bar while the switch is on and a full-screen
      * player is in front they go down with the video to {@link #NO_BAR_SEEK_BAR_DP}, where Facebook
      * puts them with no bar, instead of staying over the caption, or to the band the video keeps while
-     * a reel's time stays up ({@link #timeRoomBand}). Otherwise the band is Facebook's: a
+     * the seek bar is kept ({@link #timeRoomBand}). Otherwise the band is Facebook's: a
      * pick with no bar of its own, the scroller a video tapped in Home opens, whose caption stays put
      * with the bar gone or not, and a viewer whose band the UP NEXT pill keeps (#552).
      */
@@ -1161,9 +1165,9 @@ public final class CommentSheetOptions {
             boolean inFront = shortsScreenInFront();
             boolean upNext = dropped && inFront && bandKeptForUpNext();
             boolean lowers = dropped && inFront && !upNext;
-            int given = !lowers ? band : timeRowKept() ? timeRoomBand(band) : NO_BAR_SEEK_BAR_DP;
+            int given = !lowers ? band : barRoomKept() ? timeRoomBand(band) : NO_BAR_SEEK_BAR_DP;
             bandLine(SEEK_BAR_LINE, "seek bar band " + band + " dp, " + given + " given (bar dropped " + dropped
-                    + ", in front " + screenInFront + ", kept for Up next " + upNext + ", time row " + timeRowKept()
+                    + ", in front " + screenInFront + ", kept for Up next " + upNext + ", bar room " + barRoomKept()
                     + ", thread " + Thread.currentThread().getName() + ")");
             if (lowers) HookStatus.counted(FAMILY, SEEK_BAR_LOWERED);
             return given;
@@ -1178,8 +1182,8 @@ public final class CommentSheetOptions {
      * (#375), with the viewer's config. It sizes the videos before any of their roots has picked a
      * bar, so while Hide the video comment box is on the video keeps its full height and 0 comes back,
      * unless the config's root kept a bar ({@link #keptShortsBar}) or the UP NEXT pill keeps the band
-     * ({@link #bandKeptForUpNext}). While a reel's time stays up the video takes only part of it
-     * ({@link #timeRowKept}). A list handed no config keeps Facebook's band, and so does the scroller
+     * ({@link #bandKeptForUpNext}). While the seek bar is kept the video takes only part of it
+     * ({@link #barRoomKept}). A list handed no config keeps Facebook's band, and so does the scroller
      * a video tapped in Home opens in the main screen: {@link #shortsSeekBarBand} leaves its seek bar
      * in Facebook's band, and on some phones its caption and side buttons follow the video's bottom,
      * so a video given the band took them down onto the seek bar (#469).
@@ -1199,10 +1203,10 @@ public final class CommentSheetOptions {
                         + ", in front " + screenInFront + ")");
                 return band;
             }
-            if (timeRowKept()) {
+            if (barRoomKept()) {
                 HookStatus.counted(FAMILY, TIME_ROOM);
                 int kept = timeRoomVideoBand(band);
-                bandLine(VIDEO_LINE, "video band " + band + " dp, " + kept + " kept for the time row (in front " + screenInFront + ")");
+                bandLine(VIDEO_LINE, "video band " + band + " dp, " + kept + " kept for the seek bar (in front " + screenInFront + ")");
                 return kept;
             }
             HookStatus.counted(FAMILY, FULL_HEIGHT);

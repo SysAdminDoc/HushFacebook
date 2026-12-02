@@ -308,10 +308,6 @@ public class VideoCommentBandTest {
         assertEquals("a band too small to share went down to the no-bar seek bar",
                 CommentSheetOptions.NO_BAR_SEEK_BAR_DP, CommentSheetOptions.timeRoomBand(20));
 
-        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
-        assertEquals("with the time shown only in a drag the video took the band", 0, video(viewer));
-        assertEquals(CommentSheetOptions.NO_BAR_SEEK_BAR_DP, seekBar());
-        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
         CommentSheetOptions.inFront(MAIN_SCREEN);
         assertEquals("the scroller's video took the band its seek bar keeps", BAND, video(viewer));
         CommentSheetOptions.inFront(SHORTS_SCREEN);
@@ -320,6 +316,29 @@ public class VideoCommentBandTest {
     }
 
     /** The full-screen video viewer's own comment bar hook doesn't move the Shorts viewer's seek bar. */
+    /**
+     * #585, emulator 2026-12-02 (1080x2400, gesture nav): with the time off the video ran to the
+     * bottom edge, Facebook rested its details there (caption to y 2306 playing, 2170 to 2214 paused),
+     * and the kept bar, 3 dp up and raised by the nav bar's inset, drew its line at y 2205 across
+     * them, 48 px higher than with the time on. A kept bar shows over the playing video either way,
+     * so it keeps the same room. With no bar kept the video takes the band, as Facebook has it.
+     */
+    @Test
+    public void aKeptBarWithTheTimeOffKeepsTheRoomUnderTheCaption() {
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        assertTrue(render(viewer));
+        int kept = BAND - CommentSheetOptions.TIME_ROOM_BAND_TAKEN_DP;
+        assertEquals("with the time off the video ran down over the kept bar", kept + CommentSheetOptions.TIME_ROOM_GAP_DP,
+                video(viewer));
+        assertEquals("with the time off the kept bar sat higher than with it on", 32, seekBar());
+
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertEquals("with no bar kept the video kept a band", 0, video(viewer));
+        assertEquals(CommentSheetOptions.NO_BAR_SEEK_BAR_DP, seekBar());
+    }
+
     @Test
     public void theFullScreenViewersBarLeavesTheShortsSeekBarAlone() {
         Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
