@@ -22,6 +22,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
@@ -41,6 +42,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLog;
 
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -101,18 +103,21 @@ public class ReactionHoldTest {
     private int pickAtX = -1;
     /** The player whose video the photo becomes in {@link #photoPlaysAVideo}, held here since the hold keeps players weakly. */
     private final Object player = new Object();
+    /** The feed list the post sits in. */
+    private RecyclerView list;
 
     @Before
     public void setUp() {
         PostLongPress.reset();
         FeedVideoHold.reset();
+        StoppedListHold.reset();
         ReactionHold.keys = (dock, place) -> dock instanceof Tray ? ((Tray) dock).keyAt(place) : ReactionHold.PAST_THE_END;
         Settings.HOLD_PHOTO_TO_REACT.save(true);
         Settings.HOLD_VIDEO_TO_REACT.save(true);
         window = Robolectric.buildActivity(Activity.class).setup();
         activity = window.get();
         root = new FrameLayout(activity);
-        RecyclerView list = new RecyclerView(activity, true);
+        list = new RecyclerView(activity, true);
         place(root, list, 0, 100, 1080, 2100);
         post(list);
         activity.setContentView(root);
@@ -126,8 +131,10 @@ public class ReactionHoldTest {
         if (popup != null && popup.isShowing()) popup.dismiss();
         PostLongPress.reset();
         FeedVideoHold.reset();
+        StoppedListHold.reset();
         ReactionHold.keys = ReactionHold::reactionKeyStub;
         BaseSettings.DEBUG.resetToDefault();
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.resetToDefault();
         Settings.HOLD_PHOTO_TO_REACT.resetToDefault();
         Settings.HOLD_VIDEO_TO_REACT.resetToDefault();
         Settings.HOLD_FEED_VIDEO_FOR_2X.resetToDefault();
@@ -832,5 +839,129 @@ public class ReactionHoldTest {
         holdLongEnough();
         assertEquals(List.of("long"), like);
         send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+    }
+
+    /**
+     * One frame of the feed moving up by [dy], as a RecyclerView moves it: its rows shift, and the
+     * window tells its scroll listeners as it draws.
+     */
+    private void feedMoves(int dy) throws Exception {
+        for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).offsetTopAndBottom(-dy);
+        Method dispatch = ViewTreeObserver.class.getDeclaredMethod("dispatchOnScrollChanged");
+        dispatch.setAccessible(true);
+        dispatch.invoke(activity.getWindow().getDecorView().getViewTreeObserver());
+    }
+
+    /** A fling: a finger drags the feed up and lets go, and it goes on moving for a few frames. */
+    private void fling() throws Exception {
+        int[] at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        waitFor(16);
+        send(event(MotionEvent.ACTION_MOVE, at[0], at[1] - 100));
+        feedMoves(20);
+        waitFor(16);
+        send(event(MotionEvent.ACTION_UP, at[0], at[1] - 150));
+        for (int frame = 0; frame < 5; frame++) {
+            waitFor(16);
+            feedMoves(10);
+        }
+    }
+
+    /**
+     * Ignore holds that stop a scroll (#657): a finger that comes down while the feed still moves
+     * stops it, and holding it there opens no reactions, neither through Hold a feed photo to react
+     * nor through Facebook's own long press on Like. Off, the hold reacts as it always did.
+     */
+    @Test
+    public void aHoldThatStopsTheMovingFeedOpensNoReactions() throws Exception {
+        assertFalse("Ignore holds that stop a scroll doesn't start off", Settings.SKIP_HOLD_THAT_STOPS_SCROLL.get());
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.save(true);
+        fling();
+        // A frame after the feed last moved, the finger comes down on the photo and stays.
+        waitFor(16);
+        int[] at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        holdLongEnough();
+        assertTrue("the hold that stopped the feed opened the reactions: " + like, like.isEmpty());
+        assertTrue(statusLine(), statusLine().contains(StoppedListHold.FEED_HOLD + " 1"));
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+
+        // Facebook's own long press on Like, from a finger that stopped the feed on it.
+        fling();
+        waitFor(16);
+        int[] onLike = middleOf(likeButton);
+        send(event(MotionEvent.ACTION_DOWN, onLike[0], onLike[1]));
+        waitFor(ViewConfiguration.getLongPressTimeout());
+        likeButton.performLongClick();
+        assertEquals("Like's long press that stopped the feed opened the reactions", List.of(true), skipped);
+        send(event(MotionEvent.ACTION_UP, onLike[0], onLike[1]));
+
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.save(false);
+        like.clear();
+        skipped.clear();
+        fling();
+        waitFor(16);
+        at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        holdLongEnough();
+        assertEquals("with the switch off the hold reacts as before", List.of("long"), like);
+        assertEquals(List.of(false), skipped);
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+    }
+
+    /**
+     * A finger that comes down on the still feed and moves it before it rests there opens no
+     * reactions either, on the photo or on Like.
+     */
+    @Test
+    public void aHoldThatDraggedTheFeedBeforeItRestedOpensNoReactions() throws Exception {
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.save(true);
+        int[] at = middleOf(photo);
+        // A tap first, which starts the listening, and the feed is still long after it.
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+        waitFor(1000);
+
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        waitFor(16);
+        feedMoves(6);
+        holdLongEnough();
+        assertTrue("the hold that dragged the feed opened the reactions: " + like, like.isEmpty());
+        assertTrue(statusLine(), statusLine().contains(StoppedListHold.FEED_HOLD + " 1"));
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+        waitFor(1000);
+
+        int[] onLike = middleOf(likeButton);
+        send(event(MotionEvent.ACTION_DOWN, onLike[0], onLike[1]));
+        waitFor(16);
+        feedMoves(6);
+        waitFor(ViewConfiguration.getLongPressTimeout());
+        likeButton.performLongClick();
+        assertEquals("Like's long press after a drag opened the reactions", List.of(true), skipped);
+        send(event(MotionEvent.ACTION_UP, onLike[0], onLike[1]));
+    }
+
+    /** With the switch on, a hold on a feed that came to rest by itself reacts as it always did. */
+    @Test
+    public void aHoldOnTheFeedAtRestStillOpensTheReactions() throws Exception {
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.save(true);
+        fling();
+        waitFor(500);
+        int[] at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        holdLongEnough();
+        assertEquals("a hold on the resting feed reacts", List.of("long"), like);
+        assertEquals(List.of(false), skipped);
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+        waitFor(1000);
+
+        skipped.clear();
+        int[] onLike = middleOf(likeButton);
+        send(event(MotionEvent.ACTION_DOWN, onLike[0], onLike[1]));
+        waitFor(ViewConfiguration.getLongPressTimeout());
+        likeButton.performLongClick();
+        assertEquals("Like's long press on the resting feed was kept closed", List.of(false), skipped);
+        send(event(MotionEvent.ACTION_UP, onLike[0], onLike[1]));
+        assertFalse(statusLine(), statusLine().contains(StoppedListHold.FEED_HOLD));
     }
 }

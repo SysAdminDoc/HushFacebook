@@ -1183,6 +1183,14 @@ final class FeedPages {
         if (options) {
             comments.addPreference(toggle(context, Settings.LIKE_ONLY,
                     L10n.t("A long press on Like doesn't open the reactions. A tap still likes.")));
+            if (build.contains(PatchFamily.REEL_GESTURES)) {
+                // Read at each finger-down, which only Reel gestures' touch hook sees, so a change
+                // shows on the next hold (#657).
+                comments.addPreference(toggle(context, Settings.SKIP_HOLD_THAT_STOPS_SCROLL,
+                        L10n.t("A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open "
+                                + "the reactions, on Like or with Hold a feed photo to react. Holding on a still feed "
+                                + "works as before.")));
+            }
             comments.addPreference(toggle(context, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
                     L10n.t("The comment box loses its GIF and sticker buttons. Typing, photos and posting work as before.")));
             // Read as the comment box's drawer makes its stickers' page, so a change shows on the next one opened (#624).

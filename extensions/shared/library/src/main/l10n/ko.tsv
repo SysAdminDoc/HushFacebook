@@ -3385,3 +3385,6 @@ More (Android share menu)	더 보기(Android 공유 메뉴)
 # context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
 Frosted post menu	반투명 유리 게시물 메뉴
 A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	게시물의 점 3개 메뉴가 뒤의 피드를 흐리게 비추는 반투명 유리로 바뀌어요. 다크 모드와 라이트 모드 모두 돼요. 반투명 바와 같은 바 불투명도와 흐림 강도를 써요.
+# context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
+Ignore holds that stop a scroll	스크롤을 멈춘 길게 누르기 무시
+A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	스크롤 중인 피드를 손가락으로 멈추거나 끌고 나서 그대로 누르고 있어도 감정 표현이 열리지 않아요. 좋아요에서도, "피드 사진을 길게 눌러 감정 표현"에서도 마찬가지예요. 멈춰 있는 피드에서 길게 누르면 전처럼 작동해요.

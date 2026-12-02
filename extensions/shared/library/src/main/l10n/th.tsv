@@ -3385,3 +3385,6 @@ More (Android share menu)	เพิ่มเติม (เมนูแชร์�
 # context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
 Frosted post menu	เมนูโพสต์แบบกระจกฝ้า
 A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	เมนูจุดสามจุดของโพสต์จะกลายเป็นกระจกฝ้าที่มองเห็นฟีดด้านหลังแบบเบลอ ทั้งในโหมดมืดและโหมดสว่าง โดยใช้ความทึบแสงของแถบและความแรงของความเบลอเดียวกับแถบแบบโปร่งใส
+# context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
+Ignore holds that stop a scroll	ไม่สนใจการแตะค้างที่หยุดการเลื่อน
+A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	นิ้วที่หยุดฟีดระหว่างเลื่อน หรือลากฟีด แล้วกดค้างไว้ จะไม่เปิดความรู้สึกขึ้นมา ทั้งบนปุ่มถูกใจและกับ "แตะรูปภาพในฟีดค้างไว้เพื่อแสดงความรู้สึก" การแตะค้างบนฟีดที่หยุดนิ่งยังทำงานเหมือนเดิม

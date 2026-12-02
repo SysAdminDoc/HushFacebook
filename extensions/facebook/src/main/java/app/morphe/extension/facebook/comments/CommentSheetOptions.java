@@ -31,6 +31,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.reels.ReactionHold;
+import app.morphe.extension.facebook.reels.StoppedListHold;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsStatus;
@@ -1378,16 +1379,26 @@ public final class CommentSheetOptions {
 
     /**
      * The hook, first thing where a long press on Like opens the reaction picker. True returns
-     * before the picker opens while Like only is on; false lets it open, as it does for the tray
-     * Hold to react opens.
+     * before the picker opens while Like only is on, or while Ignore holds that stop a scroll is on
+     * and the long press's finger stopped or dragged the feed (#657); false lets it open, as it
+     * does for the tray Hold to react opens.
      */
     public static boolean skipReactionPicker() {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, PICKER);
-            if (!Utils.settingsReady() || !Settings.LIKE_ONLY.get()) return false;
+            if (!Utils.settingsReady()) return false;
+            boolean likeOnly = Settings.LIKE_ONLY.get();
+            if (!likeOnly && !Settings.SKIP_HOLD_THAT_STOPS_SCROLL.get()) return false;
             // Hold to react asks for the tray, so the one it opens shows all the same.
             if (ReactionHold.opening()) return false;
+            if (!likeOnly) {
+                String stopped = StoppedListHold.skipping();
+                if (stopped == null) return false;
+                HookStatus.counted(FAMILY, StoppedListHold.LIKE_HOLD);
+                Logger.printDebug(() -> "Feed post reactions: Facebook's hold on Like skipped, " + stopped);
+                return true;
+            }
             HookStatus.counted(FAMILY, PICKER_SKIPPED);
             return true;
         } catch (Throwable failure) {

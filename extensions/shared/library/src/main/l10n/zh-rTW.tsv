@@ -3389,3 +3389,6 @@ More (Android share menu)	更多（Android 分享選單）
 # context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
 Frosted post menu	霧面玻璃貼文選單
 A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	貼文的三點選單會變成霧面玻璃，後方的動態消息模糊可見，深色和淺色模式都適用。它使用與透明列相同的列的不透明度和模糊強度。
+# context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
+Ignore holds that stop a scroll	忽略停住捲動的長按
+A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	手指在動態消息捲動時將它停住，或拖動它，然後一直按住，不會開啟心情選項，無論是在「讚」上，還是使用「長按動態消息相片來傳達心情」時。在靜止的動態消息上長按和以前一樣。

@@ -176,6 +176,8 @@ public final class PostLongPress {
 
     /** One touch on the window whose top view is [root]. */
     static void touch(@Nullable View root, MotionEvent event) {
+        // Whether this finger stopped or dragged the feed, which Ignore holds that stop a scroll asks (#657).
+        StoppedListHold.touched(root, event);
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             presses++;
@@ -267,6 +269,15 @@ public final class PostLongPress {
             reacting = ReactionHold.on(FeedVideoHold.videoUnder(root, Math.round(downX), Math.round(downY)));
             if (!reacting && !Settings.LONG_PRESS_OPENS_COMMENTS.get()) {
                 passed(REACT_OFF, root);
+                return;
+            }
+            // A finger that stopped the feed mid-scroll, or dragged it, reacts on nothing while
+            // Ignore holds that stop a scroll is on, and opens no comments in place of it (#657).
+            String stopped = reacting ? StoppedListHold.skipping() : null;
+            if (stopped != null) {
+                reacting = false;
+                passed(StoppedListHold.FEED_HOLD, root);
+                Logger.printDebug(() -> "Feed post reactions: hold skipped, " + stopped);
                 return;
             }
             HookStatus.counted(FAMILY, HELD);
@@ -689,5 +700,6 @@ public final class PostLongPress {
         passedOver = null;
         sheetDue = 0L;
         ReactionHold.reset();
+        StoppedListHold.reset();
     }
 }

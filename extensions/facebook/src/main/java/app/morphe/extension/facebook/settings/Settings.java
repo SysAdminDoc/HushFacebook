@@ -1825,6 +1825,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_like_only", FALSE);
 
     /**
+     * A hold whose finger stopped the feed mid-scroll, or dragged it, opens no reactions: neither
+     * Facebook's long press on Like nor Hold a feed photo or video to react
+     * ({@link app.morphe.extension.facebook.reels.StoppedListHold}, #657). Off by default. A change
+     * shows on the next hold.
+     */
+    public static final BooleanSetting SKIP_HOLD_THAT_STOPS_SCROLL =
+            new BooleanSetting("hushfacebook_skip_hold_that_stops_scroll", FALSE);
+
+    /**
      * The comment box comes without its GIF and sticker buttons
      * ({@link app.morphe.extension.facebook.comments.CommentSheetOptions}). Typing, photos and
      * posting stay. Off by default. A change shows on the next comment box drawn.
