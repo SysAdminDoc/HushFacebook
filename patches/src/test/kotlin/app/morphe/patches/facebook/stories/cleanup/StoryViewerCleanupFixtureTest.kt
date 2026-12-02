@@ -47,6 +47,10 @@ import org.junit.Test
 class StoryViewerCleanupFixtureTest {
     private val versions = Fixtures.versions()
 
+    // Whether a build clears the Up next flag in a merged lambda the card's render makes (589's
+    // LX/0cSx;, case 14) rather than in a static of the card.
+    private val upNextInLambda = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
 
@@ -485,18 +489,24 @@ class StoryViewerCleanupFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val card = component(bundle, UP_NEXT_CARD)
-                val flag = upNextFlag(card)
-                assertNotNull("$name: the Up next card clears no one flag", flag)
+                val made = card.methods.flatMap { method ->
+                    method.implementation?.instructions?.filter { it.opcode == Opcode.NEW_INSTANCE }?.map { it.reference() }.orEmpty()
+                }.toSet()
+                val lambdas = FixtureDex.classes(bundle, made)
+                val dismiss = upNextDismiss(card) { lambdas[it] }
+                assertNotNull("$name: the Up next card clears no one flag", dismiss)
+                assertEquals("$name: the Up next flag cleared in a lambda", upNextInLambda.getValue(version), dismiss!!.owner != card.type)
+                val flag = dismiss.flag
                 val field = flag.toString()
                 val writers = FixtureDex.methodsWhere(bundle, dexFilter = { dex ->
                     dex.fieldSection.any { it.toString() == field }
-                }) { flagWrites(it, flag!!).isNotEmpty() }
+                }) { flagWrites(it, flag).isNotEmpty() }
                 val owners = writers.map { it.definingClass }.toSet()
                 // Positive controls: the card's dismiss and the state's builder write the flag too, and
                 // the patch has to tell them from the page.
-                assertTrue("$name: the Up next card doesn't clear its flag", card.type in owners)
-                assertTrue("$name: the state's builder doesn't copy the flag", flag!!.definingClass in owners)
-                val pages = writers.filter { it.definingClass != card.type && it.definingClass != flag.definingClass }
+                assertTrue("$name: the Up next card doesn't clear its flag", dismiss.owner in owners)
+                assertTrue("$name: the state's builder doesn't copy the flag", flag.definingClass in owners)
+                val pages = writers.filter { it.definingClass != dismiss.owner && it.definingClass != flag.definingClass }
                 assertEquals("$name: methods setting the Up next flag besides the card and the builder", 1, pages.size)
                 val page = pages.single()
                 val original = page.code()
@@ -676,9 +686,11 @@ class StoryViewerCleanupFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val classes = FixtureDex.classesHolding(bundle, CREATE_CARD_SOURCES[0])
+                // 589 asks a static of its own for the "ats_tile" tag; that static holds it, so it's in here.
+                val classes = CREATE_CARD_SOURCES.flatMap { FixtureDex.classesHolding(bundle, it) }
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-                val source = createCardSource(classes)
+                val byType = classes.associateBy { it.type }
+                val source = createCardSource(classes) { byType[it] }
                 assertNotNull("$name: no one story list source tags its card $CREATE_CARD_SOURCES", source)
                 val list = source!!.parameterRegisterNumber(source.parameterTypes.size - 1)
                 val original = source.code()

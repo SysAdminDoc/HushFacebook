@@ -14,7 +14,10 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.feed.addressed
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.feed.switchTarget
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -34,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -587,6 +591,89 @@ internal fun upNextFlag(card: ClassDef): FieldReference? = card.methods
             .map { (it as ReferenceInstruction).reference as FieldReference }
     }.distinctBy { "${it.definingClass}->${it.name}" }.singleOrNull()
 
+/** Where the "Up next" card clears its [flag] when it's dismissed: the class whose code does it. */
+internal class UpNextDismiss(val flag: FieldReference, val owner: String)
+
+/**
+ * The "Up next" [card]'s dismiss: in one of its static methods ([upNextFlag]), or, on 589, written
+ * into a case of a Redex-merged lambda its render makes (LX/0cSx;, case 14: the state's builder from
+ * the state, then false into its flag). There it's the one boolean field set to false by the cases
+ * the card's lambdas are made with, each read up to its first jump away or return.
+ */
+internal fun upNextDismiss(card: ClassDef, classOf: (String) -> ClassDef?): UpNextDismiss? {
+    upNextFlag(card)?.let { return UpNextDismiss(it, card.type) }
+    val cleared = card.methods.filter { it.implementation != null }.flatMap { method ->
+        keyedLambdas(method).flatMap { (type, key) ->
+            classOf(type)?.methods?.filter { it.name == "invoke" && it.implementation != null }.orEmpty()
+                .flatMap { invoke -> caseClears(invoke, key) }.map { type to it }
+        }
+    }.distinctBy { (type, field) -> "$type ${field.definingClass}->${field.name}" }
+    val (owner, flag) = cleared.singleOrNull() ?: return null
+    return UpNextDismiss(flag, owner)
+}
+
+/** Each lambda [method] makes with a constant key: its class, through a constructor taking the key first, and the key. */
+private fun keyedLambdas(method: Method): List<Pair<String, Int>> {
+    val code = method.implementation!!.instructions.toList()
+    return code.indices.mapNotNull { at ->
+        val made = code[at]
+        if (made.opcode != Opcode.INVOKE_DIRECT && made.opcode != Opcode.INVOKE_DIRECT_RANGE) return@mapNotNull null
+        val call = (made as ReferenceInstruction).reference as MethodReference
+        if (call.name != "<init>" || call.parameterTypes.firstOrNull()?.toString() != "I") return@mapNotNull null
+        val key = when (made) {
+            is RegisterRangeInstruction -> made.startRegister + 1
+            is FiveRegisterInstruction -> made.registerD
+            else -> return@mapNotNull null
+        }
+        literalBefore(code, at, key)?.let { call.definingClass to it }
+    }
+}
+
+/** The literal the last write of [register] before [at] loads, through plain moves; null for anything else. */
+private fun literalBefore(code: List<Instruction>, at: Int, register: Int): Int? {
+    var reg = register
+    var from = at
+    while (true) {
+        val write = (from - 1 downTo 0).firstOrNull {
+            code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == reg
+        } ?: return null
+        val instruction = code[write]
+        when {
+            instruction is NarrowLiteralInstruction -> return instruction.narrowLiteral
+            instruction.opcode == Opcode.MOVE || instruction.opcode == Opcode.MOVE_FROM16 || instruction.opcode == Opcode.MOVE_16 -> {
+                reg = (instruction as TwoRegisterInstruction).registerB
+                from = write
+            }
+            else -> return null
+        }
+    }
+}
+
+/** The boolean fields the case of [method]'s first switch for [key] sets to false before it jumps away or returns. */
+private fun caseClears(method: Method, key: Int): List<FieldReference> {
+    val byAddress = addressed(method)
+    val start = switchTarget(byAddress, key) ?: return emptyList()
+    val code = byAddress.values.toList()
+    val first = byAddress.keys.indexOf(start)
+    if (first < 0) return emptyList()
+    val clears = mutableListOf<FieldReference>()
+    for (at in first until code.size) {
+        val instruction = code[at]
+        if (instruction.opcode == Opcode.IPUT_BOOLEAN &&
+            literalBefore(code, at, (instruction as TwoRegisterInstruction).registerA) == 0
+        ) {
+            clears += (instruction as ReferenceInstruction).reference as FieldReference
+        }
+        if (instruction.opcode in CASE_ENDS) break
+    }
+    return clears
+}
+
+private val CASE_ENDS = setOf(
+    Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32, Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID,
+    Opcode.RETURN_WIDE, Opcode.THROW,
+)
+
 /** The indexes in [method] that write [flag]. */
 internal fun flagWrites(method: Method, flag: FieldReference): List<Int> =
     method.implementation?.instructions?.toList().orEmpty().withIndex().filter { (_, it) ->
@@ -602,10 +689,12 @@ internal fun flagWrites(method: Method, flag: FieldReference): List<Int> =
  */
 internal fun BytecodePatchContext.skipUpNextCard() {
     val (card, _) = component(UP_NEXT_CARD)
-    val flag = upNextFlag(card) ?: refuse("expected the $UP_NEXT_CARD to clear one flag when it's dismissed")
+    val dismiss = upNextDismiss(card) { classDefByOrNull(it) }
+        ?: refuse("expected the $UP_NEXT_CARD to clear one flag when it's dismissed")
+    val flag = dismiss.flag
     val setters = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(flag.definingClass)) { classDef ->
-        if (classDef.type == flag.definingClass || classDef.type == card.type) return@classDefForEachReferencing
+        if (classDef.type == flag.definingClass || classDef.type == dismiss.owner) return@classDefForEachReferencing
         classDef.methods.filter { flagWrites(it, flag).isNotEmpty() }.forEach { setters += classDef.type to it }
     }
     val (type, setter) = setters.singleOrNull()
@@ -755,17 +844,31 @@ internal fun BytecodePatchContext.keepSwipeUpReplyClosed() {
     )
 }
 
-/** The one method in [classes] answering a list from a list last, that tags its card with every one of [CREATE_CARD_SOURCES]. */
-internal fun createCardSource(classes: Iterable<ClassDef>): Method? = classes.flatMap { it.methods }.filter {
-    it.returnType == IMMUTABLE_LIST && it.parameterTypes.lastOrNull()?.toString() == IMMUTABLE_LIST &&
-        CREATE_CARD_SOURCES.all { source -> holdsString(it, source) }
-}.singleOrNull()
+/**
+ * The one method in [classes] answering a list from a list last, that tags its card with every one of
+ * [CREATE_CARD_SOURCES], itself or through a static it asks for a tag: 589 holds "camera_roll" and
+ * asks LX/0BTF;->A02(FbUserSession) for "ats_tile", which that answers in capitals behind a switch.
+ */
+internal fun createCardSource(classes: Iterable<ClassDef>, classOf: (String) -> ClassDef?): Method? =
+    classes.flatMap { it.methods }.filter { method ->
+        method.returnType == IMMUTABLE_LIST && method.parameterTypes.lastOrNull()?.toString() == IMMUTABLE_LIST &&
+            CREATE_CARD_SOURCES.all { source -> holdsString(method, source) || tagsAsked(method, classOf).any { holdsString(it, source) } }
+    }.singleOrNull()
+
+/** The statics answering a String that [method] calls, as [classOf] has them. */
+private fun tagsAsked(method: Method, classOf: (String) -> ClassDef?): List<Method> = method.implementation?.instructions
+    ?.filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+    ?.map { (it as ReferenceInstruction).reference as MethodReference }
+    ?.filter { it.returnType == "Ljava/lang/String;" }?.distinctBy { it.toString() }
+    ?.mapNotNull { call -> classOf(call.definingClass)?.let { resolveStatic(it, call) } }
+    .orEmpty()
 
 /** Hooks the "Add to story" card's source to hand back the list it was given, its own answer when it adds nothing. */
 internal fun BytecodePatchContext.hideCreateStoryCards() {
-    val found = classDefByStrings(CREATE_CARD_SOURCES[0], StringComparisonType.EQUALS)
+    val found = CREATE_CARD_SOURCES.flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-    val source = createCardSource(found) ?: refuse("expected one story list source tagging its card $CREATE_CARD_SOURCES")
+    val source = createCardSource(found) { classDefByOrNull(it) }
+        ?: refuse("expected one story list source tagging its card $CREATE_CARD_SOURCES")
     val method = mutableClassDefBy(source.definingClass).methods.single {
         it.name == source.name && it.returnType == source.returnType &&
             it.parameterTypes.map(CharSequence::toString) == source.parameterTypes.map(CharSequence::toString)
