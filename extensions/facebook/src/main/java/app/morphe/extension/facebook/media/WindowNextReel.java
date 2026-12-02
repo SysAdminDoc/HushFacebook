@@ -48,7 +48,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * around the reel that ended, black, while the next one played behind it (#626). The next reel's
  * page can bind after that and take its video back, so the video is looked at a few times after the
  * viewer opened, and the viewer opened around it again when it's back on its page. With nothing
- * bound, the viewer goes back a page and on again, then is laid out by hand ({@link #nudge}), and
+ * bound, the viewer goes back a page and on again, then is laid out by hand, on its own when the
+ * window's viewer hid it ({@link #nudge}), and
  * when still nothing is bound within {@link #WAIT_MS}, it goes back a page and the reel plays again.
  * A reel bound on the way back is the page passed's, not the next one, so the reel on the page on
  * top once the viewer is on is the one taken (#626).
@@ -782,7 +783,9 @@ public final class WindowNextReel {
      * taken: its page was gone again by the time it was looked at, so it counted as one whose video
      * shows nowhere yet, and that reel played again in the window while the viewer behind went on
      * (S22, 588, 2026-12-02, #626). Players bound on the way are kept only, and the one on the page
-     * on top after it is looked for.
+     * on top after it is looked for. A pager the window's viewer hid is laid out on its own at 2
+     * ({@link #layOutHidden}): the screen's pass skips a gone branch, so the page built under the
+     * window never bound its reel and the way back took reel 1's again (emulator, 588, 2026-12-02).
      */
     static void nudge(int look, int stage) {
         try {
@@ -808,14 +811,36 @@ public final class WindowNextReel {
                 }
                 Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window went back a page and on again");
             } else {
+                boolean hidden = !pager.isShown();
+                if (hidden) layOutHidden(pager);
                 NextReel.layOut(pager);
-                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand");
+                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand"
+                        + (hidden ? ", its pager on its own as the window's viewer hides it" : ""));
             }
             // Reels bound on the way back and on again only were kept, so the one on the page on top is looked for now.
             Utils.runOnMainThread(() -> boundAhead(look));
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
+    }
+
+    /**
+     * Lays [pager] out at its own size, its pages with it. The window's viewer hides each view of the
+     * screen behind it (GONE, {@link PictureInPicture#hiding}), Android's layout passes and the root
+     * laid out by hand ({@link NextReel#layOut}) pass over a hidden branch, and a scroll only moves
+     * the pages it has. So the page the move on had to build under the window, which asks for a
+     * layout once its reel's views are ready, never got one, and Facebook never bound its reel: from
+     * the second reel's end on, the reel in the window played again every time (emulator, 588,
+     * 2026-12-02, #626). The first end's page was built while the screen still showed.
+     */
+    static void layOutHidden(ViewGroup pager) {
+        int width = pager.getWidth();
+        int height = pager.getHeight();
+        if (width <= 0 || height <= 0) return;
+        pager.forceLayout();
+        pager.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        pager.layout(pager.getLeft(), pager.getTop(), pager.getRight(), pager.getBottom());
     }
 
     /** No reel was taken within {@link #WAIT_MS}: the viewer goes back a page and the reel plays again. */
