@@ -185,6 +185,28 @@ class BackgroundPlayShapesTest {
         assertNull("two such fields", currentPlayerFields(activation(twice = true), player))
     }
 
+    /** 589's activation makes the WeakReference right where it puts it. */
+    private fun madeActivation(wrapped: String = "p0", made: String = weakReference) = method(
+        player, "activate", listOf(type), "V",
+        listOf(
+            "iget-object v1, p0, $player->states:$stateManager",
+            "const/4 v0, 0x0",
+            "new-instance v0, $made",
+            "invoke-direct {v0, $wrapped}, $made-><init>(Ljava/lang/Object;)V",
+            "iput-object v0, v1, $stateManager->now:$weakReference",
+            "return-void",
+        ).joinToString("\n"),
+    )
+
+    @Test
+    fun `the activation may make the WeakReference itself`() {
+        val found = currentPlayerFields(madeActivation(), player)
+        assertEquals("states", found?.managerField)
+        assertEquals("now", found?.currentField)
+        assertNull("another object wrapped", currentPlayerFields(madeActivation(wrapped = "p1"), player))
+        assertNull("another class made", currentPlayerFields(madeActivation(made = "Lfixture/Refs;"), player))
+    }
+
     private fun outerPause(name: String = "pause", flags: Int = AccessFlags.PUBLIC.value, handsOn: Boolean = true) = method(
         player, name, listOf(trigger), "V",
         (if (handsOn) "const/4 v0, 0x0\ninvoke-virtual {p0, p1, v0}, $player->pauseFor($trigger${"Ljava/lang/Object;"})V\n" else "") +

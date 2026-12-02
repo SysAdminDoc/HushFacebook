@@ -203,6 +203,7 @@ private fun Instruction.arguments(): List<Int> = namedRegisters()
 
 private val invokeStatic = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val invokeVirtual = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+private val invokeDirect = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
 
 /**
  * The static helper that the inner [pause] of [owner] hands on to with the trigger, the player and
@@ -265,9 +266,10 @@ internal class CurrentPlayer(val managerField: String, val currentField: String)
 
 /**
  * The fields [activation] makes [player] Facebook's current player through: it reads the manager from
- * a field of [player] whose type declares the current player field, wraps the same player through a
- * static (Object)WeakReference call and puts the reference in that field of the manager. Null unless
- * exactly one write has that shape.
+ * a field of [player] whose type declares the current player field, wraps the same player in a
+ * WeakReference and puts the reference in that field of the manager. 588 wraps it through a static
+ * (Object)WeakReference call, 589 makes the WeakReference right there. Null unless exactly one write
+ * has that shape.
  */
 internal fun currentPlayerFields(activation: Method, player: String): CurrentPlayer? {
     val instructions = activation.code()
@@ -278,15 +280,7 @@ internal fun currentPlayerFields(activation: Method, player: String): CurrentPla
         val current = (put as? ReferenceInstruction)?.reference as? FieldReference
         if (put.opcode != Opcode.IPUT_OBJECT || current == null || current.type != WEAK_REFERENCE) return@mapNotNull null
         put as TwoRegisterInstruction
-        val result = instructions[index - 1]
-        val wrap = instructions[index - 2]
-        val wrapped = wrap.call
-        if (result.opcode != Opcode.MOVE_RESULT_OBJECT || !writes(result, put.registerA) || wrap.opcode !in invokeStatic ||
-            wrapped == null || wrapped.returnType != WEAK_REFERENCE || wrapped.parameters() != listOf(ANY_OBJECT)
-        ) {
-            return@mapNotNull null
-        }
-        val wrappedPlayer = wrap.arguments().single()
+        val wrappedPlayer = wrappedInto(instructions, index, put.registerA) ?: return@mapNotNull null
         val holder = (index - 3 downTo 0).firstOrNull { writes(instructions[it], put.registerB) } ?: return@mapNotNull null
         val read = instructions[holder]
         val manager = (read as? ReferenceInstruction)?.reference as? FieldReference
@@ -299,6 +293,30 @@ internal fun currentPlayerFields(activation: Method, player: String): CurrentPla
         CurrentPlayer(manager.name, current.name)
     }
     return found.singleOrNull()
+}
+
+/**
+ * The register holding what the WeakReference in [reference] wraps, made right before [put]: the
+ * answer of a static (Object)WeakReference call, or a new-instance of WeakReference and its
+ * (Object) constructor. Null for any other shape.
+ */
+private fun wrappedInto(instructions: List<Instruction>, put: Int, reference: Int): Int? {
+    val last = instructions[put - 1]
+    val first = instructions[put - 2]
+    val call = (if (last.opcode == Opcode.MOVE_RESULT_OBJECT) first else last).call ?: return null
+    if (call.parameters() != listOf(ANY_OBJECT)) return null
+    return when {
+        last.opcode == Opcode.MOVE_RESULT_OBJECT -> first.arguments().singleOrNull().takeIf {
+            (last as OneRegisterInstruction).registerA == reference && first.opcode in invokeStatic &&
+                call.returnType == WEAK_REFERENCE
+        }
+        last.opcode in invokeDirect -> last.arguments().takeIf { args ->
+            call.definingClass == WEAK_REFERENCE && call.name == "<init>" && args.size == 2 && args[0] == reference &&
+                first.opcode == Opcode.NEW_INSTANCE && (first as OneRegisterInstruction).registerA == reference &&
+                ((first as ReferenceInstruction).reference as? TypeReference)?.type == WEAK_REFERENCE
+        }?.get(1)
+        else -> null
+    }
 }
 
 /** Whether [classDef] is Facebook's background playback manager as the extension makes and fills it. */
@@ -546,7 +564,8 @@ internal fun binaryName(type: String): String = type.removePrefix("L").removeSuf
 /**
  * Where the loading page's [render] makes its shown handler: the constructor call of the one
  * `new-instance` of [handler] there, with the register holding it, or null when the render makes none,
- * more than one, or doesn't construct it next.
+ * more than one, or doesn't construct it next. 589 constructs it from a copy, made for a range call
+ * (`LX/06i7;->render`, `move-object/from16 v24, v7`); the register returned still holds it.
  */
 internal fun shownHandlerMade(render: Method, handler: String): Pair<Int, Int>? {
     val code = render.code()
@@ -555,19 +574,27 @@ internal fun shownHandlerMade(render: Method, handler: String): Pair<Int, Int>? 
     }
     val at = made.singleOrNull() ?: return null
     val register = (code[at] as OneRegisterInstruction).registerA
+    val holding = mutableSetOf(register)
     for (index in at + 1 until code.size) {
         val call = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
         if (code[index].opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) &&
             call?.definingClass == handler && call.name == "<init>"
         ) {
-            return if (code[index].arguments().firstOrNull() == register) index to register else null
+            return if (code[index].arguments().firstOrNull() in holding) index to register else null
         }
         // Anything else that writes the register first, or leaves the straight line, isn't the making.
-        if (code[index].opcode.setsRegister() && (code[index] as? OneRegisterInstruction)?.registerA == register) return null
+        val written = (code[index] as? OneRegisterInstruction)?.registerA?.takeIf { code[index].opcode.setsRegister() }
+        if (written == register) return null
+        if (written != null) {
+            holding -= written
+            if (code[index].opcode in OBJECT_COPIES && (code[index] as TwoRegisterInstruction).registerB in holding) holding += written
+        }
         if (!code[index].opcode.canContinue() || code[index] is OffsetInstruction) return null
     }
     return null
 }
+
+private val OBJECT_COPIES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /**
  * The [SurfaceStep] of [classDef]'s [run] when [classDef] holds just one field, of [surfaceType], and

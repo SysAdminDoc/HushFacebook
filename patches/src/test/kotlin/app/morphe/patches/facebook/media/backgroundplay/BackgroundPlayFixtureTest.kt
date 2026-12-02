@@ -255,8 +255,10 @@ class BackgroundPlayFixtureTest {
                 assertEquals("$name: the hand over", Opcode.INVOKE_STATIC_RANGE, rendered[constructed + 1].opcode)
                 assertTrue("$name: the hand over calls Next reel", rendered[constructed + 1].callsTo(LOADING_PAGE))
                 assertEquals("$name: the hand over reads the handler", listOf(shownRegister), rendered[constructed + 1].namedRegisters())
+                // A goto the hand over pushes past its reach is widened (589's 06i7.render).
+                fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
                 assertEquals("$name: the render's own code after the hand over",
-                    original.drop(constructed + 1).map { it.opcode }, rendered.drop(constructed + 2).map { it.opcode })
+                    original.drop(constructed + 1).map { kind(it.opcode) }, rendered.drop(constructed + 2).map { kind(it.opcode) })
 
                 // A surface pausing hands itself and its resume's class over first, and is otherwise Facebook's.
                 val pauseRun = namedRunnable(surfaceRunnables.single { it.type == surfacePause.runnable }, SURFACE_RUNNABLE)!!
