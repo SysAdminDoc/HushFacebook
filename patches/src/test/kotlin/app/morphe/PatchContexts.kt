@@ -18,14 +18,14 @@ import java.io.File
  *
  * The patcher fills its class pool from an APK's dex files, and what takes a pool directly is
  * internal to it: the context's constructor, the pool's class and its setter. They are reached by
- * their JVM names, pinned to morphe-patcher 2.7.0. A bump that renames one fails here, naming it,
+ * their JVM names, pinned to morphe-patcher 2.8.0. A bump that renames one fails here, naming it,
  * rather than leaving a test that never ran the patch. Nothing is written to disk: the context only
  * names its work folders until something compiles the dex, which no test here asks for. Patcher
  * 2.3.0 began handing the pool a nullable PatcherProgress beside the classes; tests report none.
  * Patcher 2.4.0 hands the package metadata the bundle's OBB files after the signature block; a
  * context with no APK has none. Patcher 2.7.0 adds the manifest's useEmbeddedDex flag and its
  * minSdk after them; with no manifest the flag is off and the minSdk unknown, so the patcher's
- * target check has nothing to compare.
+ * target check has nothing to compare. Patcher 2.8.0 keeps all of these.
  */
 internal object PatchContexts {
     fun of(classes: Collection<ClassDef>, validate: Boolean = false): BytecodePatchContext {
