@@ -168,6 +168,14 @@ public final class MarketplaceAdFilter {
     /** The home's other query in 588's assets (MarketplaceHomeQueryConfigs.json). */
     static final String HOME_QUERY = "MarketplaceHomeQuery";
 
+    /**
+     * What the queries of the highlights over the home's feed are named for, after {@link
+     * #MARKETPLACE}: MarketplaceSurfaceHighlightsSurfaceQuery when the home opens and
+     * MarketplaceSurfaceHighlightsRefetchQuery, the only one a pull to refresh sent (S22, 588,
+     * 2026-12-02). Six listings stood over Today's picks while both went unread (#643).
+     */
+    static final String HIGHLIGHTS = "SurfaceHighlights";
+
     /** What a held key goes in RelayPrefetcher's list with, so it matches nothing Relay asks for. */
     static final String HELD_KEY = " (held back by Hide the Marketplace feed)";
 
@@ -562,7 +570,8 @@ public final class MarketplaceAdFilter {
     /**
      * The query's name when [trackingName] is one of Marketplace's home queries whose answers carry
      * listings: the home feed's ({@link #homeFeedQuery}), the home's own and the pull-to-refresh
-     * one that asks for it again, and {@link #HOME_QUERY}. Else null.
+     * one that asks for it again, {@link #HOME_QUERY} and the highlights' ({@link #HIGHLIGHTS}).
+     * Else null.
      */
     @Nullable
     static String homeQuery(@Nullable String trackingName) {
@@ -570,7 +579,8 @@ public final class MarketplaceAdFilter {
         if (feed != null) return feed;
         String query = marketplaceQuery(trackingName);
         if (query == null || query.endsWith(MUTATION)) return null;
-        return query.startsWith(MARKETPLACE + HOME_APP) || query.equals(HOME_QUERY) ? query : null;
+        return query.startsWith(MARKETPLACE + HOME_APP) || query.startsWith(MARKETPLACE + HIGHLIGHTS)
+                || query.equals(HOME_QUERY) ? query : null;
     }
 
     /**

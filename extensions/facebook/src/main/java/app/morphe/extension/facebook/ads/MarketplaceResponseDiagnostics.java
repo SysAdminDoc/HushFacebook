@@ -47,7 +47,9 @@ final class MarketplaceResponseDiagnostics {
     // The last three are a listing's own page, from Facebook 583's code: the listing route times
     // MarketplacePDPSurfaceQuery (react_native_routes.json), and the other two are in its dex.
     // MarketplacePlainHomeAppCsbRefetchQuery is the home's answer again on a pull to refresh
-    // (S22, 588, #643).
+    // (S22, 588, #643). The last three are what else the home asked for while six listings stood
+    // over an empty Today's picks (S22, 588, 2026-12-02, #643): the highlights over the feed, on
+    // opening and on a pull to refresh, and the feed's themed row, which said it held no listings.
     private static final String[] QUERIES = {
             "MarketplaceHomeFeedAdsThemedQuery",
             "MarketplaceProductDetailsPageRelatedAdsDetailQuery",
@@ -63,6 +65,9 @@ final class MarketplaceResponseDiagnostics {
             "MarketplacePDPSurfaceQuery",
             "MarketplaceProductDetailsPageAppQuery",
             "MarketplaceListingAvailabilityQuery",
+            "MarketplaceSurfaceHighlightsSurfaceQuery",
+            "MarketplaceSurfaceHighlightsRefetchQuery",
+            "MarketplaceHomeFeedOrganicThemedQuery",
     };
     // The last group is what a listing's seller may be. The S22's 2026-10-20 capture had every
     // seller object unrecognized, so whether a page or business sells it couldn't be told.
@@ -101,9 +106,14 @@ final class MarketplaceResponseDiagnostics {
             "redacted_description", "creation_time", "latitude", "longitude", "listing_inventory_type"));
     // A listing's own page names every key it has (#303): the S22's capture of it came back mostly
     // unnamed, and the listing's time is one of those. Keys are Facebook's schema names, never
-    // values, and only a lowercase snake_case key of up to 48 characters is named.
+    // values, and only a lowercase snake_case key of up to 48 characters is named. The home's own
+    // answer, its highlights and its themed row name theirs too (#643), so a capture shows which
+    // field still carries the listings that stand over Today's picks.
     private static final Set<String> NAMED_KEY_QUERIES = new HashSet<>(Arrays.asList(
-            "MarketplacePDPSurfaceQuery", "MarketplaceProductDetailsPageAppQuery"));
+            "MarketplacePDPSurfaceQuery", "MarketplaceProductDetailsPageAppQuery",
+            "MarketplacePlainHomeAppQuery", "MarketplacePlainHomeAppCsbRefetchQuery",
+            "MarketplaceSurfaceHighlightsSurfaceQuery", "MarketplaceSurfaceHighlightsRefetchQuery",
+            "MarketplaceHomeFeedOrganicThemedQuery"));
     private static final int MAX_KEY_CHARS = 48;
     private static final Map<Object, Observer> observers = new WeakHashMap<>();
     private static final Map<String, Set<String>> shapes = new HashMap<>();

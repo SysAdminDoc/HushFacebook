@@ -344,6 +344,75 @@ public class MarketplaceFeedTest {
         assertEquals(plainHome() + "\r\n" + NO_DATA + "\r\n", out.toString());
     }
 
+    /**
+     * The highlights over the home's feed, as they may come: a row of bare product items under its
+     * own heading, and highlight cards, one of them about a listing. Names stand in for what no
+     * capture has shown yet.
+     */
+    private static String highlights(String... items) {
+        return "{\"data\":{\"viewer\":{\"marketplace_surface_highlights\":{\"__typename\":\"MarketplaceSurfaceHighlights\","
+                + "\"id\":\"sh\",\"title\":\"New for you\",\"highlights\":[" + String.join(",", items) + "],"
+                + "\"page_info\":{\"has_next_page\":true}}}},\"extensions\":{\"is_final\":true}}";
+    }
+
+    /** A highlight card about [id]'s listing. */
+    private static String aboutListing(int id) {
+        return "{\"__typename\":\"MarketplaceSurfaceHighlight\",\"id\":\"h" + id + "\",\"title\":\"We thought you'd like this\","
+                + "\"listing\":{\"__typename\":\"GroupCommerceProductItem\",\"id\":\"" + id + "\"}}";
+    }
+
+    /** A highlight card about no listing. */
+    private static final String SAVED_SEARCH = "{\"__typename\":\"MarketplaceSurfaceHighlight\",\"id\":\"hs\","
+            + "\"title\":\"Your saved search has new results\"}";
+
+    /**
+     * #643 on the S22, round 2: with the home's unit emptied, six listings still stood over an
+     * empty Today's picks, while the highlights' queries (MarketplaceSurfaceHighlightsSurfaceQuery,
+     * and MarketplaceSurfaceHighlightsRefetchQuery on a pull to refresh) went unread. With the
+     * switch on they lose their listings, bare or carried by a card, whole or in pieces, and keep
+     * every other card and their heading.
+     */
+    @Test
+    public void theHighlightsOverTheFeedLoseTheirListings() {
+        String whole = highlights(product(1), aboutListing(2), SAVED_SEARCH, product(3));
+        String cleaned = "{\"data\":{\"viewer\":{\"marketplace_surface_highlights\":{\"__typename\":\"MarketplaceSurfaceHighlights\","
+                + "\"id\":\"sh\",\"title\":\"New for you\",\"highlights\":[" + SAVED_SEARCH + "],"
+                + "\"page_info\":{\"has_next_page\":false}}}},\"extensions\":{\"is_final\":true}}";
+        for (String query : new String[] {"MarketplaceSurfaceHighlightsSurfaceQuery", "MarketplaceSurfaceHighlightsRefetchQuery"}) {
+            assertSame(whole, MarketplaceAdFilterForTests.responseWhole(query, whole));
+        }
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        assertEquals(cleaned, MarketplaceAdFilterForTests.responseWhole("MarketplaceSurfaceHighlightsSurfaceQuery", whole));
+        String counters = counterLine();
+        assertTrue(counters, counters.contains(MarketplaceSearchAds.FEED_REMOVED + " 3"));
+        Object request = new Object();
+        String piece = MarketplaceAdFilterForTests.responsePiece("MarketplaceSurfaceHighlightsRefetchQuery", whole + "\r\n", request);
+        assertNull(MarketplaceAdFilter.responseEnd(request));
+        assertEquals(cleaned + "\r\n", piece);
+        String kept = highlights(SAVED_SEARCH);
+        assertEquals(kept, MarketplaceAdFilterForTests.responseWhole("MarketplaceSurfaceHighlightsSurfaceQuery", kept));
+        assertTrue(MarketplaceAdFilter.holdsPrefetch("_SKIP_QUERY_PARAMS_MarketplaceSurfaceHighlightsSurfaceQuery"));
+    }
+
+    /**
+     * The feed's themed row (MarketplaceHomeFeedOrganicThemedQuery) said "no listings in it" on the
+     * S22 both rounds, since it was read for edges only. Its bare product items come out too, and
+     * what isn't a listing stays.
+     */
+    @Test
+    public void aThemedRowsBareListingsComeOut() {
+        String more = "{\"__typename\":\"MarketplaceSeeMoreButton\",\"id\":\"m\"}";
+        String row = "{\"data\":{\"viewer\":{\"marketplace_themed_feed_unit\":{\"__typename\":\"MarketplaceThemedUnit\","
+                + "\"title\":\"Just listed\",\"listings\":[%s]}}},\"extensions\":{\"is_final\":true}}";
+        String whole = String.format(row, product(1) + "," + more + "," + product(2));
+        String query = "MarketplaceHomeFeedOrganicThemedQuery";
+        assertSame(whole, MarketplaceAdFilterForTests.responseWhole(query, whole));
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        assertEquals(String.format(row, more), MarketplaceAdFilterForTests.responseWhole(query, whole));
+        String counters = counterLine();
+        assertTrue(counters, counters.contains(MarketplaceSearchAds.FEED_REMOVED + " 2"));
+    }
+
     @Test
     public void offTheHomeAnswersGoOnAsTheyCame() {
         String whole = home(true, MarketplaceSearchAdsTest.listing(1), bareItem(2));
@@ -374,8 +443,7 @@ public class MarketplaceFeedTest {
         // Whatever else Facebook fetches ahead still reaches Relay, Marketplace's other queries and
         // keys that name no query included.
         for (String other : new String[] {"_SKIP_QUERY_PARAMS_GemstoneHomeSurfaceQuery",
-                "_SKIP_QUERY_PARAMS_MarketplaceClientCacheInvalidationQuery",
-                "_SKIP_QUERY_PARAMS_MarketplaceSurfaceHighlightsSurfaceQuery", "28943273872040988",
+                "_SKIP_QUERY_PARAMS_MarketplaceClientCacheInvalidationQuery", "28943273872040988",
                 "_SKIP_QUERY_PARAMS_MarketplaceHomeFeedSeenMutation", "Marketplace", "", null}) {
             assertFalse(other, MarketplaceAdFilter.holdsPrefetch(other));
             assertSame(other, MarketplaceAdFilter.prefetchedId(other));

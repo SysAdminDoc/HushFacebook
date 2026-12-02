@@ -348,7 +348,7 @@ final class MarketplaceSearchAds {
             // In a home answer, a bare product item streamed into a unit's array is a listing too (#643).
             if (path != null && at != null && !at.isEmpty() && at.get(at.size() - 1) instanceof Integer
                     && data != null && data.kind == '{'
-                    && (data.member(s, "node") != null || listings && listingType(s, data) != null)) {
+                    && (data.member(s, "node") != null || (listings || everything) && listingType(s, data) != null)) {
                 String list = key(at, at.size() - 1);
                 int index = (Integer) at.get(at.size() - 1);
                 TreeSet<Integer> out = listOf(list);
@@ -457,6 +457,8 @@ final class MarketplaceSearchAds {
                 FeedFilterCounters.removed(ROUTE, took, REMOVED);
                 if (titles > 0) FeedFilterCounters.removed(ROUTE, titles, MarketplaceSearchSyntax.REMOVED);
                 if (feed > 0) FeedFilterCounters.removed(ROUTE, feed, FEED_REMOVED);
+            } else if (everything || listings) {
+                out += bare(s, value, at, part);
             }
             for (int i = 0; i < value.items.size(); i++) {
                 Value item = value.items.get(i);
@@ -508,6 +510,34 @@ final class MarketplaceSearchAds {
             part.listings += took;
             FeedFilterCounters.sawList(ROUTE, took);
             if (!left) result.remove();
+            return took;
+        }
+
+        /**
+         * #643, 588's home with Hide the Marketplace feed on: a list can hold its listings bare,
+         * product items with no edge or node around them, as the rows over Today's picks may (S22,
+         * 2026-12-02: six tiles stood there after the home's own unit was emptied). Those listings
+         * come out of [array], which lies at [at], or somewhere unknown when null, and the rest of
+         * it stays. Answers how many came out.
+         */
+        private int bare(String s, Value array, @Nullable List<Object> at, Part part) {
+            TreeSet<Integer> list = null;
+            int took = 0;
+            for (int i = 0; i < array.items.size(); i++) {
+                Value item = array.items.get(i);
+                // A unit's array that inside() emptied comes here too, its listings already gone.
+                if (item.gone || item.kind != '{' || listingType(s, item) == null) continue;
+                item.remove();
+                took++;
+                part.took(FEED_REMOVED);
+                if (at == null) continue;
+                if (list == null) list = listOf(key(at, at.size()));
+                list.add(i);
+            }
+            if (took == 0) return 0;
+            part.listings += took;
+            FeedFilterCounters.sawList(ROUTE, took);
+            FeedFilterCounters.removed(ROUTE, took, FEED_REMOVED);
             return took;
         }
 
