@@ -2636,8 +2636,8 @@ final class L10nTableVi {
                 "Ch\u01b0a c\u00f3 b\u1ea3n sao danh s\u00e1ch b\u1ea1n b\u00e8 c\u1ee7a b\u1ea1n.");
         table.put("No dot or count on Feeds, Gaming, Events and the other tabs not listed here. The Reels tab has its own switch.",
                 "Kh\u00f4ng c\u00f3 ch\u1ea5m hay s\u1ed1 \u0111\u1ebfm tr\u00ean B\u1ea3ng feed, Ch\u01a1i game, S\u1ef1 ki\u1ec7n v\u00e0 c\u00e1c tab kh\u00e1c kh\u00f4ng c\u00f3 \u1edf \u0111\u00e2y. Tab Reels c\u00f3 c\u00f4ng t\u1eafc ri\u00eang.");
-        table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.",
-                "Kh\u00f4ng c\u00f3 ch\u1ea5m hay s\u1ed1 tr\u00ean tab n\u00e0y, c\u0169ng nh\u01b0 c\u1ea1nh m\u0169i t\u00ean b\u00ean t\u00ean b\u1ea1n \u1edf \u0111\u1ea7u Menu. Menu v\u1eabn hi\u1ec7n n\u1ed9i dung m\u1edbi khi b\u1ea1n m\u1edf.");
+        table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.",
+                "Kh\u00f4ng c\u00f3 ch\u1ea5m hay s\u1ed1 tr\u00ean tab n\u00e0y, c\u0169ng nh\u01b0 c\u1ea1nh m\u0169i t\u00ean b\u00ean t\u00ean b\u1ea1n \u1edf \u0111\u1ea7u Menu v\u00e0 trang c\u00e1 nh\u00e2n c\u1ee7a b\u1ea1n. Menu v\u1eabn hi\u1ec7n n\u1ed9i dung m\u1edbi khi b\u1ea1n m\u1edf.");
         table.put("No dot or count on this tab. Its page still shows what's new when you open it.",
                 "Kh\u00f4ng c\u00f3 ch\u1ea5m hay s\u1ed1 \u0111\u1ebfm tr\u00ean tab n\u00e0y. Trang c\u1ee7a tab v\u1eabn hi\u1ec7n n\u1ed9i dung m\u1edbi khi b\u1ea1n m\u1edf.");
         table.put("No dot or new count on the Reels tab, called Video on some accounts. Other tabs keep theirs.",

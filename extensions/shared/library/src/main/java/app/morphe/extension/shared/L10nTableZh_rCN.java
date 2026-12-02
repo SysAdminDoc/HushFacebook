@@ -2636,8 +2636,8 @@ final class L10nTableZh_rCN {
                 "\u8fd8\u6ca1\u6709\u4f60\u7684\u597d\u53cb\u5217\u8868\u526f\u672c\u3002");
         table.put("No dot or count on Feeds, Gaming, Events and the other tabs not listed here. The Reels tab has its own switch.",
                 "\u201c\u52a8\u6001\u201d\u3001\u201c\u6e38\u620f\u201d\u3001\u201c\u6d3b\u52a8\u201d\u4ee5\u53ca\u6b64\u5904\u672a\u5217\u51fa\u7684\u5176\u4ed6\u6807\u7b7e\u9875\u4e0a\u4e0d\u663e\u793a\u5706\u70b9\u6216\u6570\u5b57\u3002Reels \u6807\u7b7e\u9875\u6709\u5355\u72ec\u7684\u5f00\u5173\u3002");
-        table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.",
-                "\u6b64\u6807\u7b7e\u9875\u548c\u201c\u83dc\u5355\u201d\u9876\u90e8\u4f60\u540d\u5b57\u65c1\u7684\u7bad\u5934\u4e0a\u4e0d\u663e\u793a\u5706\u70b9\u6216\u6570\u5b57\u3002\u6253\u5f00\u201c\u83dc\u5355\u201d\u65f6\u4ecd\u4f1a\u663e\u793a\u65b0\u5185\u5bb9\u3002");
+        table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.",
+                "\u6b64\u6807\u7b7e\u9875\u4ee5\u53ca\u201c\u83dc\u5355\u201d\u548c\u4f60\u7684\u4e2a\u4eba\u4e3b\u9875\u9876\u90e8\u4f60\u540d\u5b57\u65c1\u7684\u7bad\u5934\u4e0a\u4e0d\u663e\u793a\u5706\u70b9\u6216\u6570\u5b57\u3002\u6253\u5f00\u201c\u83dc\u5355\u201d\u65f6\u4ecd\u4f1a\u663e\u793a\u65b0\u5185\u5bb9\u3002");
         table.put("No dot or count on this tab. Its page still shows what's new when you open it.",
                 "\u6b64\u6807\u7b7e\u9875\u4e0a\u4e0d\u663e\u793a\u5706\u70b9\u6216\u6570\u5b57\u3002\u6253\u5f00\u5b83\u65f6\uff0c\u9875\u9762\u4ecd\u4f1a\u663e\u793a\u6709\u54ea\u4e9b\u65b0\u5185\u5bb9\u3002");
         table.put("No dot or new count on the Reels tab, called Video on some accounts. Other tabs keep theirs.",

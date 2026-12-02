@@ -2636,8 +2636,8 @@ final class L10nTableEs {
                 "Todav\u00eda no hay una copia de tu lista de amigos.");
         table.put("No dot or count on Feeds, Gaming, Events and the other tabs not listed here. The Reels tab has its own switch.",
                 "Sin punto ni n\u00famero en Feeds, Gaming, Eventos y las dem\u00e1s pesta\u00f1as que no aparecen aqu\u00ed. La pesta\u00f1a Reels tiene su propio interruptor.");
-        table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.",
-                "Sin punto ni n\u00famero en esta pesta\u00f1a ni junto a la flecha al lado de tu nombre, arriba en Men\u00fa. Men\u00fa sigue mostrando lo nuevo cuando lo abres.");
+        table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.",
+                "Sin punto ni n\u00famero en esta pesta\u00f1a ni junto a la flecha al lado de tu nombre, arriba en Men\u00fa y en tu perfil. Men\u00fa sigue mostrando lo nuevo cuando lo abres.");
         table.put("No dot or count on this tab. Its page still shows what's new when you open it.",
                 "Sin punto ni n\u00famero en esta pesta\u00f1a. Su p\u00e1gina sigue mostrando lo nuevo cuando la abres.");
         table.put("No dot or new count on the Reels tab, called Video on some accounts. Other tabs keep theirs.",

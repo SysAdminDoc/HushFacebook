@@ -2636,8 +2636,8 @@ final class L10nTableTr {
                 "Hen\u00fcz arkada\u015f listenin bir kopyas\u0131 yok.");
         table.put("No dot or count on Feeds, Gaming, Events and the other tabs not listed here. The Reels tab has its own switch.",
                 "Ak\u0131\u015flar, Oyun, Etkinlikler ve burada listelenmeyen di\u011fer sekmelerde nokta ya da say\u0131 olmaz. Reels sekmesinin kendi anahtar\u0131 var.");
-        table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.",
-                "Bu sekmede ve Men\u00fc'n\u00fcn \u00fcst\u00fcnde ad\u0131n\u0131n yan\u0131ndaki okta nokta ya da say\u0131 yok. Men\u00fc a\u00e7t\u0131\u011f\u0131nda yenilikleri yine g\u00f6sterir.");
+        table.put("No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.",
+                "Bu sekmede ve Men\u00fc'n\u00fcn ve profilinin \u00fcst\u00fcnde ad\u0131n\u0131n yan\u0131ndaki okta nokta ya da say\u0131 yok. Men\u00fc a\u00e7t\u0131\u011f\u0131nda yenilikleri yine g\u00f6sterir.");
         table.put("No dot or count on this tab. Its page still shows what's new when you open it.",
                 "Bu sekmede nokta ya da say\u0131 olmaz. Sayfas\u0131 a\u00e7t\u0131\u011f\u0131nda yenilikleri g\u00f6stermeye devam eder.");
         table.put("No dot or new count on the Reels tab, called Video on some accounts. Other tabs keep theirs.",

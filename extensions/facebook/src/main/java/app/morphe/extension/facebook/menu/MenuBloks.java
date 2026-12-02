@@ -46,8 +46,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>The number by your name at the top of the Menu, which counts what's new on your other profiles
  * (#605), is a native template node in the same view, with no text naming it either. Beside it sit
  * the nodes that log it as it shows, one of them an {@code fb_badging_event} for the
- * {@code menu_profile} position. While Hide the Menu tab badge is on, a node holding that logging
- * node in its own lists leaves whatever list it's in, however short.
+ * {@code menu_profile} position and one the switcher's own {@code mini_switcher_ep_badge_count}. The
+ * dot on the same arrow by your name at the top of your own profile comes the same way, in the
+ * header the server draws there, and not from the native arrow {@code TabBadges.switcherCount}
+ * reaches. While Hide the Menu tab badge is on, a node holding the switcher's count logger, or a
+ * badging event for a spot whose name says profile, in its own lists leaves whatever list it's in,
+ * however short. A badge logged for any other spot, a shortcut or a row in the switcher's sheet,
+ * stays.
  *
  * <p>Every list also goes past {@link MenuName#read}, which keeps your name from the same view so a
  * big font doesn't break a word of it (#605).
@@ -75,14 +80,20 @@ public final class MenuBloks {
     static final String CREATE_PAGE_HIDDEN = "Create Facebook Page";
 
     /**
-     * What the node beside the number by your name at the top of the Menu holds (#605): the name of
-     * the event it logs as the number shows, and that event's position.
+     * What the nodes beside the badge on the arrow by your name hold (#605): the name of the event
+     * one logs as the badge shows, the field naming the badge's spot in that event's fields, and
+     * the word every spot on that arrow has in its name ({@code menu_profile} at the top of the
+     * Menu, {@code profile_page} on your profile).
      */
     static final String BADGE_EVENT = "fb_badging_event";
-    static final String MENU_PROFILE_BADGE = "\"badge_position\":\"menu_profile\"";
+    static final String BADGE_POSITION = "\"badge_position\":\"";
+    static final String PROFILE_SPOT = "profile";
 
-    /** What a left-out number by your name is counted under. */
-    static final String PROFILE_BADGE_HIDDEN = "number by your name";
+    /** The event the account switcher logs its own count on the arrow under. */
+    static final String SWITCHER_COUNT = "mini_switcher_ep_badge_count";
+
+    /** What a left-out badge by your name is counted under. */
+    static final String PROFILE_BADGE_HIDDEN = "badge by your name";
 
     /** The Hook status name of the hook. */
     static final String HOOK = "Menu Bloks children";
@@ -98,7 +109,7 @@ public final class MenuBloks {
     /** Each node's bits. Bloks nodes keep Object's identity equality, so this is by node. */
     private static final Map<Object, Integer> HOLDS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    /** Whether each node is the number by your name, by node the same way. */
+    /** Whether each node is the badge by your name, by node the same way. */
     private static final Map<Object, Boolean> BADGES = Collections.synchronizedMap(new WeakHashMap<>());
 
     private MenuBloks() {
@@ -198,9 +209,9 @@ public final class MenuBloks {
     }
 
     /**
-     * [list] without the number by your name at the top of the Menu, or [list] itself when it holds
-     * none. That number is a node of its own, often the only child of its list, so the list can come
-     * back empty.
+     * [list] without the badge on the arrow by your name, at the top of the Menu or of your profile,
+     * or [list] itself when it holds none. That badge is a node of its own, often the only child of
+     * its list, so the list can come back empty.
      */
     static List<?> withoutProfileBadge(List<?> list) throws IllegalAccessException {
         List<Object> kept = null;
@@ -219,9 +230,10 @@ public final class MenuBloks {
     }
 
     /**
-     * Whether [node] is the number by your name: one of the nodes in its own lists logs
-     * {@link #BADGE_EVENT} for the {@link #MENU_PROFILE_BADGE} position. That logging node, its
-     * siblings and whatever holds the number further up aren't it, so each of those stays.
+     * Whether [node] is the badge by your name: one of the nodes in its own lists logs
+     * {@link #SWITCHER_COUNT}, or {@link #BADGE_EVENT} for a spot named with {@link #PROFILE_SPOT}.
+     * That logging node, its siblings and whatever holds the badge further up aren't it, so each of
+     * those stays.
      */
     static boolean isProfileBadge(@Nullable Object node) throws IllegalAccessException {
         SparseArray<?> attributes = attributesOf(node);
@@ -250,10 +262,20 @@ public final class MenuBloks {
             Object attribute = attributes.valueAt(index);
             if (!(attribute instanceof String)) continue;
             String text = (String) attribute;
+            if (text.equals(SWITCHER_COUNT)) return true;
             if (text.equals(BADGE_EVENT)) event = true;
-            else if (text.contains(MENU_PROFILE_BADGE)) position = true;
+            else if (namesAProfileSpot(text)) position = true;
         }
         return event && position;
+    }
+
+    /** Whether [fields], a logging node's JSON, puts its badge in a spot whose name holds {@link #PROFILE_SPOT}. */
+    static boolean namesAProfileSpot(String fields) {
+        int at = fields.indexOf(BADGE_POSITION);
+        if (at < 0) return false;
+        int start = at + BADGE_POSITION.length();
+        int end = fields.indexOf('"', start);
+        return end > start && fields.substring(start, end).contains(PROFILE_SPOT);
     }
 
     @Nullable

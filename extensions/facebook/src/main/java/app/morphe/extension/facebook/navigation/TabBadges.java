@@ -35,8 +35,9 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * (#605). Where Facebook builds that arrow natively, its component hands the count to
  * {@link #switcherCount} as it's built, which answers 0 while the Menu tab's switch is on, so the
  * arrow shows no number. Where the top of the Menu is a Bloks view, as on some 588 accounts, the number by your
- * name is a Bloks node that never reaches that component, and
- * {@link app.morphe.extension.facebook.menu.MenuBloks} leaves it out under the same switch.
+ * name is a Bloks node that never reaches that component, and so is the dot on the arrow by your name in
+ * the header the server draws at the top of your own profile.
+ * {@link app.morphe.extension.facebook.menu.MenuBloks} leaves both out under the same switch.
  *
  * <p>Nothing here marks anything seen or touches a notification, so they still arrive and
  * the Notifications tab still lists them. A launcher that counts the notifications in the shade on
@@ -52,7 +53,7 @@ public final class TabBadges {
     /** Counted each time a launcher writer was about to put a count on the icon and wrote 0. */
     static final String ICON_CLEARED = "app icon count cleared";
 
-    /** Counted each time the arrow by your name in Menu was about to show a count and showed none. */
+    /** Counted each time the native arrow by your name was about to show a count and showed none. */
     static final String SWITCHER_CLEARED = "account switcher count cleared";
 
     private static final String FAMILY = FamilyNames.TAB_BADGES;

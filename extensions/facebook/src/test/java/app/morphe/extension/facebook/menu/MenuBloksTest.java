@@ -266,19 +266,29 @@ public class MenuBloksTest {
         assertTrue(statusLine(), statusLine().contains("threw"));
     }
 
-    /** A node's answer is kept, so a layout pass over the same node doesn't read it again. */
     /**
      * The number by your name at the top of the Menu as 588 draws it (#605): a native template
      * holding its value, beside the two nodes that log it as it shows.
      */
     private static Node profileBadge(String position, int count) {
-        return column(
-                new Node().with(38, "y0nq9h:17").with(40, "{\"__ntvalue__\":\"" + count + "\"}"),
-                new Node().with(36, "fb_badging_event").with(38, "{\"badge_display_style\":\"numbered\","
-                        + "\"badge_position\":\"" + position + "\",\"event_type\":\"impression\",\"surface\":\"menu\","
-                        + "\"use_case_id\":\"profile\",\"badge_value\":" + count + "}"),
-                new Node().with(36, "mini_switcher_ep_badge_count")
-                        .with(38, "{\"entry_point_badge_count\":" + count + ",\"initiator_account_type\":0}"));
+        return column(badgeValue(count), badgeEvent(position, "menu", count), switcherBadgeCount(count));
+    }
+
+    private static Node badgeValue(int count) {
+        return new Node().with(38, "y0nq9h:17").with(40, "{\"__ntvalue__\":\"" + count + "\"}");
+    }
+
+    /** The node logging a badge as it shows, for the badge's [position] on [surface]. */
+    private static Node badgeEvent(String position, String surface, int count) {
+        return new Node().with(36, "fb_badging_event").with(38, "{\"badge_display_style\":\"numbered\","
+                + "\"badge_position\":\"" + position + "\",\"event_type\":\"impression\",\"surface\":\"" + surface
+                + "\",\"use_case_id\":\"profile\",\"badge_value\":" + count + "}");
+    }
+
+    /** The node logging the count on the account switcher's way in. */
+    private static Node switcherBadgeCount(int count) {
+        return new Node().with(36, "mini_switcher_ep_badge_count")
+                .with(38, "{\"entry_point_badge_count\":" + count + ",\"initiator_account_type\":0}");
     }
 
     @Test
@@ -298,18 +308,56 @@ public class MenuBloksTest {
         List<Object> beside = Arrays.asList(name, badge);
         assertEquals(Collections.singletonList(name), MenuBloks.children(beside));
         String line = counterLine();
-        assertTrue(line, line != null && line.contains("number by your name 2"));
+        assertTrue(line, line != null && line.contains(MenuBloks.PROFILE_BADGE_HIDDEN + " 2"));
     }
 
-    /** A badge logged for another spot in the Menu isn't the number by your name, and stays. */
+    /**
+     * The dot on the switcher arrow by your name at the top of your own profile (#605), which the
+     * profile page logs for its own spot. With the switch on the dot leaves and the arrow stays.
+     */
+    @Test
+    public void theDotOnYourProfilesArrowGoesWithTheSameSwitch() {
+        Node arrow = new Node().with(36, "Open profile switcher").with(45, "button");
+        Node dot = column(badgeValue(1), badgeEvent("profile_page", "profile", 1));
+        Node name = new Node().with(38, "Matt Parker");
+        Node header = column(name, arrow, dot);
+        List<Object> row = header.children();
+        assertSame("off, the dot stays", row, MenuBloks.children(row));
+
+        Settings.HIDE_MENU_TAB_BADGE.save(true);
+        assertEquals("the dot leaves, your name and the arrow stay", Arrays.asList(name, arrow), MenuBloks.children(row));
+        assertSame("the nodes logging the dot stay", dot.children(), MenuBloks.children(dot.children()));
+        String line = counterLine();
+        assertTrue(line, line != null && line.contains(MenuBloks.PROFILE_BADGE_HIDDEN + " 1"));
+    }
+
+    /** A count on the switcher's way in that only the switcher's own count logger names goes too. */
+    @Test
+    public void aCountOnlyTheSwitcherLogsGoesToo() {
+        Settings.HIDE_MENU_TAB_BADGE.save(true);
+        Node arrow = new Node().with(36, "Open profile switcher");
+        Node count = column(badgeValue(4), switcherBadgeCount(4));
+        assertEquals(Collections.singletonList(arrow), MenuBloks.children(Arrays.asList(arrow, count)));
+    }
+
+    /**
+     * A badge logged for another spot, such as a Menu shortcut or a row in the switcher's sheet,
+     * isn't on the arrow by your name, and stays.
+     */
     @Test
     public void aBadgeForAnotherSpotStays() {
         Settings.HIDE_MENU_TAB_BADGE.save(true);
-        List<Object> other = column(profileBadge("menu_bookmark", 3)).children();
-        assertSame(other, MenuBloks.children(other));
+        for (Node badge : new Node[] {
+                column(badgeValue(3), badgeEvent("menu_bookmark", "menu", 3)),
+                column(badgeValue(3), badgeEvent("bottom_sheet_vertical", "bottom_sheet", 3)),
+                column(badgeValue(3), new Node().with(36, "impression").with(38, "{\"badge_position\":\"profile_page\"}"))}) {
+            List<Object> other = column(badge).children();
+            assertSame(other, MenuBloks.children(other));
+        }
         assertNull(counterLine());
     }
 
+    /** A node's answer is kept, so a layout pass over the same node doesn't read it again. */
     @Test
     public void aNodesAnswerIsKept() {
         Settings.HIDE_MENU_SHORTCUTS.save(true);
