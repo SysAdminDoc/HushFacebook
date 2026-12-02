@@ -226,6 +226,9 @@ class PostMenuItemsFixtureTest {
                 val render = renders.single()
                 val rowsAt = preferenceRowsAt(render)
                 assertTrue("$name: ${render.definingClass}->render hands no two rows on", rowsAt != null)
+                // 588 hands the rows to a static column right away; 589 builds its column with a constructor a few moves on.
+                assertEquals("$name: the column right after the rows", version != "589.0.0.103.55",
+                    render.code()[rowsAt!!].opcode == Opcode.INVOKE_STATIC)
 
                 val pool = (loggerClasses + ExtensionDex.classDef(SETTINGS_STATUS)).associateByTo(mutableMapOf()) { it.type }
                 pool += FixtureDex.classes(bundle, setOf(render.definingClass, titles.single()))
@@ -242,12 +245,14 @@ class PostMenuItemsFixtureTest {
                 assertEquals("$name: and draws nothing on a yes",
                     listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
                     patched.subList(1, 5).map { it.opcode })
-                val filter = patched[rowsAt!! + 5]
+                val filter = patched[rowsAt + 5]
                 assertEquals("$name: the rows go through the extension", POST_MENU_REEL_PREFERENCE_ROWS, filter.called())
                 val rows = (filter as RegisterRangeInstruction).startRegister
+                assertEquals("$name: the filter takes the rows the list call answered", (original[rowsAt - 1] as OneRegisterInstruction).registerA, rows)
                 assertEquals("$name: the rows come back in v$rows", listOf(Opcode.MOVE_RESULT_OBJECT, rows),
                     listOf(patched[rowsAt + 6].opcode, (patched[rowsAt + 6] as OneRegisterInstruction).registerA))
-                assertEquals("$name: then go to their column", original[rowsAt].called(), patched[rowsAt + 7].called())
+                assertEquals("$name: then on as before", listOf(original[rowsAt].opcode, original[rowsAt].called()),
+                    listOf(patched[rowsAt + 7].opcode, patched[rowsAt + 7].called()))
                 checked += version
             }
         }
