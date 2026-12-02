@@ -19,6 +19,7 @@ import app.morphe.patches.facebook.shared.MOBILE_CONFIG
 import app.morphe.patches.facebook.shared.readsMobileConfig
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.namedRegisters
 import app.morphe.util.writersReaching
@@ -82,6 +83,8 @@ private val Method.code get() = implementation?.instructions?.toList().orEmpty()
 
 private fun MethodReference.params() = parameterTypes.map(CharSequence::toString)
 
+private const val OBJECT = "Ljava/lang/Object;"
+
 /** Where [method] reads [CREATION_TIME] through TreeJNI.getTimeValue, or -1 unless it does exactly once. */
 internal fun creationTimeRead(method: Method): Int = creationTimeReads(method).singleOrNull() ?: -1
 
@@ -102,18 +105,22 @@ internal fun creationTimeReads(method: Method): List<Int> {
 }
 
 /**
- * The server switch's call in [method] before [read]: invoke-static of a method taking an object, a
- * Function0 and an int and answering a boolean, with a move-result after it. Null unless there's one.
+ * Whether [code] asks a server switch at [at]: invoke-static of a method taking an object, a Function0
+ * and the field's number (588) or a second Function0 handing it over (589), answering a boolean that a
+ * move-result takes right after.
  */
+internal fun asksServerSwitch(code: List<Instruction>, at: Int): Boolean {
+    val reference = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    val params = reference.params()
+    return (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+        reference.returnType == "Z" && params.size == 3 && params[0].startsWith("L") && params[1] == FUNCTION0 &&
+        (params[2] == "I" || params[2] == FUNCTION0) && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT
+}
+
+/** The server switch's call ([asksServerSwitch]) in [method] before [read]. Null unless there's one. */
 internal fun postDateGate(method: Method, read: Int): Int? {
     val code = method.code
-    return (0 until read).filter { at ->
-        val reference = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
-        val params = reference.params()
-        (code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE) && reference.returnType == "Z" && params.size == 3 &&
-            params[0].startsWith("L") && params[1] == FUNCTION0 && params[2] == "I" &&
-            code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT
-    }.singleOrNull()
+    return (0 until read).filter { asksServerSwitch(code, it) }.singleOrNull()
 }
 
 /** Whether [instruction] calls a (Context, FbUserSession, long) to String formatter. */
@@ -365,20 +372,33 @@ internal const val REASON_ALONE_FLAG = "Rec reason exclusive mode is only suppor
 internal const val REASON_ALONE = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->reasonAlone(Z)Z"
 
 /**
- * Where [method] holds the reason-alone flag: the move-result of the first Boolean.booleanValue()
- * past [REASON_ALONE_FLAG], within a few instructions of it. -1 unless the message is there once.
+ * Where [method] holds the reason-alone flag: the move-result of the first Boolean unbox
+ * ([unboxesBoolean]) past [REASON_ALONE_FLAG], within a few instructions of it. -1 unless the
+ * message is there once.
  */
 internal fun reasonAloneRead(method: Method): Int {
     val code = method.code
     val named = code.indices.filter {
         ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == REASON_ALONE_FLAG
     }.singleOrNull() ?: return -1
-    val unbox = (named + 1 until minOf(code.size, named + 16)).firstOrNull {
-        val reference = (code[it] as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstOrNull false
-        code[it].opcode == Opcode.INVOKE_VIRTUAL && reference.definingClass == "Ljava/lang/Boolean;" &&
-            reference.name == "booleanValue" && reference.returnType == "Z"
-    } ?: return -1
+    val unbox = (named + 1 until minOf(code.size, named + 16)).firstOrNull { unboxesBoolean(code, it) } ?: return -1
     return if (code.getOrNull(unbox + 1)?.opcode == Opcode.MOVE_RESULT) unbox + 1 else -1
+}
+
+/**
+ * Whether `code[at]` unboxes a Boolean: Boolean.booleanValue(), or (589) a static (Object) boolean
+ * call on the object the call right before it answered, the helper Redex outlines a check-cast to
+ * Boolean and booleanValue() into.
+ */
+internal fun unboxesBoolean(code: List<Instruction>, at: Int): Boolean {
+    val reference = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    if (reference.returnType != "Z") return false
+    if (code[at].opcode == Opcode.INVOKE_VIRTUAL) {
+        return reference.definingClass == "Ljava/lang/Boolean;" && reference.name == "booleanValue"
+    }
+    if (code[at].opcode != Opcode.INVOKE_STATIC || reference.params() != listOf(OBJECT)) return false
+    val answer = code.getOrNull(at - 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } ?: return false
+    return (code[at] as FiveRegisterInstruction).registerC == (answer as OneRegisterInstruction).registerA
 }
 
 /** The reel footer's builder, the one method that reads [REASON_ALONE_FLAG] as a boolean. */
@@ -645,12 +665,28 @@ internal fun soundTicker(method: Method, call: Int): Pair<Int, Int>? {
     val params = ((code[init] as ReferenceInstruction).reference as MethodReference).params()
     val args = code[init].namedRegisters()
     if (FUNCTION0 !in params || params.getOrNull(args.indexOf(label) - 1) != STRING) return null
-    val created = (call + 2 until init).lastOrNull {
-        code[it].opcode == Opcode.NEW_INSTANCE && (code[it] as OneRegisterInstruction).registerA == args[0]
-    } ?: return null
+    val created = newInstanceReaching(method, init, args[0])?.takeIf { it > call + 1 } ?: return null
     if ((created until init).any { code[it] is OffsetInstruction || !code[it].opcode.canContinue() }) return null
     if (method.writersReaching(init, label) != listOf(call + 1)) return null
     return created to init
+}
+
+/**
+ * The new-instance whose object [register] holds as `code[at]` starts, through the object moves 589
+ * copies it up into a constructor's range with, or null unless one way leads there.
+ */
+private fun newInstanceReaching(method: Method, at: Int, register: Int): Int? {
+    val code = method.code
+    var index = at
+    var holder = register
+    repeat(4) {
+        val writer = method.writersReaching(index, holder).singleOrNull()?.takeIf { it >= 0 } ?: return null
+        if (code[writer].opcode == Opcode.NEW_INSTANCE) return writer
+        if (code[writer].opcode !in OBJECT_MOVES) return null
+        index = writer
+        holder = (code[writer] as TwoRegisterInstruction).registerB
+    }
+    return null
 }
 
 private fun Instruction.written(): List<Int> {
@@ -660,21 +696,42 @@ private fun Instruction.written(): List<Int> {
 }
 
 /**
+ * The instructions in [flow] that lead on to [at] without passing [from], [from] included, or null
+ * unless every way to [at] passes [from].
+ */
+internal fun leadingTo(flow: ControlFlow, at: Int, from: Int): Set<Int>? {
+    val into = Array(flow.instructions.size) { mutableListOf<Int>() }
+    flow.instructions.indices.forEach { source -> (flow.normal[source] + flow.exceptional[source]).forEach { into[it] += source } }
+    val seen = mutableSetOf<Int>()
+    val queue = ArrayDeque(into[at])
+    while (queue.isNotEmpty()) {
+        val index = queue.removeFirst()
+        if (!seen.add(index) || index == from) continue
+        if (index == 0) return null
+        queue += into[index]
+    }
+    return seen.takeIf { from in it }
+}
+
+/**
  * A register to carry the attribution from the wording at [call] to the ticker label at [at], whose
  * constructor runs at [init]: nothing reads it from right after the wording on, and nothing writes
- * it up to that constructor. Refuses unless the code between runs straight down, nothing jumping in,
- * so the copy always happens on the way to the ticker.
+ * it on any way from there to that constructor. Refuses unless only the wording leads to the copy
+ * and every way to the ticker passes it, so the copy always happens on the way. 589 builds one ticker
+ * for two attribution kinds, the second jumping in after it clears the attribution's register.
  */
 private fun attributionCarrier(method: Method, call: Int, at: Int, init: Int, label: Int, attribution: Int, story: Int?): Int {
     val owner = method.definingClass
     val code = method.code
     val from = call + 2
     val flow = ControlFlow.of(method)
-    val straight = label != attribution && (from until at).all { (it + 1) in flow.normal[it] } &&
-        code.indices.none { source -> (flow.normal[source] + flow.exceptional[source]).any { it in from..at && it != source + 1 } }
-    if (!straight) throw PatchException("$PATCH: the attribution in $owner changes before its ticker label is built")
+    val onlyFromWording = code.indices.none { source -> source != call + 1 && from in flow.normal[source] + flow.exceptional[source] }
+    val region = leadingTo(flow, at, from)
+    if (label == attribution || !onlyFromWording || region == null) {
+        throw PatchException("$PATCH: the attribution in $owner changes before its ticker label is built")
+    }
     val live = RegisterLiveness.of(method).liveInto(from)
-    val written = (from..init).flatMap { code[it].written() }.toSet()
+    val written = (region + (at..init)).flatMap { code[it].written() }.toSet()
     return (0 until minOf(256, method.implementation!!.registerCount)).firstOrNull {
         it !in live && it !in written && it != label && it != attribution && it != story
     } ?: throw PatchException("$PATCH: no spare register in $owner to carry the attribution")
@@ -725,9 +782,10 @@ private fun dateSoundTicker(method: MutableMethod, call: Int, ticker: Pair<Int, 
         appendLine("move-result-object v$labelLow")
         if (labelLow != label) appendLine("move-object/from16 v$label, v$labelLow")
     }
-    // The later insert goes in first, so the earlier index still holds.
+    // The later insert goes in first, so the earlier index still holds. The hook takes over the
+    // ticker's own label, so a way that jumps to the ticker (589's second attribution kind) runs it too.
     method.addInstructions(init + 1, "move-object/from16 v$label, v$keep")
-    method.addInstructions(at, hook)
+    method.addInstructionsAtControlFlowLabel(at, hook)
     if (carrier != attribution) method.addInstructions(call + 2, "move-object/from16 v$carrier, v$attribution")
 }
 
@@ -912,6 +970,9 @@ internal fun BytecodePatchContext.holdFooterOnDate() {
  * - Accounts in that test saw the date twice with the post date on, "Jul 15, 2025" under the name
  *   and "July 15, 2025" after the caption. Each switch's answer goes to the extension, which says no
  *   while the date is on, so the date shows under the name only.
+ * - 589 (arm64 LX/09Ct;->A14, 2026-12-02) dropped both switches: every open caption gets the row, past
+ *   the same open, ad and props tests. There the extension is asked at the row's first instruction,
+ *   handed a yes as Facebook's own answer, and its no skips the row as those tests do.
  */
 internal const val CAPTION_DATE_SHOWS = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->captionDateShows(Z)Z"
 
@@ -921,43 +982,66 @@ private const val CAPTION_RENDER = "FbShortsViewerDescriptionComponentSpec_Text_
 /** How far above its creation_time read a caption date's switch may sit. */
 private const val CAPTION_GATE_REACH = 16
 
-/**
- * The server switches in [method] that let a caption's date row in: for each [CREATION_TIME] read
- * whose time goes straight into a constructor of (FbUserSession, long), the [postDateGate]-shaped
- * call closest above it, at most [CAPTION_GATE_REACH] instructions up. One call index per read.
- */
-internal fun captionDateGates(method: Method): List<Int> {
+/** The branches that test a register or two. */
+private val TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+    Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE)
+
+/** Each [CREATION_TIME] read in [method] whose time goes straight into a constructor of (FbUserSession, long): a date row. */
+internal fun captionDateReads(method: Method): List<Int> {
     val code = method.code
-    return creationTimeReads(method).mapNotNull { read ->
+    return creationTimeReads(method).filter { read ->
         val time = (code.getOrNull(read + 1) as? OneRegisterInstruction)?.takeIf { it.opcode == Opcode.MOVE_RESULT_WIDE }?.registerA
-            ?: return@mapNotNull null
-        val dated = (read + 2..minOf(read + 6, code.lastIndex)).any { at ->
+            ?: return@filter false
+        (read + 2..minOf(read + 6, code.lastIndex)).any { at ->
             val made = constructed(code[at]) ?: return@any false
             made.params() == listOf(USER_SESSION, "J") && code[at].namedRegisters().takeLast(2) == listOf(time, time + 1)
         }
-        if (!dated) return@mapNotNull null
-        (maxOf(0, read - CAPTION_GATE_REACH) until read).lastOrNull { at ->
-            val reference = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return@lastOrNull false
-            val params = reference.params()
-            code[at].opcode in STATICS && reference.returnType == "Z" && params.size == 3 && params[0].startsWith("L") &&
-                params[1] == FUNCTION0 && params[2] == "I" && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT
-        }
-    }.distinct()
+    }
+}
+
+/** The [asksServerSwitch] call closest above the date row read at [read] in [code], at most [CAPTION_GATE_REACH] up, or null. */
+private fun captionDateGate(code: List<Instruction>, read: Int): Int? =
+    (maxOf(0, read - CAPTION_GATE_REACH) until read).lastOrNull { asksServerSwitch(code, it) }
+
+/**
+ * The server switches in [method] that let a caption's date row in: for each [captionDateReads] row,
+ * the [asksServerSwitch] call closest above it, at most [CAPTION_GATE_REACH] instructions up. One call
+ * index per read; none on 589, which has no switch there.
+ */
+internal fun captionDateGates(method: Method): List<Int> {
+    val code = method.code
+    return captionDateReads(method).mapNotNull { captionDateGate(code, it) }.distinct()
 }
 
 /**
- * The reel caption's render: the one method naming [CAPTION_RENDER] that dates its caption behind a
- * server switch, mutable, in its class.
+ * Where each caption date row with no server switch above it starts in [method] (589): right past the
+ * last test in the [CAPTION_GATE_REACH] instructions above its read, the props' null test after the open
+ * and ad tests.
+ */
+internal fun captionDateBlocks(method: Method): List<Int> {
+    val code = method.code
+    return captionDateReads(method).filter { captionDateGate(code, it) == null }.mapNotNull { read ->
+        (maxOf(0, read - CAPTION_GATE_REACH) until read).lastOrNull { code[it].opcode in TESTS }?.plus(1)
+    }.distinct()
+}
+
+/** Where the test right above the caption date row starting at [block] goes when it fails, or null. */
+internal fun captionBlockSkip(method: Method, block: Int, flow: ControlFlow = ControlFlow.of(method)): Int? =
+    flow.normal[block - 1].singleOrNull { it != block }
+
+/**
+ * The reel caption's render: the one method naming [CAPTION_RENDER] that adds its caption a date row,
+ * mutable, in its class.
  */
 internal fun BytecodePatchContext.captionRender(): MutableMethod {
     val renders = classDefByStrings(CAPTION_RENDER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-        .flatMap { classDef -> classDef.methods.filter { captionDateGates(it).isNotEmpty() }.map { classDef.type to it } }
+        .flatMap { classDef -> classDef.methods.filter { captionDateReads(it).isNotEmpty() }.map { classDef.type to it } }
         // 588's Android 9 build dates the caption in a helper class (`LX/09TV;->A02`) that asks a string
         // table (`LX/0vfR;->A00(I)String`) for the render's name instead of loading it.
-        .ifEmpty { methodsNaming(CAPTION_RENDER) { captionDateGates(it).isNotEmpty() }.map { it.definingClass to it } }
+        .ifEmpty { methodsNaming(CAPTION_RENDER) { captionDateReads(it).isNotEmpty() }.map { it.definingClass to it } }
     val (owner, render) = renders.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one reel caption render that dates its caption behind a server switch, found ${renders.size}",
+        "$PATCH: expected one reel caption render that dates its caption, found ${renders.size}",
     )
     return mutableClassDefBy(owner).methods.single {
         it.name == render.name && it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString)
@@ -989,14 +1073,14 @@ internal fun captionDateSkip(method: Method, gate: Int, flow: ControlFlow = Cont
 }
 
 /**
- * The open-caption test above the caption date switch at [gate]: the one if-eqz in the
- * [OPEN_TEST_REACH] instructions above it that skips to where the switch's no goes ([captionDateSkip]),
- * testing a register only ever handed a flag ([FLAG_WRITERS]). Null unless there's exactly one.
+ * The open-caption test above [above], a caption date switch or the start of a row with none: the one
+ * if-eqz in the [OPEN_TEST_REACH] instructions above it that skips to [skip], where the switch's no or
+ * the row's own tests go, testing a register only ever handed a flag ([FLAG_WRITERS]). Null unless
+ * there's exactly one.
  */
-internal fun captionOpenTest(method: Method, gate: Int, flow: ControlFlow = ControlFlow.of(method)): Int? {
+internal fun captionOpenTest(method: Method, above: Int, skip: Int, flow: ControlFlow = ControlFlow.of(method)): Int? {
     val code = method.code
-    val skip = captionDateSkip(method, gate, flow) ?: return null
-    return (maxOf(0, gate - OPEN_TEST_REACH) until gate).filter { at ->
+    return (maxOf(0, above - OPEN_TEST_REACH) until above).filter { at ->
         if (code[at].opcode != Opcode.IF_EQZ || skip !in flow.normal[at]) return@filter false
         val writers = method.writersReaching(at, (code[at] as OneRegisterInstruction).registerA)
         writers.isNotEmpty() && writers.all { it >= 0 && code[it].opcode in FLAG_WRITERS }
@@ -1004,33 +1088,57 @@ internal fun captionOpenTest(method: Method, gate: Int, flow: ControlFlow = Cont
 }
 
 /**
- * Hands each server switch that lets a reel caption's own date row in to the extension, and the open
- * flag tested above each one ([CAPTION_DATE_OPEN]).
+ * Hands each server switch that lets a reel caption's own date row in to the extension, asks it at
+ * the start of each row no switch guards (589), and hands it the open flag tested above each one
+ * ([CAPTION_DATE_OPEN]).
  */
 internal fun BytecodePatchContext.dropCaptionDate() {
     val method = captionRender()
     val owner = method.definingClass
     val gates = captionDateGates(method)
-    // A branch onto the instruction after the switch's move-result would land past the hook.
-    if (gates.any { landedOn(method, it + 2) }) {
+    val blocks = captionDateBlocks(method)
+    // A branch onto the instruction after the switch's move-result would land past the hook, and one
+    // onto a row's start would land past its question.
+    if (gates.any { landedOn(method, it + 2) } || blocks.any { landedOn(method, it) }) {
         throw PatchException("$PATCH: something in $owner branches onto where a caption date's switch would be handed over")
     }
     val flow = ControlFlow.of(method)
     val liveness = RegisterLiveness.of(method)
     val registers = method.implementation!!.registerCount
-    val opens = gates.associate { gate ->
-        val test = captionOpenTest(method, gate, flow)
+    val skips = gates.associateWith { captionDateSkip(method, it, flow) } + blocks.associateWith { captionBlockSkip(method, it, flow) }
+    val opens = skips.entries.associate { (above, skip) ->
+        val test = skip?.let { captionOpenTest(method, above, it, flow) }
             ?: throw PatchException("$PATCH: expected one open-caption test above a caption date's switch in $owner")
         val open = (method.code[test] as OneRegisterInstruction).registerA
         // The test reads the extension's answer from a register nothing reads before writing again.
         val answer = (0 until minOf(registers, 256)).firstOrNull { it != open && it !in liveness.liveInto(test) }
             ?: throw PatchException("$PATCH: no free register for the open-caption test in $owner")
-        test to OpenTest(open, answer, method.getInstruction(captionDateSkip(method, gate, flow)!!))
+        test to OpenTest(open, answer, method.getInstruction(skip))
     }
-    // From the bottom up, so the indices above still hold. Each open test sits above its switch.
-    (gates + opens.keys).sortedDescending().forEach { at ->
+    // Facebook's own answer at a row with no switch is yes, which goes into a register nothing reads
+    // before writing again.
+    val asks = blocks.associateWith { block ->
+        val answer = (0 until minOf(registers, 256)).firstOrNull { it !in liveness.liveInto(block) }
+            ?: throw PatchException("$PATCH: no free register for a caption date's question in $owner")
+        answer to method.getInstruction<Instruction>(skips.getValue(block)!!)
+    }
+    // From the bottom up, so the indices above still hold. Each open test sits above its switch or row.
+    (gates + blocks + opens.keys).sortedDescending().forEach { at ->
         val test = opens[at]
-        if (test == null) {
+        val ask = asks[at]
+        if (ask != null) {
+            val (answer, skip) = ask
+            method.addInstructionsWithLabels(
+                at,
+                """
+                    const/16 v$answer, 0x1
+                    invoke-static/range { v$answer .. v$answer }, $CAPTION_DATE_SHOWS
+                    move-result v$answer
+                    if-eqz v$answer, :caption_undated
+                """,
+                ExternalLabel("caption_undated", skip),
+            )
+        } else if (test == null) {
             val result = (method.code[at + 1] as OneRegisterInstruction).registerA
             method.addInstructions(
                 at + 2,

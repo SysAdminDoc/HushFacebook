@@ -18,6 +18,7 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.namedRegisters
 import app.morphe.util.writersReaching
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -46,6 +47,9 @@ import org.junit.Test
  */
 class ReelPostDateFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
+
+    /** How many ways jump to the reel footer's ticker label: 589 builds one ticker for two attribution kinds. */
+    private val tickerJumps = mapOf("588.0.0.42.55" to 0, "589.0.0.103.55" to 1)
 
     @Test
     fun `each declared build hands the post date's server switch to the extension`() {
@@ -226,7 +230,15 @@ class ReelPostDateFixtureTest {
                 val read = reasonAloneRead(builder)
                 val flag = (original[read] as OneRegisterInstruction).registerA
                 val unbox = (original[read - 1] as ReferenceInstruction).reference as MethodReference
-                assertEquals("$name: the flag is unboxed right before", "booleanValue", unbox.name)
+                // 589 calls the helper Redex outlines the cast and booleanValue() into.
+                val unboxBody = if (unbox.name == "booleanValue") emptyList() else
+                    FixtureDex.classes(bundle, setOf(unbox.definingClass)).values.single().methods.single {
+                        it.name == unbox.name && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+                    }.code().map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() }
+                assertTrue("$name: the flag is unboxed right before, not $unbox", unbox.name == "booleanValue" ||
+                    unboxBody == listOf(Opcode.CHECK_CAST to "Ljava/lang/Boolean;",
+                        Opcode.INVOKE_VIRTUAL to "Ljava/lang/Boolean;->booleanValue()Z", Opcode.MOVE_RESULT to null,
+                        Opcode.RETURN to null))
                 val patched = context.mutableClassDefBy(builder.definingClass).methods.single {
                     it.name == builder.name &&
                         it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)
@@ -448,6 +460,7 @@ class ReelPostDateFixtureTest {
                 val helper = (footer.code()[call] as ReferenceInstruction).reference as MethodReference
                 val ticker = soundTicker(footer, call)
                 assertNotNull("$name: the footer builds a ticker label from its words", ticker)
+                assertEquals("$name: ways that jump to the ticker", tickerJumps.getValue(version), jumpsInto(footer, ticker!!.first))
                 val story = audioLineStory(footer, ticker!!.first, storyType)
                 assertNotNull("$name: the footer holds the story where it builds the label", story)
                 val helperClasses = FixtureDex.classes(bundle, setOf(helper.definingClass)).values.toList()
@@ -512,14 +525,16 @@ class ReelPostDateFixtureTest {
             assertEquals("$name: from its own register", attribution, (copy as TwoRegisterInstruction).registerB)
             val held = copy.registerA
             assertTrue("$name: into one nothing reads from there on", held !in RegisterLiveness.of(original).liveInto(call + 2))
-            assertTrue("$name: and nothing writes before the ticker's built", (call + 2..init).none { at ->
+            val flow = ControlFlow.of(original)
+            assertTrue("$name: only the wording leads to the copy", code.indices.none { from ->
+                from != call + 1 && call + 2 in flow.normal[from] + flow.exceptional[from]
+            })
+            val way = leadingTo(flow, created, call + 2)
+            assertNotNull("$name: every way to the ticker passes the copy", way)
+            assertTrue("$name: and nothing on the way writes it before the ticker's built", (way!! + (created..init)).none { at ->
                 code[at].opcode.setsRegister() && code[at].namedRegisters().first().let { written ->
                     written == held || (code[at].opcode.setsWideRegister() && written + 1 == held)
                 }
-            })
-            val flow = ControlFlow.of(original)
-            assertTrue("$name: nothing jumps in past the copy", code.indices.none { from ->
-                (flow.normal[from] + flow.exceptional[from]).any { it in call + 2..created && it != from + 1 }
             })
             held
         }
@@ -565,6 +580,16 @@ class ReelPostDateFixtureTest {
         assertEquals("$name: from where it was kept", keep.registerA, back.registerB)
         assertEquals("$name: the hook's instructions and the stash added",
             code.count { it.opcode != Opcode.NOP } + (end - start) + 1 + shift + added, patched.count { it.opcode != Opcode.NOP })
+        val landings = patched.mapNotNull { (it as? BuilderOffsetInstruction)?.target?.location?.index }
+        assertEquals("$name: a jump to the ticker runs the hook first",
+            jumpsInto(original, created), landings.count { it == start })
+        assertTrue("$name: and none skips it", landings.none { it in start + 1..end })
+    }
+
+    /** How many instructions in [method] jump or fall through to [at] other than the one right before it. */
+    private fun jumpsInto(method: Method, at: Int): Int {
+        val flow = ControlFlow.of(method)
+        return method.code().indices.count { it != at - 1 && at in flow.normal[it] }
     }
 
     private val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
@@ -751,7 +776,8 @@ class ReelPostDateFixtureTest {
      * creation_time after the caption, an object of (FbUserSession, long) made from the time it just
      * read, each behind a server switch a few instructions up. Each switch's answer goes to the
      * extension right after its move-result and comes back in that register, before the branch that
-     * tests it, and nothing else in the render goes on to the hook.
+     * tests it, and nothing else in the render goes on to the hook. 589 has no switch there, so each
+     * row's first instruction hands the extension a yes and skips the row on its no.
      */
     @Test
     fun `each declared build hands the caption date's server switches to the extension`() {
@@ -804,15 +830,25 @@ class ReelPostDateFixtureTest {
                 assertEquals("$name: one hook for each caption date row", 2, hooks.size)
                 val flow = ControlFlow.of(patchedMethodOf(context, render))
                 val rows = rowsOf(patchedMethodOf(context, render))
+                // 589 dropped the switches: each row's start asks the extension, handed Facebook's yes.
+                val switched = captionDateGates(render).isNotEmpty()
+                assertEquals("$name: rows with no switch", if (switched) 0 else 2, captionDateBlocks(render).size)
                 for ((at, row) in hooks.zip(rows)) {
                     assertTrue("$name: the hook at $at sits above its row at $row", at < row && row - at <= 24)
-                    assertTrue("$name: only the switch's move-result reaches the hook at $at",
+                    assertTrue("$name: only the instruction before reaches the hook at $at",
                         flow.normal.indices.none { from -> from != at - 1 && at in flow.normal[from] } &&
                             flow.exceptional.none { at in it })
-                    assertEquals("$name: the hook follows a move-result", Opcode.MOVE_RESULT, patched[at - 1].opcode)
-                    val switch = (patched[at - 2] as ReferenceInstruction).reference as MethodReference
-                    assertEquals("$name: of a switch answering a boolean", "Z", switch.returnType)
-                    assertEquals("$name: handed a Function0", "Lkotlin/jvm/functions/Function0;", switch.parameterTypes[1].toString())
+                    if (switched) {
+                        assertEquals("$name: the hook follows a move-result", Opcode.MOVE_RESULT, patched[at - 1].opcode)
+                        val switch = (patched[at - 2] as ReferenceInstruction).reference as MethodReference
+                        assertEquals("$name: of a switch answering a boolean", "Z", switch.returnType)
+                        assertEquals("$name: handed a Function0", "Lkotlin/jvm/functions/Function0;", switch.parameterTypes[1].toString())
+                    } else {
+                        assertEquals("$name: the hook is handed a yes", 1, (patched[at - 1] as NarrowLiteralInstruction).narrowLiteral)
+                        assertTrue("$name: only the row's own tests reach the yes at ${at - 1}",
+                            flow.normal.indices.none { from -> from != at - 2 && at - 1 in flow.normal[from] } &&
+                                flow.exceptional.none { at - 1 in it })
+                    }
                     val result = (patched[at - 1] as OneRegisterInstruction).registerA
                     assertEquals("$name: the hook passes that answer alone", listOf(result), patched[at].namedRegisters())
                     assertEquals("$name: the extension's answer comes back", Opcode.MOVE_RESULT, patched[at + 1].opcode)
@@ -848,7 +884,8 @@ class ReelPostDateFixtureTest {
                         answer !in liveness.liveInto(open + 3) && answer !in liveness.liveInto(closed))
                 }
                 val original = render.code()
-                assertEquals("$name: two instructions per hook", original.count { it.opcode != Opcode.NOP } + 8,
+                // Two instructions per hook, and two more for a row's own yes and its skip.
+                assertEquals("$name: two instructions per hook", original.count { it.opcode != Opcode.NOP } + if (switched) 8 else 12,
                     patched.count { it.opcode != Opcode.NOP })
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")
