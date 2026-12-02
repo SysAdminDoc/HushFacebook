@@ -1810,7 +1810,7 @@
     },
     {
       "name": "Hide profile pictures",
-      "description": "Switches that take the profile picture off the top of posts and off comments, so the name starts where the picture was, a size for the pictures on posts and on comments, and a switch that draws them as rounded squares. Everything starts off. Find them in Hushfacebook settings > News feed and Comments and writing.",
+      "description": "Switches that take the profile picture off the top of posts, off comments and off reels, so the name starts where the picture was, a size for each of those pictures, and a switch that draws the ones on posts and comments as rounded squares. Everything starts off. Find them in Hushfacebook settings > News feed, Comments and writing, and Reels and Watch.",
       "category": "Feed",
       "use": true,
       "dependencies": [

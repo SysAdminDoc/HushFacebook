@@ -3355,6 +3355,12 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	留言大頭貼大小
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	留言旁邊的大頭貼大小，單位為 dp，範圍 %1$s 到 %2$s。Facebook 只按自己的幾種尺寸繪製，所以介於中間的大小會取最接近的一種，回覆中的大頭貼也會按比例變化。留空則使用 %3$s.
 Pictures beside comments show at %1$s dp.	留言旁邊的大頭貼顯示為 %1$s dp.
+Picture size on reels	Reels 大頭貼大小
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Reels 作者旁邊的大頭貼大小，單位為 dp，範圍 %1$s 到 %2$s。Facebook 會依 Reels 播放的位置以 %3$s 到 %4$s 繪製。留空則使用 Facebook 的大小。
+Pictures on reels show at Facebook's size.	Reels 上的大頭貼以 Facebook 的大小顯示。
+Pictures on reels show at %1$s dp.	Reels 上的大頭貼顯示為 %1$s dp.
+Hide profile pictures on reels	隱藏 Reels 中的大頭貼照
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	移除 Reels 底部的大頭貼照，作者名字從大頭貼照原本的位置開始。從下一則 Reels 起生效。
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	隱藏貼文下方的查看翻譯
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	移除其他語言貼文下方 Facebook 的「查看翻譯」連結，以免誤觸。同時開啟停用自動翻譯後，每則貼文都以原文顯示，沒有連結.

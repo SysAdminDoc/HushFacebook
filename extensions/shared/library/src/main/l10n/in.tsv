@@ -3351,6 +3351,12 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Ukuran foto di komentar
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Foto profil di samping komentar, dalam dp, dari %1$s sampai %2$s. Facebook menggambarnya dengan salah satu ukurannya sendiri, jadi ukuran di antaranya dibulatkan ke yang terdekat, dan foto di balasan ikut menyesuaikan. Kosongkan untuk %3$s.
 Pictures beside comments show at %1$s dp.	Foto di samping komentar tampil dengan ukuran %1$s dp.
+Picture size on reels	Ukuran foto di reel
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Foto profil di samping pembuat reel, dalam dp, dari %1$s sampai %2$s. Facebook menggambarnya dengan ukuran %3$s sampai %4$s tergantung tempat reel diputar. Biarkan kosong untuk ukuran Facebook.
+Pictures on reels show at Facebook's size.	Foto di reel tampil dengan ukuran Facebook.
+Pictures on reels show at %1$s dp.	Foto di reel tampil dengan ukuran %1$s dp.
+Hide profile pictures on reels	Sembunyikan foto profil di reel
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Menghapus foto profil dari bagian bawah reel, sehingga nama pembuatnya dimulai di tempat foto tadi. Perubahan terlihat mulai reel berikutnya.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Sembunyikan Lihat Terjemahan di postingan
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Menghapus tautan Lihat Terjemahan dari Facebook di postingan berbahasa lain, supaya tidak tersentuh tanpa sengaja. Jika Matikan terjemahan otomatis juga aktif, setiap postingan tampil sesuai aslinya tanpa tautan.

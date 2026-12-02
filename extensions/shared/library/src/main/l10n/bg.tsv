@@ -3351,6 +3351,12 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Размер на снимката в коментарите
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Профилната снимка до коментарите, в dp, от %1$s до %2$s. Facebook я рисува в един от своите размери, така че размер между тях отива към най-близкия, а снимките в отговорите се променят пропорционално. Оставете празно за %3$s.
 Pictures beside comments show at %1$s dp.	Снимките до коментарите се показват с %1$s dp.
+Picture size on reels	Размер на снимката в клиповете
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Профилната снимка до автора на клипа, в dp, от %1$s до %2$s. Facebook я рисува с %3$s до %4$s според това къде се пуска клипът. Оставете празно за размера на Facebook.
+Pictures on reels show at Facebook's size.	Снимките в клиповете се показват с размера на Facebook.
+Pictures on reels show at %1$s dp.	Снимките в клиповете се показват с %1$s dp.
+Hide profile pictures on reels	Скриване на профилните снимки в клиповете
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Маха профилната снимка от долната част на клиповете, така че името на автора започва там, където беше снимката. Промяната се вижда от следващия клип.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Скриване на „Виж превода“ в публикациите
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Премахва връзката „Виж превода“ на Facebook от публикациите на друг език, за да не я докоснете по погрешка. Когато и „Изключване на автоматичния превод“ е включено, всяка публикация се показва така, както е написана, без връзка.

@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.requireParameterIntact
 import app.morphe.patches.facebook.misc.extension.requireThisIntact
+import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findFreeRegister
@@ -64,6 +65,13 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *   drawing everything else at 40, and takes its shape from the actor shape enum (NON_ACTOR and
  *   ACTOR). Right before it makes the photo, both go through the extension, which looks a picked
  *   size up by name.
+ * - A reel's author line (LX/08yM;->A1B, the one method holding the blank picture trace) reads its
+ *   picture's width and height in dp from two int fields of its own, read one after the other at its
+ *   top (LX/08yM;->A02 and A01, which its builder sets to 32, 36 or 40 by where the reel plays), and
+ *   hands them to whichever of its five picture builders it picks. Facebook leaves the picture out
+ *   with a flag of its viewer config (VDDViewerUIConfig's A07): an if-nez on it jumps to code that
+ *   nulls the picture, and a second if-nez on it skips the 6dp gap after the picture. Both size reads
+ *   and the first if-nez go through the extension, so the reels switch takes Facebook's own layout.
  */
 
 private const val PATCH = "Hide profile pictures"
@@ -75,6 +83,11 @@ internal const val COMMENT_PICTURE_DP = "$PROFILE_PICTURES->commentPictureDp(F)F
 internal const val REPLY_PICTURE_DP = "$PROFILE_PICTURES->replyPictureDp(F)F"
 internal const val COMMENT_PICTURE_SIZE = "$PROFILE_PICTURES->commentPictureSize(Ljava/lang/Object;F)Ljava/lang/Object;"
 internal const val COMMENT_PICTURE_SHAPE = "$PROFILE_PICTURES->commentPictureShape(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val REEL_PICTURE_DP = "$PROFILE_PICTURES->reelPictureDp(I)I"
+internal const val REEL_PICTURE_HIDDEN = "$PROFILE_PICTURES->reelPictureHidden(Z)Z"
+
+/** The trace a reel's author line names the stand-in it draws for a missing picture. */
+internal const val REEL_BLANK_PICTURE = "FbShortsViewerVideoAuthorComponentSpec:placeholder_only_for_blank_pfp"
 
 /** The caller name and trace the post header's photo builder holds. */
 internal const val POST_PHOTO_CALLER = "FDSPostHeaderActor"
@@ -434,5 +447,81 @@ internal fun BytecodePatchContext.sizeProfilePictures() {
             move-result-object v${photo.shape}
             check-cast v${photo.shape}, ${photo.shapeType}
         """,
+    )
+}
+
+/** Where a reel's author line reads its picture size and where it decides to leave the picture out. */
+internal data class ReelAuthorSite(
+    /** The two size reads, each as its index and the register it reads into, in order. */
+    val sizes: List<Pair<Int, Int>>,
+    /** The if-nez that leaves the picture out when [flag] is set. */
+    val hide: Int,
+    val flag: Int,
+    /** Where that if-nez jumps: the picture nulled, then a goto back. */
+    val nulled: Int,
+)
+
+private val ZERO_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+
+/**
+ * [render]'s two picture size reads and its no-picture branch: the one pair of int fields of its own
+ * class read one right after the other from the same object, and the nearest if-nez before the blank
+ * picture trace whose jump lands on a zero load followed by a goto. Throws when either isn't there.
+ */
+internal fun reelAuthorSite(render: Method): ReelAuthorSite {
+    val code = render.code()
+    val reads = code.withIndex().filter { (_, it) ->
+        it.opcode == Opcode.IGET && it.field().definingClass == render.definingClass && it.field().type == "I"
+    }
+    val pairs = reads.zipWithNext().filter { (first, second) ->
+        second.index == first.index + 1 &&
+            (first.value as TwoRegisterInstruction).registerB == (second.value as TwoRegisterInstruction).registerB
+    }
+    val pair = pairs.singleOrNull() ?: refuse("expected one pair of picture size reads in a reel's author line, found ${pairs.size}")
+    val sizes = pair.toList().map { it.index to (it.value as OneRegisterInstruction).registerA }
+    if (sizes[0].second == sizes[1].second) refuse("a reel's author line reads both picture sizes into v${sizes[0].second}")
+    val blank = code.indexOfFirst { it.string() == REEL_BLANK_PICTURE }
+    if (blank < 0) refuse("a reel's author line holds no blank picture trace")
+    val addresses = code.runningFold(0) { address, it -> address + it.codeUnits }
+    val indexOfAddress = addresses.withIndex().associate { (index, address) -> address to index }
+    for (at in blank - 1 downTo sizes[1].first + 1) {
+        val branch = code[at]
+        if (branch.opcode != Opcode.IF_NEZ) continue
+        val landing = indexOfAddress[addresses[at] + (branch as OffsetInstruction).codeOffset] ?: continue
+        val load = code.getOrNull(landing) ?: continue
+        if (load.opcode !in ZERO_LOADS || (load as NarrowLiteralInstruction).narrowLiteral != 0) continue
+        if (code.getOrNull(landing + 1)?.opcode !in GOTOS) continue
+        return ReelAuthorSite(sizes, at, (branch as OneRegisterInstruction).registerA, landing)
+    }
+    refuse("a reel's author line has no branch before its blank picture trace that leaves the picture out")
+}
+
+/**
+ * A reel's author line takes the typed picture size and, with the reels switch on, Facebook's own
+ * layout for no picture, which also drops the gap the picture kept from the name (#633).
+ */
+internal fun BytecodePatchContext.sizeReelPictures() {
+    val render = methodHoldingAll("reel author line", REEL_BLANK_PICTURE)
+    val site = reelAuthorSite(render)
+    val landings = jumpTargets(render)
+    val after = site.sizes[1].first + 1
+    if (after in landings) refuse("something in a reel's author line jumps to right after its picture size reads")
+    val method = mutableClassDefBy(render.definingClass).findMutableMethodOf(render)
+    // The later index first, so the earlier one stays where it was read.
+    method.addInstructionsAtControlFlowLabel(
+        site.hide,
+        """
+            invoke-static/range { v${site.flag} .. v${site.flag} }, $REEL_PICTURE_HIDDEN
+            move-result v${site.flag}
+        """,
+    )
+    method.addInstructions(
+        after,
+        site.sizes.joinToString("\n") { (_, register) ->
+            """
+                invoke-static/range { v$register .. v$register }, $REEL_PICTURE_DP
+                move-result v$register
+            """.trimIndent()
+        },
     )
 }

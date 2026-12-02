@@ -2426,6 +2426,12 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	حجم الصورة في التعليقات
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	صورة الملف الشخصي بجانب التعليقات، بوحدة dp، من %1$s إلى %2$s. يرسمها فيسبوك بأحد أحجامه الخاصة، لذا يُقرَّب أي حجم بينها إلى الأقرب، وتتغير صور الردود بالنسبة نفسها. اتركه فارغًا لاستخدام %3$s.
 Pictures beside comments show at %1$s dp.	تظهر الصور بجانب التعليقات بحجم %1$s dp.
+Picture size on reels	حجم الصورة في الريلز
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	صورة الملف الشخصي بجانب صاحب الريل، بوحدة dp، من %1$s إلى %2$s. يرسمها فيسبوك بحجم من %3$s إلى %4$s حسب مكان تشغيل الريل. اتركه فارغًا لحجم فيسبوك.
+Pictures on reels show at Facebook's size.	تظهر الصور في الريلز بحجم فيسبوك.
+Pictures on reels show at %1$s dp.	تظهر الصور في الريلز بحجم %1$s dp.
+Hide profile pictures on reels	إخفاء الصور الرمزية في الريلز
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	يزيل صورة الملف الشخصي من أسفل الريلز، بحيث يبدأ اسم صاحب الريل من حيث كانت الصورة. يظهر التغيير من الريل التالي.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	إخفاء عرض الترجمة في المنشورات
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	يزيل رابط عرض الترجمة من فيسبوك عن المنشورات المكتوبة بلغة أخرى، حتى لا تضغط عليه بالخطأ. ومع تشغيل إيقاف الترجمة التلقائية أيضًا، يظهر كل منشور كما كُتب بلا رابط.

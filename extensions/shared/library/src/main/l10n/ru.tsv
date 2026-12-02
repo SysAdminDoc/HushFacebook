@@ -3409,6 +3409,12 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Размер фото в комментариях
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Фото профиля рядом с комментариями, в dp, от %1$s до %2$s. Facebook рисует его одним из своих размеров, поэтому промежуточный размер округляется до ближайшего, а фото в ответах меняются пропорционально. Оставьте поле пустым для %3$s.
 Pictures beside comments show at %1$s dp.	Фото рядом с комментариями показываются размером %1$s dp.
+Picture size on reels	Размер фото в Reels
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Фото профиля рядом с автором Reels, в dp, от %1$s до %2$s. Facebook рисует его размером от %3$s до %4$s в зависимости от того, где воспроизводится Reels. Оставьте пустым для размера Facebook.
+Pictures on reels show at Facebook's size.	Фото в Reels показываются в размере Facebook.
+Pictures on reels show at %1$s dp.	Фото в Reels показываются размером %1$s dp.
+Hide profile pictures on reels	Скрывать фото профиля в Reels
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Убирает фото профиля в нижней части Reels, и имя автора начинается там, где было фото. Изменение применяется начиная со следующего Reels.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Скрыть «Посмотреть перевод» в публикациях
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Убирает ссылку Facebook «Посмотреть перевод» под публикациями на другом языке, чтобы на неё не нажать случайно. Если включено и «Отключить автоматический перевод», каждая публикация показывается как написана, без ссылки.

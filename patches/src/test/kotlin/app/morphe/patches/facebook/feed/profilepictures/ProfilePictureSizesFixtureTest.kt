@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -219,6 +220,71 @@ class ProfilePictureSizesFixtureTest {
                 assertEquals("$name: the shape goes back", photo.shape, (photoAfter[photo.at + 5] as OneRegisterInstruction).registerA)
                 assertEquals("$name: the shape goes back cast", photo.shapeType, photoAfter[photo.at + 6].reference())
                 assertEquals("$name: the photo grew by more than the hook", photoBefore.size + 7, photoAfter.size)
+                checked += name
+            }
+        }
+        assertTrue("no fixture bundle for ${versions.joinToString()}", checked.isNotEmpty())
+    }
+
+    @Test
+    fun `each declared build's reel author line hands its picture size and no-picture flag to the extension`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = holding(bundle, REEL_BLANK_PICTURE)
+                val render = holders.flatMap { it.methods }.single { holdsString(it, REEL_BLANK_PICTURE) }
+                val before = render.code()
+                val site = reelAuthorSite(render)
+
+                // Positive controls (#633): both reads are int fields of the line's own class, side by side,
+                // and the first is the size the plain picture turns into a float.
+                site.sizes.forEach { (at, _) ->
+                    val field = (before[at] as ReferenceInstruction).reference as FieldReference
+                    assertEquals("$name: a size read from another class", render.definingClass, field.definingClass)
+                    assertEquals("$name: a size that isn't an int", "I", field.type)
+                }
+                assertEquals("$name: the size reads aren't side by side", site.sizes[0].first + 1, site.sizes[1].first)
+                assertTrue("$name: the first size never becomes the plain picture's float", before.any {
+                    it.opcode == Opcode.INT_TO_FLOAT && (it as TwoRegisterInstruction).registerB == site.sizes[0].second
+                })
+                // The flag is a yes or no, every write of it a 0 or 1, so it can go through a boolean hook.
+                val writes = before.filter { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == site.flag }
+                assertTrue("$name: nothing sets the flag", writes.isNotEmpty())
+                writes.forEach {
+                    assertTrue("$name: the flag is set by ${it.opcode}", it is NarrowLiteralInstruction && it.narrowLiteral in 0..1)
+                }
+                assertEquals("$name: the flag's branch", Opcode.IF_NEZ, before[site.hide].opcode)
+                assertEquals("$name: the no-picture branch's landing", landsOn(before, site.hide), site.nulled)
+                // The same flag later skips the gap after the picture, one float load.
+                val gaps = before.indices.filter { at ->
+                    at > site.hide && before[at].opcode == Opcode.IF_NEZ && (before[at] as OneRegisterInstruction).registerA == site.flag
+                }
+                assertEquals("$name: the flag skips no gap", 1, gaps.size)
+                assertEquals("$name: the gap the flag skips", Opcode.CONST_HIGH16, before[gaps.single() + 1].opcode)
+                assertEquals("$name: the gap branch skips one load", gaps.single() + 2, landsOn(before, gaps.single()))
+
+                val context = PatchContexts.of(holders)
+                context.sizeReelPictures()
+                val after = context.patched(render)
+                val sizedAt = site.sizes[1].first + 1
+                site.sizes.forEachIndexed { index, (_, register) ->
+                    val call = after[sizedAt + 2 * index]
+                    assertEquals("$name: size hook ${index + 1}", REEL_PICTURE_DP, call.reference())
+                    assertEquals("$name: size hook ${index + 1} reads its size", register, (call as RegisterRangeInstruction).startRegister)
+                    assertEquals("$name: size hook ${index + 1} writes its size back", register,
+                        (after[sizedAt + 2 * index + 1] as OneRegisterInstruction).registerA)
+                }
+                val hookAt = site.hide + 4
+                assertEquals("$name: the flag hook", REEL_PICTURE_HIDDEN, after[hookAt].reference())
+                assertEquals("$name: the flag hook reads the flag", site.flag, (after[hookAt] as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: the flag goes back", site.flag, (after[hookAt + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the branch after the flag hook", Opcode.IF_NEZ, after[hookAt + 2].opcode)
+                val landings = after.filterIsInstance<BuilderOffsetInstruction>().map { it.target.location.index }
+                assertEquals("$name: a jump skips the flag hook", 0, landings.count { it == hookAt + 2 })
+                assertEquals("$name: the line grew by more than the hooks", before.count { it.opcode != Opcode.NOP } + 6,
+                    after.count { it.opcode != Opcode.NOP })
                 checked += name
             }
         }

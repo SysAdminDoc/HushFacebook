@@ -418,6 +418,7 @@ public class ColdStartHooksTest {
                 ProfilePictures.feedPicture("person"));
         assertEquals("a comment drawn before the context lost its picture", "picture",
                 ProfilePictures.commentPicture("picture"));
+        assertFalse("a reel drawn before the context lost its picture", ProfilePictures.reelPictureHidden(false));
         assertFalse(PlayerSourcesForTests.recordsAPlayer());
         assertFalse("a post menu built before the context got the video item", VideoMenuItemForTests.addsAnItem());
         assertFalse("a viewer menu built before the context got the video row", VideoMenuItemForTests.addsTheViewerRow());

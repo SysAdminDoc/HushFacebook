@@ -4064,6 +4064,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_square_profile_pictures", FALSE);
 
     /**
+     * The profile picture next to a reel's author leaves, and the name starts at the edge, the way
+     * Facebook's own no-picture layout draws it
+     * ({@link app.morphe.extension.facebook.feed.ProfilePictures#reelPictureHidden}, #633). Off by
+     * default. Read as each reel's author line draws.
+     */
+    public static final BooleanSetting HIDE_REEL_PROFILE_PICTURES =
+            new BooleanSetting("hushfacebook_hide_reel_profile_pictures", FALSE);
+
+    /**
+     * How big the profile picture next to a reel's author is, in dp, digits only, blank for
+     * Facebook's (#633). Not a switch. Read as each reel's author line draws.
+     */
+    public static final StringSetting REEL_PICTURE_SIZE =
+            new StringSetting("hushfacebook_reel_picture_size", "");
+
+    /**
      * Posts you've already scrolled past stay out of the feed on later loads
      * ({@link app.morphe.extension.facebook.feed.SeenPosts}). Off by default: it remembers which
      * posts you saw, on the phone only. Posts already on screen are never touched, and a change

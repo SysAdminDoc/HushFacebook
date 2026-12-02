@@ -52,6 +52,8 @@ public class ProfilePicturesTest {
         Settings.POST_PICTURE_SIZE.resetToDefault();
         Settings.COMMENT_PICTURE_SIZE.resetToDefault();
         Settings.SQUARE_PROFILE_PICTURES.resetToDefault();
+        Settings.HIDE_REEL_PROFILE_PICTURES.resetToDefault();
+        Settings.REEL_PICTURE_SIZE.resetToDefault();
         HookStatus.clear();
     }
 
@@ -242,5 +244,68 @@ public class ProfilePicturesTest {
         String line = statusLine();
         assertTrue(line, line.contains("Counted: " + ProfilePictures.PICTURE_SIZED + " 5"));
         assertFalse("a lookup threw: " + line, line.contains("threw") || line.contains("Threw"));
+    }
+
+    @Test
+    public void theReelSwitchAndSizeStartOffInTheirPatch() {
+        assertFalse(Settings.HIDE_REEL_PROFILE_PICTURES.defaultValue);
+        assertEquals("", Settings.REEL_PICTURE_SIZE.defaultValue);
+        assertTrue(PatchFamily.PROFILE_PICTURES.switches.contains(Settings.HIDE_REEL_PROFILE_PICTURES));
+        assertFalse("the extension says it reaches reels before the patch says so", ProfilePictures.reelPicturesInBuild());
+    }
+
+    @Test
+    public void theReelSwitchLeavesThePictureOffReelsOnly() {
+        assertFalse("off, a reel lost its picture", ProfilePictures.reelPictureHidden(false));
+        assertTrue("Facebook's own no-picture answer was overruled", ProfilePictures.reelPictureHidden(true));
+
+        Settings.HIDE_REEL_PROFILE_PICTURES.save(true);
+        assertTrue("a reel kept its picture", ProfilePictures.reelPictureHidden(false));
+        assertSame("the reels switch hid a post header's picture", actor, ProfilePictures.feedPicture(actor));
+        assertSame("the reels switch hid a comment's picture", picture, ProfilePictures.commentPicture(picture));
+
+        Settings.HIDE_REEL_PROFILE_PICTURES.save(false);
+        Settings.HIDE_FEED_PROFILE_PICTURES.save(true);
+        Settings.HIDE_COMMENT_PROFILE_PICTURES.save(true);
+        assertFalse("the posts and comments switches hid a reel's picture", ProfilePictures.reelPictureHidden(false));
+        String line = statusLine();
+        assertTrue(line, line.contains("Counted: " + ProfilePictures.REEL_PICTURE_HIDDEN + " 1"));
+    }
+
+    @Test
+    public void aTypedReelSizeIsDrawnAsTypedWithinTheRowsEnds() {
+        assertEquals("blank keeps Facebook's", 40, ProfilePictures.reelPictureDp(40));
+        Settings.REEL_PICTURE_SIZE.save("72");
+        assertEquals(72, ProfilePictures.reelPictureDp(40));
+        assertEquals("every place a reel plays takes the one size", 72, ProfilePictures.reelPictureDp(32));
+        assertEquals("no size stays no size", 0, ProfilePictures.reelPictureDp(0));
+        Settings.REEL_PICTURE_SIZE.save("500");
+        assertEquals(ProfilePictures.REEL_SIZES_MAX, ProfilePictures.reelPictureDp(40));
+        Settings.REEL_PICTURE_SIZE.save("1");
+        assertEquals(ProfilePictures.REEL_SIZES_MIN, ProfilePictures.reelPictureDp(40));
+        Settings.REEL_PICTURE_SIZE.save("4000");
+        assertEquals("too many digits keeps Facebook's", 40, ProfilePictures.reelPictureDp(40));
+        assertEquals(0, ProfilePictures.reelChosen(null));
+        assertEquals(0, ProfilePictures.reelChosen("4x"));
+        assertEquals(48, ProfilePictures.reelChosen(" 48 "));
+        String line = statusLine();
+        assertTrue(line, line.contains("Counted: " + ProfilePictures.PICTURE_SIZED + " 4"));
+        assertFalse("a size threw: " + line, line.contains("threw") || line.contains("Threw"));
+    }
+
+    @Test
+    public void pausedOrColdEveryReelKeepsFacebooksPicture() {
+        Settings.HIDE_REEL_PROFILE_PICTURES.save(true);
+        Settings.REEL_PICTURE_SIZE.save("72");
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, a reel lost its picture", ProfilePictures.reelPictureHidden(false));
+        assertEquals("paused, a reel's picture was sized", 40, ProfilePictures.reelPictureDp(40));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> {
+            assertFalse("cold, a reel lost its picture", ProfilePictures.reelPictureHidden(false));
+            assertEquals("cold, a reel's picture was sized", 36, ProfilePictures.reelPictureDp(36));
+        });
+        assertTrue("on again after the pause", ProfilePictures.reelPictureHidden(false));
+        assertEquals("on again after the pause", 72, ProfilePictures.reelPictureDp(40));
     }
 }

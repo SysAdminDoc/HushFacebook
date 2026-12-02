@@ -29,6 +29,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * pictures beside it (a reply's, a second person's) follow in proportion. The square is the shape
  * Facebook gives a Page's picture.
  *
+ * <p>A reel's author line draws its picture at a dp size of its own, so a typed reel size is drawn
+ * as typed, and its own switch leaves the picture out the way Facebook's viewer setting does (#633).
+ *
  * <p>Off, paused, settings that aren't ready yet or a failure in here, and Facebook draws its own.
  */
 public final class ProfilePictures {
@@ -55,6 +58,17 @@ public final class ProfilePictures {
     public static final int DEFAULT_COMMENT_DP = 40;
     public static final int COMMENT_SIZES_MIN = 24;
     public static final int COMMENT_SIZES_MAX = 60;
+
+    /** Counted each time a reel's author line is drawn without its picture. */
+    static final String REEL_PICTURE_HIDDEN = "reel picture hidden";
+
+    /** The ends of the size a reel's picture can be given, in dp. */
+    public static final int REEL_SIZES_MIN = 24;
+    public static final int REEL_SIZES_MAX = 96;
+
+    /** The sizes Facebook draws a reel's picture at, in dp, smallest and largest, by where the reel plays. */
+    public static final int FACEBOOK_REEL_DP_MIN = 32;
+    public static final int FACEBOOK_REEL_DP_MAX = 40;
 
     /** The sizes a reply's picture can take, and the one Facebook gives a reply. */
     static final int[] REPLY_SIZES = {20, 24, 28, 32, 40, 52};
@@ -295,6 +309,56 @@ public final class ProfilePictures {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_PICTURES, "post header picture", failure);
             return picture;
+        }
+    }
+
+    /**
+     * The size in dp a reel's author line draws its picture at, [dp] being Facebook's (32 to 40,
+     * by where the reel shows), the typed size with one picked (#633). A reel's picture takes any
+     * size: its builders draw the dp they're handed, with no fixed sizes to snap to.
+     */
+    public static int reelPictureDp(int dp) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "reel picture size");
+            if (dp <= 0 || !Utils.settingsReady()) return dp;
+            int chosen = reelChosen(Settings.REEL_PICTURE_SIZE.get());
+            if (chosen == 0 || chosen == dp) return dp;
+            HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SIZED);
+            return chosen;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel picture size", failure);
+            return dp;
+        }
+    }
+
+    /** Whether this build reaches a reel's author line (#633); the patch answers true once it hooks it. */
+    public static boolean reelPicturesInBuild() {
+        return false;
+    }
+
+    /** The size the digits typed in the reel picture row pick, held between the row's ends, or 0 for Facebook's. */
+    public static int reelChosen(@Nullable String text) {
+        String digits = LocalProfileCounts.clean(text);
+        if (digits.isEmpty() || digits.length() > 3) return 0;
+        return Math.max(REEL_SIZES_MIN, Math.min(REEL_SIZES_MAX, Integer.parseInt(digits)));
+    }
+
+    /**
+     * Whether a reel's author line leaves its picture out, [facebooks] being Facebook's own answer
+     * (a viewer setting of its own), true with the reels switch on (#633). Facebook's no-picture
+     * layout also drops the gap the picture kept from the name, so the name starts at the edge.
+     */
+    public static boolean reelPictureHidden(boolean facebooks) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "reel picture");
+            if (facebooks || !Utils.settingsReady() || !Settings.HIDE_REEL_PROFILE_PICTURES.get()) return facebooks;
+            HookStatus.counted(FamilyNames.PROFILE_PICTURES, REEL_PICTURE_HIDDEN);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "reel picture", failure);
+            return facebooks;
         }
     }
 

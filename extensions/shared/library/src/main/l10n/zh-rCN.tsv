@@ -3346,6 +3346,12 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	评论头像大小
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	评论旁边的头像大小，单位为 dp，范围 %1$s 到 %2$s。Facebook 只按自己的几种尺寸绘制，所以介于中间的大小会取最接近的一种，回复中的头像也会按比例变化。留空则使用 %3$s.
 Pictures beside comments show at %1$s dp.	评论旁边的头像显示为 %1$s dp.
+Picture size on reels	Reels 头像大小
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Reels 作者旁边的头像大小，单位为 dp，范围 %1$s 到 %2$s。Facebook 会根据 Reels 播放的位置按 %3$s 到 %4$s 绘制。留空则用 Facebook 的大小。
+Pictures on reels show at Facebook's size.	Reels 上的头像按 Facebook 的大小显示。
+Pictures on reels show at %1$s dp.	Reels 上的头像显示为 %1$s dp.
+Hide profile pictures on reels	隐藏 Reels 中的头像
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	去掉 Reels 底部的头像，作者名字从头像原来的位置开始。更改会从下一个 Reels 开始显示。
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	隐藏帖子下方的查看翻译
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	去掉其他语言帖子下方 Facebook 的“查看翻译”链接，免得误点。同时打开关闭自动翻译后，每条帖子都按原文显示，没有链接.

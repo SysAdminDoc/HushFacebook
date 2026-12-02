@@ -940,6 +940,7 @@ public class SettingsBackupPreference extends Preference {
         if (row == SettingsBackup.TAB_BAR_HEIGHT) return L10n.t("Tab bar height");
         if (row == SettingsBackup.POST_PICTURE_SIZE) return L10n.t("Picture size on posts");
         if (row == SettingsBackup.COMMENT_PICTURE_SIZE) return L10n.t("Picture size on comments");
+        if (row == SettingsBackup.REEL_PICTURE_SIZE) return L10n.t("Picture size on reels");
         if (row == SettingsBackup.BOX_DARKNESS) return L10n.t("Box darkness");
         throw new IllegalArgumentException("Not a number row: " + row.key);
     }

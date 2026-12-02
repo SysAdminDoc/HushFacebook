@@ -3286,6 +3286,23 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return L10n.f("Pictures beside comments show at %1$s dp.", ProfilePictures.commentSizeOf(text));
     }
 
+    /** Hide profile pictures' Picture size on reels row (#633). */
+    static ValueRows.PercentRow reelPictureSizeRow(Context context) {
+        return percentRow(context, Settings.REEL_PICTURE_SIZE, L10n.t("Picture size on reels"),
+                L10n.f("The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at "
+                        + "%3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.",
+                        ProfilePictures.REEL_SIZES_MIN, ProfilePictures.REEL_SIZES_MAX,
+                        ProfilePictures.FACEBOOK_REEL_DP_MIN, ProfilePictures.FACEBOOK_REEL_DP_MAX),
+                ProfilePictures.FACEBOOK_REEL_DP_MAX, HushfacebookPreferenceFragment::reelPictureSizeSummary);
+    }
+
+    /** What the Picture size on reels row says for [text], the digits typed there. */
+    static String reelPictureSizeSummary(String text) {
+        int chosen = ProfilePictures.reelChosen(text);
+        if (chosen == 0) return L10n.t("Pictures on reels show at Facebook's size.");
+        return L10n.f("Pictures on reels show at %1$s dp.", chosen);
+    }
+
     /** What the Emoji after the logo row says for [text], the emoji typed there. */
     static String logoEmojiSummary(String text) {
         String shown = LogoEmoji.clean(text);

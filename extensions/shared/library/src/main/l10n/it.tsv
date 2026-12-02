@@ -3351,6 +3351,12 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Dimensione della foto nei commenti
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	La foto profilo accanto ai commenti, in dp, da %1$s a %2$s. Facebook la disegna in una delle sue dimensioni, quindi una dimensione intermedia passa alla più vicina, e le foto delle risposte seguono in proporzione. Lascia vuoto per %3$s.
 Pictures beside comments show at %1$s dp.	Le foto accanto ai commenti appaiono a %1$s dp.
+Picture size on reels	Dimensione della foto nei reel
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	La foto profilo accanto all'autore di un reel, in dp, da %1$s a %2$s. Facebook la disegna da %3$s a %4$s a seconda di dove viene riprodotto il reel. Lascia vuoto per la dimensione di Facebook.
+Pictures on reels show at Facebook's size.	Le foto nei reel appaiono alla dimensione di Facebook.
+Pictures on reels show at %1$s dp.	Le foto nei reel appaiono a %1$s dp.
+Hide profile pictures on reels	Nascondi le immagini del profilo nei reel
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Toglie l'immagine del profilo dalla parte bassa dei reel, così il nome dell'autore inizia dove c'era l'immagine. La modifica si vede dal reel successivo.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Nascondi Visualizza traduzione nei post
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Toglie il link Visualizza traduzione di Facebook dai post in un'altra lingua, così non lo tocchi per sbaglio. Con anche Disattiva la traduzione automatica attivo, ogni post appare come è stato scritto, senza link.

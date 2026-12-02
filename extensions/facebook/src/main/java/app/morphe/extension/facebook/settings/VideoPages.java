@@ -41,6 +41,7 @@ import androidx.annotation.Nullable;
 import java.util.Set;
 
 import app.morphe.extension.facebook.feed.CaptionBackdrop;
+import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -62,6 +63,12 @@ final class VideoPages {
     static boolean captionBackdropInBuild() {
         Set<PatchFamily> forced = PatchFamily.inBuildForTests;
         return forced != null ? forced.contains(PatchFamily.FULL_POST_TEXT) : CaptionBackdrop.inBuild();
+    }
+
+    /** Whether this build reaches a reel's author picture (#633), counted in with Hide profile pictures in a test. */
+    static boolean reelPicturesInBuild() {
+        Set<PatchFamily> forced = PatchFamily.inBuildForTests;
+        return forced != null ? forced.contains(PatchFamily.PROFILE_PICTURES) : ProfilePictures.reelPicturesInBuild();
     }
 
     /** Whether this build carries the dark box behind a reel's name (#490), counted in as the caption's is. */
@@ -363,6 +370,13 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.UNCROPPED_FEED_REELS,
                     L10n.t("Reels in your feed show the whole picture at their own shape, instead of cut down to "
                             + "Facebook's frame. Reels drawn after a change pick it up.")));
+        }
+        // Hide profile pictures' reel half, read as each reel's author line is drawn (#633).
+        if (build.contains(PatchFamily.PROFILE_PICTURES) && reelPicturesInBuild()) {
+            reels.addPreference(toggle(context, Settings.HIDE_REEL_PROFILE_PICTURES,
+                    L10n.t("Takes the profile picture off the bottom of reels, so the author's name starts where the "
+                            + "picture was. A change shows from the next reel.")));
+            reels.addPreference(HushfacebookPreferenceFragment.reelPictureSizeRow(context));
         }
         // Show full post text's reel half, a switch of its own since #398, read as each caption starts.
         if (build.contains(PatchFamily.FULL_POST_TEXT)) {
