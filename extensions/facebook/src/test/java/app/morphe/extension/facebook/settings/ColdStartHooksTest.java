@@ -177,6 +177,9 @@ public class ColdStartHooksTest {
     /** Stands in for Facebook's font family enum: only the constant's name matters to the swap. */
     enum FontFamily { OPTIMISTIC_TEXT_APP_BOLD }
 
+    /** Stands in for the Reels footer status enum: only the constant's name matters to the room. */
+    enum ColdFooterStatus { HIDDEN }
+
     /** Stands in for the obfuscated ad item base class; the patch passes its binary name. */
     public static class AdBase {
     }
@@ -356,6 +359,8 @@ public class ColdStartHooksTest {
         assertFalse("a reel's bar kept full size before the context said yes", ProgressBar.keepsReelBar());
         assertFalse("a fade timer skipped before the context said yes", ProgressBar.keepsControls());
         assertFalse("a reel's caption lifted before the context said yes", ProgressBar.liftsFooter());
+        ProgressBar.footerStatus(ColdFooterStatus.HIDDEN);
+        assertEquals("a playing reel's caption given room before the context said yes", 0f, ProgressBar.playingRoom(45f), 0f);
         assertFalse("a short reel's faded bar skipped before the context said yes", ProgressBar.noFadedBar());
         assertFalse("a carrier banner before the context was hidden", CarrierBanners.hides("zorp_paid_mode_banner"));
         assertTrue("a haptic before the context was held back", Haptics.performHapticFeedback(new android.view.View(app) {

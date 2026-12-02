@@ -259,6 +259,62 @@ public class ProgressBarTest {
         assertTrue(line, line.endsWith(ProgressBar.FOOTER_LEFT_DOWN + " 1, " + ProgressBar.FOOTER_LIFTED + " 1"));
     }
 
+    /** Stands in for Facebook's footer status enum: the hook goes by the value's name. */
+    private enum FooterStatus { HIDDEN, VISIBLE, DRAGGING }
+
+    /**
+     * #649: with the time off a playing reel's footer stays HIDDEN, where Facebook adds no lift
+     * under the caption, so its last line and the reel's date sat on the kept bar (emulator, 1080 by
+     * 2400: caption to 2158 over the bar from 2101). Each column's zero asks for room: Facebook's
+     * paused lift less the time's row, never under the bar's own room, and only for a playing reel.
+     */
+    @Test
+    public void withTheTimeOffAPlayingReelsCaptionGetsRoomAboveTheBar() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        try {
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("a playing reel's caption was left on the bar", 24f, ProgressBar.playingRoom(45f), 0f);
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("a taller paused lift keeps the gap the time leaves", 34f, ProgressBar.playingRoom(55f), 0f);
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("a short one still clears the bar", 24f, ProgressBar.playingRoom(35f), 0f);
+            assertEquals("a zero the status hook didn't see first is Facebook's", 0f, ProgressBar.playingRoom(45f), 0f);
+            ProgressBar.footerStatus(FooterStatus.VISIBLE);
+            assertEquals("a paused reel's footer that Facebook doesn't lift was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
+            ProgressBar.footerStatus(FooterStatus.DRAGGING);
+            assertEquals("a dragged bar's footer was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            ProgressBar.footerStatus(null);
+            assertEquals("a status after a playing one that isn't playing was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
+            String line = statusLine();
+            assertTrue(line, line.contains("1 found") && line.endsWith(ProgressBar.FOOTER_BAR_ROOM + " 3"));
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        }
+
+        ProgressBar.footerStatus(FooterStatus.HIDDEN);
+        assertEquals("with the time on, the time's own lift is the one", 0f, ProgressBar.playingRoom(45f), 0f);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        try {
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("the bar not kept, Facebook's playing layout", 0f, ProgressBar.playingRoom(45f), 0f);
+            Settings.KEEP_PROGRESS_BAR.save(true);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("paused, Facebook's playing layout", 0f, ProgressBar.playingRoom(45f), 0f);
+            PauseForTests.resume();
+            SettingsContextRule.withoutContext(() -> {
+                ProgressBar.footerStatus(FooterStatus.HIDDEN);
+                assertEquals("before the settings were ready, Facebook's", 0f, ProgressBar.playingRoom(45f), 0f);
+            });
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        }
+        assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_BAR_ROOM + " 3"));
+    }
+
     /**
      * The kept bar moves a pixel at a time and no more than 30 times a second, so a playing reel
      * doesn't redraw the Reels window every frame (#364): a 1080 px wide bar on a 15 s or 30 s reel

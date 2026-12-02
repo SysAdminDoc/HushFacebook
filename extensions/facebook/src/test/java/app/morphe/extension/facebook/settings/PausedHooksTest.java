@@ -1404,11 +1404,13 @@ public class PausedHooksTest {
         // opened video's long watch with sound puts the feed's own sound back.
         probes.put(PatchFamily.KEEP_FEED_VIDEOS_MUTED, Arrays.asList(() -> !FeedSound.sessionSound(true),
                 () -> !FeedSound.soundChange(null, true, false), () -> FeedSound.viewerSoundTime(60_000L) != 60_000L));
-        // A reel's bar is kept full size, a full-screen video sets no fade timer, a press off the
+        // A reel's bar is kept full size, a full-screen video sets no fade timer, a playing reel's
+        // caption gets room above the bar with the time off, a press off the
         // bar's thumb is held as a tap to seek, the next reel's bar starts over, a bar still in
         // Facebook's thin look takes the kept look, and the bar's seek on a live video goes through.
         probes.put(PatchFamily.PROGRESS_BAR, Arrays.asList(ProgressBar::keepsReelBar, ProgressBar::keepsControls,
-                ProgressBar::liftsFooter, ProgressBar::noFadedBar, PausedHooksTest::holdsATapOnTheBar,
+                ProgressBar::liftsFooter, PausedHooksTest::givesAPlayingCaptionRoom, ProgressBar::noFadedBar,
+                PausedHooksTest::holdsATapOnTheBar,
                 PausedHooksTest::startsTheNextReelOver, PausedHooksTest::givesAThinBarTheKeptLook,
                 PausedHooksTest::letsALiveSeekThrough, ProgressBarForTests::rewindsForTheBarsSeek));
         // A tab asked for shows without its slide.
@@ -1509,6 +1511,20 @@ public class PausedHooksTest {
             return RecentlyWatchedScreen.menuRowWanted();
         } finally {
             PatchFamily.inBuildForTests = before;
+        }
+    }
+
+    /** Stands in for Facebook's footer status enum: the hook goes by the value's name. */
+    private enum FooterStatus { HIDDEN }
+
+    /** A playing reel's footer column with Show a reel's time off, where Facebook adds no lift. */
+    private static boolean givesAPlayingCaptionRoom() {
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        try {
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            return ProgressBar.playingRoom(45f) != 0f;
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME.save(true);
         }
     }
 

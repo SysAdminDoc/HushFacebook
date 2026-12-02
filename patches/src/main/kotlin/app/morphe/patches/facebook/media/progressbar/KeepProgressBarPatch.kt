@@ -141,6 +141,8 @@ internal const val SMOOTHS_BAR = "$PROGRESS_BAR->smoothsBar()Z"
 internal const val BAR_WAIT_MS = "$PROGRESS_BAR->barWaitMs()J"
 internal const val LIFTS_FOOTER = "$PROGRESS_BAR->liftsFooter()Z"
 internal const val FOOTER_MADE = "$PROGRESS_BAR->footerMade(Ljava/lang/Object;)V"
+internal const val FOOTER_STATUS = "$PROGRESS_BAR->footerStatus(Ljava/lang/Object;)V"
+internal const val PLAYING_ROOM = "$PROGRESS_BAR->playingRoom(F)F"
 
 /** The extension's stub the patch fills with a call to [FOOTER_LIFT_HELPER]. */
 internal const val LIFT_FOOTER_STUB = "liftFooter"
@@ -484,6 +486,7 @@ val keepProgressBarPatch = patch(
         val mountHolders = mutableListOf<ClassDef>()
         val scrubberSubclasses = mutableListOf<ClassDef>()
         val barListeners = mutableListOf<ClassDef>()
+        val liftSites = mutableListOf<PlayingLift>()
         // Each list wants a class naming one of these: the scrubber it extends, the listener it
         // implements, a field's type, the updater its constructor takes, or a type in the signature
         // of a method it shares with the scrubber or the base. A folded updater or a signature of
@@ -502,6 +505,7 @@ val keepProgressBarPatch = patch(
             if (SEEK_BAR_LISTENER in it.interfaces) barListeners += it
             if (takesUpdater(it, updater)) controllers += it
             if (it.fields.any { field -> field.type == status.type }) statusOwners += it
+            liftSites += playingLifts(it, status)
             if (it.fields.any { field -> field.type == FUNCTION1 }) visibilityOwners += it
             if (lengthChecks != null && it.type != checksOwner.type &&
                 it.methods.any { method -> method.sameAs(lengthChecks.minimum) || method.sameAs(lengthChecks.short) }
@@ -515,6 +519,7 @@ val keepProgressBarPatch = patch(
         val footer = statusHolder(statusOwners, status)
         checkFooterLift(statusOwners.first { it.type == footer.type }, footer)
         val footerSeek = footerSeek(visibilityOwners, visibility)
+        if (liftSites.isEmpty()) refuse("no Reels footer column adds its paused lift after testing for ${status.visible}")
         if (classDefByOrNull(PROGRESS_BAR)?.methods?.any(::isLiftFooterStub) != true) {
             refuse("$PROGRESS_BAR has no static boolean $LIFT_FOOTER_STUB(Object)")
         }
@@ -626,6 +631,10 @@ val keepProgressBarPatch = patch(
             liftsWhenAsked(footer, status)
         }
         fillFooterLift(footer)
+        // A later site's hooks go in first, so an earlier one's indices in the same method hold.
+        for (site in liftSites.sortedByDescending { it.test }) {
+            mutableClassDefBy(site.type).methods.single { it.sameAs(site.method) }.roomWhilePlaying(site)
+        }
         mutableClassDefBy(footerSeek.type).methods.single { it.sameAs(footerSeek.method) }.keepsOverlayOnPress(footerSeek, visibility)
         fillUpdateAgain(progress)
         fillEndScroll(progress, scroll)
@@ -3726,6 +3735,111 @@ internal fun BytecodePatchContext.fillFooterLift(holder: StatusHolder) {
             return p0
         """,
     )
+}
+
+/**
+ * Where a Reels footer column works out the lift it adds under itself (588 `LX/09rv;->A0A` for the
+ * caption, `LX/09rk;->A00` for the buttons): [test], an `if-ne` of the footer status in [status]
+ * against [SeekBarStatus.visible], jumps on to [zero], a `const/4` of 0 into [lift], no lift. A
+ * paused reel's lift comes from [liftCall] at [call], a static call taking the column's context
+ * from [env], which moves its answer into [lift] too and jumps back to the instruction after
+ * [zero], where the column adds it.
+ */
+internal class PlayingLift(
+    val type: String,
+    val method: Method,
+    val test: Int,
+    val status: Int,
+    val zero: Int,
+    val lift: Int,
+    val call: Int,
+    val liftCall: String,
+    val env: Int,
+)
+
+private val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+
+/**
+ * The footer columns' lifts in [owner] ([PlayingLift]): each load of [SeekBarStatus.visible] that
+ * the next instruction or the one after tests the status against in an `if-ne`, jumping ahead to a
+ * `const/4` of 0, where the method has one static float call of one object, whose answer is moved
+ * into the zero's register and followed by a jump to the instruction after the zero. Nothing may
+ * jump onto the test, so the hook in front of it sees every status, and the context the call takes
+ * must be the one that reaches the zero, so the hook can hand it the same.
+ */
+internal fun playingLifts(owner: ClassDef, status: SeekBarStatus): List<PlayingLift> = owner.methods.flatMap { method ->
+    val code = method.code()
+    if (code.none { it.opcode == Opcode.SGET_OBJECT && it.reference() == status.visible }) return@flatMap emptyList()
+    val targets = branchTargets(code)
+    code.indices.mapNotNull { at -> playingLift(owner.type, method, code, targets, at, status) }
+}
+
+private fun playingLift(
+    type: String,
+    method: Method,
+    code: List<Instruction>,
+    targets: Set<Int>,
+    at: Int,
+    status: SeekBarStatus,
+): PlayingLift? {
+    val load = code[at]
+    if (load.opcode != Opcode.SGET_OBJECT || load.reference() != status.visible) return null
+    val visible = (load as OneRegisterInstruction).registerA
+    val test = (at + 1..minOf(at + 2, code.lastIndex)).firstOrNull { code[it].opcode == Opcode.IF_NE } ?: return null
+    if ((at + 1 until test).any { writes(code[it], visible) } || test in targets) return null
+    val compare = code[test] as TwoRegisterInstruction
+    val held = when (visible) {
+        compare.registerA -> compare.registerB
+        compare.registerB -> compare.registerA
+        else -> return null
+    }
+    if (held == visible) return null
+    val zero = branchTarget(code, test)?.takeIf { it > test } ?: return null
+    val constant = code[zero]
+    if (constant.opcode != Opcode.CONST_4 || (constant as NarrowLiteralInstruction).narrowLiteral != 0) return null
+    val lift = (constant as OneRegisterInstruction).registerA
+    val calls = code.indices.filter { call ->
+        val reference = (code[call] as? ReferenceInstruction)?.reference as? MethodReference
+        val argument = liftArgument(code[call])
+        val moved = code.getOrNull(call + 1)
+        val back = code.getOrNull(call + 2)
+        reference != null && argument != null && reference.returnType == "F" && reference.parameterTypes.size == 1 &&
+            reference.parameterTypes[0].startsWith("L") &&
+            moved?.opcode == Opcode.MOVE_RESULT && (moved as OneRegisterInstruction).registerA == lift &&
+            back?.opcode in gotos && branchTarget(code, call + 2) == zero + 1
+    }
+    val call = calls.singleOrNull() ?: return null
+    val env = liftArgument(code[call])!!
+    if (method.writersReaching(zero, env) != method.writersReaching(call, env)) return null
+    return PlayingLift(type, method, test, held, zero, lift, call, code[call].reference()!!, env)
+}
+
+/** The one register a static call of one argument hands on, in either form, or null for anything else. */
+private fun liftArgument(instruction: Instruction): Int? = when (instruction.opcode) {
+    Opcode.INVOKE_STATIC -> (instruction as FiveRegisterInstruction).takeIf { it.registerCount == 1 }?.registerC
+    Opcode.INVOKE_STATIC_RANGE -> (instruction as RegisterRangeInstruction).takeIf { it.registerCount == 1 }?.startRegister
+    else -> null
+}
+
+/**
+ * #649: a Reels footer column asks the extension what to add where it adds no lift. The status goes
+ * to [FOOTER_STATUS] ahead of its test against VISIBLE, and the zero becomes the column's paused lift,
+ * from Facebook's own call with the same context, handed to [PLAYING_ROOM], whose answer is what the
+ * column adds: Facebook's 0 unless the status was a playing reel's HIDDEN, the bar is kept and the
+ * time is off. The test still lands on the zero's place, and the paused lift's jump back still lands
+ * on the add, now after the hook.
+ */
+internal fun MutableMethod.roomWhilePlaying(site: PlayingLift) {
+    replaceInstruction(site.zero, "invoke-static/range { v${site.env} .. v${site.env} }, ${site.liftCall}")
+    addInstructions(
+        site.zero + 1,
+        """
+            move-result v${site.lift}
+            invoke-static/range { v${site.lift} .. v${site.lift} }, $PLAYING_ROOM
+            move-result v${site.lift}
+        """,
+    )
+    addInstructions(site.test, "invoke-static/range { v${site.status} .. v${site.status} }, $FOOTER_STATUS")
 }
 
 /**

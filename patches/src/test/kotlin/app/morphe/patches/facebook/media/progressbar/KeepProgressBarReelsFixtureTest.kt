@@ -678,6 +678,78 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: something jumps past the press hook", setOf(store), pressed.indices.filter { store + 1 in pressFlow.normal[it] }.toSet())
     }
 
+    /**
+     * #649: with Show a reel's time off a playing reel's footer stays HIDDEN, and the caption's and
+     * the buttons' columns add no lift under it, so the caption's last line sat on the kept bar.
+     * Each column hands its status to the extension before testing it, and its zero becomes the
+     * extension's answer for the column's own paused lift.
+     */
+    @Test
+    fun `each declared build asks the extension for room under a playing reel's caption and buttons`() = bundles { bundle ->
+        val name = bundle.name
+        val status = seekBarStatus(FixtureDex.classesHolding(bundle, STATUS_DRAGGING).filterNot { it.type.startsWith(EXTENSION_CLASSES) })
+        val owners = mutableListOf<ClassDef>()
+        val sites = mutableListOf<PlayingLift>()
+        FixtureDex.forEach(bundle) { dex ->
+            if (dex.stringSection.none { it == status.type }) return@forEach
+            for (classDef in dex.classes) {
+                if (classDef.type.startsWith(EXTENSION_CLASSES)) continue
+                val found = playingLifts(classDef, status)
+                if (found.isEmpty()) continue
+                owners += ImmutableClassDef.of(classDef)
+                sites += found
+            }
+        }
+        assertEquals("$name: the caption's and the buttons' columns, ${sites.map { "${it.type}->${it.method.name}" }}", 2, sites.size)
+        assertEquals("$name: both columns' paused lift is one call", 1, sites.map { it.liftCall }.distinct().size)
+        val context = PatchContexts.of(owners)
+        for (site in sites) {
+            val where = "$name: ${site.type}->${site.method.name}"
+            val method = context.mutableClassDefBy(site.type).methods.single { it.sameAs(site.method) }
+            val original = method.code()
+            assertEquals("$where: the zero isn't Facebook's const 0", Opcode.CONST_4, original[site.zero].opcode)
+            method.roomWhilePlaying(site)
+            val patched = method.code()
+            val test = site.test
+            val zero = site.zero + 1
+            val handed = patched[test]
+            assertEquals("$where: the status goes to the extension ahead of its test", FOOTER_STATUS, handed.reference())
+            assertEquals("$where: the status it's handed", site.status, (handed as RegisterRangeInstruction).startRegister)
+            val compare = patched[test + 1] as TwoRegisterInstruction
+            assertEquals("$where: the test stays", Opcode.IF_NE, patched[test + 1].opcode)
+            assertTrue("$where: and tests that status", site.status in listOf(compare.registerA, compare.registerB))
+            val paused = patched[zero] as RegisterRangeInstruction
+            assertEquals("$where: the zero is the column's paused lift", site.liftCall, patched[zero].reference())
+            assertEquals("$where: with the context Facebook hands it", listOf(site.env, 1), listOf(paused.startRegister, paused.registerCount))
+            assertEquals("$where: moved into the lift's register", listOf(Opcode.MOVE_RESULT, site.lift),
+                listOf(patched[zero + 1].opcode, (patched[zero + 1] as OneRegisterInstruction).registerA))
+            val asked = patched[zero + 2] as RegisterRangeInstruction
+            assertEquals("$where: the extension is asked with it", PLAYING_ROOM, patched[zero + 2].reference())
+            assertEquals(listOf(site.lift, 1), listOf(asked.startRegister, asked.registerCount))
+            assertEquals("$where: its answer is the lift", listOf(Opcode.MOVE_RESULT, site.lift),
+                listOf(patched[zero + 3].opcode, (patched[zero + 3] as OneRegisterInstruction).registerA))
+
+            // The longer method can need a wider jump than Facebook's, which changes nothing else.
+            fun Instruction.widened() = if (opcode == Opcode.GOTO || opcode == Opcode.GOTO_16) Opcode.GOTO_32 else opcode
+            val added = setOf(test, zero + 1, zero + 2, zero + 3)
+            val kept = patched.filterIndexed { index, _ -> index !in added }.map { it.widened() }.toMutableList()
+            kept[site.zero] = Opcode.CONST_4
+            assertEquals("$where: the rest of Facebook's code stays", original.map { it.widened() }, kept)
+
+            val flow = ControlFlow.of(method)
+            assertTrue("$where: a status other than VISIBLE lands on the paused lift's call", zero in flow.normal[test + 1])
+            val back = site.call + (if (site.call > site.test) 1 else 0) + (if (site.call > site.zero) 3 else 0) + 2
+            assertEquals("$where: the paused lift's own call", site.liftCall, patched[back - 2].reference())
+            assertEquals("$where: still jumps back to the add, past the hook", setOf(zero + 4), flow.normal[back].toSet())
+            for (inside in zero + 1..zero + 3) {
+                assertEquals("$where: something jumps into the hook at $inside", setOf(inside - 1),
+                    patched.indices.filter { inside in flow.normal[it] }.toSet())
+            }
+            assertTrue("$where: nothing jumps past the status hook",
+                patched.indices.none { it != test && test + 1 in flow.normal[it] })
+        }
+    }
+
     /** #120: a press of the bar asks first, and a yes hands the footer's call its everyday look instead of the seek one. */
     @Test
     fun `each declared build can keep the overlay on a press of the bar`() = bundles { bundle ->

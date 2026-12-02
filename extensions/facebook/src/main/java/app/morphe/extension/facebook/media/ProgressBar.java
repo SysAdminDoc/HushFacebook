@@ -149,6 +149,38 @@ public final class ProgressBar {
      */
     static final String FOOTER_LEFT_DOWN = "Reel caption left down by the bar with the time off";
 
+    /**
+     * Counted each time a playing reel's caption or buttons get room above the kept bar, with Show a
+     * reel's time off (#649).
+     */
+    static final String FOOTER_BAR_ROOM = "Reel caption given room above the bar with the time off";
+
+    /** The hook {@link #playingRoom} is reported under. */
+    static final String FOOTER_ROOM_HOOK = "playing reel caption room";
+
+    /** The name of the footer status a playing reel's footer has: Facebook's enum value. */
+    static final String STATUS_HIDDEN = "HIDDEN";
+
+    /**
+     * The least room {@link #playingRoom} gives, in dp: Facebook's playing layout ends the caption
+     * 12 dp above the reel's foot, and the kept bar's box starts 34 dp above it (emulator, 1080 by
+     * 2400 at 420 dpi: caption to 2158 over the bar from 2101, the reel's foot at 2190).
+     */
+    static final float BAR_ROOM_DP = 24f;
+
+    /**
+     * The row the time takes under a paused reel's caption, in dp (emulator: 2039 to 2096). A
+     * playing reel's room is Facebook's paused lift less this row, so the caption ends where the
+     * time would and the bar keeps the gap it has paused.
+     */
+    static final float TIME_ROW_DP = 21f;
+
+    /** Whether the footer status {@link #footerStatus} last saw on this thread was a playing reel's. */
+    private static final ThreadLocal<Boolean> footerPlaying = new ThreadLocal<>();
+
+    /** The paused lift {@link #playingRoom} last logged its room for, so it logs once per lift. */
+    private static volatile float loggedLift = Float.NaN;
+
     /** Counted each time the scrubber looks for the reel's video on another player. */
     static final String BORROWED_VIDEO = "Reel scrubber looked for the reel on another player";
 
@@ -1887,7 +1919,9 @@ public final class ProgressBar {
      * an empty row between the caption and the bar (#649, S22: caption ending at 1914 over a bar
      * at 2016, where Facebook's playing layout ends it at 2041, just over the bar's line). So the
      * caption sits down by the bar while a reel plays and rises with the time when a tap pauses
-     * it, as Facebook has it.
+     * it, as Facebook has it. Facebook's playing layout leaves the caption no room for a bar, though,
+     * so its last line sat on the kept one (emulator, 1080 by 2400: caption to 2158 over a bar from
+     * 2101), and {@link #playingRoom} gives the caption and the buttons that room.
      */
     public static boolean liftsFooter() {
         try {
@@ -1902,6 +1936,59 @@ public final class ProgressBar {
             return false;
         }
         return keeps("reel caption lift", FOOTER_LIFTED);
+    }
+
+    /**
+     * The hook ahead of each Reels footer column's test of its status against VISIBLE, the caption's
+     * and the buttons', with that status. Remembered on this thread for {@link #playingRoom} when it's
+     * HIDDEN, a playing reel's.
+     */
+    public static void footerStatus(@Nullable Object status) {
+        if (status instanceof Enum && STATUS_HIDDEN.equals(((Enum<?>) status).name())) {
+            footerPlaying.set(Boolean.TRUE);
+        } else {
+            footerPlaying.remove();
+        }
+    }
+
+    /**
+     * The hook where a Reels footer column adds no lift, which Facebook does for any status but
+     * VISIBLE: what to add instead, with [lift], Facebook's lift for a paused reel (45 dp on the
+     * emulator). With Show a reel's time off a playing reel's footer stays HIDDEN ({@link
+     * #liftsFooter}), and that layout ended the caption's last line, and the reel's date after it,
+     * across the kept bar (#649). So while the bar is kept and the time is off, a playing reel's
+     * caption and buttons get {@link #playingRoomDp} of it; anything else, Facebook's 0.
+     */
+    public static float playingRoom(float lift) {
+        boolean playing = footerPlaying.get() != null;
+        footerPlaying.remove();
+        try {
+            HookStatus.invoked(FAMILY);
+            if (!playing || !Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()
+                    || Settings.KEEP_PROGRESS_BAR_TIME.get()) {
+                return 0f;
+            }
+            HookStatus.bound(FAMILY, FOOTER_ROOM_HOOK);
+            HookStatus.counted(FAMILY, FOOTER_BAR_ROOM);
+            float room = playingRoomDp(lift);
+            if (Float.compare(lift, loggedLift) != 0) {
+                loggedLift = lift;
+                Logger.printDebug(() -> "Progress bar: a playing reel's caption gets " + room
+                        + " dp above the kept bar, of the paused lift of " + lift + " dp");
+            }
+            return room;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, FOOTER_ROOM_HOOK, failure);
+            return 0f;
+        }
+    }
+
+    /**
+     * The room under a playing reel's caption for the kept bar alone: [lift], Facebook's paused lift
+     * for the bar and its time, less the time's row, and never under {@link #BAR_ROOM_DP}.
+     */
+    static float playingRoomDp(float lift) {
+        return Math.max(BAR_ROOM_DP, lift - TIME_ROW_DP);
     }
 
     /**
