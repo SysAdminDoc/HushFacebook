@@ -703,6 +703,35 @@ public class SavedChainTest {
     }
 
     /**
+     * #404 (Android 11, 720x1280): "No More" showed for about 2 s between one saved video and the
+     * next. A closed viewer's window stays up until Saved draws, and after a swipe its video had slid
+     * off, so Facebook's own page under it showed. The viewer is blacked out as it closes, on both
+     * routes, while a viewer that stays isn't.
+     */
+    @Test
+    public void theClosingViewerStaysBlackUntilSavedDraws() {
+        openSaved(6, true);
+        ReelsViewer swiped = playing(1);
+        swipe(swiped, 600, 300);
+        assertFalse("the viewer went black before the video slid off", black(swiped));
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue("a swipe up stayed in the viewer", swiped.isFinishing());
+        assertTrue("the closing viewer showed what lay under its video", black(swiped));
+        backToSaved();
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals("the card after the swiped one", TAP, touchesOf(2));
+
+        ReelsViewer ended = openViewer(SAVED);
+        Object player = new Object();
+        SavedChain.bound(player);
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        SavedChain.ended(player);
+        idle(0);
+        assertTrue("the saved reel ended and the viewer stayed", ended.isFinishing());
+        assertTrue("the viewer closing at the end showed its own page", black(ended));
+    }
+
+    /**
      * On the S22 the Saved grid showed for 80 ms as the chain's tap opened a saved post, and again
      * as the post closed: Facebook laid its page back out over the black the chain had put after it
      * (2026-11-22, a frame-by-frame recording). Whatever Facebook adds or moves, Saved stays black.
@@ -927,6 +956,7 @@ public class SavedChainTest {
         SavedChain.ended(player);
         idle(0);
         assertFalse("the viewer closed under a sheet or menu", viewer.isFinishing());
+        assertFalse("a viewer that stays went black", black(viewer));
         assertNotNull("the chain ended with something over the video", SavedChain.chainForTests());
 
         viewers.get(0).windowFocusChanged(true);

@@ -829,6 +829,9 @@ public final class SavedChain {
         SavedPictures.remember(shown != null ? shown.getDecorView() : null);
         Timeline.start(why + (current.feed ? " in a Reels row" : ""), since);
         coverPage(current.card.page.get());
+        // The closed viewer's window stays up until Saved draws, seconds on a slow phone, and after a
+        // swipe its video has slid off, so Facebook's own page under it showed ("No More", #404).
+        if (shown != null) SettleCover.blackOut(shown.getDecorView());
         viewer.finish();
         viewer.overridePendingTransition(0, 0);
         Timeline.step("viewer closed");
