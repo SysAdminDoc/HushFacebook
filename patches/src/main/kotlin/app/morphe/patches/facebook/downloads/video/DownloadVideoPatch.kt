@@ -402,10 +402,19 @@ private fun Method.lambdaKey(made: Int): Int? {
         code[at].methodReference()?.name == "<init>" && code[at].namedRegisters().firstOrNull() == lambda
     } ?: return null
     if (code[init].methodReference()!!.parameterTypes.firstOrNull()?.toString() != "I") return null
-    val key = code[init].namedRegisters().getOrNull(1) ?: return null
-    val writer = writersReaching(init, key).singleOrNull()?.takeIf { it >= 0 } ?: return null
-    return (code[writer] as? NarrowLiteralInstruction)?.narrowLiteral
+    var at = init
+    var key = code[init].namedRegisters().getOrNull(1) ?: return null
+    // 589 copies the key down from a register it set at the top (`move/from16 v5, v19`).
+    repeat(8) {
+        val writer = writersReaching(at, key).singleOrNull()?.takeIf { it >= 0 } ?: return null
+        if (code[writer].opcode !in NARROW_MOVES) return (code[writer] as? NarrowLiteralInstruction)?.narrowLiteral
+        at = writer
+        key = (code[writer] as TwoRegisterInstruction).registerB
+    }
+    return null
 }
+
+private val NARROW_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 
 /** Whether [lambda]'s `invoke(Object)` case for [key] names [STOCK_DOWNLOAD_ROW] before it jumps away or returns. */
 private fun caseNamesRow(lambda: ClassDef, key: Int, resolve: (MethodReference) -> Method?): Boolean {
