@@ -11,8 +11,10 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.util.ControlFlow
 import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -22,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /*
  * The "3 new comments" pill that pops up over an open comment list, read from 583 on 2026-10-18
@@ -81,8 +84,11 @@ internal val newCommentsPillPatch = patch {
 /** Where the pill's text comes back: the `move-result-object`'s index and the register it fills. */
 internal data class PillText(val method: Method, val index: Int, val register: Int)
 
-/** Where the newer pill's data goes back: each `return-object`'s index and register, in order. */
-internal data class PillData(val method: Method, val returns: List<Pair<Int, Int>>)
+/**
+ * Where the newer pill's data goes back: each `return-object`'s index and register, in order, and the
+ * data's own type, which the builder declares (589 builds it inline in a lambda answering an Object).
+ */
+internal data class PillData(val method: Method, val returns: List<Pair<Int, Int>>, val type: String)
 
 /** The older pill's text goes through the extension, found among [classes]. */
 internal fun BytecodePatchContext.hookNewCommentsPill(classes: Iterable<ClassDef>) {
@@ -99,7 +105,7 @@ internal fun BytecodePatchContext.hookNewCommentsPill(classes: Iterable<ClassDef
 
 /**
  * The newer pill's data goes through the extension before each return, found among [classes], and
- * is cast back to the builder's return type so the verifier sees the type the method declares.
+ * is cast back to the data's own type so the verifier sees the type the builder declares.
  */
 internal fun BytecodePatchContext.hookNewCommentsPillData(classes: Iterable<ClassDef>) {
     val data = newCommentsPillData(classes)
@@ -111,7 +117,7 @@ internal fun BytecodePatchContext.hookNewCommentsPillData(classes: Iterable<Clas
             """
                 invoke-static/range { v$register .. v$register }, $NEW_COMMENTS_PILL_DATA
                 move-result-object v$register
-                check-cast v$register, ${data.method.returnType}
+                check-cast v$register, ${data.type}
             """,
         )
     }
@@ -161,24 +167,45 @@ internal fun newCommentsPillText(classes: Iterable<ClassDef>): PillText {
     return found.singleOrNull() ?: refuse("expected one comment list writing the new comments text, found ${found.size}")
 }
 
+/** Whether [method] takes a GraphQLComment or casts something to one, as a lambda handed the comment does. */
+private fun takesComment(method: Method): Boolean =
+    method.parameterTypes.any { it.toString() == GRAPHQL_COMMENT } ||
+        method.implementation?.instructions?.any {
+            it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == GRAPHQL_COMMENT
+        } == true
+
 /**
- * The one place in [classes] the newer pill's data is built: the static method holding its kept
- * name, taking a GraphQLComment and returning an object, with the index and register of each of
- * its `return-object`s.
+ * The one place in [classes] the newer pill's data is built: the method holding its kept name, taking
+ * a GraphQLComment and returning an object, with the index and register of each `return-object` its
+ * name's load goes on to. 588's builder is a static method of its own; 589 builds the data inline in
+ * the lambda that handed it the comment (arm64 LX/0D5C;->invoke, one case of its switch), where the
+ * other cases' returns aren't the pill's, and the data's type is the one its return reads.
  */
 internal fun newCommentsPillData(classes: Iterable<ClassDef>): PillData {
     val found = classes.flatMap { classDef ->
         classDef.methods.filter { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
-                method.parameterTypes.any { it.toString() == GRAPHQL_COMMENT } && holdsString(method, PILL_DATA_NAME)
+            method.returnType.startsWith("L") && holdsString(method, PILL_DATA_NAME) && takesComment(method)
         }
     }
     val method = found.singleOrNull()
         ?: refuse("expected one pill builder holding \"$PILL_DATA_NAME\" that takes a GraphQLComment, found ${found.size}")
     val code = method.implementation!!.instructions.toList()
+    val named = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == PILL_DATA_NAME }
+    val flow = ControlFlow.of(method)
+    val reached = mutableSetOf(named)
+    val queue = ArrayDeque(listOf(named))
+    while (queue.isNotEmpty()) flow.normal[queue.removeFirst()].forEach { if (reached.add(it)) queue += it }
     val returns = code.withIndex()
-        .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+        .filter { it.value.opcode == Opcode.RETURN_OBJECT && it.index in reached }
         .map { it.index to (it.value as OneRegisterInstruction).registerA }
     if (returns.isEmpty()) refuse("${method.definingClass}->${method.name} returns nothing")
-    return PillData(method, returns)
+    val type = if (method.returnType != OBJECT) method.returnType else {
+        // The pill's data is the one new object that reaches each of those returns.
+        val made = returns.flatMap { (at, register) -> method.writersReaching(at, register) }.distinct().map { code.getOrNull(it) }
+        made.singleOrNull()?.takeIf { it.opcode == Opcode.NEW_INSTANCE }?.let { (it as ReferenceInstruction).reference.toString() }
+            ?: refuse("${method.definingClass}->${method.name} makes no one object it hands back as the pill's data")
+    }
+    return PillData(method, returns, type)
 }
+
+private const val OBJECT = "Ljava/lang/Object;"

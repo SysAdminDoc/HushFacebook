@@ -89,10 +89,11 @@ class NewCommentsPillFixtureTest {
     }
 
     /**
-     * The newer pill (#185, 2026-10-19): across the whole APK exactly one static method keeps the
-     * builder's name and takes the comment that came in, it builds the pill's data from the plural
-     * helper and returns it once, and the patch asks the extension right before that return, as a
-     * range call, with the answer going back into the register the return reads.
+     * The newer pill (#185, 2026-10-19): across the whole APK exactly one method keeps the
+     * builder's name and takes the comment that came in (589 builds the data inline in the lambda
+     * handed the comment), it builds the pill's data from the plural helper and returns it once, and
+     * the patch asks the extension right before that return, as a range call, with the answer going
+     * back into the register the return reads.
      */
     @Test
     fun `each declared build's newer pill data goes through the extension`() {
@@ -114,7 +115,9 @@ class NewCommentsPillFixtureTest {
                 assertTrue("$name: the builder doesn't write a plural text",
                     before.any { it.called()?.let { call -> call.definingClass == "Landroid/content/res/Resources;" && call.name == "getQuantityString" } == true })
                 assertTrue("$name: the builder doesn't make what it returns",
-                    before.any { it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == found.method.returnType })
+                    before.any { it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == found.type })
+                assertTrue("$name: the data's type isn't what the builder declares",
+                    found.method.returnType == found.type || found.method.returnType == "Ljava/lang/Object;")
 
                 val context = PatchContexts.of(owners)
                 context.hookNewCommentsPillData(owners)
@@ -133,7 +136,7 @@ class NewCommentsPillFixtureTest {
                 // the pill's own type, ART rejects the whole class and every comment sheet crashes
                 // (0.16.0, #203, #204), so the answer is cast back first.
                 assertEquals("$name: the answer is cast back", Opcode.CHECK_CAST, patched[index + 2].opcode)
-                assertEquals("$name: to the type the builder declares", found.method.returnType,
+                assertEquals("$name: to the data's own type", found.type,
                     (patched[index + 2] as ReferenceInstruction).reference.toString())
                 assertEquals("$name: in the register the return reads", register, (patched[index + 2] as OneRegisterInstruction).registerA)
                 assertEquals("$name: the return stays", Opcode.RETURN_OBJECT, patched[index + 3].opcode)
