@@ -13,9 +13,12 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -83,7 +86,11 @@ public class GlassSheetTest {
      * say the same, so the box it goes in keeps it there when that one lays out.
      */
     private static FrameLayout box(Activity activity, int left, int top, int width, int height, View... children) {
-        FrameLayout box = new FrameLayout(activity);
+        return laid(new FrameLayout(activity), left, top, width, height, children);
+    }
+
+    /** [box] laid out as {@link #box} lays out a new one. */
+    private static <T extends FrameLayout> T laid(T box, int left, int top, int width, int height, View... children) {
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(width, height);
         at.leftMargin = left;
         at.topMargin = top;
@@ -223,6 +230,115 @@ public class GlassSheetTest {
             alone.setBackgroundColor(Color.BLACK);
             assertNull("a strip along the bottom counted", GlassSheet.sheetIn(box(activity, 0, 0, 1080, 2316, alone)));
         }
+    }
+
+    /**
+     * 588's sheet frame (X.0CYW) as the S22 had it: no background, it fills itself in its own
+     * dispatchDraw with the colour in its one int field, A00, clipped to the round corners kept in
+     * its float[8], A07.
+     */
+    public static final class RoundFrame extends FrameLayout {
+        public int A00;
+        public final float[] A07 = new float[8];
+        private final Path A05 = new Path();
+        private final RectF A06 = new RectF();
+
+        public RoundFrame(Context context) {
+            super(context);
+            setWillNotDraw(false);
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            canvas.save();
+            A05.reset();
+            A06.set(0, 0, getWidth(), getHeight());
+            A05.addRoundRect(A06, A07, Path.Direction.CW);
+            canvas.clipPath(A05);
+            if (Color.alpha(A00) != 0) canvas.drawColor(A00);
+            super.dispatchDraw(canvas);
+            canvas.restore();
+        }
+    }
+
+    /**
+     * #641 round 3 on the S22 (f641b-dark and f641b-light, 2026-12-02): 588's post menu sheet has no
+     * background anywhere. Its frame fills itself in its own draw ({@link RoundFrame}), black or
+     * white, so the log said "no sheet showed" and the sheet stayed flat. Now the frame is found by
+     * that fill in dark and light, and once frosted it paints its fill no more: the frame, drawn
+     * whole as Android draws it, shows the screen under the coat in its upper and lower half, and
+     * its round corners stay clear. A colour Facebook puts back in the field is taken off again the
+     * next time it draws.
+     */
+    @Test
+    public void aSheetFrameThatFillsItselfInItsOwnDrawIsFrosted() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            Bitmap screen = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            screen.eraseColor(Color.BLUE);
+            for (int colour : new int[]{Color.BLACK, Color.WHITE}) {
+                String which = "#" + Integer.toHexString(colour);
+                RoundFrame frame = laid(new RoundFrame(activity), 0, 448, 1080, 1751,
+                        box(activity, 0, 0, 1080, 34), box(activity, 17, 40, 1046, 1683));
+                frame.A00 = colour;
+                frame.A07[0] = frame.A07[1] = frame.A07[2] = frame.A07[3] = 40;
+                FrameLayout scroller = box(activity, 0, 75, 1080, 2199, frame);
+                FrameLayout content = box(activity, 0, 0, 1080, 2316, box(activity, 0, 0, 1080, 2316, scroller));
+                content.setId(android.R.id.content);
+                FrameLayout decor = box(activity, 0, 0, 1080, 2316, box(activity, 0, 0, 1080, 2316, content));
+
+                GlassSheet.Sheet found = GlassSheet.sheetIn(decor);
+                assertNotNull(which + ": the sheet that fills itself wasn't found", found);
+                assertSame(which + ": the frost would go on " + found.view, frame, found.view);
+                assertEquals(which, colour, found.colour);
+
+                GlassSheet.Glass glass = GlassSheet.frost(found, decor, screen, 0x80);
+                assertSame(which, glass, frame.getBackground());
+                assertEquals(which + ": the frame still paints its own fill", 0, frame.A00);
+                Bitmap drawn = drawnView(frame);
+                carriesTheScreen(which + ", the sheet's upper half", drawn.getPixel(5, 300));
+                carriesTheScreen(which + ", the sheet's lower half", drawn.getPixel(5, 1500));
+                assertEquals(which + ": the frost spilled past the round corner", 0, Color.alpha(drawn.getPixel(2, 2)));
+
+                frame.A00 = colour;
+                carriesTheScreen(which + ", the sheet once Facebook set its colour again", drawnView(frame).getPixel(5, 900));
+                assertEquals(which + ": the colour put back stayed", 0, frame.A00);
+            }
+        }
+    }
+
+    /**
+     * Light mode's rows sit on grey cards (#f5f3f9) inside the white sheet. Frosted, a wide view with
+     * a solid background of its own takes the coat's opacity, so the frost shows through the cards
+     * too, while a narrow one, like an icon's, keeps its colour.
+     */
+    @Test
+    public void solidCardsInsideAFrostedSheetTurnSeeThroughToo() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            View card = box(activity, 17, 660, 1012, 372);
+            card.setBackground(new ColorDrawable(0xFFF5F3F9));
+            View icon = box(activity, 34, 700, 100, 100);
+            icon.setBackground(new ColorDrawable(Color.RED));
+            FrameLayout sheet = box(activity, 0, 448, 1080, 1751, box(activity, 17, 40, 1046, 1683, card, icon));
+            sheet.setBackground(roundTop(Color.WHITE, 40));
+            FrameLayout decor = box(activity, 0, 0, 1080, 2316, box(activity, 0, 75, 1080, 2199, sheet));
+            Bitmap screen = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            screen.eraseColor(Color.BLUE);
+
+            GlassSheet.Sheet found = GlassSheet.sheetIn(decor);
+            assertNotNull("the sheet wasn't found", found);
+            GlassSheet.frost(found, decor, screen, 0x80);
+            assertEquals("the card stayed solid", 0x80, card.getBackground().getAlpha());
+            assertEquals("the icon's colour changed", 255, icon.getBackground().getAlpha());
+        }
+    }
+
+    /** [view] drawn whole onto a bitmap of its size, as Android draws it. */
+    private static Bitmap drawnView(View view) {
+        Bitmap drawn = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(drawn));
+        return drawn;
     }
 
     private static Bitmap drawn(Drawable drawable, int width, int height) {

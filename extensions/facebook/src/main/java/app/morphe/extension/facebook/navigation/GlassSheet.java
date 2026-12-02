@@ -19,6 +19,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableContainer;
 import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
@@ -36,10 +37,14 @@ import android.view.inspector.WindowInspector;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -62,6 +67,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * and draws it as the sheet's background, lined up with the screen as the sheet slides up or is
  * dragged, under Facebook's colour at the bars' opacity. The menu holds the screen still while it's
  * open, so one copy is enough. Facebook's scrim keeps darkening the rest of the screen.
+ *
+ * <p>588's sheet has no background at all (S22, 2026-12-02): its frame (X.0CYW, a FrameLayout)
+ * fills itself in its own dispatchDraw with the colour in its one int field, inside round corners
+ * it keeps in a float[8]. The frost reads that fill and keeps the field empty ({@link Painted}), and
+ * solid cards inside the sheet, like light mode's grey ones, get the coat's opacity too.
  */
 public final class GlassSheet {
     /** Counted each time a post menu sheet gets its frost. */
@@ -93,11 +103,16 @@ public final class GlassSheet {
     static final int FILL_DEPTH = 3;
     /** How many passes of a box blur make the frost; three come close to a true blur. */
     static final int PASSES = 3;
+    /** How far inside the sheet a card with a solid colour can sit; 588's rows are about ten down. */
+    static final int CARD_DEPTH = 20;
 
     private static final String FAMILY = FamilyNames.POST_MENU_ITEMS;
 
     /** The windows already frosted, so a sheet that lays itself out again isn't frosted twice. Main thread only. */
     private static final Set<View> FROSTED_WINDOWS = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** Per view class, the fills its own draw paints from a field, most derived class first. */
+    private static final Map<Class<?>, List<Painted>> PAINTERS = new HashMap<>();
 
     /** Until when a sheet is due, by the uptime clock, or -1 with none due. Main thread only. */
     private static long dueUntil = -1;
@@ -154,7 +169,7 @@ public final class GlassSheet {
     private static String topWindowFor() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "";
         List<View> roots = WindowInspector.getGlobalWindowViews();
-        return roots.isEmpty() ? "" : ", top window:\n" + describe(roots.get(roots.size() - 1));
+        return roots.isEmpty() ? "" : ", top window:\n" + describe(roots.get(roots.size() - 1), 16, 120);
     }
 
     /**
@@ -206,28 +221,177 @@ public final class GlassSheet {
                 HookStatus.counted(FAMILY, FROSTED);
                 Logger.printDebug(() -> "Frosted post menu: " + box(sheet.view) + " frosted, its colour #"
                         + Integer.toHexString(sheet.colour) + " from " + box(sheet.fill) + " ("
-                        + (sheet.drawn == null ? "none" : sheet.drawn.getClass().getName()) + "), blur " + radius
-                        + " px of a " + copy.getWidth() + "x" + copy.getHeight() + " copy"
-                        + (bar != null ? ", the bar under it " + box(bar) + " too" : ", no bar under it"));
+                        + (sheet.painted != null ? "its own draw, " + sheet.fill.getClass().getName() + "."
+                                + sheet.painted.colour.getName() + (glass.radii != null ? ", round corners" : "")
+                                : sheet.drawn == null ? "none" : sheet.drawn.getClass().getName())
+                        + "), " + glass.cards + " cards inside coated, blur "
+                        + radius + " px of a " + copy.getWidth() + "x" + copy.getHeight() + " copy"
+                        + (bar != null ? ", the bar under it " + box(bar) + " too" : ", no bar under it")
+                        + ", the sheet:\n" + describe(sheet.view, 14, 80));
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "frosted post menu", failure);
             }
         }, new Handler(Looper.getMainLooper()));
     }
 
-    /** A post menu's sheet: the view along the bottom of its window, and the view that paints its colour. */
+    /**
+     * A post menu's sheet: the view along the bottom of its window, and the view that paints its
+     * colour, with a background ([drawn]) or in its own draw ([painted]).
+     */
     static final class Sheet {
         final View view;
         final View fill;
+        @Nullable
         final Drawable drawn;
         final int colour;
+        @Nullable
+        final Painted painted;
 
         Sheet(View view, View fill, Drawable drawn, int colour) {
+            this(view, fill, drawn, colour, null);
+        }
+
+        Sheet(View view, View fill, @Nullable Drawable drawn, int colour, @Nullable Painted painted) {
             this.view = view;
             this.fill = fill;
             this.drawn = drawn;
             this.colour = colour;
+            this.painted = painted;
         }
+    }
+
+    /**
+     * A fill a view of Facebook's paints in its own draw, from a field rather than a background:
+     * the one int field of a class of the view's that declares dispatchDraw or onDraw, and that
+     * class's float[8] field, the round corners it clips the fill to, when it has one. 588's sheet
+     * frame (X.0CYW) is one: drawColor(A00) inside the corners in A07.
+     */
+    static final class Painted {
+        final Field colour;
+        @Nullable
+        final Field corners;
+
+        Painted(Field colour, @Nullable Field corners) {
+            this.colour = colour;
+            this.corners = corners;
+        }
+
+        /** The colour [view] fills with now, or 0 when it can't be read. */
+        int colourIn(View view) {
+            try {
+                return colour.getInt(view);
+            } catch (Throwable unreadable) {
+                return 0;
+            }
+        }
+
+        /** The corners [view] rounds its fill with, eight radii from the top left, or null for square ones. */
+        @Nullable
+        float[] radiiIn(View view) {
+            if (corners == null) return null;
+            try {
+                float[] radii = (float[]) corners.get(view);
+                if (radii == null || radii.length != 8) return null;
+                for (float radius : radii) if (radius > 0) return radii.clone();
+            } catch (Throwable unreadable) {
+                // Square corners, then.
+            }
+            return null;
+        }
+    }
+
+    /** How [view] paints a solid fill in its own draw, when it does just now, or null. */
+    @Nullable
+    static Painted paintedFill(View view) {
+        for (Painted painted : paintersOf(view.getClass())) {
+            if (Color.alpha(painted.colourIn(view)) >= OPAQUE) return painted;
+        }
+        return null;
+    }
+
+    private static List<Painted> paintersOf(Class<?> type) {
+        synchronized (PAINTERS) {
+            List<Painted> known = PAINTERS.get(type);
+            if (known != null) return known;
+        }
+        List<Painted> found = new ArrayList<>();
+        try {
+            for (Class<?> at = type; at != null && !framework(at); at = at.getSuperclass()) {
+                if (!drawsItself(at)) continue;
+                Field colour = null;
+                Field corners = null;
+                int ints = 0;
+                for (Field field : at.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers())) continue;
+                    if (field.getType() == int.class) {
+                        ints++;
+                        colour = field;
+                    } else if (field.getType() == float[].class && corners == null) {
+                        corners = field;
+                    }
+                }
+                if (ints != 1) continue;
+                colour.setAccessible(true);
+                if (corners != null) corners.setAccessible(true);
+                found.add(new Painted(colour, corners));
+            }
+        } catch (Throwable unreadable) {
+            // A class that can't be read paints nothing this knows of.
+        }
+        synchronized (PAINTERS) {
+            PAINTERS.put(type, found);
+        }
+        return found;
+    }
+
+    /** Whether [type] itself declares dispatchDraw or onDraw. */
+    private static boolean drawsItself(Class<?> type) {
+        for (String name : new String[]{"dispatchDraw", "onDraw"}) {
+            try {
+                type.getDeclaredMethod(name, Canvas.class);
+                return true;
+            } catch (Throwable none) {
+                // Not this one.
+            }
+        }
+        return false;
+    }
+
+    /** Whether [type] is Android's, Java's or Litho's own, whose fields this never reads. */
+    private static boolean framework(Class<?> type) {
+        String name = type.getName();
+        return name.startsWith("android.") || name.startsWith("androidx.") || name.startsWith("java.")
+                || name.startsWith("com.facebook.litho.") || name.startsWith("com.google.android.material.");
+    }
+
+    /**
+     * Puts solid colours views inside [sheet] paint behind its rows, such as light mode's grey
+     * cards, at [kept] of 255 too, so the frost shows through them as well. Only views at least
+     * half the sheet's width, so icons and pictures stay as they are. Answers how many.
+     */
+    static int coatCards(Sheet sheet, int kept) {
+        int coated = 0;
+        int width = sheet.view.getWidth();
+        ArrayDeque<View> level = new ArrayDeque<>();
+        level.add(sheet.view);
+        for (int depth = 0; depth <= CARD_DEPTH && !level.isEmpty(); depth++) {
+            ArrayDeque<View> next = new ArrayDeque<>();
+            for (View view : level) {
+                if (view.getVisibility() != View.VISIBLE) continue;
+                Drawable drawn = view.getBackground();
+                if (view != sheet.view && view != sheet.fill && drawn != null && !(drawn instanceof Glass)
+                        && view.getWidth() * 2 >= width && Color.alpha(colourOf(drawn)) >= OPAQUE) {
+                    drawn.mutate().setAlpha(kept);
+                    coated++;
+                }
+                if (view instanceof ViewGroup) {
+                    ViewGroup group = (ViewGroup) view;
+                    for (int i = 0; i < group.getChildCount(); i++) next.add(group.getChildAt(i));
+                }
+            }
+            level = next;
+        }
+        return coated;
     }
 
     /**
@@ -281,6 +445,8 @@ public final class GlassSheet {
                     int colour = colourOf(drawn);
                     if (colour == 0 && drawn != null) colour = sampled(drawn, inside.getWidth(), inside.getHeight());
                     if (Color.alpha(colour) >= OPAQUE) return new Sheet(view, inside, drawn, colour);
+                    Painted painted = paintedFill(inside);
+                    if (painted != null) return new Sheet(view, inside, null, painted.colourIn(inside), painted);
                 }
                 if (inside instanceof ViewGroup) {
                     ViewGroup group = (ViewGroup) inside;
@@ -399,25 +565,37 @@ public final class GlassSheet {
             return 0;
         }
         if (drawn instanceof DrawableWrapper) return colourOf(((DrawableWrapper) drawn).getDrawable(), depth + 1);
+        if (drawn instanceof DrawableContainer) return colourOf(drawn.getCurrent(), depth + 1);
         return 0;
     }
 
     /**
      * Gives [sheet] its frost: [copy], the screen under it at {@link #SCALE} times smaller and already
      * blurred, drawn where the screen sits, under the sheet's colour at [kept] of 255. The view that
-     * painted the colour inside the sheet stops painting it, so the frost shows through it.
+     * painted the colour inside the sheet stops painting it, so the frost shows through it, and
+     * solid cards inside get the same see-through coat.
      */
     static Glass frost(Sheet sheet, View screen, Bitmap copy, int kept) {
-        // A copy of what painted the colour keeps its shape. Without one, the sheet's own background
-        // can serve, as it leaves the sheet for the frost; failing that, the plain colour.
-        Drawable coat = sheet.drawn.getConstantState() != null
-                ? sheet.drawn.getConstantState().newDrawable(sheet.view.getResources()).mutate()
-                : sheet.fill == sheet.view ? sheet.drawn : new ColorDrawable(sheet.colour);
-        Glass glass = new Glass(sheet.view, screen, copy, coat, kept, radiiOf(sheet.drawn));
-        if (sheet.fill != sheet.view) {
-            Drawable own = sheet.fill.getBackground();
-            if (own != null) own.mutate().setAlpha(0);
+        Glass glass;
+        if (sheet.painted != null) {
+            // A fill drawn from a field: the frost takes over its colour and corners, and the
+            // field stays empty from here on, so Facebook's own draw paints nothing over it.
+            glass = new Glass(sheet.view, screen, copy, new ColorDrawable(sheet.colour), kept,
+                    sheet.painted.radiiIn(sheet.fill));
+            glass.keepClear(sheet.fill, sheet.painted);
+        } else {
+            // A copy of what painted the colour keeps its shape. Without one, the sheet's own
+            // background can serve, as it leaves the sheet for the frost; failing that, the plain colour.
+            Drawable coat = sheet.drawn != null && sheet.drawn.getConstantState() != null
+                    ? sheet.drawn.getConstantState().newDrawable(sheet.view.getResources()).mutate()
+                    : sheet.fill == sheet.view && sheet.drawn != null ? sheet.drawn : new ColorDrawable(sheet.colour);
+            glass = new Glass(sheet.view, screen, copy, coat, kept, radiiOf(sheet.drawn));
+            if (sheet.fill != sheet.view) {
+                Drawable own = sheet.fill.getBackground();
+                if (own != null) own.mutate().setAlpha(0);
+            }
         }
+        glass.cards = coatCards(sheet, kept);
         sheet.view.setBackground(glass);
         return glass;
     }
@@ -463,6 +641,13 @@ public final class GlassSheet {
         /** Where the sheet was on the screen at the last frame, to tell when it moved. */
         private int lastX = Integer.MIN_VALUE;
         private int lastY = Integer.MIN_VALUE;
+        /** The view whose own draw painted the sheet's colour from [painted], kept empty each frame. */
+        @Nullable
+        private View painter;
+        @Nullable
+        private Painted painted;
+        /** For the log: the cards inside the sheet coated. */
+        int cards;
 
         Glass(View sheet, View screen, Bitmap copy, Drawable coat, int kept, @Nullable float[] radii) {
             this.sheet = sheet;
@@ -476,8 +661,36 @@ public final class GlassSheet {
             coat.setAlpha(kept);
         }
 
+        /** Has [view] stop painting the colour in [fill] for good: it's cleared now and at every frame. */
+        void keepClear(View view, Painted fill) {
+            painter = view;
+            painted = fill;
+            clearFill();
+        }
+
+        /**
+         * Empties the painter's colour field, taking a new colour Facebook put there since as the
+         * coat's. Runs as the background draws, right before the view's own draw reads the field.
+         */
+        private void clearFill() {
+            if (painter == null || painted == null) return;
+            try {
+                int now = painted.colour.getInt(painter);
+                if (now == 0) return;
+                if (Color.alpha(now) >= OPAQUE && coat instanceof ColorDrawable) {
+                    ((ColorDrawable) coat).setColor(now);
+                    coat.setAlpha(kept);
+                }
+                painted.colour.setInt(painter, 0);
+            } catch (Throwable failure) {
+                painted = null;
+                HookStatus.threw(FAMILY, "frosted post menu", failure);
+            }
+        }
+
         @Override
         public void draw(Canvas canvas) {
+            clearFill();
             Rect bounds = getBounds();
             sheet.getLocationOnScreen(sheetAt);
             screen.getLocationOnScreen(screenAt);
@@ -504,9 +717,13 @@ public final class GlassSheet {
                 coat.setAlpha(255);
                 coat.draw(canvas);
                 coat.setAlpha(kept);
+                canvas.restoreToCount(save);
+                coat.draw(canvas);
+            } else {
+                // A plain coat keeps inside the corners too, as the frame's own fill did.
+                coat.draw(canvas);
+                canvas.restoreToCount(save);
             }
-            canvas.restoreToCount(save);
-            coat.draw(canvas);
         }
 
         /** Draws again when the sheet moved on the screen since the last frame, so the frost keeps up. */
@@ -590,26 +807,34 @@ public final class GlassSheet {
         return index < 0 ? 0 : Math.min(index, length - 1);
     }
 
-    /** [root]'s tree, a line a view, for the debug log: class, box and background, nine levels down. */
-    static String describe(View root) {
+    /**
+     * [root]'s tree, a line a view, for the debug log: class, box, background and a fill its own
+     * draw paints, [depths] levels down and [most] lines at most.
+     */
+    static String describe(View root, int depths, int most) {
         StringBuilder out = new StringBuilder();
-        describe(root, 0, out, new int[]{0});
+        describe(root, 0, depths, most, out, new int[]{0});
         return out.toString();
     }
 
-    private static void describe(View view, int depth, StringBuilder out, int[] lines) {
-        if (depth > 9 || lines[0] >= 60) return;
+    private static void describe(View view, int depth, int depths, int most, StringBuilder out, int[] lines) {
+        if (depth > depths || lines[0] >= most) return;
         lines[0]++;
         for (int i = 0; i < depth; i++) out.append("  ");
         Drawable drawn = view.getBackground();
         out.append(view.getClass().getName()).append(' ').append(box(view));
         if (drawn != null) {
-            out.append(" bg ").append(drawn.getClass().getName()).append(" #").append(Integer.toHexString(colourOf(drawn)));
+            out.append(" bg ").append(drawn.getClass().getName()).append(" #").append(Integer.toHexString(colourOf(drawn)))
+                    .append(" alpha ").append(drawn.getAlpha());
+        }
+        Painted painted = paintedFill(view);
+        if (painted != null) {
+            out.append(" fills #").append(Integer.toHexString(painted.colourIn(view))).append(" from ").append(painted.colour.getName());
         }
         out.append('\n');
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) describe(group.getChildAt(i), depth + 1, out, lines);
+            for (int i = 0; i < group.getChildCount(); i++) describe(group.getChildAt(i), depth + 1, depths, most, out, lines);
         }
     }
 
