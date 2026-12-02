@@ -41,6 +41,7 @@ internal const val TILE_WIDTH = "$EXTENSION_PACKAGE/stories/StoriesTrayCircles;-
 internal const val TILE_HEIGHT = "$EXTENSION_PACKAGE/stories/StoriesTrayCircles;->tileHeight(II)I"
 
 private const val SWIPE_REFRESH = "Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;"
+private const val CONTEXT = "Landroid/content/Context;"
 private const val RECYCLER_CONSTRUCTOR =
     "Landroidx/recyclerview/widget/RecyclerView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V"
 
@@ -128,23 +129,27 @@ internal fun trayIdIndex(render: Method): Int {
 
 /**
  * Whether [method] builds a pull-to-refresh wrapper around a new list: a static method taking a
- * Context, answering a class that extends SwipeRefreshLayout, and calling the list's own constructor.
+ * Context, answering a class that extends SwipeRefreshLayout, and calling the list's own constructor,
+ * or (589, `LX/03fG;->A0Z`) the Context constructor of a class that extends the list.
  * [superOf] answers a class's superclass, or null when the class isn't known.
  */
 internal fun isTrayContainerFactory(method: Method, superOf: (String) -> String?): Boolean =
     AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
-        method.parameterTypes.map(Any::toString) == listOf("Landroid/content/Context;") &&
+        method.parameterTypes.map(Any::toString) == listOf(CONTEXT) &&
         superOf(method.returnType) == SWIPE_REFRESH &&
         method.implementation!!.instructions.any {
             it.opcode == Opcode.INVOKE_DIRECT && ((it as ReferenceInstruction).reference as? MethodReference)?.let { ref ->
-                "${ref.definingClass}->${ref.name}(${ref.parameterTypes.joinToString("")})${ref.returnType}" == RECYCLER_CONSTRUCTOR
+                "${ref.definingClass}->${ref.name}(${ref.parameterTypes.joinToString("")})${ref.returnType}" == RECYCLER_CONSTRUCTOR ||
+                    (ref.name == "<init>" && ref.parameterTypes.map(Any::toString) == listOf(CONTEXT) &&
+                        superOf(ref.definingClass) == RECYCLER_CONSTRUCTOR.substringBefore("->"))
             } == true
         }
 
 /** Every container factory in the app. */
 internal fun BytecodePatchContext.trayContainerFactories(): List<Method> {
     val found = mutableListOf<Method>()
-    // A factory calls the list's constructor, so it names the list's class.
+    // A factory calls the list's constructor, so it names the list's class. 589's builds a subclass of
+    // the list and hands it to the wrapper's constructor, which takes the list by its class.
     classDefForEachReferencing(types = listOf(RECYCLER_CONSTRUCTOR.substringBefore("->"))) { classDef: ClassDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
         classDef.methods.filterTo(found) { isTrayContainerFactory(it) { type -> classDefByOrNull(type)?.superclass } }
