@@ -1737,6 +1737,8 @@ public final class ProgressBar {
                 sheetBars.put(bar, new WeakReference<>(label));
                 watchSheets(bar);
                 if (stepsAsideForSheet(label, bar)) return false;
+                // The comment box's button can lie over the kept bar's lower half (#505, #631).
+                if (Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get()) BarOnTop.check(bar);
             }
             if (!showsTime()) return false;
             HandOver over = handOvers.get(label);
