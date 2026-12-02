@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.facebook.ads.affiliate.FB_USER_SESSION
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.posttext.CHARACTER_STYLE
@@ -59,6 +60,12 @@ import java.io.File
  */
 class FoldFixtureTest {
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
+
+    /** Whether a build's post text builder joins both ways of folding at one cut. */
+    private val joinedCut = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    /** Whether a build asks if a post shows whole inline, past the user session's question. */
+    private val inlineQuestion = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
 
     private fun Instruction.names(call: String) = (this as? ReferenceInstruction)?.reference?.toString() == call
 
@@ -213,10 +220,11 @@ class FoldFixtureTest {
                 val builders = postTextBuilders(bundle, found)
                 assertEquals("$name: post text builders", 1, builders.size)
                 // 588's Android 9 build cuts in the method its builder hands the text to, once for both ways of folding.
+                // 589's builder joins both ways at its own one cut.
                 val (textBuilder, wrapper) = builders.single()
                 val builder = if (wrapper == null) textBuilder else
                     resolveCalled(FixtureDex.classes(bundle, setOf(wrapper.definingClass)).getValue(wrapper.definingClass), wrapper)!!
-                val cuts = if (wrapper == null) 2 else 1
+                val cuts = if (wrapper == null && !joinedCut.getValue(version)) 2 else 1
                 val foldHooks = 6 + 2 * cuts
                 val textCode = textBuilder.code()
                 val commentMethods = found.filter(::traced)
@@ -274,7 +282,12 @@ class FoldFixtureTest {
                 assertCutHooks("$name builder", post, cuts)
 
                 val whole = context.after(hoisted).code()
-                val answer = hoistedAnswers(whole).single()
+                // The hook goes in after the answer, which keeps its place. 589's inlined question is
+                // tested right after it, so the hook stands between the answer and its test.
+                val answer = hoistedAnswers(hoisted.code()).single()
+                assertEquals("$name: the question asked inline", inlineQuestion.getValue(version),
+                    ((hoisted.code()[answer - 1] as ReferenceInstruction).reference as MethodReference)
+                        .parameterTypes.firstOrNull()?.toString() != FB_USER_SESSION)
                 assertPassedOn("$name post shown whole", whole, answer, POST_HOISTED)
                 assertEquals("$name: the hook on a post shown whole", hoisted.code().size + 2, whole.size)
 
