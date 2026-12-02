@@ -7,10 +7,13 @@ package app.morphe.extension.facebook.ads;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -71,6 +74,14 @@ final class MarketplaceSearchAds {
     /** What an ad story's type name ends with in Facebook's schema. */
     static final String AD_STORY = "AdStory";
 
+    /**
+     * The type names a Marketplace listing comes as, on its own or as the node around one: the
+     * listing models the response diagnostics know from 583 to 588.
+     */
+    static final Set<String> LISTING_TYPES = new HashSet<>(Arrays.asList(
+            "MarketplaceFeedGeneralListingObject", "MarketplaceFeedListingStoryObject",
+            "MarketplaceFeedAdStory", "GroupCommerceProductItem"));
+
     static final String SPONSORED_DATA = "sponsored_data";
 
     /** What names the ad in sponsored data. */
@@ -119,6 +130,12 @@ final class MarketplaceSearchAds {
          * (#643). Its lists also say there's no next page, so an empty feed asks for no more.
          */
         private final boolean everything;
+        /**
+         * Whether only the listings come out, everything else staying: the home's own answer, which
+         * carries more than listings, with Hide the Marketplace feed on (#643). A list that loses a
+         * listing says there's no next page.
+         */
+        private final boolean listings;
 
         Answer(String query, boolean reading) {
             this(query, reading, null);
@@ -129,14 +146,26 @@ final class MarketplaceSearchAds {
         }
 
         Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything) {
+            this(query, ads, filter, everything, false);
+        }
+
+        private Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything,
+                boolean listings) {
             this.query = query;
             this.ads = ads;
             this.filter = filter;
             this.everything = everything;
-            this.reading = ads || filter != null || everything;
+            this.listings = listings;
+            this.reading = ads || filter != null || everything || listings;
             if (!reading) log(query + " answer went on unread, the switch is off.");
             else if (everything) log(query + " answer: its listings come out, Hide the Marketplace feed is on.");
+            else if (listings) log(query + " answer: its listings come out and the rest stays, Hide the Marketplace feed is on.");
             else if (filter != null) log(query + " answer: titles filtered by " + filter.describe() + (ads ? "" : ", ads left in") + ".");
+        }
+
+        /** A home answer's reading that takes out only its listings (#643). */
+        static Answer listingsOnly(String query) {
+            return new Answer(query, false, null, false, true);
         }
 
         /**
@@ -146,6 +175,7 @@ final class MarketplaceSearchAds {
         @Nullable
         private String why(String s, Value result) {
             if (everything) return FEED_REMOVED;
+            if (listings) return listingType(s, result) != null ? FEED_REMOVED : null;
             if (ads) {
                 String ad = adReason(s, result);
                 if (ad != null) return ad;
@@ -361,18 +391,30 @@ final class MarketplaceSearchAds {
             }
         }
 
-        /** Takes the ads out of every list of results in [value], which lies at [at], or somewhere unknown when null. */
-        private void clean(String s, Value value, @Nullable List<Object> at, Part part) {
+        /**
+         * Takes the ads out of every list of results in [value], which lies at [at], or somewhere
+         * unknown when null. Answers how many results came out of [value] itself, when it's a list.
+         */
+        private int clean(String s, Value value, @Nullable List<Object> at, Part part) {
             if (value.kind == '{') {
                 if (everything) endList(s, value);
+                boolean lost = false;
                 for (int i = 0; i < value.items.size(); i++) {
                     Value child = value.items.get(i);
                     if (child.kind != '{' && child.kind != '[') continue;
-                    clean(s, child, at == null ? null : with(at, s.substring(value.names.get(i)[0], value.names.get(i)[1])), part);
+                    int out = clean(s, child, at == null ? null : with(at, s.substring(value.names.get(i)[0], value.names.get(i)[1])), part);
+                    if (out > 0) lost = true;
                 }
-                return;
+                if (listings && lost) {
+                    // A connection keeps has_next_page beside its edges or in its page_info.
+                    endList(s, value);
+                    Value page = value.member(s, "page_info");
+                    if (page != null && page.kind == '{') endList(s, page);
+                }
+                return 0;
             }
-            if (value.kind != '[') return;
+            if (value.kind != '[') return 0;
+            int out = 0;
             boolean results = false;
             for (Value item : value.items) {
                 if (item.kind == '{' && item.member(s, "node") != null) {
@@ -393,6 +435,7 @@ final class MarketplaceSearchAds {
                     String why = why(s, item);
                     if (why == null) continue;
                     item.remove();
+                    out++;
                     if (list != null) list.add(i);
                     String counter = counted(why);
                     if (REMOVED.equals(counter)) took++;
@@ -412,6 +455,7 @@ final class MarketplaceSearchAds {
                     clean(s, item, at == null ? null : with(at, i), part);
                 }
             }
+            return out;
         }
 
         /** [object]'s has_next_page, when it says true, turned to false. */
@@ -460,6 +504,27 @@ final class MarketplaceSearchAds {
             }
             return text.toString();
         }
+    }
+
+    /**
+     * The listing type [result], an edge or the node itself, is, or null when it's something else:
+     * its node is one of {@link #LISTING_TYPES} or an ad story, or carries a listing that's one.
+     */
+    @Nullable
+    static String listingType(String s, Value result) {
+        Value node = result.member(s, "node");
+        Value item = node != null && node.kind == '{' ? node : result;
+        String name = typeName(s, item);
+        if (name != null && (LISTING_TYPES.contains(name) || name.endsWith(AD_STORY))) return name;
+        Value listing = item.member(s, "listing");
+        String inner = listing != null && listing.kind == '{' ? typeName(s, listing) : null;
+        return inner != null && LISTING_TYPES.contains(inner) ? inner : null;
+    }
+
+    @Nullable
+    private static String typeName(String s, Value object) {
+        Value type = object.member(s, "__typename");
+        return type != null && type.kind == '"' ? s.substring(type.start + 1, type.end - 1) : null;
     }
 
     /**

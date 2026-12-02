@@ -46,6 +46,8 @@ final class MarketplaceResponseDiagnostics {
     private static final String PREFIX = "Marketplace shape: ";
     // The last three are a listing's own page, from Facebook 583's code: the listing route times
     // MarketplacePDPSurfaceQuery (react_native_routes.json), and the other two are in its dex.
+    // MarketplacePlainHomeAppCsbRefetchQuery is the home's answer again on a pull to refresh
+    // (S22, 588, #643).
     private static final String[] QUERIES = {
             "MarketplaceHomeFeedAdsThemedQuery",
             "MarketplaceProductDetailsPageRelatedAdsDetailQuery",
@@ -55,6 +57,7 @@ final class MarketplaceResponseDiagnostics {
             "MarketplaceHomeFeedQueryRendererQuery",
             "MarketplaceHomeQuery",
             "MarketplacePlainHomeAppQuery",
+            "MarketplacePlainHomeAppCsbRefetchQuery",
             "MarketplaceSearchApp_MarketplaceSearchFeedHeadQuery",
             "MarketplaceSearchFeedPaginationQuery",
             "MarketplacePDPSurfaceQuery",

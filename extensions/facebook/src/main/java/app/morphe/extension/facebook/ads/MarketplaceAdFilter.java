@@ -159,6 +159,18 @@ public final class MarketplaceAdFilter {
     /** What the home feed's queries are named for, after {@link #MARKETPLACE}. */
     static final String HOME_FEED = "HomeFeed";
 
+    /**
+     * What the home's own queries are named for, after {@link #MARKETPLACE}: its answer and the one
+     * pull to refresh asks for (MarketplacePlainHomeAppCsbRefetchQuery on the S22, 588).
+     */
+    static final String HOME_APP = "PlainHomeApp";
+
+    /** The home's other query in 588's assets (MarketplaceHomeQueryConfigs.json). */
+    static final String HOME_QUERY = "MarketplaceHomeQuery";
+
+    /** What a held key goes in RelayPrefetcher's list with, so it matches nothing Relay asks for. */
+    static final String HELD_KEY = " (held back by Hide the Marketplace feed)";
+
     /** Where the listing date reports under the patch's family. */
     static final String LISTING_DATE = "Marketplace listing date";
     /** Where the line under a listing's price reports. */
@@ -303,7 +315,7 @@ public final class MarketplaceAdFilter {
             MarketplaceResponseDiagnostics.piece(piece, trackingName, request);
             if (MarketplaceListingAge.listingPage(trackingName)) return listingPiece(piece, request);
             String query = searchQuery(trackingName);
-            String feed = query == null ? homeFeedQuery(trackingName) : null;
+            String feed = query == null ? homeQuery(trackingName) : null;
             if (query == null && feed == null) return piece;
             synchronized (answers) {
                 if (answers.containsKey(request)) {
@@ -343,7 +355,7 @@ public final class MarketplaceAdFilter {
                 return rest == null ? read : read + rest;
             }
             String query = searchQuery(trackingName);
-            String feed = query == null ? homeFeedQuery(trackingName) : null;
+            String feed = query == null ? homeQuery(trackingName) : null;
             if (query == null && (feed == null || !hidesFeed())) return text;
             MarketplaceSearchAds.Answer answer = feed != null ? newFeedAnswer(feed) : newAnswer(query);
             String read = answer.read(text);
@@ -411,6 +423,64 @@ public final class MarketplaceAdFilter {
         }
     }
 
+    /**
+     * Injection point, first thing in React Native's RelayPrefetcher module where it hands Relay an
+     * answer Facebook fetched ahead of time. [queryHash] is the module's key for it, which names
+     * the query ("_SKIP_QUERY_PARAMS_MarketplacePlainHomeAppQuery"). Whether to answer as if nothing
+     * was fetched under it, so Relay fetches the query itself and its answer passes the response
+     * hooks: yes for a Marketplace home query while Hide the Marketplace feed is on (#643). The home
+     * fetched ahead never passed them, so its listings filled Today's picks. Never throws.
+     */
+    public static boolean holdsPrefetch(@Nullable String queryHash) {
+        try {
+            String query = heldPrefetch(queryHash);
+            if (query == null) return false;
+            log("held back the " + query + " answer fetched ahead, so Marketplace asks for it again.");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Injection point, in the same module right before it lists the key of an answer it fetched
+     * ahead. Answers [queryHash] itself, or for one {@link #holdsPrefetch} holds back, a key Relay
+     * doesn't know, so it never waits on that answer either. Never throws.
+     */
+    @Nullable
+    public static String prefetchedId(@Nullable String queryHash) {
+        try {
+            return heldPrefetch(queryHash) == null ? queryHash : queryHash + HELD_KEY;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER, failure);
+            return queryHash;
+        }
+    }
+
+    /** The home query [queryHash] names, when it's held back right now, else null. */
+    @Nullable
+    private static String heldPrefetch(@Nullable String queryHash) {
+        if (queryHash == null || !inBuild()) return null;
+        String query = prefetchedQuery(queryHash);
+        if (query == null || !hidesFeed()) return null;
+        return query;
+    }
+
+    /**
+     * The Marketplace home query [queryHash] names, else null: the run of letters and digits from
+     * "Marketplace" on, when it's one whose answers {@link #homeQuery} reads.
+     */
+    @Nullable
+    static String prefetchedQuery(String queryHash) {
+        int start = queryHash.indexOf(MARKETPLACE);
+        if (start < 0) return null;
+        int end = start;
+        while (end < queryHash.length() && Character.isLetterOrDigit(queryHash.charAt(end))) end++;
+        String query = queryHash.substring(start, end);
+        return homeQuery(RELAY + query) != null ? query : null;
+    }
+
     /** A listing page answer's reading, or null when the listing date is switched off. */
     @Nullable
     private static MarketplaceListingAge.Answer newListingAnswer() {
@@ -448,7 +518,11 @@ public final class MarketplaceAdFilter {
                 advancedSearch() ? MarketplaceSearchSyntax.active() : null);
     }
 
-    /** A home feed answer's reading, with every listing taken out (#643). Only made while that's on. */
+    /**
+     * A home answer's reading (#643), only made while Hide the Marketplace feed is on: a home feed
+     * answer loses every result, while the home's own answer, which also carries what isn't a
+     * listing, loses only its listings.
+     */
     private static MarketplaceSearchAds.Answer newFeedAnswer(String query) {
         HookStatus.invoked(FamilyNames.SPONSORED_MARKETPLACE);
         RuntimeException failure = failNextForTests;
@@ -457,6 +531,7 @@ public final class MarketplaceAdFilter {
             throw failure;
         }
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER);
+        if (homeFeedQuery(RELAY + query) == null) return MarketplaceSearchAds.Answer.listingsOnly(query);
         return new MarketplaceSearchAds.Answer(query, false, null, true);
     }
 
@@ -482,6 +557,20 @@ public final class MarketplaceAdFilter {
         String query = marketplaceQuery(trackingName);
         if (query == null || !query.startsWith(MARKETPLACE + HOME_FEED) || query.endsWith(MUTATION)) return null;
         return query;
+    }
+
+    /**
+     * The query's name when [trackingName] is one of Marketplace's home queries whose answers carry
+     * listings: the home feed's ({@link #homeFeedQuery}), the home's own and the pull-to-refresh
+     * one that asks for it again, and {@link #HOME_QUERY}. Else null.
+     */
+    @Nullable
+    static String homeQuery(@Nullable String trackingName) {
+        String feed = homeFeedQuery(trackingName);
+        if (feed != null) return feed;
+        String query = marketplaceQuery(trackingName);
+        if (query == null || query.endsWith(MUTATION)) return null;
+        return query.startsWith(MARKETPLACE + HOME_APP) || query.equals(HOME_QUERY) ? query : null;
     }
 
     /**

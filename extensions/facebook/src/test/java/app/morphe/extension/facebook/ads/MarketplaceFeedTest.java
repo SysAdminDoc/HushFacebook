@@ -5,6 +5,8 @@
 package app.morphe.extension.facebook.ads;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -29,7 +31,10 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
 /**
  * Hide the Marketplace feed (#643): Marketplace's home feed answers, whole or in pieces, reach
  * React Native with every listing taken out and no next page to ask for, while search, the other
- * Marketplace queries, the switch off and a pause leave the text as the server wrote it.
+ * Marketplace queries, the switch off and a pause leave the text as the server wrote it. The home's
+ * own answers (MarketplacePlainHomeAppQuery and its pull-to-refresh query, 588) lose only their
+ * listings and keep everything else, and a home answer Facebook fetched ahead of time is held back
+ * so React Native fetches it again through the hooks.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -40,6 +45,11 @@ public class MarketplaceFeedTest {
     private static final String NEXT_PAGE = "MarketplaceHomeFeedPaginationQuery";
     private static final String SEARCH = "MarketplaceSearchApp_MarketplaceSearchFeedHeadQuery";
     private static final String EDGES = "\"viewer\",\"marketplace_feed_stories\",\"edges\"";
+    private static final String HOME = "MarketplacePlainHomeAppQuery";
+    private static final String HOME_REFRESH = "MarketplacePlainHomeAppCsbRefetchQuery";
+
+    /** The key 588's RelayPrefetcher keeps the home's answer under, fetched ahead (S22 log, 2026-12-02). */
+    private static final String HOME_KEY = "_SKIP_QUERY_PARAMS_MarketplacePlainHomeAppQuery";
 
     /** What takes a streamed listing's place: no data, and the listing's own extensions. */
     private static final String NO_DATA = "{\"data\":null,\"extensions\":{\"is_final\":false}}";
@@ -70,6 +80,50 @@ public class MarketplaceFeedTest {
                 + "],\"page_info\":{\"end_cursor\":\"e\",\"has_next_page\":" + next + "}},"
                 + "\"marketplace_settings\":{\"current_marketplace\":{\"id\":\"venice\"}}}},"
                 + "\"extensions\":{\"is_final\":false}}";
+    }
+
+    /**
+     * Marketplace's home answer: its listings as the feed's edges, beside lists that aren't
+     * listings. Their real type names aren't in any fixture, so the categories and shortcuts here
+     * stand in for anything whose type isn't a listing's. The categories have a next page.
+     */
+    private static String home(boolean next, String... edges) {
+        return "{\"data\":{\"viewer\":{\"marketplace_feed_stories\":{\"edges\":[" + String.join(",", edges)
+                + "],\"page_info\":{\"end_cursor\":\"e\",\"has_next_page\":" + next + "}},"
+                + "\"marketplace_categories\":{\"edges\":[" + category(1) + "," + category(2)
+                + "],\"page_info\":{\"end_cursor\":\"c\",\"has_next_page\":true}},"
+                + "\"marketplace_home_shortcuts\":[" + shortcut(1) + "," + shortcut(2) + "]}},"
+                + "\"extensions\":{\"is_final\":false}}";
+    }
+
+    private static String category(int id) {
+        return "{\"node\":{\"__typename\":\"MarketplaceCategory\",\"id\":\"c" + id + "\",\"name\":\"Vehicles " + id + "\"}}";
+    }
+
+    private static String shortcut(int id) {
+        return "{\"node\":{\"__typename\":\"MarketplaceHomeShortcut\",\"id\":\"s" + id + "\",\"label\":\"Sell\"}}";
+    }
+
+    /** A listing whose node is the product item itself, with no story around it. */
+    private static String bareItem(int id) {
+        return "{\"node\":{\"__typename\":\"GroupCommerceProductItem\",\"id\":\"" + id
+                + "\",\"marketplace_listing_title\":\"Lamp " + id + "\"}}";
+    }
+
+    /** 588's other listing model. */
+    private static String general(int id) {
+        return "{\"node\":{\"__typename\":\"MarketplaceFeedGeneralListingObject\",\"id\":\"g" + id + "\"}}";
+    }
+
+    /** A node of a type no fixture names, carrying a listing. */
+    private static String wrapped(int id) {
+        return "{\"node\":{\"__typename\":\"MarketplaceFeedUnit\",\"listing\":{\"__typename\":\"GroupCommerceProductItem\",\"id\":\""
+                + id + "\"}}}";
+    }
+
+    /** A node of a type no fixture names, carrying no listing: a heading, say. */
+    private static String heading() {
+        return "{\"node\":{\"__typename\":\"MarketplaceFeedHeader\",\"title\":\"Today's picks\"}}";
     }
 
     /** A listing Relay streams on its own, at [index] of the feed. */
@@ -153,8 +207,8 @@ public class MarketplaceFeedTest {
         String search = MarketplaceSearchAdsTest.answer(MarketplaceSearchAdsTest.listing(1), MarketplaceSearchAdsTest.listing(2));
         assertSame(search, MarketplaceAdFilterForTests.responseWhole(SEARCH, search));
         String other = feed(true, MarketplaceSearchAdsTest.listing(1));
-        assertSame(other, MarketplaceAdFilterForTests.responseWhole("MarketplacePlainHomeAppQuery", other));
         assertSame(other, MarketplaceAdFilterForTests.responseWhole("MarketplaceRecentSearchStoreQuery", other));
+        assertSame(other, MarketplaceAdFilterForTests.responseWhole("MarketplaceClientCacheInvalidationQuery", other));
     }
 
     @Test
@@ -163,5 +217,108 @@ public class MarketplaceFeedTest {
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         String whole = feed(true, MarketplaceSearchAdsTest.listing(1));
         assertSame(whole, MarketplaceAdFilterForTests.responseWhole(FEED, whole));
+        String home = home(true, MarketplaceSearchAdsTest.listing(1));
+        assertSame(home, MarketplaceAdFilterForTests.responseWhole(HOME, home));
+        assertFalse(MarketplaceAdFilter.holdsPrefetch(HOME_KEY));
+    }
+
+    /**
+     * #643 on the S22: the listings under Today's picks came in the home's own answer. With the
+     * switch on, every listing comes out of it, whatever model it is, and its list has no next
+     * page. The categories and shortcuts beside it stay, their next page too.
+     */
+    @Test
+    public void onTheHomeLosesItsListingsAndKeepsItsCategoriesAndShortcuts() {
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        String whole = home(true, MarketplaceSearchAdsTest.listing(1), bareItem(2), general(3), wrapped(4),
+                MarketplaceSearchAdsTest.adStory(5));
+        assertEquals(home(false), MarketplaceAdFilterForTests.responseWhole(HOME, whole));
+        String counters = counterLine();
+        assertTrue(counters, counters.contains(MarketplaceSearchAds.FEED_REMOVED + " 5"));
+    }
+
+    /** A result that isn't a listing stays in the feed's list, and a list that lost nothing keeps its next page. */
+    @Test
+    public void aHomeResultThatIsNoListingStays() {
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        String whole = home(true, heading(), MarketplaceSearchAdsTest.listing(1));
+        assertEquals(home(false, heading()), MarketplaceAdFilterForTests.responseWhole(HOME, whole));
+        String kept = home(true, heading());
+        assertEquals(kept, MarketplaceAdFilterForTests.responseWhole(HOME, kept));
+    }
+
+    /**
+     * Pull to refresh asks for the home again with MarketplacePlainHomeAppCsbRefetchQuery (S22,
+     * 2026-12-02). In pieces, a streamed listing gives way to no data, and a result streamed after
+     * it moves down past the listings taken out.
+     */
+    @Test
+    public void pullToRefreshesHomeQueryLosesItsListingsInPieces() {
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        String first = home(true, MarketplaceSearchAdsTest.listing(1));
+        String second = streamed(1, MarketplaceSearchAdsTest.listing(2));
+        String third = streamed(2, heading());
+        Object request = new Object();
+        StringBuilder out = new StringBuilder();
+        out.append(MarketplaceAdFilterForTests.responsePiece(HOME_REFRESH, first.substring(0, 60), request));
+        out.append(MarketplaceAdFilterForTests.responsePiece(HOME_REFRESH, first.substring(60) + "\r\n", request));
+        out.append(MarketplaceAdFilterForTests.responsePiece(HOME_REFRESH, second + "\r\n", request));
+        out.append(MarketplaceAdFilterForTests.responsePiece(HOME_REFRESH, third + "\r\n", request));
+        assertNull(MarketplaceAdFilter.responseEnd(request));
+        assertEquals(home(false) + "\r\n" + NO_DATA + "\r\n" + streamed(0, heading()) + "\r\n", out.toString());
+    }
+
+    /** MarketplaceHomeQuery, the home's other query in 588's assets, is read the same way. */
+    @Test
+    public void theOtherHomeQueryLosesItsListingsToo() {
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        assertEquals(home(false), MarketplaceAdFilterForTests.responseWhole("MarketplaceHomeQuery",
+                home(true, MarketplaceSearchAdsTest.listing(1))));
+    }
+
+    @Test
+    public void offTheHomeAnswersGoOnAsTheyCame() {
+        String whole = home(true, MarketplaceSearchAdsTest.listing(1), bareItem(2));
+        assertSame(whole, MarketplaceAdFilterForTests.responseWhole(HOME, whole));
+        assertSame(whole, MarketplaceAdFilterForTests.responseWhole(HOME_REFRESH, whole));
+        Object request = new Object();
+        String piece = whole + "\r\n";
+        assertSame(piece, MarketplaceAdFilterForTests.responsePiece(HOME_REFRESH, piece, request));
+        assertNull(MarketplaceAdFilter.responseEnd(request));
+    }
+
+    /**
+     * #643 on the S22: Facebook fetched the home's answer natively before Marketplace opened, and
+     * React Native took it from RelayPrefetcher by its key, past the response hooks. With the switch
+     * on, a key naming a home query is held back and listed under another name, so Relay finds
+     * nothing waiting and fetches the home itself.
+     */
+    @Test
+    public void aHomeFetchedAheadIsHeldBackOnlyWhileTheSwitchIsOn() {
+        assertFalse(MarketplaceAdFilter.holdsPrefetch(HOME_KEY));
+        assertSame(HOME_KEY, MarketplaceAdFilter.prefetchedId(HOME_KEY));
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        assertTrue(MarketplaceAdFilter.holdsPrefetch(HOME_KEY));
+        assertTrue(MarketplaceAdFilter.holdsPrefetch("_SKIP_QUERY_PARAMS_MarketplaceHomeQuery"));
+        assertTrue(MarketplaceAdFilter.holdsPrefetch("MarketplaceHomeFeedQueryRendererQuery__PREFETCHER__1"));
+        String listed = MarketplaceAdFilter.prefetchedId(HOME_KEY);
+        assertNotEquals(HOME_KEY, listed);
+        // Whatever else Facebook fetches ahead still reaches Relay, Marketplace's other queries and
+        // keys that name no query included.
+        for (String other : new String[] {"_SKIP_QUERY_PARAMS_GemstoneHomeSurfaceQuery",
+                "_SKIP_QUERY_PARAMS_MarketplaceClientCacheInvalidationQuery",
+                "_SKIP_QUERY_PARAMS_MarketplaceSurfaceHighlightsSurfaceQuery", "28943273872040988",
+                "_SKIP_QUERY_PARAMS_MarketplaceHomeFeedSeenMutation", "Marketplace", "", null}) {
+            assertFalse(other, MarketplaceAdFilter.holdsPrefetch(other));
+            assertSame(other, MarketplaceAdFilter.prefetchedId(other));
+        }
+    }
+
+    @Test
+    public void withoutThePatchNothingFetchedAheadIsHeldBack() {
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        MarketplaceAdFilterForTests.inBuild(Boolean.FALSE);
+        assertFalse(MarketplaceAdFilter.holdsPrefetch(HOME_KEY));
+        assertSame(HOME_KEY, MarketplaceAdFilter.prefetchedId(HOME_KEY));
     }
 }

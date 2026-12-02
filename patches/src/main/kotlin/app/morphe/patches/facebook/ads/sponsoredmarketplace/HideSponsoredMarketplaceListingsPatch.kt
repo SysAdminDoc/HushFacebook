@@ -40,6 +40,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * MarketplaceSearchSyntax takes the rules out of a search's text on the way out and the listings
  * that break them out of its answer, and MarketplaceFilterButton puts the Adv. Filters button on the
  * results. It adds no hook of its own.
+ *
+ * Hide the Marketplace feed also rides on the answer hooks, and adds one more: React Native's
+ * RelayPrefetcher module asks the extension before it hands Relay a home answer Facebook fetched
+ * ahead of time (MarketplacePrefetchAnchors.kt).
  */
 @Suppress("unused")
 val hideSponsoredMarketplaceListingsPatch = patch(
@@ -104,6 +108,13 @@ val hideSponsoredMarketplaceListingsPatch = patch(
         val mutableCallbacks = mutableClassDefBy(CALLBACKS)
         mutableCallbacks.findMutableMethodOf(end.method).handTheRestOver(end, piece.emitter)
         handOffs.forEach { mutableCallbacks.findMutableMethodOf(it.method).handTheTextOver(it, tracking) }
+
+        // Marketplace's home fetched ahead of time reaches Relay without passing the callbacks above,
+        // so Hide the Marketplace feed holds it back (MarketplacePrefetchAnchors.kt). A build where
+        // that can't be hooked still reads every home answer that comes through them.
+        holdBackPrefetchedHomes().forEach { refused ->
+            patchLog.warning("$PATCH: $refused, so a Marketplace home fetched ahead of time keeps its listings.")
+        }
 
         // A listing's date also goes on a line under its price (MarketplacePriceLineAnchors.kt). A
         // build without React's one text builder keeps the date after the place only.
