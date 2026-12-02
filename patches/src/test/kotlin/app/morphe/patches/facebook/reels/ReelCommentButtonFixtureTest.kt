@@ -52,10 +52,15 @@ class ReelCommentButtonFixtureTest {
                     .filter { owner -> owner.methods.count { isCommentClick(it, owner) } == 1 }
                 assertEquals("$name: Comment button classes", 1, buttons.size)
                 val button = buttons.single()
-                // The builder is one that creates the button or, on 585, an instance method of the button's own class.
-                val builders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.contains(button.type) }) { method ->
-                    buildsCommentButton(method, button.type)
+                // The builder is one that creates the button or, on 585, an instance method of the
+                // button's own class. 589's asks a static helper for both keys instead of reading them.
+                val makers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.contains(button.type) }) { method ->
+                    method.definingClass == button.type || method.implementation?.instructions?.any {
+                        it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == button.type
+                    } == true
                 }
+                val asked = FixtureDex.classes(bundle, makers.flatMap(::staticCheckOwners).toSet())
+                val builders = makers.filter { buildsCommentButton(it, button.type) { type -> asked[type] } }
                 assertEquals("$name: methods building the Comment button", 1, builders.size)
                 val builder = builders.single()
                 val factories = FixtureDex.classesHolding(bundle, WHATSAPP_BUTTON_ID)
@@ -66,7 +71,7 @@ class ReelCommentButtonFixtureTest {
                 assertEquals("$name: shared sidebar factories", 1, factories.size)
                 val (factoryClass, factory) = factories.single()
 
-                val alternate = alternateCommentKey(builder)
+                val alternate = builderCommentKey(builder) { type -> asked[type] }
                 assertNotNull("$name: the builder reads no second comment key", alternate)
                 assertTrue("$name: the second key is can_viewer_comment", alternate != CAN_VIEWER_COMMENT)
                 // 584 read the two keys in different branches of the factory; 585 reads them into one register as the builder does.
@@ -84,8 +89,22 @@ class ReelCommentButtonFixtureTest {
                 }
                 val context = PatchContexts.of(classes)
                 context.showReelCommentButton()
+                // 589's builder and factory read no key and leave the answer to the helper they share,
+                // so they stay as they are.
+                val (gated, left) = listOf(builder, factory).partition { commentGateReads(it, alternate!!).isNotEmpty() }
+                if (left.isNotEmpty()) assertEquals("$name: helpers deciding alone", 1, helpers.size)
+                for (original in left) {
+                    val patched = context.mutableClassDefBy(original.definingClass).methods.single {
+                        it.name == original.name &&
+                            it.parameterTypes.map(CharSequence::toString) == original.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                    assertEquals("$name: ${original.definingClass}->${original.name} changed",
+                        original.code().filter { it.opcode != Opcode.NOP }.map { it.opcode },
+                        patched.filter { it.opcode != Opcode.NOP }.map { it.opcode })
+                }
+                val gates = gated + helpers
                 var hooks = 0
-                for (original in listOf(builder, factory) + helpers) {
+                for (original in gates) {
                     val reads = commentGateReads(original, alternate!!)
                     assertTrue("$name: ${original.definingClass} reads can_viewer_comment", reads.any { CAN_VIEWER_COMMENT in it.keys })
                     assertTrue("$name: ${original.definingClass} reads the second key", reads.any { alternate in it.keys })
@@ -109,7 +128,7 @@ class ReelCommentButtonFixtureTest {
                         original.code().count { it.opcode != Opcode.NOP } + 2 * reads.size, patched.count { it.opcode != Opcode.NOP })
                     hooks += calls.size
                 }
-                assertTrue("$name: fewer than four comment checks hooked", hooks >= 4)
+                assertTrue("$name: fewer than two comment checks hooked in each method asking", hooks >= 2 * gates.size)
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")
             }

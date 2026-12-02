@@ -49,6 +49,8 @@ import com.android.tools.smali.dexlib2.util.MethodUtil
  *   from nowhere else). It reads the same two keys and also says yes when a server flag shows the
  *   button on a reel that already has comments. A no from it sends both callers past the button
  *   whatever their own read said, so its reads get the same hook ([sharedCommentChecks]).
+ * - 589 (arm64) leaves the reads to that helper alone (LX/094s;->A07): the builder (LX/09Mw;->A0A)
+ *   and the factory read no key, so only the helper's two reads get the hook ([commentHelpers]).
  */
 
 internal const val SHOW_COMMENT_BUTTON = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->showsCommentButton(Z)Z"
@@ -90,12 +92,13 @@ internal fun alternateCommentKey(builder: Method): Int? =
 /**
  * Whether [method] builds the Comment button of class [button]: it either news the class up or is a
  * method of the class itself, and it reads the comment key and one other into one register
- * ([alternateCommentKey]). The button's own click handler and constructor read no tree.
+ * ([alternateCommentKey]), itself or (589) through a static helper it asks ([commentHelpers]). The
+ * button's own click handler and constructor read no tree.
  */
-internal fun buildsCommentButton(method: Method, button: String): Boolean =
+internal fun buildsCommentButton(method: Method, button: String, classOf: (String) -> ClassDef? = { null }): Boolean =
     (method.definingClass == button || method.implementation?.instructions?.any {
         it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == button
-    } == true) && alternateCommentKey(method) != null
+    } == true) && (alternateCommentKey(method) != null || commentHelpers(method, classOf).isNotEmpty())
 
 /** The reads in [method] of either comment key, plain and swapped. */
 internal fun commentGateReads(method: Method, alternate: Int): List<BooleanRead> =
@@ -108,6 +111,23 @@ private fun staticChecks(method: Method): Set<MethodReference> =
             instruction.opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) && it.returnType == "Z"
         }
     }.toSet()
+
+/** The classes of the static boolean methods [method] calls, for a caller that loads them first. */
+internal fun staticCheckOwners(method: Method): Set<String> = staticChecks(method).map { it.definingClass }.toSet()
+
+/**
+ * The static yes/no helpers [method] calls, resolved through [classOf], that read the comment key and
+ * one other into one register. 589's builder (LX/09Mw;->A0A) reads no key itself and asks one
+ * (LX/094s;->A07), as the shared factory does.
+ */
+internal fun commentHelpers(method: Method, classOf: (String) -> ClassDef?): List<Method> =
+    staticChecks(method).mapNotNull { call ->
+        classOf(call.definingClass)?.methods?.firstOrNull { MethodUtil.methodSignaturesMatch(it, call) }
+    }.filter { alternateCommentKey(it) != null }
+
+/** The other key [builder] reads beside the comment key, itself or through the one helper it asks. */
+internal fun builderCommentKey(builder: Method, classOf: (String) -> ClassDef?): Int? =
+    alternateCommentKey(builder) ?: commentHelpers(builder, classOf).mapNotNull(::alternateCommentKey).distinct().singleOrNull()
 
 /**
  * The static yes/no helpers that [builder] and [factory] both call and that read either comment key
@@ -132,22 +152,25 @@ internal fun BytecodePatchContext.showReelCommentButton() {
     val buttonClass = buttons.singleOrNull()
         ?: throw PatchException("$PATCH: expected one Comment button class with a click handler holding \"$COMMENT_TAP\", found ${buttons.size}")
     val button = buttonClass.type
+    val classOf: (String) -> ClassDef? = { classDefByOrNull(it) }
     // 585 moved the builder into the button's own class; before, a method elsewhere created it.
-    val builders = buttonClass.methods.filterTo(mutableListOf()) { buildsCommentButton(it, button) }
+    val builders = buttonClass.methods.filterTo(mutableListOf()) { buildsCommentButton(it, button, classOf) }
     classDefForEachReferencing(types = listOf(button)) { classDef ->
         if (classDef.type == button || classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
-        classDef.methods.filterTo(builders) { method -> buildsCommentButton(method, button) }
+        classDef.methods.filterTo(builders) { method -> buildsCommentButton(method, button, classOf) }
     }
     val builder = builders.singleOrNull()
         ?: throw PatchException("$PATCH: expected one method building the Comment button $button, found ${builders.size}")
     val factories = methodsNaming(WHATSAPP_BUTTON_ID) { holdsString(it, SIDEBAR) && holdsString(it, SHORTS_SIDEBAR) }
     val factory = factories.singleOrNull()
         ?: throw PatchException("$PATCH: expected one shared sidebar factory naming $WHATSAPP_BUTTON_ID, found ${factories.size}")
-    val alternate = alternateCommentKey(builder)
+    val alternate = builderCommentKey(builder, classOf)
         ?: throw PatchException("$PATCH: ${builder.definingClass}->${builder.name} doesn't read one other key where it reads can_viewer_comment")
-    val helpers = sharedCommentChecks(builder, factory, alternate) { classDefByOrNull(it) }
+    val helpers = sharedCommentChecks(builder, factory, alternate, classOf)
+    // 589's builder and factory read no key themselves and leave the answer to the helper they share.
+    val gates = listOf(builder, factory).filter { helpers.isEmpty() || commentGateReads(it, alternate).isNotEmpty() } + helpers
 
-    for (found in listOf(builder, factory) + helpers) {
+    for (found in gates) {
         val method = mutableClassDefBy(found.definingClass).methods.single {
             it.name == found.name && it.parameterTypes.map(CharSequence::toString) == found.parameterTypes.map(CharSequence::toString)
         }
