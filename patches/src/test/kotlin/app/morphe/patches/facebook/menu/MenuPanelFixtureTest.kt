@@ -34,12 +34,14 @@ class MenuPanelFixtureTest {
     /**
      * The MobileConfig flag the panel asks per build, read from 583's arm64 and armv7 dex and 584's arm64.
      * 586's was read from both of its bundles, in the panel setup and the bookmarks fragment factory.
-     * 588's from the panel setup (`LX/01yX;->A01`) and the factory, the same on both ABIs.
+     * 588's from the panel setup (`LX/01yX;->A01`) and the factory, the same on both ABIs. 589's
+     * from the arm64 factory, which asks a second question before it builds the Bloks page.
      */
     private val bloksPanelFlags = mapOf(
         "585.0.0.47.54" to 0x101019f0058167fL,
         "586.0.0.52.53" to 0x101019f005816c8L,
         "588.0.0.42.55" to 0x101019b0058171fL,
+        "589.0.0.103.55" to 0x1010196005816e1L,
     )
 
     /** The flag [bundle]'s build asks, by the version in its name. */
@@ -147,8 +149,9 @@ class MenuPanelFixtureTest {
                 listOf(patched[answer + 2].opcode, (patched[answer + 2] as OneRegisterInstruction).registerA))
             assertEquals("$name: Facebook's test right after", listOf(Opcode.IF_EQZ, register),
                 listOf(patched[answer + 3].opcode, (patched[answer + 3] as OneRegisterInstruction).registerA))
+            val built = patched.drop(answer + 4).first { it.opcode == Opcode.NEW_INSTANCE }
             assertEquals("$name: a yes still builds the Bloks page", BLOKS_MENU_PAGE,
-                ((patched[answer + 4] as ReferenceInstruction).reference as TypeReference).type)
+                ((built as ReferenceInstruction).reference as TypeReference).type)
             val rest = patched.filterIndexed { index, _ -> index != answer + 1 && index != answer + 2 }
             assertEquals("$name: the rest is Facebook's", code.map { it.opcode }, rest.map { it.opcode })
             checked[name] = "answer at $answer in v$register"

@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -164,10 +165,24 @@ private fun isBloksMenuPageAnswer(code: List<Instruction>, index: Int): Boolean 
     val register = (code[index] as OneRegisterInstruction).registerA
     val test = code.getOrNull(index + 1) ?: return false
     if (test.opcode != Opcode.IF_EQZ || (test as OneRegisterInstruction).registerA != register) return false
-    val built = code.getOrNull(index + 2) ?: return false
-    return built.opcode == Opcode.NEW_INSTANCE &&
-        ((built as ReferenceInstruction).reference as? TypeReference)?.type == BLOKS_MENU_PAGE
+    // A yes goes on to build the Bloks page. 589 asks a second question on the way there, whose
+    // answer sends a no to the same place as this one's.
+    val no = branchTarget(code, index + 1) ?: return false
+    for (at in index + 2 until minOf(code.size, index + 2 + BLOKS_PAGE_REACH)) {
+        val next = code[at]
+        if (next.opcode == Opcode.NEW_INSTANCE) {
+            return ((next as ReferenceInstruction).reference as? TypeReference)?.type == BLOKS_MENU_PAGE
+        }
+        if (next is OffsetInstruction && (next.opcode !in ONE_REGISTER_TESTS || branchTarget(code, at) != no)) return false
+        if (!next.opcode.canContinue()) return false
+    }
+    return false
 }
+
+/** How far past a yes the Bloks page may be built. */
+private const val BLOKS_PAGE_REACH = 6
+
+private val ONE_REGISTER_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ)
 
 /**
  * Hands the Menu page factory's Bloks answer to the extension the same way, so a no builds the native
