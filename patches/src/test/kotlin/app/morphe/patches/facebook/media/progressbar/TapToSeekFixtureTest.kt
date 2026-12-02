@@ -56,7 +56,7 @@ class TapToSeekFixtureTest {
         val looks = vddScrubber(
             FixtureDex.classesHolding(bundle, SCRUBBER_PASSIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
             FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
-        )
+        ) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         val progress = progressUpdate(
             FixtureDex.classesHolding(bundle, SCRUBBER_UPDATE).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
         )

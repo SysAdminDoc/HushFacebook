@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,21 +109,30 @@ class KeepProgressBarFixtureTest {
         val holders = FixtureDex.classesHolding(bundle, REEL_SEEK_BAR_PLUGIN).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         assertTrue("$name: nothing loads \"$REEL_SEEK_BAR_PLUGIN\"", holders.isNotEmpty())
         val plugin = reelSeekBarPlugin(holders)
-        val sizes = barSizes(plugin)
+        val sizes = barSizes(plugin) {
+            val asking = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.definingClass == plugin.type } }) { method ->
+                method.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == plugin.type } == true
+            }
+            FixtureDex.classes(bundle, asking.map { it.definingClass }.toSet()).values.filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        }
+        val version = Fixtures.versions().single { name.contains("-$it-") }
+        assertEquals("$name: where the shrink is inlined (the hook's index, where it goes on)", inlinedShrinks.getValue(version),
+            sizes.inlined.map { it.at to it.after }.sortedBy { it.first })
         assertTrue("$name: the full-size method doesn't load 255",
             sizes.fullSize.code().any { (it as? WideLiteralInstruction)?.wideLiteral == 255L })
+        val stockShrink = sizes.shrink ?: return@bundles sizes.inlined.forEach { inlinedShrinkHooked(bundle, plugin, sizes.fullSize, it) }
         assertFalse("$name: the shrinking method loads 255",
-            sizes.shrink.code().any { (it as? WideLiteralInstruction)?.wideLiteral == 255L })
+            stockShrink.code().any { (it as? WideLiteralInstruction)?.wideLiteral == 255L })
         // The hook borrows v0: the SeekBar and the plugin are the two parameter registers.
-        assertTrue("$name: ${plugin.type}->${sizes.shrink.name} has no local register for the hook",
-            sizes.shrink.implementation!!.registerCount - 2 >= 1)
+        assertTrue("$name: ${plugin.type}->${stockShrink.name} has no local register for the hook",
+            stockShrink.implementation!!.registerCount - 2 >= 1)
 
         val context = PatchContexts.of(listOf(plugin))
-        val shrink = context.mutableClassDefBy(plugin.type).methods.single { it.sameAs(sizes.shrink) }
+        val shrink = context.mutableClassDefBy(plugin.type).methods.single { it.sameAs(stockShrink) }
         val original = shrink.code()
         shrink.fullSizeInstead(plugin.type, sizes.fullSize)
         val patched = shrink.code()
-        val where = "$name: ${plugin.type}->${sizes.shrink.name}"
+        val where = "$name: ${plugin.type}->${stockShrink.name}"
         assertEquals("$where gains five instructions", original.size + 5, patched.size)
         assertEquals("$where: the extension is asked first", KEEPS_REEL_BAR, patched[0].reference())
         assertEquals("$where: its answer is kept", Opcode.MOVE_RESULT, patched[1].opcode)
@@ -139,23 +149,126 @@ class KeepProgressBarFixtureTest {
         assertEquals("$where: a no lands on Facebook's first instruction", setOf(3, 5), ControlFlow.of(shrink).normal[2].toSet())
     }
 
+    /**
+     * Where each build inlines the bar's shrink into the methods that call the full-size one, as
+     * (the hook's index, the index the shrink goes on to), read from the stock dex: 589's
+     * `LX/12El;->A06` shrinks from 11 (13 past its Context's move-result) and goes on to 9, and
+     * `LX/09Fg;->A06` from 49 (51) to 26. Up to 588 the shrink is the plugin's own method.
+     */
+    private val inlinedShrinks = mapOf(
+        "588.0.0.42.55" to emptyList<Pair<Int, Int>>(),
+        "589.0.0.103.55" to listOf(13 to 9, 51 to 26),
+    )
+
+    /**
+     * Whether each build merges the newer player's controls hide into a method of another class
+     * than the extension's (589 `LX/0UBv;->invoke` posting on `LX/0UAX;`'s Handler, 588 the
+     * extension's own `LX/0QX5;->A0K`), and how many posts with a delay that method makes.
+     */
+    /** Whether the passive look sets the bar's max height in a static helper (589 `LX/0A4b;->A0P`) rather than itself. */
+    private val maxHeightInHelper = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    /**
+     * The static helpers [look] calls on [scrubber], or, as on 589, on the class extending it that
+     * the look casts itself to.
+     */
+    private fun lookHelpers(bundle: File, scrubber: ClassDef, look: Method): List<Method> {
+        val calls = look.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        val others = calls.map { it.definingClass }.filter { it != scrubber.type }.toSet()
+        val subclasses = FixtureDex.classes(bundle, others).filterValues { it.superclass == scrubber.type }
+        return calls.mapNotNull { call ->
+            val owner = if (call.definingClass == scrubber.type) scrubber else subclasses[call.definingClass]
+            owner?.let { resolveStatic(it, call) }
+        }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}" }
+    }
+
+    private val hideMerged = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+    private val postsInHide = mapOf("588.0.0.42.55" to 1, "589.0.0.103.55" to 4)
+
+    /** The classes of [bundle] with code using [type], read as the patch's reference index would. */
+    private fun referencing(bundle: File, type: String): List<ClassDef> {
+        val users = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it.toString() == type } }) { method ->
+            method.implementation?.instructions?.any { instruction ->
+                when (val reference = (instruction as? ReferenceInstruction)?.reference) {
+                    is TypeReference -> reference.type == type
+                    is FieldReference -> reference.definingClass == type
+                    is MethodReference -> reference.definingClass == type
+                    else -> false
+                }
+            } == true
+        }
+        return FixtureDex.classes(bundle, users.map { it.definingClass }.toSet()).values.filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+    }
+
+    private val getThumbCall = "Landroid/widget/AbsSeekBar;->getThumb()Landroid/graphics/drawable/Drawable;"
+
+    private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+
+    /**
+     * The hook on a shrink [inlined] into its caller: the extension asked where nothing jumps, a no
+     * going on to Facebook's instruction there, a yes making the bar full size with the SeekBar the
+     * thumb is read off and the plugin whose flag is stored, then going where the shrink goes on to,
+     * in a local dead both ways, and nothing of Facebook's code changed.
+     */
+    private fun inlinedShrinkHooked(bundle: File, plugin: ClassDef, fullSize: Method, inlined: InlinedShrink) {
+        val stock = inlined.method
+        val where = "${bundle.name}: ${stock.definingClass}->${stock.name}"
+        val code = stock.code()
+        val at = inlined.at
+        val thumb = (at until code.size).first { code[it].reference() == getThumbCall }
+        val seekBar = (code[thumb] as FiveRegisterInstruction).registerC
+        val holder = (code[thumb + 4] as TwoRegisterInstruction).registerB
+        assertEquals("$where: the thumb's alpha is set", SET_ALPHA, code[thumb + 2].reference())
+        assertEquals("$where: then the bar's drags", SET_ENABLED, code[thumb + 3].reference())
+        assertEquals("$where: then the plugin's flag", plugin.type, ((code[thumb + 4] as ReferenceInstruction).reference as FieldReference).definingClass)
+        val flow = ControlFlow.of(stock)
+        val landings = code.indices.flatMap { from -> flow.normal[from].filter { it != from + 1 } }.toSet()
+        assertFalse("$where: something jumps onto the hook's index $at", at in landings)
+
+        val owner = FixtureDex.classes(bundle, setOf(stock.definingClass)).getValue(stock.definingClass)
+        val context = PatchContexts.of(listOf(owner))
+        val method = context.mutableClassDefBy(owner.type).methods.single { it.sameAs(stock) }
+        method.fullSizeInstead(inlined, plugin.type, fullSize)
+        val patched = method.code()
+        assertEquals("$where gains five instructions", code.size + 5, patched.size)
+        assertEquals("$where: the extension is asked", KEEPS_REEL_BAR, patched[at].reference())
+        assertEquals("$where: its answer is kept", Opcode.MOVE_RESULT, patched[at + 1].opcode)
+        val register = (patched[at + 1] as OneRegisterInstruction).registerA
+        assertTrue("$where: the hook writes v$register, which is above v15 or live",
+            register <= 15 && register < stock.localRegisterCount() && register !in stock.liveAcrossInjection(at, listOf(inlined.after)))
+        assertEquals("$where: a no goes on to Facebook", Opcode.IF_EQZ, patched[at + 2].opcode)
+        assertEquals("$where: a yes makes the bar full size", "${plugin.type}->${fullSize.name}($SEEK_BAR${plugin.type})V", patched[at + 3].reference())
+        val call = patched[at + 3] as FiveRegisterInstruction
+        assertEquals("$where: with the shrink's SeekBar and plugin", listOf(seekBar, holder), listOf(call.registerC, call.registerD))
+        assertEquals("$where: then goes on past the shrink", Opcode.GOTO, kind(patched[at + 4].opcode))
+        val patchedFlow = ControlFlow.of(method)
+        assertEquals("$where: a no lands on Facebook's instruction", setOf(at + 3, at + 5), patchedFlow.normal[at + 2].toSet())
+        val goesOn = if (inlined.after < at) inlined.after else inlined.after + 5
+        assertEquals("$where: a yes lands where the shrink goes on to", listOf(goesOn), patchedFlow.normal[at + 4])
+        assertEquals("$where: Facebook's code stays", code.map { kind(it.opcode) }, (patched.take(at) + patched.drop(at + 5)).map { kind(it.opcode) })
+    }
+
     @Test
     fun `each declared build runs the scrubber's active look in place of its passive one while kept`() = bundles { bundle ->
         val name = bundle.name
         val holders = FixtureDex.classesHolding(bundle, SCRUBBER_PASSIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         assertTrue("$name: nothing traces \"$SCRUBBER_PASSIVE\"", holders.isNotEmpty())
-        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) })
+        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         assertNotEquals("$name: the active and passive looks are one method", looks.active.name, looks.passive.name)
         assertTrue("$name: the active look doesn't load 255 for the thumb",
             looks.active.code().any { (it as? WideLiteralInstruction)?.wideLiteral == 255L })
-        assertTrue("$name: the passive look doesn't set the bar's max height",
-            // 585's Android 9 build calls it through SeekBar.
-            looks.passive.code().any { it.reference() in setOf("Landroid/widget/ProgressBar;->setMaxHeight(I)V", "Landroid/widget/SeekBar;->setMaxHeight(I)V") })
+        val scrubber = holders.single { it.type == looks.type }
+        // 585's Android 9 build calls it through SeekBar, and 589 in a static helper of the class extending the scrubber.
+        val sizers = (listOf(looks.passive) + lookHelpers(bundle, scrubber, looks.passive)).filter { method ->
+            method.code().any { it.reference() in setOf("Landroid/widget/ProgressBar;->setMaxHeight(I)V", "Landroid/widget/SeekBar;->setMaxHeight(I)V") }
+        }
+        assertTrue("$name: the passive look doesn't set the bar's max height", sizers.isNotEmpty())
+        val version = Fixtures.versions().single { name.contains("-$it-") }
+        assertEquals("$name: the bar's max height is set in a helper", maxHeightInHelper.getValue(version), sizers.none { it.sameAs(looks.passive) })
         val registers = looks.passive.implementation!!.registerCount
         // The hook borrows v0 and v1: p0 is the one parameter register.
         assertTrue("$name: ${looks.type}->${looks.passive.name} has no two local registers for the hook", registers - 1 >= 2)
         // The active look runs Facebook's time writer, which moves the bar: why the hook puts it back (#120).
-        val scrubber = holders.single { it.type == looks.type }
         val base = FixtureDex.classes(bundle, setOf(scrubberBase(looks))).values.single()
         val writers = looks.active.code().mapNotNull {
             (it as? ReferenceInstruction)?.takeIf { call -> call.opcode == Opcode.INVOKE_STATIC }?.reference as? MethodReference
@@ -234,7 +347,7 @@ class KeepProgressBarFixtureTest {
     fun `each declared build clears the last reel's graph and chapter marks as the scrubber takes another video`() = bundles { bundle ->
         val name = bundle.name
         val holders = FixtureDex.classesHolding(bundle, SCRUBBER_PASSIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) })
+        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         val scrubber = holders.single { it.type == looks.type }
         val graph = graphHide(looks) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         val (chapters, resets) = chapters(bundle, scrubber, looks)
@@ -309,7 +422,7 @@ class KeepProgressBarFixtureTest {
     fun `each declared build starts the next reel's bar and time over as the scrubber takes another video`() = bundles { bundle ->
         val name = bundle.name
         val holders = FixtureDex.classesHolding(bundle, SCRUBBER_PASSIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) })
+        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         val scrubber = holders.single { it.type == looks.type }
         val graph = graphHide(looks) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         val (chapters, _) = chapters(bundle, scrubber, looks)
@@ -361,7 +474,7 @@ class KeepProgressBarFixtureTest {
     fun `each declared build hides the most replayed graph the way the passive look does`() = bundles { bundle ->
         val name = bundle.name
         val holders = FixtureDex.classesHolding(bundle, SCRUBBER_PASSIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) })
+        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         val classOf = { type: String -> FixtureDex.classes(bundle, setOf(type))[type] }
         val graph = graphHide(looks, classOf)
         val owner = graph.hiddenField.substringBefore("->")
@@ -387,7 +500,7 @@ class KeepProgressBarFixtureTest {
     fun `each declared build hides the time label where the passive look does`() = bundles { bundle ->
         val name = bundle.name
         val holders = FixtureDex.classesHolding(bundle, SCRUBBER_PASSIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) })
+        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         // The passive look, or from 588 its static helper, sets the label INVISIBLE (4) through the same fields the hook reads.
         val code = looks.labelHide.code()
         val read = code.indexOfFirst { it.reference() == looks.labelField }
@@ -397,8 +510,7 @@ class KeepProgressBarFixtureTest {
             code.drop(read).take(8).any { (it as? WideLiteralInstruction)?.wideLiteral == 4L })
         // The active look reads the same label field to show it, itself or from 588 in a static helper of the scrubber.
         val scrubber = holders.single { it.type == looks.type }
-        val helpers = looks.active.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .filter { it.definingClass == scrubber.type }.mapNotNull { resolveStatic(scrubber, it) }
+        val helpers = lookHelpers(bundle, scrubber, looks.active)
         assertTrue("$name: the active look doesn't read ${looks.labelField}",
             (helpers + looks.active).any { method -> method.code().any { it.reference() == looks.labelField } })
     }
@@ -447,15 +559,21 @@ class KeepProgressBarFixtureTest {
     fun `each declared build posts no hide for the newer player's controls while kept`() = bundles { bundle ->
         val name = bundle.name
         val holders = FixtureDex.classesHolding(bundle, CONTROLS_EXTENSION).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        val (extension, hide) = extensionFadeTimer(holders)
-        val where = "$name: ${extension.type}->${hide.name}"
+        val controlsHide = extensionFadeTimer(holders) { referencing(bundle, it) }
+        val hide = controlsHide.method
+        val where = "$name: ${controlsHide.owner.type}->${hide.name}"
         assertTrue("$where posts no 3 second hide", hide.code().any { (it as? WideLiteralInstruction)?.wideLiteral == 3000L })
+        val version = Fixtures.versions().single { name.contains("-$it-") }
+        assertEquals("$where: the hide is merged into another class's method", hideMerged.getValue(version),
+            controlsHide.owner.type != controlsHide.extension)
+        assertEquals("$where: posts with a delay", postsInHide.getValue(version), hide.code().count { it.reference() == POST_DELAYED })
 
-        val context = PatchContexts.of(listOf(extension))
-        val method = context.mutableClassDefBy(extension.type).methods.single { it.sameAs(hide) }
+        val context = PatchContexts.of(listOf(controlsHide.owner))
+        val method = context.mutableClassDefBy(controlsHide.owner.type).methods.single { it.sameAs(hide) }
         val original = method.code()
-        val post = original.indexOfFirst { it.reference() == POST_DELAYED }
-        method.noHidePostWhileKept()
+        val post = controlsHide.post
+        assertEquals("$where: the hide's post isn't a postDelayed", POST_DELAYED, original[post].reference())
+        method.noHidePostWhileKept(controlsHide.extension)
         val patched = method.code()
         assertEquals("$where: the hook adds or drops instructions", original.size, patched.size)
         assertEquals("$where: the post doesn't go through the extension", POSTS_CONTROLS_HIDE, patched[post].reference())
@@ -473,15 +591,17 @@ class KeepProgressBarFixtureTest {
         val name = bundle.name
         fun classOf(type: String) = FixtureDex.classes(bundle, setOf(type)).values.singleOrNull()
         val holders = FixtureDex.classesHolding(bundle, CONTROLS_EXTENSION).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        val (extension, hide) = extensionFadeTimer(holders)
-        val (runnable, run) = extensionFadeRunnable(hide, ::classOf)
+        val controlsHide = extensionFadeTimer(holders) { referencing(bundle, it) }
+        val hide = controlsHide.method
+        val (runnable, run) = extensionFadeRunnable(hide, ::classOf, controlsHide.post)
         val where = "$name: ${runnable.type}->run"
         // The portrait viewer's hide: the extension's render builds the same runnable for the callback that posts it
-        // as the controls mount, so a hook in the hide's post alone never reaches it.
-        val builders = extension.methods.filter { method ->
+        // as the controls mount, so a hook in the hide's post alone never reaches it. 589 merged that render too.
+        val builders = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it.toString() == runnable.type } }) { method ->
             method.implementation?.instructions?.any { it.opcode == Opcode.NEW_INSTANCE && it.reference() == runnable.type } == true
         }
-        assertTrue("$where: no method of ${extension.type} but ${hide.name} builds it", builders.any { !it.sameAs(hide) })
+        assertTrue("$where: no method but ${controlsHide.owner.type}->${hide.name} builds it",
+            builders.any { it.definingClass != controlsHide.owner.type || !it.sameAs(hide) })
         assertTrue("$where sends the controls nothing", run.code().any { it.opcode == Opcode.INVOKE_INTERFACE })
         assertTrue("$where has no local register for the hook", run.implementation!!.registerCount - 1 >= 1)
 
