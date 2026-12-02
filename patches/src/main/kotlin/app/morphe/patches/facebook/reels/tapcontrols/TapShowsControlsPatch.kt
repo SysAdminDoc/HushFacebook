@@ -113,6 +113,10 @@ private fun Instruction.registers(): List<Int> = when (this) {
 
 private fun Instruction.target(): Int = (this as OneRegisterInstruction).registerA
 
+/** 589 makes these calls on one register in their range forms. */
+private val INTERFACE_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
+private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+
 /** One hook site: the hook goes in right after the instruction at [after], on [register]. */
 internal class Site(val after: Int, val register: Int)
 
@@ -139,7 +143,7 @@ internal fun gateOf(handler: Method): Site {
         val get = code[at + 1].call()
         val result = code[at + 2]
         val branch = code[at + 3]
-        check.opcode == Opcode.IF_EQZ && code[at + 1].opcode == Opcode.INVOKE_INTERFACE && get != null &&
+        check.opcode == Opcode.IF_EQZ && code[at + 1].opcode in INTERFACE_CALLS && get != null &&
             get.returnType == "Z" && get.parameterTypes.isEmpty() && code[at + 1].registers() == listOf(check.target()) &&
             result.opcode == Opcode.MOVE_RESULT && branch.opcode == Opcode.IF_NE &&
             (branch as TwoRegisterInstruction).registerA == result.target() &&
@@ -157,7 +161,7 @@ internal fun unifiedWaitOf(handler: Method): Site {
     val code = handler.code()
     val reads = (0 until code.size - 2).filter { at ->
         val get = code[at].call()
-        code[at].opcode == Opcode.INVOKE_INTERFACE && get != null && get.returnType == "I" && get.parameterTypes.isEmpty() &&
+        code[at].opcode in INTERFACE_CALLS && get != null && get.returnType == "I" && get.parameterTypes.isEmpty() &&
             code[at + 1].opcode == Opcode.MOVE_RESULT && code[at + 2].opcode == Opcode.INT_TO_LONG &&
             (code[at + 2] as TwoRegisterInstruction).registerB == code[at + 1].target()
     }
@@ -177,7 +181,7 @@ internal fun unifiedSkipOf(handler: Method, unifiedWait: Site): Site {
     val skip = check.call()
     val result = code[read - 2]
     val branch = code[read - 1]
-    val found = check.opcode == Opcode.INVOKE_STATIC && skip != null && skip.returnType == "Z" &&
+    val found = check.opcode in STATIC_CALLS && skip != null && skip.returnType == "Z" &&
         skip.parameterTypes.size == 1 && check.registers() == code[read].registers() &&
         result.opcode == Opcode.MOVE_RESULT && branch.opcode == Opcode.IF_EQ &&
         result.target() in (branch as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) }
