@@ -770,6 +770,18 @@ public final class TabBarScrollAway {
     }
 
     /**
+     * Whether [view] is in the main screen's window while it shows the tab called Reels or Video
+     * (#631). A video opened from a post plays in a viewer inside the main screen over the tab it
+     * came from, or in a screen of its own, and neither runs under the main screen's bars.
+     */
+    static boolean onReelsTabScreen(View view) {
+        Activity screen = mainScreen.get();
+        Window window = screen == null ? null : screen.getWindow();
+        View decor = window == null ? null : window.peekDecorView();
+        return decor != null && view.getRootView() == decor && onReelsTab();
+    }
+
+    /**
      * The hook, right after Facebook's check finds the tab bar at the bottom. True lets the bar
      * slide away; false leaves the answer to Facebook's server settings.
      */

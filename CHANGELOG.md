@@ -50,6 +50,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * Restart in Hushfacebook settings no longer hangs on "isn't responding" on some phones. Facebook's crash reporter took the restart for a crash and held the app while it wrote a report, so it's switched off just before the restart now. (#612)
 * `Share sheet items to hide` lists the share sheet's More button from the start, and names it and the Text button the way the sheet does, so every button along the sheet can be picked. (#647)
 * With `Hold a feed photo to react` or `Hold a feed video to react` set to one reaction, like Love, holding a post gives that reaction again. On 0.26.0 the reactions opened and nothing got picked, because Facebook's list of them now has one more item than the seven reactions. Hushfacebook finds the one you chose by what it is now, so its place in the list doesn't matter, and if it can't tell, the reactions stay open for you to pick. (#607)
+* A video you open from a post in the feed keeps its top bar where Facebook puts it. With Facebook's tabs at the top, the bar could move down by the height of the tab bar hidden behind the video. The Reels tab still keeps its header below the tabs. (#631)
 
 ## 0.26.0 (2026-11-29)
 

@@ -255,6 +255,7 @@ public class ReelsStatusBarTest {
     @Config(qualifiers = "w720dp-h1800dp")
     public void theReelsHeaderGoesBelowTheStatusBarWhileTheStripIsClosed() {
         ReelsStatusBar.statusBarForTests = BAR;
+        TabBarScrollAway.mainScreenCreated(main);
         FrameLayout page = new FrameLayout(main);
         View header = new View(main);
         page.addView(header, new FrameLayout.LayoutParams(1080, 338, Gravity.TOP));
@@ -267,15 +268,50 @@ public class ReelsStatusBarTest {
         frame();
         assertEquals("Home's strip open: Facebook's place", 0, header.getTop());
 
+        ((FbMainTabActivity) main).currentTab = new WatchTab();
         ReelsTabBarHidden.tabShown(tabBar, new WatchTab());
         HiddenStatusBar.topInset(content, BAR);
         frame();
         assertEquals("below the time and the battery", Math.max(0, BAR - pageTop), header.getTop());
 
+        ((FbMainTabActivity) main).currentTab = new FeedTab();
         ReelsTabBarHidden.tabShown(tabBar, new FeedTab());
         HiddenStatusBar.topInset(content, BAR);
         frame();
         assertEquals("back with the strip open", 0, header.getTop());
+    }
+
+    /**
+     * #631: a video viewer in a screen of its own, over the main screen's Reels tab with the strip
+     * closed, keeps its header where Facebook put it. The strip is the main screen's.
+     */
+    @Test
+    @Config(qualifiers = "w720dp-h1800dp")
+    public void aViewerInAScreenOfItsOwnKeepsItsHeaderWhileTheStripIsClosed() {
+        ReelsStatusBar.statusBarForTests = BAR;
+        TabBarScrollAway.mainScreenCreated(main);
+        ((FbMainTabActivity) main).currentTab = new WatchTab();
+        ReelsTabBarHidden.tabShown(tabBar, new WatchTab());
+        HiddenStatusBar.topInset(content, BAR);
+        assertTrue("the main screen's strip is closed", ReelsStatusBar.closed());
+
+        Activity viewer = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout page = new FrameLayout(viewer);
+        View header = new View(viewer);
+        page.addView(header, new FrameLayout.LayoutParams(1080, 338, Gravity.TOP));
+        viewer.setContentView(page);
+        viewer.getWindow().getDecorView().requestLayout();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+        int[] at = new int[2];
+        page.getLocationInWindow(at);
+        assertTrue("the viewer's page starts under the status bar's height", at[1] < BAR);
+
+        ReelsHeaderClear.headerMade(header);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        viewer.getWindow().getDecorView().requestLayout();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+
+        assertEquals(0, header.getTop());
     }
 
     @Test

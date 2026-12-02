@@ -16,8 +16,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import com.facebook.feed.tab.FeedTab;
+import com.facebook.katana.activity.FbMainTabActivity;
 import com.facebook.litho.LithoView;
 import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
+import com.facebook.video.videohome.tab.WatchTab;
 
 import org.junit.After;
 import org.junit.Before;
@@ -39,7 +42,8 @@ import app.morphe.extension.shared.settings.PauseForTests;
  * The Reels header under a tab bar at the top (#390). The tree copies the S22's Reels tab on 587
  * with the tabs at the top (2026-11-16): the tab bar, 124 px, over a page that starts at the top of
  * the screen because the reel runs under the bar, with the header, a LithoView with its title row
- * at 45 to 146, at the top of the page.
+ * at 45 to 146, at the top of the page. The screen is the main one, showing the Reels tab, unless a
+ * test opens the viewer over another tab (#631).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, qualifiers = "w384dp-h823dp-xxhdpi")
@@ -49,7 +53,7 @@ public class ReelsHeaderClearTest {
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    private Activity activity;
+    private FbMainTabActivity activity;
     private FrameLayout screen;
     private FrameLayout page;
     private LithoView header;
@@ -59,7 +63,9 @@ public class ReelsHeaderClearTest {
     public void setUp() {
         ReelsHeaderClear.resetForTests();
         HookStatus.clear();
-        activity = Robolectric.buildActivity(Activity.class).setup().get();
+        activity = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        activity.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(activity);
         screen = new FrameLayout(activity);
         page = new FrameLayout(activity);
         place(screen, page, 0, 0, 1080, PAGE_HEIGHT);
@@ -75,6 +81,7 @@ public class ReelsHeaderClearTest {
     public void tearDown() {
         PauseForTests.resume();
         ReelsHeaderClear.resetForTests();
+        TabBarScrollAway.mainScreenCreated(null);
         HookStatus.clear();
     }
 
@@ -165,6 +172,59 @@ public class ReelsHeaderClearTest {
         frame();
 
         assertEquals(TAB_BAR_HEIGHT, top(header));
+    }
+
+    /**
+     * #631: a feed video opened from a post plays in a reel viewer inside the main screen while
+     * Home stays the tab. Facebook's own tab bar at the top is still shown under the viewer, and
+     * the viewer's header stays where Facebook put it.
+     */
+    @Test
+    public void aViewerOpenedOverAnotherTabLeavesTheHeaderAlone() {
+        activity.currentTab = new FeedTab();
+        addTabBar(0);
+
+        ReelsHeaderClear.headerMade(header);
+        frame();
+        frame();
+
+        assertEquals(0, top(header));
+        assertFalse(HookStatus.report().toString().contains(ReelsHeaderClear.CLEARED));
+    }
+
+    @Test
+    public void leavingTheReelsTabGivesTheHeaderBack() {
+        addTabBar(0);
+        ReelsHeaderClear.headerMade(header);
+        frame();
+        assertEquals(TAB_BAR_HEIGHT, top(header));
+
+        activity.currentTab = new FeedTab();
+        frame();
+
+        assertEquals("another tab shows: Facebook's place", 0, top(header));
+    }
+
+    /** A header in a window that isn't the main screen's, with a tab bar at the top of its own window. */
+    @Test
+    public void aHeaderInAnotherScreenStaysPut() {
+        Activity other = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout otherScreen = new FrameLayout(other);
+        FrameLayout otherPage = new FrameLayout(other);
+        place(otherScreen, otherPage, 0, 0, 1080, PAGE_HEIGHT);
+        LithoView otherHeader = new LithoView(other);
+        place(otherPage, otherHeader, 0, 0, 1080, 338);
+        place(otherScreen, new TabBarContainerLayout(other), 0, 0, 1080, TAB_BAR_HEIGHT);
+        other.setContentView(otherScreen);
+        other.getWindow().getDecorView().requestLayout();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+
+        ReelsHeaderClear.headerMade(otherHeader);
+        otherScreen.getViewTreeObserver().dispatchOnPreDraw();
+        other.getWindow().getDecorView().requestLayout();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+
+        assertEquals(0, top(otherHeader));
     }
 
     @Test

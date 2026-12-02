@@ -28,7 +28,10 @@ import app.morphe.extension.shared.settings.Setting;
  * screen behind the bar. With the tabs at the bottom the reel can run up behind the status bar
  * instead ({@link ReelsStatusBar}, #466), and the header is kept below that bar the same way. A tab
  * bar at the bottom with the status bar's strip open, a hidden bar, or one already above the header
- * leaves the header where Facebook put it, and so does Hush while it's paused.
+ * leaves the header where Facebook put it, and so does Hush while it's paused. So does anything but
+ * the main screen showing the Reels tab (#631): a video opened from a post plays in a viewer inside
+ * the main screen over the tab it came from, with Facebook's tab bar still shown under it, or in a
+ * screen of its own, and neither viewer runs under a bar.
  */
 public final class ReelsHeaderClear implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
@@ -132,12 +135,15 @@ public final class ReelsHeaderClear implements View.OnAttachStateChangeListener,
 
     /**
      * How far below where Facebook puts it the header has to go to clear a tab bar at the top, or
-     * the status bar once the strip behind it closes over the Reels tab: 0 when it's clear already.
+     * the status bar once the strip behind it closes over the Reels tab: 0 when it's clear already,
+     * and 0 for a header outside the main screen's Reels tab.
      */
     private int wanted(View view, ViewGroup.MarginLayoutParams params) {
         if (Setting.isPaused()) return 0;
         ViewParent parent = view.getParent();
         if (!(parent instanceof View)) return 0;
+        // Read each frame, so a header made while another tab shows clears the bar once Reels shows.
+        if (!TabBarScrollAway.onReelsTabScreen(view)) return 0;
         int clear = ReelsStatusBar.closed() ? ReelsStatusBar.statusBar(view) : 0;
         View tabBar = tabBar(view);
         if (tabBar != null && tabBar.isShown() && tabBar.getAlpha() != 0f) {
