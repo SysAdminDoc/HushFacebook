@@ -31,7 +31,29 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * 584 inlined both builders into the native section (`LX/Lmh;->A2R`), so there's no call: the
  * section reads and writes the kept lists itself, on the class the builders were on (`LX/AgD;`).
  * Its copy of each list is the one it just read from the field or just wrote to it ([keptRowLists]).
+ *
+ * 588 draws the Subscriptions group (Meta Verified, Facebook Plus, Meta One, #653) from a section
+ * of its own (`LX/0Cr1;->A0l`, which tags its native section [SUBSCRIPTIONS_SECTION_KEY]). Its rows
+ * are the server's bookmarks, from the bookmark builder the Menu's other bookmark groups use
+ * (`LX/0AWh;->A07`, taking the user session and the group), and the section draws nothing, its
+ * heading included, for an empty list ([subscriptionRowsRead]).
  */
+
+/** The Subscriptions section's children builder tags the group's native section with this key (588, #653). */
+internal const val SUBSCRIPTIONS_SECTION_KEY = "subscriptions_header_test_key"
+
+/**
+ * Where [method], the Subscriptions section's children builder, keeps the group's row list (#653):
+ * the result of its one virtual call that takes the user session and a Menu group ([isGroupEnum])
+ * first and hands back an ImmutableList, or null unless there's exactly one such call and its list
+ * is kept right after it.
+ */
+internal fun subscriptionRowsRead(method: Method, isGroupEnum: (String) -> Boolean): RowListRead? =
+    rowListReads(method) { call ->
+        val parameters = call.parameterTypes.map { it.toString() }
+        call.returnType == IMMUTABLE_LIST && parameters.size >= 2 && parameters[0] == USER_SESSION &&
+            isGroupEnum(parameters[1])
+    }?.singleOrNull()
 
 /** The Help and support row list build: a virtual call on [owner] taking only the user session and handing back an ImmutableList. */
 internal fun isHelpRowListBuild(call: MethodReference, owner: String): Boolean =

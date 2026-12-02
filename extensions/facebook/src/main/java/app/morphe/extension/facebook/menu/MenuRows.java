@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -22,7 +23,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 /**
  * Takes the rows picked in Menu tiles to hide out of the Menu's Help and support and Settings and
  * privacy groups (#153), such as Meta AI support assistant, Scam Protection Center or Orders and
- * payments.
+ * payments, and out of its Subscriptions group (#653), such as Meta Verified or Facebook Plus.
  *
  * <p>The Menu's native group section gets each group's rows from a builder of Facebook's, which
  * keeps the list it built and hands it back on the next call. The patch hands the section's copy
@@ -35,6 +36,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * translated Menu still matches. Rows with a negative id are ours (the Hushfacebook settings row,
  * Saved and Watch history) and always stay. Each list also writes its rows down
  * ({@link MenuTiles#remember}), so the list offers them in Facebook's words.
+ *
+ * <p>The Subscriptions group is a section of its own, whose rows are the server's bookmarks rather
+ * than row items: the patch hands that section's list to {@link #subscriptions} right after it
+ * builds it, and each bookmark is keyed by its GraphQL id ({@link MenuTiles#bookmarkRowKey}), or
+ * by its link like a Menu tile when it has no such id. With every row taken out the section draws
+ * nothing, heading included.
  *
  * <p>Off, before the settings are ready, for a list with nothing to take out, or when anything
  * here fails, the list is Facebook's own.
@@ -112,6 +119,36 @@ public final class MenuRows {
     }
 
     /**
+     * Injection point, in the Menu's Subscriptions section right after it got its rows (#653), the
+     * server's bookmarks. The section draws nothing, heading included, for an empty list. Never throws.
+     */
+    @Nullable
+    public static List<?> subscriptions(@Nullable List<?> bookmarks) {
+        try {
+            HookStatus.invoked(FamilyNames.MENU_PROMOTIONS);
+            if (bookmarks == null || bookmarks.isEmpty()) return bookmarks;
+            if (!Utils.settingsReady()) return bookmarks;
+            List<String> keys = new ArrayList<>(bookmarks.size());
+            Map<String, String> shown = new LinkedHashMap<>();
+            for (Object bookmark : bookmarks) {
+                String key = null;
+                // A released bookmark is never read.
+                if (PostDetails.isLiveTree(bookmark)) {
+                    key = MenuTiles.bookmarkRowKey(MenuTiles.SUBSCRIPTIONS, PostDetails.string(bookmark, MenuTiles.ID));
+                    if (key == null) key = MenuShortcuts.keyOf(bookmark);
+                    String name = PostDetails.string(bookmark, MenuShortcuts.NAME);
+                    if (key != null && name != null && !shown.containsKey(key)) shown.put(key, name);
+                }
+                keys.add(key);
+            }
+            return without(bookmarks, keys, shown);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MENU_PROMOTIONS, HOOK, failure);
+            return bookmarks;
+        }
+    }
+
+    /**
      * [rows] without the ones picked from [group], in Facebook's order, or [rows] itself when none
      * are. The patch copies the answer back into an ImmutableList.
      */
@@ -134,27 +171,35 @@ public final class MenuRows {
                 }
                 keys.add(key);
             }
-            MenuTiles.remember(shown);
-            Set<String> hidden = MenuTiles.hiddenNow();
-            if (hidden.isEmpty()) return rows;
-            HookStatus.bound(FamilyNames.MENU_PROMOTIONS, HOOK);
-            FeedFilterCounters.sawList(ROUTE, rows.size());
-            List<Object> kept = null;
-            for (int index = 0; index < rows.size(); index++) {
-                String key = keys.get(index);
-                if (key != null && hidden.contains(key)) {
-                    if (kept == null) kept = new ArrayList<>(rows.subList(0, index));
-                } else if (kept != null) {
-                    kept.add(rows.get(index));
-                }
-            }
-            if (kept == null) return rows;
-            FeedFilterCounters.removed(ROUTE, rows.size() - kept.size(), HIDDEN);
-            return kept;
+            return without(rows, keys, shown);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MENU_PROMOTIONS, HOOK, failure);
             return rows;
         }
+    }
+
+    /**
+     * Writes down [shown], then [rows] without the ones whose key in [keys] (null for a row with
+     * none) was picked, in Facebook's order, or [rows] itself when none was.
+     */
+    private static List<?> without(List<?> rows, List<String> keys, Map<String, String> shown) {
+        MenuTiles.remember(shown);
+        Set<String> hidden = MenuTiles.hiddenNow();
+        if (hidden.isEmpty()) return rows;
+        HookStatus.bound(FamilyNames.MENU_PROMOTIONS, HOOK);
+        FeedFilterCounters.sawList(ROUTE, rows.size());
+        List<Object> kept = null;
+        for (int index = 0; index < rows.size(); index++) {
+            String key = keys.get(index);
+            if (key != null && hidden.contains(key)) {
+                if (kept == null) kept = new ArrayList<>(rows.subList(0, index));
+            } else if (kept != null) {
+                kept.add(rows.get(index));
+            }
+        }
+        if (kept == null) return rows;
+        FeedFilterCounters.removed(ROUTE, rows.size() - kept.size(), HIDDEN);
+        return kept;
     }
 
     /** Forgets the row item class looked up, so a test's fake rows are read afresh. Tests only. */

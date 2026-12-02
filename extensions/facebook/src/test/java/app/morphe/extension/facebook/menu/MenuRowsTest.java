@@ -10,6 +10,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import com.facebook.graphservice.tree.TreeJNI;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -93,6 +95,28 @@ public class MenuRowsTest {
         List<String> titles = new ArrayList<>();
         for (Object row : rows) titles.add(((Row) row).title.toString());
         return titles;
+    }
+
+    /** A row of the Subscriptions group: one of the server's bookmarks, with its id and link. */
+    private static TreeJNI subscription(String name, String id, String link) {
+        return new TreeJNI("Bookmark").with("name", name).with("id", id).with("url", link);
+    }
+
+    /**
+     * The Subscriptions group as #653's Menu showed it on 2026-12-01, under Settings and privacy.
+     * Two rows open the same subscriptions page, so only their ids tell them apart.
+     */
+    private static List<Object> subscriptions() {
+        return new ArrayList<>(Arrays.asList(
+                subscription("Subscriptions", "2001", "fb://meta_subscriptions?entrypoint=bookmarks"),
+                subscription("Facebook Plus", "2002", "fb://meta_subscriptions?entrypoint=bookmarks&deeplink_params=fb_plus"),
+                subscription("Meta One", "2003", "https://www.facebook.com/meta_one/")));
+    }
+
+    private static List<String> names(List<?> bookmarks) {
+        List<String> names = new ArrayList<>();
+        for (Object bookmark : bookmarks) names.add(((TreeJNI) bookmark).getString(MenuShortcuts.NAME));
+        return names;
     }
 
     private static String line(List<String> report, String prefix) {
@@ -197,6 +221,63 @@ public class MenuRowsTest {
         assertNotNull(HookStatus.report().toString(), status);
         assertTrue(status, status.contains("missing"));
         assertTrue(status, !status.contains(", 0 missing"));
+    }
+
+    /** #653: the Subscriptions rows are written down by their ids, named after their group, after Settings and privacy's. */
+    @Test
+    public void subscriptionRowsAreOfferedByTheirIdAfterSettingsRows() {
+        MenuRows.settings(settings());
+        MenuRows.subscriptions(subscriptions());
+        assertEquals("settings_1001=Settings\nsettings_1002=Privacy Center\nsettings_1003=Orders and payments\n"
+                        + "subscriptions_2001=Subscriptions\nsubscriptions_2002=Facebook Plus\nsubscriptions_2003=Meta One",
+                Settings.SEEN_MENU_TILES.savedValue());
+        List<String> choices = MenuTiles.choices();
+        assertEquals(Arrays.asList("settings_1001", "settings_1002", "settings_1003", "subscriptions_2001",
+                "subscriptions_2002", "subscriptions_2003"), choices.subList(choices.size() - 6, choices.size()));
+        assertEquals("Subscriptions: Facebook Plus", MenuTiles.label("subscriptions_2002"));
+        assertEquals("a row never seen here shows its id", "Subscriptions: 2009", MenuTiles.label("subscriptions_2009"));
+    }
+
+    /** #653: a picked Subscriptions row leaves by its id, so a row opening the same page stays. */
+    @Test
+    public void pickedSubscriptionRowsLeaveByTheirIdAndTheRestKeepTheirOrder() {
+        MenuTiles.hide(Collections.singletonList("subscriptions_2002"));
+        assertEquals(Arrays.asList("Subscriptions", "Meta One"), names(MenuRows.subscriptions(subscriptions())));
+        MenuTiles.hide(Arrays.asList("subscriptions_2001", "subscriptions_2002", "subscriptions_2003"));
+        assertTrue("every row picked leaves an empty list, so the group goes with its heading",
+                MenuRows.subscriptions(subscriptions()).isEmpty());
+        MenuTiles.hide(Collections.singletonList("settings_2002"));
+        List<Object> rows = subscriptions();
+        assertSame("a Settings row's id never hides a Subscriptions row", rows, MenuRows.subscriptions(rows));
+    }
+
+    /** A Subscriptions row whose id isn't Facebook's goes by its link, as a Menu tile does. */
+    @Test
+    public void aSubscriptionRowWithoutAnIdGoesByItsLink() {
+        List<Object> rows = new ArrayList<>(Arrays.asList(subscription("Meta One", "meta-one", "fb://meta_one"),
+                subscription("Facebook Plus", "2002", "fb://meta_subscriptions")));
+        MenuRows.subscriptions(rows);
+        assertEquals("meta_one=Meta One\nsubscriptions_2002=Facebook Plus", Settings.SEEN_MENU_TILES.savedValue());
+        MenuTiles.hide(Collections.singletonList("meta_one"));
+        assertEquals(Collections.singletonList("Facebook Plus"), names(MenuRows.subscriptions(rows)));
+    }
+
+    /** Paused, before the settings are ready, a released row or anything else, the Subscriptions list is Facebook's. */
+    @Test
+    public void pausedOrReleasedSubscriptionRowsStay() {
+        MenuTiles.hide(Collections.singletonList("subscriptions_2002"));
+        List<Object> rows = subscriptions();
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(rows, MenuRows.subscriptions(rows));
+        PauseForTests.resume();
+        Object[] kept = new Object[1];
+        SettingsContextRule.withoutContext(() -> kept[0] = MenuRows.subscriptions(rows));
+        assertSame(rows, kept[0]);
+        List<Object> released = new ArrayList<>(Arrays.asList(
+                subscription("Facebook Plus", "2002", "fb://meta_subscriptions").releasedTree(), "Facebook Plus", null));
+        assertSame(released, MenuRows.subscriptions(released));
+        assertNull(MenuRows.subscriptions(null));
+        assertEquals(2, MenuRows.subscriptions(rows).size());
     }
 
     @Test

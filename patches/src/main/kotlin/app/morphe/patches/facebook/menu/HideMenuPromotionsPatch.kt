@@ -15,6 +15,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutab
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.font.textLayoutObtainPatch
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
@@ -48,6 +49,7 @@ internal const val MUSE_DISMISSED ="$EXTENSION_PACKAGE/menu/MuseCard;->dismissed
 internal const val SHORTCUTS_KEPT = "$EXTENSION_PACKAGE/menu/MenuShortcuts;->kept(Ljava/util/List;)Ljava/util/List;"
 internal const val HELP_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->help(Ljava/util/List;)Ljava/util/List;"
 internal const val SETTINGS_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->settings(Ljava/util/List;)Ljava/util/List;"
+internal const val SUBSCRIPTION_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->subscriptions(Ljava/util/List;)Ljava/util/List;"
 internal const val LIST_COPY_OF = "$IMMUTABLE_LIST->copyOf(Ljava/util/Collection;)$IMMUTABLE_LIST"
 internal const val HEADER_KEPT_OPEN = "$EXTENSION_PACKAGE/menu/MenuSections;->keepsHeaderOpen(Ljava/lang/Object;)Z"
 internal const val MENU_BLOKS_CHILDREN = "$EXTENSION_PACKAGE/menu/MenuBloks;->children(Ljava/util/List;)Ljava/util/List;"
@@ -111,7 +113,10 @@ internal const val HEADER_FLAG = "hushKeptOpen"
  * The Help and support and Settings and privacy rows come to the native section from two builders.
  * Right after each call the list goes through the extension, which leaves out the rows picked in
  * Menu tiles to hide, and back into an ImmutableList. 584 inlined both builders into the section,
- * so there the hooks go right after it reads or writes each kept list. See MenuRowAnchors.kt.
+ * so there the hooks go right after it reads or writes each kept list. The Subscriptions group
+ * (Meta Verified, Facebook Plus, Meta One) is a section of its own whose rows are the server's
+ * bookmarks: right after it builds them they go through the extension the same way, and with all
+ * of them picked the section draws nothing, its heading included (#653). See MenuRowAnchors.kt.
  *
  * Accounts whose Menu slides in from the side can get the server-drawn Bloks Menu there, which none
  * of the hooks above reach (#184). The server's answer to which Menu goes in the panel goes to the
@@ -135,7 +140,7 @@ val hideMenuPromotionsPatch = patch(
         "Menu has fewer ads for Meta's products. Settings, Help and your shortcuts stay. On by default. Turn it " +
         "off in Hushfacebook settings > Menu. Switches there, off by default, also hide the Meta AI shortcut, the " +
         "Your shortcuts row, the Create Facebook Page row or the whole Help and support section and keep Settings and privacy open, and a list there hides the Menu tiles " +
-        "and Help and Settings rows you pick, such as Gaming or Orders and payments.",
+        "and Help, Settings and Subscriptions rows you pick, such as Gaming or Orders and payments.",
     default = true,
 ) {
     category("Interface")
@@ -188,6 +193,7 @@ val hideMenuPromotionsPatch = patch(
         val site = rowListSite(native) { classDefByOrNull(it) }
         val siteMethod = if (site === native) nativeMethod else mutableClassDefBy(site.definingClass).findMutableMethodOf(site)
         siteMethod.passRowListsThrough(rows)
+        passSubscriptionRowsThrough(isGroupEnum)
         val serverMethod = mutableClassDefBy(server.definingClass).findMutableMethodOf(server)
         val folderAdd = nativeFolderAdd(server, serverRead)
         // 588's Android 9 build checks and adds the folder in the static its server section is outlined into.
@@ -250,6 +256,27 @@ private fun BytecodePatchContext.single(string: String, what: String, wanted: (M
         .flatMap { classDef -> classDef.methods.filter(wanted) }
     return found.singleOrNull()
         ?: throw PatchException("$PATCH: expected one $what loading \"$string\", found ${found.size}")
+}
+
+/**
+ * Hands the Subscriptions section's rows to the extension right after the section builds them
+ * (#653), or warns and leaves them when the section isn't the one MenuRowAnchors.kt describes.
+ */
+private fun BytecodePatchContext.passSubscriptionRowsThrough(isGroupEnum: (String) -> Boolean) {
+    val builders = classDefByStrings(SUBSCRIPTIONS_SECTION_KEY, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        .flatMap { classDef -> classDef.methods.filter { holdsString(it, SUBSCRIPTIONS_SECTION_KEY) } }
+    val builder = builders.singleOrNull()
+    val read = builder?.let { subscriptionRowsRead(it, isGroupEnum) }
+    if (builder == null || read == null) {
+        patchLog.warning(
+            "$PATCH: expected one Menu Subscriptions section loading \"$SUBSCRIPTIONS_SECTION_KEY\" that builds its " +
+                "rows with one call, found ${builders.size}. Menu tiles to hide doesn't offer the Subscriptions rows.",
+        )
+        return
+    }
+    mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
+        .passListThrough(read.index, read.register, SUBSCRIPTION_ROWS_KEPT)
 }
 
 /** [single], with the class beside each method for [wanted] to read. */

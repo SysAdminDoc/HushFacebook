@@ -1601,6 +1601,8 @@ Settings an update adds will get a dot until you leave their page.	الإعدا�
 Settings an update adds won't get a dot.	الإعدادات التي يضيفها تحديث لن تحصل على نقطة.
 Settings and privacy in Facebook's Menu stays open, so its rows show without a tap.	الإعدادات والخصوصية في قائمة فيسبوك تبقى مفتوحة، لذلك تظهر صفوفها دون نقرة.
 Settings and privacy: %s	الإعدادات والخصوصية: %s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	الاشتراكات: %s
 Settings couldn't open	تعذّر فتح الإعدادات
 Settings couldn't refresh completely. Reopen settings and try again.	تعذّر تحديث الإعدادات بالكامل. أعد فتح الإعدادات وحاول مرة أخرى.
 Settings exported.	تم تصدير الإعدادات.

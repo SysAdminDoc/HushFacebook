@@ -39,7 +39,10 @@ import app.morphe.extension.shared.L10n;
  * <p>The rows of the Help and support and the Settings and privacy groups ride on the same list
  * ({@link MenuRows}). They have no deep link to key on, so each is keyed by its group and the id
  * Facebook gives the row ({@link #rowKey}), {@code help_1188...} or {@code settings_...}. Our own
- * rows have negative ids and never get a key, so the Hushfacebook settings row always stays.
+ * rows have negative ids and never get a key, so the Hushfacebook settings row always stays. The
+ * Subscriptions group's rows (Meta Verified, Facebook Plus, Meta One, #653) are the server's
+ * bookmarks, several opening one page, so they're keyed by their GraphQL id
+ * ({@link #bookmarkRowKey}), {@code subscriptions_...}.
  *
  * <p>The hooks write down each tile and row the Menu shows, by key and by the name Facebook gives
  * it, so the list offers this person's own tiles in Facebook's words. Before the Menu has been
@@ -80,9 +83,10 @@ public final class MenuTiles {
     /** The group prefixes of a row's key, in the order the list offers them after the tiles. */
     static final String HELP = "help";
     static final String SETTINGS = "settings";
+    static final String SUBSCRIPTIONS = "subscriptions";
 
     /** A row's key: its group, an underscore and Facebook's id for the row. */
-    private static final Pattern ROW_KEY = Pattern.compile("(help|settings)_[1-9][0-9]{0,18}");
+    private static final Pattern ROW_KEY = Pattern.compile("(help|settings|subscriptions)_[1-9][0-9]{0,18}");
 
     /** A written-down name is cut to this many chars. */
     static final int NAME_CHARS = 48;
@@ -116,9 +120,9 @@ public final class MenuTiles {
         String name = seen().get(key);
         if (isRowKey(key)) {
             String row = name != null ? name : key.substring(key.indexOf('_') + 1);
-            return key.startsWith(HELP + "_")
-                    ? L10n.f("Help and support: %s", row)
-                    : L10n.f("Settings and privacy: %s", row);
+            if (key.startsWith(HELP + "_")) return L10n.f("Help and support: %s", row);
+            if (key.startsWith(SUBSCRIPTIONS + "_")) return L10n.f("Subscriptions: %s", row);
+            return L10n.f("Settings and privacy: %s", row);
         }
         if (name != null) return name;
         switch (key) {
@@ -294,21 +298,35 @@ public final class MenuTiles {
         return ROW_KEY.matcher(key).matches() ? key : null;
     }
 
-    /** Whether [key] names a Help and support or Settings and privacy row rather than a tile. */
+    /**
+     * The key of the row whose GraphQL id is [id] in [group] ({@link #SUBSCRIPTIONS}, whose rows
+     * are the server's bookmarks), or null for no id or one that isn't Facebook's digits.
+     */
+    @Nullable
+    static String bookmarkRowKey(String group, @Nullable String id) {
+        if (id == null) return null;
+        String digits = id.trim();
+        if (!APP_ID.matcher(digits).matches()) return null;
+        String key = group + "_" + digits;
+        return ROW_KEY.matcher(key).matches() ? key : null;
+    }
+
+    /** Whether [key] names a Help and support, Settings and privacy or Subscriptions row rather than a tile. */
     static boolean isRowKey(String key) {
         return ROW_KEY.matcher(key).matches();
     }
 
-    /** Where [key] goes in the list: tiles first, then Help and support rows, then Settings and privacy's. */
+    /** Where [key] goes in the list: tiles first, then Help and support rows, Settings and privacy's, Subscriptions'. */
     private static int place(String key) {
         if (!isRowKey(key)) return 0;
-        return key.startsWith(HELP + "_") ? 1 : 2;
+        if (key.startsWith(HELP + "_")) return 1;
+        return key.startsWith(SUBSCRIPTIONS + "_") ? 3 : 2;
     }
 
     /**
      * The tiles and rows the list offers: the ones the Menu has shown, or the catalog before it
      * has, then any picked earlier that those don't name, tiles first, then Help and support's
-     * rows, then Settings and privacy's, each in the order the Menu showed them.
+     * rows, then Settings and privacy's, then Subscriptions', each in the order the Menu showed them.
      */
     public static List<String> choices() {
         Set<String> all = new LinkedHashSet<>(seen().keySet());

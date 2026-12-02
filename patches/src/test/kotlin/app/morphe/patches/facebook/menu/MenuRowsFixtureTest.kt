@@ -8,6 +8,8 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -20,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 /**
@@ -116,6 +119,62 @@ class MenuRowsFixtureTest {
                         it === copy || it === patched[at + 5] }.toMutableList()
                 }
                 assertEquals("$name: the rest of the section is untouched", original.map { it.opcode }, unchanged.map { it.opcode })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * #653: 588 draws the Subscriptions group (Meta Verified, Facebook Plus, Meta One) from a section
+     * of its own, which builds the group's rows from the server's bookmarks with one call taking the
+     * user session and the group, and draws nothing when that list is empty. Right after the call, a
+     * list that's there goes through the extension and back through ImmutableList.copyOf into the
+     * same register, before the section checks it, and the rest of the section is untouched.
+     */
+    @Test
+    fun `each declared build hands its Subscriptions rows to the extension as their section gets them`() {
+        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val builders = FixtureDex.classesHolding(bundle, SUBSCRIPTIONS_SECTION_KEY)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                    .flatMap { holder -> holder.methods.filter { holdsString(it, SUBSCRIPTIONS_SECTION_KEY) }.map { holder to it } }
+                assertEquals("$name: Subscriptions section builders", 1, builders.size)
+                val (section, builder) = builders.single()
+                val handed = builder.code().mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
+                    .flatMap { call -> call.parameterTypes.map(Any::toString) }.filter { it.startsWith("L") }.toSet()
+                val classes = FixtureDex.classes(bundle, handed)
+                val isGroupEnum = { type: String -> classes[type]?.let { isEnumNaming(it, SECTION_NAMES) } == true }
+                val read = subscriptionRowsRead(builder, isGroupEnum)
+                assertNotNull("$name: ${section.type}->${builder.name} builds the Subscriptions rows once", read)
+                read!!
+
+                val original = builder.code()
+                assertEquals("$name: the list is kept as the call answers", Opcode.MOVE_RESULT_OBJECT, original[read.index].opcode)
+                val context = PatchContexts.of(listOf(section))
+                val mutable = context.mutableClassDefBy(section.type).methods.single {
+                    it.name == builder.name && it.parameterTypes.map(Any::toString) == builder.parameterTypes.map(Any::toString)
+                }
+                mutable.passListThrough(read.index, read.register, SUBSCRIPTION_ROWS_KEPT)
+                val patched = mutable.code()
+                assertEquals("$name: five instructions added", original.size + 5, patched.size)
+                val at = read.index
+                val check = patched[at + 1]
+                assertEquals("$name: a missing list is left alone", Opcode.IF_EQZ, check.opcode)
+                assertEquals("$name: the check reads the list", read.register, (check as OneRegisterInstruction).registerA)
+                assertEquals("$name: and skips to the section's own next instruction", at + 6,
+                    (check as BuilderOffsetInstruction).target.location.index)
+                val extension = patched[at + 2]
+                assertEquals("$name: the extension", SUBSCRIPTION_ROWS_KEPT, extension.call())
+                assertEquals("$name: is handed the list", read.register, (extension as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: its answer", read.register, (patched[at + 3] as OneRegisterInstruction).registerA)
+                assertEquals("$name: goes back into an ImmutableList", LIST_COPY_OF, patched[at + 4].call())
+                assertEquals("$name: into the list's register", read.register, (patched[at + 5] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the rest of the section is untouched", original.map { it.opcode },
+                    (patched.subList(0, at + 1) + patched.subList(at + 6, patched.size)).map { it.opcode })
                 checked += version
             }
         }
