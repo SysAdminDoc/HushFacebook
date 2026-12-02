@@ -290,6 +290,48 @@ public class ReelDetailsLiftTest {
         assertTrue(screen.bars.details.held.isEmpty());
     }
 
+    /**
+     * #646: with Hide the tab bar on the Reels tab on, the Reels page keeps the gesture bar's room,
+     * so the list stops above the screen's bottom while the row runs on to it. Facebook pins the
+     * reel's time to the list's bottom and lays the caption out from the row's, and with no tab bar
+     * nothing was lifted, so the time drew over the caption's last line (emulator, 1080 by 2400: list
+     * to 2337, row to 2401). The details come up by as much as the row runs past the list.
+     */
+    @Test
+    @Config(qualifiers = "w720dp-h1800dp")
+    public void withTheTabBarHiddenARowRunningPastTheListHasItsDetailsAboveTheListsBottom() {
+        Settings.ROUNDED_TAB_BAR.save(true);
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        Reels reels = new Reels(screen, 1600);
+        screen.tabHolder.setVisibility(View.GONE);
+        ((FrameLayout.LayoutParams) reels.list.getLayoutParams()).bottomMargin = 64;
+        reels.list.requestLayout();
+        screen.layOut();
+        int screenBottom = bottomOnScreen(screen.page);
+        assertEquals("the list keeps the gesture bar's room", screenBottom - 64, bottomOnScreen(reels.list));
+        assertEquals("the row runs on to the screen's bottom", screenBottom, bottomOnScreen(reels.shown.row));
+
+        screen.bars.update();
+        assertEquals("the buttons end at the list's bottom", screenBottom - 64, bottomOnScreen(reels.shown.like));
+        assertEquals(-64f, reels.shown.details.getTranslationY(), 0f);
+        assertEquals("the video stays", 0f, reels.shown.video.getTranslationY(), 0f);
+        assertEquals("the taps stay", 0f, reels.shown.taps.getTranslationY(), 0f);
+        assertEquals("the next reel's come up with it", -64f, reels.next.details.getTranslationY(), 0f);
+
+        reels.list.setPadding(0, 0, 0, 16);
+        screen.layOut();
+        screen.bars.update();
+        assertEquals("a list's bottom padding is room the rows don't get", -80f, reels.shown.details.getTranslationY(), 0f);
+        reels.list.setPadding(0, 0, 0, 0);
+
+        ((FrameLayout.LayoutParams) reels.list.getLayoutParams()).bottomMargin = 0;
+        reels.list.requestLayout();
+        screen.layOut();
+        screen.bars.update();
+        assertEquals("a list down to the screen's bottom lifts nothing", 0f, reels.shown.details.getTranslationY(), 0f);
+        assertTrue(screen.bars.details.held.isEmpty());
+    }
+
     /** The colour [view] draws at its own [x], [y], its overlay included. */
     private static int drawn(View view, int x, int y) {
         Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);

@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
@@ -47,8 +48,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * under it, moves up by as much as the row's bottom is under the top of the tab bar's rows on
  * screen once the row is paged in at the list's top, wherever it is now, so a reel's details travel
  * with it through a swipe. That holds for a row taller than the list too, so the details sit above
- * the bar before the page runs under it. A row shorter than the list, one Facebook's height was
- * left on, ends above the bar and isn't moved. The tap layers, the video and its cover stay where Facebook has
+ * the bar before the page runs under it, and with no bar along the bottom a row that runs past the
+ * list's bottom has its details lifted to it (#646). A row shorter than the list, one Facebook's
+ * height was left on, ends above the bar and isn't moved. The tap layers, the video and its cover stay where Facebook has
  * them. The details ride with the bar as it slides away and back, and a part no longer found goes
  * back where Facebook had it.
  *
@@ -124,23 +126,34 @@ final class ReelDetailsLift {
 
     /**
      * One frame: the details of each reel in [list], the Reels list, moved up by as much as their
-     * row's bottom is under [cover], the top of the tab bar's rows on screen, once the row is paged
-     * in, or {@link Integer#MAX_VALUE} with no rows there. A null list or one not shown gives every
-     * part back.
+     * row's bottom is under [cover], the top of the tab bar's rows on screen, or under the list's own
+     * bottom, whichever is higher, once the row is paged in. [cover] is {@link Integer#MAX_VALUE}
+     * with no rows there. A null list or one not shown gives every part back.
+     *
+     * <p>With Hide the tab bar on the Reels tab on, the Reels page keeps the gesture bar's room, so
+     * the list stops above the screen's bottom while a row can run on to it, and Facebook pins the
+     * reel's time and seek bar to the list's bottom but lays the caption out from the row's. With no
+     * tab bar there was nothing to lift to, and the time drew over the caption's last line (#646,
+     * emulator, 1080 by 2400: list to 2337, row to 2401, caption to 2251 over the time from 2209).
      */
     void place(@Nullable View list, int cover) {
         wanted.clear();
-        if (list instanceof ViewGroup && cover != Integer.MAX_VALUE && list.isShown()) {
+        boolean toListBottom = false;
+        if (list instanceof ViewGroup && list.isShown()) {
             ViewGroup rows = (ViewGroup) list;
-            int top = TranslucentBars.laidOutTop(list) + list.getPaddingTop();
-            for (int i = 0; i < rows.getChildCount(); i++) {
+            int listTop = TranslucentBars.laidOutTop(list);
+            int top = listTop + list.getPaddingTop();
+            int bottom = list.getHeight() > 0 ? listTop + list.getHeight() - list.getPaddingBottom() : Integer.MAX_VALUE;
+            int edge = Math.min(cover, bottom);
+            toListBottom = bottom < cover;
+            for (int i = 0; edge != Integer.MAX_VALUE && i < rows.getChildCount(); i++) {
                 View row = rows.getChildAt(i);
                 if (row.getVisibility() != View.VISIBLE || row.getHeight() <= 0) continue;
                 // The row's own bottom, not the list's: a row taller than its list, as one made
                 // ahead is before the page runs under the bar, or in a page Facebook keeps putting
                 // its gap back on, was lifted only to the list's bottom, so its details stayed cut
                 // off behind the bar (#503).
-                int lift = Math.max(0, top + row.getHeight() - cover);
+                int lift = Math.max(0, top + row.getHeight() - edge);
                 if (lift == 0) continue;
                 ViewGroup branch = branchOf(row);
                 if (branch == null) continue;
@@ -161,17 +174,24 @@ final class ReelDetailsLift {
                 each.remove();
             }
         }
+        int fresh = 0;
         for (Map.Entry<View, Integer> entry : wanted.entrySet()) {
             int[] applied = held.get(entry.getKey());
             if (applied == null) {
                 applied = new int[1];
                 held.put(entry.getKey(), applied);
                 HookStatus.counted(FAMILY, LIFTED);
+                fresh = Math.max(fresh, entry.getValue());
             }
             move(entry.getKey(), applied, entry.getValue());
             fill(entry.getKey(), entry.getValue());
         }
         wanted.clear();
+        if (fresh > 0) {
+            int lifted = fresh;
+            String to = toListBottom ? "to the Reels list's bottom" : "above the tab bar";
+            Logger.printDebug(() -> "Top bars: a reel's details lifted " + lifted + " px " + to);
+        }
     }
 
     /** Every part back where Facebook has it. */
