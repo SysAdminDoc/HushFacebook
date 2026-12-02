@@ -3282,6 +3282,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	混剪這則 Reel
 Hold the profile tab for Activity log	長按個人檔案分頁開啟動態紀錄
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	長按個人檔案分頁會開啟你的動態紀錄，而不是切換帳號。在該位置顯示選單分頁的帳號上，由選單分頁來做。你仍可以在選單中切換帳號.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	長按首頁分頁開啟 Hushfacebook 設定
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	長按首頁分頁會開啟這些設定。點按首頁和以前一樣。關閉時，Facebook 會把長按首頁當作點按.
 React to this comment?	要對這則留言留下心情嗎？
 Hide reactions on a held comment	長按留言時隱藏心情
 Hide Reply on a held comment	長按留言時隱藏回覆

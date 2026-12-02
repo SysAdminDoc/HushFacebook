@@ -3278,6 +3278,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	Bu reeli remixle
 Hold the profile tab for Activity log	Etkinlik günlüğü için profil sekmesini basılı tut
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Hesap değiştirmek yerine Etkinlik günlüğünü açmak için profil sekmesini basılı tut. Onun yerinde Menü sekmesi olan hesaplarda bunu o sekme yapar. Hesap değiştirmeye Menü'den devam edebilirsin.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	Hushfacebook ayarları için Ana Sayfa sekmesini basılı tut
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	Bu ayarları açmak için Ana Sayfa sekmesini basılı tut. Ana Sayfa'ya dokunmak eskisi gibi çalışır. Bu kapalıyken Facebook, Ana Sayfa'yı basılı tutmayı dokunma gibi sayar.
 React to this comment?	Bu yoruma tepki verilsin mi?
 Hide reactions on a held comment	Basılı tutulan yorumda tepkileri gizle
 Hide Reply on a held comment	Basılı tutulan yorumda Yanıtla'yı gizle

@@ -3278,6 +3278,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	Remix reel ini
 Hold the profile tab for Activity log	Tahan tab profil untuk Log aktivitas
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Tekan lama tab profil untuk membuka Log aktivitas Anda, bukan beralih akun. Di akun yang punya tab Menu di tempatnya, tab itulah yang melakukannya. Anda tetap bisa beralih akun dari Menu.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	Tahan tab Beranda untuk Pengaturan Hushfacebook
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	Tekan lama tab Beranda untuk membuka pengaturan ini. Mengetuk Beranda tetap berfungsi seperti biasa. Jika ini nonaktif, Facebook memperlakukan tekan lama di Beranda seperti ketukan.
 React to this comment?	Bereaksi ke komentar ini?
 Hide reactions on a held comment	Sembunyikan reaksi saat menahan komentar
 Hide Reply on a held comment	Sembunyikan Balas saat menahan komentar

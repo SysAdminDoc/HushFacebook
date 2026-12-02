@@ -809,16 +809,26 @@ public final class SettingsEntry {
      * @return whether the request was made.
      */
     static boolean requestFromLogo(View logo) {
-        Activity activity = activityOf(logo.getContext());
+        return requestFromLongPress(logo, "the Facebook logo");
+    }
+
+    /**
+     * The same request for a long press on [view], which the log calls [what]: Hold the Home tab
+     * for Hushfacebook settings asks it for the Home tab (#605).
+     *
+     * @return whether the request was made, false when [view] isn't in an activity.
+     */
+    public static boolean requestFromLongPress(View view, String what) {
+        Activity activity = activityOf(view.getContext());
         if (activity == null) {
-            Logger.printInfo(() -> "Settings entry: the Facebook logo isn't in an activity, so its long press is Facebook's");
+            Logger.printInfo(() -> "Settings entry: " + what + " isn't in an activity, so its long press is Facebook's");
             return false;
         }
         requestedAt = SystemClock.elapsedRealtime();
         requestedSetting = null;
         requestedPage = null;
         openPending = true;
-        Logger.printInfo(() -> "Settings requested by a long press on the Facebook logo");
+        Logger.printInfo(() -> "Settings requested by a long press on " + what);
         OpenWhenResumed.openWhenSettled(activity);
         return true;
     }

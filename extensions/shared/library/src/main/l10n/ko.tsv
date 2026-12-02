@@ -3278,6 +3278,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	이 릴스 리믹스하기
 Hold the profile tab for Activity log	프로필 탭을 길게 눌러 활동 로그 열기
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	프로필 탭을 길게 누르면 계정 전환 대신 활동 로그가 열려요. 그 자리에 메뉴 탭이 있는 계정에서는 메뉴 탭이 그렇게 해요. 계정 전환은 메뉴에서 계속할 수 있어요.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	홈 탭을 길게 눌러 Hushfacebook 설정 열기
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	홈 탭을 길게 누르면 이 설정이 열려요. 홈을 탭하면 예전처럼 작동해요. 이 기능이 꺼져 있으면 Facebook은 홈을 길게 누르는 것을 탭으로 처리해요.
 React to this comment?	이 댓글에 감정 표현을 남길까요?
 Hide reactions on a held comment	댓글을 길게 누를 때 반응 숨기기
 Hide Reply on a held comment	댓글을 길게 누를 때 답글 달기 숨기기

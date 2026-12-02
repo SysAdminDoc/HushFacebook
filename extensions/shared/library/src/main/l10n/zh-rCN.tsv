@@ -3273,6 +3273,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	混剪这条 Reel
 Hold the profile tab for Activity log	长按个人主页标签打开活动日志
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	长按个人主页标签会打开你的活动日志，而不是切换账户。在该位置显示菜单标签的账户上，由菜单标签来做。你仍可以在菜单中切换账户.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	长按“主页”标签打开 Hushfacebook 设置
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	长按“主页”标签会打开这些设置。点按“主页”和以前一样。关闭时，Facebook 会把长按“主页”当作点按.
 React to this comment?	要回应这条评论吗？
 Hide reactions on a held comment	长按评论时隐藏心情
 Hide Reply on a held comment	长按评论时隐藏回复

@@ -3710,6 +3710,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_profile_tab_activity_log", FALSE);
 
     /**
+     * A long press on the Home tab opens the Hushfacebook settings instead of Facebook's own long
+     * press there, which works like a tap (#605,
+     * {@link app.morphe.extension.facebook.navigation.HomeTabHold}). Off by default. Asked on each
+     * long press, so a change shows on the next one. Paused, the press is Facebook's like the rest.
+     */
+    public static final BooleanSetting HOME_TAB_SETTINGS =
+            new BooleanSetting("hushfacebook_home_tab_settings", FALSE);
+
+    /**
      * The top bar and the tab bar let the feed show through, with a blur of it behind them on
      * Android 12 and newer (#124, {@link app.morphe.extension.facebook.navigation.TranslucentBars}).
      * Asked as each frame of the main screen draws, so a change shows right away. A kept tab bar is

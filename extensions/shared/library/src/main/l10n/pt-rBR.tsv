@@ -3164,6 +3164,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	Fazer remix deste reel
 Hold the profile tab for Activity log	Segure a aba do perfil para o Registro de atividades
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Segure a aba do perfil para abrir seu Registro de atividades em vez de trocar de conta. Em contas que têm a aba Menu no lugar dela, é essa aba que faz isso. Você ainda pode trocar de conta pelo Menu.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	Segure a aba Início para as Configurações do Hushfacebook
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	Segure a aba Início para abrir estas configurações. Tocar em Início funciona como antes. Com isso desativado, o Facebook trata segurar Início como um toque.
 React to this comment?	Reagir a este comentário?
 Hide reactions on a held comment	Ocultar as reações ao segurar um comentário
 Hide Reply on a held comment	Ocultar Responder ao segurar um comentário

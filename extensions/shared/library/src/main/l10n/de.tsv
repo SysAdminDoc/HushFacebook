@@ -3278,6 +3278,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	Dieses Reel remixen
 Hold the profile tab for Activity log	Profil-Tab gedrückt halten für das Aktivitätenprotokoll
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Halte den Profil-Tab gedrückt, um dein Aktivitätenprotokoll zu öffnen, statt das Konto zu wechseln. Bei Konten, die an seiner Stelle einen Menü-Tab haben, macht das dieser Tab. Konten wechseln kannst du weiterhin über das Menü.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	Startseiten-Tab gedrückt halten für die Hushfacebook-Einstellungen
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	Halte den Startseiten-Tab gedrückt, um diese Einstellungen zu öffnen. Ein Tippen auf die Startseite funktioniert wie bisher. Ist das aus, behandelt Facebook das Gedrückthalten der Startseite wie ein Tippen.
 React to this comment?	Auf diesen Kommentar reagieren?
 Hide reactions on a held comment	Reaktionen bei gedrückt gehaltenem Kommentar ausblenden
 Hide Reply on a held comment	„Antworten“ bei gedrückt gehaltenem Kommentar ausblenden

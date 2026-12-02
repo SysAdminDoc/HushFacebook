@@ -124,6 +124,10 @@ final class HushfacebookPages {
                     L10n.t("Press and hold the profile tab to open your Activity log instead of switching accounts. "
                             + "On accounts with a Menu tab in its place, that tab does it. You can still switch "
                             + "accounts from the Menu.")));
+            // Asked on each long press, so a change shows on the next one.
+            tabs.addPreference(toggle(context, Settings.HOME_TAB_SETTINGS,
+                    L10n.t("Press and hold the Home tab to open these settings. A tap on Home works as before. "
+                            + "With this off, Facebook treats holding Home as a tap.")));
             subheading(tabs, L10n.t("Top bar"));
             // Asked each time Facebook moves the top bar, so it takes effect on the next scroll.
             tabs.addPreference(toggle(context, Settings.KEEP_TOP_BAR,

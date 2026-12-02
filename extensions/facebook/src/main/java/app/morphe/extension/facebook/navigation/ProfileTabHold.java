@@ -29,7 +29,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * and for these two tabs it fetches your accounts and shows the switcher sheet (588
  * {@code LX/02L4;->onLongClick}). The hook first in it hands {@link #held} the view and that TabTag.
  * True takes the press, so the sheet never opens. Each tab is known by the class Facebook keeps
- * for it ({@link FacebookTabs}).
+ * for it ({@link FacebookTabs}). A press on the Home tab goes to {@link HomeTabHold}, which has a
+ * switch of its own.
  *
  * <p>Off, paused, before the settings are ready, on any other tab, or when the Activity log won't
  * open, the long press is Facebook's own.
@@ -51,16 +52,16 @@ public final class ProfileTabHold {
 
     /**
      * The hook, first in the tab bar's long-click listener, with the pressed tab's [view] and
-     * TabTag. True when it opened the Activity log, which takes the press; false leaves it to
-     * Facebook. Never throws.
+     * TabTag. True when it opened the Activity log, or the settings from the Home tab, which takes
+     * the press; false leaves it to Facebook. Never throws.
      */
     public static boolean held(@Nullable View view, @Nullable Object tab) {
         try {
             HookStatus.invoked(FAMILY);
-            if (view == null || tab == null || !Utils.settingsReady() || !Settings.PROFILE_TAB_ACTIVITY_LOG.get()) {
-                return false;
-            }
+            if (view == null || tab == null || !Utils.settingsReady()) return false;
             String name = tab.getClass().getName();
+            if (FacebookTabs.HOME_CLASS.equals(name)) return HomeTabHold.held(view);
+            if (!Settings.PROFILE_TAB_ACTIVITY_LOG.get()) return false;
             if (!FacebookTabs.PROFILE_CLASS.equals(name) && !FacebookTabs.MENU_CLASS.equals(name)) return false;
             HookStatus.bound(FAMILY, HOOK);
             if (!open(view.getContext())) return false;

@@ -3278,6 +3278,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	Remixer ce reel
 Hold the profile tab for Activity log	Maintenir l'onglet du profil pour l'historique personnel
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Maintenez l'onglet du profil pour ouvrir votre historique personnel au lieu de changer de compte. Sur les comptes qui ont l'onglet Menu à sa place, c'est cet onglet qui le fait. Vous pouvez toujours changer de compte depuis le Menu.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	Maintenir l'onglet Accueil pour les paramètres Hushfacebook
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	Maintenez l'onglet Accueil pour ouvrir ces paramètres. Un appui sur Accueil fonctionne comme avant. Désactivé, Facebook traite un appui long sur Accueil comme un simple appui.
 React to this comment?	Réagir à ce commentaire ?
 Hide reactions on a held comment	Masquer les réactions lors d'un appui long sur un commentaire
 Hide Reply on a held comment	Masquer Répondre lors d'un appui long sur un commentaire

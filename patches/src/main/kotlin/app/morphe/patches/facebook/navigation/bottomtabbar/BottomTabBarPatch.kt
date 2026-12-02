@@ -67,6 +67,8 @@ internal const val OVERRIDE = "$BOTTOM_TAB_BAR->override(I)I"
  * Light bars on the Reels tab keeps that tab's bars light in light mode (#423, LightReelsTabBars.kt).
  * Hide the tab bar on the Reels tab takes the bar off that tab alone (ReelsTabBarHidden.kt).
  * Hold the profile tab for Activity log answers a long press on the profile tab (#605, ProfileTabHold.kt).
+ * Hold the Home tab for Hushfacebook settings answers one on Home through the same hook (#605,
+ * HomeTabHold.java).
  */
 @Suppress("unused")
 val bottomTabBarPatch = patch(
@@ -81,7 +83,7 @@ val bottomTabBarPatch = patch(
         "the tab bar see-through. Another hides the phone's status bar on the main screen until you swipe down " +
         "from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides " +
         "the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the " +
-        "profile tab open your Activity log. Three more " +
+        "profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. Three more " +
         "take the Messenger button, its unread count or the Facebook logo out " +
         "of the top bar. Starts off. Pick it in " +
         "Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, status bar, " +

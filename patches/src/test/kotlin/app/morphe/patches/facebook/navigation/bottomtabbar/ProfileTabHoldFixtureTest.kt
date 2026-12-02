@@ -15,7 +15,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -23,9 +25,15 @@ import java.io.File
  * Hold the profile tab for Activity log on each declared Facebook build (#605): the tab bar's
  * long-click listener hands the pressed view and its TabTag to the extension first thing, and a
  * yes returns true before any of Facebook's code runs. A no lands on Facebook's first instruction,
- * and the rest of onLongClick stays as Facebook wrote it.
+ * and the rest of onLongClick stays as Facebook wrote it. Hold the Home tab for Hushfacebook
+ * settings rides the same hook, so the listener has to be the one that answers a press on Home too.
  */
 class ProfileTabHoldFixtureTest {
+    private companion object {
+        /** The Home tab's id, as the extension's FacebookTabs.HOME_ID has it. */
+        const val HOME_TAB_ID = 4748854339L
+    }
+
     private fun bundles(check: (File) -> Unit) {
         val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
@@ -51,6 +59,11 @@ class ProfileTabHoldFixtureTest {
         assertEquals("${bundle.name}: the kept tab's owner", type, site.tab.definingClass)
         val registers = site.method.implementation!!.registerCount
         val code = site.method.implementation!!.instructions.toList()
+        // Probed on 588 (2026-12-02): Facebook's own long press on Home is answered here too, behind a
+        // compare of the pressed tab's id with Home's (its staff tools and its tap-like clickTab).
+        assertTrue("${bundle.name}: $type->onLongClick never compares the pressed tab with Home's id", code.any {
+            it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == HOME_TAB_ID
+        })
 
         context.hookProfileTabHold(site)
         val where = "${bundle.name}: $type->onLongClick"

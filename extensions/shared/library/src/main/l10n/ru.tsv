@@ -3336,6 +3336,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	Сделать ремикс этого ролика
 Hold the profile tab for Activity log	Удерживайте вкладку профиля для журнала действий
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Удерживайте вкладку профиля, чтобы открыть журнал действий вместо смены аккаунта. В аккаунтах, где на её месте вкладка «Меню», это делает она. Сменить аккаунт по-прежнему можно в Меню.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	Удерживайте вкладку «Главная» для настроек Hushfacebook
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	Удерживайте вкладку «Главная», чтобы открыть эти настройки. Нажатие на «Главную» работает как раньше. Когда это выключено, Facebook считает удержание «Главной» обычным нажатием.
 React to this comment?	Отреагировать на этот комментарий?
 Hide reactions on a held comment	Скрывать реакции при удержании комментария
 Hide Reply on a held comment	Скрывать «Ответить» при удержании комментария
