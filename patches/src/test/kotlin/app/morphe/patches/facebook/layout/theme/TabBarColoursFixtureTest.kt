@@ -43,6 +43,27 @@ class TabBarColoursFixtureTest {
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }
 
+    /** Per build, whether the provider's setter is a static method outside the layout (589) rather than the layout's own. */
+    private val setterOutside = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    private class Found(val providers: Map<String, ClassDef>, val setters: List<Pair<Method, MethodReference>>, val colour: MethodReference)
+
+    /** The colour as the hook finds it: in the layout's own setters and in the methods elsewhere that store a provider in it. */
+    private fun find(bundle: File, layout: ClassDef): Found {
+        val stores = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == TAB_BAR_CONTAINER } }) {
+            it.definingClass != TAB_BAR_CONTAINER && storedProvider(it, TAB_BAR_CONTAINER) { true } != null
+        }
+        // Next to last before the tab id, or last since 587 dropped the tab id.
+        val providers = FixtureDex.classes(bundle, layout.methods.mapNotNull { method ->
+            method.parameterTypes.map(CharSequence::toString).takeIf { method.returnType == "V" && it.isNotEmpty() }
+                ?.let { if (it.last() == "J") it.getOrNull(it.size - 2) else it.last() }?.takeIf { it.startsWith("L") }
+        }.toSet() + stores.mapNotNull { storedProvider(it, TAB_BAR_CONTAINER) { true } })
+        val isAbstract = { type: String ->
+            providers[type]?.let { AccessFlags.ABSTRACT.isSet(it.accessFlags) && !AccessFlags.INTERFACE.isSet(it.accessFlags) } == true
+        }
+        return Found(providers, selectedTabColourSetters(layout, isAbstract, stores), selectedTabColour(layout, isAbstract, stores))
+    }
+
     @Test
     fun `each declared build asks one selected tab colour, read by the layout and the tab icons`() {
         val checked = mutableSetOf<String>()
@@ -50,14 +71,14 @@ class TabBarColoursFixtureTest {
             for (bundle in bundles) {
                 val name = bundle.name
                 val layout = FixtureDex.classes(bundle, setOf(TAB_BAR_CONTAINER)).getValue(TAB_BAR_CONTAINER)
-                // Next to last before the tab id, or last since 587 dropped the tab id.
-                val providers = FixtureDex.classes(bundle, layout.methods.mapNotNull { method ->
-                    method.parameterTypes.map(CharSequence::toString).takeIf { method.returnType == "V" && it.isNotEmpty() }
-                        ?.let { if (it.last() == "J") it.getOrNull(it.size - 2) else it.last() }?.takeIf { it.startsWith("L") }
-                }.toSet())
-                val colour = selectedTabColour(layout) { type ->
-                    providers[type]?.let { AccessFlags.ABSTRACT.isSet(it.accessFlags) && !AccessFlags.INTERFACE.isSet(it.accessFlags) } == true
-                }
+                val found = find(bundle, layout)
+                val providers = found.providers
+                val colour = found.colour
+                val setter = found.setters.single().first
+                assertEquals("$name: the provider's setter is outside the layout", setterOutside.getValue(version),
+                    setter.definingClass != TAB_BAR_CONTAINER)
+                assertEquals("$name: an outside setter is static", setter.definingClass != TAB_BAR_CONTAINER,
+                    AccessFlags.STATIC.isSet(setter.accessFlags))
                 val provider = providers.getValue(colour.definingClass)
                 // The provider's own virtual method, which its subclasses answer. 581 left it abstract;
                 // 582's Redex moved one subclass's body into the provider and the other overrides it.
@@ -71,10 +92,11 @@ class TabBarColoursFixtureTest {
                     selectedTabColourReads(it, colour).isNotEmpty()
                 }
                 assertEquals("$name: the selected tab colour's readers", 2, readers.size)
-                assertEquals("$name: the layout reads it once", 1, readers.count { it.definingClass == TAB_BAR_CONTAINER })
+                fun isSetter(method: Method) = method.definingClass == setter.definingClass && method.sameAs(setter)
+                assertEquals("$name: the setter reads it once", 1, readers.count(::isSetter))
                 // The tab icon's tint: static, told whether its tab is selected, asks the provider for
                 // the other colour when it isn't, and filters the icon's drawable with the answer.
-                val tint = readers.single { it.definingClass != TAB_BAR_CONTAINER }
+                val tint = readers.single { !isSetter(it) }
                 assertTrue("$name: ${tint.definingClass}->${tint.name} isn't static", AccessFlags.STATIC.isSet(tint.accessFlags))
                 assertTrue("$name: the tint isn't told whether its tab is selected", "Z" in tint.parameterTypes.map(CharSequence::toString))
                 val tintCalls = tint.code().mapNotNull { it.called() }
@@ -88,7 +110,7 @@ class TabBarColoursFixtureTest {
                 // The hook also needs the inflater that first fills the line's Paint, or it refuses.
                 val paint = lineColourPaint(layout)
                 val inflaters = FixtureDex.methodsWhere(bundle, { dex -> dex.fieldSection.any { it.toString() == paint.toString() } }) {
-                    it.definingClass != TAB_BAR_CONTAINER && lineColourReads(it, paint).isNotEmpty()
+                    it.definingClass != TAB_BAR_CONTAINER && !isSetter(it) && lineColourReads(it, paint).isNotEmpty()
                 }
                 val owners = FixtureDex.classes(bundle, (readers + inflaters).map { it.definingClass }.toSet())
                 val pool: Collection<ClassDef> = (owners.values + provider + layout).associateBy { it.type }.values
@@ -129,16 +151,17 @@ class TabBarColoursFixtureTest {
                 val inflaters = FixtureDex.methodsWhere(bundle, { dex -> dex.fieldSection.any { it.toString() == paint.toString() } }) {
                     lineColourReads(it, paint).isNotEmpty()
                 }
-                val colour = selectedTabColour(layout) { type ->
-                    FixtureDex.classes(bundle, setOf(type))[type]?.let { AccessFlags.ABSTRACT.isSet(it.accessFlags) && !AccessFlags.INTERFACE.isSet(it.accessFlags) } == true
-                }
+                val colour = find(bundle, layout).colour
                 // The provider's setter reads the Paint too, with the provider's own colour. 585 moved the
-                // inflater into the layout as well, so the setter is the one that asks the provider.
-                val setters = inflaters.filter { it.definingClass == TAB_BAR_CONTAINER && selectedTabColourReads(it, colour).isNotEmpty() }
+                // inflater into the layout as well, so the setter is the one that asks the provider; 589
+                // moved the setter out of the layout.
+                val setters = inflaters.filter { selectedTabColourReads(it, colour).isNotEmpty() }
+                assertEquals("$name: the provider's setter is outside the layout", setterOutside.getValue(version),
+                    setters.singleOrNull()?.definingClass != TAB_BAR_CONTAINER)
                 val inflater = inflaters.filter { candidate ->
                     setters.none { it.definingClass == candidate.definingClass && it.sameAs(candidate) }
                 }.single()
-                assertEquals("$name: the layout's own setter", 1, setters.size)
+                assertEquals("$name: the provider's setter", 1, setters.size)
                 val sites = lineColourReads(inflater, paint)
                 assertEquals("$name: one colour goes on the line's Paint when it's made", 1, sites.size)
                 val original = inflater.code()
@@ -173,7 +196,7 @@ class TabBarColoursFixtureTest {
                 assertEquals("$where: Facebook's code after the hook stays", original.drop(at).map { it.opcode }, patched.drop(at + 2).map { it.opcode })
                 // The setter's colour is handed over once, not twice.
                 val setter = setters.single()
-                val patchedSetter = context.mutableClassDefBy(TAB_BAR_CONTAINER).methods.single { it.sameAs(setter) }.code()
+                val patchedSetter = context.mutableClassDefBy(setter.definingClass).methods.single { it.sameAs(setter) }.code()
                 assertEquals("$name: the setter's Paint isn't hooked a second time", setter.code().size + 2, patchedSetter.size)
                 checked += version
             }

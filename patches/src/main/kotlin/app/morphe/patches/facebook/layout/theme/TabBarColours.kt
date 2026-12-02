@@ -86,32 +86,68 @@ private fun MethodReference.sameAs(other: MethodReference) =
 /**
  * The selected tab's colour method: in each of [layout]'s setters that take the colour provider,
  * an abstract class [isAbstract] answers for, next to last with the tab id (a long) last, or last
- * since 587 dropped the tab id (arm64 `KbY(FbUserSession, LX/03Lr)`), the first call to the
- * provider answering an int whose move-result goes into `Paint.setColor` within [PAINT_WINDOW]
- * instructions. Refuses unless exactly one setter has one.
+ * since 587 dropped the tab id (arm64 `KbY(FbUserSession, LX/03Lr)`), and in each of [outside]
+ * that stores a provider it's handed in a field of the layout ([storedProvider]), the first call to
+ * the provider answering an int whose move-result goes into `Paint.setColor` within [PAINT_WINDOW]
+ * instructions. Refuses unless exactly one colour is found.
  */
-internal fun selectedTabColour(layout: ClassDef, isAbstract: (String) -> Boolean): MethodReference {
-    val found = layout.methods.mapNotNull { setter ->
-        val parameters = setter.parameterTypes.map { it.toString() }
-        if (setter.returnType != "V" || parameters.isEmpty()) return@mapNotNull null
-        val provider = if (parameters.last() == "J") parameters.getOrNull(parameters.size - 2) else parameters.last()
-        if (provider == null || !provider.startsWith("L") || !isAbstract(provider)) return@mapNotNull null
-        val code = setter.implementation?.instructions?.toList() ?: return@mapNotNull null
-        code.indices.firstNotNullOfOrNull { at ->
-            val call = code[at].called()?.takeIf { it.definingClass == provider && it.returnType == "I" }
-                ?: return@firstNotNullOfOrNull null
-            val kept = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction
-                ?: return@firstNotNullOfOrNull null
-            val paints = (at + 2..minOf(code.lastIndex, at + 1 + PAINT_WINDOW)).any { next ->
-                code[next].called()?.toString() == PAINT_SET_COLOR && kept.registerA in code[next].registers()
-            }
-            call.takeIf { paints }
-        }
-    }.distinctBy { it.toString() }
+internal fun selectedTabColour(layout: ClassDef, isAbstract: (String) -> Boolean, outside: List<Method> = emptyList()): MethodReference {
+    val found = selectedTabColourSetters(layout, isAbstract, outside).map { it.second }.distinctBy { it.toString() }
     return found.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one colour $TAB_BAR_CONTAINER asks its colour provider for and paints the selected tab's " +
             "line with, found ${found.size}",
     )
+}
+
+/** Each setter [selectedTabColour] finds a colour in, with the colour. */
+internal fun selectedTabColourSetters(
+    layout: ClassDef,
+    isAbstract: (String) -> Boolean,
+    outside: List<Method> = emptyList(),
+): List<Pair<Method, MethodReference>> {
+    val own = layout.methods.mapNotNull { setter ->
+        val parameters = setter.parameterTypes.map { it.toString() }
+        if (setter.returnType != "V" || parameters.isEmpty()) return@mapNotNull null
+        val provider = if (parameters.last() == "J") parameters.getOrNull(parameters.size - 2) else parameters.last()
+        if (provider == null || !provider.startsWith("L") || !isAbstract(provider)) return@mapNotNull null
+        paintedColour(setter, provider)?.let { setter to it }
+    }
+    val others = outside.mapNotNull { setter ->
+        val provider = storedProvider(setter, layout.type, isAbstract) ?: return@mapNotNull null
+        paintedColour(setter, provider)?.let { setter to it }
+    }
+    return own + others
+}
+
+/**
+ * The provider a method outside the layout stores in a field of the layout ([layoutType]): the one
+ * abstract class [isAbstract] answers for that's both a parameter of the method and the type of a
+ * layout field it writes. 589 moved the setter out of the layout into a static method that does
+ * this and then paints the line as the setter did (arm64 `LX/02Pp;->A01(Context, View, LinearLayout,
+ * FbUserSession, LX/02Pp, LX/03GV, ImmutableList, Map, Z)`).
+ */
+internal fun storedProvider(method: Method, layoutType: String, isAbstract: (String) -> Boolean): String? {
+    val parameters = method.parameterTypes.map { it.toString() }
+    val code = method.implementation?.instructions ?: return null
+    return code.mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
+        instruction.field()?.takeIf { it.definingClass == layoutType && it.type in parameters }?.type
+    }.distinct().filter(isAbstract).singleOrNull()
+}
+
+/** The first call in [setter] to [provider] answering an int that goes into `Paint.setColor`. */
+private fun paintedColour(setter: Method, provider: String): MethodReference? {
+    val code = setter.implementation?.instructions?.toList() ?: return null
+    return code.indices.firstNotNullOfOrNull { at ->
+        val call = code[at].called()?.takeIf { it.definingClass == provider && it.returnType == "I" }
+            ?: return@firstNotNullOfOrNull null
+        val kept = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } as? OneRegisterInstruction
+            ?: return@firstNotNullOfOrNull null
+        val paints = (at + 2..minOf(code.lastIndex, at + 1 + PAINT_WINDOW)).any { next ->
+            code[next].called()?.toString() == PAINT_SET_COLOR && kept.registerA in code[next].registers()
+        }
+        call.takeIf { paints }
+    }
 }
 
 private const val PAINT = "Landroid/graphics/Paint;"
@@ -200,14 +236,26 @@ internal fun selectedTabColourReads(method: Method, colour: MethodReference): Li
  * 585, read 2026-10-30: the place that first fills the Paint moved into the layout itself
  * (arm64 `A0c(FbUserSession, LX/03LO, Z)`), colouring it from the static `LX/02It;->A00(LX/029b, LX/01PR)I`
  * with a null check between the field read and setColor; the setter is `Jxm(FbUserSession, LX/03LO, J)`.
+ *
+ * 589, read 2026-12-02: the layout has no setter of its own any more. A static method of another
+ * class stores the provider in the layout's field and reads the colour the same way, so that
+ * method, found by the field it writes ([storedProvider]), is the setter the colour is read in.
  */
 internal fun BytecodePatchContext.selectedTabColourHook(): () -> Unit {
     if (this in hookedContexts) return {}
     val layout = classDefByOrNull(TAB_BAR_CONTAINER)
         ?: throw PatchException("$PATCH: this Facebook build has no $TAB_BAR_CONTAINER")
-    val colour = selectedTabColour(layout) { type ->
+    val isAbstract = { type: String ->
         classDefByOrNull(type)?.let { AccessFlags.ABSTRACT.isSet(it.accessFlags) && !AccessFlags.INTERFACE.isSet(it.accessFlags) } == true
     }
+    val outside = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(TAB_BAR_CONTAINER)) { classDef ->
+        if (classDef.type == TAB_BAR_CONTAINER || classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        outside += classDef.methods.filter { storedProvider(it, TAB_BAR_CONTAINER, isAbstract) != null }
+    }
+    val setters = selectedTabColourSetters(layout, isAbstract, outside)
+    val colour = selectedTabColour(layout, isAbstract, outside)
+    fun isSetter(type: String, method: Method) = setters.any { (setter, _) -> setter.definingClass == type && setter.sameSignature(method) }
     val readers = mutableListOf<Pair<String, Method>>()
     // By the class the colour is asked of, which a read names too: its name is an obfuscated one like
     // A00, which nearly every class names (#216).
@@ -216,9 +264,10 @@ internal fun BytecodePatchContext.selectedTabColourHook(): () -> Unit {
         classDef.methods.filterTo(mutableListOf()) { selectedTabColourReads(it, colour).isNotEmpty() }
             .forEach { readers += classDef.type to it }
     }
-    if (readers.none { it.first == TAB_BAR_CONTAINER } || readers.none { it.first != TAB_BAR_CONTAINER }) {
+    if (readers.none { isSetter(it.first, it.second) } || readers.all { isSetter(it.first, it.second) }) {
         throw PatchException(
-            "$PATCH: expected $colour read by $TAB_BAR_CONTAINER and by the tab icons, found ${readers.map { it.first }}",
+            "$PATCH: expected $colour read by the setter handing $TAB_BAR_CONTAINER its provider and by the tab icons, " +
+                "found ${readers.map { it.first }}",
         )
     }
     val paint = lineColourPaint(layout)
