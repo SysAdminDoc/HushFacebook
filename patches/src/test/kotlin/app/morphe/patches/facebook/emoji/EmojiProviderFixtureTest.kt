@@ -70,6 +70,7 @@ class EmojiProviderFixtureTest {
             "armeabi-v7a" to listOf("LX/01Y4;->A0B(Ljava/lang/Object;)V"),
             "arm64-v8a-minapi28-storeless" to listOf("LX/01Yu;->A0B(Ljava/lang/Object;)V"),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to listOf("LX/01Yd;->A0A(Ljava/lang/Object;)V")),
     )
 
     /** The branches a read that only checks for null or compares references ends in. */
