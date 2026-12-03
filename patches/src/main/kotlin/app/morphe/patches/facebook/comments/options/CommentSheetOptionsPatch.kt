@@ -19,6 +19,7 @@ import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.comments.summaries.isNameTable
 import app.morphe.patches.facebook.comments.summaries.switchKeys
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.addressed
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.refresh.enumConstant
@@ -34,6 +35,7 @@ import app.morphe.patches.facebook.reels.gesture.COMPOSER_ACTION
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
@@ -457,7 +459,7 @@ val commentSheetOptionsPatch = patch(
         if (ufi.check.descriptor() in listOf(buttons, bottom, post).map { it.check.descriptor() }) {
             refuse("the socket of a comment's buttons leads to another socket's check, ${ufi.check.descriptor()}")
         }
-        val dislike = dislikeBuilder(classDefByOrNull(COMMENT_DOWNVOTE))
+        val dislike = dislikeBuild(classDefByOrNull(COMMENT_DOWNVOTE)) { dislikeSwitches() }
         val like = likeText(likeBuilder(classDefByOrNull(COMMENT_LIKE)))
         if ((classDefByOrNull(like.definingClass)?.methods?.singleOrNull { it.descriptor() == like.descriptor() }
                 ?.localRegisterCount() ?: 0) < 1
@@ -489,7 +491,7 @@ val commentSheetOptionsPatch = patch(
         // The band's hooks go in at indices read from untouched code, so none of its methods may take another hook here.
         // The hooks found after dropVideoCommentBand below read their spots from the code as the band left it.
         val hooked = listOfNotNull(
-            buttons.check, bottom.check, post.check, ufi.check, dislike, like, dock, threads.initialState, drawn.render,
+            buttons.check, bottom.check, post.check, ufi.check, dislike.method, like, dock, threads.initialState, drawn.render,
             replyRow.render, feedReplyRow.render, threadPager.render, viewer.render, videoBar, inlineBar?.render,
             filter?.build, filter?.apply, filter?.listEqual, filter?.equal,
         ).map { it.descriptor() }.toSet()
@@ -505,8 +507,8 @@ val commentSheetOptionsPatch = patch(
             .holdButtons(post.table, HOLDS_POST_COMMENTS)
         mutableClassDefBy(ufi.check.definingClass).methods.single { it.descriptor() == ufi.check.descriptor() }
             .holdButtons(ufi.table, HOLDS_COMMENT_REPLY)
-        mutableClassDefBy(dislike.definingClass).methods.single { it.descriptor() == dislike.descriptor() }
-            .holdBuild(HOLDS_COMMENT_DISLIKE)
+        mutableClassDefBy(dislike.method.definingClass).methods.single { it.descriptor() == dislike.method.descriptor() }
+            .holdDislike(dislike)
         mutableClassDefBy(like.definingClass).methods.single { it.descriptor() == like.descriptor() }
             .holdBuild(HOLDS_COMMENT_LIKE)
         mutableClassDefBy(dock.definingClass).methods.single { it.descriptor() == dock.descriptor() }
@@ -826,12 +828,23 @@ internal fun commentUfiSocket(
 ): PluginSocket = pluginCheck(holders, sockets, classes, COMMENT_UFI_SOCKET, COMMENT_REPLY, COMMENT_REPLY_BUTTON)
 
 /**
- * The builder of the thumbs-down under a comment: the one static method of [plugin], the class
- * [COMMENT_DOWNVOTE], that takes two objects, the comment's context and props, and returns an
- * object, the button's component, with a local register for the hook. Refuses without the class
- * or with any other number of such methods.
+ * Where the thumbs-down under a comment is built: [method] makes the button's [component], and the
+ * hook asks the extension at [at], with [free] a register it may write there. At 0 it's the whole
+ * builder, as 588's; otherwise one case of a switch, and [free] is the register that case loads a
+ * constant into first.
  */
-internal fun dislikeBuilder(plugin: ClassDef?): Method {
+internal class DislikeBuild(val method: Method, val at: Int, val free: Int, val component: String)
+
+/**
+ * The thumbs-down's build: the one static method of [plugin], the class [COMMENT_DOWNVOTE], that
+ * takes two objects, the comment's context and props, and returns an object, the button's
+ * component, with a local register for the hook. 589 keeps the class with no such method: Redex
+ * inlined it as one case of a static switch over the comment UFI plugins (LX/01tS;->A0Y, beside the
+ * Hide and Unhide plugins' builders), so then the build is the one case of [inlined], the static
+ * methods naming FeedbackLoggingParams, that makes the button ([inlinedDislike]). Refuses without the
+ * class, with more than one such method or without one build either way.
+ */
+internal fun dislikeBuild(plugin: ClassDef?, inlined: () -> List<Method>): DislikeBuild {
     if (plugin == null) refuse("no class $COMMENT_DOWNVOTE")
     val builders = plugin.methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) &&
@@ -839,12 +852,74 @@ internal fun dislikeBuilder(plugin: ClassDef?): Method {
             method.parameterTypes.size == 2 &&
             method.parameterTypes.all { it.startsWith("L") }
     }
-    val builder = builders.singleOrNull() ?: refuse(
+    if (builders.size > 1) refuse(
         "expected one static builder of two objects in $COMMENT_DOWNVOTE, found ${builders.size}: " +
             builders.joinToString { it.descriptor() },
     )
-    if (builder.localRegisterCount() < 1) refuse("${builder.descriptor()} has no local register for the hook")
-    return builder
+    builders.singleOrNull()?.let { builder ->
+        if (builder.localRegisterCount() < 1) refuse("${builder.descriptor()} has no local register for the hook")
+        return DislikeBuild(builder, 0, 0, builder.returnType)
+    }
+    val cases = inlined().distinctBy { it.descriptor() }.mapNotNull(::inlinedDislike)
+    return cases.singleOrNull() ?: refuse(
+        "expected one static builder of two objects in $COMMENT_DOWNVOTE or one switch case making its button, " +
+            "found ${cases.size}: " + cases.joinToString { "${it.method.descriptor()}@${it.at}" },
+    )
+}
+
+/**
+ * The thumbs-down component's constructor's parameters: the logging params, the session, the
+ * comment's tree, the comment, its feedback, the commenter's name and a flag. Null takes any object.
+ */
+private val DISLIKE_COMPONENT_PARAMS = listOf(
+    "Lcom/facebook/api/ufiservices/common/FeedbackLoggingParams;", "Lcom/facebook/auth/usersession/FbUserSession;", null,
+    GRAPHQL_COMMENT, "Lcom/facebook/graphql/model/GraphQLFeedback;", "Ljava/lang/String;", "Z",
+)
+
+/** Whether [call] is a constructor taking [DISLIKE_COMPONENT_PARAMS]. */
+internal fun isDislikeConstructor(call: MethodReference): Boolean {
+    val types = call.parameterTypes.map { it.toString() }
+    return call.name == "<init>" && types.size == DISLIKE_COMPONENT_PARAMS.size &&
+        types.zip(DISLIKE_COMPONENT_PARAMS).all { (type, wanted) -> if (wanted == null) type.startsWith("L") else type == wanted }
+}
+
+/** Whether [method] is static, answers an object and calls a constructor taking [DISLIKE_COMPONENT_PARAMS]. */
+internal fun callsDislikeConstructor(method: Method): Boolean =
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
+        method.implementation?.instructions?.any { instruction ->
+            (instruction.opcode == Opcode.INVOKE_DIRECT || instruction.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+                ((instruction as ReferenceInstruction).reference as? MethodReference)?.let(::isDislikeConstructor) == true
+        } == true
+
+/**
+ * The case of static [method]'s one switch that makes the thumbs-down component: the one new-instance
+ * constructed with [isDislikeConstructor], in the case starting last before it. Its first instruction
+ * must load a constant into a register under 16, which the hook may then use. Null otherwise.
+ */
+internal fun inlinedDislike(method: Method): DislikeBuild? {
+    if (!callsDislikeConstructor(method)) return null
+    val code = method.implementation!!.instructions.toList()
+    val makes = code.indices.filter { index ->
+        if (code[index].opcode != Opcode.NEW_INSTANCE) return@filter false
+        val init = (index + 1 until code.size).firstOrNull {
+            code[it].opcode == Opcode.INVOKE_DIRECT || code[it].opcode == Opcode.INVOKE_DIRECT_RANGE
+        } ?: return@filter false
+        val call = (code[init] as ReferenceInstruction).reference as? MethodReference ?: return@filter false
+        isDislikeConstructor(call) && call.definingClass == ((code[index] as ReferenceInstruction).reference as TypeReference).type
+    }
+    val make = makes.singleOrNull() ?: return null
+    val byAddress = addressed(method)
+    val indexAt = byAddress.keys.withIndex().associate { (index, address) -> address to index }
+    val (switchAddress, switch) = byAddress.entries.singleOrNull {
+        it.value.opcode == Opcode.PACKED_SWITCH || it.value.opcode == Opcode.SPARSE_SWITCH
+    } ?: return null
+    val payload = byAddress[switchAddress + (switch as OffsetInstruction).codeOffset] as? SwitchPayload ?: return null
+    val at = payload.switchElements.mapNotNull { indexAt[switchAddress + it.offset] }.filter { it <= make }.maxOrNull() ?: return null
+    val first = code[at]
+    if (first !is NarrowLiteralInstruction || first.opcode !in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)) return null
+    val free = (first as OneRegisterInstruction).registerA
+    if (free > 15) return null
+    return DislikeBuild(method, at, free, ((code[make] as ReferenceInstruction).reference as TypeReference).type)
 }
 
 /**
@@ -986,6 +1061,36 @@ internal fun MutableMethod.holdBuild(call: String) {
     )
 }
 
+/**
+ * [holdBuild] with [HOLDS_COMMENT_DISLIKE] for a whole builder; for a switch case, the same question
+ * at the case's start on [DislikeBuild.free], taking the case's label so the switch lands on it, with
+ * a no going on through a trailing nop to the case as it was.
+ */
+internal fun MutableMethod.holdDislike(build: DislikeBuild) {
+    if (build.at == 0) return holdBuild(HOLDS_COMMENT_DISLIKE)
+    val free = build.free
+    addInstructionsAtControlFlowLabel(
+        build.at,
+        """
+            invoke-static {}, $HOLDS_COMMENT_DISLIKE
+            move-result v$free
+            if-eqz v$free, :build
+            const/4 v$free, 0x0
+            return-object v$free
+            :build
+            nop
+        """,
+    )
+}
+
+/** The static methods of the classes naming FeedbackLoggingParams, where 589 builds the thumbs-down in a switch. */
+internal fun BytecodePatchContext.dislikeSwitches(): List<Method> = buildList {
+    classDefForEachReferencing(types = listOf(DISLIKE_COMPONENT_PARAMS[0]!!)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        classDef.methods.filterTo(this) { AccessFlags.STATIC.isSet(it.accessFlags) && inlinedDislike(it) != null }
+    }
+}
+
 /** First thing where the reaction picker opens: while the extension says so, return before it does. */
 internal fun MutableMethod.skipPicker() {
     addInstructionsWithLabels(
@@ -1028,34 +1133,84 @@ private val UPDATE_CONSTRUCTORS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRE
 private val INT_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 private val REFERENCE_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
-/** The index of the last call before [EXPAND_REPLIES] in [update] that builds something from an Object[] and an int. */
+/** The instructions a run of code can't fall through: where an arm of a merged sender ends. */
+private val RUN_ENDS = setOf(
+    Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32, Opcode.THROW,
+    Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT,
+)
+
+/** Whether [instruction] builds something from an Object[] and an int: a static factory or a constructor. */
+private fun buildsFromObjectsAndNumber(instruction: Instruction): Boolean {
+    val call = instruction.methodCall() ?: return false
+    return call.parameterTypes.map(CharSequence::toString) == listOf(OBJECTS, "I") && when (instruction.opcode) {
+        in UPDATE_FACTORIES -> call.returnType.startsWith("L")
+        in UPDATE_CONSTRUCTORS -> call.name == "<init>"
+        else -> false
+    }
+}
+
+/** Whether [instruction] calls a static factory that takes an Object[] alone, adding the number itself (589). */
+private fun buildsFromObjects(instruction: Instruction): Boolean {
+    val call = instruction.methodCall() ?: return false
+    return instruction.opcode in UPDATE_FACTORIES && call.returnType.startsWith("L") &&
+        call.parameterTypes.map(CharSequence::toString) == listOf(OBJECTS)
+}
+
+/**
+ * The index of the last call before [EXPAND_REPLIES] in [update], in the run of code that reaches
+ * it, that builds something from an Object[] and an int, or from an Object[] alone. 589's sender
+ * (arm64 `LX/0IIf;->invoke`) is a merged lambda whose arm for expanding the comments, just before,
+ * builds from an Object[] and an int, so the look stops where that arm ends.
+ */
 private fun expandBuild(update: Method): Int {
     val code = update.implementation?.instructions?.toList().orEmpty()
     val named = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == EXPAND_REPLIES }
     if (named < 0) refuse("${update.descriptor()} doesn't name \"$EXPAND_REPLIES\"")
-    return (named - 1 downTo 0).firstOrNull { index ->
-        val call = code[index].methodCall() ?: return@firstOrNull false
-        call.parameterTypes.map(CharSequence::toString) == listOf(OBJECTS, "I") && when (code[index].opcode) {
-            in UPDATE_FACTORIES -> call.returnType.startsWith("L")
-            in UPDATE_CONSTRUCTORS -> call.name == "<init>"
-            else -> false
-        }
-    } ?: refuse("${update.descriptor()} builds no update from an Object[] and a number before \"$EXPAND_REPLIES\"")
+    val run = (named - 1 downTo 0).takeWhile { code[it].opcode !in RUN_ENDS }
+    return run.firstOrNull { buildsFromObjectsAndNumber(code[it]) || buildsFromObjects(code[it]) }
+        ?: refuse("${update.descriptor()} builds no update from an Object[] before \"$EXPAND_REPLIES\"")
 }
 
 /**
- * The update [update] sends: its type and its number, read from the last call before
- * [EXPAND_REPLIES] that builds something from an Object[] and an int, a static factory on 577 and
- * 581 and a constructor on 580. The number is the int, and it has to be a literal.
+ * The update a sender sends: its [type], its [number], the index [at] of the call building it, and
+ * [inlined], the call inside the factory [at] calls that builds it from the Object[] and the number,
+ * when the factory takes the Object[] alone. Null when the number is handed over at [at].
  */
-internal fun expandUpdate(update: Method): Pair<String, Int> {
+internal data class ExpandUpdate(val type: String, val number: Int, val at: Int, val inlined: MethodReference?)
+
+/**
+ * The update [update] sends, read from the last call before [EXPAND_REPLIES] that builds something
+ * from an Object[] and an int, a static factory on 577 and 581 and a constructor on 580. The number
+ * is the int, and it has to be a literal. 589 calls a static factory taking the Object[] alone
+ * (arm64 `LX/0Amd;->A0Z`), which sets the number itself and builds the update with a constructor
+ * taking both; [classes] reads that factory.
+ */
+internal fun expandUpdate(update: Method, classes: (Set<String>) -> Map<String, ClassDef>): ExpandUpdate {
     val code = update.implementation?.instructions?.toList().orEmpty()
     val build = expandBuild(update)
     val call = code[build].methodCall()!!
-    val type = if (code[build].opcode in UPDATE_FACTORIES) call.returnType else call.definingClass
-    val number = literalBefore(code, build, code[build].namedRegisters().last())
-        ?: refuse("${update.descriptor()} builds its update with a number that isn't a literal")
-    return type to number
+    if (buildsFromObjectsAndNumber(code[build])) {
+        val type = if (code[build].opcode in UPDATE_FACTORIES) call.returnType else call.definingClass
+        val number = literalBefore(code, build, code[build].namedRegisters().last())
+            ?: refuse("${update.descriptor()} builds its update with a number that isn't a literal")
+        return ExpandUpdate(type, number, build, null)
+    }
+    val where = "${call.definingClass}->${call.name}"
+    val factory = classes(setOf(call.definingClass))[call.definingClass]?.methods?.firstOrNull {
+        it.name == call.name && it.returnType == call.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(OBJECTS)
+    } ?: refuse("${update.descriptor()} builds its update with $where, which isn't in this APK")
+    val body = factory.implementation?.instructions?.toList().orEmpty()
+    val makes = body.indices.filter { buildsFromObjectsAndNumber(body[it]) }
+    val make = makes.singleOrNull() ?: refuse("expected $where to build one thing from an Object[] and a number, found ${makes.size}")
+    val registers = body[make].namedRegisters()
+    if (registers[registers.size - 2] != factory.implementation!!.registerCount - 1) {
+        refuse("$where doesn't build its update from the Object[] it takes")
+    }
+    val number = literalBefore(body, make, registers.last()) ?: refuse("$where builds its update with a number that isn't a literal")
+    val made = body[make].methodCall()!!
+    val type = if (body[make].opcode in UPDATE_FACTORIES) made.returnType else made.definingClass
+    return ExpandUpdate(type, number, build, made)
 }
 
 /** The one update method of [state], an instance ([type])V method. Refuses on any other number of them. */
@@ -1118,7 +1273,7 @@ internal fun replyThreads(
         ?: refuse("expected one class naming itself \"$COMMENT_SECTION\", found ${named.size}")
     val sent = updates.distinctBy { it.descriptor() }
     val update = sent.singleOrNull() ?: refuse("expected one method sending \"$EXPAND_REPLIES\", found ${sent.size}")
-    val (type, number) = expandUpdate(update)
+    val (type, number) = expandUpdate(update, classes)
 
     val made = section.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
@@ -1325,20 +1480,21 @@ internal fun replyRowTap(holders: List<ClassDef>, name: String = VIEW_MORE_REPLI
         builderAt(flow.normal[index].first())?.let { jumps += register to it }
     }
     val sides = falls.intersect(jumps)
-    val (flag, builder) = sides.singleOrNull()
-        ?: refuse("$where builds a tap target on both sides of ${sides.size} checks, not one")
-    val made = code.count { it.opcode == Opcode.INVOKE_STATIC && it.methodCall()?.toString() == builder }
-    if (made != 2) refuse("$where builds its tap target $made times, not twice")
-    // The words are wrapped before the row holding them is built, so the call a check falls into
-    // comes first and the one a check jumps to wraps the finished row. A build that swapped the two
-    // would turn the switch into words-only taps for everyone.
-    val wordsAt = checksOf.getValue(flag).map { it + 1 }.filter { builderAt(it) == builder }.distinct()
-    val rowAt = checksOf.getValue(flag).map { flow.normal[it].first() }.filter { builderAt(it) == builder }.distinct()
-    if (wordsAt.size != 1 || rowAt.size != 1 || wordsAt[0] >= rowAt[0]) {
-        refuse("$where doesn't wrap the words before the whole row")
+    val (flag, checks) = if (sides.isEmpty()) inlinedTapSides(render, code, flow) else {
+        val (flag, builder) = sides.singleOrNull()
+            ?: refuse("$where builds a tap target on both sides of ${sides.size} checks, not one")
+        val made = code.count { it.opcode == Opcode.INVOKE_STATIC && it.methodCall()?.toString() == builder }
+        if (made != 2) refuse("$where builds its tap target $made times, not twice")
+        // The words are wrapped before the row holding them is built, so the call a check falls into
+        // comes first and the one a check jumps to wraps the finished row. A build that swapped the two
+        // would turn the switch into words-only taps for everyone.
+        val wordsAt = checksOf.getValue(flag).map { it + 1 }.filter { builderAt(it) == builder }.distinct()
+        val rowAt = checksOf.getValue(flag).map { flow.normal[it].first() }.filter { builderAt(it) == builder }.distinct()
+        if (wordsAt.size != 1 || rowAt.size != 1 || wordsAt[0] >= rowAt[0]) {
+            refuse("$where doesn't wrap the words before the whole row")
+        }
+        flag to checksOf.getValue(flag).filter { builderAt(it + 1) == builder || builderAt(flow.normal[it].first()) == builder }
     }
-
-    val checks = checksOf.getValue(flag).filter { builderAt(it + 1) == builder || builderAt(flow.normal[it].first()) == builder }
     val writers = checks.flatMap { render.writersReaching(it, flag) }.distinct()
     val kept = writers.singleOrNull() ?: refuse("$where sets v$flag ${writers.size} ways before its checks, not one")
     if (kept < 1 || code[kept].opcode != Opcode.MOVE_RESULT || code[kept - 1].methodCall()?.returnType != "Z") {
@@ -1353,6 +1509,66 @@ internal fun replyRowTap(holders: List<ClassDef>, name: String = VIEW_MORE_REPLI
         }
     }
     return ReplyRowTap(render, kept, flag)
+}
+
+/**
+ * [replyRowTap]'s boolean and the checks that pick a side when no one static wraps both sides. 589
+ * wraps the sheet row's words with a static (`LX/0Amd;->A0T`) and builds the whole row's wrapper in
+ * line (`LX/02NE;->A00` and a child set on it), and its feed row tests the boolean with `if-nez` on
+ * the row's side. So each check's sides are read as straight runs, up to a branch or an instruction
+ * something jumps to: the boolean true side (an `if-eqz`'s fall-through, an `if-nez`'s target) and
+ * the false side. A true run and a false run of checks of one register, sharing no instruction, wrap
+ * a tap target alike when both call one static answering an object or both store into one object
+ * field (the wrapper's click). One register must have such pairs, with one true run (the words)
+ * before one false run (the whole row). Refuses otherwise.
+ */
+private fun inlinedTapSides(render: Method, code: List<Instruction>, flow: ControlFlow): Pair<Int, List<Int>> {
+    val where = render.descriptor()
+    val entered = code.indices.flatMap { from -> flow.normal[from].filter { it != from + 1 } }.toSet()
+
+    /** What the straight run from [start] wraps with: its static object calls and the object fields it stores. */
+    fun run(start: Int): Pair<IntRange, Set<String>> {
+        var end = start
+        while (end < code.size && (end == start || end !in entered) && flow.normal[end] == listOf(end + 1)) end++
+        val keys = (start until end).mapNotNull { index ->
+            val instruction = code[index]
+            when {
+                instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE ->
+                    instruction.methodCall()?.takeIf { it.returnType.startsWith("L") }?.toString()
+                instruction.opcode == Opcode.IPUT_OBJECT -> (instruction as ReferenceInstruction).reference.toString()
+                else -> null
+            }
+        }.toSet()
+        return (start until end) to keys
+    }
+
+    class Side(val check: Int, val start: Int, val span: IntRange, val keys: Set<String>)
+    val trues = mutableMapOf<Int, MutableList<Side>>()
+    val falses = mutableMapOf<Int, MutableList<Side>>()
+    for ((index, instruction) in code.withIndex()) {
+        if (instruction.opcode != Opcode.IF_EQZ && instruction.opcode != Opcode.IF_NEZ) continue
+        val register = (instruction as OneRegisterInstruction).registerA
+        // A branch's successors are its target, then its fall-through.
+        val successors = flow.normal[index]
+        if (successors.size < 2) continue
+        val (whenTrue, whenFalse) =
+            if (instruction.opcode == Opcode.IF_EQZ) successors[1] to successors[0] else successors[0] to successors[1]
+        run(whenTrue).let { (span, keys) -> trues.getOrPut(register) { mutableListOf() } += Side(index, whenTrue, span, keys) }
+        run(whenFalse).let { (span, keys) -> falses.getOrPut(register) { mutableListOf() } += Side(index, whenFalse, span, keys) }
+    }
+    val pairs = trues.flatMap { (register, words) ->
+        words.flatMap { word ->
+            falses[register].orEmpty().filter { row ->
+                row.span.none { it in word.span } && row.keys.any { it in word.keys }
+            }.map { row -> Triple(register, word, row) }
+        }
+    }
+    val flags = pairs.map { it.first }.distinct()
+    val flag = flags.singleOrNull() ?: refuse("$where builds a tap target on both sides of ${flags.size} checks, not one")
+    val wordsAt = pairs.map { it.second.start }.distinct()
+    val rowAt = pairs.map { it.third.start }.distinct()
+    if (wordsAt.size != 1 || rowAt.size != 1 || wordsAt[0] >= rowAt[0]) refuse("$where doesn't wrap the words before the whole row")
+    return flag to pairs.flatMap { listOf(it.second.check, it.third.check) }.distinct()
 }
 
 /**
@@ -1550,8 +1766,13 @@ internal fun senderKind(sender: Method, lambda: () -> ClassDef): SenderKind {
     return SenderKind(field, sender.implementation!!.registerCount - 2)
 }
 
-/** The sender's arm for [EXPAND_REPLIES], and the two places that make it send Hide replies' number when built with it. */
-private fun hideInSender(sender: Method, senderKind: SenderKind): Pair<Int, List<Insertion>> {
+/**
+ * The sender's arm for [EXPAND_REPLIES], and the two places that make it send Hide replies' number
+ * when built with it. Where the number is handed to the build ([expand] has nothing inlined), the
+ * second place swaps it. 589's factory sets the number itself, so the second place goes just past
+ * the build and makes the update again with the number, the way the factory does.
+ */
+private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandUpdate): Pair<Int, List<Insertion>> {
     val where = sender.descriptor()
     val code = sender.code()
     val (switch, arms) = switchArms(sender)
@@ -1566,20 +1787,46 @@ private fun hideInSender(sender: Method, senderKind: SenderKind): Pair<Int, List
     val key = arms.filterValues { it == start }.keys.singleOrNull() ?: refuse("$where shares the arm sending \"$EXPAND_REPLIES\"")
     if (!ranIntoOnlyFromBefore(sender, switch)) refuse("$where has a jump to its switch")
 
-    val build = expandBuild(sender)
+    val build = expand.at
+    val inlined = expand.inlined
+    // With the number handed over, the hook goes in front of the build and swaps it. 589's arm
+    // (arm64 `LX/0IIf;->invoke`) builds from the Object[] alone, so the hook goes past the
+    // move-result, and on Hide replies makes the update again over what the factory made.
+    val at = if (inlined == null) build else build + 2
     val number = code[build].namedRegisters().last()
-    if (number > 255) refuse("$where builds its update with a number out of a const's reach")
-    if (!ranIntoOnlyFromBefore(sender, build)) refuse("$where has a jump to where it builds its update")
-    sender.requireSameValue(build, 0, self)
+    val made = if (inlined == null) number else code.getOrNull(build + 1)
+        ?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.targetRegister() ?: refuse("$where drops the update it builds")
+    if (inlined == null && number > 255) refuse("$where builds its update with a number out of a const's reach")
+    if (inlined != null && (number == made || number > 15 || made > 15)) {
+        refuse("$where keeps the update it builds out of an invoke's reach")
+    }
+    val taken = setOf(number, made, self)
+    if (!ranIntoOnlyFromBefore(sender, at)) refuse("$where has a jump to where it builds its update")
+    sender.requireSameValue(at, 0, self)
 
     val (wanted) = lowFreeRegisters(sender, switch, 1, setOf(on))
     // 585's Android 9 build sends from a merged lambda (`LX/0D8q;->invoke`) with one low register
     // free there, so the number is then compared by subtracting it, which needs no second register.
     // 588's arm (arm64 `LX/0HFT;->A0I`) has all three locals in use, but the switch's own number is
     // spent by then, so that argument can hold the kind.
-    val spent = listOf(on).filter { it != number && it != self && it !in RegisterLiveness.of(sender).liveInto(build) }
-    val free = (lowRegistersFree(sender, build, setOf(number, self)) + spent).distinct()
-    val read = free.firstOrNull() ?: refuse("$where has no free low register at instruction $build")
+    val spent = listOf(on).filter { it !in taken && it !in RegisterLiveness.of(sender).liveInto(at) }
+    val free = (lowRegistersFree(sender, at, taken) + spent).distinct()
+    val read = free.firstOrNull() ?: refuse("$where has no free low register at instruction $at")
+    // With the number inlined, [number] is the Object[] the factory took, and [read] carries Hide
+    // replies' number into the update once the kind has been compared.
+    val send = when {
+        inlined == null -> "const/16 v$number, $HIDE_REPLIES"
+        inlined.name == "<init>" -> """
+            const/16 v$read, $HIDE_REPLIES
+            new-instance v$made, ${inlined.definingClass}
+            invoke-direct { v$made, v$number, v$read }, $inlined
+        """
+        else -> """
+            const/16 v$read, $HIDE_REPLIES
+            invoke-static { v$number, v$read }, $inlined
+            move-result-object v$made
+        """
+    }
     val compare = free.getOrNull(1)?.let { sent ->
         """
             const/16 v$sent, $HIDE_REPLIES
@@ -1599,14 +1846,22 @@ private fun hideInSender(sender: Method, senderKind: SenderKind): Pair<Int, List
             """,
         ),
         Insertion(
-            build,
+            at,
             """
                 iget v$read, v$self, ${kind.smali()}
                 $compare
-                const/16 v$number, $HIDE_REPLIES
+                $send
             """,
         ),
     )
+}
+
+/** Whether [instruction] calls a static factory making a [type] from a context and an arm, as 589's (arm64 `LX/07cI;->A0y`). */
+internal fun makesSender(instruction: Instruction, type: String): Boolean {
+    if (instruction.opcode != Opcode.INVOKE_STATIC) return false
+    val call = instruction.methodCall() ?: return false
+    val parameters = call.parameterTypes.map(CharSequence::toString)
+    return call.returnType == type && parameters.size == 2 && parameters[0].startsWith("L") && parameters[1] == "I"
 }
 
 /**
@@ -1686,23 +1941,32 @@ private fun hideRowInDraw(draw: Method, sender: Method, senderKey: Int, flag: Fi
     }
     val children = code[addAt].namedRegisters().first()
 
-    val senderAt = (start until addAt).singleOrNull { code[it].madeType() == sender.definingClass }
-        ?: refuse("$where doesn't make ${sender.definingClass} once in its collapsed block")
+    // 589 makes the sender with a static (context, arm) factory that starts it with both (arm64
+    // `LX/07cI;->A0y` making `LX/0IIf;`), so the hook calls the factory too.
+    val makes = (start until addAt).filter { code[it].madeType() == sender.definingClass || makesSender(code[it], sender.definingClass) }
+    val senderAt = makes.singleOrNull() ?: refuse("$where doesn't make ${sender.definingClass} once in its collapsed block")
+    val factory = code[senderAt].opcode == Opcode.INVOKE_STATIC
     // Moves may sit between making the sender and starting it, the way one does before the question:
     // 586 moves the arm into a low register (`LX/09W9;->A0s` on arm64), 587 the context (arm64
     // `LX/0CuL;->A0w`). An argument is read where it was moved from.
-    val senderStart = (senderAt + 1..senderAt + 3).firstOrNull { index ->
+    val senderStart = if (factory) senderAt else (senderAt + 1..senderAt + 3).firstOrNull { index ->
         code.getOrNull(index)?.methodCall()?.let { it.definingClass == sender.definingClass && it.name == "<init>" } == true
     }?.takeIf { index -> (senderAt + 1 until index).all { code[it].opcode in INT_MOVES || code[it].opcode in REFERENCE_MOVES } }
         ?: refuse("$where doesn't start ${sender.definingClass} right after making it")
     val senderInit = code[senderStart].methodCall()!!
     val moves = (senderAt + 1 until senderStart).map { code[it] as TwoRegisterInstruction to it }
-    fun movedFrom(register: Int): Pair<Int, Int> =
-        moves.lastOrNull { it.first.registerA == register }?.let { (move, index) -> move.registerB to index } ?: (register to senderStart)
+    fun movedFrom(register: Int): Pair<Int, Int> {
+        if (factory) {
+            val writer = (senderAt - 1 downTo start).firstOrNull { code[it].writes(register) }
+                ?.takeIf { code[it].opcode in INT_MOVES || code[it].opcode in REFERENCE_MOVES }
+            return writer?.let { (code[it] as TwoRegisterInstruction).registerB to it } ?: (register to senderAt)
+        }
+        return moves.lastOrNull { it.first.registerA == register }?.let { (move, index) -> move.registerB to index } ?: (register to senderStart)
+    }
     val senderArgs = code[senderStart].namedRegisters()
-    if (senderArgs.size != 3) refuse("$where doesn't start ${sender.definingClass} with its context and arm $senderKey")
-    val (senderContext, contextReadAt) = movedFrom(senderArgs[1])
-    val arm = literalBefore(code, senderAt + 1, movedFrom(senderArgs[2]).first)
+    if (senderArgs.size != (if (factory) 2 else 3)) refuse("$where doesn't start ${sender.definingClass} with its context and arm $senderKey")
+    val (senderContext, contextReadAt) = movedFrom(senderArgs[senderArgs.size - 2])
+    val arm = literalBefore(code, if (factory) senderAt else senderAt + 1, movedFrom(senderArgs.last()).first)
     val context = builderContext ?: senderContext
     if (senderContext != context || arm != senderKey) {
         refuse("$where doesn't start ${sender.definingClass} with its context and arm $senderKey")
@@ -1772,6 +2036,21 @@ private fun hideRowInDraw(draw: Method, sender: Method, senderKey: Int, flag: Fi
             invoke-direct {v$x, v$made, v$y}, ${it.descriptor()}
         """
     }.orEmpty()
+    val startSender = if (factory) {
+        """
+            const/16 v$x, $HIDE_REPLIES
+            move-object/from16 v$y, v$context
+            invoke-static {v$y, v$x}, ${senderInit.descriptor()}
+            move-result-object v$z
+        """
+    } else {
+        """
+            const/16 v$x, $HIDE_REPLIES
+            new-instance v$z, ${sender.definingClass}
+            move-object/from16 v$y, v$context
+            invoke-direct {v$z, v$y, v$x}, ${senderInit.descriptor()}
+        """
+    }
     return Insertion(
         at,
         """
@@ -1791,10 +2070,7 @@ private fun hideRowInDraw(draw: Method, sender: Method, senderKey: Int, flag: Fi
             invoke-direct {v$made}, ${collapsed.type}-><init>()V
 $builder
 $filled
-            const/16 v$x, $HIDE_REPLIES
-            new-instance v$z, ${sender.definingClass}
-            move-object/from16 v$y, v$context
-            invoke-direct {v$z, v$y, v$x}, ${senderInit.descriptor()}
+$startSender
             iput-object v$z, v$made, ${senderSlot.smali()}
             const-string v$x, "$HIDE_REPLIES_KEY"
             invoke-virtual {v$made, v$x}, ${base.type}->setKey($STRING)V
@@ -1868,18 +2144,41 @@ private fun hideRowInSection(collapsed: ClassDef, rowType: String, sender: Metho
 }
 
 /**
+ * Whether [instruction] calls a static (I)Z whose whole body tests its int above zero and answers a
+ * literal either way, as 589's reply row does (arm64 `LX/0Amd;->A1T`). [classes] reads it.
+ */
+internal fun testsAboveZero(instruction: Instruction, classes: (Set<String>) -> Map<String, ClassDef>): Boolean {
+    if (instruction.opcode != Opcode.INVOKE_STATIC) return false
+    val call = instruction.methodCall() ?: return false
+    if (call.returnType != "Z" || call.parameterTypes.map(CharSequence::toString) != listOf("I")) return false
+    val test = classes(setOf(call.definingClass))[call.definingClass]?.methods?.firstOrNull {
+        it.name == call.name && it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf("I")
+    }?.implementation ?: return false
+    val body = test.instructions.toList()
+    val number = test.registerCount - 1
+    return body.size <= 6 && body.count { it.opcode == Opcode.IF_GTZ || it.opcode == Opcode.IF_LEZ } == 1 &&
+        body.any { (it.opcode == Opcode.IF_GTZ || it.opcode == Opcode.IF_LEZ) && it.targetRegister() == number } &&
+        body.all { it.opcode in setOf(Opcode.CONST_4, Opcode.IF_GTZ, Opcode.IF_LEZ, Opcode.RETURN, Opcode.GOTO) }
+}
+
+/**
  * In the row's render, on a count below zero, which only [hideRowInSection] gives it: the words it
  * shows and speaks become Hide replies, once they're both picked, and its arrow points up.
  */
-private fun hideWordsInRow(row: Method, classes: (Set<String>) -> Map<String, ClassDef>): List<Insertion> {
+private fun hideWordsInRow(row: Method, classes: (Set<String>) -> Map<String, ClassDef>): List<HideRepliesPart> {
     val where = row.descriptor()
     val code = row.code()
     // The int field read that the first above-zero test reads alone: straight after it until 586, a
-    // few constants later on 587 armeabi-v7a (LX/0CuL;->render).
+    // few constants later on 587 armeabi-v7a (LX/0CuL;->render). 589 hands the read to a static
+    // (I)Z that makes the test (arm64 `LX/0Amd;->A1T`, true for none).
+    fun intRead(index: Int, register: Int) = row.writersReaching(index, register).singleOrNull()
+        ?.takeIf { it >= 0 && code[it].opcode == Opcode.IGET && code[it].field()?.type == "I" }
     val countRead = code.indices.firstNotNullOfOrNull { index ->
-        if (code[index].opcode != Opcode.IF_GTZ) return@firstNotNullOfOrNull null
-        row.writersReaching(index, code[index].targetRegister()).singleOrNull()
-            ?.takeIf { it >= 0 && code[it].opcode == Opcode.IGET && code[it].field()?.type == "I" }
+        when {
+            code[index].opcode == Opcode.IF_GTZ -> intRead(index, code[index].targetRegister())
+            testsAboveZero(code[index], classes) -> intRead(index, code[index].namedRegisters().single())
+            else -> null
+        }
     } ?: refuse("$where doesn't check a count above zero")
     val count = code[countRead].field()!!
     val self = (code[countRead] as TwoRegisterInstruction).registerB
@@ -1912,40 +2211,87 @@ private fun hideWordsInRow(row: Method, classes: (Set<String>) -> Map<String, Cl
     }
     row.requireSameValue(wordsAt, countRead, self)
 
-    val loads = code.indices.filter { code[it].opcode == Opcode.SGET_OBJECT }
-    val icons = classes(loads.mapNotNull { code[it].field()?.type }.toSet())
-    val downs = loads.filter { index ->
-        val field = code[index].field()!!
-        icons[field.type]?.let { enumConstant(it, CHEVRON_DOWN) } == field.toString()
+    fun downsIn(method: Method): List<Int> {
+        val body = method.code()
+        val loads = body.indices.filter { body[it].opcode == Opcode.SGET_OBJECT }
+        val icons = classes(loads.mapNotNull { body[it].field()?.type }.toSet())
+        return loads.filter { index ->
+            val field = body[index].field()!!
+            icons[field.type]?.let { enumConstant(it, CHEVRON_DOWN) } == field.toString()
+        }
     }
-    val down = downs.singleOrNull() ?: refuse("$where loads the down arrow ${downs.size} times, not once")
-    val up = enumConstant(icons.getValue(code[down].field()!!.type), CHEVRON_UP) ?: refuse("${code[down].field()!!.type} has no $CHEVRON_UP")
-    val arrow = code[down].targetRegister()
+    // 589 loads the arrow in a private helper the render calls (arm64 `LX/0Cei;->A08`), on the same row.
+    val arrowMethod = if (downsIn(row).isNotEmpty()) row else {
+        val called = code.filter { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
+            .mapNotNull { it.methodCall() }.filter { it.definingClass == row.definingClass && it.name != "<init>" }
+            .map { it.descriptor() }.toSet()
+        val helpers = classes(setOf(row.definingClass))[row.definingClass]?.methods?.toList().orEmpty()
+            .filter { it.descriptor() in called && downsIn(it).isNotEmpty() }
+        helpers.singleOrNull() ?: refuse("$where loads the down arrow 0 times, and ${helpers.size} helpers it calls load it, not one")
+    }
+    val arrowWhere = arrowMethod.descriptor()
+    val arrowCode = arrowMethod.code()
+    val downs = downsIn(arrowMethod)
+    val down = downs.singleOrNull() ?: refuse("$arrowWhere loads the down arrow ${downs.size} times, not once")
+    val icon = arrowCode[down].field()!!.type
+    val up = enumConstant(classes(setOf(icon)).getValue(icon), CHEVRON_UP) ?: refuse("$icon has no $CHEVRON_UP")
+    val arrow = arrowCode[down].targetRegister()
     val arrowAt = down + 1
-    if (!ranIntoOnlyFromBefore(row, arrowAt)) refuse("$where has a jump to instruction $arrowAt, where the row's arrow goes")
-    row.requireSameValue(arrowAt, countRead, self)
-
+    if (!ranIntoOnlyFromBefore(arrowMethod, arrowAt)) refuse("$arrowWhere has a jump to instruction $arrowAt, where the row's arrow goes")
     val (forWords) = lowFreeRegisters(row, wordsAt, 1, setOf(self, words, spoken))
-    val (forArrow) = lowFreeRegisters(row, arrowAt, 1, setOf(self, arrow))
     if (words > 255 || spoken > 255 || arrow > 255) refuse("$where keeps its words or arrow out of a move's reach")
-    return listOf(
-        Insertion(
-            wordsAt,
-            """
-                iget v$forWords, v$self, ${count.smali()}
-                if-gez v$forWords, :keep
-                invoke-static {}, $HIDE_REPLIES_WORDS
-                move-result-object v$words
-                move-object/from16 v$spoken, v$words
-            """,
-        ),
-        Insertion(
+    val wordsHook = Insertion(
+        wordsAt,
+        """
+            iget v$forWords, v$self, ${count.smali()}
+            if-gez v$forWords, :keep
+            invoke-static {}, $HIDE_REPLIES_WORDS
+            move-result-object v$words
+            move-object/from16 v$spoken, v$words
+        """,
+    )
+    if (arrowMethod === row) {
+        row.requireSameValue(arrowAt, countRead, self)
+        val (forArrow) = lowFreeRegisters(row, arrowAt, 1, setOf(self, arrow))
+        val arrowHook = Insertion(
             arrowAt,
             """
                 iget v$forArrow, v$self, ${count.smali()}
                 if-gez v$forArrow, :keep
                 sget-object v$arrow, $up
             """,
+        )
+        return listOf(HideRepliesPart(row, listOf(wordsHook, arrowHook)))
+    }
+    // 589's helper writes over its own this before the arrow, so the count is read first thing into a
+    // low local nothing writes on any way to the arrow, and the arrow tests that.
+    if (AccessFlags.STATIC.isSet(arrowMethod.accessFlags)) refuse("$arrowWhere is static")
+    val helperSelf = arrowMethod.localRegisterCount()
+    val held = (0 until minOf(helperSelf, 16)).firstOrNull { it != arrow && arrowMethod.writersReaching(arrowAt, it) == listOf(-1) }
+        ?: refuse("$arrowWhere has no low register nothing writes before its arrow")
+    if (!ranIntoOnlyFromBefore(arrowMethod, 0)) refuse("$arrowWhere has a jump to its start")
+    val read = if (helperSelf > 15) {
+        """
+            move-object/from16 v$held, v$helperSelf
+            iget v$held, v$held, ${count.smali()}
+        """
+    } else {
+        "iget v$held, v$helperSelf, ${count.smali()}"
+    }
+    return listOf(
+        HideRepliesPart(row, listOf(wordsHook)),
+        HideRepliesPart(
+            arrowMethod,
+            listOf(
+                Insertion(0, read),
+                Insertion(
+                    arrowAt,
+                    """
+                        if-gez v$held, :keep
+                        sget-object v$arrow, $up
+                    """,
+                ),
+            ),
         ),
     )
 }
@@ -1969,10 +2315,10 @@ internal fun findHideRepliesParts(
     val named = collapsedHolders.filter { holder -> holder.methods.any { it.name == "<init>" && holdsString(it, COLLAPSED_REPLIES) } }
         .distinctBy { it.type }
     val collapsed = named.singleOrNull() ?: refuse("expected one class naming itself \"$COLLAPSED_REPLIES\", found ${named.size}")
-    val (updateType, _) = expandUpdate(sender)
-    val update = stateUpdate(read(flag.definingClass), updateType)
+    val expand = expandUpdate(sender, classes)
+    val update = stateUpdate(read(flag.definingClass), expand.type)
     val senderKind = senderKind(sender) { read(sender.definingClass) }
-    val (senderKey, senderHooks) = hideInSender(sender, senderKind)
+    val (senderKey, senderHooks) = hideInSender(sender, senderKind, expand)
     val kind = senderKind.field
     val eyeKinds = row.code().filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { it.field() }.filter { it.type == INTEGER }.map { it.smali() }.toSet()
     val base = collapsed.superclass ?: refuse("${collapsed.type} has no superclass")
@@ -1981,8 +2327,7 @@ internal fun findHideRepliesParts(
         HideRepliesPart(sender, senderHooks),
         HideRepliesPart(draw, listOf(hideRowInDraw(draw, sender, senderKey, flag, collapsed, read(base)))),
         hideRowInSection(collapsed, row.definingClass, sender, kind, eyeKinds),
-        HideRepliesPart(row, hideWordsInRow(row, classes)),
-    )
+    ) + hideWordsInRow(row, classes)
 }
 
 /** [findHideRepliesParts], with a build it doesn't fit keeping the rest of the patch and a warning saying why. */

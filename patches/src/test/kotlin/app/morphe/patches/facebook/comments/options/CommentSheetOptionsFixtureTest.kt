@@ -32,9 +32,11 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -89,7 +91,19 @@ import java.io.File
 private const val LIKE_PLUGIN = "com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"
 
 /** The update a tap on View replies sends, where a build numbers it other than 1 (587 arm64 2). */
-private val EXPAND_NUMBERS = mapOf("588.0.0.42.55" to 2)
+private val EXPAND_NUMBERS = mapOf("588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
+
+/**
+ * The builds whose reply sender calls a factory taking the Object[] alone, which sets the number
+ * itself (589 arm64 `LX/0Amd;->A0Z` makes `LX/03hE;` with 2).
+ */
+private val EXPAND_INLINED = setOf("589.0.0.103.55")
+
+/** The builds whose comment draw makes the reply sender with a static factory (589 arm64 `LX/07cI;->A0y`). */
+private val SENDER_FACTORIES = setOf("589.0.0.103.55")
+
+/** The builds whose View replies row loads its arrow in a helper the render calls (589 arm64 `LX/0Cei;->A08`). */
+private val ARROW_HELPERS = setOf("589.0.0.103.55")
 
 class CommentSheetOptionsFixtureTest {
     private fun bundles(check: (File) -> Unit) {
@@ -242,8 +256,13 @@ class CommentSheetOptionsFixtureTest {
         val name = bundle.name
         val plugin = FixtureDex.classes(bundle, setOf(COMMENT_DOWNVOTE)).values.singleOrNull()
         assertNotNull("$name: nothing is $COMMENT_DOWNVOTE", plugin)
-        val builder = dislikeBuilder(plugin)
+        val build = dislikeBuild(plugin) { FixtureDex.methodsWhere(bundle, { true }, ::callsDislikeConstructor) }
+        val version = dislikeInSwitch.keys.single { name.contains("-$it-") }
+        assertEquals("$name: the thumbs-down is built in a switch case", dislikeInSwitch.getValue(version), build.at != 0)
+        if (build.at != 0) return dislikeCase(bundle, build)
+        val builder = build.method
         val where = "$name: ${builder.descriptor()}"
+        assertEquals("$where: the component is what it returns", builder.returnType, build.component)
         assertTrue("$where isn't static", AccessFlags.STATIC.isSet(builder.accessFlags))
         assertEquals("$where: it takes the comment's context and props", 2, builder.parameterTypes.size)
         assertTrue("$where: it builds nothing", builder.returnType.startsWith("L"))
@@ -341,6 +360,54 @@ class CommentSheetOptionsFixtureTest {
     }
 
     /** [builder] of [plugin] asks [call] first and returns nothing on a yes, its own code following. */
+    /** Whether each build makes the thumbs-down in a case of a switch (589 inlined 588's plugin builder). */
+    private val dislikeInSwitch = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    /** 589: the hook takes the case's label, a yes answers nothing, a no runs the case as it was. */
+    private fun dislikeCase(bundle: File, build: DislikeBuild) {
+        val where = "${bundle.name}: ${build.method.descriptor()}@${build.at}"
+        val owner = FixtureDex.classes(bundle, setOf(build.method.definingClass)).getValue(build.method.definingClass)
+        val original = build.method.implementation!!.instructions.toList()
+        assertTrue("$where: the case makes the component", original.drop(build.at).any { instruction ->
+            instruction.opcode == Opcode.NEW_INSTANCE && (instruction as ReferenceInstruction).reference.toString() == build.component
+        })
+        assertEquals("$where: the case starts with a constant into the hook's register", build.free,
+            (original[build.at] as OneRegisterInstruction).registerA)
+        val keys = switchTargets(build.method).filterValues { it == build.at }.keys
+        assertTrue("$where: the switch lands on the case", keys.isNotEmpty())
+
+        val context = PatchContexts.of(listOf(owner))
+        val method = context.mutableClassDefBy(owner.type).methods.single { it.descriptor() == build.method.descriptor() }
+        method.holdDislike(build)
+        val patched = method.implementation!!.instructions.toList()
+        // The switch payload's alignment nop can come or go with the insert, so nops aren't counted.
+        fun List<Instruction>.unpadded() = filter { it.opcode != Opcode.NOP }
+        assertEquals("$where gains five instructions and a nop", original.unpadded().size + 5, patched.unpadded().size)
+        assertEquals("$where: the extension is asked first in the case", HOLDS_COMMENT_DISLIKE, patched[build.at].reference())
+        assertEquals("$where: with nothing handed over", 0, (patched[build.at] as FiveRegisterInstruction).registerCount)
+        assertEquals("$where: its answer goes to the case's free register", build.free,
+            (patched[build.at + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$where: a yes builds nothing",
+            listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT, Opcode.NOP),
+            patched.subList(build.at + 1, build.at + 6).map { it.opcode })
+        assertEquals("$where: a no goes on through the nop to the case", setOf(build.at + 3, build.at + 5),
+            ControlFlow.of(method).normal[build.at + 2].toSet())
+        val landed = switchTargets(method)
+        assertTrue("$where: the switch lands on the hook", keys.all { landed[it] == build.at })
+        assertEquals("$where: Facebook's code stays", original.unpadded().map { it.opcode },
+            (patched.take(build.at) + patched.drop(build.at + 6)).unpadded().map { it.opcode })
+    }
+
+    /** Each key of [method]'s one switch and the instruction index it lands on. */
+    private fun switchTargets(method: Method): Map<Int, Int> {
+        val code = method.implementation!!.instructions.toList()
+        val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+        val index = addresses.withIndex().associate { (at, address) -> address to at }
+        val at = code.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
+        val payload = code[index.getValue(addresses[at] + (code[at] as OffsetInstruction).codeOffset)] as SwitchPayload
+        return payload.switchElements.associate { it.key to index.getValue(addresses[at] + it.offset) }
+    }
+
     private fun held(plugin: ClassDef, builder: Method, call: String, where: String) {
         val context = PatchContexts.of(listOf(plugin))
         val method = context.mutableClassDefBy(plugin.type).methods.single { it.descriptor() == builder.descriptor() }
@@ -389,10 +456,17 @@ class CommentSheetOptionsFixtureTest {
         val name = bundle.name
         val updates = holders(bundle, EXPAND_REPLIES).flatMap { methodsHolding(it, EXPAND_REPLIES) }
         assertEquals("$name: one method sends \"$EXPAND_REPLIES\"", 1, updates.size)
-        val (_, number) = expandUpdate(updates.single())
+        val expand = expandUpdate(updates.single()) { types -> FixtureDex.classes(bundle, types) }
         // 587 numbers the section's state updates one further along.
         val expected = EXPAND_NUMBERS.entries.firstOrNull { name.contains("-${it.key}-") }?.value ?: 1
-        assertEquals("$name: the update a tap on View replies sends", expected, number)
+        assertEquals("$name: the update a tap on View replies sends", expected, expand.number)
+        assertEquals("$name: the number is set inside the factory the sender calls",
+            EXPAND_INLINED.any { name.contains("-$it-") }, expand.inlined != null)
+        val sent = updates.single().implementation!!.instructions.toList()
+        assertTrue("$name: the build is in the run that names \"$EXPAND_REPLIES\"",
+            sent.subList(expand.at, sent.indexOfFirst { (it.reference() ?: "") == EXPAND_REPLIES }).none {
+                it.opcode == Opcode.GOTO || it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.RETURN_OBJECT
+            })
         val threads = replyThreads(holders(bundle, COMMENT_SECTION), updates) { types -> FixtureDex.classes(bundle, types) }
         val start = threads.initialState
         val where = "$name: ${start.descriptor()}"
@@ -618,8 +692,10 @@ class CommentSheetOptionsFixtureTest {
         val kept = found.kept
         assertEquals("$where: Facebook's answer is kept", Opcode.MOVE_RESULT, original[kept].opcode)
         assertEquals("$where: in the flag's register", found.flag, (original[kept] as OneRegisterInstruction).registerA)
+        // 589's feed row (arm64 `LX/06yC;->A18`) checks the flag one way before the words and the other before the row.
         val checks = original.indices.filter {
-            original[it].opcode == Opcode.IF_EQZ && (original[it] as OneRegisterInstruction).registerA == found.flag
+            (original[it].opcode == Opcode.IF_EQZ || original[it].opcode == Opcode.IF_NEZ) &&
+                (original[it] as OneRegisterInstruction).registerA == found.flag
         }
         assertTrue("$where: the flag is checked on both sides of the tap target", checks.size >= 2)
 
@@ -964,7 +1040,9 @@ class CommentSheetOptionsFixtureTest {
         assertNull("$name: a build these places don't fit keeps the rest of the patch",
             hideRepliesParts(updates.single(), flag, draw, emptyList(), row, classes))
         val parts = findHideRepliesParts(updates.single(), flag, draw, collapsedHolders, row, classes)
-        assertEquals("$name: the five places", 5, parts.size)
+        // 589 loads the row's arrow in a helper of the row (arm64 `LX/0Cei;->A08`), a sixth place.
+        val arrowHelper = ARROW_HELPERS.any { name.contains("-$it-") }
+        assertEquals("$name: the places", if (arrowHelper) 6 else 5, parts.size)
         val (state, sender, section, list, words) = parts.let { listOf(it[0], it[1], it[2], it[3], it[4]) }
         val rest = PatchContexts.of(classes(setOf(state.method.definingClass, sender.method.definingClass, list.method.definingClass)).values.toList())
         fun restMethod(method: Method) =
@@ -984,7 +1062,8 @@ class CommentSheetOptionsFixtureTest {
 
         // The sender takes expand's arm for the number, then sends the number in place of expand's.
         val senderWhere = "$name: ${sender.method.descriptor()}"
-        val (toArm, toUpdate) = added(senderWhere, restMethod(sender.method), sender, listOf(3, 4))
+        val inlined = EXPAND_INLINED.any { name.contains("-$it-") }
+        val (toArm, toUpdate) = added(senderWhere, restMethod(sender.method), sender, listOf(3, if (inlined) 6 else 4))
         assertEquals("$senderWhere: the switch's shape", listOf(Opcode.CONST_16, Opcode.IF_NE, Opcode.CONST_16), toArm.map { it.opcode })
         assertEquals("$senderWhere: looks for the number", HIDE_REPLIES, toArm[0].literal())
         // The arm taken is the stock switch's arm that reaches "expand replies" before another arm
@@ -1005,14 +1084,14 @@ class CommentSheetOptionsFixtureTest {
         // compared by subtracting it.
         val merged = toUpdate[1].opcode == Opcode.ADD_INT_LIT16
         if (merged) {
-            assertEquals("$senderWhere: the update's shape", listOf(Opcode.IGET, Opcode.ADD_INT_LIT16, Opcode.IF_NEZ, Opcode.CONST_16), toUpdate.map { it.opcode })
+            assertEquals("$senderWhere: the update's shape", listOf(Opcode.IGET, Opcode.ADD_INT_LIT16, Opcode.IF_NEZ, Opcode.CONST_16), toUpdate.take(4).map { it.opcode })
             assertEquals("$senderWhere: looks for the number", -HIDE_REPLIES, toUpdate[1].literal())
             val read = (toUpdate[0] as TwoRegisterInstruction).registerA
             assertEquals("$senderWhere: subtracts it from what it read", listOf(read, read),
                 (toUpdate[1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
             assertEquals("$senderWhere: tests the difference", read, (toUpdate[2] as OneRegisterInstruction).registerA)
         } else {
-            assertEquals("$senderWhere: the update's shape", listOf(Opcode.IGET, Opcode.CONST_16, Opcode.IF_NE, Opcode.CONST_16), toUpdate.map { it.opcode })
+            assertEquals("$senderWhere: the update's shape", listOf(Opcode.IGET, Opcode.CONST_16, Opcode.IF_NE, Opcode.CONST_16), toUpdate.take(4).map { it.opcode })
             assertEquals("$senderWhere: looks for the number", HIDE_REPLIES, toUpdate[1].literal())
         }
         assertEquals("$senderWhere: sends the number", HIDE_REPLIES, toUpdate[3].literal())
@@ -1031,9 +1110,29 @@ class CommentSheetOptionsFixtureTest {
         }
         assertEquals("$senderWhere: reads what its switch reads", switchKind, kind)
         val built = restMethod(sender.method).implementation!!.instructions.toList()
-        val builds = built.indexOf(toUpdate[3]) + 1
-        assertEquals("$senderWhere: into the register the update is built from",
-            (toUpdate[3] as OneRegisterInstruction).registerA, built[builds].namedRegisters().last())
+        val sentNumber = (toUpdate[3] as OneRegisterInstruction).registerA
+        if (!inlined) {
+            val builds = built.indexOf(toUpdate[3]) + 1
+            assertEquals("$senderWhere: into the register the update is built from", sentNumber, built[builds].namedRegisters().last())
+        } else {
+            // The factory took the Object[] alone, so the update is made again just past it, the way
+            // the factory makes it, over the register Facebook keeps it in.
+            val starts = built.indexOf(toUpdate[0])
+            val stockBuild = built[starts - 2]
+            val factory = (stockBuild as ReferenceInstruction).reference as MethodReference
+            assertEquals("$senderWhere: right past a call to a factory of an Object[] alone",
+                listOf("[Ljava/lang/Object;"), factory.parameterTypes.map { it.toString() })
+            assertEquals("$senderWhere: and the move-result keeping what it made", Opcode.MOVE_RESULT_OBJECT, built[starts - 1].opcode)
+            val kept = (built[starts - 1] as OneRegisterInstruction).registerA
+            assertEquals("$senderWhere: then makes the update", listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT), toUpdate.drop(4).map { it.opcode })
+            assertEquals("$senderWhere: into that register", kept, (toUpdate[4] as OneRegisterInstruction).registerA)
+            val made = (toUpdate[5] as ReferenceInstruction).reference as MethodReference
+            assertEquals("$senderWhere: of the type the factory returns", factory.returnType, made.definingClass)
+            assertEquals("$senderWhere: with the constructor taking the Object[] and the number",
+                listOf("[Ljava/lang/Object;", "I"), made.parameterTypes.map { it.toString() })
+            assertEquals("$senderWhere: from the Object[] the factory took and the number",
+                listOf(kept, stockBuild.namedRegisters().single(), sentNumber), toUpdate[5].namedRegisters())
+        }
 
         // The draw builds a second collapsed section after asking the extension.
         val drawWhere = "$name: ${draw.descriptor()}"
@@ -1056,6 +1155,20 @@ class CommentSheetOptionsFixtureTest {
         assertTrue("$drawWhere: fills nothing Facebook doesn't", (ours - facebookFills).isEmpty())
         assertTrue("$drawWhere: keyed apart from the View replies row", drawBlock.any { (it as? ReferenceInstruction)?.reference?.toString() == HIDE_REPLIES_KEY })
         assertTrue("$drawWhere: starts its sender with the number", drawBlock.any { it.opcode == Opcode.CONST_16 && it.literal() == HIDE_REPLIES })
+        // 589 starts the sender through a static (context, arm) factory, which has to hand both to its constructor.
+        val factories = drawBlock.filter { makesSender(it, sender.method.definingClass) }
+        assertEquals("$drawWhere: makes the sender through a factory", SENDER_FACTORIES.any { name.contains("-$it-") }, factories.isNotEmpty())
+        factories.forEach { call ->
+            val factory = (call as ReferenceInstruction).reference as MethodReference
+            val body = classes(setOf(factory.definingClass)).getValue(factory.definingClass).methods.single {
+                it.name == factory.name && it.parameterTypes.map(CharSequence::toString) == factory.parameterTypes.map(CharSequence::toString)
+            }.implementation!!
+            val factoryCode = body.instructions.toList()
+            assertEquals("$drawWhere: ${factory.name} only makes the sender",
+                listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT), factoryCode.map { it.opcode })
+            assertEquals("$drawWhere: ${factory.name} starts it with its context and arm",
+                listOf(body.registerCount - 2, body.registerCount - 1), factoryCode[1].namedRegisters().drop(1))
+        }
         assertEquals("$drawWhere: last hands the section over", Opcode.INVOKE_VIRTUAL, drawBlock.last().opcode)
 
         // The section marks a row it builds for the sender with a count of -1.
@@ -1079,18 +1192,49 @@ class CommentSheetOptionsFixtureTest {
 
         // The row swaps its words and its arrow on that count.
         val rowWhere = "$name: ${row.descriptor()}"
-        val (wordsBlock, arrowBlock) = added(rowWhere, row, words, listOf(5, 3))
+        val wordsBlock: List<Instruction>
+        val arrowBlock: List<Instruction>
+        val arrowCode: List<Instruction>
+        if (!arrowHelper) {
+            val (inWords, inArrow) = added(rowWhere, row, words, listOf(5, 3))
+            wordsBlock = inWords
+            arrowBlock = inArrow
+            arrowCode = row.implementation!!.instructions.toList()
+        } else {
+            wordsBlock = added(rowWhere, row, words, listOf(5)).single()
+            val helperPart = parts[5]
+            val helper = hookedMethod(helperPart.method)
+            val helperWhere = "$name: ${helper.descriptor()}"
+            assertEquals("$helperWhere: a method of the row", row.definingClass, helper.definingClass)
+            assertTrue("$helperWhere: the row's render calls it", row.implementation!!.instructions.any {
+                (it.reference() ?: "") == helper.descriptor()
+            })
+            // The helper writes over its this before the arrow, so the count is read into a low local first
+            // thing and the arrow tests that local, which nothing else writes on the way.
+            val self = helper.localRegisterCount()
+            val (entry, test) = added(helperWhere, helper, helperPart, listOf(2, 2))
+            assertEquals("$helperWhere: its this is moved within reach first thing", Opcode.MOVE_OBJECT_FROM16, entry[0].opcode)
+            assertEquals("$helperWhere: from its this", self, (entry[0] as TwoRegisterInstruction).registerB)
+            val held = (entry[0] as TwoRegisterInstruction).registerA
+            assertEquals("$helperWhere: the count is read from there", listOf(held, held), (entry[1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+            assertEquals("$helperWhere: the arrow's shape", listOf(Opcode.IF_GEZ, Opcode.SGET_OBJECT), test.map { it.opcode })
+            assertEquals("$helperWhere: on that count", held, (test[0] as OneRegisterInstruction).registerA)
+            val helperCode = helper.implementation!!.instructions.toList()
+            assertEquals("$helperWhere: nothing else writes it on the way", listOf(helperCode.indexOf(entry[1])),
+                helper.writersReaching(helperCode.indexOf(test[0]), held))
+            arrowBlock = listOf(entry[1]) + test
+            arrowCode = helperCode
+        }
         assertEquals("$rowWhere: the words' shape", listOf(Opcode.IGET, Opcode.IF_GEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_OBJECT_FROM16),
             wordsBlock.map { it.opcode })
         assertEquals("$rowWhere: the extension's words", HIDE_REPLIES_WORDS, wordsBlock[2].reference())
         assertEquals("$rowWhere: the arrow's shape", listOf(Opcode.IGET, Opcode.IF_GEZ, Opcode.SGET_OBJECT), arrowBlock.map { it.opcode })
         assertEquals("$rowWhere: both read the count", wordsBlock[0].reference(), arrowBlock[0].reference())
-        val rowCode = row.implementation!!.instructions.toList()
         val arrowLoad = arrowBlock[2]
         val icons = classes(setOf((arrowLoad as ReferenceInstruction).reference.toString().substringAfterLast(':'))).values.single()
         assertEquals("$rowWhere: the arrow points up", enumConstant(icons, CHEVRON_UP), arrowLoad.reference())
         assertEquals("$rowWhere: right after Facebook loads the arrow pointing down", enumConstant(icons, CHEVRON_DOWN),
-            rowCode[rowCode.indexOf(arrowBlock[0]) - 1].reference())
+            arrowCode[arrowCode.indexOf(if (arrowHelper) arrowBlock[1] else arrowBlock[0]) - 1].reference())
     }
 
     @Test

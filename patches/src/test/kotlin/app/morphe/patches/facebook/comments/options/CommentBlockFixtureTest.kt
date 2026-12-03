@@ -67,7 +67,8 @@ class CommentBlockFixtureTest {
         val clicks = holders(bundle, DOWNVOTE_CLICK).flatMap { owner -> owner.methods.filter { holdsString(it, DOWNVOTE_CLICK) } }
         val helpers = holders(bundle, BLOCK_SHEET_QUERY).flatMap { owner -> owner.methods.filter { holdsString(it, BLOCK_SHEET_QUERY) } }
         val failures = holders(bundle, BLOCK_FAILED).flatMap { owner -> owner.methods.filter { holdsString(it, BLOCK_FAILED) } }
-        val sites = commentBlockSites(dislikeBuilder(plugin), clicks, helpers, failures, classOf)
+        val dislike = dislikeBuild(plugin) { FixtureDex.methodsWhere(bundle, { true }, ::callsDislikeConstructor) }
+        val sites = commentBlockSites(dislike, clicks, helpers, failures, classOf)
         val owners = listOfNotNull(sites.render.definingClass, sites.click.definingClass, sites.failure?.definingClass)
             .distinct().mapNotNull(classOf)
         return Found(sites, owners)

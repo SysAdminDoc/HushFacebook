@@ -44,7 +44,7 @@ import java.util.BitSet
  * reviewers; the code finds every spot by a kept name, a kept string or a shape.
  *
  * The thumbs-down under a comment is a component whose class the dislike plugin's builder
- * ([COMMENT_DOWNVOTE]) returns (585 arm64 LX/09zR). Its `render` draws an icon constant of an icon
+ * ([COMMENT_DOWNVOTE]) returns (585 arm64 LX/09zR), or that 589 makes in a switch case ([dislikeBuild]). Its `render` draws an icon constant of an icon
  * enum, HAND_THUMBS_DOWN, and builds a label-and-click pair with `<init>(String, Function1)`.
  * Its click is a case of a shared lambda class, the static method of two objects that loads
  * "CommentsDownvotePluginKComponent.undoReactionThenDownvote" (LX/0azF;->A06). 585's Android 9
@@ -111,20 +111,20 @@ internal class CommentBlockSites(
 )
 
 /**
- * Everything the block button needs, from [builder] (the dislike plugin's builder), [clicks] (the
+ * Everything the block button needs, from [dislike] (where the thumbs-down is built), [clicks] (the
  * methods loading [DOWNVOTE_CLICK]), [helpers] (the methods loading [BLOCK_SHEET_QUERY]),
  * [failures] (the methods loading [BLOCK_FAILED]) and [classOf]. Refuses unless each part of the
  * button is found exactly once; the failure handler only reads, so without a single one it's left
  * out.
  */
 internal fun commentBlockSites(
-    builder: Method,
+    dislike: DislikeBuild,
     clicks: List<Method>,
     helpers: List<Method>,
     failures: List<Method>,
     classOf: (String) -> ClassDef?,
 ): CommentBlockSites {
-    val component = classOf(builder.returnType) ?: refuse("no class ${builder.returnType}")
+    val component = classOf(dislike.component) ?: refuse("no class ${dislike.component}")
     val render = component.methods.singleOrNull { it.name == "render" && it.implementation != null }
         ?: refuse("${component.type} has no single render")
     val code = render.implementation!!.instructions.toList()
@@ -299,7 +299,7 @@ internal val commentBlockPatch = patch {
 
     executeBytecode {
         val sites = commentBlockSites(
-            dislikeBuilder(classDefByOrNull(COMMENT_DOWNVOTE)),
+            dislikeBuild(classDefByOrNull(COMMENT_DOWNVOTE)) { dislikeSwitches() },
             blockHolders(DOWNVOTE_CLICK).flatMap { holder -> holder.methods.filter { holdsString(it, DOWNVOTE_CLICK) } },
             blockHolders(BLOCK_SHEET_QUERY).flatMap { holder -> holder.methods.filter { holdsString(it, BLOCK_SHEET_QUERY) } },
             blockHolders(BLOCK_FAILED).flatMap { holder -> holder.methods.filter { holdsString(it, BLOCK_FAILED) } },
