@@ -650,10 +650,17 @@ val materialYouThemePatch = patch(
 internal const val LINK_BOX_COLOUR_CONFIG = 0x103071f000203a2L
 
 /**
+ * 589's id for [LINK_BOX_COLOUR_CONFIG], read 2026-12-02 by nine methods again on arm64: eight
+ * renders (`LX/0J88;->render`, `LX/092x;->render`, `LX/0JFj;->A18` and five more) and the footer's
+ * `LX/08MR;->A00(FbUserSession, LX/01Pm, Z)I`, now through `MobileConfigUnsafeContext.A0K`.
+ */
+internal const val LINK_BOX_COLOUR_CONFIG_589 = 0x10307130002039dL
+
+/**
  * Every id the declared builds give the link box's colour config. Only declared builds' ids belong
  * here: a newer build can hand a dropped build's id to another config.
  */
-internal val LINK_BOX_COLOUR_CONFIGS: Set<Long> = setOf(LINK_BOX_COLOUR_CONFIG)
+internal val LINK_BOX_COLOUR_CONFIGS: Set<Long> = setOf(LINK_BOX_COLOUR_CONFIG, LINK_BOX_COLOUR_CONFIG_589)
 
 /** Where the parse of [LINK_BOX_COLOUR_CONFIG]'s string goes instead of route four's parser. */
 internal const val PARSE_LINK_BOX = "$MATERIAL_YOU->parseLinkBox(Ljava/lang/String;)I"
