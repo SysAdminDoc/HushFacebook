@@ -518,6 +518,8 @@ public final class LikeButtonFaces {
         private boolean glyphAsked;
         /** Whether this button's pile has been noted against its screen yet. */
         private boolean piledNoted;
+        /** Whether this button's first draw without its row's faces has been logged. */
+        private boolean thumbNoted;
         private int alpha = 255;
         @Nullable private ColorFilter filter;
 
@@ -561,14 +563,25 @@ public final class LikeButtonFaces {
             if (faces != null && !piledNoted) {
                 piledNoted = true;
                 piled(host, this.faces, faces.getBounds());
+                logBox("its row's faces " + size(faces.getBounds()) + " from " + hostName(hostOf(faces)), box);
             }
             if (faces != null && drawFaces(canvas, faces, box)) return;
             Drawable shown = glyphFor(host);
             if (shown == null) shown = face;
-            if (shown == null) return;
+            if (shown == null) {
+                if (!thumbNoted) {
+                    thumbNoted = true;
+                    logBox("nothing", box);
+                }
+                return;
+            }
             int side = Math.min(box.width(), box.height());
             int top = box.top + (box.height() - side) / 2;
             shown.setBounds(box.right - side, top, box.right, top + side);
+            if (!thumbNoted) {
+                thumbNoted = true;
+                logBox((shown == glyph ? "Facebook's thumb " : "the reaction's face ") + size(shown.getBounds()), box);
+            }
             shown.draw(canvas);
         }
 
@@ -588,6 +601,24 @@ public final class LikeButtonFaces {
                 HookStatus.threw(FAMILY, BUTTON, failure);
             }
             return glyph;
+        }
+
+        /** One debug line for what this button draws in [box]: the post's count, the box's room and [what]. */
+        private void logBox(String what, Rect box) {
+            int counted = this.faces;
+            Logger.printDebug(() -> "Post prompts: a Like button counted " + counted + " faces, its box "
+                    + size(box) + " makes room for " + boxFaces(counted) + " on " + frontScreen + ", and it draws "
+                    + what);
+        }
+
+        private static String size(Rect bounds) {
+            return bounds.width() + "x" + bounds.height();
+        }
+
+        private static String hostName(@Nullable View host) {
+            if (host == null) return "no view";
+            CharSequence said = host.getContentDescription();
+            return host.getClass().getSimpleName() + (said == null ? "" : " \"" + said + "\"");
         }
 
         private static boolean drawFaces(Canvas canvas, Drawable faces, Rect box) {
