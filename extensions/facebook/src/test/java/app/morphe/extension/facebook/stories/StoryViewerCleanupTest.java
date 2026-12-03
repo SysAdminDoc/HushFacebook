@@ -297,6 +297,26 @@ public class StoryViewerCleanupTest {
         assertTrue(statusLine(), statusLine().endsWith("Counted: " + StoryViewerCleanup.UP_NEXT_SKIPPED + " 1"));
     }
 
+    /**
+     * #544: the Up next card at the end of the first person's stories, the one asking "Choose whose
+     * stories to watch next.", goes with the same switch and no other.
+     */
+    @Test
+    public void theUpNextSwitchAlsoSkipsTheChooser() {
+        assertFalse("off, the chooser went", StoryViewerCleanup.hideUpNextChooser());
+        Settings.HIDE_STORY_CREATE_CARDS.save(true);
+        Settings.HIDE_STORY_REPLY_BAR.save(true);
+        assertFalse("another switch took the chooser away", StoryViewerCleanup.hideUpNextChooser());
+        Settings.HIDE_STORY_UP_NEXT.save(true);
+        assertTrue("on, the chooser stayed", StoryViewerCleanup.hideUpNextChooser());
+        PauseForTests.pause(HushfacebookPause.Reason.CRASH_LOOP);
+        assertFalse("paused, the chooser went", StoryViewerCleanup.hideUpNextChooser());
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertFalse("the chooser went before the settings were ready", StoryViewerCleanup.hideUpNextChooser()));
+        assertTrue(statusLine(), statusLine().endsWith("Counted: " + StoryViewerCleanup.UP_NEXT_CHOOSER_SKIPPED + " 1"));
+    }
+
     /** #542: the bar under a story, repost, Send message and reactions, goes only with its own switch. */
     @Test
     public void theReplyBarSwitchStartsOffAndHidesOnlyTheBar() {

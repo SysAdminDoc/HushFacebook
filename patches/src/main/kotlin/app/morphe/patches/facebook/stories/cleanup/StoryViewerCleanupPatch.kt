@@ -222,6 +222,19 @@ internal const val UP_NEXT_CARD = "StoryViewerExtensionForwardComponent"
 
 internal const val SHOW_UP_NEXT = "$STORY_VIEWER_CLEANUP->showUpNext(Z)Z"
 
+/**
+ * What the Up next card at the end of the first person's stories ("Choose whose stories to watch
+ * next.") is marked with once it's swiped past (#544). Facebook calls the card its pog garden.
+ */
+internal const val UP_NEXT_CHOOSER_SWIPED = "pog_garden_swipe_resolved"
+
+/** What that card's overlay names itself in its render, as its log tag (#544). */
+internal const val UP_NEXT_CHOOSER = "PogGardenOverlayComponent"
+
+internal const val HIDE_UP_NEXT_CHOOSER = "$STORY_VIEWER_CLEANUP->hideUpNextChooser()Z"
+
+private const val STORY_LAUNCH_CONFIG = "Lcom/facebook/stories/model/StoryBucketLaunchConfig;"
+
 /** What the bar under someone else's story names itself in its constructor (#542). */
 internal const val REPLY_BAR_SECTION = "ReplyBarContainerSection"
 
@@ -274,6 +287,7 @@ val storyViewerCleanupPatch = patch(
         hideSubscribePill()
         hideStoryFollow()
         skipUpNextCard()
+        skipUpNextChooser()
         hideStoryReplyBar()
         keepSwipeUpReplyClosed()
         hideCreateStoryCards()
@@ -713,6 +727,59 @@ internal fun BytecodePatchContext.skipUpNextCard() {
             """,
         )
     }
+}
+
+/**
+ * The check the story viewer asks before it moves on from someone's last story (#544): whether to hold
+ * there for the Up next chooser. The one method in [classes] answering a boolean from a story bucket,
+ * its launch config and a card that holds [UP_NEXT_CHOOSER_SWIPED].
+ */
+internal fun upNextChooserCheck(classes: Iterable<ClassDef>): Method? = classes.flatMap { it.methods }.filter { method ->
+    method.returnType == "Z" && method.implementation != null &&
+        method.parameterTypes.map(CharSequence::toString).containsAll(listOf(STORY_BUCKET, STORY_LAUNCH_CONFIG, STORY_CARD)) &&
+        holdsString(method, UP_NEXT_CHOOSER_SWIPED)
+}.singleOrNull()
+
+/** Whether [classDef] is the Up next chooser's overlay: a component whose render names it [UP_NEXT_CHOOSER]. */
+internal fun isUpNextChooser(classDef: ClassDef): Boolean = renderOf(classDef)?.let { holdsString(it, UP_NEXT_CHOOSER) } == true
+
+/**
+ * Takes the Up next chooser out of the story viewer (#544). The check the viewer asks before it moves
+ * on from someone's last story says no first thing on a yes, so it goes straight to the next person's
+ * stories, and the one method building the chooser's overlay answers null, as both do when the card
+ * isn't due.
+ */
+internal fun BytecodePatchContext.skipUpNextChooser() {
+    val holders = classDefByStrings(UP_NEXT_CHOOSER_SWIPED, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+    val check = upNextChooserCheck(holders)
+        ?: refuse("expected one check holding \"$UP_NEXT_CHOOSER_SWIPED\" for the Up next chooser")
+    val overlays = classDefByStrings(UP_NEXT_CHOOSER, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.filter(::isUpNextChooser)
+    val overlay = overlays.singleOrNull()
+        ?: refuse("expected one overlay naming itself $UP_NEXT_CHOOSER, found ${overlays.size}")
+    val factories = mutableListOf<Pair<String, Method>>()
+    classDefForEachReferencing(types = listOf(overlay.type)) { classDef ->
+        classDef.methods.filter { it.returnType == overlay.type && it.implementation != null }
+            .forEach { factories += classDef.type to it }
+    }
+    val (factoryType, factory) = factories.singleOrNull()
+        ?: refuse("expected one method building the Up next chooser's overlay ${overlay.type}, found ${factories.size}")
+    // Both answers go in first thing, where no local holds anything yet.
+    val decide = mutableOf(check.definingClass, check)
+    decide.requireLocals(STORY_VIEWER_CLEANUP_PATCH, 1)
+    decide.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { }, $HIDE_UP_NEXT_CHOOSER
+            move-result v0
+            if-eqz v0, :facebooks_check
+            const/4 v0, 0x0
+            return v0
+        """,
+        ExternalLabel("facebooks_check", decide.getInstruction(0)),
+    )
+    mutableOf(factoryType, factory).answerWhen(HIDE_UP_NEXT_CHOOSER, "const/4 v0, 0x0")
 }
 
 /** Whether [method] makes a new [type]. */

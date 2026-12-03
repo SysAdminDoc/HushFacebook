@@ -68,6 +68,9 @@ public final class StoryViewerCleanup {
     /** Counted each time a story's page opens without the "Up next" card counting down over it (#544). */
     static final String UP_NEXT_SKIPPED = "story Up next card skipped";
 
+    /** Counted each time the viewer goes on without the Up next card at the end of someone's stories (#544). */
+    static final String UP_NEXT_CHOOSER_SKIPPED = "story Up next chooser skipped";
+
     /** Counted each time the bar under a story isn't drawn (#542). */
     static final String REPLY_BAR_HIDDEN = "story reply bar hidden";
 
@@ -180,6 +183,26 @@ public final class StoryViewerCleanup {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_VIEWER_CLEANUP, "story Up next card", failure);
             return show;
+        }
+    }
+
+    /**
+     * Injection point, first thing in two places (#544): the check the story viewer asks before it
+     * moves on from someone's last story, whether to hold there for the Up next card that asks
+     * "Choose whose stories to watch next.", and the method that builds that card's overlay. On a yes
+     * the check says no and the method builds nothing, the answers Facebook gives itself when the card
+     * isn't due, so the next person's stories start right away. Never throws.
+     */
+    public static boolean hideUpNextChooser() {
+        try {
+            HookStatus.invoked(FamilyNames.STORY_VIEWER_CLEANUP);
+            HookStatus.bound(FamilyNames.STORY_VIEWER_CLEANUP, "story Up next chooser");
+            if (!Utils.settingsReady() || !Settings.HIDE_STORY_UP_NEXT.get()) return false;
+            HookStatus.counted(FamilyNames.STORY_VIEWER_CLEANUP, UP_NEXT_CHOOSER_SKIPPED);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_VIEWER_CLEANUP, "story Up next chooser", failure);
+            return false;
         }
     }
 

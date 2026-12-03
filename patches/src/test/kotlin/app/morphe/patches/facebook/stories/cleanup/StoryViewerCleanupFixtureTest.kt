@@ -545,6 +545,72 @@ class StoryViewerCleanupFixtureTest {
     }
 
     /**
+     * #544: the Up next card at the end of the first person's stories, "Choose whose stories to watch
+     * next.". The check the viewer asks before it moves on from someone's last story says no first
+     * thing on a yes, and the factory building the card's overlay answers null first thing, both the
+     * answers Facebook gives itself when the card isn't due.
+     */
+    @Test
+    fun `each declared build's Up next chooser asks the extension first`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = FixtureDex.classesHolding(bundle, UP_NEXT_CHOOSER_SWIPED)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val check = upNextChooserCheck(holders)
+                assertNotNull("$name: no one check holds for the Up next chooser", check)
+                val checkCode = check!!.code()
+                // Positive control: Facebook's own check says no when the chooser isn't due.
+                assertTrue("$name: the check never says no itself", returnsFalse(checkCode))
+                // A Redex-merged method would dispatch on a switch, and an early answer would stop its siblings too.
+                assertTrue("$name: the check dispatches on a switch",
+                    checkCode.none { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH })
+
+                val overlays = FixtureDex.classesHolding(bundle, UP_NEXT_CHOOSER)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.filter(::isUpNextChooser)
+                assertEquals("$name: overlays naming themselves $UP_NEXT_CHOOSER", 1, overlays.size)
+                val overlay = overlays.single().type
+                val factories = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it.toString() == overlay } }) {
+                    it.returnType == overlay && it.implementation != null
+                }
+                assertEquals("$name: methods answering the chooser's overlay", 1, factories.size)
+                val factory = factories.single()
+                val factoryCode = factory.code()
+                // Positive control: Facebook's own factory builds nothing when the chooser isn't due.
+                assertTrue("$name: the factory never answers null itself", returnsNull(factoryCode))
+
+                val classes = FixtureDex.classes(bundle, setOf(check.definingClass, factory.definingClass)).values + overlays
+                val context = PatchContexts.of(classes.distinctBy { it.type })
+                context.skipUpNextChooser()
+
+                val code = context.mutableClassDefBy(check.definingClass).methods.single { it.signature() == check.signature() }.code()
+                assertEquals("$name: the check says no on a yes",
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN),
+                    code.take(5).map { it.opcode })
+                assertEquals("$name: the check asks its own switch", HIDE_UP_NEXT_CHOOSER, code[0].reference())
+                assertEquals("$name: the check's early answer isn't no", 0, (code[3] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$name: the check answers another register",
+                    (code[3] as OneRegisterInstruction).registerA, (code[4] as OneRegisterInstruction).registerA)
+                assertTrue("$name: a no doesn't go to Facebook's check", branchesPast(code, 5))
+                assertEquals("$name: the rest of the check is Facebook's", checkCode.unpadded(), code.drop(5).unpadded())
+
+                val made = context.mutableClassDefBy(factory.definingClass).methods.single { it.signature() == factory.signature() }.code()
+                assertEquals("$name: the factory builds nothing on a yes",
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
+                    made.take(5).map { it.opcode })
+                assertEquals("$name: the factory asks its own switch", HIDE_UP_NEXT_CHOOSER, made[0].reference())
+                assertTrue("$name: the factory's early answer isn't null", answersNull(made.subList(3, 5)))
+                assertTrue("$name: a no doesn't go to Facebook's factory", branchesPast(made, 5))
+                assertEquals("$name: the rest of the factory is Facebook's", factoryCode.unpadded(), made.drop(5).unpadded())
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
      * #542: both bars under someone else's story draw nothing on a yes. The component building the
      * reply bar section answers null first thing, and the feedback bar's check says no first thing,
      * which its render already answers with null.
@@ -1211,7 +1277,8 @@ class StoryViewerCleanupFixtureTest {
             STORY_VIEWER_CLEANUP to HIDE_CREATE_STORY_CARD, STORY_VIEWER_CLEANUP to HIDE_SONG_PILL,
             STORY_VIEWER_CLEANUP to WITHOUT_CREATE_CARDS, STORY_VIEWER_CLEANUP to IS_CREATE_CARD,
             STORY_VIEWER_CLEANUP to CUBE_TURN, STORY_PROGRESS_BAR to SEGMENTS_MOVED,
-            STORY_VIEWER_CLEANUP to HIDE_FOLLOW, STORY_VIEWER_CLEANUP to SHOW_UP_NEXT, STORY_VIEWER_CLEANUP to HIDE_REPLY_BAR,
+            STORY_VIEWER_CLEANUP to HIDE_FOLLOW, STORY_VIEWER_CLEANUP to SHOW_UP_NEXT, STORY_VIEWER_CLEANUP to HIDE_UP_NEXT_CHOOSER,
+            STORY_VIEWER_CLEANUP to HIDE_REPLY_BAR,
             STORY_VIEWER_CLEANUP to HIDE_STORY_TIME, STORY_VIEWER_CLEANUP to SHOWS_TIME_LINE,
             STORY_VIEWER_CLEANUP to SHOWS_TIME_BESIDE_LABEL, STORY_VIEWER_CLEANUP to WITH_STORY_TIME)) {
             val method = ExtensionDex.classDef(owner).methods.singleOrNull {

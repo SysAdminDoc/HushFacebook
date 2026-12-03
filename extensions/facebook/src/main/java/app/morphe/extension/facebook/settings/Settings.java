@@ -616,8 +616,9 @@ public class Settings extends BaseSettings {
 
     /**
      * The next people's stories open without the "Up next" card that holds the first one still while
-     * it counts down ({@link app.morphe.extension.facebook.stories.StoryViewerCleanup}, #544). Starts
-     * off. Read as each person's stories open.
+     * it counts down, and someone's last story moves on without the "Up next" chooser asking whose
+     * stories to watch next ({@link app.morphe.extension.facebook.stories.StoryViewerCleanup}, #544).
+     * Starts off. Read as each person's stories open and as their last story ends.
      */
     public static final BooleanSetting HIDE_STORY_UP_NEXT =
             new BooleanSetting("hushfacebook_hide_story_up_next", FALSE);
