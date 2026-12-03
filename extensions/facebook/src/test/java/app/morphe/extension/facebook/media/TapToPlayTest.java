@@ -1420,26 +1420,32 @@ public class TapToPlayTest {
     /** Stands in for the EventTriggerType constants a menu over a reel pauses it with, and one it doesn't. */
     private enum PauseTrigger { BY_DIALOG, BY_PLAYER_FOOTER_SETTINGS, BY_SHORT_FORM_VIDEO_ONPAUSE }
 
-    /** #475: with the switch on, a reel's menu pause is turned down, and every other pause goes ahead. */
+    /**
+     * #475: with the switch on, a menu's pause is turned down for a reel and for a feed video (a reel
+     * shown in the feed plays in a player that isn't marked as a reel), and every other pause goes ahead.
+     */
     @Test
-    public void aReelPlaysOnUnderItsMenuWithTheSwitchOn() {
+    public void aVideoPlaysOnUnderItsMenuWithTheSwitchOn() {
         assertFalse("the switch doesn't start off", Settings.KEEP_REELS_PLAYING_UNDER_MENU.defaultValue);
         assertFalse("a reel played on with the switch off", TapToPlay.refusesPause("BY_DIALOG", true));
+        assertFalse("a feed video played on with the switch off", TapToPlay.refusesPause("BY_DIALOG", false));
         assertTrue("a pause was turned down with the switch off", TapToPlay.allowPause(new Object(), PauseTrigger.BY_DIALOG));
         Settings.TAP_TO_PLAY.save(false);
         Settings.KEEP_REELS_PLAYING_UNDER_MENU.save(true);
         try {
             assertTrue("the menu's dialog pause, with Tap to play off", TapToPlay.refusesPause("BY_DIALOG", true));
             assertTrue("the footer sheet's pause", TapToPlay.refusesPause("BY_PLAYER_FOOTER_SETTINGS", true));
-            assertFalse("a feed video under a menu", TapToPlay.refusesPause("BY_DIALOG", false));
+            assertTrue("a feed video under its post's menu", TapToPlay.refusesPause("BY_DIALOG", false));
             assertFalse("a reel swiped away", TapToPlay.refusesPause("BY_SHORT_FORM_VIDEO_ONPAUSE", true));
-            assertFalse("a pause with no trigger", TapToPlay.refusesPause(null, true));
-            // The tests' players carry no params, so none of them is a reel, and every pause goes ahead.
+            assertFalse("a feed video scrolled away", TapToPlay.refusesPause("BY_NEWSFEED_OCCLUSION", false));
+            assertFalse("a pause with no trigger", TapToPlay.refusesPause(null, false));
+            // The tests' players carry no params, so each one counts as a feed video.
             Object player = new Object();
-            assertTrue(TapToPlay.allowPause(player, PauseTrigger.BY_DIALOG));
-            assertTrue(TapToPlay.allowPause(player, "BY_DIALOG"));
+            assertFalse("a feed video's menu pause went ahead", TapToPlay.allowPause(player, PauseTrigger.BY_DIALOG));
+            assertTrue("a trigger that isn't an enum", TapToPlay.allowPause(player, "BY_DIALOG"));
+            assertTrue(TapToPlay.allowPause(player, PauseTrigger.BY_SHORT_FORM_VIDEO_ONPAUSE));
             String report = String.join("\n", HookStatus.report());
-            assertTrue(report, report.contains(TapToPlay.KEPT_PLAYING + " 2"));
+            assertTrue(report, report.contains(TapToPlay.KEPT_PLAYING + " 4"));
         } finally {
             Settings.KEEP_REELS_PLAYING_UNDER_MENU.resetToDefault();
         }
@@ -1456,10 +1462,14 @@ public class TapToPlayTest {
                 assertFalse(TapToPlay.refusesPause(PauseTrigger.BY_SHORT_FORM_VIDEO_ONPAUSE.name(), true));
             }
             TapToPlay.refusesPause("BY_DIALOG", true);
+            TapToPlay.refusesPause("BY_NEWSFEED_OCCLUSION", false);
+            TapToPlay.refusesPause("BY_DIALOG", false);
             String log = LogBufferManager.buildExportText();
             assertEquals(log, TapToPlay.REEL_PAUSES_LOGGED, occurrences(log,
                     "Keep reels playing under their menu: a reel paused with BY_SHORT_FORM_VIDEO_ONPAUSE, which isn't a menu's"));
+            assertEquals("past the cap", 0, occurrences(log, "a video paused with BY_NEWSFEED_OCCLUSION"));
             assertEquals(log, 1, occurrences(log, "Keep reels playing under their menu: turned down a reel's BY_DIALOG pause"));
+            assertEquals(log, 1, occurrences(log, "Keep reels playing under their menu: turned down a video's BY_DIALOG pause"));
         } finally {
             Settings.KEEP_REELS_PLAYING_UNDER_MENU.resetToDefault();
         }

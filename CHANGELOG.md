@@ -14,7 +14,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
-* `Keep reels playing under their menu`, next to `Tap to play` under Video and audio, keeps a reel going while you look through its three-dot menu. Facebook pauses it until the menu closes. It starts off, and works with `Tap to play` on or off. (#475)
+* `Keep reels playing under their menu`, next to `Tap to play` under Video and audio, keeps a reel going while you look through its three-dot menu. Facebook pauses it until the menu closes. Reels and videos playing in your feed keep going under their post's menu too. It starts off, and works with `Tap to play` on or off. (#475)
 * `Hold back motion sensors` under Privacy stops Facebook keeping the motion sensor busy the whole time it's open. It holds it for shake to report and for phone movement details it collects, even with shake to report turned off, and phone gestures that need the sensor, like Moto's flashlight shake, stop working while Facebook is open. Shake to report won't work with it on. It starts off, and takes a restart of Facebook. (#660)
 * `Show full reel names` under Reels and Watch lets a long name at the bottom of a reel wrap onto the next line instead of ending in "...". `Show full names` still covers the name at the top of a post. It starts off. (#649)
 * `Hide profile pictures on reels` and `Picture size on reels` under Reels and Watch take the profile picture off the bottom of reels or set how big it is. With the picture gone, the author's name starts at the edge, which is how Facebook lays out a reel with no picture. The switch starts off and the size starts blank, so reels look the same until you change one. (#633)

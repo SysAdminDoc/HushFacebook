@@ -185,10 +185,10 @@ public final class TapToPlay {
     private static boolean userResumeLogged;
 
     /**
-     * The pauses Facebook sends a reel's player when a menu or sheet opens over it, which Keep reels
-     * playing under their menu turns down (#475). BY_DIALOG is the one 588's feed story menu sends
-     * every player as it shows, and BY_PLAYER_FOOTER_SETTINGS the one a reel's footer sheet resumes
-     * with when it closes.
+     * The pauses Facebook sends a reel's or a feed video's player when a menu or sheet opens over it,
+     * which Keep reels playing under their menu turns down (#475). BY_DIALOG is the one 588's feed
+     * story menu sends every player as it shows, and BY_PLAYER_FOOTER_SETTINGS the one a reel's footer
+     * sheet resumes with when it closes.
      */
     static final Set<String> MENU_PAUSES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "BY_DIALOG", "BY_PLAYER_FOOTER_SETTINGS")));
@@ -375,21 +375,26 @@ public final class TapToPlay {
         return Utils.settingsReady() && Settings.KEEP_REELS_PLAYING_UNDER_MENU.get();
     }
 
-    /** Whether a pause sent with [trigger] is turned down, [reel] saying whether its player plays a reel. */
+    /**
+     * Whether a pause sent with [trigger] is turned down, [reel] saying whether its player plays a
+     * reel. A reel shown in the feed plays in a feed video's player, which isn't marked as a reel, and
+     * its post's three-dot menu pauses it the same way, so a menu's pause is turned down for any player.
+     */
     static boolean refusesPause(@Nullable String trigger, boolean reel) {
-        if (trigger == null || !reel || !keepsReelsPlaying()) return false;
+        if (trigger == null || !keepsReelsPlaying()) return false;
+        String video = reel ? "reel" : "video";
         if (!MENU_PAUSES.contains(trigger)) {
             synchronized (LOG_LOCK) {
                 if (reelPausesLogged >= REEL_PAUSES_LOGGED) return false;
                 reelPausesLogged++;
             }
             Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
-                    () -> "Keep reels playing under their menu: a reel paused with " + trigger + ", which isn't a menu's");
+                    () -> "Keep reels playing under their menu: a " + video + " paused with " + trigger + ", which isn't a menu's");
             return false;
         }
         HookStatus.counted(FamilyNames.TAP_TO_PLAY, KEPT_PLAYING);
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
-                () -> "Keep reels playing under their menu: turned down a reel's " + trigger + " pause");
+                () -> "Keep reels playing under their menu: turned down a " + video + "'s " + trigger + " pause");
         return true;
     }
 
