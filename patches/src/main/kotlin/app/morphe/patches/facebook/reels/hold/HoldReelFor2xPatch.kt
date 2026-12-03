@@ -246,7 +246,16 @@ private fun BytecodePatchContext.applyFeedHoldChip() {
     val component = components.singleOrNull() ?: return skip("expected one feed video component, found ${components.size}")
     val updates = classDefByStrings(FEED_HOLD_LOG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        .flatMap { holder -> holder.methods.flatMap { holdChipUpdates(it, component.type) } }
+        .flatMap { holder ->
+            holder.methods.flatMap { method ->
+                holdChipUpdates(method, component.type) { call ->
+                    classDefByOrNull(call.definingClass)?.methods?.firstOrNull {
+                        it.name == call.name && it.returnType == call.returnType &&
+                            it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+                    }
+                }
+            }
+        }
         .distinct()
     val update = updates.singleOrNull() ?: return skip("expected one state update in Facebook's feed video hold, found ${updates.size}")
     val applies = madeTypes(component).mapNotNull(::classDefByOrNull).mapNotNull { stateUpdateMethod(it, update.type) }

@@ -86,18 +86,22 @@ class HoldReelFor2xFixtureTest {
 
     /**
      * The builds whose speed-up reads no hold speed and sets a fixed 2x (588: LX/08n7;->A0b on
-     * arm64-v8a, LX/08rx;->A0Z on the Android 9 build).
+     * arm64-v8a, LX/08rx;->A0Z on the Android 9 build; 589: LX/06d7;->A0Z on arm64-v8a).
      */
     private val fixedHoldSpeedBuilds = setOf(
         "588.0.0.42.55-arm64-v8a", "588.0.0.42.55-armeabi-v7a", "588.0.0.42.55-arm64-v8a-minapi28-storeless",
+        "589.0.0.103.55-arm64-v8a",
     )
 
     /**
      * The phone builds that inline the feed video 2x tip's check into the player's setup, as 586's
      * Android 9 build does: 587 dropped LX/05dZ;->A00 and read the flag in LX/05iD;->A1D. 588 has
-     * the check back (LX/05xv;->A00), so no declared build inlines it now.
+     * the check back (LX/05xv;->A00); 589 drops it again and reads LX/06GO;->A01 in LX/06Du;->A0L.
      */
-    private val inlinedHoldNux = emptySet<String>()
+    private val inlinedHoldNux = setOf("589.0.0.103.55-arm64-v8a")
+
+    /** Builds whose feed video hold makes its state update through a static taking the array alone (589: LX/0Ame;->A0T). */
+    private val arrayFactoryHolds = setOf("589.0.0.103.55")
 
     /** The ten instructions before [taken] in [code], as their opcodes with what they reference or load, registers left out. */
     private fun readShape(code: List<Instruction>, taken: Int): List<String> = code.subList(maxOf(0, taken - 10), taken).map {
@@ -367,8 +371,20 @@ class HoldReelFor2xFixtureTest {
                 assertEquals("$name: feed video components: ${chipComponents.map { it.type }}", 1, chipComponents.size)
                 val chipComponent = chipComponents.single()
                 val holdLambdas = FixtureDex.classesHolding(bundle, FEED_HOLD_LOG).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-                val chipUpdates = holdLambdas.flatMap { c -> c.methods.flatMap { holdChipUpdates(it, chipComponent.type) } }
+                // 589 makes the hold's update through a static taking the array alone (LX/0Ame;->A0T, case 3).
+                val looked = mutableListOf<ClassDef>()
+                val chipUpdates = holdLambdas.flatMap { c ->
+                    c.methods.flatMap { method ->
+                        holdChipUpdates(method, chipComponent.type) { ref ->
+                            FixtureDex.classes(bundle, setOf(ref.definingClass)).values.singleOrNull()?.also { looked += it }?.methods?.singleOrNull {
+                                it.name == ref.name && it.returnType == ref.returnType &&
+                                    it.parameterTypes.map(CharSequence::toString) == ref.parameterTypes.map(CharSequence::toString)
+                            }
+                        }
+                    }
+                }
                 assertEquals("$name: state updates in Facebook's feed video hold: $chipUpdates", 1, chipUpdates.size)
+                assertEquals("$name: the hold's update made by a static taking the array alone", version in arrayFactoryHolds, looked.isNotEmpty())
                 val chipUpdate = chipUpdates.single()
                 val stateClasses = FixtureDex.classes(bundle, madeTypes(chipComponent)).values
                     .filter { stateUpdateMethod(it, chipUpdate.type) != null }
@@ -407,7 +423,7 @@ class HoldReelFor2xFixtureTest {
                 val componentClasses = components.filter { c -> checks.any { it.definingClass == c.type } }
                 val classes: List<ClassDef> = (handlers + listeners + handedClasses + componentClasses + edgeClass + activity + player + configClass +
                     speedUpClasses + listOfNotNull(speedClass) + attachHolders + pillStates + pillClass + reelPillStates + reelPillClass + gestureClass + popupClass + nuxClass + nuxHolder +
-                    chipComponent + holdLambdas + stateClass +
+                    chipComponent + holdLambdas + stateClass + looked +
                     FixtureDex.classes(bundle, setOf(showers.single().definingClass)).values.single() + ExtensionDex.classDef(REEL_HOLD) +
                     ExtensionDex.classDef(FEED_VIDEO_HOLD) + ExtensionDex.classDef(SETTINGS_STATUS))
                     .distinctBy { it.type }
