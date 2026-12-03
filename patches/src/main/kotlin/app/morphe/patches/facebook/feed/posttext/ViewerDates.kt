@@ -35,9 +35,10 @@ internal const val FOR_VIEWER_DATE = "$CAPTION_BACKDROP->forViewerDate()$DRAWABL
 /**
  * How Facebook lays a component out in a Litho style of its own, as an open story's title does with its
  * name ([findOpenStoryNames]): [call] takes the [component], the [style] and one value [maker] makes from
- * the component [context] (588 `LX/04eM;->A0R`, `LX/02H2;->A01`).
+ * the component [context] (588 `LX/04eM;->A0R`, `LX/02H2;->A01`), or, with no [maker], the [component],
+ * the [context] itself and then the [style] (589 `LX/03fG;->A0Y`, which makes that value inside).
  */
-internal class StyleWrap(val call: MethodReference, val component: String, val style: String, val context: String, val maker: MethodReference)
+internal class StyleWrap(val call: MethodReference, val component: String, val style: String, val context: String, val maker: MethodReference?)
 
 /**
  * Where the details of a video in the full-screen player put the post's date into a list, the date's
@@ -61,7 +62,8 @@ private fun BytecodePatchContext.isA(type: String, of: String): Boolean =
  * Reads the call the title an open story shows wraps its name in a style with (of [openStory], the places
  * [findOpenStoryNames] gives, the one call taking its method's own component first) as a [StyleWrap]: a
  * public static call taking a component, a [styleType] style and one value made right there by a public
- * static call from a component context, and giving back a component.
+ * static call from a component context, and giving back a component. 589's wrap takes the context itself
+ * between the component and the style and makes that value inside.
  */
 internal fun BytecodePatchContext.findStyleWrap(openStory: List<Place>, styleType: String): StyleWrap {
     val shown = openStory.filter { place ->
@@ -73,10 +75,22 @@ internal fun BytecodePatchContext.findStyleWrap(openStory: List<Place>, styleTyp
     val where = "${shown.method.definingClass}->${shown.method.name}@${shown.index}"
     val types = call.parameterTypes.map { it.toString() }
     val component = shown.method.returnType
-    if (!isStatic(code[shown.index]) || types.size != 3 || types[0] != component || types[1] != styleType) {
+    val contextFirst = types.size == 3 && types[1] != styleType && types[2] == styleType
+    if (!isStatic(code[shown.index]) || types.size != 3 || types[0] != component || (types[1] != styleType && !contextFirst)) {
         refuse("expected $where to wrap a $component in a $styleType and one more value")
     }
     if (!isA(call.returnType, component)) refuse("$where's wrap gives back a ${call.returnType}, not a $component")
+    fun requireCallable(reference: MethodReference) {
+        val owner = classDefByOrNull(reference.definingClass) ?: refuse("${reference.definingClass} isn't in this build")
+        val method = owner.methods.singleOrNull { descriptor(it) == "${reference.definingClass}->${reference.name}(${reference.parameterTypes.joinToString("")})${reference.returnType}" }
+        if (!isPublic(owner.accessFlags) || method == null || !isPublic(method.accessFlags)) {
+            refuse("${reference.definingClass}->${reference.name} can't be called from another class")
+        }
+    }
+    if (contextFirst) {
+        requireCallable(call)
+        return StyleWrap(call, component, styleType, types[1], null)
+    }
     val extra = argument(code[shown.index], 2) ?: refuse("$where hands its wrap no third value")
     val writer = shown.method.writersReaching(shown.index, extra).singleOrNull()?.takeIf { it >= 1 }
         ?: refuse("expected one value to reach $where's wrap")
@@ -86,13 +100,7 @@ internal fun BytecodePatchContext.findStyleWrap(openStory: List<Place>, styleTyp
     ) {
         refuse("expected $where's wrap to take a ${types[2]} made from a component context")
     }
-    listOf(call, maker).forEach { reference ->
-        val owner = classDefByOrNull(reference.definingClass) ?: refuse("${reference.definingClass} isn't in this build")
-        val method = owner.methods.singleOrNull { descriptor(it) == "${reference.definingClass}->${reference.name}(${reference.parameterTypes.joinToString("")})${reference.returnType}" }
-        if (!isPublic(owner.accessFlags) || method == null || !isPublic(method.accessFlags)) {
-            refuse("${reference.definingClass}->${reference.name} can't be called from another class")
-        }
-    }
+    listOf(call, maker).forEach(::requireCallable)
     return StyleWrap(call, component, styleType, maker.parameterTypes[0].toString(), maker)
 }
 
@@ -185,6 +193,14 @@ internal fun BytecodePatchContext.addViewerDateBoxes(dates: List<ViewerDate>, wr
     val owner = mutableClassDefBy(host)
     if (owner.methods.any { it.name == VIEWER_DATE_HELPER }) refuse("$host already has $VIEWER_DATE_HELPER")
     val helper = "$host->$VIEWER_DATE_HELPER(${wrap.component}${wrap.context})${wrap.component}"
+    // The date, the style and the value made from the context, or the date, the context and the style.
+    val wrapped = wrap.maker?.let { maker ->
+        """
+            invoke-static { p1 }, $maker
+            move-result-object v2
+            invoke-static { p0, v1, v2 }, ${wrap.call}
+        """
+    } ?: "invoke-static { p0, p1, v1 }, ${wrap.call}"
     owner.methods.add(
         ImmutableMethod(
             host,
@@ -205,9 +221,7 @@ internal fun BytecodePatchContext.addViewerDateBoxes(dates: List<ViewerDate>, wr
                     sget-object v1, ${style.emptyStyle}
                     invoke-static { v0, v1 }, ${style.background}
                     move-result-object v1
-                    invoke-static { p1 }, ${wrap.maker}
-                    move-result-object v2
-                    invoke-static { p0, v1, v2 }, ${wrap.call}
+                    $wrapped
                     move-result-object p0
                     :facebook
                     return-object p0

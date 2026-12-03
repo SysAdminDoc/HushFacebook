@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -53,6 +54,16 @@ class ViewerDatesFixtureTest {
                 setOf("LX/09Og;->A10@1477/v8, scratch v0, context v3", "LX/09Og;->A10@1733/v8, scratch v0, context v3"),
                 "LX/04eM;->A0R(LX/01I1;LX/01SY;LX/02H3;)LX/01OH;",
                 "LX/02H2;->A01(LX/01Of;)LX/02H3;",
+            ),
+        ),
+        // 589, read 2026-12-03: `LX/09Ct;->A14` adds the date v8 at 1484 and 1728 (time in v1/v2, context
+        // copied into v3). The open story's title (`LX/0BOX;->render`) hands `LX/03fG;->A0Y` the context
+        // itself between the name and the style, and A0Y makes the value inside.
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to Found(
+                setOf("LX/09Ct;->A14@1484/v8, scratch v1, context v3", "LX/09Ct;->A14@1728/v8, scratch v1, context v3"),
+                "LX/03fG;->A0Y(LX/01Gt;LX/01Pm;LX/01TX;)LX/01Ow;",
+                "null",
             ),
         ),
     )
@@ -184,7 +195,7 @@ class ViewerDatesFixtureTest {
                 }
                 assertEquals("$name: the wrap takes the style a background goes on", styleType, wrap.style)
                 val viewer = dates.map { it.place.method }.distinct().single()
-                assertEquals("$name: the details take the context the wrap's value is made from", 1,
+                assertEquals("$name: the details take the context the wrap's value is made from or takes", 1,
                     viewer.parameterTypes.count { it.toString() == wrap.context })
                 dates.forEach { date ->
                     assertTrue("$name: $date's scratch registers stay clear of its date", date.place.register !in listOf(date.scratch, date.scratch + 1))
@@ -220,8 +231,16 @@ class ViewerDatesFixtureTest {
                 assertEquals("$name: a null answer leaves the date alone", Opcode.IF_EQZ, helperCode[2].opcode)
                 assertTrue("$name: the empty style under the background", helperCode[3].names(style.emptyStyle))
                 assertTrue("$name: the background style is made", helperCode[4].names(style.background))
-                assertTrue("$name: the wrap's value is made from the context", helperCode[6].names(wrap.maker.toString()))
-                assertTrue("$name: the date is wrapped", helperCode[8].names(wrap.call.toString()))
+                val maker = wrap.maker
+                if (maker != null) {
+                    assertTrue("$name: the wrap's value is made from the context", helperCode[6].names(maker.toString()))
+                    assertTrue("$name: the date is wrapped", helperCode[8].names(wrap.call.toString()))
+                } else {
+                    // The wrap takes the context itself, after the date and before the style.
+                    assertTrue("$name: the date is wrapped", helperCode[6].names(wrap.call.toString()))
+                    assertEquals("$name: the date, the context and the style handed over", listOf(helper.implementation!!.registerCount - 2,
+                        helper.implementation!!.registerCount - 1, 1), (helperCode[6] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
+                }
                 assertEquals(Opcode.RETURN_OBJECT, helperCode.last().opcode)
 
                 // Each date goes through the helper right before its list takes it, and nothing else moves.
