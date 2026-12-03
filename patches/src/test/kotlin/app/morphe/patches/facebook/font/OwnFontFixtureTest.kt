@@ -62,6 +62,13 @@ class OwnFontFixtureTest {
             "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
             "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
         ),
+        // 589 arm64 keeps the same ten, OPTIMISTIC_VARIABLE_APP_LITE's name in its own constructor too (2026-12-02).
+        "589.0.0.103.55-arm64-v8a" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
     )
 
     /**
@@ -73,11 +80,16 @@ class OwnFontFixtureTest {
         "588.0.0.42.55-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "588.0.0.42.55-arm64-v8a-minapi28-storeless" to
             listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "589.0.0.103.55-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
     )
 
-    /** The builder makers the patch hooks, per declared build. */
+    /**
+     * The builder makers the patch hooks, per declared build. 589 arm64 splits the asset maker
+     * (LX/05bN;->A04) from the font file maker (LX/05bN;->A05), each taking the family.
+     */
     private val builderMakerCount = mapOf(
         "588.0.0.42.55-arm64-v8a" to 1, "588.0.0.42.55-armeabi-v7a" to 1, "588.0.0.42.55-arm64-v8a-minapi28-storeless" to 1,
+        "589.0.0.103.55-arm64-v8a" to 2,
     )
 
     /** [bundle]'s declared build: its version and ABI. */
@@ -638,7 +650,19 @@ class OwnFontFixtureTest {
         val owner = owners.single()
         val refusers = owner.methods.filter { holdsString(it, INVALID_FONT_VARIATION) }
         assertEquals("${bundle.name}: the parse and the apply log it", 2, refusers.size)
-        assertTrue("${bundle.name}: both log it as ReactNative", refusers.all { holdsString(it, "ReactNative") })
+        // 589 outlines the parse's message and log into a shared static step that holds the tag.
+        val steps = refusers.flatMap { it.implementation!!.instructions }
+            .filter { it.opcode == Opcode.INVOKE_STATIC }.map { (it as ReferenceInstruction).reference as MethodReference }
+        val stepClasses = FixtureDex.classes(bundle, steps.map { it.definingClass }.toSet())
+        fun logsReactNative(method: Method) = holdsString(method, "ReactNative") ||
+            method.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC }
+                .map { (it as ReferenceInstruction).reference as MethodReference }.any { call ->
+                    stepClasses[call.definingClass]?.methods?.any {
+                        it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
+                            holdsString(it, "ReactNative")
+                    } == true
+                }
+        assertTrue("${bundle.name}: both log it as ReactNative", refusers.all(::logsReactNative))
 
         val resolvers = reactNativeResolvers(owner)
         assertEquals("${bundle.name}: React Native typeface resolvers", 1, resolvers.size)
