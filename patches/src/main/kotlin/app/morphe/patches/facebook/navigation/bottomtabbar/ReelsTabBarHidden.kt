@@ -6,10 +6,12 @@ package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.TAB_BAR_CONTAINER
 import app.morphe.patches.facebook.layout.theme.branchTargets
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
@@ -70,12 +72,16 @@ internal class PageMarginSite(val method: Method, val read: Int, val height: Int
 /** The reel height method and the move-result of the bottom bars' height it takes off last. */
 internal class ReelHeightSite(val method: Method, val read: Int, val register: Int)
 
-/** What the hook needs: the restyle, the page margin, FbChromeFragment's TabTag field and the reel height. */
+/**
+ * What the hook needs: the restyle, the page margin, FbChromeFragment's TabTag field and the reel height,
+ * and the free local the restyle's tab is copied into at the store when its parameter sits past v15 (589).
+ */
 internal data class ReelsTabBarSites(
     val restyle: TabRestyleSite,
     val margin: PageMarginSite,
     val tabField: FieldReference,
     val reel: ReelHeightSite,
+    val tabCopy: Int? = null,
 )
 
 /**
@@ -173,10 +179,16 @@ internal fun BytecodePatchContext.reelsTabBarSites(): ReelsTabBarSites? {
     val restyle = restyles.singleOrNull()
         ?: return skipHidden("expected one tab bar restyle storing a flag on $TAB_BAR_CONTAINER, found ${restyles.size}")
     val restyleCode = restyle.method.implementation!!.instructions.toList()
-    if (restyle.bar > 15 || restyle.tab > 15 || restyle.at in branchTargets(restyleCode) ||
+    if (restyle.bar > 15 || restyle.tab > 255 || restyle.at in branchTargets(restyleCode) ||
         restyleCode.any { writesRegister(it, restyle.tab) }
     ) {
         return skipHidden("${restyle.method.definingClass}->${restyle.method.name} can't take the hook")
+    }
+    // 589 keeps the TabTag parameter in v16, past a call's reach: a local nothing reads from the store on carries it.
+    val tabCopy = if (restyle.tab <= 15) null else try {
+        restyle.method.freeLocalsAt(PATCH, restyle.at, 1).single()
+    } catch (exception: PatchException) {
+        return skipHidden("${restyle.method.definingClass}->${restyle.method.name} has no free local for its tab at the store")
     }
 
     val chrome = mutableClassDefByOrNull(FB_CHROME_FRAGMENT) ?: return skipHidden("$FB_CHROME_FRAGMENT isn't in this build")
@@ -206,7 +218,7 @@ internal fun BytecodePatchContext.reelsTabBarSites(): ReelsTabBarSites? {
     if (reel.register > 15 || reel.read + 1 in branchTargets(reelCode)) {
         return skipHidden("${reel.method.definingClass}->${reel.method.name} can't take the hook")
     }
-    return ReelsTabBarSites(restyle, margin, tabField, reel)
+    return ReelsTabBarSites(restyle, margin, tabField, reel, tabCopy)
 }
 
 private fun skipHidden(why: String): Nothing? {
@@ -219,11 +231,14 @@ private fun skipHidden(why: String): Nothing? {
  * height's bottom bars' height to the extension.
  */
 internal fun BytecodePatchContext.hookReelsTabBarHidden() {
-    val (restyle, margin, tabField, reel) = reelsTabBarSites() ?: return
+    val (restyle, margin, tabField, reel, tabCopy) = reelsTabBarSites() ?: return
+    val tab = tabCopy ?: restyle.tab
+    val copy = if (tabCopy == null) "" else "move-object/from16 v$tabCopy, v${restyle.tab}"
     mutableClassDefBy(restyle.method.definingClass).findMutableMethodOf(restyle.method).addInstructions(
         restyle.at,
         """
-            invoke-static { v${restyle.bar}, v${restyle.tab} }, $REELS_TAB_BAR_HIDDEN->tabShown(Landroid/view/View;Ljava/lang/Object;)V
+            $copy
+            invoke-static { v${restyle.bar}, v$tab }, $REELS_TAB_BAR_HIDDEN->tabShown(Landroid/view/View;Ljava/lang/Object;)V
         """,
     )
     mutableClassDefBy(margin.method.definingClass).findMutableMethodOf(margin.method).addInstructions(

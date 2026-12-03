@@ -38,6 +38,9 @@ class ReelsTabBarHiddenFixtureTest {
     private fun List<Instruction>.opcodes() = map { if (it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.GOTO_32) Opcode.GOTO else it.opcode }
         .filter { it != Opcode.NOP }
 
+    /** The builds whose restyle keeps its TabTag parameter past v15 (589 `LX/02Mi;->A04`, in v16). */
+    private val tabCopyBuilds = setOf("589.0.0.103.55")
+
     private fun Instruction.call(): String = ((this as ReferenceInstruction).reference as MethodReference).toString()
 
     @Test
@@ -65,7 +68,8 @@ class ReelsTabBarHiddenFixtureTest {
                 val context = PatchContexts.of(listOf(owner, chrome, sizer).distinctBy { it.type })
                 val sites = with(context) { reelsTabBarSites() }
                 assertNotNull("$name: Hide the tab bar on the Reels tab found all three sites", sites)
-                val (restyle, margin, tabField, reel) = sites!!
+                val (restyle, margin, tabField, reel, tabCopy) = sites!!
+                assertEquals("$name: whether the restyle's tab sits past v15 and goes through a free local", version in tabCopyBuilds, tabCopy != null)
                 val restyleBefore = restyle.method.body()
                 val marginBefore = margin.method.body()
                 val reelBefore = reel.method.body()
@@ -96,14 +100,22 @@ class ReelsTabBarHiddenFixtureTest {
 
                 val restyleAfter = context.mutableClassDefBy(restyle.method.definingClass).methods
                     .single { it.name == restyle.method.name && it.parameterTypes == restyle.method.parameterTypes }.body()
-                assertEquals("$name: the restyle gained one instruction", restyleBefore.opcodes().size + 1, restyleAfter.opcodes().size)
-                val hand = restyleAfter[restyle.at] as FiveRegisterInstruction
+                val handAt = if (tabCopy == null) restyle.at else restyle.at + 1
+                assertEquals("$name: the restyle gained the hand-over", restyleBefore.opcodes().size + 1 + handAt - restyle.at, restyleAfter.opcodes().size)
+                if (tabCopy != null) {
+                    val move = restyleAfter[restyle.at] as TwoRegisterInstruction
+                    assertEquals("$name: the tab is copied into the free local first", listOf(Opcode.MOVE_OBJECT_FROM16, tabCopy, restyle.tab),
+                        listOf(move.opcode, move.registerA, move.registerB))
+                    assertTrue("$name: the free local isn't the bar or the stored flag", tabCopy !in listOf(restyle.bar,
+                        (restyleBefore[restyle.at] as TwoRegisterInstruction).registerA))
+                }
+                val hand = restyleAfter[handAt] as FiveRegisterInstruction
                 assertEquals("$name: the restyle hands the bar and its tab over before the store",
-                    listOf("$REELS_TAB_BAR_HIDDEN->tabShown(Landroid/view/View;Ljava/lang/Object;)V", 2, restyle.bar, restyle.tab),
+                    listOf("$REELS_TAB_BAR_HIDDEN->tabShown(Landroid/view/View;Ljava/lang/Object;)V", 2, restyle.bar, tabCopy ?: restyle.tab),
                     listOf(hand.call(), hand.registerCount, hand.registerC, hand.registerD))
-                assertEquals("$name: the store follows", Opcode.IPUT_BOOLEAN, restyleAfter[restyle.at + 1].opcode)
+                assertEquals("$name: the store follows", Opcode.IPUT_BOOLEAN, restyleAfter[handAt + 1].opcode)
                 assertEquals("$name: the rest of the restyle is Facebook's", restyleBefore.opcodes(),
-                    restyleAfter.filterIndexed { i, _ -> i != restyle.at }.opcodes())
+                    restyleAfter.filterIndexed { i, _ -> i !in restyle.at..handAt }.opcodes())
 
                 val marginAfter = context.mutableClassDefBy(FB_CHROME_FRAGMENT).methods
                     .single { it.name == margin.method.name && it.parameterTypes == margin.method.parameterTypes }.body()
