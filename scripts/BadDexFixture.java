@@ -214,6 +214,9 @@ public class BadDexFixture {
     private static final String SHORTCUT_LIST = "Ljava/util/List;";
     private static final String SHORTCUTS = "Lfixture/Shortcuts;";
     private static final String SETTINGS_ENTRY = "Lapp/morphe/extension/facebook/settings/SettingsEntry;";
+    private static final String PACKAGE_MANAGER = "Landroid/content/pm/PackageManager;";
+    private static final String COMPONENT_NAME = "Landroid/content/ComponentName;";
+    private static final String APP_ICON = "Lapp/morphe/extension/facebook/misc/AppIcon;";
 
     private static final String TOP_BAR = "Lfixture/TopBar;";
     private static final String CONTEXT = "Landroid/content/Context;";
@@ -261,19 +264,26 @@ public class BadDexFixture {
     private static final List<String> SWAP_SIZES = Arrays.asList("sizeBefore", "sizeAfter");
 
     /**
-     * One of the ShortcutManager calls the settings patch sends to SettingsEntry: its name, what it
-     * takes after the manager and what it answers, the publisher method that makes it and whether
-     * that method makes it as a range call. Its bad build is "bad-shortcut-[caseName]-left".
+     * One of the framework calls a patch sends to an extension stand-in, each under a no-call rule:
+     * the ShortcutManager calls the settings patch sends to SettingsEntry, and the PackageManager
+     * calls Pick the app icon sends to AppIcon. Its manager class, the stand-in's class, its name,
+     * what it takes after the manager and what it answers, the publisher method that makes it and
+     * whether that method makes it as a range call. Its bad build is "bad-shortcut-[caseName]-left".
      */
     private static final class ShortcutCall {
+        final String manager;
+        final String owner;
         final String name;
-        final String takes;
+        final String[] takes;
         final String answers;
         final String caller;
         final String caseName;
         final boolean range;
 
-        ShortcutCall(String name, String takes, String answers, String caller, String caseName, boolean range) {
+        ShortcutCall(String manager, String owner, String name, String[] takes, String answers, String caller,
+                String caseName, boolean range) {
+            this.manager = manager;
+            this.owner = owner;
             this.name = name;
             this.takes = takes;
             this.answers = answers;
@@ -282,28 +292,40 @@ public class BadDexFixture {
             this.range = range;
         }
 
+        ShortcutCall(String name, String takes, String answers, String caller, String caseName, boolean range) {
+            this(SHORTCUT_MANAGER, SETTINGS_ENTRY, name, takes == null ? new String[0] : new String[]{takes}, answers,
+                    caller, caseName, range);
+        }
+
         /** The manager, then what the call takes. */
         String[] parameters() {
-            return takes == null ? new String[]{SHORTCUT_MANAGER} : new String[]{SHORTCUT_MANAGER, takes};
+            String[] all = new String[takes.length + 1];
+            all[0] = manager;
+            System.arraycopy(takes, 0, all, 1, takes.length);
+            return all;
         }
 
         ImmutableMethodReference framework() {
-            return takes == null ? method(SHORTCUT_MANAGER, name, answers) : method(SHORTCUT_MANAGER, name, answers, takes);
+            return method(manager, name, answers, takes);
         }
 
         /** The stand-in: static, of the same name, the manager first, the same answer. */
         ImmutableMethodReference standIn() {
-            return method(SETTINGS_ENTRY, name, answers, parameters());
+            return method(owner, name, answers, parameters());
         }
     }
 
-    /** All five, as the contract file names them. The update goes as a range call. */
+    /** All seven, as the contract file names them. The update goes as a range call. */
     private static final List<ShortcutCall> SHORTCUT_CALLS = Arrays.asList(
             new ShortcutCall("pushDynamicShortcut", SHORTCUT_INFO, "V", "push", "push", false),
             new ShortcutCall("addDynamicShortcuts", SHORTCUT_LIST, "Z", "add", "add", false),
             new ShortcutCall("setDynamicShortcuts", SHORTCUT_LIST, "Z", "set", "set", false),
             new ShortcutCall("updateShortcuts", SHORTCUT_LIST, "Z", "update", "update", true),
-            new ShortcutCall("removeAllDynamicShortcuts", null, "V", "removeAll", "remove-all", false));
+            new ShortcutCall("removeAllDynamicShortcuts", null, "V", "removeAll", "remove-all", false),
+            new ShortcutCall(PACKAGE_MANAGER, APP_ICON, "setComponentEnabledSetting",
+                    new String[]{COMPONENT_NAME, "I", "I"}, "V", "enable", "component", false),
+            new ShortcutCall(PACKAGE_MANAGER, APP_ICON, "setComponentEnabledSettings",
+                    new String[]{SHORTCUT_LIST}, "V", "enableAll", "components", false));
 
     private static final ImmutableTypeReference STRING_TYPE = new ImmutableTypeReference("Ljava/lang/String;");
     private static final ImmutableTypeReference INT_ARRAY = new ImmutableTypeReference("[I");
@@ -1374,9 +1396,9 @@ public class BadDexFixture {
     }
 
     /**
-     * Facebook's shortcut publisher, a static method for each call the settings patch sends to the
-     * extension's stand-in. The calls named in [left] are made as Facebook makes them, the rest go
-     * to the stand-ins.
+     * Facebook's shortcut publisher and component switcher, a static method for each call a patch
+     * sends to the extension's stand-in. The calls named in [left] are made as Facebook makes them,
+     * the rest go to the stand-ins.
      */
     private static ClassDef shortcuts(Set<String> left) {
         List<Method> methods = new ArrayList<>();
@@ -1398,15 +1420,27 @@ public class BadDexFixture {
      * them. The logo's stand-in, static: v0 the logo, v1 the listener it gives it.
      */
     private static ClassDef settingsEntry() {
-        List<Method> methods = new ArrayList<>();
-        for (ShortcutCall call : SHORTCUT_CALLS) {
-            methods.add(shortcutMethod(SETTINGS_ENTRY, call.name, call, shortcutInvoke(call, false)));
-        }
+        List<Method> methods = standIns(SETTINGS_ENTRY);
         methods.add(define(SETTINGS_ENTRY, "setLogoTouchListener", "V", true, body(2,
                 new ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 0, 1, 0, 0, 0, SET_ON_TOUCH_LISTENER),
                 op(Opcode.RETURN_VOID)), VIEW, ON_TOUCH_LISTENER));
         return new ImmutableClassDef(SETTINGS_ENTRY, AccessFlags.PUBLIC.getValue() | AccessFlags.FINAL.getValue(),
                 OBJECT, null, null, null, null, methods);
+    }
+
+    /** Pick the app icon's stand-ins for the PackageManager calls, each making the real call. */
+    private static ClassDef appIcon() {
+        return new ImmutableClassDef(APP_ICON, AccessFlags.PUBLIC.getValue() | AccessFlags.FINAL.getValue(),
+                OBJECT, null, null, null, null, standIns(APP_ICON));
+    }
+
+    /** A stand-in for each of [SHORTCUT_CALLS] that [owner] holds, making the framework's call itself. */
+    private static List<Method> standIns(String owner) {
+        List<Method> methods = new ArrayList<>();
+        for (ShortcutCall call : SHORTCUT_CALLS) {
+            if (call.owner.equals(owner)) methods.add(shortcutMethod(owner, call.name, call, shortcutInvoke(call, false)));
+        }
+        return methods;
     }
 
     /** A framework View call on [registers], the view first. */
@@ -1789,7 +1823,7 @@ public class BadDexFixture {
         List<ClassDef> classes = new ArrayList<>(trays);
         classes.addAll(Arrays.asList(host, feedUnitEdge(ASKED_EDGE_HELPER), filter(), genAiLabel,
                 recommendationLabel, showcaseUnit(), showcaseType, preEof, returnController(returnHook()), returnRefresh(),
-                shortcuts(Collections.<String>emptySet()), settingsEntry(), followCheck(followHook()), reelDeclutter(),
+                shortcuts(Collections.<String>emptySet()), settingsEntry(), appIcon(), followCheck(followHook()), reelDeclutter(),
                 topBar(false, true, 1), finderStub(FILLED_FINDER_STUB),
                 stub(REEL_MID_CARDS, "midCardType", FILLED_MID_CARD_STUB),
                 emojiProvider(emojiHook(), Collections.<Instruction>emptyList()), systemEmoji(),
@@ -2482,8 +2516,8 @@ public class BadDexFixture {
                 op(Opcode.MOVE_RESULT_OBJECT, 1),
                 op(Opcode.RETURN_OBJECT, 1))));
 
-        // contract: one of Facebook's shortcut calls left as it was, not sent to the extension's
-        // stand-in, one build for each call. The other four go to theirs.
+        // contract: one of Facebook's shortcut or app icon calls left as it was, not sent to the
+        // extension's stand-in, one build for each call. The others go to theirs.
         for (ShortcutCall call : SHORTCUT_CALLS) {
             List<ClassDef> shortcutLeft = new ArrayList<>(good());
             shortcutLeft.removeIf(cd -> cd.getType().equals(SHORTCUTS));

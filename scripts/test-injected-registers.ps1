@@ -45,8 +45,9 @@
     well as in the check. A register out of range fails as its own finding:
     named by a helper added to a host class, as the upper half of a long read from the last
     register, as a long an extension method writes there, and in the feed guard. Each of the five
-    ShortcutManager calls the settings patch sends to the
-    extension is left in Facebook's code by a build of its own, which has to fail that call's no-call
+    ShortcutManager calls the settings patch sends to the extension, and each of the two
+    PackageManager calls Pick the app icon sends there,
+    is left in Facebook's code by a build of its own, which has to fail that call's no-call
     rule and no other, and the contract file may hold no no-call rule without such a build. The
     call that gives the Facebook logo its touch listener is left as Facebook makes it, the stand-in
     is sent in place of the container's call instead, made on the container's register, sent
@@ -860,21 +861,26 @@ try {
         'ReelMidCards;->midCardType(Ljava/lang/Object;)Ljava/lang/Object; outside ' +
         'Lapp/morphe/extension/: calls Lfixture/MidCardItem;->A0F()Ljava/lang/Object; before its first return')) `
         "The good build's Threads card stub was not reported calling the mid-card item's read.`n$($good.Output -join "`n")"
-    # The settings patch sends each of these ShortcutManager calls to SettingsEntry, and the fixture's
-    # publisher makes each one from a method of its own (Caller). Every no-call rule in the contract
-    # file has to be one of them, or a rule with no bad build below would pass on "0 call sites".
+    # The settings patch sends each of these ShortcutManager calls to SettingsEntry, and Pick the app
+    # icon's two PackageManager calls to AppIcon. The fixture's publisher makes each one from a method
+    # of its own (Caller). Every no-call rule in the contract file has to be one of them, or a rule
+    # with no bad build below would pass on "0 call sites".
+    $shortcutManager = 'Landroid/content/pm/ShortcutManager;'
+    $packageManager = 'Landroid/content/pm/PackageManager;'
     $shortcutCalls = @(
-        [pscustomobject]@{ Case = 'push'; Call = 'pushDynamicShortcut'; Takes = 'Landroid/content/pm/ShortcutInfo;'; Answers = 'V'; Caller = 'push' }
-        [pscustomobject]@{ Case = 'add'; Call = 'addDynamicShortcuts'; Takes = 'Ljava/util/List;'; Answers = 'Z'; Caller = 'add' }
-        [pscustomobject]@{ Case = 'set'; Call = 'setDynamicShortcuts'; Takes = 'Ljava/util/List;'; Answers = 'Z'; Caller = 'set' }
-        [pscustomobject]@{ Case = 'update'; Call = 'updateShortcuts'; Takes = 'Ljava/util/List;'; Answers = 'Z'; Caller = 'update' }
-        [pscustomobject]@{ Case = 'remove-all'; Call = 'removeAllDynamicShortcuts'; Takes = ''; Answers = 'V'; Caller = 'removeAll' }
+        [pscustomobject]@{ Case = 'push'; Call = 'pushDynamicShortcut'; Takes = 'Landroid/content/pm/ShortcutInfo;'; Answers = 'V'; Caller = 'push'; Manager = $shortcutManager }
+        [pscustomobject]@{ Case = 'add'; Call = 'addDynamicShortcuts'; Takes = 'Ljava/util/List;'; Answers = 'Z'; Caller = 'add'; Manager = $shortcutManager }
+        [pscustomobject]@{ Case = 'set'; Call = 'setDynamicShortcuts'; Takes = 'Ljava/util/List;'; Answers = 'Z'; Caller = 'set'; Manager = $shortcutManager }
+        [pscustomobject]@{ Case = 'update'; Call = 'updateShortcuts'; Takes = 'Ljava/util/List;'; Answers = 'Z'; Caller = 'update'; Manager = $shortcutManager }
+        [pscustomobject]@{ Case = 'remove-all'; Call = 'removeAllDynamicShortcuts'; Takes = ''; Answers = 'V'; Caller = 'removeAll'; Manager = $shortcutManager }
+        [pscustomobject]@{ Case = 'component'; Call = 'setComponentEnabledSetting'; Takes = 'Landroid/content/ComponentName;II'; Answers = 'V'; Caller = 'enable'; Manager = $packageManager }
+        [pscustomobject]@{ Case = 'components'; Call = 'setComponentEnabledSettings'; Takes = 'Ljava/util/List;'; Answers = 'V'; Caller = 'enableAll'; Manager = $packageManager }
     )
     foreach ($shortcut in $shortcutCalls) {
         $shortcut | Add-Member -NotePropertyName Callee -NotePropertyValue (
-            "Landroid/content/pm/ShortcutManager;->$($shortcut.Call)($($shortcut.Takes))$($shortcut.Answers)")
+            "$($shortcut.Manager)->$($shortcut.Call)($($shortcut.Takes))$($shortcut.Answers)")
         $shortcut | Add-Member -NotePropertyName Site -NotePropertyValue (
-            "Lfixture/Shortcuts;->$($shortcut.Caller)(Landroid/content/pm/ShortcutManager;$($shortcut.Takes))$($shortcut.Answers)")
+            "Lfixture/Shortcuts;->$($shortcut.Caller)($($shortcut.Manager)$($shortcut.Takes))$($shortcut.Answers)")
     }
     $noCallRules = @(Get-Content -LiteralPath $contracts | Where-Object { $_ -match '^\s*no-call\s' } |
         ForEach-Object { ($_.Trim() -split '\s+')[1] } | Sort-Object)
