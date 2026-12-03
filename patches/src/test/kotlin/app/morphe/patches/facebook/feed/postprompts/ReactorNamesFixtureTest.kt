@@ -46,6 +46,7 @@ class ReactorNamesFixtureTest {
             "armeabi-v7a" to emptySet<String>(),
             "arm64-v8a-minapi28-storeless" to setOf(SOCIAL_SENTENCE),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to emptySet<String>()),
     )
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()

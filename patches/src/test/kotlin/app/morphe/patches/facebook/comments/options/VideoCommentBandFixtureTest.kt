@@ -85,6 +85,7 @@ class VideoCommentBandFixtureTest {
     private val configOverwrites = mapOf(
         "588.0.0.42.55" to
             mapOf("arm64-v8a" to 1, "armeabi-v7a" to 1, "arm64-v8a-minapi28-storeless" to 1),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to 1),
     )
 
     /** How [method] is named in a call of it. */

@@ -57,11 +57,13 @@ class HideAffiliateLinksFixtureTest {
     /** How many Z predicates the reel overlay asks before adding the card, and how many are [REC_PILL], per build. */
     private val expectedReelChecks = mapOf(
         "588.0.0.42.55" to (2 to 1),
+        "589.0.0.103.55" to (2 to 1),
     )
 
     /** Whether the CTA filter still carries its kept name, per build: 585 dropped it. */
     private val namedCtaFilter = mapOf(
         "588.0.0.42.55" to false,
+        "589.0.0.103.55" to false,
     )
 
     /**
@@ -72,9 +74,11 @@ class HideAffiliateLinksFixtureTest {
      */
     private val commentCardForm = mapOf(
         "588.0.0.42.55" to "CASE",
+        "589.0.0.103.55" to "CASE",
     )
     private val android9CommentCardForm = mapOf(
         "588.0.0.42.55" to "CHECK",
+        "589.0.0.103.55" to "CHECK",
     )
 
     /**
@@ -83,11 +87,13 @@ class HideAffiliateLinksFixtureTest {
      */
     private val profileEntryRead = mapOf(
         "588.0.0.42.55" to true,
+        "589.0.0.103.55" to true,
     )
 
     /** Per build and ABI, how many times the profile's reader reads the banner tag (arm64 588: `LX/0AXq;->A02` twice). */
     private val profileEntryReadCount = mapOf(
         "588.0.0.42.55" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to 2),
     )
 
     private val INSTANCE_CALLS = setOf(

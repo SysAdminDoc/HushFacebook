@@ -234,6 +234,7 @@ class PreSearchSectionsFixtureTest {
     private val querySites = mapOf(
         "588.0.0.42.55" to
             mapOf("arm64-v8a" to listOf(1), "armeabi-v7a" to listOf(1), "arm64-v8a-minapi28-storeless" to listOf(1)),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to listOf(1)),
     )
 
     /** Asserts [patched] is [code] with [hook]'s three instructions at [at], keeping [kept] cast back to [type]. */
