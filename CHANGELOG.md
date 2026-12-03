@@ -37,6 +37,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* The dark box behind a reel's caption ends where the caption's text does now, instead of running on to the edge of the reel, so a short caption gets a short box. A caption written the other way from your Facebook language, like Arabic on an English phone, keeps the full-width box. (#490)
 * `Hide Message on profiles` and `Hide Add friend on profiles` now also find their buttons on friends' profiles and on profiles you open from a group. Facebook builds those buttons another way there, so only Follow was going away. (#483)
 
 * A reel you swipe to after opening a long video from your feed now opens its comments in the split view, the same as any other reel. Facebook left that viewer out of the split view, so those comments came up part way over the reel. (#586)

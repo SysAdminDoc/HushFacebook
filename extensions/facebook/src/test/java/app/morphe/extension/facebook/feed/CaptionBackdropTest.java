@@ -20,6 +20,8 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 
+import java.util.Locale;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -113,6 +115,37 @@ public class CaptionBackdropTest {
         assertNull("a folded caption got a box", CaptionBackdrop.forCaption(FOLDED, CAPTION));
         assertNull(CaptionBackdrop.forCaption(1, CAPTION));
         assertNull(CaptionBackdrop.forCaption(0, CAPTION));
+    }
+
+    /** "Marhaba" in Arabic letters: text that runs right to left. */
+    private static String arabic() {
+        return new String(new char[]{(char) 0x0645, (char) 0x0631, (char) 0x062D, (char) 0x0628, (char) 0x0627});
+    }
+
+    /**
+     * A boxed caption is made as wide as its text, so its box ends where the text does instead of at the
+     * reel's edge (#490). Text running the other way from the app's screens stays as wide as the reel,
+     * or it would move to the other side.
+     */
+    @Test
+    public void aBoxedCaptionIsAsWideAsItsTextUnlessItRunsTheOtherWay() {
+        Locale before = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.US);
+            assertTrue("an English caption on an English phone isn't fitted", CaptionBackdrop.hugsText(CAPTION));
+            assertTrue("a caption starting with an emoji isn't fitted", CaptionBackdrop.hugsText(new String(Character.toChars(0x1F305)) + " " + CAPTION));
+            assertFalse("an Arabic caption on an English phone is fitted", CaptionBackdrop.hugsText(arabic() + " " + CAPTION));
+            assertFalse(CaptionBackdrop.hugsText(null));
+            assertFalse(CaptionBackdrop.hugsText(""));
+
+            Locale.setDefault(new Locale("ar"));
+            assertTrue("an Arabic caption on an Arabic phone isn't fitted", CaptionBackdrop.hugsText(arabic()));
+            assertFalse("an English caption on an Arabic phone is fitted", CaptionBackdrop.hugsText(CAPTION));
+        } finally {
+            Locale.setDefault(before);
+        }
+        assertTrue("the fitted captions aren't counted: " + statusLine(),
+                statusLine().contains(CaptionBackdrop.HUGGED + " 3"));
     }
 
     /**

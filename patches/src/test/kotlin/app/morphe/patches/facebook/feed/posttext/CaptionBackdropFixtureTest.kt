@@ -12,6 +12,7 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -61,6 +62,25 @@ class CaptionBackdropFixtureTest {
         ),
         "589.0.0.103.55" to mapOf("arm64-v8a" to "LX/09Dq;"),
     )
+
+    /**
+     * Each declared build's Litho alignSelf on the caption's style and YogaAlign's FLEX_START, by ABI,
+     * read from the dex with the probe (#490).
+     */
+    private val expectedAlign = mapOf(
+        // 588, read 2026-12-03: `LX/02go;->A05` adds an `LX/02mo;->A02` item, `LX/02mn;` names AUTO to SPACE_EVENLY.
+        "588.0.0.42.55" to mapOf(
+            "arm64-v8a" to ("LX/02go;->A05(LX/01SY;LX/02mn;)LX/01SY;" to "LX/02mn;->A07:LX/02mn;"),
+        ),
+    )
+
+    /** A static method taking a style of [styleTypes] and one more app type, and giving that style back. */
+    private fun alignShaped(method: Method, styleTypes: Set<String>) = AccessFlags.STATIC.isSet(method.accessFlags) &&
+        method.returnType in styleTypes && method.parameterTypes.size == 2 &&
+        method.parameterTypes[0].toString() == method.returnType && method.parameterTypes[1].toString().startsWith("LX/")
+
+    /** The index of the instruction [branch] jumps to, in the helper as the patch built it. */
+    private fun target(branch: Instruction) = (branch as BuilderOffsetInstruction).target.location.index
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -121,7 +141,12 @@ class CaptionBackdropFixtureTest {
                 val styleTypes = found.filter(::backgroundShaped).map { it.returnType }.toSet()
                 val styles = FixtureDex.classes(bundle, styleTypes)
                 val emptyStyles = styles.values.flatMap { it.staticFields }.map { it.type }.filter { it.startsWith("LX/") }.toSet()
-                val classes = FixtureDex.classes(bundle, setOf(host) + backgroundClasses + emptyStyles) + chain + styles
+                // Every style combinator taking one more app type, and those types: alignSelf and YogaAlign among them.
+                val aligners = FixtureDex.methodsWhere(bundle, { true }) {
+                    !it.definingClass.startsWith(EXTENSION_CLASSES) && alignShaped(it, styleTypes)
+                }
+                val alignClasses = aligners.map { it.definingClass }.toSet() + aligners.map { it.parameterTypes[1].toString() }
+                val classes = FixtureDex.classes(bundle, setOf(host) + backgroundClasses + emptyStyles + alignClasses) + chain + styles
                 val extension = listOf(ExtensionDex.classDef(CAPTION_BACKDROP))
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
@@ -137,11 +162,25 @@ class CaptionBackdropFixtureTest {
                 assertTrue("$name: the setter is on the text builder's classes", backdrop.setter.substringBefore("->") in chain)
                 assertEquals("$name: the setter takes the style", "($style)V", backdrop.setter.substringAfter(backdrop.setter.substringBefore("(")))
 
+                // alignSelf takes the caption's style and YogaAlign, and FLEX_START is one of YogaAlign's constants (#490).
+                val alignSelf = backdrop.alignSelf
+                val flexStart = backdrop.flexStart
+                assertNotNull("$name: no alignSelf for the caption's style", alignSelf)
+                assertNotNull("$name: no FLEX_START", flexStart)
+                val align = flexStart!!.substringAfterLast(':')
+                assertEquals("$name: alignSelf's shape", "($style$align)$style", "(" + alignSelf!!.substringAfter("("))
+                assertEquals("$name: FLEX_START is a YogaAlign", align, flexStart.substringBefore("->"))
+                expectedAlign[version]?.get(abi)?.let { assertEquals("$name: alignSelf and FLEX_START", it, alignSelf to flexStart) }
+
                 // Negative control: without Litho's background style, nothing is hooked.
                 val bare = PatchContexts.of(classes.filterKeys { it != background }.values.toList() + extension)
                 assertThrows("$name: a background style was found without its class", PatchException::class.java) {
                     bare.findCaptionBackdrop()
                 }
+                // Without YogaAlign the box still goes on, as wide as the reel.
+                val noAlign = PatchContexts.of(classes.filterKeys { it != align }.values.toList() + extension).findCaptionBackdrop()
+                assertEquals("$name: an alignSelf was found without YogaAlign", null, noAlign.alignSelf)
+                assertEquals("$name: the box without YogaAlign", backdrop.background, noAlign.background)
 
                 val original = backdrop.builder.code()
                 val build = original[backdrop.buildIndex]
@@ -164,8 +203,18 @@ class CaptionBackdropFixtureTest {
                 assertEquals("$name: a null answer leaves the caption alone", Opcode.IF_EQZ, helperCode[4].opcode)
                 assertTrue("$name: the empty style under the background", helperCode[5].names(backdrop.emptyStyle))
                 assertTrue("$name: the background style is made", helperCode[6].names(backdrop.background))
-                assertTrue("$name: the style goes on the builder", helperCode[8].names(backdrop.setter))
+                // The extension says whether the caption may be as wide as its text; yes adds alignSelf at FLEX_START (#490).
+                assertTrue("$name: the caption's text read again", helperCode[8].names(backdrop.text))
+                assertTrue("$name: the extension asks about the text", helperCode[9].names(HUGS_TEXT))
+                assertEquals("$name: a no skips alignSelf", Opcode.IF_EQZ, helperCode[11].opcode)
+                assertTrue("$name: FLEX_START", helperCode[12].names(flexStart))
+                assertTrue("$name: alignSelf on the background style", helperCode[13].names(alignSelf))
+                assertEquals("$name: the background style and FLEX_START handed over", listOf(0, 1),
+                    (helperCode[13] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+                assertTrue("$name: the style goes on the builder", helperCode[15].names(backdrop.setter))
+                assertEquals("$name: a no lands on the setter", 15, target(helperCode[11]))
                 assertEquals(Opcode.RETURN_VOID, helperCode.last().opcode)
+                assertEquals("$name: no box lands on the return", helperCode.size - 1, target(helperCode[4]))
 
                 // The builder goes through the helper right before it's built, and nothing else moves.
                 val patched = context.mutableClassDefBy(host).methods.single {

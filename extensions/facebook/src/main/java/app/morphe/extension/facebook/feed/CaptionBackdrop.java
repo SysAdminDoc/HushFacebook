@@ -13,12 +13,16 @@ import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.text.TextDirectionHeuristics;
+import android.text.TextUtils;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -39,7 +43,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * few lines only while the caption is folded, so an open caption is one still at MAX_VALUE when it's
  * built, and a folded one is one with a limit of a line or more below that. Right before the build,
  * the patch hands the limit here and, given a drawable back, sets it as the component's background
- * through Litho's own style, with no padding, so the text keeps its place.
+ * through Litho's own style, with no padding, so the text keeps its place. The same style sets the
+ * caption's alignSelf to FLEX_START when {@link #hugsText} agrees, so the caption, and its box with
+ * it, is only as wide as its text instead of the reel (#490).
  *
  * <p>A name's text builder comes here right after it's handed the name. An open story's title comes
  * here right before it's laid out, and the box goes on the style it's laid out with: the style the
@@ -68,6 +74,12 @@ public final class CaptionBackdrop {
 
     /** Counted each time a folded caption gets the box (#472). */
     static final String FOLDED_DIMMED = "folded reel caption dimmed";
+
+    /** The member the report names once a boxed caption has asked whether it may be as wide as its text (#490). */
+    static final String HUGS = "reel caption box width";
+
+    /** Counted each time a boxed caption is made as wide as its text, so the box ends where it does. */
+    static final String HUGGED = "reel caption box fitted to its text";
 
     /** The member the report names once a story name has asked for its box (#490). */
     static final String STORY_NAME = "story name backdrop";
@@ -161,6 +173,7 @@ public final class CaptionBackdrop {
 
     private static volatile boolean logged;
     private static volatile boolean loggedFolded;
+    private static volatile boolean loggedHug;
     private static volatile boolean loggedStory;
     private static volatile boolean loggedReel;
     private static volatile boolean loggedMedia;
@@ -257,6 +270,35 @@ public final class CaptionBackdrop {
             HookStatus.threw(FAMILY, BACKDROP, failure);
             return null;
         }
+    }
+
+    /**
+     * The hook, right after a caption got its box from {@link #forCaption}: whether the caption may be
+     * as wide as its text instead of the reel, so the box ends where the text does (#490). A caption
+     * whose text runs the other way from the screen (Arabic on an English phone) stays as wide as the
+     * reel, since a narrow one would move to the other side.
+     */
+    public static boolean hugsText(@Nullable CharSequence text) {
+        try {
+            HookStatus.bound(FAMILY, HUGS);
+            if (text == null || text.length() == 0) return false;
+            boolean rtlText = TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+            if (rtlText != rtlScreen()) return false;
+            HookStatus.counted(FAMILY, HUGGED);
+            if (!loggedHug) {
+                loggedHug = true;
+                Logger.printDebug(() -> "Full post text: a boxed reel caption is as wide as its text");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HUGS, failure);
+            return false;
+        }
+    }
+
+    /** Whether the app lays its screens out right to left, from its language. */
+    static boolean rtlScreen() {
+        return TextUtils.getLayoutDirectionFromLocale(Locale.getDefault()) == View.LAYOUT_DIRECTION_RTL;
     }
 
     /** Whether [text] has a character that draws: not null, and more than spaces, line breaks and zero-width marks. */
