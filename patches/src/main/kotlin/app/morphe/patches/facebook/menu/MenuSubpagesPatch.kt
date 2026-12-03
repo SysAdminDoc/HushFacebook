@@ -95,8 +95,12 @@ internal data class SubpageBinding(
     val contextRegister: Int,
 )
 
-/** The page update a push or a pop builds: the update's type and the literal its constructor takes, and the context's state update call. */
-internal data class SubpageUpdate(val type: String, val kind: Int, val request: MethodReference)
+/**
+ * The page update a push or a pop builds: the update's type and the literal its constructor takes,
+ * and the context's state update call. [factory] is the static (Object[], int) making the update
+ * where the page calls one instead of the constructor (589, LX/07cJ;->A0U).
+ */
+internal data class SubpageUpdate(val type: String, val kind: Int, val request: MethodReference, val factory: MethodReference? = null)
 
 /**
  * Everything the patch changes: the root section's children build and its binding, the context's
@@ -210,8 +214,7 @@ internal fun othersSmali(binding: SubpageBinding, update: SubpageUpdate): String
         const/4 v0, 0x0
         new-array v0, v0, [$OBJECT
         const v5, ${update.kind}
-        new-instance v6, ${update.type}
-        invoke-direct { v6, v0, v5 }, ${update.type}-><init>([${OBJECT}I)V
+        ${makeUpdate(update)}
         const-string v0, "$PAGE_UPDATE"
         invoke-virtual { v4, v6, v0 }, ${method(update.request)}
         add-int/lit8 v3, v3, 0x1
@@ -219,6 +222,11 @@ internal fun othersSmali(binding: SubpageBinding, update: SubpageUpdate): String
         :done
         return-void
     """.trimIndent()
+
+/** Makes the update into v6 from the empty array in v0 and the literal in v5, the way the page does. */
+private fun makeUpdate(update: SubpageUpdate): String = update.factory?.let { factory ->
+    "invoke-static { v0, v5 }, ${method(factory)}\n        move-result-object v6"
+} ?: "new-instance v6, ${update.type}\n        invoke-direct { v6, v0, v5 }, ${update.type}-><init>([${OBJECT}I)V"
 
 private fun staticMethod(owner: String, name: String, parameters: List<String>, registers: Int, smali: String) =
     ImmutableMethod(
@@ -282,15 +290,7 @@ private fun bindingAt(code: List<Instruction>, at: Int, context: Int, contextTyp
     val stackType = ((cast as? ReferenceInstruction)?.reference as? TypeReference)?.type ?: return null
     if (cast.opcode != Opcode.CHECK_CAST || (cast as OneRegisterInstruction).registerA != stack) return null
 
-    val created = code[at + 5]
-    val createdType = ((created as? ReferenceInstruction)?.reference as? TypeReference)?.type
-    if (created.opcode != Opcode.NEW_INSTANCE || createdType != WEAK_REFERENCE) return null
-    val weak = (created as OneRegisterInstruction).registerA
-    val init = code[at + 6]
-    val constructor = init.method() ?: return null
-    if (init.opcode != Opcode.INVOKE_DIRECT || constructor.definingClass != WEAK_REFERENCE || constructor.name != "<init>") return null
-    init as FiveRegisterInstruction
-    if (init.registerCount != 2 || init.registerC != weak || init.registerD != context) return null
+    val weak = weakReferenceAt(code, at + 5, context) ?: return null
 
     val store = code[at + 7]
     val reference = store.field() ?: return null
@@ -298,6 +298,33 @@ private fun bindingAt(code: List<Instruction>, at: Int, context: Int, contextTyp
     store as TwoRegisterInstruction
     if (store.registerA != weak || store.registerB != stack) return null
     return SubpageBinding(contextType, contextField, id.narrowLiteral, call, stackType, reference, at + 7, stack, context)
+}
+
+/**
+ * The register holding a new WeakReference to [context] once code[at] and code[at + 1] ran: its
+ * new-instance and constructor, or (589, LX/03fG;->A14) a call to a static (Object) factory answering
+ * one, and its move-result. Null for anything else.
+ */
+private fun weakReferenceAt(code: List<Instruction>, at: Int, context: Int): Int? {
+    val first = code[at]
+    val second = code[at + 1]
+    if (first.opcode == Opcode.NEW_INSTANCE) {
+        if (((first as ReferenceInstruction).reference as? TypeReference)?.type != WEAK_REFERENCE) return null
+        val weak = (first as OneRegisterInstruction).registerA
+        val constructor = second.method() ?: return null
+        if (second.opcode != Opcode.INVOKE_DIRECT || constructor.definingClass != WEAK_REFERENCE || constructor.name != "<init>") return null
+        second as FiveRegisterInstruction
+        return weak.takeIf { second.registerCount == 2 && second.registerC == weak && second.registerD == context }
+    }
+    val factory = first.method() ?: return null
+    if (first.opcode != Opcode.INVOKE_STATIC || factory.returnType != WEAK_REFERENCE ||
+        factory.parameterTypes.map(CharSequence::toString) != listOf(OBJECT)
+    ) {
+        return null
+    }
+    first as FiveRegisterInstruction
+    if (first.registerCount != 1 || first.registerC != context || second.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    return (second as OneRegisterInstruction).registerA
 }
 
 /** The instance field of [context] whose type the kept static [TREE_SETTER] (context, tree) names. */
@@ -325,8 +352,9 @@ internal fun pageChanges(stack: ClassDef, reference: FieldReference): List<Pair<
 
 /**
  * How [page] builds its update, read back from the [PAGE_UPDATE] string: the next virtual call takes
- * the update and that string; before the string, a new update made from an Object[] and an int, the
- * int a constant set last before it. Null when it's built any other way.
+ * the update and that string; before the string, a new update made from an Object[] and an int, by
+ * its constructor or (589) a static answering one, the int a constant set last before it. Null when
+ * it's built any other way.
  */
 internal fun pageUpdate(page: Method): SubpageUpdate? {
     val code = page.implementation!!.instructions.toList()
@@ -336,15 +364,20 @@ internal fun pageUpdate(page: Method): SubpageUpdate? {
     val parameters = request.parameterTypes.map(CharSequence::toString)
     if (request.returnType != "V" || parameters.size != 2 || parameters[1] != STRING) return null
     val type = parameters[0]
+    val makesUpdate = listOf("[$OBJECT", "I")
     val built = (ask - 1 downTo 0).firstOrNull { at ->
         val call = code[at].method()
-        code[at].opcode == Opcode.INVOKE_DIRECT && call?.definingClass == type && call.name == "<init>" &&
-            call.parameterTypes.map(CharSequence::toString) == listOf("[$OBJECT", "I")
+        val takes = call?.parameterTypes?.map(CharSequence::toString)
+        code[at].opcode == Opcode.INVOKE_DIRECT && call?.definingClass == type && call.name == "<init>" && takes == makesUpdate ||
+            code[at].opcode == Opcode.INVOKE_STATIC && call?.returnType == type && takes == makesUpdate
     } ?: return null
-    val kindRegister = (code[built] as FiveRegisterInstruction).registerE
+    val made = code[built] as FiveRegisterInstruction
+    // The constructor takes the update first; the factory (589) only the array and the literal.
+    val factory = code[built].method()!!.takeIf { code[built].opcode == Opcode.INVOKE_STATIC }
+    val kindRegister = if (factory == null) made.registerE else made.registerD
     val set = (built - 1 downTo 0).map { code[it] }.firstOrNull { it is OneRegisterInstruction && it.registerA == kindRegister }
     if (set == null || set.opcode !in CONSTANTS || set !is NarrowLiteralInstruction) return null
-    return SubpageUpdate(type, set.narrowLiteral, request)
+    return SubpageUpdate(type, set.narrowLiteral, request, factory)
 }
 
 private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)

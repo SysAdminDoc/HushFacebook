@@ -48,6 +48,12 @@ class MenuSubpagesFixtureTest {
      */
     private val pageChangeCounts = mapOf("588.0.0.42.55" to 2)
 
+    /** Builds whose Menu makes the stack's WeakReference through a static factory: 589 arm64 `LX/03fG;->A14`. */
+    private val weakFactoryBuilds = setOf("589.0.0.103.55")
+
+    /** Builds whose push and pop make the page update through a static factory: 589 arm64 `LX/07cJ;->A0U`. */
+    private val updateFactoryBuilds = setOf("589.0.0.103.55")
+
     private fun pageChangeCount(bundle: String): Int =
         pageChangeCounts.entries.singleOrNull { bundle.contains("-${it.key}-") }?.value ?: 2
 
@@ -64,6 +70,22 @@ class MenuSubpagesFixtureTest {
             val roots = holding.mapNotNull(::rootBinding)
             assertEquals("$name: root sections binding their page stack", 1, roots.size)
             val (build, binding) = roots.single()
+            // Positive control: what the build stores is a new WeakReference to the context, made in
+            // place or by a static factory doing only that.
+            val made = build.code()[binding.store - 2]
+            if (weakFactoryBuilds.any { name.contains("-$it-") }) {
+                val factory = made.method()
+                assertEquals("$name: the WeakReference factory call", Opcode.INVOKE_STATIC, made.opcode)
+                val body = FixtureDex.classes(bundle, setOf(factory!!.definingClass)).getValue(factory.definingClass)
+                    .methods.single { it.name == factory.name && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") }
+                    .code()
+                assertEquals("$name: ${factory.name} only makes a WeakReference of its argument",
+                    listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT), body.map { it.opcode })
+                assertEquals("$name: ${factory.name}'s constructor", listOf(WEAK_REFERENCE, "<init>"),
+                    body[1].method()?.let { listOf(it.definingClass, it.name) })
+            } else {
+                assertEquals("$name: a new WeakReference", Opcode.NEW_INSTANCE, made.opcode)
+            }
             val others = FixtureDex.classes(bundle, setOf(binding.contextType, binding.stack))
             assertEquals("$name: the context and the stack classes", 2, others.size)
             val context = PatchContexts.of((holding + others.values).distinctBy { it.type })
@@ -83,6 +105,23 @@ class MenuSubpagesFixtureTest {
             assertEquals("$name: two helpers added to the stack", stackBefore.methods.count() + 2, stack.methods.size)
             assertTrue("$name: the helpers are there",
                 stack.methods.map { it.name }.containsAll(listOf(BOUND_HELPER, OTHERS_HELPER)))
+            // The helper makes each update the way the push and pop do: 589 through a static factory.
+            val makers = stack.methods.single { it.name == OTHERS_HELPER }.code().mapNotNull { instruction ->
+                instruction.method()?.takeIf { it.returnType == found.update.type || it.definingClass == found.update.type }
+            }
+            if (updateFactoryBuilds.any { name.contains("-$it-") }) {
+                val factory = found.update.factory
+                assertNotNull("$name: no update factory", factory)
+                assertEquals("$name: the helper's update maker", listOf("$factory"), makers.map { "$it" })
+                val body = FixtureDex.classes(bundle, setOf(factory!!.definingClass)).getValue(factory.definingClass)
+                    .methods.single { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == "$factory" }
+                    .code()
+                assertEquals("$name: ${factory.name} only makes a ${found.update.type}",
+                    listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT), body.map { it.opcode })
+            } else {
+                assertEquals("$name: an update factory", null, found.update.factory)
+                assertEquals("$name: the helper's update maker", listOf("<init>"), makers.map { it.name })
+            }
 
             val patchedBuild = context.mutableClassDefBy(build.definingClass).methods.like(build).code()
             assertEquals("$name: one instruction added to the children build", buildBefore.size + 1, patchedBuild.size)
