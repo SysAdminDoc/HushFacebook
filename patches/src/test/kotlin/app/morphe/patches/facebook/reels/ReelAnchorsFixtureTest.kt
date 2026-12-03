@@ -65,7 +65,7 @@ class ReelAnchorsFixtureTest {
      * picks over the plain query's, and 587's `$2` (arm64 LX/0CT7;) hands a lambda the plain or XAR
      * query beside the MFC `$1` (LX/0WKq;), with no query name of its own (#464).
      */
-    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "588.0.0.42.55" to 2)
+    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
 
     /** One pass over the bundle for everything but the Follow getter's readers. */
     private fun scan(bundle: File): Found {
@@ -194,6 +194,8 @@ class ReelAnchorsFixtureTest {
                         "588.0.0.42.55 armeabi-v7a" to "LX/09w8;:56:A08 LX/09w8;:57:A0f",
                         // Its Android 9 build keeps them apart, the second flag read in a lambda's invoke as on 586's.
                         "588.0.0.42.55 arm64-v8a-minapi28-storeless" to "LX/0A0p;:85:A09 LX/0A0s;:68:invoke",
+                        // 589 keeps both in one lambda class too.
+                        "589.0.0.103.55 arm64-v8a" to "LX/06rn;:60:A0X LX/06rn;:61:A0W",
                     )["$version $abi"]
                     assertEquals(name, pinned, follow.flags.joinToString(" ") { "${it.lambda}:${it.key}:${it.reader.name}" })
                 } else {
