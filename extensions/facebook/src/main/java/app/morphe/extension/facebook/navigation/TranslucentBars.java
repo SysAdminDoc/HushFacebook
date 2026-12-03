@@ -150,6 +150,8 @@ public final class TranslucentBars {
     static final int FROST_SCALE = 4;
     /** How long a screen without both bars waits before it looks for them again. */
     static final long RESCAN_MS = 1000;
+    /** How long the top bar waits to look for the feed under it again after a look found none (#588). */
+    static final long FEED_RETRY_MS = 100;
     /** How far below a bar's top view a fill can sit. The top bar's NavigationBar is seven down. */
     static final int MAX_DEPTH = 12;
     /** How far below the view under the tab bar a page that stops at the bar can sit. Marketplace's is a few down. */
@@ -1272,8 +1274,11 @@ public final class TranslucentBars {
             if (!feedUnder(list, rows)) {
                 list = null;
                 if (now >= nextFeedLook) {
-                    nextFeedLook = now + RESCAN_MS;
                     list = feedInside(under, rows, 0);
+                    // As the main screen starts, the first look can come before the feed is laid
+                    // out, and the bar stayed see-through over its padding, the strip, until the
+                    // next one a second later (#588). So a look that finds none comes back sooner.
+                    nextFeedLook = now + (list != null ? RESCAN_MS : FEED_RETRY_MS);
                     feed = new WeakReference<>(list);
                 }
             }

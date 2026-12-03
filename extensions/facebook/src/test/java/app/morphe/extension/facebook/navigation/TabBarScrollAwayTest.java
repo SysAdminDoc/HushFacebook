@@ -434,6 +434,39 @@ public class TabBarScrollAwayTest {
         assertTrue(line, line != null && line.contains("Counted: " + TabBarScrollAway.TOP_BAR_UNFADED + " 2"));
     }
 
+    /**
+     * #588: Facebook fades the top bar as it slides it away on some accounts. With See-through
+     * bars on, the bar's fills keep Facebook's color over the feed's empty top padding, and the
+     * fade let the page's darker background through them as a strip mid-slide. The see-through top
+     * bar slides away fully drawn; its distance still moves, and off the feed Facebook's fade stays.
+     */
+    @Test
+    public void aSeeThroughTopBarSlidesAwayWithoutFading() {
+        Settings.TRANSLUCENT_BARS.save(true);
+        try {
+            assertEquals("the see-through top bar faded", 0f,
+                    TabBarScrollAway.topBarFade(TabBarScrollAway.APP_HEADER, 0.6f), 0f);
+            assertEquals("the see-through top bar with the tabs in it faded", 0f,
+                    TabBarScrollAway.topBarFade(TabBarScrollAway.TITLE_AND_TABS, 1f), 0f);
+            assertEquals("the see-through top bar was held instead of sliding", -120,
+                    TabBarScrollAway.topBarOffset(TabBarScrollAway.APP_HEADER, -120));
+            assertEquals("the bottom bar's entry was kept from fading", 0.5f,
+                    TabBarScrollAway.topBarFade(TabBarScrollAway.BOTTOM_TABS, 0.5f), 0f);
+            String line = statusLine();
+            assertTrue(line, line != null && line.contains("Counted: " + TabBarScrollAway.SEE_THROUGH_UNFADED + " 2"));
+
+            TabBarScrollAway.topBarsLetGo();
+            assertEquals("off the feed the top bar was kept from fading", 0.6f,
+                    TabBarScrollAway.topBarFade(TabBarScrollAway.APP_HEADER, 0.6f), 0f);
+        } finally {
+            TabBarScrollAway.topBarsTakenBack();
+        }
+
+        Settings.TRANSLUCENT_BARS.save(false);
+        assertEquals("with the bars plain the top bar was kept from fading", 0.6f,
+                TabBarScrollAway.topBarFade(TabBarScrollAway.APP_HEADER, 0.6f), 0f);
+    }
+
     @Test
     public void aTabBarAtTheTopThatStaysOnScreenHoldsTheTopBarItRidesIn() {
         // #662: Tab bar position At the top, Tab bar while scrolling Stays on screen, Keep the top

@@ -52,7 +52,10 @@ import app.morphe.extension.shared.settings.Setting;
  * <p>The top bar is a scroll-away entry of its own, added whatever the server settings say. Each
  * move of an entry asks {@link #topBarOffset}, which keeps a kept top bar where it rests, and
  * {@link #topBarFade}, which keeps it from fading out as it would have gone. Its entry keeps its
- * place in Facebook's insets, so the feed still starts below it.
+ * place in Facebook's insets, so the feed still starts below it. With See-through bars on, the top
+ * bar slides away without fading, kept or not: at the top of the feed only the list's empty padding
+ * is under it, so Facebook's fade let the page's darker background through as a strip while the
+ * bar slid up (#588).
  *
  * <p>A kept bar with See-through bars on is kept another way (#250). Answering the check no has
  * Facebook pad the pages up to the bar, so nothing is drawn under it and the see-through showed
@@ -71,6 +74,8 @@ public final class TabBarScrollAway {
     static final String TOP_BAR_HELD = "Top bar held on screen";
     /** Counted each time a kept top bar is kept from fading as Facebook moves it. */
     static final String TOP_BAR_UNFADED = "Top bar kept from fading";
+    /** Counted each time a see-through top bar is kept from fading as Facebook slides it away (#588). */
+    static final String SEE_THROUGH_UNFADED = "See-through top bar kept from fading";
     /** Counted each time a kept bar's pages are padded past the navigation bar under it. */
     static final String PAGES_CLEARED = "Pages kept clear of the kept tab bar";
     /** Counted each time a kept top bar lets a move through because Facebook left the bars' surface. */
@@ -968,7 +973,9 @@ public final class TabBarScrollAway {
      * takes the entry, 0 to 1. Facebook fades some entries by it as they go (an entry over a
      * see-through navigation bar, and one part of the top bar on some accounts), which a held
      * distance doesn't stop. A kept top bar gets 0, so it stays fully drawn, and so does the bottom
-     * bar's entry for a kept see-through bar.
+     * bar's entry for a kept see-through bar. So does a see-through top bar sliding away: at the top
+     * of the feed its fills keep Facebook's color over the list's empty padding, and the fade let the
+     * page's darker background through them as a strip until the bar was gone (#588).
      */
     public static float topBarFade(@Nullable String entry, float hidden) {
         try {
@@ -978,9 +985,11 @@ public final class TabBarScrollAway {
             if (!topBar && !BOTTOM_TABS.equals(entry)) return hidden;
             HookStatus.invoked(FAMILY);
             if (!Utils.settingsReady() || offTheFeed) return hidden;
-            if (topBar ? !keptEntry(entry) : !keptUnderSeeThrough()) return hidden;
+            boolean kept = topBar ? keptEntry(entry) : keptUnderSeeThrough();
+            boolean seeThrough = topBar && !kept && TranslucentBars.on();
+            if (!kept && !seeThrough) return hidden;
             HookStatus.bound(FAMILY, topBar ? "top bar kept drawn" : "tab bar kept see-through");
-            if (topBar) HookStatus.counted(FAMILY, TOP_BAR_UNFADED);
+            if (topBar) HookStatus.counted(FAMILY, seeThrough ? SEE_THROUGH_UNFADED : TOP_BAR_UNFADED);
             return 0f;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "top bar kept drawn", failure);

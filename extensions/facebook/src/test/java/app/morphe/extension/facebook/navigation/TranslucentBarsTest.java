@@ -754,6 +754,30 @@ public class TranslucentBarsTest {
         assertEquals("a row of reels isn't the feed", SEE_THROUGH, screen.topHolder.getBackground().getAlpha());
     }
 
+    /**
+     * #588: as the main screen starts, the bar can draw before the feed is laid out under it. The
+     * look then finds no feed and the bar is see-through over what becomes the feed's padding, a
+     * strip, so the next look comes a tenth of a second later instead of a second.
+     */
+    @Test
+    public void aFeedLaidOutJustAfterTheFirstLookIsFoundWithinATenthOfASecond() {
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        screen.bars.update();
+        assertEquals("with no feed yet the bar is see-through", SEE_THROUGH, screen.topHolder.getBackground().getAlpha());
+
+        RecyclerView feed = new RecyclerView(screen.activity, true);
+        View first = new View(screen.activity);
+        FrameLayout.LayoutParams firstRow = new FrameLayout.LayoutParams(720, 400);
+        firstRow.topMargin = 88;
+        feed.addView(first, firstRow);
+        screen.page.addView(feed, new FrameLayout.LayoutParams(720, 1600));
+        screen.layOut();
+        ShadowLooper.idleMainLooper(TranslucentBars.FEED_RETRY_MS + 1, TimeUnit.MILLISECONDS);
+        screen.bars.update();
+        assertEquals("the feed's padding under the bar keeps Facebook's own alpha", 255,
+                screen.topHolder.getBackground().getAlpha());
+    }
+
     @Test
     public void withTheTabBarAtTheTopBothRowsOfTheOneHolderGoSeeThrough() {
         TranslucentBarsForTests.TabBarOnTop screen = new TranslucentBarsForTests.TabBarOnTop();
