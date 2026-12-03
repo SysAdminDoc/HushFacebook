@@ -493,6 +493,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_passed_stories", FALSE);
 
     /**
+     * The tiles of stories you've watched show faded and gray in Home's stories row (#666), watched on
+     * this phone with View stories anonymously on too, which Facebook's own gray ring never hears of.
+     * The tray filter tells which ones, and Round stories tray's tile hook draws them. Off until you
+     * turn it on.
+     */
+    public static final BooleanSetting GRAY_WATCHED_STORIES =
+            new BooleanSetting("hushfacebook_gray_watched_stories", FALSE);
+
+    /**
      * The cards beside Create story in the Stories tray that suggest a story to make, such as
      * "Share music you love": the tray's fetch asks the server to leave out their list,
      * skip_srtt_item_list, as Facebook does for the Video tab's tray. Off until you turn it on.

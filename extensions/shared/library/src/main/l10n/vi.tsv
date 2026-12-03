@@ -3022,6 +3022,10 @@ Resume this reel	Tiếp tục reel này
 Cancel this reel	Hủy reel này
 Hide stories you scrolled past	Ẩn tin bạn đã lướt qua
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	Tin bạn đã lướt qua trong khay tin sẽ rời khỏi khay vào lần tới bạn mở Facebook, kể cả khi bạn chưa xem. Tin mới sẽ đưa người đó trở lại.
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	Làm xám tin đã xem
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Tin bạn đã xem sẽ hiện mờ và xám trong hàng tin ở Trang chủ, để tin mới nổi bật hơn. Cũng dùng được với Xem tin ẩn danh. Có hiệu lực lần tới khi Trang chủ tải tin.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Dùng logo Hushfacebook
 # context: summary under Use the Hushfacebook logo

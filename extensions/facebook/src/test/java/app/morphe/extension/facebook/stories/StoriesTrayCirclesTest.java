@@ -21,7 +21,10 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.Arrays;
+
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.stories.SuggestedStoriesForTests.Bucket;
 import app.morphe.extension.shared.SettingsContextRule;
 
 @RunWith(RobolectricTestRunner.class)
@@ -116,6 +119,65 @@ public class StoriesTrayCirclesTest {
         assertEquals(1f, StoriesTrayCircles.scale(500, 332), 0f);
         assertEquals(0.5f, StoriesTrayCircles.scale(100, 200), 0f);
         assertEquals(1f, StoriesTrayCircles.scale(100, 0), 0f);
+    }
+
+    /**
+     * Gray out watched stories (#666): the view a tile reads its story out with comes out faded and
+     * gray when the tray said you watched that story, by the longest name its label holds, and a
+     * recycled tile showing one you haven't gets Facebook's look back on its next layout. The tile
+     * keeps its own alpha, which the list's add animation sets, and Round stories tray stays off.
+     */
+    @Test
+    public void aWatchedStorysTileComesOutFadedAndGrayAndAnUnwatchedOneAsFacebookDrewIt() {
+        Settings.STORIES_TRAY_CIRCLES.save(false);
+        Settings.GRAY_WATCHED_STORIES.save(true);
+        try {
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(
+                    new Bucket(false, null).ownedBy("User").named("Kate"),
+                    new Bucket(false, null).ownedBy("User").named("Kate Smith").watched()));
+
+            ViewGroup watched = StoriesTrayCirclesForTests.labelledTile("Open Kate Smith's story again, story");
+            View label = watched.getChildAt(0);
+            assertEquals(StoriesTrayCircles.GRAY_ALPHA, label.getAlpha(), 0f);
+            assertEquals(View.LAYER_TYPE_HARDWARE, label.getLayerType());
+            assertEquals("the tile keeps the alpha the list sets", 1f, watched.getAlpha(), 0f);
+            assertFalse("Round stories tray is off", watched.getClipToOutline());
+            assertEquals(1f, watched.getScaleX(), 0f);
+
+            ViewGroup fresh = StoriesTrayCirclesForTests.labelledTile("Open Kate's story, unseen story");
+            assertEquals(1f, fresh.getChildAt(0).getAlpha(), 0f);
+            assertEquals(View.LAYER_TYPE_NONE, fresh.getChildAt(0).getLayerType());
+
+            // Recycled for Kate's story, the tile is drawn as Facebook does on its next layout.
+            label.setContentDescription("Open Kate's story, unseen story");
+            watched.layout(0, 0, 332, 636);
+            assertEquals(1f, label.getAlpha(), 0f);
+            assertEquals(View.LAYER_TYPE_NONE, label.getLayerType());
+            // And back for Kate Smith's.
+            label.setContentDescription("Open Kate Smith's story again, story");
+            watched.layout(0, 0, 332, 635);
+            assertEquals(StoriesTrayCircles.GRAY_ALPHA, label.getAlpha(), 0f);
+        } finally {
+            Settings.GRAY_WATCHED_STORIES.resetToDefault();
+            SuggestedStories.forgetTileNamesForTests();
+        }
+    }
+
+    /** Switched off after the tray came in, a watched story's tile is drawn as Facebook does, rounded or not. */
+    @Test
+    public void grayOutSwitchedOffLeavesTheTileAlone() {
+        Settings.GRAY_WATCHED_STORIES.save(true);
+        try {
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(new Bucket(false, null).ownedBy("User").named("Kate Smith").watched()));
+            Settings.GRAY_WATCHED_STORIES.save(false);
+            ViewGroup tile = StoriesTrayCirclesForTests.labelledTile("Open Kate Smith's story again, story");
+            assertEquals(1f, tile.getChildAt(0).getAlpha(), 0f);
+            assertEquals(View.LAYER_TYPE_NONE, tile.getChildAt(0).getLayerType());
+            assertTrue("Round stories tray still rounds it", tile.getClipToOutline());
+        } finally {
+            Settings.GRAY_WATCHED_STORIES.resetToDefault();
+            SuggestedStories.forgetTileNamesForTests();
+        }
     }
 
     @Test

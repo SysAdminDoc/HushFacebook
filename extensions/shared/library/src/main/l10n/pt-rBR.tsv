@@ -2908,6 +2908,10 @@ Resume this reel	Retomar este Reel
 Cancel this reel	Cancelar este Reel
 Hide stories you scrolled past	Ocultar Stories que você passou
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	Um story que você passou na bandeja de stories sai dela na próxima vez que você abrir o Facebook, mesmo que não tenha assistido. Um story novo traz essa pessoa de volta.
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	Deixar cinza os stories já vistos
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Os stories que você já viu aparecem apagados e em cinza na linha de stories do Início, para os novos se destacarem. Também funciona com Ver Stories anonimamente. Vale na próxima vez que o Início carregar os stories.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Usar o logo do Hushfacebook
 # context: summary under Use the Hushfacebook logo

@@ -3022,6 +3022,10 @@ Resume this reel	이 릴스 재개
 Cancel this reel	이 릴스 취소
 Hide stories you scrolled past	스크롤하며 지나간 스토리 숨기기
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	스토리 영역에서 스크롤하며 지나간 스토리는 보지 않았더라도 다음에 Facebook을 열 때 사라져요. 새 스토리가 올라오면 그 사람이 다시 나타나요.
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	본 스토리 회색으로 표시
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	이미 본 스토리는 홈의 스토리 줄에서 흐린 회색으로 표시되어 새 스토리가 눈에 띄어요. 스토리 몰래보기와도 함께 작동해요. 다음에 홈에서 스토리를 불러올 때 적용돼요.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Hushfacebook 로고 사용
 # context: summary under Use the Hushfacebook logo

@@ -186,6 +186,24 @@ public final class SuggestedStories {
     /** A tray holds a few dozen buckets, so this covers many trays without growing for the whole session. */
     private static final int TRAY_IDS = 512;
 
+    /** The GraphQL field holding the name of a bucket's owner, which its tile in Home's row reads out (#666). */
+    static final String NAME_FIELD = "name";
+
+    /** How many owners' names {@link #tileNames} keeps, newest last. */
+    private static final int TILE_NAMES = 256;
+
+    /**
+     * Whether you've watched each kept story, by its owner's name, for Gray out watched stories (#666).
+     * Home's row draws a tile per bucket and names nothing else of it, so its tile finds its bucket
+     * by the name its label reads out. Filled as each tray comes in, newest last. Guarded by itself.
+     */
+    private static final LinkedHashMap<String, Boolean> tileNames = new LinkedHashMap<String, Boolean>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+            return size() > TILE_NAMES;
+        }
+    };
+
     /** A tray's buckets, read through the stubs the patch filled in or through a test's stand-in. */
     interface Buckets {
         boolean isBucket(Object item);
@@ -233,6 +251,12 @@ public final class SuggestedStories {
         /** The id of the bucket's owner, null for none, or {@link #UNPATCHED}. */
         @Nullable
         default Object ownerId(Object bucket) {
+            return UNPATCHED;
+        }
+
+        /** The name of the bucket's owner, null for none, or {@link #UNPATCHED}. */
+        @Nullable
+        default Object ownerName(Object bucket) {
             return UNPATCHED;
         }
 
@@ -301,6 +325,12 @@ public final class SuggestedStories {
         @Override
         public Object ownerId(Object bucket) {
             return SuggestedStories.ownerId(bucket, 0);
+        }
+
+        @Nullable
+        @Override
+        public Object ownerName(Object bucket) {
+            return SuggestedStories.ownerName(bucket, 0);
         }
 
         @Nullable
@@ -457,6 +487,9 @@ public final class SuggestedStories {
             ArrayList<Object> kept = null;
             ArrayList<Object> last = null;
             int held = 0;
+            boolean gray = grayWatched();
+            int grayNamed = 0;
+            int grayWatched = 0;
             String viewer = null;
             boolean viewerRead = false;
             for (int index = 0; index < buckets.size(); index++) {
@@ -496,6 +529,13 @@ public final class SuggestedStories {
                     leaving = null;
                     toEnd = false;
                     held++;
+                }
+                if (gray && leaving == null && Switches.story(kind)) {
+                    Boolean noted = noteTile(bucket, access);
+                    if (noted != null) {
+                        grayNamed++;
+                        if (noted) grayWatched++;
+                    }
                 }
                 if (leaving != null || toEnd) {
                     if (kept == null) {
@@ -543,7 +583,8 @@ public final class SuggestedStories {
             final String off = switches.offNote();
             final String notes = (moved == 0 ? "" : ". " + moved + " seen moved to the end")
                     + (held == 0 ? "" : ". " + held + " seen kept while a story plays")
-                    + (moved == 0 && held == 0 ? "" : ".");
+                    + (gray ? ". Gray out watched stories: " + grayNamed + " named, " + grayWatched + " watched" : "")
+                    + (moved == 0 && held == 0 && !gray ? "" : ".");
             Logger.printDebug(() -> "Stories tray: " + buckets.size() + " buckets, " + shown + " kept. Kinds: "
                     + summary(kinds) + off + notes);
             // Observe the actual delivery, including a refused copy. Diagnostics must not undo a filter.
@@ -558,6 +599,80 @@ public final class SuggestedStories {
             HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "tray bucket filter", failure);
             Logger.printException(() -> "Hide suggested stories: could not read the tray's buckets", failure);
             return buckets;
+        }
+    }
+
+    /**
+     * Notes whether you've watched a kept story under its owner's name, for its tile in Home's row
+     * (#666), and answers that, or null when the name can't be read. Never throws.
+     */
+    @Nullable
+    private static Boolean noteTile(Object bucket, Buckets access) {
+        Object name;
+        try {
+            name = access.ownerName(bucket);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "bucket owner name", failure);
+            return null;
+        }
+        if (name == UNPATCHED) {
+            HookStatus.missingMember(FamilyNames.SUGGESTED_STORIES, "method", "tray bucket", OWNER_FIELD + "." + NAME_FIELD);
+            return null;
+        }
+        if (!(name instanceof String) || ((String) name).trim().length() < 2) return null;
+        HookStatus.bound(FamilyNames.SUGGESTED_STORIES, "tray bucket#" + OWNER_FIELD + "." + NAME_FIELD);
+        String key = ((String) name).trim();
+        boolean watched = watched(bucket, access);
+        synchronized (tileNames) {
+            // Newest last, so a full map lets go of the names of trays long gone first.
+            tileNames.remove(key);
+            tileNames.put(key, watched);
+        }
+        return watched;
+    }
+
+    /**
+     * For Gray out watched stories (#666): whether you've watched the story a tile in Home's row reads
+     * out as [label], such as "Open Kate's story, unseen story", by the longest name a tray noted that
+     * the label holds, so Kate Smith's tile isn't taken for Kate's. Null when it holds none. Never throws.
+     */
+    @Nullable
+    public static Boolean watchedTile(@Nullable CharSequence label) {
+        if (label == null || label.length() == 0) return null;
+        try {
+            String text = label.toString();
+            String best = null;
+            Boolean answer = null;
+            synchronized (tileNames) {
+                for (Map.Entry<String, Boolean> entry : tileNames.entrySet()) {
+                    String name = entry.getKey();
+                    if ((best == null || name.length() > best.length()) && text.contains(name)) {
+                        best = name;
+                        answer = entry.getValue();
+                    }
+                }
+            }
+            return answer;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "tray tile name", failure);
+            return null;
+        }
+    }
+
+    /** Whether Gray out watched stories is on. Off, unreadable, or asked before the settings are ready, it isn't. */
+    static boolean grayWatched() {
+        try {
+            return Utils.settingsReady() && Settings.GRAY_WATCHED_STORIES.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "switch read", failure);
+            return false;
+        }
+    }
+
+    /** For tests: forgets the names noted for Gray out watched stories. */
+    static void forgetTileNamesForTests() {
+        synchronized (tileNames) {
+            tileNames.clear();
         }
     }
 
@@ -1116,6 +1231,15 @@ public final class SuggestedStories {
      * be passed.
      */
     public static Object ownerId(Object bucket, int spare) {
+        return UNPATCHED;
+    }
+
+    /**
+     * Injection point, filled in by the patch: the name of the bucket's story_bucket_owner, or null
+     * when it has none, read like {@link #ownerId}: the owner tree's name field, whose key goes in
+     * {@code spare}. Only an item {@link #isBucket} took may be passed.
+     */
+    public static Object ownerName(Object bucket, int spare) {
         return UNPATCHED;
     }
 

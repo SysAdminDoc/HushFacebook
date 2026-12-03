@@ -967,6 +967,13 @@ final class FeedPages {
                 stories.addPreference(toggle(context, Settings.HIDE_PASSED_STORIES,
                         L10n.t("A story you scrolled past in the Stories tray leaves it the next time you open Facebook, "
                                 + "even if you didn't watch it. A new story brings that person back.")));
+                // The tray filter knows what you watched, Round stories tray's tile hook draws it (#666).
+                if (build.contains(PatchFamily.STORIES_TRAY_CIRCLES)) {
+                    stories.addPreference(toggle(context, Settings.GRAY_WATCHED_STORIES,
+                            L10n.t("Stories you've already watched show faded and gray in the stories row on Home, so "
+                                    + "the new ones stand out. Works with View stories anonymously too. Applies the next "
+                                    + "time Home loads its stories.")));
+                }
             }
             if (build.contains(PatchFamily.STORY_AUTO_ADVANCE)) {
                 stories.addPreference(toggle(context, Settings.BLOCK_STORY_AUTO_ADVANCE,

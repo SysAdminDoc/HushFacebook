@@ -61,6 +61,28 @@ public final class StoriesTrayCirclesForTests {
         return tile;
     }
 
+    /**
+     * A tile shaped like the S22's on 588: a tile in the row holding one view that reads its story out
+     * as [label], such as "Open Kate's story, unseen story", laid out at 332 by 635.
+     */
+    public static ViewGroup labelledTile(String label) {
+        Context context = RuntimeEnvironment.getApplication();
+        StoriesTrayCircles.trayId(TRAY);
+        FrameLayout wrapper = new FrameLayout(context);
+        FrameLayout list = new FrameLayout(context);
+        wrapper.addView(list);
+        StoriesTrayCircles.container(wrapper);
+        list.setId(TRAY);
+        FrameLayout tile = new FrameLayout(context);
+        FrameLayout labelled = new FrameLayout(context);
+        labelled.setContentDescription(label);
+        labelled.addView(new View(context));
+        tile.addView(labelled);
+        list.addView(tile);
+        tile.layout(0, 0, 332, 635);
+        return tile;
+    }
+
     /** Whether a tile in the stories row comes out round and smaller than it was. */
     public static boolean rounds() {
         View tile = tileInRow(TRAY);

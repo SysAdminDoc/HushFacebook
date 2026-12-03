@@ -111,7 +111,7 @@ public enum PatchFamily {
             Settings.HIDE_SUGGESTED_STORIES, Settings.HIDE_CONTACT_IMPORT_CARD, Settings.HIDE_STORY_PROMPTS,
             Settings.HIDE_CREATE_STORY, Settings.HIDE_PAGE_STORIES, Settings.HIDE_PEOPLE_STORIES,
             Settings.HIDE_SEEN_STORIES, Settings.SEEN_STORIES_LAST,
-            Settings.SHOW_ONLY_WATCHED_STORIES, Settings.HIDE_PASSED_STORIES),
+            Settings.SHOW_ONLY_WATCHED_STORIES, Settings.HIDE_PASSED_STORIES, Settings.GRAY_WATCHED_STORIES),
     STORY_AUTO_ADVANCE(FamilyNames.STORY_AUTO_ADVANCE, "storyAutoAdvance", null,
             Settings.BLOCK_STORY_AUTO_ADVANCE, Settings.LOOP_STORIES),
     STORY_SEEN(FamilyNames.STORY_SEEN, "storySeen", null,

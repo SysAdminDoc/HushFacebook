@@ -28,6 +28,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Frosted post menu` under News feed turns a post's 3-dot menu into frosted glass with the feed blurred behind it, in dark and light mode. It follows the Bar opacity and Blur strength you set for See-through bars and needs Android 10 or newer. It starts off. (#641)
 * `Hold the Home tab for Hushfacebook settings` under Tabs and navigation opens the settings when you press and hold the Home tab. Facebook's own hold on Home only does what a tap does, and a tap on Home still works as before. It starts off. (#605)
 * `Hide the Meta AI tab in search` under Search takes the Meta AI chip out of the row of tabs over your search results. It starts off. (#667)
+* `Gray out watched stories` under Stories shows the stories you've already watched faded and gray in the stories row on Home, so the new ones are easy to spot. It works with `View stories anonymously` too, where Facebook never grays them because it doesn't know you watched. It needs the `Round stories tray` patch in your build (its switch can stay off) and starts off. (#666)
 
 ### Fixed
 

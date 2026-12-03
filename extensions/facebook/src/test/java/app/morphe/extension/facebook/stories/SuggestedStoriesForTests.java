@@ -43,8 +43,8 @@ public final class SuggestedStoriesForTests {
     /**
      * Stands in for a bucket: its is_story_bucket_suggested flag, its first label, or null for a
      * bucket with none, its story_bucket_type, which is STORY unless a test says otherwise, its
-     * is_bucket_seen_by_viewer flag, its owner's type name, null for a bucket with no owner, and its
-     * owner's id.
+     * is_bucket_seen_by_viewer flag, its owner's type name, null for a bucket with no owner, its
+     * owner's id and its owner's name.
      */
     public static final class Bucket {
         public final boolean suggested;
@@ -53,22 +53,25 @@ public final class SuggestedStoriesForTests {
         public final boolean seen;
         public final Object owner;
         public final Object ownerId;
+        public final Object ownerName;
 
         public Bucket(boolean suggested, Object label) {
             this(suggested, label, Type.STORY);
         }
 
         public Bucket(boolean suggested, Object label, Object type) {
-            this(suggested, label, type, false, null, null);
+            this(suggested, label, type, false, null, null, null);
         }
 
-        private Bucket(boolean suggested, Object label, Object type, boolean seen, Object owner, Object ownerId) {
+        private Bucket(boolean suggested, Object label, Object type, boolean seen, Object owner, Object ownerId,
+                Object ownerName) {
             this.suggested = suggested;
             this.label = label;
             this.type = type;
             this.seen = seen;
             this.owner = owner;
             this.ownerId = ownerId;
+            this.ownerName = ownerName;
         }
 
         /** A bucket of [type] that no flag or label marks. */
@@ -78,17 +81,22 @@ public final class SuggestedStoriesForTests {
 
         /** This bucket, watched to its last story. */
         public Bucket watched() {
-            return new Bucket(suggested, label, type, true, owner, ownerId);
+            return new Bucket(suggested, label, type, true, owner, ownerId, ownerName);
         }
 
         /** This bucket, posted by an owner whose type name is [typeName], such as "User" or "Page". */
         public Bucket ownedBy(Object typeName) {
-            return new Bucket(suggested, label, type, seen, typeName, ownerId);
+            return new Bucket(suggested, label, type, seen, typeName, ownerId, ownerName);
         }
 
         /** This bucket, posted by the owner with this id. */
         public Bucket postedBy(Object id) {
-            return new Bucket(suggested, label, type, seen, owner, id);
+            return new Bucket(suggested, label, type, seen, owner, id, ownerName);
+        }
+
+        /** This bucket, posted by the owner with this name. */
+        public Bucket named(Object name) {
+            return new Bucket(suggested, label, type, seen, owner, ownerId, name);
         }
 
         @Override
@@ -150,6 +158,11 @@ public final class SuggestedStoriesForTests {
         @Override
         public Object ownerId(Object bucket) {
             return ((Bucket) bucket).ownerId;
+        }
+
+        @Override
+        public Object ownerName(Object bucket) {
+            return ((Bucket) bucket).ownerName;
         }
 
         @Override

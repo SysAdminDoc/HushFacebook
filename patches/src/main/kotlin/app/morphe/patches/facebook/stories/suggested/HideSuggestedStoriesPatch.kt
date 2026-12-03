@@ -46,6 +46,7 @@ internal const val OWNER_TYPE_STUB = "ownerType"
 internal const val BUCKET_ID_STUB = "bucketId"
 internal const val EXPIRES_STUB = "expires"
 internal const val OWNER_ID_STUB = "ownerId"
+internal const val OWNER_NAME_STUB = "ownerName"
 internal const val USER_SESSION_STUB = "userSession"
 
 /** The extension method each tray fetch asks before it sets [SKIP_PROMPT_CARDS]. */
@@ -104,7 +105,8 @@ val hideSuggestedStoriesPatch = patch(
         "friends from contacts\" card, so the Stories tray sticks to people you know. On by default. Turn it off " +
         "in Hushfacebook settings > Stories, where more switches, all off at first, also hide the Create story " +
         "tile, the Pages you follow, the people you know and the stories you've already watched, keep only the " +
-        "ones you've watched, or move the ones you've watched to the end.",
+        "ones you've watched, or move the ones you've watched to the end. With Round stories tray patched in too, " +
+        "the ones you've watched can show grayed out on Home.",
     default = true,
 ) {
     category("Stories")
@@ -269,7 +271,7 @@ private fun requirePublic(classDef: ClassDef, what: String) {
 /**
  * Fills the extension's stubs: whether an item is a bucket, its type, its suggested flag, its first
  * label, an ImmutableList of what's kept, and, when the build has them, its seen flag, its owner's
- * type name and id, the signed-in session, its id and its expiration_time. Each uses only its
+ * type name, id and name, the signed-in session, its id and its expiration_time. Each uses only its
  * parameter registers, so the stub's own register count doesn't matter.
  */
 internal fun BytecodePatchContext.fillBucketStubs(tray: TrayBuckets) {
@@ -363,6 +365,22 @@ internal fun BytecodePatchContext.fillBucketStubs(tray: TrayBuckets) {
                 if-eqz p0, :none
                 check-cast p0, $TREE_JNI
                 const p1, ${treeFieldKey(ID_FIELD)}
+                invoke-virtual { p0, p1 }, $TREE_JNI->getString(I)Ljava/lang/String;
+                move-result-object p0
+                :none
+                return-object p0
+            """,
+        )
+        // Gray out watched stories (#666) finds a bucket's tile in Home's row by the name it reads out.
+        stub(OWNER_NAME_STUB, "Ljava/lang/Object;", "Ljava/lang/Object;", "I").addInstructions(
+            0,
+            """
+                check-cast p0, ${tray.bucket}
+                invoke-interface { p0 }, ${tray.bucket}->${tray.owner}()${tray.ownerType}
+                move-result-object p0
+                if-eqz p0, :none
+                check-cast p0, $TREE_JNI
+                const p1, ${treeFieldKey(NAME_FIELD)}
                 invoke-virtual { p0, p1 }, $TREE_JNI->getString(I)Ljava/lang/String;
                 move-result-object p0
                 :none

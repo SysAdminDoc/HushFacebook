@@ -102,6 +102,9 @@ internal const val TYPE_NAME = "getTypeName"
 internal const val ID_FIELD = "id"
 internal const val EXPIRATION_FIELD = "expiration_time"
 
+/** The GraphQL field holding the name of a bucket's owner, the one its tile in Home's row reads out (#666). */
+internal const val NAME_FIELD = "name"
+
 /** The id accessor a tree model's interface declares, a kept name. */
 internal const val GET_ID = "getId"
 

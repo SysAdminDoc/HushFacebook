@@ -3078,6 +3078,10 @@ Resume this reel	Возобновить это видео
 Cancel this reel	Отменить это видео
 Hide stories you scrolled past	Скрывать пролистанные Истории
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	История, мимо которой вы пролистали в панели Историй, исчезает из неё при следующем открытии Facebook, даже если вы её не смотрели. Новая История возвращает этого человека.
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	Делать просмотренные Истории серыми
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Истории, которые вы уже посмотрели, становятся бледными и серыми в строке Историй на Главной, чтобы новые были заметнее. Работает и с Просматривать Истории анонимно. Применяется при следующей загрузке Историй на Главной.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Использовать логотип Hushfacebook
 # context: summary under Use the Hushfacebook logo

@@ -3022,6 +3022,10 @@ Resume this reel	บันทึก Reel นี้ต่อ
 Cancel this reel	ยกเลิกการบันทึก Reel นี้
 Hide stories you scrolled past	ซ่อนสตอรี่ที่คุณเลื่อนผ่านไปแล้ว
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	สตอรี่ที่คุณเลื่อนผ่านไปแล้วในถาดสตอรี่จะหายไปจากถาดเมื่อคุณเปิด Facebook ในครั้งถัดไป แม้ว่าคุณจะไม่ได้ดูก็ตาม สตอรี่ใหม่จะทำให้บุคคลนั้นกลับมาแสดงอีกครั้ง
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	แสดงสตอรี่ที่ดูแล้วเป็นสีเทา
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	สตอรี่ที่คุณดูแล้วจะแสดงเป็นสีจางและสีเทาในแถวสตอรี่ในหน้าหลัก เพื่อให้สตอรี่ใหม่โดดเด่น ใช้ได้กับดูสตอรี่แบบไม่เปิดเผยตัวตนด้วย จะมีผลเมื่อหน้าหลักโหลดสตอรี่ในครั้งต่อไป
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	ใช้โลโก้ Hushfacebook
 # context: summary under Use the Hushfacebook logo

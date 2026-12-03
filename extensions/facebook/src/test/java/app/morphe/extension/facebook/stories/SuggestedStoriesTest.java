@@ -497,6 +497,63 @@ public class SuggestedStoriesTest {
     }
 
     /**
+     * Gray out watched stories (#666): each story a tray keeps is noted under its owner's name, watched
+     * or not, so its tile in Home's row can tell by the name it reads out. The longest name a label
+     * holds wins, so Kate's tile isn't taken for Kate Smith's.
+     */
+    @Test
+    public void grayOutWatchedStoriesNotesEachKeptStoryByItsOwnersName() {
+        SuggestedStories.forgetTileNamesForTests();
+        Settings.GRAY_WATCHED_STORIES.save(true);
+        Settings.HIDE_CONTACT_IMPORT_CARD.save(false);
+        try {
+            Bucket fresh = new Bucket(false, null).ownedBy("User").named("Kate");
+            Bucket watched = new Bucket(false, null).ownedBy("User").named("Kate Smith").watched();
+            Bucket suggestion = new Bucket(true, null).ownedBy("User").named("Cy Park").watched();
+            Bucket card = Bucket.of(Type.CONTACT_IMPORTER_STORY).named("Dee Ray");
+            Object tray = SuggestedStoriesForTests.keptBuckets(Arrays.asList(fresh, watched, suggestion, card));
+            assertEquals("the switch leaves the tray to the others", Arrays.asList(fresh, watched, card), tray);
+
+            assertEquals(Boolean.TRUE, SuggestedStories.watchedTile("Open Kate Smith's story again, story"));
+            assertEquals(Boolean.FALSE, SuggestedStories.watchedTile("Open Kate's story, unseen story"));
+            assertNull("a suggestion that left the tray has no tile", SuggestedStories.watchedTile("Open Cy Park's story"));
+            assertNull("a card isn't a story", SuggestedStories.watchedTile("Dee Ray, Find friends"));
+            assertNull(SuggestedStories.watchedTile("Add to story"));
+            assertNull(SuggestedStories.watchedTile(""));
+            assertNull(SuggestedStories.watchedTile(null));
+            assertTrue(statusLine(), statusLine().endsWith(" 0 missing"));
+
+            // The next tray says what changed: a new story from Kate Smith comes in unwatched.
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(new Bucket(false, null).ownedBy("User").named("Kate Smith")));
+            assertEquals(Boolean.FALSE, SuggestedStories.watchedTile("Open Kate Smith's story, unseen story"));
+        } finally {
+            Settings.GRAY_WATCHED_STORIES.resetToDefault();
+            SuggestedStories.forgetTileNamesForTests();
+        }
+    }
+
+    /** Switched off, no tray notes a name, and a build whose name stub is unfilled notes none and says so. */
+    @Test
+    public void grayOutWatchedStoriesOffOrUnfilledNotesNoName() {
+        SuggestedStories.forgetTileNamesForTests();
+        try {
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(new Bucket(false, null).ownedBy("User").named("Bo Kim").watched()));
+            assertNull(SuggestedStories.watchedTile("Open Bo Kim's story again, story"));
+            assertTrue(statusLine(), statusLine().endsWith(" 0 missing"));
+
+            Settings.GRAY_WATCHED_STORIES.save(true);
+            SuggestedStories.keptBuckets(Arrays.asList(new Bucket(false, null).ownedBy("User").named("Bo Kim").watched()),
+                    typeReadBy(SuggestedStoriesForTests.STAND_IN::type));
+            assertNull(SuggestedStories.watchedTile("Open Bo Kim's story again, story"));
+            assertTrue(statusLine(), statusLine().contains("1 missing"));
+            assertTrue(statusLine(), statusLine().contains("tray bucket#story_bucket_owner.name"));
+        } finally {
+            Settings.GRAY_WATCHED_STORIES.resetToDefault();
+            SuggestedStories.forgetTileNamesForTests();
+        }
+    }
+
+    /**
      * The test stand-in with its type read swapped for {@code type}, and every other read, the copy
      * included, as the stand-in has it. {@link #standIn} can't serve here: its copy is the unfilled
      * stub, so a tray it filters always comes back whole.

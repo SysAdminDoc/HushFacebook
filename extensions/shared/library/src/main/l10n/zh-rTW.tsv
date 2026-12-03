@@ -3026,6 +3026,10 @@ Resume this reel	繼續這個 Reels
 Cancel this reel	取消這個 Reels
 Hide stories you scrolled past	隱藏滑過的限時動態
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	你在橫幅中滑過的限時動態，下次開啟 Facebook 時會從橫幅中消失，即使你沒看過。有新的限時動態時，這個人會重新出現。
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	將已看過的限時動態變灰
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	已看過的限時動態會在首頁頂端的限時動態列中變淡變灰，讓新的限時動態更醒目。開啟匿名觀看限時動態時同樣有效。下次首頁載入限時動態時生效。
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	使用 Hushfacebook 標誌
 # context: summary under Use the Hushfacebook logo

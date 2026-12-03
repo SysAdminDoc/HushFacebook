@@ -5,7 +5,10 @@
 package app.morphe.extension.facebook.stories;
 
 import android.content.Context;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Outline;
+import android.graphics.Paint;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -48,6 +51,18 @@ public final class StoriesTrayCircles {
     /** Lists already watched, so a recycled wrapper is not given a second listener. */
     private static final Map<ViewGroup, Boolean> WATCHED = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** Views {@link #gray} drew faded and gray, so a recycled tile showing another story gets its color back. */
+    private static final Map<View, Boolean> GRAYED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** How faded a watched story's tile is drawn (#666). */
+    static final float GRAY_ALPHA = 0.5f;
+
+    /** How deep in a tile the view reading its story out sits: one level down on 588. */
+    private static final int LABEL_DEPTH = 3;
+
+    @Nullable
+    private static Paint gray;
+
     private StoriesTrayCircles() {
     }
 
@@ -62,8 +77,11 @@ public final class StoriesTrayCircles {
      */
     public static void container(@Nullable View wrapper) {
         try {
-            if (!(wrapper instanceof ViewGroup) || !Utils.settingsReady() || !Settings.STORIES_TRAY_CIRCLES.get()) return;
-            HookStatus.invoked(FamilyNames.STORIES_TRAY_CIRCLES);
+            if (!(wrapper instanceof ViewGroup) || !Utils.settingsReady()) return;
+            boolean circles = Settings.STORIES_TRAY_CIRCLES.get();
+            // Gray out watched stories (#666) draws on the same tiles.
+            if (!circles && !SuggestedStories.grayWatched()) return;
+            if (circles) HookStatus.invoked(FamilyNames.STORIES_TRAY_CIRCLES);
             ViewGroup group = (ViewGroup) wrapper;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View child = group.getChildAt(i);
@@ -83,9 +101,9 @@ public final class StoriesTrayCircles {
                 try {
                     if (parent.getId() != trayId || trayId == 0) return;
                     if (TILES.put(child, Boolean.TRUE) == null) {
-                        child.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> round(view));
+                        child.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> tile(view));
                     }
-                    round(child);
+                    tile(child);
                 } catch (Throwable failure) {
                     HookStatus.threw(FamilyNames.STORIES_TRAY_CIRCLES, "tray tile", failure);
                 }
@@ -95,6 +113,76 @@ public final class StoriesTrayCircles {
             public void onChildViewRemoved(View parent, View child) {
             }
         });
+    }
+
+    /** A tile of the row, as it's added and on each layout after: rounded and grayed by their switches. Never throws. */
+    static void tile(View tile) {
+        try {
+            if (Settings.STORIES_TRAY_CIRCLES.get()) round(tile);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORIES_TRAY_CIRCLES, "tray tile", failure);
+        }
+        try {
+            gray(tile);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "tray tile gray", failure);
+        }
+    }
+
+    /**
+     * Gray out watched stories (#666): the part of [tile] that reads its story out, such as "Open
+     * Kate's story, unseen story", drawn faded and without color when the tray said you watched it,
+     * and drawn as Facebook does otherwise, a recycled tile included. The tile itself keeps its alpha,
+     * which the list's add animation sets.
+     */
+    static void gray(View tile) {
+        View labelled = labelled(tile, 0);
+        boolean on = SuggestedStories.grayWatched();
+        Boolean watched = on && labelled != null ? SuggestedStories.watchedTile(labelled.getContentDescription()) : null;
+        restoreGrayedInside(tile, Boolean.TRUE.equals(watched) ? labelled : null, 0);
+        if (!Boolean.TRUE.equals(watched)) return;
+        if (GRAYED.put(labelled, Boolean.TRUE) == null || labelled.getLayerType() != View.LAYER_TYPE_HARDWARE) {
+            labelled.setLayerType(View.LAYER_TYPE_HARDWARE, grayPaint());
+        }
+        if (labelled.getAlpha() != GRAY_ALPHA) labelled.setAlpha(GRAY_ALPHA);
+        HookStatus.bound(FamilyNames.SUGGESTED_STORIES, "tray tile gray");
+    }
+
+    /** The first view in [view], itself included, a few levels deep, that reads something out. */
+    @Nullable
+    static View labelled(View view, int depth) {
+        CharSequence label = view.getContentDescription();
+        if (label != null && label.length() > 0) return view;
+        if (depth >= LABEL_DEPTH || !(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View found = labelled(group.getChildAt(i), depth + 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    /** Draws every view in [view] this grayed as Facebook does again, all but [keep]. */
+    private static void restoreGrayedInside(View view, @Nullable View keep, int depth) {
+        if (view != keep && GRAYED.remove(view) != null) {
+            view.setLayerType(View.LAYER_TYPE_NONE, null);
+            view.setAlpha(1f);
+        }
+        if (depth >= LABEL_DEPTH || !(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) restoreGrayedInside(group.getChildAt(i), keep, depth + 1);
+    }
+
+    private static Paint grayPaint() {
+        Paint paint = gray;
+        if (paint == null) {
+            ColorMatrix noColor = new ColorMatrix();
+            noColor.setSaturation(0f);
+            paint = new Paint();
+            paint.setColorFilter(new ColorMatrixColorFilter(noColor));
+            gray = paint;
+        }
+        return paint;
     }
 
     /**
@@ -191,10 +279,11 @@ public final class StoriesTrayCircles {
         HookStatus.bound(FamilyNames.STORIES_TRAY_CIRCLES, "tray tile");
     }
 
-    /** For tests: forgets the watched lists and the row's id. */
+    /** For tests: forgets the watched lists, the grayed views and the row's id. */
     static void forgetForTests() {
         WATCHED.clear();
         TILES.clear();
+        GRAYED.clear();
         trayId = 0;
     }
 }
