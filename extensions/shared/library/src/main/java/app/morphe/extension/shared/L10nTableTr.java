@@ -1771,8 +1771,6 @@ final class L10nTableTr {
                 "\u00d6nerilen hikayeleri gizle");
         table.put("Hide the 2x popups",
                 "2x a\u00e7\u0131l\u0131r pencerelerini gizle");
-        table.put("Hide the 5-second skip buttons",
-                "5 saniyelik atlama d\u00fc\u011fmelerini gizle");
         table.put("Hide the AI content label on reels",
                 "Reels'te yapay zeka i\u00e7eri\u011fi etiketini gizle");
         table.put("Hide the Ad Center tab",
@@ -1781,11 +1779,11 @@ final class L10nTableTr {
                 "Payla\u015f\u0131lan reel'lerde Arkada\u015f ekle penceresini gizle");
         table.put("Hide the Back reminder",
                 "Geri hat\u0131rlatmas\u0131n\u0131 gizle");
+        table.put("Hide the Commission eligible label",
+                "\u201cKomisyona uygun\u201d etiketini gizle");
     }
 
     private static void fill14(Map<String, String> table) {
-        table.put("Hide the Commission eligible label",
-                "\u201cKomisyona uygun\u201d etiketini gizle");
         table.put("Hide the Create button",
                 "Olu\u015ftur d\u00fc\u011fmesini gizle");
         table.put("Hide the Create tab",
@@ -1904,11 +1902,11 @@ final class L10nTableTr {
                 "Canl\u0131 video yorum \u00e7ubu\u011funu gizle");
         table.put("Hide the new comments pop-up",
                 "Yeni yorumlar a\u00e7\u0131l\u0131r bildirimini gizle");
+        table.put("Hide the notes and active now row",
+                "Not ve etkin sat\u0131r\u0131n\u0131 gizle");
     }
 
     private static void fill15(Map<String, String> table) {
-        table.put("Hide the notes and active now row",
-                "Not ve etkin sat\u0131r\u0131n\u0131 gizle");
         table.put("Hide the pull down to lock hint",
                 "Kilitlemek i\u00e7in a\u015fa\u011f\u0131 \u00e7ek ipucunu gizle");
         table.put("Hide the reaction preview on comments",
@@ -1917,6 +1915,8 @@ final class L10nTableTr {
                 "G\u00f6nderilerdeki tepki \u00f6nizlemesini gizle");
         table.put("Hide the reply bar",
                 "Yan\u0131t \u00e7ubu\u011funu gizle");
+        table.put("Hide the rewind and forward buttons",
+                "Geri ve ileri sarma d\u00fc\u011fmelerini gizle");
         table.put("Hide the search button",
                 "Arama d\u00fc\u011fmesini gizle");
         table.put("Hide the search pill on reels",
@@ -3921,8 +3921,6 @@ final class L10nTableTr {
                 "Facebook'un yapay zekayla yap\u0131ld\u0131 olarak i\u015faretledi\u011fi reels'lerden \"Yapay zeka i\u00e7eri\u011fi\" veya \"Yapay zeka bilgisi\" etiketini kald\u0131r\u0131r. De\u011fi\u015fiklik bir sonraki reel'den itibaren g\u00f6r\u00fcn\u00fcr.");
         table.put("Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.",
                 "G\u00f6nderi, reels ve hik\u00e2ye olu\u015fturmak i\u00e7in kullan\u0131lan + d\u00fc\u011fmesini \u00fcst \u00e7ubuktan kald\u0131r\u0131r. De\u011fi\u015fikli\u011fi g\u00f6rmek i\u00e7in Facebook'u yeniden ba\u015flat\u0131n.");
-        table.put("Takes the 5-second rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
-                "Oynat d\u00fc\u011fmesinin yan\u0131ndaki 5 saniye geri ve ileri sarma d\u00fc\u011fmelerini kald\u0131r\u0131r. Herhangi bir tarafa \u00e7ift dokunmak yine atlar. De\u011fi\u015fiklik sonraki videodan itibaren g\u00f6r\u00fcn\u00fcr.");
         table.put("Takes the Back arrow off the top of a video or reel you open, and Menu off the top of the Reels tab. Your phone's back gesture or button still goes back.",
                 "A\u00e7t\u0131\u011f\u0131n bir videonun ya da reel'in \u00fcst\u00fcndeki Geri okunu ve Reels sekmesinin \u00fcst\u00fcndeki Men\u00fc'y\u00fc kald\u0131r\u0131r. Telefonunun geri hareketi ya da d\u00fc\u011fmesi yine geri g\u00f6t\u00fcr\u00fcr.");
         table.put("Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.",
@@ -3969,6 +3967,8 @@ final class L10nTableTr {
                 "Reels'in alt\u0131ndaki profil resmini kald\u0131r\u0131r, b\u00f6ylece sahibinin ad\u0131 resmin oldu\u011fu yerden ba\u015flar. De\u011fi\u015fiklik bir sonraki reel'den itibaren g\u00f6r\u00fcn\u00fcr.");
         table.put("Takes the profile picture off the top of posts, so the name starts where the picture was. A change shows on the posts drawn after it.",
                 "G\u00f6nderilerin \u00fcst\u00fcndeki profil resmini kald\u0131r\u0131r, b\u00f6ylece ad resmin oldu\u011fu yerden ba\u015flar. De\u011fi\u015fiklik, sonras\u0131nda g\u00f6sterilen g\u00f6nderilerde g\u00f6r\u00fcn\u00fcr.");
+        table.put("Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
+                "Oynat d\u00fc\u011fmesinin yan\u0131ndaki geri ve ileri sarma d\u00fc\u011fmelerini kald\u0131r\u0131r. Herhangi bir tarafa \u00e7ift dokunmak yine atlar. De\u011fi\u015fiklik sonraki videodan itibaren g\u00f6r\u00fcn\u00fcr.");
         table.put("Takes the row of profile pictures off the share sheet, the people Facebook suggests sending a post to. The search box and the other ways to share stay.",
                 "Payla\u015f\u0131m ekran\u0131ndaki profil foto\u011fraf\u0131 s\u0131ras\u0131n\u0131, yani Facebook'un bir g\u00f6nderiyi g\u00f6ndermeyi \u00f6nerdi\u011fi ki\u015fileri kald\u0131r\u0131r. Arama kutusu ve payla\u015fman\u0131n di\u011fer yollar\u0131 kal\u0131r.");
         table.put("Takes the row of suggested replies off the bottom of a story. The reply box stays. Applies from the next story you open.",

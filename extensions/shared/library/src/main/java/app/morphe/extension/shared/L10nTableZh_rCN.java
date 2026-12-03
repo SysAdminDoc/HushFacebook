@@ -1771,8 +1771,6 @@ final class L10nTableZh_rCN {
                 "\u9690\u85cf\u63a8\u8350\u5feb\u62cd");
         table.put("Hide the 2x popups",
                 "\u9690\u85cf 2x \u5f39\u51fa\u63d0\u793a");
-        table.put("Hide the 5-second skip buttons",
-                "\u9690\u85cf 5 \u79d2\u5feb\u8fdb\u5feb\u9000\u6309\u94ae");
         table.put("Hide the AI content label on reels",
                 "\u9690\u85cf Reels \u4e0a\u7684 AI \u5185\u5bb9\u6807\u7b7e");
         table.put("Hide the Ad Center tab",
@@ -1781,11 +1779,11 @@ final class L10nTableZh_rCN {
                 "\u9690\u85cf\u5206\u4eab\u7684 Reels \u4e0a\u7684\u52a0\u597d\u53cb\u5f39\u7a97");
         table.put("Hide the Back reminder",
                 "\u9690\u85cf\u8fd4\u56de\u952e\u63d0\u9192");
+        table.put("Hide the Commission eligible label",
+                "\u9690\u85cf\u201c\u7b26\u5408\u4f63\u91d1\u6761\u4ef6\u201d\u6807\u7b7e");
     }
 
     private static void fill14(Map<String, String> table) {
-        table.put("Hide the Commission eligible label",
-                "\u9690\u85cf\u201c\u7b26\u5408\u4f63\u91d1\u6761\u4ef6\u201d\u6807\u7b7e");
         table.put("Hide the Create button",
                 "\u9690\u85cf\u521b\u5efa\u6309\u94ae");
         table.put("Hide the Create tab",
@@ -1904,11 +1902,11 @@ final class L10nTableZh_rCN {
                 "\u9690\u85cf\u76f4\u64ad\u89c6\u9891\u7684\u8bc4\u8bba\u680f");
         table.put("Hide the new comments pop-up",
                 "\u9690\u85cf\u65b0\u8bc4\u8bba\u5f39\u7a97");
+        table.put("Hide the notes and active now row",
+                "\u9690\u85cf\u4fbf\u7b7e\u548c\u5728\u7ebf\u597d\u53cb\u884c");
     }
 
     private static void fill15(Map<String, String> table) {
-        table.put("Hide the notes and active now row",
-                "\u9690\u85cf\u4fbf\u7b7e\u548c\u5728\u7ebf\u597d\u53cb\u884c");
         table.put("Hide the pull down to lock hint",
                 "\u9690\u85cf\u201c\u4e0b\u62c9\u9501\u5b9a\u201d\u63d0\u793a");
         table.put("Hide the reaction preview on comments",
@@ -1917,6 +1915,8 @@ final class L10nTableZh_rCN {
                 "\u9690\u85cf\u5e16\u5b50\u4e0a\u7684\u56de\u5e94\u9884\u89c8");
         table.put("Hide the reply bar",
                 "\u9690\u85cf\u56de\u590d\u680f");
+        table.put("Hide the rewind and forward buttons",
+                "\u9690\u85cf\u5feb\u8fdb\u5feb\u9000\u6309\u94ae");
         table.put("Hide the search button",
                 "\u9690\u85cf\u641c\u7d22\u6309\u94ae");
         table.put("Hide the search pill on reels",
@@ -3921,8 +3921,6 @@ final class L10nTableZh_rCN {
                 "\u53bb\u6389 Facebook \u6807\u8bb0\u4e3a\u7528 AI \u5236\u4f5c\u7684 Reels \u4e0a\u7684\u201cAI \u5185\u5bb9\u201d\u6216\u201cAI \u4fe1\u606f\u201d\u6807\u7b7e\u3002\u66f4\u6539\u4f1a\u4ece\u4e0b\u4e00\u4e2a Reels \u5f00\u59cb\u663e\u793a\u3002");
         table.put("Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.",
                 "\u4ece\u9876\u680f\u79fb\u9664\u7528\u4e8e\u521b\u5efa\u5e16\u5b50\u3001Reels \u548c\u5feb\u62cd\u7684 + \u6309\u94ae\u3002\u91cd\u542f Facebook \u540e\u53ef\u770b\u5230\u66f4\u6539\u3002");
-        table.put("Takes the 5-second rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
-                "\u53bb\u6389\u64ad\u653e\u6309\u94ae\u4e24\u4fa7\u7684 5 \u79d2\u540e\u9000\u548c\u524d\u8fdb\u6309\u94ae\u3002\u5728\u4efb\u610f\u4e00\u4fa7\u70b9\u6309\u4e24\u4e0b\u4ecd\u53ef\u8df3\u8f6c\u3002\u66f4\u6539\u4f1a\u4ece\u4e0b\u4e00\u4e2a\u89c6\u9891\u5f00\u59cb\u663e\u793a\u3002");
         table.put("Takes the Back arrow off the top of a video or reel you open, and Menu off the top of the Reels tab. Your phone's back gesture or button still goes back.",
                 "\u53bb\u6389\u4f60\u6253\u5f00\u7684\u89c6\u9891\u6216 Reels \u9876\u90e8\u7684\u8fd4\u56de\u7bad\u5934\uff0c\u4ee5\u53ca Reels \u6807\u7b7e\u9875\u9876\u90e8\u7684\u83dc\u5355\u6309\u94ae\u3002\u624b\u673a\u7684\u8fd4\u56de\u624b\u52bf\u6216\u8fd4\u56de\u952e\u4ecd\u7136\u53ef\u4ee5\u8fd4\u56de\u3002");
         table.put("Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.",
@@ -3969,6 +3967,8 @@ final class L10nTableZh_rCN {
                 "\u53bb\u6389 Reels \u5e95\u90e8\u7684\u5934\u50cf\uff0c\u4f5c\u8005\u540d\u5b57\u4ece\u5934\u50cf\u539f\u6765\u7684\u4f4d\u7f6e\u5f00\u59cb\u3002\u66f4\u6539\u4f1a\u4ece\u4e0b\u4e00\u4e2a Reels \u5f00\u59cb\u663e\u793a\u3002");
         table.put("Takes the profile picture off the top of posts, so the name starts where the picture was. A change shows on the posts drawn after it.",
                 "\u53bb\u6389\u5e16\u5b50\u9876\u90e8\u7684\u5934\u50cf\uff0c\u540d\u5b57\u4ece\u5934\u50cf\u539f\u6765\u7684\u4f4d\u7f6e\u5f00\u59cb\u3002\u66f4\u6539\u5bf9\u4e4b\u540e\u663e\u793a\u7684\u5e16\u5b50\u751f\u6548\u3002");
+        table.put("Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
+                "\u53bb\u6389\u64ad\u653e\u6309\u94ae\u4e24\u4fa7\u7684\u540e\u9000\u548c\u524d\u8fdb\u6309\u94ae\u3002\u5728\u4efb\u610f\u4e00\u4fa7\u70b9\u6309\u4e24\u4e0b\u4ecd\u53ef\u8df3\u8f6c\u3002\u66f4\u6539\u4f1a\u4ece\u4e0b\u4e00\u4e2a\u89c6\u9891\u5f00\u59cb\u663e\u793a\u3002");
         table.put("Takes the row of profile pictures off the share sheet, the people Facebook suggests sending a post to. The search box and the other ways to share stay.",
                 "\u79fb\u9664\u5206\u4eab\u9762\u677f\u4e0a\u7684\u5934\u50cf\u884c\uff0c\u5373 Facebook \u5efa\u8bae\u4f60\u628a\u5e16\u5b50\u53d1\u9001\u7ed9\u7684\u4eba\u3002\u641c\u7d22\u6846\u548c\u5176\u4ed6\u5206\u4eab\u65b9\u5f0f\u4fdd\u7559\u3002");
         table.put("Takes the row of suggested replies off the bottom of a story. The reply box stays. Applies from the next story you open.",

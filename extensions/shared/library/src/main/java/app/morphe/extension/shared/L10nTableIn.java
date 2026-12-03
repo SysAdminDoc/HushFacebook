@@ -1771,8 +1771,6 @@ final class L10nTableIn {
                 "Sembunyikan cerita yang disarankan");
         table.put("Hide the 2x popups",
                 "Sembunyikan popup 2x");
-        table.put("Hide the 5-second skip buttons",
-                "Sembunyikan tombol lompat 5 detik");
         table.put("Hide the AI content label on reels",
                 "Sembunyikan label konten AI di reel");
         table.put("Hide the Ad Center tab",
@@ -1781,11 +1779,11 @@ final class L10nTableIn {
                 "Sembunyikan pop-up Tambahkan teman di reel yang dibagikan");
         table.put("Hide the Back reminder",
                 "Sembunyikan pengingat Kembali");
+        table.put("Hide the Commission eligible label",
+                "Sembunyikan label \u201cMemenuhi syarat komisi\u201d");
     }
 
     private static void fill14(Map<String, String> table) {
-        table.put("Hide the Commission eligible label",
-                "Sembunyikan label \u201cMemenuhi syarat komisi\u201d");
         table.put("Hide the Create button",
                 "Sembunyikan tombol Buat");
         table.put("Hide the Create tab",
@@ -1904,11 +1902,11 @@ final class L10nTableIn {
                 "Sembunyikan bilah komentar video siaran langsung");
         table.put("Hide the new comments pop-up",
                 "Sembunyikan pop-up komentar baru");
+        table.put("Hide the notes and active now row",
+                "Sembunyikan baris catatan dan yang aktif");
     }
 
     private static void fill15(Map<String, String> table) {
-        table.put("Hide the notes and active now row",
-                "Sembunyikan baris catatan dan yang aktif");
         table.put("Hide the pull down to lock hint",
                 "Sembunyikan petunjuk tarik ke bawah untuk mengunci");
         table.put("Hide the reaction preview on comments",
@@ -1917,6 +1915,8 @@ final class L10nTableIn {
                 "Sembunyikan pratinjau reaksi di postingan");
         table.put("Hide the reply bar",
                 "Sembunyikan bilah balasan");
+        table.put("Hide the rewind and forward buttons",
+                "Sembunyikan tombol mundur dan maju");
         table.put("Hide the search button",
                 "Sembunyikan tombol cari");
         table.put("Hide the search pill on reels",
@@ -3921,8 +3921,6 @@ final class L10nTableIn {
                 "Menghapus label \"Konten AI\" atau \"Info AI\" dari reel yang ditandai Facebook sebagai dibuat dengan AI. Perubahan terlihat mulai reel berikutnya.");
         table.put("Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.",
                 "Menghapus tombol + untuk membuat postingan, reel, dan cerita dari bilah atas. Mulai ulang Facebook untuk melihat perubahannya.");
-        table.put("Takes the 5-second rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
-                "Menghapus tombol mundur dan maju 5 detik dari samping tombol putar. Ketuk dua kali di sisi mana pun tetap melompat. Perubahan berlaku mulai video berikutnya.");
         table.put("Takes the Back arrow off the top of a video or reel you open, and Menu off the top of the Reels tab. Your phone's back gesture or button still goes back.",
                 "Menghapus panah Kembali dari bagian atas video atau reel yang kamu buka, dan Menu dari bagian atas tab Reels. Gestur atau tombol kembali di ponselmu tetap berfungsi.");
         table.put("Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.",
@@ -3969,6 +3967,8 @@ final class L10nTableIn {
                 "Menghapus foto profil dari bagian bawah reel, sehingga nama pembuatnya dimulai di tempat foto tadi. Perubahan terlihat mulai reel berikutnya.");
         table.put("Takes the profile picture off the top of posts, so the name starts where the picture was. A change shows on the posts drawn after it.",
                 "Menghapus foto profil dari bagian atas postingan, sehingga nama dimulai di tempat foto tadi. Perubahan terlihat pada postingan yang ditampilkan setelahnya.");
+        table.put("Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
+                "Menghapus tombol mundur dan maju dari samping tombol putar. Ketuk dua kali di sisi mana pun tetap melompat. Perubahan berlaku mulai video berikutnya.");
         table.put("Takes the row of profile pictures off the share sheet, the people Facebook suggests sending a post to. The search box and the other ways to share stay.",
                 "Menghapus deretan foto profil dari lembar berbagi, yaitu orang-orang yang disarankan Facebook untuk dikirimi kiriman. Kotak pencarian dan cara berbagi lainnya tetap ada.");
         table.put("Takes the row of suggested replies off the bottom of a story. The reply box stays. Applies from the next story you open.",

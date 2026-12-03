@@ -294,7 +294,7 @@ final class VideoPages {
                     L10n.t("Takes the gray circle off the play, skip and speaker buttons over a paused reel or "
                             + "video. A change shows from the next video.")));
             reels.addPreference(toggle(context, Settings.HIDE_VIDEO_SKIP_BUTTONS,
-                    L10n.t("Takes the 5-second rewind and forward buttons away from beside the play button. "
+                    L10n.t("Takes the rewind and forward buttons away from beside the play button. "
                             + "A double tap on either side still skips. A change shows from the next video.")));
             // The audio line is one of the chips, built as each reel's footer is.
             reels.addPreference(toggle(context, Settings.HIDE_REEL_AUDIO_LINE,

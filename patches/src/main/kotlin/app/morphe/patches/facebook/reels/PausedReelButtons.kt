@@ -31,7 +31,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * writes one down.
  *
  * - The video controls (LX/08n7;, the class loading "FbShortsVideoControlComponent") build each
- *   5-second skip in one static builder (A0G(Drawable, ..., I ms, Z, Z, Z forward)), called once for
+ *   skip (5 or 10 seconds) in one static builder (A0G(Drawable, ..., I ms, Z, Z, Z forward)), called once for
  *   rewind and once for forward, which loads "rewind_component_transition_key" and
  *   "fast_forward_component_transition_key". Its first two flags are checked with if-eqz straight
  *   into a const/4 0 and return-object: no skip. The render takes that null as no button. So the hook
@@ -129,7 +129,7 @@ private fun BytecodePatchContext.videoControls(): List<ClassDef> =
 internal fun BytecodePatchContext.hideSkipButtons() {
     val found = videoControls().flatMap { owner -> methodsHolding(owner, REWIND_KEY).filter { skipButtonFlag(it) != null }.map { owner.type to it } }
     val (owner, holder) = found.singleOrNull()
-        ?: throw PatchException("$PATCH: expected one builder of the 5-second skip buttons, found ${found.size}")
+        ?: throw PatchException("$PATCH: expected one builder of the rewind and forward buttons, found ${found.size}")
     val method = mutableClassDefBy(owner).methods.single {
         it.name == holder.name && it.parameterTypes.map(CharSequence::toString) == holder.parameterTypes.map(CharSequence::toString)
     }

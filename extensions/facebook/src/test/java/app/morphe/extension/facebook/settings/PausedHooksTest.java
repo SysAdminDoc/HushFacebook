@@ -890,7 +890,7 @@ public class PausedHooksTest {
                 () -> !ReelDeclutter.showsSoundButton(true),
                 // And the footer's speaker, when the footer builds it.
                 () -> ReelDeclutter.soundButton(new Object()) == null,
-                // The 5-second skip buttons beside a paused reel's play button stay out (#665).
+                // The rewind and forward buttons beside a paused reel's play button stay out (#665).
                 () -> !app.morphe.extension.facebook.reels.PausedReelButtons.showsSkipButtons(1),
                 // Move the speaker above the three dots hands it from the corner to the side column.
                 () -> {

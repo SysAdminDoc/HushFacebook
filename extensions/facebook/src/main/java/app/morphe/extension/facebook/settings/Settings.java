@@ -1253,8 +1253,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_video_button_circles", FALSE);
 
     /**
-     * The 5-second rewind and forward buttons beside a paused reel's play button aren't built, since a
-     * double tap on either side skips too ({@link app.morphe.extension.facebook.reels.PausedReelButtons#showsSkipButtons},
+     * The rewind and forward buttons beside a paused reel's play button (5 or 10 seconds, as Facebook
+     * picks for the video) aren't built, since a double tap on either side skips too
+     * ({@link app.morphe.extension.facebook.reels.PausedReelButtons#showsSkipButtons},
      * #665). Off by default. A change shows from the next video.
      */
     public static final BooleanSetting HIDE_VIDEO_SKIP_BUTTONS =

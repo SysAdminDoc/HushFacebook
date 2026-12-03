@@ -13,8 +13,8 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
- * The buttons over a paused reel or Watch video (#665): the play button, the two 5-second skips beside
- * it and the speaker the video controls can build, each on a gray circle.
+ * The buttons over a paused reel or Watch video (#665): the play button, the two skips beside it (5 or
+ * 10 seconds, as Facebook picks for the video) and the speaker the video controls can build, each on a gray circle.
  *
  * <ul>
  *   <li>{@link #circleColor} is called in place of the circle's {@code setColor}, in the controls'
@@ -81,7 +81,7 @@ public final class PausedReelButtons {
 
     /**
      * Injection point, at the skip button builder's entry, handed the flag it answers null for when
-     * false. An int, read non-zero as yes. Answers 0 while Hide the 5-second skip buttons is on. Never
+     * false. An int, read non-zero as yes. Answers 0 while Hide the rewind and forward buttons is on. Never
      * throws: off, before the settings are ready or on a failure, Facebook's flag stands.
      */
     public static boolean showsSkipButtons(int shows) {

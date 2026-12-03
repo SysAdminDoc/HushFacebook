@@ -1771,8 +1771,6 @@ final class L10nTableIt {
                 "Nascondi le storie suggerite");
         table.put("Hide the 2x popups",
                 "Nascondi i popup del 2x");
-        table.put("Hide the 5-second skip buttons",
-                "Nascondi i pulsanti per saltare di 5 secondi");
         table.put("Hide the AI content label on reels",
                 "Nascondi l'etichetta Contenuto IA sui reel");
         table.put("Hide the Ad Center tab",
@@ -1781,11 +1779,11 @@ final class L10nTableIt {
                 "Nascondi il pop-up Aggiungi agli amici sui reel condivisi");
         table.put("Hide the Back reminder",
                 "Nascondi il promemoria di Indietro");
+        table.put("Hide the Commission eligible label",
+                "Nascondi l'etichetta Idoneo alla commissione");
     }
 
     private static void fill14(Map<String, String> table) {
-        table.put("Hide the Commission eligible label",
-                "Nascondi l'etichetta Idoneo alla commissione");
         table.put("Hide the Create button",
                 "Nascondi il pulsante Crea");
         table.put("Hide the Create tab",
@@ -1904,11 +1902,11 @@ final class L10nTableIt {
                 "Nascondi la barra dei commenti nelle dirette");
         table.put("Hide the new comments pop-up",
                 "Nascondi il pop-up dei nuovi commenti");
+        table.put("Hide the notes and active now row",
+                "Nascondi la riga di note e persone attive");
     }
 
     private static void fill15(Map<String, String> table) {
-        table.put("Hide the notes and active now row",
-                "Nascondi la riga di note e persone attive");
         table.put("Hide the pull down to lock hint",
                 "Nascondi il suggerimento per bloccare trascinando gi\u00f9");
         table.put("Hide the reaction preview on comments",
@@ -1917,6 +1915,8 @@ final class L10nTableIt {
                 "Nascondi l'anteprima delle reazioni sui post");
         table.put("Hide the reply bar",
                 "Nascondi la barra di risposta");
+        table.put("Hide the rewind and forward buttons",
+                "Nascondi i pulsanti per tornare indietro e andare avanti");
         table.put("Hide the search button",
                 "Nascondi il pulsante di ricerca");
         table.put("Hide the search pill on reels",
@@ -3921,8 +3921,6 @@ final class L10nTableIt {
                 "Toglie l'etichetta \"Contenuto IA\" o \"Info IA\" dai reel che Facebook segna come creati con l'IA. La modifica si vede dal reel successivo.");
         table.put("Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.",
                 "Toglie dalla barra superiore il pulsante + per creare un post, un reel o una storia. Riavvia Facebook per vedere la modifica.");
-        table.put("Takes the 5-second rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
-                "Toglie i pulsanti per tornare indietro e andare avanti di 5 secondi accanto al pulsante di riproduzione. Un doppio tocco su entrambi i lati salta ancora. La modifica si vede dal video successivo.");
         table.put("Takes the Back arrow off the top of a video or reel you open, and Menu off the top of the Reels tab. Your phone's back gesture or button still goes back.",
                 "Toglie la freccia Indietro dalla parte alta di un video o di un reel che apri, e Menu dalla parte alta della scheda Reels. Il gesto o il tasto Indietro del telefono funziona comunque.");
         table.put("Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.",
@@ -3969,6 +3967,8 @@ final class L10nTableIt {
                 "Toglie l'immagine del profilo dalla parte bassa dei reel, cos\u00ec il nome dell'autore inizia dove c'era l'immagine. La modifica si vede dal reel successivo.");
         table.put("Takes the profile picture off the top of posts, so the name starts where the picture was. A change shows on the posts drawn after it.",
                 "Toglie l'immagine del profilo dalla parte alta dei post, cos\u00ec il nome inizia dove c'era l'immagine. La modifica si vede sui post mostrati dopo.");
+        table.put("Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
+                "Toglie i pulsanti per tornare indietro e andare avanti accanto al pulsante di riproduzione. Un doppio tocco su entrambi i lati salta ancora. La modifica si vede dal video successivo.");
         table.put("Takes the row of profile pictures off the share sheet, the people Facebook suggests sending a post to. The search box and the other ways to share stay.",
                 "Toglie dal menu di condivisione la fila di immagini del profilo, le persone a cui Facebook suggerisce di inviare un post. La casella di ricerca e gli altri modi di condividere restano.");
         table.put("Takes the row of suggested replies off the bottom of a story. The reply box stays. Applies from the next story you open.",

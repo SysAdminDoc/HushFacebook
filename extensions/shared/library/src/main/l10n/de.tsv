@@ -1981,8 +1981,8 @@ Speaker above the play button	Lautsprecher über der Wiedergabetaste
 Puts the speaker button right above the play button, with the other buttons you get when you tap a reel. A change shows from the next reel.	Setzt die Lautsprecher-Schaltfläche direkt über die Wiedergabetaste, zu den anderen Schaltflächen, die beim Tippen auf ein Reel erscheinen. Eine Änderung gilt ab dem nächsten Reel.
 Hide the circles behind video buttons	Kreise hinter Video-Schaltflächen ausblenden
 Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.	Entfernt den grauen Kreis hinter den Wiedergabe-, Sprung- und Lautsprecher-Schaltflächen auf einem pausierten Reel oder Video. Die Änderung gilt ab dem nächsten Video.
-Hide the 5-second skip buttons	5-Sekunden-Sprungtasten ausblenden
-Takes the 5-second rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	Entfernt die Schaltflächen zum Zurück- und Vorspringen um 5 Sekunden neben der Wiedergabetaste. Doppeltippen auf eine der beiden Seiten springt weiterhin. Die Änderung gilt ab dem nächsten Video.
+Hide the rewind and forward buttons	Tasten zum Zurück- und Vorspringen ausblenden
+Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	Entfernt die Schaltflächen zum Zurück- und Vorspringen neben der Wiedergabetaste. Doppeltippen auf eine der beiden Seiten springt weiterhin. Die Änderung gilt ab dem nächsten Video.
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	Reaktionsvorschau bei Beiträgen ausblenden
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions

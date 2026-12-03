@@ -27,7 +27,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
-/** The buttons over a paused reel (#665): their circles, the 5-second skips and the speaker's place. */
+/** The buttons over a paused reel (#665): their circles, the rewind and forward skips and the speaker's place. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
 public class PausedReelButtonsTest {
