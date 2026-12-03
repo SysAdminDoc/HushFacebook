@@ -116,9 +116,11 @@ class MaterialYouTokenFixtureTest {
          * on both ABIs, where the Litho component and the array's holder are renamed per build.
          * 588's pill bar reads it from `LX/01dW;->A2y` on both ABIs, holding 0x1010097, 0x101015d
          * and 0x7f040f9d (587's `LX/03tD;->A2y` held 0x7f040f99 third, 586's `LX/01ic;->A30` 0x7f040fc6).
+         * 589 arm64's reads `LX/01eN;->A2y`, holding 0x7f040f9c third.
          */
         val LIKES_LINE_ATTRIBUTE = mapOf(
             "585.0.0.47.54" to 0x7f040fcf, "586.0.0.52.53" to 0x7f040fc6, "588.0.0.42.55" to 0x7f040f9d,
+            "589.0.0.103.55" to 0x7f040f9c,
         )
         /**
          * The seven tokens 584 dropped from 583's 324 (all of them named in MaterialYouTheme's
@@ -283,12 +285,18 @@ class MaterialYouTokenFixtureTest {
             "L?;-><init>(Landroid/content/Context;)V@114",
             "L?;->?()V@36",
         )
+        /**
+         * 589 arm64 keeps 588's 17 (2026-12-02, from this test's output), one (L?;)V read two
+         * instructions later in its method, at 113 where 588 had 111.
+         */
+        private val SHAPES_589 = SHAPES_588.map { if (it == "L?;->?(L?;)V@111") "L?;->?(L?;)V@113" else it }
         val UNRESOLVED = mapOf(
             "585.0.0.47.54" to mapOf("arm64-v8a" to SHAPES_585, "armeabi-v7a" to SHAPES_585),
             "586.0.0.52.53" to mapOf("arm64-v8a" to SHAPES_586, "armeabi-v7a" to SHAPES_586,
                 "arm64-v8a-minapi28-storeless" to SHAPES_586_ANDROID_9),
             "588.0.0.42.55" to mapOf("arm64-v8a" to SHAPES_588, "armeabi-v7a" to SHAPES_588,
                 "arm64-v8a-minapi28-storeless" to SHAPES_588_ANDROID_9),
+            "589.0.0.103.55" to mapOf("arm64-v8a" to SHAPES_589),
         )
 
         /** A class name Redex made up for one build, or a merged lambda group's. */
