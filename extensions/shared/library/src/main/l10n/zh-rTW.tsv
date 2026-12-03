@@ -358,6 +358,10 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 Hold back camera roll processing	阻止處理相機膠卷
 # context: description of that switch; the report is a count of the photos and videos on the phone
 Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	阻止分享建議背後的相機膠卷處理作業，包括掃描相片與影片、上傳相片及相關資訊，以及回報相片與影片數量。重新啟動 Facebook 後生效。
+# context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
+Hold back motion sensors	阻止動作感應器
+# context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
+Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.	阻止 Facebook 在開啟期間一直佔用動作感應器（用於搖一搖回報問題和收集手機移動資訊），讓搖動開啟手電筒這類手機手勢可以繼續使用。搖一搖回報問題將無法使用。重新啟動 Facebook 後生效。
 # context: switch title under Privacy; link history is Facebook's own name for its list of links you opened in its built-in browser, so use Facebook's wording in your language if you know it
 Stop link history in Facebook's browser	停用 Facebook 瀏覽器的連結紀錄
 # context: description of that switch; Facebook's own browser is the one built into the app

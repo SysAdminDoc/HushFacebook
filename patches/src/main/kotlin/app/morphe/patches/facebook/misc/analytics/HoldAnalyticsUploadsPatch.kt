@@ -23,7 +23,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 /**
  * Holds back Facebook's own analytics uploads: the XAnalytics event uploader and the Papaya
  * on-device learning jobs. See AnalyticsUploadAnchors.kt for where each hook goes. A second switch
- * holds back the camera roll cloud processing and its media count reports (CameraRollAnchors.kt).
+ * holds back the camera roll cloud processing and its media count reports (CameraRollAnchors.kt), and a
+ * third Facebook's always-on motion listeners (MotionSensorAnchors.kt).
  *
  * Every anchor has to be found once: a half-applied patch would leave one sender running while the
  * switch says it's held, so a missing one stops the patch naming all of them.
@@ -37,8 +38,9 @@ val holdAnalyticsUploadsPatch = patch(
     name = "Hold back analytics uploads",
     description = "Stops Facebook sending its usage reports in the background and skips the learning jobs it " +
         "runs on your phone, so less about how you use the app leaves it. A second switch holds back the camera " +
-        "roll processing that uploads your photos and details about them for sharing suggestions. Both start off. " +
-        "Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
+        "roll processing that uploads your photos and details about them for sharing suggestions. A third stops " +
+        "Facebook keeping the motion sensor busy the whole time it's open, so phone gestures like a flashlight shake " +
+        "keep working. All three start off. Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, facebookExtensionPatch)
@@ -77,6 +79,11 @@ val holdAnalyticsUploadsPatch = patch(
                 mediaCountSwitch(method) { type -> classDefByOrNull(type) }?.let { method to it }
             }.orEmpty(),
         )
+        val motion = motionListeners()
+        if (motion.shake.isEmpty()) missing += "shake to report's sensor listener"
+        if (motion.accelerometer.isEmpty()) missing += "the accelerometer originator's sensor listener"
+        val sensorCallers = sensorRegistrationCallers()
+        if (sensorCallers.isEmpty()) missing += "a sensor listener registration"
         if (missing.isNotEmpty()) {
             throw PatchException(
                 "$PATCH: could not find " + missing.joinToString("; ") +
@@ -98,6 +105,8 @@ val holdAnalyticsUploadsPatch = patch(
         mutable(resume!!.first).skipUploadWhenHeld(resume.second, RESUME_UPLOADING)
         mutable(processing!!).holdProcessingFirst()
         mutable(mediaCount!!.first).passMediaCountSwitch(mediaCount.second)
+        markHeld(motion.shake + motion.accelerometer)
+        rerouteSensorRegistrations(sensorCallers)
         enableStatus("analyticsUploads")
     }
 }

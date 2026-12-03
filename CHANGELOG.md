@@ -12,6 +12,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* `Hold back motion sensors` under Privacy stops Facebook keeping the motion sensor busy the whole time it's open. It holds it for shake to report and for phone movement details it collects, even with shake to report turned off, and phone gestures that need the sensor, like Moto's flashlight shake, stop working while Facebook is open. Shake to report won't work with it on. It starts off, and takes a restart of Facebook. (#660)
 * `Show full reel names` under Reels and Watch lets a long name at the bottom of a reel wrap onto the next line instead of ending in "...". `Show full names` still covers the name at the top of a post. It starts off. (#649)
 * `Hide profile pictures on reels` and `Picture size on reels` under Reels and Watch take the profile picture off the bottom of reels or set how big it is. With the picture gone, the author's name starts at the edge, which is how Facebook lays out a reel with no picture. The switch starts off and the size starts blank, so reels look the same until you change one. (#633)
 * `Square profile pictures on reels` under Reels and Watch draws the profile picture at the bottom of reels as a rounded square, the shape Facebook uses for a Page's picture. A story or LIVE ring around it takes the same shape, and so does the member's picture on a group reel. It starts off, so reels look the same until you turn it on. (#633)

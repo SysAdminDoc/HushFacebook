@@ -718,6 +718,11 @@ final class AppPages {
                     L10n.t("Stops the camera roll processing behind sharing suggestions, which goes through your photos "
                             + "and videos and uploads photos and details about them, and stops the report of how many you "
                             + "have. Restart Facebook to see the change.")));
+            // Facebook registers its motion listeners as it starts.
+            privacy.addPreference(toggle(context, Settings.HOLD_MOTION_SENSORS,
+                    L10n.t("Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report "
+                            + "and the phone movement details it collects, so phone gestures like a flashlight shake "
+                            + "keep working. Shake to report stops. Restart Facebook to see the change.")));
         }
         if (build.contains(PatchFamily.EXTERNAL_BROWSER)) {
             privacy.addPreference(toggle(context, Settings.HOLD_LINK_HISTORY,

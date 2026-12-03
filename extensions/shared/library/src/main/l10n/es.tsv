@@ -354,6 +354,10 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 Hold back camera roll processing	Retener el procesamiento del carrete
 # context: description of that switch; the report is a count of the photos and videos on the phone
 Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Detiene el procesamiento del carrete para las sugerencias para compartir, que revisa tus fotos y videos y sube fotos y datos sobre ellos, y el informe de cuántos tienes. Reinicia Facebook para ver el cambio.
+# context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
+Hold back motion sensors	Retener los sensores de movimiento
+# context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
+Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.	Evita que Facebook mantenga ocupado el sensor de movimiento todo el tiempo que está abierto, para agitar para informar y los datos de movimiento del teléfono que recopila, así los gestos del teléfono como agitar para la linterna siguen funcionando. Agitar para informar deja de funcionar. Reinicia Facebook para ver el cambio.
 # context: switch title under Privacy; link history is Facebook's own name for its list of links you opened in its built-in browser, so use Facebook's wording in your language if you know it
 Stop link history in Facebook's browser	Detener el historial de enlaces en el navegador de Facebook
 # context: description of that switch; Facebook's own browser is the one built into the app

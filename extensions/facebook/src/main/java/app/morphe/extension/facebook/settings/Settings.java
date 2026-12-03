@@ -1480,6 +1480,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hold_camera_roll_processing", FALSE, true);
 
     /**
+     * Facebook's always-on motion listeners, shake to report's and the device-signal collector's
+     * ({@link app.morphe.extension.facebook.misc.MotionSensors}, #660). Starts off. Facebook
+     * registers them as it starts, so a change shows after a restart.
+     */
+    public static final BooleanSetting HOLD_MOTION_SENSORS =
+            new BooleanSetting("hushfacebook_hold_motion_sensors", FALSE, true);
+
+    /**
      * Screenshots of the screens Facebook marks secure ({@link app.morphe.extension.facebook.misc.Screenshots}).
      * Starts off. A screen takes it when it's next opened.
      */

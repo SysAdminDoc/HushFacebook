@@ -2606,7 +2606,7 @@
     },
     {
       "name": "Hold back analytics uploads",
-      "description": "Stops Facebook sending its usage reports in the background and skips the learning jobs it runs on your phone, so less about how you use the app leaves it. A second switch holds back the camera roll processing that uploads your photos and details about them for sharing suggestions. Both start off. Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
+      "description": "Stops Facebook sending its usage reports in the background and skips the learning jobs it runs on your phone, so less about how you use the app leaves it. A second switch holds back the camera roll processing that uploads your photos and details about them for sharing suggestions. A third stops Facebook keeping the motion sensor busy the whole time it's open, so phone gestures like a flashlight shake keep working. All three start off. Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
       "category": "Privacy",
       "use": true,
       "dependencies": [

@@ -1491,9 +1491,11 @@
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/AnalyticsUploads.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/CameraRollProcessing.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/MotionSensors.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/misc/analytics/AnalyticsUploadAnchors.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/misc/analytics/CameraRollAnchors.kt",
-        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/analytics/HoldAnalyticsUploadsPatch.kt"
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/analytics/HoldAnalyticsUploadsPatch.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/analytics/MotionSensorAnchors.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
