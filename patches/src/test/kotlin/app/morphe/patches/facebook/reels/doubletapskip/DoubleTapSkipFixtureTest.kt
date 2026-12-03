@@ -42,6 +42,12 @@ import org.junit.Test
 class DoubleTapSkipFixtureTest {
     private val versions = Fixtures.versions()
 
+    /**
+     * Builds whose skip label sits on a helper the gesture view holds behind a Lazy, not on the
+     * view: 589 arm64 `LX/0A2J;` (A02), cast in the overlay arm `LX/0AS1;->invoke`.
+     */
+    private val labelHelperBuilds = setOf("589.0.0.103.55")
+
     private fun same(a: Method, b: Method) = a.name == b.name && a.returnType == b.returnType &&
         a.parameterTypes.map(CharSequence::toString) == b.parameterTypes.map(CharSequence::toString)
 
@@ -139,6 +145,17 @@ class DoubleTapSkipFixtureTest {
 
     private fun fieldOf(instruction: Instruction): FieldReference? = (instruction as? ReferenceInstruction)?.reference as? FieldReference
 
+    private fun ClassDef.textViews() =
+        fields.filter { it.type == "Landroid/widget/TextView;" && !AccessFlags.STATIC.isSet(it.accessFlags) }
+
+    /** The types [method] casts to within three instructions of reading one of [view]'s fields. */
+    private fun castsAfterReading(method: Method, view: String): List<String> {
+        val code = method.implementation?.instructions?.toList() ?: return emptyList()
+        return code.indices.filter { code[it].opcode == Opcode.IGET_OBJECT && fieldOf(code[it])?.definingClass == view }
+            .flatMap { at -> code.subList(at + 1, minOf(code.size, at + 4)) }
+            .filter { it.opcode == Opcode.CHECK_CAST }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
+    }
+
     private fun registersOf(instruction: Instruction): List<Int> = when (instruction) {
         is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
         is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
@@ -158,6 +175,7 @@ class DoubleTapSkipFixtureTest {
      * `LX/0Ii7;->invoke`) stores the label it makes and later shows it with setVisibility on the
      * same register. On each declared build that show, and every other setVisibility the patch
      * swaps, becomes the extension's label call with Facebook's registers, and nothing else moves.
+     * Builds in [labelHelperBuilds] keep the label on a helper the gesture view makes lazily.
      */
     @Test
     fun `each declared build's skip seconds ask the extension before they show`() {
@@ -176,27 +194,46 @@ class DoubleTapSkipFixtureTest {
 
                 val owners = mutableListOf<ClassDef>()
                 val gestureViews = mutableListOf<ClassDef>()
-                val writers = mutableListOf<ClassDef>()
+                val readers = mutableListOf<ClassDef>()
                 FixtureDex.forEach(bundle) { dex ->
                     dex.classes.filterTo(owners) { owner -> owner.methods.any { loadsOf(it, flag).isNotEmpty() } }
                     dex.classes.filterTo(gestureViews) { it.type == view }
+                    dex.classes.filterTo(readers) { reader -> reader.methods.any { castsAfterReading(it, view).isNotEmpty() } }
+                }
+                val ownLabels = gestureViews.single().textViews()
+                val labelOwner = if (version in labelHelperBuilds) {
+                    assertEquals("$name: $view keeps a TextView of its own", 0, ownLabels.size)
+                    // The overlay reads the gesture view's lazy helper and casts it: one cast type keeps
+                    // one TextView, made with the Context and the FrameLayout it adds the label to.
+                    val cast = readers.flatMap { reader -> reader.methods.flatMap { castsAfterReading(it, view) } }.toSet() - view
+                    val helpers = FixtureDex.classes(bundle, cast).values.filter { it.textViews().size == 1 }
+                    assertEquals("$name: helpers keeping $view's label", 1, helpers.size)
+                    val helper = helpers.single()
+                    assertTrue("$name: ${helper.type} isn't made with a Context and the FrameLayout", helper.methods.any {
+                        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) ==
+                            listOf("Landroid/content/Context;", "Landroid/widget/FrameLayout;")
+                    })
+                    helper
+                } else {
+                    assertEquals("$name: $view keeps one TextView", 1, ownLabels.size)
+                    gestureViews.single()
+                }
+                val label = labelOwner.textViews().single()
+                fun isLabel(field: FieldReference?) = field != null && field.definingClass == labelOwner.type && field.name == label.name
+                val writers = mutableListOf<ClassDef>()
+                FixtureDex.forEach(bundle) { dex ->
                     dex.classes.filterTo(writers) { writer ->
                         writer.methods.any { method ->
                             method.implementation?.instructions?.any {
-                                it.opcode == Opcode.IPUT_OBJECT && fieldOf(it)?.definingClass == view
+                                it.opcode == Opcode.IPUT_OBJECT && fieldOf(it)?.definingClass == labelOwner.type
                             } == true
                         }
                     }
                 }
-                val labels = gestureViews.single().fields
-                    .filter { it.type == "Landroid/widget/TextView;" && !AccessFlags.STATIC.isSet(it.accessFlags) }
-                assertEquals("$name: $view keeps one TextView", 1, labels.size)
-                val label = labels.single()
-                fun isLabel(field: FieldReference?) = field != null && field.definingClass == view && field.name == label.name
 
                 // Where Facebook shows the label it stored: the first setVisibility on the stored register after the store.
                 val shows = mutableMapOf<Method, Int>()
-                for (writer in writers.filter { it.type != view }) for (method in writer.methods) {
+                for (writer in writers.filter { it.type != labelOwner.type }) for (method in writer.methods) {
                     val code = method.implementation?.instructions?.toList() ?: continue
                     code.forEachIndexed { put, instruction ->
                         if (instruction.opcode != Opcode.IPUT_OBJECT || !isLabel(fieldOf(instruction))) return@forEachIndexed
@@ -207,12 +244,13 @@ class DoubleTapSkipFixtureTest {
                 }
                 assertTrue("$name: something stores the label and shows it", shows.isNotEmpty())
 
-                val context = PatchContexts.of((owners + gestureViews + writers).distinctBy { it.type } +
+                val helperPool = if (labelOwner.type == view) emptyList() else readers + labelOwner
+                val context = PatchContexts.of((owners + gestureViews + writers + helperPool).distinctBy { it.type } +
                     ExtensionDex.classDef(SETTINGS_STATUS))
                 doubleTapSkipPatch.execute(context)
 
                 var swapped = 0
-                for (writer in (gestureViews + writers).distinctBy { it.type }) for (method in writer.methods) {
+                for (writer in (gestureViews + writers + helperPool).distinctBy { it.type }) for (method in writer.methods) {
                     val code = method.implementation?.instructions?.toList() ?: continue
                     if (code.none { isLabel(fieldOf(it)) }) continue
                     val body = context.mutableClassDefBy(writer.type).methods.single { same(it, method) }
@@ -233,7 +271,9 @@ class DoubleTapSkipFixtureTest {
                         body.indices.filterNot { it in inMethod }.map { body[it].opcode })
                     assertEquals("$where: the same length", code.size, body.size)
                     shows[method]?.let { assertTrue("$where: the show at $it asks the extension, swapped $inMethod", it in inMethod) }
-                    if (writer.type == view) assertTrue("$where: the gesture view keeps its own calls", inMethod.isEmpty())
+                    if (writer.type == view || writer.type == labelOwner.type) {
+                        assertTrue("$where: the label's owner keeps its own calls", inMethod.isEmpty())
+                    }
                     swapped += inMethod.size
                 }
                 assertTrue("$name: the patch swapped every show it was found to need, found $swapped", swapped >= shows.size)

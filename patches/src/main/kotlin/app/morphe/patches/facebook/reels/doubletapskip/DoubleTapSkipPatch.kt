@@ -265,9 +265,37 @@ private fun Instruction.writes(register: Int): Boolean {
     return !(opcode == Opcode.NEW_INSTANCE && ((this as ReferenceInstruction).reference as TypeReference).type == TEXT_VIEW)
 }
 
+/** The most instructions from a read of the gesture view's field to the cast to the label's helper. */
+private const val HELPER_REACH = 3
+
+private fun ClassDef.textViews() = fields.filter { it.type == TEXT_VIEW && !AccessFlags.STATIC.isSet(it.accessFlags) }
+
+/**
+ * The classes keeping the label for [gestureView] where it keeps none itself: each type cast within
+ * [HELPER_REACH] of a read of one of the gesture view's fields that has one TextView of its own.
+ * 589 makes the label on a helper the gesture view holds behind a Lazy (arm64 LX/0A2J;, read as
+ * `iget-object LX/09jL;->A0x`, `getValue()`, `check-cast LX/0A2J;` in the overlay arm LX/0AS1;->invoke).
+ */
+private fun BytecodePatchContext.labelHelpers(gestureView: String): List<ClassDef> {
+    val cast = mutableSetOf<String>()
+    classDefForEachReferencing(types = listOf(gestureView)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        classDef.methods.forEach { method ->
+            val code = method.code()
+            code.forEachIndexed { at, instruction ->
+                val read = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                if (instruction.opcode != Opcode.IGET_OBJECT || read?.definingClass != gestureView) return@forEachIndexed
+                code.subList(at + 1, minOf(code.size, at + 1 + HELPER_REACH)).filter { it.opcode == Opcode.CHECK_CAST }
+                    .mapTo(cast) { ((it as ReferenceInstruction).reference as TypeReference).type }
+            }
+        }
+    }
+    return cast.filter { it != gestureView }.mapNotNull { classDefByOrNull(it) }.filter { it.textViews().size == 1 }
+}
+
 /**
  * The skip label: the one TextView field of the one type [invoke] (the lambda's) checks with
- * instance-of, the player's gesture view.
+ * instance-of, the player's gesture view, or of the one helper keeping it for that view ([labelHelpers]).
  */
 internal fun BytecodePatchContext.skipLabelField(invoke: Method): FieldReference {
     val types = invoke.code().filter { it.opcode == Opcode.INSTANCE_OF }
@@ -275,8 +303,11 @@ internal fun BytecodePatchContext.skipLabelField(invoke: Method): FieldReference
     val view = types.singleOrNull()
         ?: refuse("expected one instance-of in ${invoke.definingClass}->invoke, found ${types.ifEmpty { listOf("none") }.joinToString()}")
     val gestureView = classDefByOrNull(view) ?: refuse("$view, the skip lambda's view, isn't in the app")
-    val labels = gestureView.fields.filter { it.type == TEXT_VIEW && !AccessFlags.STATIC.isSet(it.accessFlags) }
-    return labels.singleOrNull() ?: refuse("expected one TextView in $view, found ${labels.size}")
+    val labels = gestureView.textViews()
+    if (labels.isNotEmpty()) return labels.singleOrNull() ?: refuse("expected one TextView in $view, found ${labels.size}")
+    val helpers = labelHelpers(view)
+    return helpers.singleOrNull()?.textViews()?.single()
+        ?: refuse("expected one TextView in $view or one helper keeping it, found ${helpers.size} helpers")
 }
 
 /**
