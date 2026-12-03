@@ -36,6 +36,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `Fill every reel` on an unfolded foldable, every reel now sits in the middle of the screen, the same as when you pinch one to fill it. Facebook's own placement left some reels pinned to the top or the bottom, so one end got cut off much more than the other. (#654)
+
 * `Hide the Up next card` under Stories now also skips the Up next card at the end of someone's stories, the one asking you to choose whose stories to watch next. The next person's stories start right away instead. (#544)
 
 * `Show feed reels uncropped` now also keeps tall videos whole when Facebook shows them as plain video posts in your feed, as it does with `Hide Reels in the feed` on. (#581)

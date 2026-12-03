@@ -1451,8 +1451,9 @@ public class Settings extends BaseSettings {
     /**
      * Fill every reel: while {@link #FILL_REELS} is on, a reel fills the screen however much of its
      * picture that cuts off, not only up to {@link app.morphe.extension.facebook.reels.ReelFill#MOST_CUT},
-     * for foldables and tablets where most reels would keep their bars (#571). Off by default. Asked
-     * each time a player view is sized, so a change shows on the next reel.
+     * for foldables and tablets where most reels would keep their bars (#571). A reel that comes out
+     * taller than the screen sits in the middle (#654). Off by default. Asked each time a player view
+     * is sized, so a change shows on the next reel.
      */
     public static final BooleanSetting FILL_EVERY_REEL =
             new BooleanSetting("hushfacebook_fill_every_reel", FALSE);

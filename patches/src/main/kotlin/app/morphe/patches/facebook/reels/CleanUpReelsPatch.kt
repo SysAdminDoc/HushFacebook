@@ -323,6 +323,12 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Fill the screen with reels leaves reels sized as Facebook fits them.")
         }
+        // #654: a reel filled taller than its player sits in the middle, not where Facebook's placement puts it.
+        try {
+            centerFilledReels()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a reel Fill every reel makes taller than the screen sits where Facebook places it.")
+        }
         // #466: a pinch on a reel shows it whole or fills it, from the touch hook every screen shares.
         try {
             pinchReels()

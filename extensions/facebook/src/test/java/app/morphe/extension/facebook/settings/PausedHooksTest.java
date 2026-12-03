@@ -925,7 +925,9 @@ public class PausedHooksTest {
                 // The next video isn't held back to ask "Are you still watching?" (#427).
                 () -> !StillWatching.idle(1),
                 // A reel Facebook would fit between black bars fills the screen (#453).
-                ReelFillForTests::fillsAFullScreenReel));
+                ReelFillForTests::fillsAFullScreenReel,
+                // A reel filled taller than its player sits in the middle instead of Facebook's place (#654).
+                ReelFillForTests::centersATallFilledReel));
         // A reel that would get the interest prompt is answered as one that doesn't.
         probes.put(PatchFamily.REEL_PROMPTS, Collections.singletonList(() -> !ReelPrompts.keep(true)));
         // The Reels batcher's send of the reels you watched never reaches its executor.

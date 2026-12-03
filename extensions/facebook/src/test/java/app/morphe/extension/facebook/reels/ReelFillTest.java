@@ -47,6 +47,9 @@ public class ReelFillTest {
     /** A 9:16 reel. */
     private static final double REEL = 9.0 / 16.0;
 
+    /** Facebook's placement that keeps a video against the top of its container. */
+    private static final int TOP = 7;
+
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     @After
@@ -161,6 +164,45 @@ public class ReelFillTest {
         assertFalse("Fill every reel filled a landscape player",
                 ReelFill.fills(REEL, width, (int) (width / 1.3), ReelFill.FIT, 0));
         assertFalse("Fill every reel filled a feed-sized player", ReelFill.fills(REEL, width, height / 2, ReelFill.FIT, 0));
+    }
+
+    /**
+     * A reel filling a container wider than its own shape comes out taller than the container, and
+     * Facebook's placement for it, made for cutting the sides off, can leave it against the top or
+     * the bottom (#654). The placement Facebook asks for right after such a fill comes back as the
+     * middle, where a pinch scales from, and only once. A fill cutting the sides, Facebook's own fill
+     * and a reel left fitted keep Facebook's placement.
+     */
+    @Test
+    @Config(qualifiers = "w1086dp-h1176dp-port-mdpi")
+    public void aReelFilledTallerThanItsContainerSitsInTheMiddle() {
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        int width = screen.widthPixels;
+        int height = screen.heightPixels;
+        Settings.FILL_REELS.save(true);
+        Settings.FILL_EVERY_REEL.save(true);
+        assertTrue(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+        assertEquals("a reel filled taller than its container kept Facebook's placement at the top",
+                ReelFill.CENTER, ReelFill.places(TOP));
+        assertEquals("the middle outlived the fill it was for", TOP, ReelFill.places(TOP));
+
+        double wider = 1.05 * width / height;
+        assertTrue(ReelFill.fills(wider, width, height, ReelFill.FIT, 0));
+        assertEquals("a fill cutting the sides lost Facebook's placement", TOP, ReelFill.places(TOP));
+
+        assertFalse(ReelFill.fills(REEL, width, height, ReelFill.FILL, 0));
+        assertEquals("Facebook's own fill lost its placement", TOP, ReelFill.places(TOP));
+
+        assertTrue(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+        Settings.FILL_REELS.save(false);
+        assertFalse(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+        assertEquals("a reel left fitted lost Facebook's placement", TOP, ReelFill.places(TOP));
+
+        String centered = null;
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(ReelFill.CENTERED + " 1")) centered = line;
+        }
+        assertNotNull("the centered reel wasn't counted once: " + HookStatus.report(), centered);
     }
 
     /** What isn't a full-screen portrait reel keeps its whole picture. */

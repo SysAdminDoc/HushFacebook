@@ -52,6 +52,15 @@ public final class ReelFill {
     /** Facebook's helper mode that fits the whole video inside its container, with bars where it's short. */
     static final int FIT = 2;
 
+    /** Facebook's placement that puts a sized video in the middle of its container both ways. */
+    static final int CENTER = 1;
+
+    /** Counted each time a reel filled taller than its container is put in the middle (#654). */
+    static final String CENTERED = "Filled reel put in the middle";
+
+    /** The placement hook's name in the diagnostics report. */
+    static final String PLACEMENT_HOOK = "Fill the screen with reels placement";
+
     /** The most of a reel's width (or height) filling may cut off, unless Fill every reel is on. */
     static final double MOST_CUT = 0.25;
 
@@ -81,6 +90,7 @@ public final class ReelFill {
      */
     public static boolean fills(double aspect, int width, int height, int mode, int flag) {
         try {
+            FILLED_TALL.remove();
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             HookStatus.bound(FamilyNames.REEL_DECLUTTER, HOOK);
             if (mode != FIT) return false;
@@ -96,13 +106,41 @@ public final class ReelFill {
                 return false;
             }
             HookStatus.counted(FamilyNames.REEL_DECLUTTER, FILLED);
-            Logger.printDebug(() -> "Reel fill: " + aspect + " video filling " + width + "x" + height);
+            // Narrower than its container, the reel comes out taller than it (#654).
+            if (aspect * height < width) FILLED_TALL.set(Boolean.TRUE);
+            Logger.printDebug(() -> "Reel fill: " + shape(aspect) + " video filling " + width + "x" + height);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOOK, failure);
             return false;
         }
     }
+
+    /**
+     * Injection point, where Facebook picks how a video it just sized sits in its container: the
+     * placement it's about to use, one of its own numbers. Facebook only ever asks right after its size
+     * helper, on the same thread, and a reel {@link #fills} made taller than its container there comes
+     * back as {@link #CENTER} (#654). Facebook's placements were made for cutting the sides off, and
+     * on a nearly square screen some of them leave the reel against the top or the bottom. Anything
+     * else keeps Facebook's placement. Never throws.
+     */
+    public static int places(int placement) {
+        try {
+            boolean tall = Boolean.TRUE.equals(FILLED_TALL.get());
+            FILLED_TALL.remove();
+            if (!tall) return placement;
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, PLACEMENT_HOOK);
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, CENTERED);
+            if (placement != CENTER) Logger.printDebug(() -> "Reel fill: placement " + placement + " put in the middle");
+            return CENTER;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, PLACEMENT_HOOK, failure);
+            return placement;
+        }
+    }
+
+    /** Whether this thread's last {@link #fills} made a reel taller than its container, until {@link #places} reads it. */
+    private static final ThreadLocal<Boolean> FILLED_TALL = new ThreadLocal<>();
 
     /** How many different videos and players {@link #tellFit} logs, so a long session can't fill the log. */
     static final int MOST_TOLD = 32;
@@ -121,8 +159,16 @@ public final class ReelFill {
         String reason = whyFit(aspect, width, height, screen.widthPixels, screen.heightPixels,
                 Settings.FILL_EVERY_REEL.get());
         if (reason == null || !firstTold(aspect, width, height)) return;
-        Logger.printDebug(() -> "Reel fill: left a " + aspect + " video fitting " + width + "x" + height
+        Logger.printDebug(() -> "Reel fill: left a " + shape(aspect) + " video fitting " + width + "x" + height
                 + " on a " + screen.widthPixels + "x" + screen.heightPixels + " screen: " + reason);
+    }
+
+    /**
+     * A video's aspect to four places for the log. The exported report blanks a long run of digits as
+     * an id, which hid the aspect of every reel that isn't exactly 9:16 (#654).
+     */
+    static String shape(double aspect) {
+        return String.format(Locale.ROOT, "%.4f", aspect);
     }
 
     /** True the first time a video of [aspect] in a [width] by [height] player is told, while fewer than {@link #MOST_TOLD} were. */

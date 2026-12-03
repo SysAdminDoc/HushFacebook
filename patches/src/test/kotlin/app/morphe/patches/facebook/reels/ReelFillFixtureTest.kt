@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -170,12 +171,90 @@ class ReelFillFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
+    /**
+     * A reel filled taller than its player (#654): the one method holding DERIVE_TRANSLATION that
+     * switches on an int read off one of its parameters is asked only by the player view's sizing,
+     * right after the size helper, and has a case for the middle. After the patch the switch's own
+     * register goes through the extension right before the switch, a branch that landed on the switch
+     * lands on the hook, and the rest is Facebook's.
+     */
+    @Test
+    fun `each declared build asks the extension for a sized video's placement`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val owners = FixtureDex.classesHolding(bundle, DERIVE_TRANSLATION).filter { !it.type.startsWith(EXTENSION_PACKAGE) }
+                val placers = owners.flatMap { owner ->
+                    owner.methods.filter { holdsString(it, DERIVE_TRANSLATION) && placementSwitch(it) != null }
+                }
+                assertEquals("$name: methods holding \"$DERIVE_TRANSLATION\" with a placement switch", 1, placers.size)
+                val placer = placers.single()
+                val original = placer.body()
+                val at = placementSwitch(placer)!!
+                val register = (original[at] as OneRegisterInstruction).registerA
+
+                // Positive controls: a case for the middle, and one caller, the player view's sizing,
+                // which asks the size helper first.
+                val cases = original.filterIsInstance<SwitchPayload>().single().switchElements.map { it.key }
+                assertTrue("$name: no case for the middle in $cases", 1 in cases)
+                val helper = FixtureDex.classesHolding(bundle, DERIVE_SIZE).filter { !it.type.startsWith(EXTENSION_PACKAGE) }
+                    .flatMap { owner -> owner.methods.filter { isSizeHelper(it) && holdsString(it, DERIVE_SIZE) } }.single()
+                val callers = FixtureDex.methodsWhere(bundle, { dex ->
+                    dex.methodSection.any { it.definingClass == placer.definingClass && it.name == placer.name }
+                }) { method -> method.body().any { it.called()?.isMethod(placer) == true } }
+                assertEquals("$name: methods asking for the placement", 1, callers.size)
+                val sizing = callers.single().body()
+                assertTrue("$name: the placement's caller isn't the player view's sizing", holdsString(callers.single(), PLAYER_VIEW_SIZING))
+                val sized = sizing.indexOfFirst { it.called()?.isMethod(helper) == true }
+                val placed = sizing.indexOfFirst { it.called()?.isMethod(placer) == true }
+                assertTrue("$name: the sizing doesn't ask the size helper before the placement ($sized, $placed)", sized in 0 until placed)
+
+                val context = PatchContexts.of((owners + ExtensionDex.classDef(REEL_FILL)).distinctBy { it.type })
+                context.centerFilledReels()
+                val patched = context.mutableClassDefBy(placer.definingClass).methods.single { it.name == placer.name &&
+                    it.parameterTypes.map(CharSequence::toString) == placer.parameterTypes.map(CharSequence::toString) }.body()
+                val ask = patched[at]
+                assertEquals("$name: the extension isn't asked before the switch", REEL_FILL_PLACES, ask.called()?.let(::described))
+                ask as RegisterRangeInstruction
+                assertEquals("$name: the extension gets the switch's register", listOf(1, register), listOf(ask.registerCount, ask.startRegister))
+                assertEquals("$name: the answer isn't taken", Opcode.MOVE_RESULT, patched[at + 1].opcode)
+                assertEquals("$name: the answer goes elsewhere", register, (patched[at + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the switch moved", original[at].opcode, patched[at + 2].opcode)
+                assertEquals("$name: the switch reads another register", register, (patched[at + 2] as OneRegisterInstruction).registerA)
+
+                // Branches that landed on the switch land on the hook, and none lands inside it.
+                fun landings(code: List<Instruction>): List<Pair<Int, Int>> {
+                    val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+                    return code.withIndex().filter { it.value is OffsetInstruction && it.value.opcode != Opcode.PACKED_SWITCH && it.value.opcode != Opcode.SPARSE_SWITCH }
+                        .map { (index, branch) -> index to addresses.indexOf(addresses[index] + (branch as OffsetInstruction).codeOffset) }
+                }
+                val ontoSwitch = landings(original).count { it.second == at }
+                assertEquals("$name: branches onto the hook", ontoSwitch, landings(patched).count { it.second == at })
+                landings(patched).forEach { (from, to) ->
+                    assertTrue("$name: the branch at $from skips or lands inside the hook at $to", to != at + 1 && to != at + 2)
+                }
+                assertEquals("$name: the rest is Facebook's",
+                    original.map { kind(it.opcode) }.filter { it != Opcode.NOP },
+                    patched.filterIndexed { index, _ -> index != at && index != at + 1 }.map { kind(it.opcode) }.filter { it != Opcode.NOP })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
     @Test
     fun `the extension has the hooks`() {
         val hook = ExtensionDex.classDef(REEL_FILL).methods.singleOrNull { described(it) == REEL_FILL_FILLS }
         assertNotNull("the extension has no $REEL_FILL_FILLS", hook)
         assertTrue("the hook isn't public static",
             AccessFlags.STATIC.isSet(hook!!.accessFlags) && AccessFlags.PUBLIC.isSet(hook.accessFlags))
+        val places = ExtensionDex.classDef(REEL_FILL).methods.singleOrNull { described(it) == REEL_FILL_PLACES }
+        assertNotNull("the extension has no $REEL_FILL_PLACES", places)
+        assertTrue("the placement hook isn't public static",
+            AccessFlags.STATIC.isSet(places!!.accessFlags) && AccessFlags.PUBLIC.isSet(places.accessFlags))
         val pinch = ExtensionDex.classDef(REEL_FIT_PINCH_TOUCH.substringBefore("->")).methods
             .singleOrNull { described(it) == REEL_FIT_PINCH_TOUCH }
         assertNotNull("the extension has no $REEL_FIT_PINCH_TOUCH", pinch)

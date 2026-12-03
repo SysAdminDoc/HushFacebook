@@ -22,4 +22,19 @@ public final class ReelFillForTests {
         double box = (double) screen.widthPixels / screen.heightPixels;
         return ReelFill.fills(box * 1.1, screen.widthPixels, screen.heightPixels, ReelFill.FIT, 0);
     }
+
+    /**
+     * Hands the hook a container the size of the screen in fit mode, holding a video a tenth narrower
+     * than the screen's shape, then asks where Facebook's top placement puts it (#654). True when the
+     * answer moved it, which is the switch changing what Facebook would have done.
+     */
+    public static boolean centersATallFilledReel() {
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        double box = (double) screen.widthPixels / screen.heightPixels;
+        ReelFill.fills(box / 1.1, screen.widthPixels, screen.heightPixels, ReelFill.FIT, 0);
+        return ReelFill.places(TOP) != TOP;
+    }
+
+    /** Facebook's placement that keeps a video against the top of its container. */
+    private static final int TOP = 7;
 }

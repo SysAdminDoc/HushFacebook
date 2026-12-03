@@ -324,6 +324,7 @@ public class ColdStartHooksTest {
         assertFalse("a saved video tapped before the context stayed in the player", SavedVideos.staysInPlayer("vod_watchfeed_saved"));
         assertTrue("an idle answer before the context was dropped", StillWatching.idle(1));
         assertFalse("a reel before the context filled the screen", ReelFillForTests.fillsAFullScreenReel());
+        assertFalse("a reel before the context moved from Facebook's place", ReelFillForTests.centersATallFilledReel());
         assertFalse("a batch of watched reels sent before the context was held back", SeenStateSendForTests.heldBack());
         assertFalse("a Reels rerank before the context put the newest first", NewestReelsForTests.putsTheNewestFirst());
         assertFalse("a double-tap skip test read before the context was turned on", DoubleTapSkip.flag(false));

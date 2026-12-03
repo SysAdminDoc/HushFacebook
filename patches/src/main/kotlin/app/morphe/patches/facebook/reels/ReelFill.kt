@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -18,7 +19,14 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 /*
  * Fill the screen with reels (#453). Read from 587 (arm64 and armv7), 2026-11-13; the obfuscated
@@ -57,6 +65,12 @@ internal const val REEL_FILL_FILLS = "$REEL_FILL->fills(DIIII)Z"
 
 /** Kept literal. Facebook's trace section for working out a video's size in its container. */
 internal const val DERIVE_SIZE = "VideoResizeUtils.deriveSizeWithAspectRatio"
+
+/** Kept literal. Facebook's trace section for working out where a sized video sits in its container. */
+internal const val DERIVE_TRANSLATION = "VideoResizeUtils.deriveTranslation"
+
+/** The extension's answer for the placement Facebook picks, an int in and out. */
+internal const val REEL_FILL_PLACES = "$REEL_FILL->places(I)I"
 
 private const val PATCH = "Clean up Reels"
 
@@ -110,6 +124,63 @@ internal fun BytecodePatchContext.fillReels() {
             const/16 v${first + 5}, 0x0
         """,
         ExternalLabel("size", method.getInstruction(0)),
+    )
+}
+
+/**
+ * The index of the switch in [method] that picks a sized video's placement: its only switch, right
+ * after an int read off the class of one of its parameters into the register it switches on. Null
+ * when [method] has no such switch.
+ */
+internal fun placementSwitch(method: Method): Int? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val switches = code.indices.filter { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH }
+    val at = switches.singleOrNull()?.takeIf { it > 0 } ?: return null
+    val read = code[at - 1]
+    if (read.opcode != Opcode.IGET) return null
+    val field = (read as ReferenceInstruction).reference as FieldReference
+    val owners = method.parameterTypes.map(CharSequence::toString)
+    val register = (code[at] as OneRegisterInstruction).registerA
+    return at.takeIf { field.type == "I" && field.definingClass in owners && (read as TwoRegisterInstruction).registerA == register }
+}
+
+/**
+ * A reel filled taller than its container sits in the middle (#654). Read from 588 (arm64 and
+ * armv7), 2026-12-03: right after the size helper, the method that sizes a player view asks one
+ * method (traced as DERIVE_TRANSLATION, its only caller) where the video goes. That method switches
+ * on a placement number from the video's own settings: 1 is the middle both ways, others follow a
+ * focal point, the top, the bottom or a percentage, and none at all leaves the video at the top
+ * left. They were made for cutting a reel's sides off, so once Fill every reel makes a 9:16 reel
+ * taller than a nearly square screen, some reels sat against the top. The extension is asked for
+ * the number right before the switch reads it. Refuses before anything changes.
+ */
+internal fun BytecodePatchContext.centerFilledReels() {
+    val owners = classDefByStrings(DERIVE_TRANSLATION, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+    val placers = owners.flatMap { owner -> owner.methods.filter { holdsString(it, DERIVE_TRANSLATION) && placementSwitch(it) != null } }
+    val placer = placers.singleOrNull()
+        ?: refuseFill("expected one method holding \"$DERIVE_TRANSLATION\" to switch on a placement, found ${placers.map { it.label() }}")
+    val at = placementSwitch(placer)!!
+    val method = mutableClassDefBy(placer.definingClass).findMutableMethodOf(placer)
+    val register = (method.getInstruction(at) as OneRegisterInstruction).registerA
+    // A branch onto the switch would skip the call. (Moving its label up clones the switch, and two
+    // switches can't share one payload.)
+    val landing = method.implementation!!.instructions.any { instruction ->
+        when (instruction) {
+            is BuilderSwitchPayload -> instruction.switchElements.any { it.target.location.index == at }
+            is BuilderOffsetInstruction -> instruction.opcode != Opcode.PACKED_SWITCH && instruction.opcode != Opcode.SPARSE_SWITCH &&
+                instruction.target.location.index == at
+            else -> false
+        }
+    }
+    if (landing) refuseFill("${placer.label()} branches onto its placement switch")
+    // The range form takes any register.
+    method.addInstructions(
+        at,
+        """
+            invoke-static/range { v$register .. v$register }, $REEL_FILL_PLACES
+            move-result v$register
+        """,
     )
 }
 
