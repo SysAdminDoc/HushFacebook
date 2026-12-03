@@ -30,6 +30,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With the tab bar at the top and `Tab bar while scrolling` set to `Stays on screen`, the tabs stay put again when you scroll. Facebook moves tabs at the top together with the top bar, so the top bar now stays with them. (#662)
+
 * Patching on a phone no longer gets stuck in `Comment sheet options` with Manager's memory full. Its searches used to read through all of Facebook several times over, and now they only read the few hundred parts they need. (#663)
 * With `Show reactions on the Like button` on, the button now picks the same faces Facebook's own row does, so a reaction only a few people used no longer leaves an empty gap before the faces, and faces on a Page's timeline stay full size. The thumb it shows until a post's faces load is now the size of one face, not as tall as the whole button. (#541)
 * With `Hide the Join button on posts` on, a group's reel loses the Join or Joined button next to the group's name too. Only posts in the feed and the Join group bar under videos lost it before. (#649)

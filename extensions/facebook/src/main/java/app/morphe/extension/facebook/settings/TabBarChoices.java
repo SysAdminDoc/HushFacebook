@@ -99,8 +99,8 @@ final class TabBarChoices {
                         + "Restart Facebook to see the change.");
             }
             if (choice == SECOND) {
-                return L10n.t("The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. "
-                        + "Restart Facebook to see the change.");
+                return L10n.t("The tab bar stays put while you scroll, on accounts where Facebook slides it away. "
+                        + "With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.");
             }
             return L10n.t("Facebook decides whether the bottom tab bar slides away as you scroll. Restart Facebook after "
                     + "you change this.");

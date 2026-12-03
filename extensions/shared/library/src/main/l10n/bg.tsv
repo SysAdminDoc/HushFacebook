@@ -102,7 +102,7 @@ The bottom tab bar hides as you scroll down and returns when you scroll up, for 
 # context: switch title under Appearance, after Hide the tab bar while scrolling; the bottom bar never slides off the screen
 Keep the tab bar on screen	Задържане на лентата с раздели на екрана
 # context: description of that switch; it greys out while Hide the tab bar while scrolling is on
-The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.	Долната лента с раздели остава на място, докато превърташ, в акаунтите, в които Facebook я прибира. Рестартирай Facebook, за да видиш промяната.
+The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.	Лентата с раздели остава на място, докато превърташ, в акаунтите, в които Facebook я прибира. Когато разделите са горе, горната лента остава с тях. Рестартирай Facebook, за да видиш промяната.
 # context: switch title right after it; the bar at the top with search and Messenger never slides off the screen
 Keep the top bar on screen	Задържане на горната лента на екрана
 # context: description of that switch

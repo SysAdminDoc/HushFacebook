@@ -4139,8 +4139,6 @@ final class L10nTableKo {
                 "\uc6d0\ub798 \uc0ac\uc6a9\ud558\ub358 \uad75\uc740 \uae00\uaf34\uc774\uc5d0\uc694.");
         table.put("The bottom tab bar hides as you scroll down and returns when you scroll up, for more room. Restart Facebook to see the change.",
                 "\ud654\uba74\uc744 \ub354 \ub113\uac8c \uc4f8 \uc218 \uc788\ub3c4\ub85d \uc544\ub798\ub85c \uc2a4\ud06c\ub864\ud558\uba74 \ud558\ub2e8 \ud0ed \ubc14\uac00 \uc228\uaca8\uc9c0\uace0 \uc704\ub85c \uc2a4\ud06c\ub864\ud558\uba74 \ub2e4\uc2dc \ub098\ud0c0\ub098\uc694. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 Facebook\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
-        table.put("The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.",
-                "Facebook\uc774 \ud0ed \ubc14\ub97c \ubc00\uc5b4\uc11c \uc228\uae30\ub294 \uacc4\uc815\uc5d0\uc11c\ub3c4 \uc2a4\ud06c\ub864\ud558\ub294 \ub3d9\uc548 \ud558\ub2e8 \ud0ed \ubc14\uac00 \uadf8\ub300\ub85c \uc788\uc5b4\uc694. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 Facebook\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
         table.put("The buttons, caption and bars fade out slowly as they dim and fade back in when they return, rather than changing at once.",
                 "\ubc84\ud2bc, \ucea1\uc158, \ubc14\uac00 \ud55c \ubc88\uc5d0 \ubc14\ub00c\uc9c0 \uc54a\uace0 \ud750\ub824\uc9c8 \ub54c \ucc9c\ucc9c\ud788 \uc0ac\ub77c\uc9c0\uace0 \ub3cc\uc544\uc62c \ub54c \ucc9c\ucc9c\ud788 \ub098\ud0c0\ub098\uc694.");
         table.put("The comment Facebook previews under a reel and the bubbles of friends who reacted. Open the comments to see them all.",
@@ -4241,11 +4239,11 @@ final class L10nTableKo {
                 "\ud504\ub85c\ud544\uc774\ub098 \ud398\uc774\uc9c0 \uc704\ucabd\uc758 \uac80\uc0c9 \ubc84\ud2bc\uc774 \uadf8 \ud504\ub85c\ud544\uc774\ub098 \ud398\uc774\uc9c0 \uc548\uc5d0\uc11c\ub9cc \uac80\uc0c9\ud574\uc11c, \uc2a4\ud06c\ub864\ud558\uc9c0 \uc54a\uace0\ub3c4 \uc608\uc804 \uac8c\uc2dc\ubb3c\uc744 \ucc3e\uc744 \uc218 \uc788\uc5b4\uc694.");
         table.put("The see-through bars blur the feed behind them %1$s percent of the usual amount.",
                 "\ubc18\ud22c\uba85 \ubc14\uac00 \ub4a4\uc758 \ud53c\ub4dc\ub97c \ud3c9\uc18c\uc758 %1$s\ud37c\uc13c\ud2b8\ub9cc\ud07c \ud750\ub9ac\uac8c \ud574\uc694.");
+        table.put("The see-through bars blur the feed behind them the usual amount. Type a number to change it.",
+                "\ubc18\ud22c\uba85 \ubc14\uac00 \ub4a4\uc758 \ud53c\ub4dc\ub97c \ud3c9\uc18c\ub9cc\ud07c \ud750\ub9ac\uac8c \ud574\uc694. \ubc14\uafb8\ub824\uba74 \uc22b\uc790\ub97c \uc785\ub825\ud558\uc138\uc694.");
     }
 
     private static void fill34(Map<String, String> table) {
-        table.put("The see-through bars blur the feed behind them the usual amount. Type a number to change it.",
-                "\ubc18\ud22c\uba85 \ubc14\uac00 \ub4a4\uc758 \ud53c\ub4dc\ub97c \ud3c9\uc18c\ub9cc\ud07c \ud750\ub9ac\uac8c \ud574\uc694. \ubc14\uafb8\ub824\uba74 \uc22b\uc790\ub97c \uc785\ub825\ud558\uc138\uc694.");
         table.put("The see-through bars keep %1$s percent of their color.",
                 "\ubc18\ud22c\uba85 \ubc14\uac00 \uc0c9\uc758 %1$s\ud37c\uc13c\ud2b8\ub97c \uc720\uc9c0\ud574\uc694.");
         table.put("The see-through bars show the feed behind them sharp, with no blur.",
@@ -4266,6 +4264,8 @@ final class L10nTableKo {
                 "\uc704 \uc2a4\uc704\uce58\ub294 \uc544\ub798 \ub450 \uc2dc\uac04 \uc0ac\uc774\uc5d0\ub9cc \ud574\ub2f9 \uc54c\ub9bc\uc744 \ucc28\ub2e8\ud574\uc694. \ub098\uba38\uc9c0 \uc2dc\uac04\uc5d0\ub294 \ud574\ub2f9 \uc54c\ub9bc\uc774 \uadf8\ub300\ub85c \uc640\uc694.");
         table.put("The tab bar goes away while the Reels tab is open, and the reel gets the whole screen. The other tabs keep the bar. Restart Facebook to see the change.",
                 "\ub9b4\uc2a4 \ud0ed\uc774 \uc5f4\ub824 \uc788\ub294 \ub3d9\uc548 \ud0ed \ubc14\uac00 \uc0ac\ub77c\uc9c0\uace0 \ub9b4\uc2a4\uac00 \ud654\uba74 \uc804\uccb4\ub97c \uc0ac\uc6a9\ud574\uc694. \ub2e4\ub978 \ud0ed\uc5d0\uc11c\ub294 \ud0ed \ubc14\uac00 \uadf8\ub300\ub85c \uc788\uc5b4\uc694. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 Facebook\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
+        table.put("The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.",
+                "Facebook\uc774 \ud0ed \ubc14\ub97c \ubc00\uc5b4\uc11c \uc228\uae30\ub294 \uacc4\uc815\uc5d0\uc11c\ub3c4 \uc2a4\ud06c\ub864\ud558\ub294 \ub3d9\uc548 \ud0ed \ubc14\uac00 \uadf8\ub300\ub85c \uc788\uc5b4\uc694. \ud0ed\uc774 \uc704\uc5d0 \uc788\uc73c\uba74 \uc0c1\ub2e8 \ubc14\ub3c4 \ud568\uaed8 \uadf8\ub300\ub85c \uc788\uc5b4\uc694. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 Facebook\uc744 \ub2e4\uc2dc \uc2dc\uc791\ud558\uc138\uc694.");
         table.put("The thin line Facebook draws along the edge of the tab bar goes away on every tab. Tap a tab to see the change.",
                 "Facebook\uc774 \ud0ed \ubc14 \uac00\uc7a5\uc790\ub9ac\uc5d0 \uadf8\ub9ac\ub294 \uc587\uc740 \uc120\uc774 \ubaa8\ub4e0 \ud0ed\uc5d0\uc11c \uc0ac\ub77c\uc838\uc694. \ubcc0\uacbd \uc0ac\ud56d\uc744 \ubcf4\ub824\uba74 \ud0ed\uc744 \ud0ed\ud558\uc138\uc694.");
         table.put("The thin line along the top of the comment box goes away.",

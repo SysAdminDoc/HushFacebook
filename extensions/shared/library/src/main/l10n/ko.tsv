@@ -102,7 +102,7 @@ The bottom tab bar hides as you scroll down and returns when you scroll up, for 
 # context: switch title under Appearance, after Hide the tab bar while scrolling; the bottom bar never slides off the screen
 Keep the tab bar on screen	탭 바 항상 표시
 # context: description of that switch; it greys out while Hide the tab bar while scrolling is on
-The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.	Facebook이 탭 바를 밀어서 숨기는 계정에서도 스크롤하는 동안 하단 탭 바가 그대로 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.	Facebook이 탭 바를 밀어서 숨기는 계정에서도 스크롤하는 동안 탭 바가 그대로 있어요. 탭이 위에 있으면 상단 바도 함께 그대로 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 # context: switch title right after it; the bar at the top with search and Messenger never slides off the screen
 Keep the top bar on screen	상단 바 항상 표시
 # context: description of that switch

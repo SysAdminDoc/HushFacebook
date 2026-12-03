@@ -435,6 +435,43 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    public void aTabBarAtTheTopThatStaysOnScreenHoldsTheTopBarItRidesIn() {
+        // #662: Tab bar position At the top, Tab bar while scrolling Stays on screen, Keep the top
+        // bar off. Facebook moves the tabs at the top in one entry with the top bar, and the tabs
+        // slid off with it.
+        Settings.TOP_TAB_BAR.save(true);
+        Settings.KEEP_TAB_BAR.save(true);
+        assertFalse(Settings.KEEP_TOP_BAR.get());
+        assertEquals("the tabs at the top slid away", 0,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertEquals("the tabs at the top faded", 0f,
+                TabBarScrollAway.topBarFade(TabBarScrollAway.TITLE_AND_TABS, 1f), 0f);
+        assertTrue("the Reels layout didn't count the top bar as kept", TabBarScrollAway.topBarKept(TabBarScrollAway.tabsOnTop()));
+        // The top bar's own entry, which carries no tabs, is still Keep the top bar's to hold.
+        assertEquals("the top bar without the tabs was held", -120,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.APP_HEADER, -120));
+        assertFalse("a bottom tab bar's top bar counted as kept", TabBarScrollAway.topBarKept(false));
+
+        // Hide the tab bar while scrolling wins, as it does at the bottom.
+        Settings.TAB_BAR_SCROLL_AWAY.save(true);
+        assertEquals("the sliding tabs at the top were held", -80,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertFalse(TabBarScrollAway.topBarKept(true));
+        Settings.TAB_BAR_SCROLL_AWAY.save(false);
+
+        // As Facebook has it leaves the entry to Facebook.
+        Settings.KEEP_TAB_BAR.save(false);
+        assertEquals("the tabs at the top were held as Facebook has it", -80,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertEquals("the tabs at the top were kept from fading as Facebook has it", 1f,
+                TabBarScrollAway.topBarFade(TabBarScrollAway.TITLE_AND_TABS, 1f), 0f);
+
+        String line = statusLine();
+        assertTrue(line, line != null && line.contains("Counted: " + TabBarScrollAway.TOP_BAR_HELD + " 1"));
+        assertTrue(line, line.contains(TabBarScrollAway.TOP_BAR_UNFADED + " 1"));
+    }
+
+    @Test
     public void aKeptTopBarGoesWithFacebooksOwnHideOffTheFeedAndComesBackWithIt() {
         Settings.KEEP_TOP_BAR.save(true);
         assertEquals("on the feed, the top bar slid away", 0, TabBarScrollAway.topBarOffset(TabBarScrollAway.APP_HEADER, -120));

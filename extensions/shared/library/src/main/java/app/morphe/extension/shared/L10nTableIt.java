@@ -4139,8 +4139,6 @@ final class L10nTableIt {
                 "Il font in grassetto che le parole hanno sempre avuto.");
         table.put("The bottom tab bar hides as you scroll down and returns when you scroll up, for more room. Restart Facebook to see the change.",
                 "La barra delle schede in basso si nasconde quando scorri verso il basso e torna quando scorri verso l'alto, per avere pi\u00f9 spazio. Riavvia Facebook per vedere la modifica.");
-        table.put("The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.",
-                "La barra delle schede in basso resta ferma mentre scorri, sugli account in cui Facebook la fa scomparire. Riavvia Facebook per vedere la modifica.");
         table.put("The buttons, caption and bars fade out slowly as they dim and fade back in when they return, rather than changing at once.",
                 "Pulsanti, didascalia e barre sfumano lentamente quando si attenuano e ricompaiono gradualmente quando tornano, invece di cambiare di colpo.");
         table.put("The comment Facebook previews under a reel and the bubbles of friends who reacted. Open the comments to see them all.",
@@ -4241,11 +4239,11 @@ final class L10nTableIt {
                 "Il pulsante di ricerca in cima a un profilo o a una Pagina cerca solo in quel profilo o in quella Pagina, cos\u00ec trovi i suoi post pi\u00f9 vecchi senza scorrere.");
         table.put("The see-through bars blur the feed behind them %1$s percent of the usual amount.",
                 "Le barre trasparenti sfocano il feed dietro di loro al %1$s percento del solito.");
+        table.put("The see-through bars blur the feed behind them the usual amount. Type a number to change it.",
+                "Le barre trasparenti sfocano il feed dietro di loro come al solito. Scrivi un numero per cambiarlo.");
     }
 
     private static void fill34(Map<String, String> table) {
-        table.put("The see-through bars blur the feed behind them the usual amount. Type a number to change it.",
-                "Le barre trasparenti sfocano il feed dietro di loro come al solito. Scrivi un numero per cambiarlo.");
         table.put("The see-through bars keep %1$s percent of their color.",
                 "Le barre trasparenti mantengono il %1$s percento del loro colore.");
         table.put("The see-through bars show the feed behind them sharp, with no blur.",
@@ -4266,6 +4264,8 @@ final class L10nTableIt {
                 "Gli interruttori qui sopra bloccano i loro tipi solo tra i due orari qui sotto. Nel resto della giornata quei tipi arrivano.");
         table.put("The tab bar goes away while the Reels tab is open, and the reel gets the whole screen. The other tabs keep the bar. Restart Facebook to see the change.",
                 "La barra delle schede scompare mentre \u00e8 aperta la scheda Reels, e il reel occupa tutto lo schermo. Le altre schede mantengono la barra. Riavvia Facebook per vedere la modifica.");
+        table.put("The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.",
+                "La barra delle schede resta ferma mentre scorri, sugli account in cui Facebook la fa scomparire. Con le schede in alto, la barra superiore resta con loro. Riavvia Facebook per vedere la modifica.");
         table.put("The thin line Facebook draws along the edge of the tab bar goes away on every tab. Tap a tab to see the change.",
                 "La linea sottile che Facebook disegna lungo il bordo della barra delle schede scompare in ogni scheda. Tocca una scheda per vedere la modifica.");
         table.put("The thin line along the top of the comment box goes away.",

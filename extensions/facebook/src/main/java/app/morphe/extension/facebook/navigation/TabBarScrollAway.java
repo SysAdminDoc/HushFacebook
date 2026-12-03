@@ -467,7 +467,7 @@ public final class TabBarScrollAway {
             wanted = window;
         } else if (under || freed > 0) {
             int grown = height + (!under ? 0 : tabsOnTop && tabPad > 0 ? tabPad : shown ? dropped : 0) + freed;
-            if (under && list <= 0 && window > 0 && ReelsTabBarHidden.on() && !Settings.KEEP_TOP_BAR.get()) {
+            if (under && list <= 0 && window > 0 && ReelsTabBarHidden.on() && !topBarKept(tabsOnTop)) {
                 // The list a reel under the bars runs in once the tab bar is hidden on Reels: the
                 // window down to the navigation bar its page keeps. With no list seen for this
                 // setup yet, as on the first start after the switch goes on, Facebook's height
@@ -497,7 +497,7 @@ public final class TabBarScrollAway {
      */
     private static boolean pageFillsWindow() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && ReelsStatusBar.wanted()
-                && TranslucentBars.stretchesPages() && !Settings.KEEP_TOP_BAR.get() && !ReelsTabBarHidden.on();
+                && TranslucentBars.stretchesPages() && !topBarKept(tabsOnTop()) && !ReelsTabBarHidden.on();
     }
 
     /**
@@ -744,10 +744,30 @@ public final class TabBarScrollAway {
         return tabsInTopEntry || (Settings.TOP_TAB_BAR.get() && !Settings.BOTTOM_TAB_BAR.get());
     }
 
+    /** Whether Tab bar while scrolling says Stays on screen: Keep the tab bar on, Hide it while scrolling off. */
+    static boolean tabBarStays() {
+        return !Settings.TAB_BAR_SCROLL_AWAY.get() && Settings.KEEP_TAB_BAR.get();
+    }
+
+    /**
+     * Whether the top bar stays where it rests: Keep the top bar on screen, or Stays on screen for a
+     * tab bar at the top. Facebook moves the tabs at the top in one entry with the top bar, so keeping
+     * them keeps it too; the bottom bar's switches never reached that entry, and the tabs slid off
+     * with it (#662).
+     */
+    static boolean topBarKept(boolean tabsOnTop) {
+        return Settings.KEEP_TOP_BAR.get() || (tabsOnTop && tabBarStays());
+    }
+
+    /** {@link #topBarKept(boolean)} for a scroll-away entry: the top bar's, or the one the tabs at the top share with it. */
+    private static boolean keptEntry(String entry) {
+        return Settings.KEEP_TOP_BAR.get() || (TITLE_AND_TABS.equals(entry) && tabBarStays());
+    }
+
     /** Whether the main screen's Reels tab runs its reel under the top bars, as {@link #pagesTop} decides. */
     private static boolean reelUnderBars(boolean tabsOnTop) {
         if (offTheFeed && !tabsOnTop) return false;
-        if (!offTheFeed && Settings.KEEP_TOP_BAR.get()) return false;
+        if (!offTheFeed && topBarKept(tabsOnTop)) return false;
         return onReelsTab();
     }
 
@@ -762,7 +782,7 @@ public final class TabBarScrollAway {
         List<Object> tabs = screen == null ? null : StartTabRoute.TabBar.tabs(screen);
         if (tabs == null || tabs.isEmpty() || !StartTabRoute.TabBar.has(tabs, StartTab.VIDEO)) return false;
         boolean reelsFirst = StartTab.VIDEO.isTab(tabs.get(0).getClass().getName());
-        return reelsFirst ? !Settings.KEEP_TOP_BAR.get() : tabsOnTop;
+        return reelsFirst ? !topBarKept(tabsOnTop) : tabsOnTop;
     }
 
     /** Whether the main screen shows the tab called Reels or Video. */
@@ -929,7 +949,7 @@ public final class TabBarScrollAway {
             if (!topBar && !BOTTOM_TABS.equals(entry)) return offset;
             HookStatus.invoked(FAMILY);
             if (!Utils.settingsReady()) return offset;
-            if (topBar ? !Settings.KEEP_TOP_BAR.get() : !keptUnderSeeThrough()) return offset;
+            if (topBar ? !keptEntry(entry) : !keptUnderSeeThrough()) return offset;
             HookStatus.bound(FAMILY, topBar ? "top bar kept" : "tab bar kept see-through");
             if (offTheFeed) {
                 HookStatus.counted(FAMILY, topBar ? TOP_BAR_LET_GO : BAR_LET_GO);
@@ -958,7 +978,7 @@ public final class TabBarScrollAway {
             if (!topBar && !BOTTOM_TABS.equals(entry)) return hidden;
             HookStatus.invoked(FAMILY);
             if (!Utils.settingsReady() || offTheFeed) return hidden;
-            if (topBar ? !Settings.KEEP_TOP_BAR.get() : !keptUnderSeeThrough()) return hidden;
+            if (topBar ? !keptEntry(entry) : !keptUnderSeeThrough()) return hidden;
             HookStatus.bound(FAMILY, topBar ? "top bar kept drawn" : "tab bar kept see-through");
             if (topBar) HookStatus.counted(FAMILY, TOP_BAR_UNFADED);
             return 0f;

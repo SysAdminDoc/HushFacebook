@@ -102,7 +102,7 @@ The bottom tab bar hides as you scroll down and returns when you scroll up, for 
 # context: switch title under Appearance, after Hide the tab bar while scrolling; the bottom bar never slides off the screen
 Keep the tab bar on screen	แสดงแถบแท็บบนหน้าจอตลอดเวลา
 # context: description of that switch; it greys out while Hide the tab bar while scrolling is on
-The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.	แถบแท็บด้านล่างจะคงอยู่กับที่ขณะที่คุณเลื่อนหน้าจอ สำหรับบัญชีที่ Facebook เลื่อนแถบนี้ออกไป เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
+The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.	แถบแท็บจะคงอยู่กับที่ขณะที่คุณเลื่อนหน้าจอ สำหรับบัญชีที่ Facebook เลื่อนแถบนี้ออกไป เมื่อแท็บอยู่ด้านบน แถบด้านบนจะคงอยู่ด้วย เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
 # context: switch title right after it; the bar at the top with search and Messenger never slides off the screen
 Keep the top bar on screen	แสดงแถบด้านบนบนหน้าจอตลอดเวลา
 # context: description of that switch
