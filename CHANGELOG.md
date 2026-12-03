@@ -36,6 +36,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* A reel you swipe to after opening a long video from your feed now opens its comments in the split view, the same as any other reel. Facebook left that viewer out of the split view, so those comments came up part way over the reel. (#586)
+
 * With `Fill every reel` on an unfolded foldable, every reel now sits in the middle of the screen, the same as when you pinch one to fill it. Facebook's own placement left some reels pinned to the top or the bottom, so one end got cut off much more than the other. (#654)
 
 * `Hide the Up next card` under Stories now also skips the Up next card at the end of someone's stories, the one asking you to choose whose stories to watch next. The next person's stories start right away instead. (#544)

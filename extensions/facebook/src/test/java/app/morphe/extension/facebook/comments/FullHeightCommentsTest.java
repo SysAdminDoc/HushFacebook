@@ -236,6 +236,43 @@ public class FullHeightCommentsTest {
         assertEquals("paused, an ad lost what was read", ad, FullHeightComments.sponsoredGate(ad));
     }
 
+    /**
+     * A reel swiped to from a long feed video's viewer (#586): at Facebook's height that viewer's
+     * host comes back as the reel viewer's, counted, so the gate checks the flags every other reel
+     * gets. The hosts the gate already checks, any other host and no host come back null, uncounted,
+     * and at full or half height the long video's viewer keeps its own host too.
+     */
+    @Test
+    public void atFacebooksHeightAReelInALongVideosViewerIsCheckedForTheSplitScreenLikeAnyReel() {
+        assertEquals("the long video's viewer kept its host", FullHeightComments.REEL_VIEWER_HOST,
+                FullHeightComments.splitScreenHost(FullHeightComments.LONG_VIDEO_HOST));
+        for (String host : new String[]{FullHeightComments.REEL_VIEWER_HOST, "UNIFIED_PLAYER_VDD_IN_WARION",
+                "FB_SHORTS_IN_WATCH_TAB", "SPLIT_SCREEN", "ENGAGEMENT_STATE", null}) {
+            assertNull(host + " was given another host", FullHeightComments.splitScreenHost(host));
+        }
+        assertEquals(FamilyNames.FULL_HEIGHT_COMMENTS + ": invoked 7, 1 found, 0 missing. Counted: "
+                + FullHeightComments.HOST_SPLIT + " 1", statusLine());
+
+        Settings.COMMENTS_HEIGHT.save(CommentsHeight.FULL);
+        assertNull("at full height the long video's viewer was given another host",
+                FullHeightComments.splitScreenHost(FullHeightComments.LONG_VIDEO_HOST));
+        Settings.COMMENTS_HEIGHT.save(CommentsHeight.HALF);
+        assertNull("at half height the long video's viewer was given another host",
+                FullHeightComments.splitScreenHost(FullHeightComments.LONG_VIDEO_HOST));
+        assertEquals(FamilyNames.FULL_HEIGHT_COMMENTS + ": invoked 9, 1 found, 0 missing. Counted: "
+                + FullHeightComments.HOST_SPLIT + " 1", statusLine());
+    }
+
+    @Test
+    public void pausedOrBeforeTheSettingsAreReadyALongVideosViewerKeepsItsHost() {
+        SettingsContextRule.withoutContext(() ->
+                assertNull("the long video's viewer was given another host before the settings were ready",
+                        FullHeightComments.splitScreenHost(FullHeightComments.LONG_VIDEO_HOST)));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertNull("paused, the long video's viewer was given another host",
+                FullHeightComments.splitScreenHost(FullHeightComments.LONG_VIDEO_HOST));
+    }
+
     @Test
     public void pausedAtHalfHeightASheetKeepsFacebooksShare() {
         Settings.COMMENTS_HEIGHT.save(CommentsHeight.HALF);

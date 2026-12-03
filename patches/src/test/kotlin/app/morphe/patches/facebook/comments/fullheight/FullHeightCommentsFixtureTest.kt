@@ -406,9 +406,121 @@ class FullHeightCommentsFixtureTest {
         }
     }
 
+    private fun Opcode.kind() = if (this == Opcode.GOTO_16 || this == Opcode.GOTO_32) Opcode.GOTO else this
+
+    private fun hostSites(bundle: File) {
+        val story = FixtureDex.classes(bundle, setOf(GRAPHQL_STORY)).values.single()
+        val sponsored = storyModelAccessors(story, SPONSORED_DATA_FIELD, SPONSORED_DATA_TYPE).single()
+        for (gate in sponsoredGates(holders(bundle, SPLIT_SCREEN_GATE), sponsored)) {
+            val where = "${bundle.name}: ${gate.method.descriptor()}"
+            val sites = splitHostSites(gate.method) { type -> FixtureDex.classes(bundle, setOf(type)).values.singleOrNull() }
+            assertTrue("$where: no host object found", sites.isNotEmpty())
+            val host = sites.map { it.host }.distinct().single()
+            val made = sites.map { it.made }.distinct().single()
+            val name = fieldText(made.name)
+            val hostClass = FixtureDex.classes(bundle, setOf(host)).values.single()
+            val fields = listOf(made.name) + made.carried
+            assertTrue("$where: the host object's arguments go into fields of its own", fields.all { it.definingClass == host })
+            assertEquals("$where: the host name is a String", "Ljava/lang/String;", made.name.type)
+            assertEquals("$where: the host object is made with its own arguments",
+                "$host-><init>(${fields.joinToString("") { it.type }})V", made.constructor)
+            // Its constructor keeps each argument in the field the hook copies it from.
+            val constructor = hostClass.methods.single {
+                it.name == "<init>" && "$host-><init>(${it.parameterTypes.joinToString("")})V" == made.constructor
+            }
+            val self = constructor.localRegisterCount()
+            for ((parameter, field) in fields.withIndex()) {
+                val register = self + 1 + parameter
+                assertTrue("$where: argument $parameter is kept in ${field.name}", constructor.implementation!!.instructions.any {
+                    it is TwoRegisterInstruction && it.registerA == register && it.registerB == self && it.reference() == fieldText(field)
+                })
+            }
+            val code = gate.method.implementation!!.instructions.toList()
+            val liveness = RegisterLiveness.of(gate.method)
+            for (site in sites) {
+                val at = "$where at ${site.index}"
+                val call = (code[site.index - 3] as ReferenceInstruction).reference as MethodReference
+                assertEquals("$at: the viewer config is asked", gate.method.parameterTypes[1].toString(), call.definingClass)
+                assertEquals("$at: for the host object", host, call.returnType)
+                assertEquals("$at: kept", site.register, (code[site.index - 2] as OneRegisterInstruction).registerA)
+                assertEquals("$at: and null-tested", Opcode.IF_EQZ, code[site.index - 1].opcode)
+                assertEquals("$at: and null-tested", site.register, (code[site.index - 1] as OneRegisterInstruction).registerA)
+                assertEquals("$at: a local for the name and each other argument", fields.size, site.scratch.distinct().size)
+                for (scratch in site.scratch) {
+                    assertTrue("$at: the hook writes v$scratch, which isn't a local", scratch < gate.method.localRegisterCount())
+                    assertTrue("$at: the hook writes v$scratch, which is still read", scratch !in liveness.liveInto(site.index))
+                }
+                // The gate's answer for the viewer is the host object's class's static method taking it
+                // first. Each gate's tests share one call, the later one jumping back to it.
+                val answer = code.first {
+                    it.opcode == Opcode.INVOKE_STATIC_RANGE && ((it as ReferenceInstruction).reference as MethodReference).definingClass == host
+                }
+                assertEquals("$at: the host object is handed to its class's answer", site.register, (answer as RegisterRangeInstruction).startRegister)
+                val decides = ((answer as ReferenceInstruction).reference as MethodReference).let { ref -> hostClass.methods.single { it.descriptor() == ref.descriptor() } }
+                assertTrue("$at: that answer reads the host name", decides.implementation!!.instructions.any {
+                    it.opcode == Opcode.IGET_OBJECT && it.reference() == name
+                })
+            }
+
+            val owner = FixtureDex.classes(bundle, setOf(gate.method.definingClass)).values.single()
+            val context = PatchContexts.of(listOf(owner))
+            val method = context.mutableClassDefBy(owner.type).methods.single { it.descriptor() == gate.method.descriptor() }
+            val original = method.implementation!!.instructions.toList()
+            method.splitScreenGate(gate, sites)
+            val patched = method.implementation!!.instructions.toList()
+            val hookSize = 6 + made.carried.size
+            assertEquals("$where gains two instructions for ads and $hookSize a host object", original.size + 2 + hookSize * sites.size, patched.size)
+            // Where each hook landed: its own index past every hook found above it.
+            val sizes = (sites.map { it.index to hookSize } + (gate.index to 2)).sortedBy { it.first }
+            val landed = sizes.mapIndexed { n, (index, _) -> index to index + sizes.take(n).sumOf { it.second } }.toMap()
+            assertEquals("$where: the ad check's hook stays", SPONSORED_GATE, patched[landed.getValue(gate.index)].reference())
+            val flow = ControlFlow.of(method)
+            for (site in sites) {
+                val at = landed.getValue(site.index)
+                val here = "$where at ${site.index}"
+                val named = site.scratch.first()
+                assertEquals("$here: the host name is read first", Opcode.IGET_OBJECT, patched[at].opcode)
+                assertEquals("$here: the host name is read first", name, patched[at].reference())
+                assertEquals("$here: off the host object", listOf(named, site.register),
+                    (patched[at] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+                assertEquals("$here: the extension is asked", SPLIT_SCREEN_HOST, patched[at + 1].reference())
+                assertEquals("$here: with the name", listOf(1, named), (patched[at + 1] as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC) })
+                assertEquals("$here: its answer is kept", Opcode.MOVE_RESULT_OBJECT, patched[at + 2].opcode)
+                assertEquals("$here: its answer is kept", named, (patched[at + 2] as OneRegisterInstruction).registerA)
+                assertEquals("$here: and null-tested", Opcode.IF_EQZ, patched[at + 3].opcode)
+                assertEquals("$here: and null-tested", named, (patched[at + 3] as OneRegisterInstruction).registerA)
+                assertEquals("$here: a null lands on Facebook's next instruction", setOf(at + 4, at + hookSize), flow.normal[at + 3].toSet())
+                for ((n, field) in made.carried.withIndex()) {
+                    val read = patched[at + 4 + n]
+                    assertEquals("$here: the old object's ${field.name} is read", fieldText(field), read.reference())
+                    assertEquals("$here: the old object's ${field.name} is read", listOf(site.scratch[1 + n], site.register),
+                        (read as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+                }
+                val made1 = at + 4 + made.carried.size
+                assertEquals("$here: a host makes a new host object", Opcode.NEW_INSTANCE, patched[made1].opcode)
+                assertEquals("$here: a host makes a new host object", host, patched[made1].reference())
+                assertEquals("$here: in the old one's register", site.register, (patched[made1] as OneRegisterInstruction).registerA)
+                assertEquals("$here: holding that host", Opcode.INVOKE_DIRECT, patched[made1 + 1].opcode)
+                assertEquals("$here: holding that host", made.constructor, patched[made1 + 1].reference())
+                val init = patched[made1 + 1] as FiveRegisterInstruction
+                assertEquals("$here: holding that host and the old object's other arguments", listOf(site.register) + site.scratch,
+                    listOf(init.registerC, init.registerD, init.registerE, init.registerF, init.registerG).take(init.registerCount))
+                assertEquals("$here: Facebook's instruction follows", code[site.index].opcode.kind(), patched[at + hookSize].opcode.kind())
+            }
+            val hooks = landed.flatMap { (index, at) -> (at until at + if (index == gate.index) 2 else hookSize).toList() }.toSet()
+            assertEquals("$where: Facebook's code stays", original.map { it.opcode.kind() },
+                patched.filterIndexed { index, _ -> index !in hooks }.map { it.opcode.kind() })
+        }
+    }
+
     @Test
     fun `each declared build hands what the split screen's gates read about an ad to the extension`() = bundles { bundle ->
         adGates(bundle)
+    }
+
+    @Test
+    fun `each declared build hands the split screen's gates' viewer host to the extension`() = bundles { bundle ->
+        hostSites(bundle)
     }
 
     @Test

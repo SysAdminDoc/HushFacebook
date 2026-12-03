@@ -59,6 +59,10 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
  * server flags for an ad and another for every other post. The ad pair was off, so an ad reel's
  * comments opened in the regular sheet over the video. The patch hands {@link #sponsoredGate} what
  * the gate read, and at Facebook's height it comes back empty, so an ad is checked like the rest.
+ * The same gate checks those flags only for the Reels tab's and the reel viewer's hosts, and the
+ * viewer a long feed video opens in has a host of its own, so a reel swiped to from there opened
+ * the regular sheet too. The patch hands {@link #splitScreenHost} the viewer's host, and at
+ * Facebook's height that one comes back as the reel viewer's.
  *
  * <p>A tap on a feed video reel's description goes through one of those launchers too, behind a
  * server gate, and falls back to the regular sheet when it answers no, so with the switch on "more"
@@ -119,6 +123,25 @@ public final class FullHeightComments {
 
     /** What the report counts each time an ad is checked for the split screen like any other post. */
     static final String SPONSORED_SPLIT = "Ad's comments opened in the split screen";
+
+    /** The member the report names once a split-screen gate has asked about the viewer's host. */
+    static final String HOST = "split screen in a long video's viewer";
+
+    /** What the report counts each time a reel in a long video's viewer is checked like a Reels tab reel. */
+    static final String HOST_SPLIT = "Long video viewer's reel checked for the split screen";
+
+    /** The host of the reel viewer opened from a long feed video, which Facebook's gate always answers no. */
+    static final String LONG_VIDEO_HOST = "UNIFIED_PLAYER_VDD_ENGAGEMENT_STATE";
+
+    /** The reel viewer's own host, whose split screen follows the server flags every other reel gets. */
+    static final String REEL_VIEWER_HOST = "UNIFIED_PLAYER_VDD";
+
+    /** The hosts the gate already checks the flags for, so they aren't logged as kept out. */
+    private static final Set<String> SPLIT_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            REEL_VIEWER_HOST, "UNIFIED_PLAYER_VDD_IN_WARION", "FB_SHORTS_IN_WATCH_TAB")));
+
+    /** The hosts already logged as kept out of the split screen, each once a process. */
+    private static final Set<String> LOGGED_HOSTS = Collections.synchronizedSet(new HashSet<>());
 
     /** The member the report names once a reel description's tap has asked whether it opens the comments. */
     static final String DESCRIPTION = "reel description tap";
@@ -235,6 +258,36 @@ public final class FullHeightComments {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, SPONSORED, failure);
             return sponsored;
+        }
+    }
+
+    /**
+     * The hook, where a split-screen gate has the viewer's config, handed that config's host
+     * (#586). The gate checks the server flags only for the Reels tab's and the reel viewer's hosts
+     * and answers no for any other, so a reel reached by swiping on from a long feed video, whose
+     * viewer has its own host, opened its comments in the regular sheet. While Open comments at is
+     * left at Facebook's height that host comes back as the reel viewer's, and the patch hands the
+     * gate a config with it, so the reel is checked like any other. Otherwise null comes back and
+     * the gate keeps its config, as it does paused, before the settings are ready and on a throw.
+     * Any other host the gate keeps out is logged once.
+     */
+    @Nullable
+    public static String splitScreenHost(@Nullable String host) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, HOST);
+            if (host == null || !Utils.settingsReady() || HushfacebookPause.isPaused() || resized()) return null;
+            if (!LONG_VIDEO_HOST.equals(host)) {
+                if (!SPLIT_HOSTS.contains(host) && LOGGED_HOSTS.add(host)) {
+                    Logger.printDebug(() -> "Split screen: Facebook keeps the " + host + " viewer out");
+                }
+                return null;
+            }
+            HookStatus.counted(FAMILY, HOST_SPLIT);
+            return REEL_VIEWER_HOST;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOST, failure);
+            return null;
         }
     }
 
