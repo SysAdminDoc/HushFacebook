@@ -37,6 +37,12 @@ import org.junit.Test
 class SearchPillFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
+    /** Whether the build makes the empty answer with its constructor (589 inlined 588's static). */
+    private val emptyConstructed = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    /** Callers of the comment pill builder that are handed the prompt rather than reading it. */
+    private val pillRows = mapOf("589.0.0.103.55" to 1)
+
     @Test
     fun `each declared build's pill builder answers through the extension`() {
         val versions = Fixtures.versions()
@@ -73,6 +79,7 @@ class SearchPillFixtureTest {
                 val builder = builders.single()
                 val empty = emptyComponentCall(builder)
                 assertNotNull("$name: the builder ends in no empty answer", empty)
+                assertEquals("$name: the empty answer is a constructor", emptyConstructed.getValue(version), empty!!.constructsEmpty)
                 val owner = FixtureDex.classes(bundle, setOf(builder.definingClass)).getValue(builder.definingClass)
 
                 val context = PatchContexts.of((listOf(component, owner) + tables.values).distinctBy { it.type })
@@ -85,12 +92,20 @@ class SearchPillFixtureTest {
                 assertEquals("$name: six instructions added", original.size + 6, patched.size)
                 assertEquals("$name: the extension is asked first", HIDE_SEARCH_PILL,
                     ((patched[0] as ReferenceInstruction).reference as MethodReference).toString())
+                val made = if (empty.constructsEmpty) listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT)
+                    else listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT)
                 assertEquals("$name: shape of the early answer",
-                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_STATIC,
-                        Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ) + made + Opcode.RETURN_OBJECT,
                     patched.take(6).map { it.opcode })
+                val call = if (empty.constructsEmpty) 4 else 3
                 assertEquals("$name: the early answer is Facebook's empty component", empty.toString(),
-                    ((patched[3] as ReferenceInstruction).reference as MethodReference).toString())
+                    ((patched[call] as ReferenceInstruction).reference as MethodReference).toString())
+                if (empty.constructsEmpty) {
+                    assertEquals("$name: makes the empty component's own type", empty.definingClass,
+                        ((patched[3] as ReferenceInstruction).reference as TypeReference).type)
+                    assertEquals("$name: answers what it made", (patched[3] as OneRegisterInstruction).registerA,
+                        (patched[5] as OneRegisterInstruction).registerA)
+                }
                 assertEquals("$name: the rest is Facebook's",
                     original.map { it.opcode }, patched.drop(6).map { it.opcode })
                 checked += version
@@ -111,9 +126,14 @@ class SearchPillFixtureTest {
                 assertEquals("$name: static builders holding $COMMENT_PIVOT", 1, builders.size)
                 val builder = builders.single()
                 val owner = FixtureDex.classes(bundle, setOf(builder.definingClass)).getValue(builder.definingClass)
-                val callers = owner.methods.filter { callsBuilder(it, builder) }
-                assertEquals("$name: callers of the comment pill builder", 1, callers.size)
+                val (callers, handedTo) = owner.methods.filter { callsBuilder(it, builder) }.partition { promptReads(it).isNotEmpty() }
+                assertEquals("$name: callers of the comment pill builder reading the prompt", 1, callers.size)
                 val caller = callers.single()
+                // 589's row of pills (arm64 `LX/09x3;->A00`) builds from the prompt the reading caller hands it.
+                assertEquals("$name: other callers of the comment pill builder", pillRows[version] ?: 0, handedTo.size)
+                handedTo.forEach { other ->
+                    assertTrue("$name: ${other.name} gets its prompt from the hooked caller", takesPromptFrom(other, caller))
+                }
 
                 // Positive control: another method of the class reads the prompt too and the caller
                 // check turns it away, and the one caller tests the prompt for null after reading it.

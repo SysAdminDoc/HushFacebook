@@ -104,17 +104,32 @@ internal fun isPillComponent(classDef: ClassDef, resolve: (MethodReference) -> M
         classDef.methods.any { it.name == "render" && namesString(it, PIVOT_VIEW_TAG, resolve) }
 
 /**
- * Facebook's empty answer in [builder]: the no-argument static call that ends it, as its last three
- * instructions (call, move-result-object, return-object). Null when the method doesn't end that way.
+ * Facebook's empty answer in [builder]: the no-argument call that ends it, as its last three
+ * instructions. 588 calls a static (call, move-result-object, return-object); 589 inlines that static
+ * to the empty component's constructor (new-instance, invoke-direct of `<init>()V`, return-object),
+ * and the constructor is the answer then. Null when the method ends neither way.
  */
 internal fun emptyComponentCall(builder: Method): MethodReference? {
     val code = builder.implementation?.instructions?.toList() ?: return null
     if (code.size < 3) return null
-    val (call, result, ret) = code.takeLast(3)
-    if (call.opcode != Opcode.INVOKE_STATIC || result.opcode != Opcode.MOVE_RESULT_OBJECT || ret.opcode != Opcode.RETURN_OBJECT) return null
-    val reference = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return null
-    return reference.takeIf { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
+    val (first, second, ret) = code.takeLast(3)
+    if (ret.opcode != Opcode.RETURN_OBJECT) return null
+    if (first.opcode == Opcode.INVOKE_STATIC && second.opcode == Opcode.MOVE_RESULT_OBJECT) {
+        val reference = (first as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+        return reference.takeIf { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
+    }
+    if (first.opcode != Opcode.NEW_INSTANCE || second.opcode != Opcode.INVOKE_DIRECT) return null
+    val made = (first as OneRegisterInstruction).registerA
+    val type = ((first as ReferenceInstruction).reference as TypeReference).type
+    val init = (second as ReferenceInstruction).reference as? MethodReference ?: return null
+    val handed = second as FiveRegisterInstruction
+    if (init.definingClass != type || init.name != "<init>" || init.parameterTypes.isNotEmpty()) return null
+    if (handed.registerCount != 1 || handed.registerC != made || (ret as OneRegisterInstruction).registerA != made) return null
+    return init
 }
+
+/** Whether [this] empty answer is a constructor, made with new-instance, rather than a static call. */
+internal val MethodReference.constructsEmpty: Boolean get() = name == "<init>"
 
 /** Whether [method] is a static builder that does new-instance of [component] and ends in the empty answer. */
 internal fun isPillBuilder(method: Method, component: String): Boolean =
@@ -132,14 +147,18 @@ internal fun MethodReference.asCall(): String = "$definingClass->$name()$returnT
  */
 internal fun MutableMethod.hidePillWhen(hook: String, empty: MethodReference) {
     requireLocals(PATCH, 1)
+    val answer = if (empty.constructsEmpty) {
+        "new-instance v0, ${empty.definingClass}\ninvoke-direct { v0 }, ${empty.definingClass}-><init>()V"
+    } else {
+        "invoke-static { }, ${empty.asCall()}\nmove-result-object v0"
+    }
     addInstructionsWithLabels(
         0,
         """
             invoke-static { }, $hook
             move-result v0
             if-eqz v0, :facebooks_pill
-            invoke-static { }, ${empty.asCall()}
-            move-result-object v0
+            $answer
             return-object v0
         """,
         ExternalLabel("facebooks_pill", getInstruction(0)),
@@ -191,6 +210,10 @@ internal fun Instruction.isCallTo(target: Method): Boolean {
 internal fun callsBuilder(method: Method, builder: Method): Boolean =
     method.implementation?.instructions?.any { it.isCallTo(builder) } == true
 
+/** Whether [other] takes a [SEARCH_PROMPT_PARAM] and [caller] is what calls it. */
+internal fun takesPromptFrom(other: Method, caller: Method): Boolean =
+    SEARCH_PROMPT_PARAM in other.parameterTypes.map(CharSequence::toString) && callsBuilder(caller, other)
+
 /** The indexes of [method]'s iget-object reads of a [SEARCH_PROMPT_PARAM] field. */
 internal fun promptReads(method: Method): List<Int> =
     method.implementation?.instructions?.withIndex()?.filter { (_, instruction) ->
@@ -200,8 +223,12 @@ internal fun promptReads(method: Method): List<Int> =
 
 /**
  * Finds the pill builder over a reel's comments by its kept literal, then its one caller in the same
- * class, and puts the extension's answer in the register the caller reads the search prompt into.
- * Refuses unless each step finds exactly one.
+ * class that reads the search prompt itself, and puts the extension's answer in the register the
+ * caller reads the prompt into. Refuses unless each step finds exactly one.
+ *
+ * 589 has a second caller (arm64 `LX/09x3;->A00`), a row of pills built from a prompt it's handed.
+ * Only the reading caller hands it one, from the register the hook answers, so it's let through when
+ * it takes the prompt and the reading caller calls it.
  */
 internal fun BytecodePatchContext.hideCommentSearchPill() {
     val builders = classDefByStrings(COMMENT_PIVOT, StringComparisonType.EQUALS)
@@ -211,10 +238,13 @@ internal fun BytecodePatchContext.hideCommentSearchPill() {
         "$PATCH: expected one static builder holding $COMMENT_PIVOT, found ${builders.size}",
     )
     val owner = mutableClassDefBy(builder.definingClass)
-    val callers = owner.methods.filter { callsBuilder(it, builder) }
+    val (callers, handedTo) = owner.methods.filter { callsBuilder(it, builder) }.partition { promptReads(it).isNotEmpty() }
     val caller = callers.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one caller of the comment pill builder in ${owner.type}, found ${callers.size}",
+        "$PATCH: expected one caller of the comment pill builder reading the search prompt in ${owner.type}, found ${callers.size}",
     )
+    handedTo.firstOrNull { !takesPromptFrom(it, caller) }?.let { other ->
+        throw PatchException("$PATCH: ${other.name} builds the comment pill from a prompt the hooked caller doesn't hand it")
+    }
     val reads = promptReads(caller)
     val index = reads.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one read of a search prompt in the comment sheet builder, found ${reads.size}",
