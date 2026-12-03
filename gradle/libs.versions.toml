@@ -1,8 +1,10 @@
 [versions]
 # Align with morphe-patches-template (Compatibility / Manager display names). Hold the patcher
 # at the version the oldest supported Morphe Manager bundles: a newer pin trips the manager's
-# Patcher-Version gate and it refuses the bundle. Manager 2.10.1 bundles 2.8.1 (stable 2026-12-02),
-# and so do desktop 2.6.1 and 2.6.2, which the fixture gates run. 2.8.1 keeps 2.8.0's dependencies
+# Patcher-Version gate and it refuses the bundle. Manager 2.10.2 bundles 2.8.2 (stable 2026-12-03),
+# and so does desktop 2.6.3, which the fixture gates run. 2.8.2 keeps 2.8.1's ARSCLib and apksig and
+# moves smali to a68ae1212f, which decodes array payloads of element width 0 instead of copying them.
+# Manager 2.10.1 and desktop 2.6.1 and 2.6.2 bundle 2.8.1 (stable 2026-12-02). 2.8.1 keeps 2.8.0's dependencies
 # and only fixes a label after the last instruction in addInstructions() and replaceInstructions().
 # Manager 2.10.0 and desktop 2.6.0 bundle 2.8.0 (stable 2026-12-02). 2.8.0 keeps 2.7.0's smali, ARSCLib and
 # apksig. It lets addInstructions() take labels at any index and deprecates
@@ -30,24 +32,25 @@
 # line matches a fingerprint string against the whole literal, decodes only the resources a patch
 # asks for, and hides compatiblePackages behind compatibility (PatchListGenerator rebuilds the old
 # field). Manager 1.x refuses a 2.0 bundle with its update prompt.
-morphe-patcher = "2.8.1"
+morphe-patcher = "2.8.2"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value.
-manager-floor = "2.10.1"
+manager-floor = "2.10.2"
 # Read by the app.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Version with alias smali not found in version catalog". The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20. Keep it the commit the patcher
-# above requests (2.8.1, 2.8.0 and 2.7.0 ask for aee934e659; 2.6.0 for 5a5249e22f; 2.5.0 and 2.4.0 for 5eaff5a2c9; 2.3.0, 2.2.0, 2.1.0 and 2.0.1 for ac700e1942, 2.0.0 for 4220ae75f7; 1.14.1 to 1.15.1 asked for d856bad65f). Gradle merges
+# above requests (2.8.2 asks for a68ae1212f; 2.8.1, 2.8.0 and 2.7.0 for aee934e659; 2.6.0 for 5a5249e22f; 2.5.0 and 2.4.0 for 5eaff5a2c9; 2.3.0, 2.2.0, 2.1.0 and 2.0.1 for ac700e1942, 2.0.0 for 4220ae75f7; 1.14.1 to 1.15.1 asked for d856bad65f). Gradle merges
 # the two requests into one module and keeps the version that sorts higher, not the newer commit
 # (5a5249e22f, 5eaff5a2c9 and ac700e1942 all sort above aee934e659, since a part that starts with a
-# digit outranks one that starts with a letter, and would win, so the pin moves with the patcher):
+# digit outranks one that starts with a letter, and would win, and aee934e659 sorts above a68ae1212f,
+# since its first part aee outranks a, so the pin moves with the patcher):
 # the old pin d92701d947, one commit behind d856bad65f, sorted higher and silently replaced the
 # patcher's dexlib2 in every compile, test and R8 graph. Another group's smali would instead put
 # two copies of dexlib2 on the R8 classpath, and buildAndroid fails with "Classpath type already
 # present".
 #noinspection GradleDependency
-smali = "aee934e659"
+smali = "a68ae1212f"
 # The Android Gradle plugin and Kotlin come from the app.morphe.patches settings plugin
 # (2.1.0 brings AGP 9.1.0 and the Kotlin Gradle plugin 2.4.21); nothing here pins them.
 annotation = "1.11.0"
