@@ -59,6 +59,10 @@ public class ReelsTabBarHiddenTest {
     @Before
     public void start() {
         HookStatus.clear();
+        // Pagers another class's tests gave a listener would be padded again as the bar goes.
+        synchronized (TabBarScrollAway.CLEARED_PAGERS) {
+            TabBarScrollAway.CLEARED_PAGERS.clear();
+        }
         bar = new View(RuntimeEnvironment.getApplication());
         ReelsTabBarHidden.insetsForTests = navigationBar(STRIP);
     }

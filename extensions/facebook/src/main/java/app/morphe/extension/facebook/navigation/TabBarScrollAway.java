@@ -19,6 +19,7 @@ import android.view.WindowInsets;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -470,8 +471,10 @@ public final class TabBarScrollAway {
                 // The list a reel under the bars runs in once the tab bar is hidden on Reels: the
                 // window down to the navigation bar its page keeps. With no list seen for this
                 // setup yet, as on the first start after the switch goes on, Facebook's height
-                // stopped short of it by the tab bar it was worked out for (#566).
-                grown = Math.max(grown, window - ReelsTabBarHidden.navigationStrip());
+                // stopped short of it by the tab bar it was worked out for (#566). Where the pages
+                // don't stretch, the list starts under the status bar, and a row made the window
+                // less the navigation bar ran that much past it (#646, S22: 2274 in a 2199 list).
+                grown = Math.max(grown, window - ReelsTabBarHidden.navigationStrip() - ReelsTabBarHidden.pageTop());
             }
             wanted = grown;
         } else {
@@ -1003,12 +1006,37 @@ public final class TabBarScrollAway {
     /**
      * The bottom padding a kept bar's pager wants: [facebooks], plus as much of the navigation bar
      * as the pager reaches under, with the pager ending at [pagerBottom] in a window [windowBottom]
-     * tall. -1 leaves [current] alone, as Facebook set it to something other than its own or [ours].
+     * tall. With the bar hidden on the Reels tab ([barGone], {@link ReelsTabBarHidden}) only the
+     * navigation bar's part: Facebook's padding is the bar's, for every tab, and stayed behind as a
+     * black band across the bottom of the Reels page (#646). -1 leaves [current] alone, as Facebook
+     * set it to something other than its own or [ours].
      */
-    static int keptPadding(int current, int facebooks, int ours, int pagerBottom, int windowBottom, int navigationBar) {
+    static int keptPadding(int current, int facebooks, int ours, int pagerBottom, int windowBottom, int navigationBar,
+                           boolean barGone) {
         if (current != facebooks && current != ours) return -1;
         int under = navigationBar <= 0 ? 0 : Math.max(0, Math.min(navigationBar, pagerBottom - (windowBottom - navigationBar)));
-        return facebooks + under;
+        return (barGone ? 0 : facebooks) + under;
+    }
+
+    /**
+     * Pads every kept bar's pager for the bar as it is now, at once: called as the Reels tab's bar
+     * goes or comes back ({@link ReelsTabBarHidden#tabShown}), which lays nothing out that the pager
+     * would hear. Never throws.
+     */
+    static void refitPagers() {
+        try {
+            List<Map.Entry<View, ClearsNavigationBar>> pagers;
+            synchronized (CLEARED_PAGERS) {
+                if (CLEARED_PAGERS.isEmpty()) return;
+                pagers = new ArrayList<>(CLEARED_PAGERS.entrySet());
+            }
+            for (Map.Entry<View, ClearsNavigationBar> entry : pagers) {
+                View pager = entry.getKey();
+                if (pager != null) entry.getValue().refit(pager, true);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "tab bar kept pages", failure);
+        }
     }
 
     static final class ClearsNavigationBar implements View.OnLayoutChangeListener {
@@ -1022,25 +1050,40 @@ public final class TabBarScrollAway {
         @Override
         public void onLayoutChange(View pager, int left, int top, int right, int bottom,
                                    int oldLeft, int oldTop, int oldRight, int oldBottom) {
+            // Not in the middle of this layout: the padding change asks for the next one.
+            refit(pager, false);
+        }
+
+        /** Pads [pager] for the bar as it is now, [now] or on the next frame. */
+        void refit(View pager, boolean now) {
             try {
-                WindowInsets insets = pager.getRootWindowInsets();
+                WindowInsets insets = ReelsTabBarHidden.insetsForTests;
+                if (insets == null) insets = pager.getRootWindowInsets();
                 if (insets == null) return;
                 int[] at = new int[2];
                 pager.getLocationInWindow(at);
                 int current = pager.getPaddingBottom();
                 int facebooks = this.facebooks;
+                boolean gone = ReelsTabBarHidden.barGone();
                 int wanted = keptPadding(current, facebooks, ours, at[1] + pager.getHeight(),
-                        pager.getRootView().getHeight(), RoundedTabBar.navigationBottom(insets));
+                        pager.getRootView().getHeight(), RoundedTabBar.navigationBottom(insets), gone);
                 // A padding of Facebook's own for another kind of page stays, and the overlap comes
                 // back once Facebook puts the bar's padding back.
                 if (wanted < 0 || wanted == current) return;
                 ours = wanted;
-                // Not in the middle of this layout: the padding change asks for the next one.
-                pager.post(() -> {
+                Runnable pad = () -> {
                     if (pager.getPaddingBottom() != current) return;
                     pager.setPadding(pager.getPaddingLeft(), pager.getPaddingTop(), pager.getPaddingRight(), wanted);
-                    if (wanted != facebooks) HookStatus.counted(FAMILY, PAGES_CLEARED);
-                });
+                    if (gone) {
+                        HookStatus.counted(FAMILY, ReelsTabBarHidden.UNPADDED);
+                        Logger.printDebug(() -> "Reels tab bar: the tab pages keep " + wanted
+                                + " for the navigation bar, not Facebook's " + facebooks + " for the bar");
+                    } else if (wanted != facebooks) {
+                        HookStatus.counted(FAMILY, PAGES_CLEARED);
+                    }
+                };
+                if (now) pad.run();
+                else pager.post(pad);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "tab bar kept pages", failure);
                 pager.removeOnLayoutChangeListener(this);

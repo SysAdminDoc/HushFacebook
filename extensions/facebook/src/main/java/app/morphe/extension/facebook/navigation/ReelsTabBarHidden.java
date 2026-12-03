@@ -130,6 +130,35 @@ public final class ReelsTabBarHidden {
     }
 
     /**
+     * How far down the window the Reels page starts where the bars don't stretch the pages
+     * ({@link TranslucentBars#stretchesPages}): the status bar's strip, which Facebook keeps above
+     * every page there. 0 where they stretch, with the status bar hidden, before Android 11 or when
+     * no window can say (#646). Never throws.
+     */
+    static int pageTop() {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || TranslucentBars.stretchesPages()) return 0;
+            View view = window.get();
+            WindowInsets insets = insetsForTests;
+            if (insets == null && view != null) insets = view.getRootWindowInsets();
+            if (insets == null) insets = screenInsets();
+            if (insets == null || !insets.isVisible(WindowInsets.Type.statusBars())) return 0;
+            return Math.max(0, insets.getInsets(WindowInsets.Type.statusBars()).top);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+            return 0;
+        }
+    }
+
+    /**
+     * Whether the tab bar is hidden on the Reels tab now: the switch on and {@link #tabShown} hid it
+     * for the tab showing.
+     */
+    static boolean barGone() {
+        return hidden.get() != null && on();
+    }
+
+    /**
      * How much taller the Reels list runs with the bar hidden there: the bar's height, which pads
      * its tabs up over the phone's navigation bar, less that navigation bar, which the page keeps
      * ({@link #pageBottomMargin}). Facebook makes the Reels tab's rows before the list is laid out,
@@ -240,6 +269,8 @@ public final class ReelsTabBarHidden {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
+        // A kept bar's pager is padded for the bar on every tab (#646).
+        TabBarScrollAway.refitPagers();
         try {
             ReelsStatusBar.tabShown(bar, tab);
         } catch (Throwable failure) {
