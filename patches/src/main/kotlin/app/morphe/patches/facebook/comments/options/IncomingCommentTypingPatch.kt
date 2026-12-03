@@ -9,7 +9,6 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
-import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -64,11 +63,7 @@ internal val incomingCommentTypingPatch = patch {
 internal data class TyperCount(val method: Method, val index: Int, val register: Int)
 
 internal fun BytecodePatchContext.hookIncomingTyping() {
-    val classes = mutableListOf<ClassDef>()
-    classDefForEach { classDef: ClassDef ->
-        if (!classDef.type.startsWith(EXTENSION_CLASSES)) classes += classDef
-    }
-    val count = incomingTyperCount(classes)
+    val count = findIncomingTyperCount(appClasses())
     val method = mutableClassDefBy(count.method.definingClass).findMutableMethodOf(count.method)
     method.addInstructions(
         count.index + 1,
@@ -83,21 +78,28 @@ private fun isEventInit(method: Method) = method.name == "<init>" &&
     method.parameterTypes.map(CharSequence::toString) == listOf("I") && holdsString(method, EVENT_NAME)
 
 /**
- * The one place the typer count is read before the "CommentTypingDetected" event is built from it,
- * in [classes]. The event class is the one whose `<init>(I)V` loads the kept name. Its constructor
- * is called from one non-static `(Object)V` handler, and the register it is handed was last written
- * by an `iget` of an int.
+ * [incomingTyperCount] among the classes [naming] hands over: the event's among those loading its
+ * kept name, the handler among those naming the event's type (#663).
  */
-internal fun incomingTyperCount(classes: Iterable<ClassDef>): TyperCount {
+internal fun findIncomingTyperCount(naming: ClassesNaming): TyperCount =
+    incomingTyperCount(naming(emptyList(), listOf(EVENT_NAME))) { event -> naming(listOf(event), emptyList()) }
+
+/**
+ * The one place the typer count is read before the "CommentTypingDetected" event is built from it.
+ * The event class is the one in [owners] whose `<init>(I)V` loads the kept name. Its constructor is
+ * called from one non-static `(Object)V` handler, among the classes [handlersOf] the event's type
+ * answers, and the register it is handed was last written by an `iget` of an int.
+ */
+internal fun incomingTyperCount(owners: Iterable<ClassDef>, handlersOf: (String) -> Iterable<ClassDef> = { owners }): TyperCount {
     val events = mutableSetOf<String>()
-    for (classDef in classes) {
+    for (classDef in owners) {
         if (classDef.methods.any(::isEventInit)) events += classDef.type
     }
     if (events.size != 1) refuse("expected one class named $EVENT_NAME, found ${events.size}")
     val event = events.single()
 
     val found = mutableListOf<TyperCount>()
-    for (classDef in classes) {
+    for (classDef in handlersOf(event)) {
         for (method in classDef.methods) {
             if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V" ||
                 method.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/Object;")

@@ -8,7 +8,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
-import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.util.ControlFlow
@@ -72,14 +71,17 @@ internal val newCommentsPillPatch = patch {
     dependsOn(facebookExtensionPatch)
 
     executeBytecode {
-        val classes = mutableListOf<ClassDef>()
-        classDefForEach { classDef: ClassDef ->
-            if (!classDef.type.startsWith(EXTENSION_CLASSES)) classes += classDef
-        }
-        hookNewCommentsPill(classes)
-        hookNewCommentsPillData(classes)
+        val naming = appClasses()
+        hookNewCommentsPill(pillTextClasses(naming))
+        hookNewCommentsPillData(pillDataClasses(naming))
     }
 }
+
+/** Where the older pill's text is looked for: the classes [naming] hands over for LinearLayoutManager (#663). */
+internal fun pillTextClasses(naming: ClassesNaming) = naming(listOf(LIST_LAYOUT), emptyList())
+
+/** Where the newer pill's data is looked for: the classes [naming] hands over for its kept name (#663). */
+internal fun pillDataClasses(naming: ClassesNaming) = naming(emptyList(), listOf(PILL_DATA_NAME))
 
 /** Where the pill's text comes back: the `move-result-object`'s index and the register it fills. */
 internal data class PillText(val method: Method, val index: Int, val register: Int)

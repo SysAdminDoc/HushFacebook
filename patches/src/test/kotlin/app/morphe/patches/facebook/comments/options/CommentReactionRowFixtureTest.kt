@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -245,6 +246,41 @@ class CommentReactionRowFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * #663: on a phone whose patcher has a 512 MB heap, patching stalled in Comment sheet options with
+     * the heap full, its searches walking every method of the app one after another. On the whole
+     * arm64 app of each declared build, the reaction row, incoming typing and new comments pill
+     * searches each read only the classes naming what they look for, under one class in twenty
+     * between them, and find what a walk over every class finds.
+     */
+    @Test
+    fun `comment sheet options finds its spots reading a few of the app's classes`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            val bundle = Fixtures.files { it.name == "facebook-$version-arm64-v8a.apkm" }.singleOrNull() ?: continue
+            val classes = mutableListOf<DexBackedClassDef>()
+            FixtureDex.forEach(bundle) { dex -> classes.addAll(dex.classes) }
+            val context = PatchContexts.of(classes)
+            var read = 0
+            val naming: ClassesNaming = { types, strings -> context.appClassesNaming(types, strings).also { read += it.size } }
+
+            val spots = topReactionSpots(naming) { context.classDefByOrNull(it) }
+            val typers = findIncomingTyperCount(naming)
+            val pillText = newCommentsPillText(pillTextClasses(naming))
+            val pillData = newCommentsPillData(pillDataClasses(naming))
+            println("${bundle.name}: Comment sheet options read $read of ${classes.size} classes")
+            assertTrue("${bundle.name}: read $read of ${classes.size} classes", read * 20 < classes.size)
+
+            assertEquals("${bundle.name}: the reaction row's spots", topReactionSpotsAmong(classes).toSet(), spots.toSet())
+            assertEquals("${bundle.name}: the typer count", incomingTyperCount(classes), typers)
+            assertEquals("${bundle.name}: the pill's text", newCommentsPillText(classes), pillText)
+            assertEquals("${bundle.name}: the pill's data", newCommentsPillData(classes), pillData)
+            checked += version
+        }
+        assertEquals("a declared build has no arm64 fixture", versions.toSet(), checked)
     }
 
     @Test

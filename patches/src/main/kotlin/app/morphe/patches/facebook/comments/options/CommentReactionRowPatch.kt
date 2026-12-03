@@ -12,6 +12,7 @@ import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
@@ -134,18 +135,32 @@ private class Pick(val builder: Builder, val result: Int) {
 /** The shared check's read, and the gate it asks before it. */
 private class SharedCheck(val read: TopReactionRead, val gate: String)
 
-internal fun BytecodePatchContext.hookTopReactionPicks() {
-    val classes = mutableListOf<ClassDef>()
-    classDefForEach { classDef: ClassDef ->
-        if (!classDef.type.startsWith(EXTENSION_CLASSES)) classes += classDef
+/** Hands a search the classes it reads: those that may name one of the types or strings it's given. */
+internal typealias ClassesNaming = (types: Collection<String>, strings: Collection<String>) -> List<ClassDef>
+
+/**
+ * The app's classes that may name one of [types] (a class an instruction or a declaration names) or
+ * [strings] (a string an instruction loads), extension classes left out, in classDefForEach's order;
+ * every app class when the reference index is gone. Comment sheet options' searches read these and
+ * no others: on a phone whose patcher has a 512 MB heap, its walks over every method of the app, one
+ * after another, stalled patching with the heap full (#663).
+ */
+internal fun BytecodePatchContext.appClassesNaming(
+    types: Collection<String> = emptyList(),
+    strings: Collection<String> = emptyList(),
+): List<ClassDef> {
+    val found = mutableListOf<ClassDef>()
+    classDefForEachReferencing(types = types, strings = strings) { classDef ->
+        if (!classDef.type.startsWith(EXTENSION_CLASSES)) found += classDef
     }
-    val builders = builders(classes)
-    val picks = picks(builders)
-    val check = sharedCheck(classes, picks)
-    val hooks = pluginReads(picks).map { it to TOP_REACTION_ONLY } +
-        (check.read to TOP_REACTION_CHECK) +
-        listOfNotNull(listLayout(builders, picks, check)?.let { it to TOP_REACTION_LAYOUT }) +
-        (iconCap(classes, check.gate) to TOP_REACTION_ICONS)
+    return found
+}
+
+/** [appClassesNaming] as a search takes it. */
+internal fun BytecodePatchContext.appClasses(): ClassesNaming = { types, strings -> appClassesNaming(types, strings) }
+
+internal fun BytecodePatchContext.hookTopReactionPicks() {
+    val hooks = topReactionSpots(appClasses()) { classDefByOrNull(it) }
     // Later spots first, so an earlier one's index still holds when two share a method.
     for ((read, hook) in hooks.sortedByDescending { it.first.result }) {
         val method = mutableClassDefBy(read.method.definingClass).findMutableMethodOf(read.method)
@@ -157,6 +172,28 @@ internal fun BytecodePatchContext.hookTopReactionPicks() {
             """,
         )
     }
+}
+
+/**
+ * Every spot deciding on the newer row, each with the extension method it asks, looked for in the
+ * classes [naming] hands over, with [byType] finding the class a call goes to. Refuses unless the
+ * plugin's reads, the shared check, the comment list's layout and the older row's icon cap are all
+ * there.
+ */
+internal fun topReactionSpots(naming: ClassesNaming, byType: (String) -> ClassDef?): List<Pair<TopReactionRead, String>> {
+    val builders = builders(naming)
+    val picks = picks(builders)
+    val check = sharedCheck(byType, picks)
+    return pluginReads(picks).map { it to TOP_REACTION_ONLY } +
+        (check.read to TOP_REACTION_CHECK) +
+        listOfNotNull(listLayout(builders, picks, check)?.let { it to TOP_REACTION_LAYOUT }) +
+        (iconCap(naming, check.gate) to TOP_REACTION_ICONS)
+}
+
+/** [topReactionSpots] reading every one of [classes], extension classes left out, as a walk over the whole app does. */
+internal fun topReactionSpotsAmong(classes: Iterable<ClassDef>): List<Pair<TopReactionRead, String>> {
+    val app = classes.filter { !it.type.startsWith(EXTENSION_CLASSES) }
+    return topReactionSpots({ _, _ -> app }) { type -> app.firstOrNull { it.type == type } }
 }
 
 /** The registers a call passes, in order. */
@@ -195,22 +232,25 @@ private fun List<Instruction>.testedAnswer(at: Int): Int? {
 }
 
 /**
- * Every method in [classes] making the component, the class whose code loads
- * [TOP_REACTION_COMPONENT], with where each of its `new-instance`s of it sits.
+ * Every method making the component, the class whose code loads [TOP_REACTION_COMPONENT], with
+ * where each of its `new-instance`s of it sits. The component is looked for among the classes
+ * [naming] hands over for the string, its builders among those it hands over for the component's
+ * type, and only a method making it is read into a list.
  */
-private fun builders(classes: Iterable<ClassDef>): List<Builder> {
-    val components = classes.filter { owner -> owner.methods.any { holdsString(it, TOP_REACTION_COMPONENT) } }.map { it.type }.toSet()
+private fun builders(naming: ClassesNaming): List<Builder> {
+    val components = naming(emptyList(), listOf(TOP_REACTION_COMPONENT))
+        .filter { owner -> owner.methods.any { holdsString(it, TOP_REACTION_COMPONENT) } }.map { it.type }.toSet()
     if (components.size != 1) refuse("expected one class named $TOP_REACTION_COMPONENT, found ${components.size}")
     val component = components.single()
+    fun Instruction.makesComponent() = opcode == Opcode.NEW_INSTANCE &&
+        ((this as ReferenceInstruction).reference as TypeReference).type == component
     val found = mutableListOf<Builder>()
-    for (classDef in classes) {
+    for (classDef in naming(listOf(component), emptyList())) {
         for (method in classDef.methods) {
-            val code = method.implementation?.instructions?.toList() ?: continue
-            val made = code.indices.filter { at ->
-                code[at].opcode == Opcode.NEW_INSTANCE &&
-                    ((code[at] as ReferenceInstruction).reference as TypeReference).type == component
-            }
-            if (made.isNotEmpty()) found += Builder(method, code, made)
+            val instructions = method.implementation?.instructions ?: continue
+            if (instructions.none { it.makesComponent() }) continue
+            val code = instructions.toList()
+            found += Builder(method, code, code.indices.filter { code[it].makesComponent() })
         }
     }
     return found
@@ -237,19 +277,23 @@ private fun pluginReads(picks: List<Pick>): List<TopReactionRead> {
  * Every read of the plugin's flag in [classes]: the component class is the one whose code loads
  * [TOP_REACTION_COMPONENT], and each `new-instance` of it is checked as the comment above says.
  */
-internal fun topReactionReads(classes: Iterable<ClassDef>): List<TopReactionRead> = pluginReads(picks(builders(classes)))
+internal fun topReactionReads(classes: Iterable<ClassDef>): List<TopReactionRead> {
+    val all = classes.toList()
+    return pluginReads(picks(builders { _, _ -> all }))
+}
 
 /**
  * The shared check: of the booleans the picks test that are passed no id, static or virtual, the one
- * whose code holds a single boolean read of an id, behind a branch on a static boolean's answer, the gate.
+ * whose code holds a single boolean read of an id, behind a branch on a static boolean's answer, the
+ * gate. [byType] finds the class each call goes to.
  */
-private fun sharedCheck(classes: Iterable<ClassDef>, picks: List<Pick>): SharedCheck {
+private fun sharedCheck(byType: (String) -> ClassDef?, picks: List<Pick>): SharedCheck {
     val asked = picks.filter {
         it.call.opcode in CHECK_CALLS && it.call.callee()?.returnType == "Z" && it.builder.code.idLoadFor(it.result - 1) == null
     }
         .mapNotNull { it.call.callee() }.distinctBy { it.toString() }
     val checks = asked.mapNotNull { callee ->
-        val method = classes.firstOrNull { it.type == callee.definingClass }?.methods?.firstOrNull { it.sameAs(callee) }
+        val method = byType(callee.definingClass)?.methods?.firstOrNull { it.sameAs(callee) }
         method?.let(::checkIn)
     }
     if (checks.size != 1) refuse("expected one shared check deciding on $TOP_REACTION_COMPONENT, found ${checks.size}")
@@ -302,14 +346,19 @@ private fun layoutless(builders: List<Builder>, picks: List<Pick>, check: Shared
 }
 
 /**
- * The older row's icon cap: anywhere in [classes], a static boolean read past [gate] (as
- * [gatedResult] finds it) whose answer picks one icon over three, by [capsIcons].
+ * The older row's icon cap: in a method asking [gate], among the classes [naming] hands over for the
+ * gate's class, a static boolean read past it (as [gatedResult] finds it) whose answer picks one icon
+ * over three, by [capsIcons]. Only a method asking the gate is read into a list.
  */
-private fun iconCap(classes: Iterable<ClassDef>, gate: String): TopReactionRead {
+private fun iconCap(naming: ClassesNaming, gate: String): TopReactionRead {
+    val gateClass = gate.substringBefore("->")
+    fun Instruction.asksGate() = callee()?.let { it.definingClass == gateClass && it.toString() == gate } == true
     val found = mutableListOf<TopReactionRead>()
-    for (classDef in classes) {
+    for (classDef in naming(listOf(gateClass), emptyList())) {
         for (method in classDef.methods) {
-            val code = method.implementation?.instructions?.toList() ?: continue
+            val instructions = method.implementation?.instructions ?: continue
+            if (instructions.none { it.asksGate() }) continue
+            val code = instructions.toList()
             for (branch in code.indices) {
                 val result = code.gatedResult(branch, gate, "Z") ?: continue
                 if (code.capsIcons(result)) found += code.read(method, result, branch + 1)
