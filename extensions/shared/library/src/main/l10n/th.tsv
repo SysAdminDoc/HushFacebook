@@ -2930,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	ซ่อนป๊อปอัปเ�
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	เมื่อคุณเปิด Reel จากคนที่ยังไม่ได้เป็นเพื่อนกับคุณ จะไม่มีหน้าต่างขอให้เพิ่มเขาเป็นเพื่อนขึ้นมาอีก การเปลี่ยนแปลงจะเห็นตั้งแต่ Reel ที่แชร์ถัดไป
 Light bars on the Reels tab	แถบสีสว่างในแท็บ Reels
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	ในโหมดสว่าง แท็บ Reels จะยังคงใช้แถบสถานะ แถบด้านบน และแถบแท็บสีสว่างเช่นเดียวกับแท็บอื่นๆ แทนที่จะเปลี่ยนเป็นสีเข้ม
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	แถบแท็บสีสว่างในโหมดมืด
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	ในโหมดมืด แถบแท็บจะยังคงหน้าตาแบบโหมดสว่าง พร้อมไอคอนสีเข้ม เมื่อเปิดแถบแบบโปร่งใส แถบนี้จะกลายเป็นกระจกฝ้าสีสว่าง แท็บ Reels ยังคงใช้แถบแท็บสีเข้ม
 Bar opacity	ความทึบแสงของแถบ
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	สัดส่วนสีที่แถบโปร่งแสงจะคงไว้ เป็นเปอร์เซ็นต์ตั้งแต่ %1$s ถึง %2$s ค่ายิ่งต่ำจะยิ่งแสดงฟีดและความเบลอมากขึ้น เว้นว่างไว้สำหรับ %3$s หรือ %4$s เหนือความเบลอ
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	แถบจะคงสีไว้ %1$s เปอร์เซ็นต์ หรือ %2$s เปอร์เซ็นต์เหนือความเบลอ พิมพ์ตัวเลขเพื่อเปลี่ยน

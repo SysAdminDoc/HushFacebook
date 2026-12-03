@@ -2930,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	공유된 릴스의 친구 추가 팝
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	아직 친구가 아닌 사람이 보낸 릴스를 열어도 친구로 추가하라는 시트가 더 이상 나타나지 않아요. 변경 사항은 다음에 공유된 릴스부터 적용돼요.
 Light bars on the Reels tab	릴스 탭의 밝은 바
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	라이트 모드에서 릴스 탭이 상태 표시줄, 상단 바, 탭 바를 어둡게 바꾸지 않고 다른 탭과 같은 밝은 색으로 유지해요.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	다크 모드에서 밝은 탭 바
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	다크 모드에서도 탭 바가 라이트 모드 모습 그대로 어두운 아이콘과 함께 유지돼요. 반투명 바를 켜면 밝은 젖빛 유리처럼 보여요. 릴스 탭은 어두운 탭 바를 그대로 유지해요.
 Bar opacity	바 불투명도
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	반투명 바가 유지할 색의 정도를 %1$s~%2$s 사이의 퍼센트로 입력하세요. 낮을수록 피드와 흐림 효과가 더 많이 비쳐요. 비워 두면 %3$s, 흐림 효과 위에서는 %4$s(으)로 설정돼요.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	바가 색의 %1$s퍼센트를 유지하며, 흐림 효과 위에서는 %2$s퍼센트를 유지해요. 바꾸려면 숫자를 입력하세요.

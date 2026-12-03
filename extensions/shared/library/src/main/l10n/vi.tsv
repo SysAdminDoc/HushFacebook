@@ -2930,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	Ẩn cửa sổ Thêm bạn bè trên
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	Khi bạn mở reel từ người chưa là bạn bè, cửa sổ đề nghị thêm họ làm bạn bè sẽ không hiện lên nữa. Thay đổi có hiệu lực từ reel được chia sẻ tiếp theo.
 Light bars on the Reels tab	Thanh sáng trên tab Reels
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	Ở chế độ sáng, tab Reels giữ thanh trạng thái, thanh trên cùng và thanh tab sáng giống các tab khác, thay vì chuyển chúng sang tối.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	Thanh tab sáng ở chế độ tối
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	Ở chế độ tối, thanh tab giữ giao diện của chế độ sáng, với biểu tượng tối. Khi bật Thanh trong suốt, thanh này thành kính mờ sáng. Tab Reels vẫn giữ thanh tab tối.
 Bar opacity	Độ mờ đục của thanh
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	Thanh trong suốt giữ lại bao nhiêu màu của nó, tính theo phần trăm, từ %1$s đến %2$s. Số nhỏ hơn cho thấy rõ hơn bảng tin và lớp làm mờ của nó. Để trống để dùng %3$s, hoặc %4$s trên lớp làm mờ.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	Thanh giữ lại %1$s phần trăm màu của nó, hoặc %2$s phần trăm trên lớp làm mờ. Nhập một số để thay đổi.

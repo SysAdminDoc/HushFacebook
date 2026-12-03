@@ -2930,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	Paylaşılan reel'lerde Arkadaş ekle
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	Henüz arkadaşın olmayan birinden gelen bir reel'i açtığında, onu eklemeni isteyen pencere artık açılmaz. Değişiklik bir sonraki paylaşılan reel'den itibaren görünür.
 Light bars on the Reels tab	Reels sekmesinde açık çubuklar
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	Açık modda Reels sekmesi, durum çubuğunu, üst çubuğu ve sekme çubuğunu karartmak yerine diğer sekmelerdeki gibi açık tutar.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	Koyu modda açık sekme çubuğu
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	Koyu modda sekme çubuğu, koyu simgelerle açık moddaki görünümünü korur. Saydam çubuklar açıkken açık renkli buzlu cama dönüşür. Reels sekmesi koyu sekme çubuğunu korur.
 Bar opacity	Çubuk opaklığı
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	Saydam çubukların rengini yüzde kaç koruduğu, %1$s ile %2$s arası. Daha düşük değer akışın ve bulanıklığın daha çok görünmesini sağlar. %3$s için ya da bulanıklığın üzerinde %4$s için boş bırakın.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	Çubuklar renginin yüzde %1$s kadarını, bulanıklığın üzerinde yüzde %2$s kadarını korur. Değiştirmek için bir sayı yazın.

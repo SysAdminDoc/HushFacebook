@@ -3866,6 +3866,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_light_reels_tab_bars", FALSE);
 
     /**
+     * In dark mode the tab bar keeps its light mode colours, so with See-through bars on it's light
+     * frosted glass (#641, {@link app.morphe.extension.facebook.navigation.LightTabBar}). The Reels
+     * tab's dark tab bar stays. Asked each time Facebook picks the tab bar's colours.
+     */
+    public static final BooleanSetting LIGHT_TAB_BAR_IN_DARK_MODE =
+            new BooleanSetting("hushfacebook_light_tab_bar_in_dark_mode", FALSE);
+
+    /**
      * The home top bar loses its Messenger button and the buttons beside it close up (#181,
      * {@link app.morphe.extension.facebook.navigation.TopBarButtons}). Facebook builds the bar as
      * the main screen starts, so a change waits for a restart.

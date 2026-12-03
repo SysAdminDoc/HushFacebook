@@ -2930,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	Скриване на прозоре�
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	Когато отвориш клип от човек, който още не ти е приятел, вече не изскача панел, който те подканва да го добавиш. Промяната се вижда от следващия споделен клип.
 Light bars on the Reels tab	Светли ленти в раздела Reels
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	В светлия режим разделът Reels запазва същите светли ленти като другите раздели (лентата на състоянието, горната лента и лентата с раздели), вместо да ги прави тъмни.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	Светла лента с раздели в тъмен режим
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	В тъмния режим лентата с раздели запазва вида си от светлия режим, с тъмни икони. С включени Прозрачни ленти тя става светло матово стъкло. Разделът Reels запазва тъмната си лента с раздели.
 Bar opacity	Плътност на лентите
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	Колко от цвета си запазват прозрачните ленти, в проценти, от %1$s до %2$s. По-ниска стойност показва повече от новините и размиването им. Остави празно за %3$s или %4$s над размиването.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	Лентите запазват %1$s процента от цвета си или %2$s процента над размиването. Въведи число, за да го промениш.

@@ -520,6 +520,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_STATUS_BAR) return L10n.t("Hide the status bar");
         if (setting == Settings.CENTER_FEED_ON_BIG_SCREENS) return L10n.t("Center the feed on big screens");
         if (setting == Settings.LIGHT_REELS_TAB_BARS) return L10n.t("Light bars on the Reels tab");
+        if (setting == Settings.LIGHT_TAB_BAR_IN_DARK_MODE) return L10n.t("Light tab bar in dark mode");
         if (setting == Settings.HIDE_MESSENGER_BUTTON) return L10n.t("Hide the Messenger button");
         if (setting == Settings.HIDE_MESSENGER_COUNT) return L10n.t("Hide the Messenger count");
         if (setting == Settings.HIDE_FACEBOOK_LOGO) return L10n.t("Hide the Facebook logo");

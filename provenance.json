@@ -2095,6 +2095,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/LightTabBar.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/LightTabBarInDarkMode.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #641: Light tab bar in dark mode, a switch of the tab bar patch. In Facebook 588 the tab bar colour picker builds every tab's colours but the Video tab's from a (Context) constructor, and Facebook's theme resolver makes an always-light context behind a static (Context)Context. Right before those colours are built, the extension says whether the tab bar stays light, and while it does the context goes through that static, so in dark mode the tab bar gets its light mode colours."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/ReelsTabBarHidden.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/ReelsTabBarHidden.kt"
       ],

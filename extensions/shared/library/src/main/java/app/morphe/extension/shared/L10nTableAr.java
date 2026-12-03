@@ -18,7 +18,7 @@ final class L10nTableAr {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(4862);
+        Map<String, String> table = new HashMap<>(4866);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -2421,6 +2421,8 @@ final class L10nTableAr {
                 "\u0641\u064a \u0627\u0644\u0631\u064a\u0644\u0632 \u0648Watch\u060c \u064a\u062d\u062c\u0628 \u0625\u062e\u0641\u0627\u0621 \u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0631\u064a\u0644\u0632 \u0627\u0644\u062a\u0628\u0648\u064a\u0628 \u0628\u0639\u062f \u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u062a\u0634\u063a\u064a\u0644.");
         table.put("In Video and audio, Tap to play blocks autoplay, so reels and other videos wait for your tap.",
                 "\u0641\u064a \u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0648\u0627\u0644\u0635\u0648\u062a\u060c \u064a\u062d\u062c\u0628 \u0627\u0644\u0646\u0642\u0631 \u0644\u0644\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a\u060c \u0644\u0630\u0644\u0643 \u062a\u0646\u062a\u0638\u0631 \u0627\u0644\u0631\u064a\u0644 \u0648\u0627\u0644\u0641\u064a\u062f\u064a\u0648\u0647\u0627\u062a \u0627\u0644\u0623\u062e\u0631\u0649 \u0646\u0642\u0631\u062a\u0643.");
+        table.put("In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.",
+                "\u0641\u064a \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u062f\u0627\u0643\u0646\u060c \u064a\u062d\u062a\u0641\u0638 \u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0628\u0645\u0638\u0647\u0631 \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0641\u0627\u062a\u062d \u0645\u0639 \u0623\u064a\u0642\u0648\u0646\u0627\u062a \u062f\u0627\u0643\u0646\u0629. \u0639\u0646\u062f \u062a\u0634\u063a\u064a\u0644 \u0623\u0634\u0631\u0637\u0629 \u0634\u0641\u0627\u0641\u0629 \u064a\u0635\u0628\u062d \u0632\u062c\u0627\u062c\u064b\u0627 \u0645\u0635\u0646\u0641\u0631\u064b\u0627 \u0641\u0627\u062a\u062d\u064b\u0627. \u064a\u062d\u062a\u0641\u0638 \u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0631\u064a\u0644\u0632 \u0628\u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0627\u0644\u062f\u0627\u0643\u0646.");
         table.put("In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.",
                 "\u0641\u064a \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0641\u0627\u062a\u062d\u060c \u064a\u064f\u0628\u0642\u064a \u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0631\u064a\u0644\u0632 \u0646\u0641\u0633 \u0634\u0631\u064a\u0637 \u0627\u0644\u062d\u0627\u0644\u0629 \u0627\u0644\u062e\u0641\u064a\u0641 \u0648\u0627\u0644\u0634\u0631\u064a\u0637 \u0627\u0644\u0639\u0644\u0648\u064a \u0648\u0634\u0631\u064a\u0637 \u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0643\u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0627\u0644\u0623\u062e\u0631\u0649\u060c \u0628\u062f\u0644\u064b\u0627 \u0645\u0646 \u062a\u062d\u0648\u064a\u0644\u0647\u0627 \u0625\u0644\u0649 \u0627\u0644\u062f\u0627\u0643\u0646.");
         table.put("In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.",
@@ -2519,11 +2521,11 @@ final class L10nTableAr {
                 "\u0622\u062e\u0631 \u062d\u0641\u0638");
         table.put("Leave calls and chats to Messenger",
                 "\u0627\u062a\u0631\u0643 \u0627\u0644\u0645\u0643\u0627\u0644\u0645\u0627\u062a \u0648\u0627\u0644\u0645\u062d\u0627\u062f\u062b\u0627\u062a \u0644\u0640 Messenger");
-        table.put("Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.",
-                "\u064a\u062a\u0631\u0643 \u0635\u0641\u062d\u0629 \u0627\u0633\u062a\u0643\u0634\u0627\u0641 \u0641\u064a \u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0627\u062a \u0641\u0627\u0631\u063a\u0629\u060c \u0641\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u062c\u0645\u0648\u0639\u0629 \u0645\u0642\u062a\u0631\u062d\u0629 \u062a\u0636\u063a\u0637 \u0639\u0644\u064a\u0647\u0627 \u0628\u0627\u0644\u062e\u0637\u0623.");
     }
 
     private static void fill20(Map<String, String> table) {
+        table.put("Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.",
+                "\u064a\u062a\u0631\u0643 \u0635\u0641\u062d\u0629 \u0627\u0633\u062a\u0643\u0634\u0627\u0641 \u0641\u064a \u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0627\u062a \u0641\u0627\u0631\u063a\u0629\u060c \u0641\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u062c\u0645\u0648\u0639\u0629 \u0645\u0642\u062a\u0631\u062d\u0629 \u062a\u0636\u063a\u0637 \u0639\u0644\u064a\u0647\u0627 \u0628\u0627\u0644\u062e\u0637\u0623.");
         table.put("Leaving Facebook doesn't open the window. Tap Picture-in-picture in a reel's More menu (the three dots) when you want one.",
                 "\u0645\u063a\u0627\u062f\u0631\u0629 \u0641\u064a\u0633\u0628\u0648\u0643 \u0644\u0627 \u062a\u0641\u062a\u062d \u0627\u0644\u0646\u0627\u0641\u0630\u0629. \u0627\u0636\u063a\u0637 \u0639\u0644\u0649 \u0627\u0644\u0635\u0648\u0631\u0629 \u062f\u0627\u062e\u0644 \u0627\u0644\u0635\u0648\u0631\u0629 \u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0645\u0632\u064a\u062f \u0641\u064a \u0627\u0644\u0631\u064a\u0644 (\u0627\u0644\u0646\u0642\u0627\u0637 \u0627\u0644\u062b\u0644\u0627\u062b) \u0639\u0646\u062f\u0645\u0627 \u062a\u0631\u064a\u062f \u0648\u0627\u062d\u062f\u0629.");
         table.put("Left alone: %s",
@@ -2542,6 +2544,8 @@ final class L10nTableAr {
                 "\u0623\u0634\u0631\u0637\u0629 \u0641\u0627\u062a\u062d\u0629 \u0639\u0644\u0649 \u062a\u0628\u0648\u064a\u0628 \u0627\u0644\u0631\u064a\u0644\u0632");
         table.put("Light mode's backgrounds use %1$s. Restart Facebook to see the change.",
                 "\u062e\u0644\u0641\u064a\u0627\u062a \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u0641\u0627\u062a\u062d \u062a\u0633\u062a\u062e\u062f\u0645 %1$s. \u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 \u0641\u064a\u0633\u0628\u0648\u0643 \u0644\u062a\u0631\u0649 \u0627\u0644\u062a\u063a\u064a\u064a\u0631.");
+        table.put("Light tab bar in dark mode",
+                "\u0634\u0631\u064a\u0637 \u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0641\u0627\u062a\u062d \u0641\u064a \u0627\u0644\u0648\u0636\u0639 \u0627\u0644\u062f\u0627\u0643\u0646");
         table.put("Like",
                 "\u0625\u0639\u062c\u0627\u0628");
         table.put("Like \"%1$s\". A change shows from the next reel.",
@@ -2640,13 +2644,13 @@ final class L10nTableAr {
                 "\u062a\u0639\u0644\u064a\u0645 \u0643\u0644 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0643\u0645\u0642\u0631\u0648\u0621\u0629");
         table.put("Mark as seen",
                 "\u062a\u0645\u064a\u064a\u0632 \u0643\u0645\u064f\u0634\u0627\u0647\u062f");
+    }
+
+    private static void fill21(Map<String, String> table) {
         table.put("Mark as seen button",
                 "\u0632\u0631 \u062a\u0645\u064a\u064a\u0632 \u0643\u0645\u064f\u0634\u0627\u0647\u062f");
         table.put("Mark new settings",
                 "\u062a\u0645\u064a\u064a\u0632 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u062c\u062f\u064a\u062f\u0629");
-    }
-
-    private static void fill21(Map<String, String> table) {
         table.put("Marked as seen",
                 "\u0645\u0648\u0633\u0648\u0645 \u0643\u0645\u064f\u0634\u0627\u0647\u062f");
         table.put("Marked as seen and sent",
@@ -2763,13 +2767,13 @@ final class L10nTableAr {
                 "\u0644\u0627 \u0625\u0639\u0644\u0627\u0646\u0627\u062a \u0641\u064a\u0633\u0628\u0648\u0643 \u0641\u064a \u062a\u0637\u0628\u064a\u0642\u0627\u062a \u0623\u062e\u0631\u0649");
         table.put("No Meta Verified offer after you post, and no Meta Verified label under the names on posts. Posting works as usual.",
                 "\u0644\u0627 \u0639\u0631\u0636 Meta Verified \u0628\u0639\u062f \u0627\u0644\u0646\u0634\u0631\u060c \u0648\u0644\u0627 \u0639\u0644\u0627\u0645\u0629 Meta Verified \u062a\u062d\u062a \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a. \u0627\u0644\u0646\u0634\u0631 \u064a\u0639\u0645\u0644 \u0643\u0627\u0644\u0645\u0639\u062a\u0627\u062f.");
+    }
+
+    private static void fill22(Map<String, String> table) {
         table.put("No ad tracking",
                 "\u0644\u0627 \u062a\u062a\u0628\u0639 \u0625\u0639\u0644\u0627\u0646\u0627\u062a");
         table.put("No ads downloaded in advance",
                 "\u0644\u0627 \u0625\u0639\u0644\u0627\u0646\u0627\u062a \u062a\u064f\u0646\u0632\u064e\u0651\u0644 \u0645\u0633\u0628\u0642\u064b\u0627");
-    }
-
-    private static void fill22(Map<String, String> table) {
         table.put("No app on this phone can open Google Lens",
                 "\u0644\u0627 \u062a\u0637\u0628\u064a\u0642 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u0647\u0627\u062a\u0641 \u064a\u0645\u0643\u0646\u0647 \u0641\u062a\u062d Google Lens");
         table.put("No app on this phone can open the link. The address is %1$s.",
@@ -2886,13 +2890,13 @@ final class L10nTableAr {
                 "\u0645\u0646 \u0627\u0644\u0631\u064a\u0644\u0632 \u0627\u0644\u062a\u064a \u062d\u0645\u0651\u0644\u0647\u0627 \u0641\u064a\u0633\u0628\u0648\u0643\u060c \u0627\u0644\u0623\u062d\u062f\u062b \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0629 \u062a\u0639\u0645\u0644 \u0623\u0648\u0644\u0627\u064b.");
         table.put("Of the reels Facebook has loaded, the ones with the most reactions play first.",
                 "\u0645\u0646 \u0627\u0644\u0631\u064a\u0644\u0632 \u0627\u0644\u062a\u064a \u062d\u0645\u0651\u0644\u0647\u0627 \u0641\u064a\u0633\u0628\u0648\u0643\u060c \u0627\u0644\u062a\u064a \u0644\u062f\u064a\u0647\u0627 \u0623\u0643\u062b\u0631 \u062a\u0641\u0627\u0639\u0644\u0627\u062a \u062a\u0639\u0645\u0644 \u0623\u0648\u0644\u0627\u064b.");
+    }
+
+    private static void fill23(Map<String, String> table) {
         table.put("Off",
                 "\u0645\u062a\u0648\u0642\u0641");
         table.put("Off. It can fade a reel's buttons while the screen sits untouched, so they don't burn into an OLED screen.",
                 "\u0645\u062a\u0648\u0642\u0641. \u064a\u0645\u0643\u0646 \u0623\u0646 \u064a\u062e\u0641\u062a \u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0631\u064a\u0644 \u0628\u064a\u0646\u0645\u0627 \u0627\u0644\u0634\u0627\u0634\u0629 \u063a\u064a\u0631 \u0645\u0633\u062a\u062e\u062f\u0645\u0629\u060c \u062d\u062a\u0649 \u0644\u0627 \u062a\u062d\u062a\u0631\u0642 \u0641\u064a \u0634\u0627\u0634\u0629 OLED.");
-    }
-
-    private static void fill23(Map<String, String> table) {
         table.put("Off. Turn on to open Events and hide the feed and other social tabs after restarting Facebook.",
                 "\u0645\u062a\u0648\u0642\u0641. \u0634\u063a\u0651\u0644 \u0644\u0641\u062a\u062d \u0627\u0644\u0623\u062d\u062f\u0627\u062b \u0648\u0625\u062e\u0641\u0627\u0621 \u0627\u0644\u062e\u0644\u0627\u0635\u0629 \u0648\u0627\u0644\u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0627\u0644\u0627\u062c\u062a\u0645\u0627\u0639\u064a\u0629 \u0627\u0644\u0623\u062e\u0631\u0649 \u0628\u0639\u062f \u0625\u0639\u0627\u062f\u0629 \u062a\u0634\u063a\u064a\u0644 \u0641\u064a\u0633\u0628\u0648\u0643.");
         table.put("Off. Turn on to open Marketplace and hide the feed and other social tabs after restarting Facebook.",
@@ -3009,13 +3013,13 @@ final class L10nTableAr {
                 "\u0641\u062a\u062d \u0631\u064a\u0644 \u0645\u0646 \u0634\u062e\u0635 \u0644\u064a\u0633 \u0635\u062f\u064a\u0642\u064b\u0627 \u0644\u0643 \u0628\u0639\u062f \u0644\u0645 \u064a\u0639\u062f \u064a\u0646\u0628\u062b\u0642 \u0648\u0631\u0642\u0629 \u062a\u0637\u0644\u0628\u0643 \u0628\u0625\u0636\u0627\u0641\u062a\u0647\u0645. \u064a\u0638\u0647\u0631 \u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u0645\u0646 \u0627\u0644\u0631\u064a\u0644 \u0627\u0644\u0645\u0634\u062a\u0631\u0643 \u0627\u0644\u062a\u0627\u0644\u064a.");
         table.put("Opening pause",
                 "\u0641\u062a\u062d \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0645\u0624\u0642\u062a");
+    }
+
+    private static void fill24(Map<String, String> table) {
         table.put("Opening supported links is off for this app in Android's settings. Tap to turn it on.",
                 "\u0641\u062a\u062d \u0627\u0644\u0631\u0648\u0627\u0628\u0637 \u0627\u0644\u0645\u062f\u0639\u0648\u0645\u0629 \u0645\u062a\u0648\u0642\u0641 \u0644\u0647\u0630\u0627 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0641\u064a \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0623\u0646\u062f\u0631\u0648\u064a\u062f. \u0627\u0636\u063a\u0637 \u0644\u062a\u0634\u063a\u064a\u0644\u0647.");
         table.put("Opening the video to save it",
                 "\u0641\u062a\u062d \u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0644\u062d\u0641\u0638\u0647");
-    }
-
-    private static void fill24(Map<String, String> table) {
         table.put("Opens a GitHub report with your versions and settings filled in. Add what happened.",
                 "\u064a\u0641\u062a\u062d \u062a\u0642\u0631\u064a\u0631 GitHub \u0645\u0639 \u0625\u0635\u062f\u0627\u0631\u0627\u062a\u0643 \u0648\u0625\u0639\u062f\u0627\u062f\u0627\u062a\u0643 \u0645\u062d\u0634\u0648\u0651\u0629. \u0623\u0636\u0641 \u0645\u0627 \u062d\u062f\u062b.");
         table.put("Opens chats in the Messenger app instead of inside Facebook, the Message button on a profile included, while Messenger is installed and enabled. Without Messenger, chats stay in Facebook. Restart Facebook after changing it.",
@@ -3132,13 +3136,13 @@ final class L10nTableAr {
                 "\u0646\u0635 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u0639\u0627\u062f\u064a");
         table.put("Plain slide between people",
                 "\u062a\u0645\u0631\u064a\u0631 \u0628\u0633\u064a\u0637 \u0628\u064a\u0646 \u0627\u0644\u0623\u0634\u062e\u0627\u0635");
+    }
+
+    private static void fill25(Map<String, String> table) {
         table.put("Play SDR versions of HDR videos",
                 "\u062a\u0634\u063a\u064a\u0644 \u0625\u0635\u062f\u0627\u0631\u0627\u062a SDR \u0645\u0646 \u0641\u064a\u062f\u064a\u0648\u0647\u0627\u062a HDR");
         table.put("Play feed video",
                 "\u062a\u0634\u063a\u064a\u0644 \u0641\u064a\u062f\u064a\u0648 \u0627\u0644\u062e\u0644\u0627\u0635\u0629");
-    }
-
-    private static void fill25(Map<String, String> table) {
         table.put("Play reels once",
                 "\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u0631\u064a\u0644\u0632 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629");
         table.put("Play saved videos in a row",
@@ -3255,13 +3259,13 @@ final class L10nTableAr {
                 "\u062d\u0641\u0638 \u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0631\u064a\u0644");
         table.put("Quick setups",
                 "\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0633\u0631\u064a\u0639\u0629");
+    }
+
+    private static void fill26(Map<String, String> table) {
         table.put("Quiet",
                 "\u0647\u0627\u062f\u0626");
         table.put("Quiet hours",
                 "\u0633\u0627\u0639\u0627\u062a \u0627\u0644\u0647\u062f\u0648\u0621");
-    }
-
-    private static void fill26(Map<String, String> table) {
         table.put("Quiet hours end",
                 "\u0646\u0647\u0627\u064a\u0629 \u0633\u0627\u0639\u0627\u062a \u0627\u0644\u0647\u062f\u0648\u0621");
         table.put("Quiet hours start",
@@ -3378,13 +3382,13 @@ final class L10nTableAr {
                 "\u062a\u0630\u0643\u0651\u0631 \u0645\u0627 \u062a\u0634\u0627\u0647\u062f\u0647");
         table.put("Reminders to finish setting up a Facebook account stop. Login and security alerts still come through.",
                 "\u062a\u0630\u0643\u064a\u0631\u0627\u062a \u0625\u0646\u0647\u0627\u0621 \u0625\u0639\u062f\u0627\u062f \u062d\u0633\u0627\u0628 \u0641\u064a\u0633\u0628\u0648\u0643 \u062a\u062a\u0648\u0642\u0641. \u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0648\u0627\u0644\u0623\u0645\u0627\u0646 \u0645\u0627 \u0632\u0627\u0644\u062a \u062a\u0623\u062a\u064a.");
+    }
+
+    private static void fill27(Map<String, String> table) {
         table.put("Remix this reel",
                 "\u0625\u0646\u0634\u0627\u0621 Remix \u0644\u0647\u0630\u0627 \u0627\u0644\u0631\u064a\u0644");
         table.put("Remove %1$s",
                 "\u0625\u0632\u0627\u0644\u0629 %1$s");
-    }
-
-    private static void fill27(Map<String, String> table) {
         table.put("Remove emoji font file",
                 "\u0625\u0632\u0627\u0644\u0629 \u0645\u0644\u0641 \u062e\u0637 \u0627\u0644\u0631\u0645\u0648\u0632 \u0627\u0644\u062a\u0639\u0628\u064a\u0631\u064a\u0629");
         table.put("Remove the gap above Marketplace listings",
@@ -3501,13 +3505,13 @@ final class L10nTableAr {
                 "\u062d\u0641\u0638 \u0643\u0644 \u0627\u0644\u0641\u064a\u062f\u064a\u0648\u0647\u0627\u062a");
         table.put("Save any photo",
                 "\u062d\u0641\u0638 \u0623\u064a \u0635\u0648\u0631\u0629");
+    }
+
+    private static void fill28(Map<String, String> table) {
         table.put("Save any story",
                 "\u062d\u0641\u0638 \u0623\u064a \u0642\u0635\u0629");
         table.put("Save button under posts",
                 "\u0632\u0631 \u0627\u0644\u062d\u0641\u0638 \u062a\u062d\u062a \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a");
-    }
-
-    private static void fill28(Map<String, String> table) {
         table.put("Save canceled",
                 "\u0627\u0644\u062d\u0641\u0638 \u0623\u064f\u0644\u063a\u064a");
         table.put("Save crashes to Downloads",
@@ -3624,13 +3628,13 @@ final class L10nTableAr {
                 "\u0628\u062d\u062b \u0639\u0646 \u0635\u0648\u0631\u0629 \u0641\u064a \u0642\u0648\u0627\u0626\u0645 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a");
         table.put("Search photo with",
                 "\u0628\u062d\u062b \u0639\u0646 \u0635\u0648\u0631\u0629 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("Search settings",
                 "\u0628\u062d\u062b \u0641\u064a \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a");
         table.put("Search with a picture",
                 "\u0627\u0644\u0628\u062d\u062b \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0635\u0648\u0631\u0629");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("See original",
                 "\u0639\u0631\u0636 \u0627\u0644\u0623\u0635\u0644\u064a");
         table.put("See who shared",
@@ -3747,13 +3751,13 @@ final class L10nTableAr {
                 "\u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0622\u0646");
         table.put("Share sheet items to hide",
                 "\u0639\u0646\u0627\u0635\u0631 \u0648\u0631\u0642\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0625\u062e\u0641\u0627\u0624\u0647\u0627");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("Share the post's own link",
                 "\u0645\u0634\u0627\u0631\u0643\u0629 \u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0646\u0641\u0633\u0647");
         table.put("Share to Facebook chats",
                 "\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0641\u064a \u0645\u062d\u0627\u062f\u062b\u0627\u062a \u0641\u064a\u0633\u0628\u0648\u0643");
-    }
-
-    private static void fill30(Map<String, String> table) {
         table.put("Share to Facebook chats is off.",
                 "\u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u0641\u064a \u0645\u062d\u0627\u062f\u062b\u0627\u062a \u0641\u064a\u0633\u0628\u0648\u0643 \u0645\u062a\u0648\u0642\u0641\u0629.");
         table.put("Share to a Page",
@@ -3870,13 +3874,13 @@ final class L10nTableAr {
                 "\u062a\u062e\u0637\u0651\u064a \u0645\u0637\u0627\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0648\u0642\u0639");
         table.put("Skip silent parts",
                 "\u062a\u062e\u0637\u0651\u064a \u0627\u0644\u0623\u062c\u0632\u0627\u0621 \u0627\u0644\u0635\u0627\u0645\u062a\u0629");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("Skip silent parts: off for this video",
                 "\u062a\u062e\u0637\u0651\u064a \u0627\u0644\u0623\u062c\u0632\u0627\u0621 \u0627\u0644\u0635\u0627\u0645\u062a\u0629: \u0645\u062a\u0648\u0642\u0641 \u0644\u0647\u0630\u0627 \u0627\u0644\u0641\u064a\u062f\u064a\u0648");
         table.put("Skip silent parts: on",
                 "\u062a\u062e\u0637\u0651\u064a \u0627\u0644\u0623\u062c\u0632\u0627\u0621 \u0627\u0644\u0635\u0627\u0645\u062a\u0629: \u0645\u0641\u0639\u0651\u0644");
-    }
-
-    private static void fill31(Map<String, String> table) {
         table.put("Skip the Forum app offer",
                 "\u062a\u062e\u0637\u064a \u0639\u0631\u0636 \u062a\u0637\u0628\u064a\u0642 Forum");
         table.put("Skipping silent parts again",
@@ -3993,13 +3997,13 @@ final class L10nTableAr {
                 "\u062f\u0639\u0645 Hushfacebook");
         table.put("Support the project",
                 "\u062f\u0639\u0645 \u0627\u0644\u0645\u0634\u0631\u0648\u0639");
+    }
+
+    private static void fill32(Map<String, String> table) {
         table.put("Supported links",
                 "\u0627\u0644\u0631\u0648\u0627\u0628\u0637 \u0627\u0644\u0645\u062f\u0639\u0648\u0645\u0629");
         table.put("Swiping to the next or previous person's stories slides them across instead of turning them like a cube. Applies from your next swipe.",
                 "\u0627\u0644\u0633\u062d\u0628 \u0625\u0644\u0649 \u0642\u0635\u0635 \u0627\u0644\u0634\u062e\u0635 \u0627\u0644\u062a\u0627\u0644\u064a \u0623\u0648 \u0627\u0644\u0633\u0627\u0628\u0642 \u064a\u0645\u0631\u0631\u0647\u0627 \u0639\u0628\u0631\u0647\u0627 \u0628\u062f\u0644\u0627\u064b \u0645\u0646 \u0642\u0644\u0628\u0647\u0627 \u0643\u0645\u0643\u0639\u0628. \u064a\u064f\u0637\u0628\u0651\u0642 \u0645\u0646 your next swipe.");
-    }
-
-    private static void fill32(Map<String, String> table) {
         table.put("Switches that are on",
                 "\u0627\u0644\u0645\u0641\u0627\u062a\u064a\u062d \u0627\u0644\u0645\u0641\u0639\u0651\u0644\u0629");
         table.put("Tab bar",
@@ -4116,13 +4120,13 @@ final class L10nTableAr {
                 "\u064a\u0632\u064a\u0644 \u0635\u0648\u0631\u0629 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0634\u062e\u0635\u064a \u0645\u0646 \u0623\u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a\u060c \u0628\u062d\u064a\u062b \u0627\u0644\u0627\u0633\u0645 \u064a\u0628\u062f\u0623 \u0645\u0646 \u062d\u064a\u062b \u0643\u0627\u0646\u062a \u0627\u0644\u0635\u0648\u0631\u0629. \u064a\u0638\u0647\u0631 \u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u0627\u0644\u0645\u0631\u0633\u0648\u0645\u0629 \u0628\u0639\u062f\u0647.");
         table.put("Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.",
                 "\u064a\u0632\u064a\u0644 \u0632\u0631\u064a \u0627\u0644\u0625\u0631\u062c\u0627\u0639 \u0648\u0627\u0644\u062a\u0642\u062f\u064a\u0645 \u0645\u0646 \u062c\u0627\u0646\u0628 \u0632\u0631 \u0627\u0644\u062a\u0634\u063a\u064a\u0644. \u0644\u0627 \u064a\u0632\u0627\u0644 \u0627\u0644\u0646\u0642\u0631 \u0627\u0644\u0645\u0632\u062f\u0648\u062c \u0639\u0644\u0649 \u0623\u064a \u062c\u0627\u0646\u0628 \u064a\u062a\u062e\u0637\u0649. \u064a\u0638\u0647\u0631 \u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u0645\u0646 \u0627\u0644\u0641\u064a\u062f\u064a\u0648 \u0627\u0644\u062a\u0627\u0644\u064a.");
+    }
+
+    private static void fill33(Map<String, String> table) {
         table.put("Takes the row of profile pictures off the share sheet, the people Facebook suggests sending a post to. The search box and the other ways to share stay.",
                 "\u064a\u0632\u064a\u0644 \u0635\u0641 \u0635\u0648\u0631 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0634\u062e\u0635\u064a \u0645\u0646 \u0648\u0631\u0642\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629\u060c \u0627\u0644\u0623\u0634\u062e\u0627\u0635 \u0627\u0644\u0630\u064a\u0646 \u064a\u0642\u062a\u0631\u062d\u0647\u0645 \u0641\u064a\u0633\u0628\u0648\u0643 \u0644\u0625\u0631\u0633\u0627\u0644 \u0645\u0646\u0634\u0648\u0631 \u0625\u0644\u064a\u0647\u0645. \u0645\u0631\u0628\u0639 \u0627\u0644\u0628\u062d\u062b \u0648\u0627\u0644\u0637\u0631\u0642 \u0627\u0644\u0623\u062e\u0631\u0649 \u0644\u0644\u0645\u0634\u0627\u0631\u0643\u0629 \u062a\u0628\u0642\u0649.");
         table.put("Takes the row of suggested replies off the bottom of a story. The reply box stays. Applies from the next story you open.",
                 "\u064a\u0632\u064a\u0644 \u0635\u0641 \u0627\u0644\u0631\u062f\u0648\u062f \u0627\u0644\u0645\u0642\u062a\u0631\u062d\u0629 \u0645\u0646 \u0623\u0633\u0641\u0644 \u0627\u0644\u0642\u0635\u0629. \u0635\u0646\u062f\u0648\u0642 \u0627\u0644\u0631\u062f \u064a\u0628\u0642\u0649. \u064a\u064f\u0637\u0628\u0651\u0642 \u0645\u0646 \u0627\u0644\u0642\u0635\u0629 \u0627\u0644\u062a\u0627\u0644\u064a\u0629 \u0627\u0644\u062a\u064a \u062a\u0641\u062a\u062d\u0647\u0627.");
-    }
-
-    private static void fill33(Map<String, String> table) {
         table.put("Takes the search button out of the top bar. Restart Facebook to see the change.",
                 "\u064a\u0632\u064a\u0644 \u0632\u0631 \u0627\u0644\u0628\u062d\u062b \u0645\u0646 \u0627\u0644\u0634\u0631\u064a\u0637 \u0627\u0644\u0639\u0644\u0648\u064a. \u0623\u0639\u062f \u062a\u0634\u063a\u064a\u0644 \u0641\u064a\u0633\u0628\u0648\u0643 \u0644\u062a\u0631\u0649 \u0627\u0644\u062a\u063a\u064a\u064a\u0631.");
         table.put("Takes the song and effect credits off the line under the poster's name on a story. Applies from the next story you open.",
@@ -4239,13 +4243,13 @@ final class L10nTableAr {
                 "\u0633\u064a\u0639\u0648\u062f \u0635\u0641 %1$s \u0625\u0644\u0649 \u0642\u064a\u0645\u062a\u0647 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a\u0629.");
         table.put("The Add a comment box under a full-screen video goes away. Comment boxes on posts stay.",
                 "\u0635\u0646\u062f\u0648\u0642 \u0625\u0636\u0627\u0641\u0629 \u062a\u0639\u0644\u064a\u0642 \u062a\u062d\u062a \u0641\u064a\u062f\u064a\u0648 \u0645\u0644\u0621 \u0627\u0644\u0634\u0627\u0634\u0629 \u064a\u0632\u0648\u0644. \u0635\u0646\u0627\u062f\u064a\u0642 \u0627\u0644\u062a\u0639\u0644\u064a\u0642\u0627\u062a \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u062a\u0628\u0642\u0649.");
+    }
+
+    private static void fill34(Map<String, String> table) {
         table.put("The Also from Meta section leaves Facebook's Menu, with its links to Meta's other apps and its ads for Meta's devices. Your own shortcuts stay.",
                 "\u0642\u0633\u0645 \u0623\u064a\u0636\u064b\u0627 \u0645\u0646 Meta \u064a\u063a\u0627\u062f\u0631 \u0642\u0627\u0626\u0645\u0629 \u0641\u064a\u0633\u0628\u0648\u0643\u060c \u0645\u0639 \u0631\u0648\u0627\u0628\u0637\u0647 \u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a Meta \u0627\u0644\u0623\u062e\u0631\u0649 \u0648\u0625\u0639\u0644\u0627\u0646\u0627\u062a \u0623\u062c\u0647\u0632\u0629 Meta. \u0627\u062e\u062a\u0635\u0627\u0631\u0627\u062a\u0643 \u0627\u0644\u062e\u0627\u0635\u0629 \u062a\u0628\u0642\u0649.");
         table.put("The Create Facebook Page row leaves the top of Facebook's Menu. Your profile above it stays.",
                 "\u0635\u0641 \u0625\u0646\u0634\u0627\u0621 \u0635\u0641\u062d\u0629 \u0641\u064a\u0633\u0628\u0648\u0643 \u064a\u063a\u0627\u062f\u0631 \u0623\u0639\u0644\u0649 \u0642\u0627\u0626\u0645\u0629 \u0641\u064a\u0633\u0628\u0648\u0643. \u0645\u0644\u0641\u0643 \u0627\u0644\u0634\u062e\u0635\u064a \u0641\u0648\u0642\u0647 \u064a\u0628\u0642\u0649.");
-    }
-
-    private static void fill34(Map<String, String> table) {
         table.put("The Date posted filter in post search asks for a from and to date, in place of a list of years.",
                 "\u0641\u0644\u062a\u0631 \u0627\u0644\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0641\u064a \u0628\u062d\u062b \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u0627\u062a \u064a\u0637\u0644\u0628 \u062a\u0627\u0631\u064a\u062e \u0645\u0646 \u0648\u0625\u0644\u0649\u060c \u0628\u062f\u0644\u0627\u064b \u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0633\u0646\u0648\u0627\u062a.");
         table.put("The Facebook logo at the top of Home is %1$s. Restart Facebook to see the change.",
@@ -4362,13 +4366,13 @@ final class L10nTableAr {
                 "\u0645\u0644\u0641 \u0627\u0644\u062e\u0637 \u0627\u0644\u0645\u062e\u062a\u0627\u0631 \u062a\u062d\u062a \u0645\u0644\u0641 \u0627\u0644\u062e\u0637\u060c \u0628\u0627\u0644\u062e\u0637 \u0627\u0644\u0639\u0631\u064a\u0636. \u062e\u0637 \u0639\u0631\u064a\u0636 \u062d\u062a\u0649 \u064a\u064f\u062e\u062a\u0627\u0631 \u0648\u0627\u062d\u062f.");
         table.put("The hide list is empty, so no post would be hidden.",
                 "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0625\u062e\u0641\u0627\u0621 \u0641\u0627\u0631\u063a\u0629\u060c \u0644\u0630\u0644\u0643 \u0644\u0627 \u0645\u0646\u0634\u0648\u0631 \u0633\u064a\u064f\u062e\u0641\u0649.");
+    }
+
+    private static void fill35(Map<String, String> table) {
         table.put("The icon Morphe drew when you patched. Another pick shows once you leave Facebook.",
                 "\u0627\u0644\u0623\u064a\u0642\u0648\u0646\u0629 \u0627\u0644\u062a\u064a \u0631\u0633\u0645\u0647\u0627 Morphe \u0639\u0646\u062f \u0627\u0644\u062a\u0639\u062f\u064a\u0644. \u064a\u0638\u0647\u0631 \u0623\u064a \u0627\u062e\u062a\u064a\u0627\u0631 \u0622\u062e\u0631 \u0628\u0639\u062f \u0645\u063a\u0627\u062f\u0631\u0629 \u0641\u064a\u0633\u0628\u0648\u0643.");
         table.put("The last way into these settings stays on.",
                 "\u0622\u062e\u0631 \u0637\u0631\u064a\u0642 \u0625\u0644\u0649 \u0647\u0630\u0647 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u064a\u0628\u0642\u0649 \u0645\u0641\u0639\u0651\u0644\u064b\u0627.");
-    }
-
-    private static void fill35(Map<String, String> table) {
         table.put("The line under the poster's name leaves out the song a post plays, with no gap where it was.",
                 "\u0627\u0644\u0633\u0637\u0631 \u062a\u062d\u062a \u0627\u0633\u0645 \u0627\u0644\u0646\u0627\u0634\u0631 \u064a\u062a\u0631\u0643 \u0627\u0644\u0623\u063a\u0646\u064a\u0629 \u0627\u0644\u062a\u064a \u064a\u0634\u063a\u0644\u0647\u0627 \u0627\u0644\u0645\u0646\u0634\u0648\u0631\u060c \u062f\u0648\u0646 \u0641\u0631\u0627\u063a \u062d\u064a\u062b \u0643\u0627\u0646\u062a.");
         table.put("The list holds up to %1$d people, Pages or sites. Remove some, then save again.",
@@ -4485,13 +4489,13 @@ final class L10nTableAr {
                 "\u0634\u0631\u064a\u0637 \u062a\u0642\u062f\u0645 \u0628\u062e\u0637 \u0631\u0641\u064a\u0639");
         table.put("This Facebook build has no Whitehat settings screen.",
                 "\u0647\u0630\u0627 \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0645\u0646 \u0641\u064a\u0633\u0628\u0648\u0643 \u0644\u064a\u0633 \u0628\u0647 \u0634\u0627\u0634\u0629 \u0625\u0639\u062f\u0627\u062f\u0627\u062a Whitehat.");
+    }
+
+    private static void fill36(Map<String, String> table) {
         table.put("This build can't mark notifications as read.",
                 "\u0644\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 \u0647\u0630\u0627 \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u062a\u0639\u0644\u064a\u0645 \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0643\u0645\u0642\u0631\u0648\u0621\u0629.");
         table.put("This build can't run the Messenger link test.",
                 "\u0647\u0630\u0627 \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0644\u0627 \u064a\u0633\u062a\u0637\u064a\u0639 \u062a\u0634\u063a\u064a\u0644 \u0627\u062e\u062a\u0628\u0627\u0631 \u0631\u0627\u0628\u0637 Messenger.");
-    }
-
-    private static void fill36(Map<String, String> table) {
         table.put("This build has no notification sound to save.",
                 "\u0647\u0630\u0627 \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0645\u0646 \u0641\u064a\u0633\u0628\u0648\u0643 \u0644\u064a\u0633 \u0628\u0647 \u0635\u0648\u062a \u0625\u0634\u0639\u0627\u0631 \u0644\u062d\u0641\u0638\u0647.");
         table.put("This list needs more room than it has. Shorten it, then save again.",
@@ -4608,13 +4612,13 @@ final class L10nTableAr {
                 "\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0631\u0645\u0648\u0632 \u0627\u0644\u0647\u0627\u062a\u0641");
         table.put("Use the system font",
                 "\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u062e\u0637 \u0627\u0644\u0646\u0638\u0627\u0645");
+    }
+
+    private static void fill37(Map<String, String> table) {
         table.put("Use your fingerprint, face or screen lock to open it.",
                 "\u0627\u0633\u062a\u062e\u062f\u0645 \u0628\u0635\u0645\u062a\u0643 \u0623\u0648 \u0648\u062c\u0647\u0643 \u0623\u0648 \u0642\u0641\u0644 \u0634\u0627\u0634\u0629 \u0647\u0627\u062a\u0641\u0643 \u0644\u0641\u062a\u062d\u0647.");
         table.put("Use your phone's font",
                 "\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u062e\u0637 \u0647\u0627\u062a\u0641\u0643");
-    }
-
-    private static void fill37(Map<String, String> table) {
         table.put("Uses %1$s, the color Hushfacebook was patched with. Type a color code to change it.",
                 "\u064a\u0633\u062a\u062e\u062f\u0645 %1$s\u060c \u0627\u0644\u0644\u0648\u0646 \u0627\u0644\u0630\u064a \u0639\u064f\u062f\u0651\u0644 \u0628\u0647 Hushfacebook. \u0627\u0643\u062a\u0628 \u0631\u0645\u0632 \u0644\u0648\u0646 \u0644\u062a\u063a\u064a\u064a\u0631\u0647.");
         table.put("Uses Facebook's own white. Type a color code to change it.",
@@ -4731,13 +4735,13 @@ final class L10nTableAr {
                 "\u0641\u064a \u0627\u0646\u062a\u0638\u0627\u0631 \u0634\u0631\u064a\u0637 \u062a\u0628\u0648\u064a\u0628\u0627\u062a \u0641\u064a\u0633\u0628\u0648\u0643. Marketplace \u0641\u0642\u0637 \u0633\u062a\u064f\u0637\u0628\u0651\u0642 \u0639\u0646\u062f\u0645\u0627 \u064a\u0628\u0646\u064a\u0647 \u0641\u064a\u0633\u0628\u0648\u0643.");
         table.put("Wallpaper accent",
                 "\u062a\u0645\u064a\u064a\u0632 \u062e\u0644\u0641\u064a\u0629 \u0627\u0644\u0634\u0627\u0634\u0629");
+    }
+
+    private static void fill38(Map<String, String> table) {
         table.put("Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.",
                 "\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0629 \u0641\u064a \u0646\u0647\u0627\u064a\u0629 \u0641\u064a\u062f\u064a\u0648 \u0627\u0644\u062e\u0644\u0627\u0635\u0629 \u062a\u0639\u064a\u062f \u062a\u0634\u063a\u064a\u0644\u0647 \u0647\u0646\u0627\u0643\u060c \u0628\u062f\u0644\u0627\u064b \u0645\u0646 \u0641\u062a\u062d\u0647 \u0641\u064a \u0631\u064a\u0644\u0632.");
         table.put("Watch history",
                 "\u0633\u062c\u0644 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0629");
-    }
-
-    private static void fill38(Map<String, String> table) {
         table.put("Watch history isn't available in this build.",
                 "\u0633\u062c\u0644 \u0627\u0644\u0645\u0634\u0627\u0647\u062f\u0629 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d \u0641\u064a \u0647\u0630\u0627 \u0627\u0644\u0625\u0635\u062f\u0627\u0631.");
         table.put("Watch history shortcut",
@@ -4854,13 +4858,13 @@ final class L10nTableAr {
                 "\u0643\u0644\u0645\u0627\u062a \u062a\u064f\u0628\u0642\u064a \u0645\u0646\u0634\u0648\u0631\u064b\u0627");
         table.put("Words to hide",
                 "\u0643\u0644\u0645\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0625\u062e\u0641\u0627\u0624\u0647\u0627");
+    }
+
+    private static void fill39(Map<String, String> table) {
         table.put("Wow",
                 "\u0648\u0627\u0648");
         table.put("Writing",
                 "\u0627\u0644\u0643\u062a\u0627\u0628\u0629");
-    }
-
-    private static void fill39(Map<String, String> table) {
         table.put("You can also type \"word\", -word or in:place straight into the search box.",
                 "\u064a\u0645\u0643\u0646\u0643 \u0623\u064a\u0636\u064b\u0627 \u0643\u062a\u0627\u0628\u0629 \"\u0643\u0644\u0645\u0629\" \u0623\u0648 -\u0643\u0644\u0645\u0629 \u0623\u0648 in:place \u0645\u0628\u0627\u0634\u0631\u0629 \u0641\u064a \u0645\u0631\u0628\u0639 \u0627\u0644\u0628\u062d\u062b.");
         table.put("You can open it in %1$d second.",
@@ -4977,13 +4981,13 @@ final class L10nTableAr {
                 "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0625\u062e\u0641\u0627\u0624\u0647\u0627 \u0633\u062a\u062d\u062a\u0641\u0638 \u0628\u0640 %1$d \u0643\u0644\u0645\u0629 \u0623\u0648 \u0639\u0628\u0627\u0631\u0629.");
         table.put("Your list of words to hide will hold %1$d words or phrases.",
                 "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0625\u062e\u0641\u0627\u0624\u0647\u0627 \u0633\u062a\u062d\u062a\u0641\u0638 \u0628\u0640 %1$d \u0643\u0644\u0645\u0627\u062a \u0623\u0648 \u0639\u0628\u0627\u0631\u0627\u062a.");
+    }
+
+    private static void fill40(Map<String, String> table) {
         table.put("Your list of words to hide will hold %1$d words or phrases.|few",
                 "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0625\u062e\u0641\u0627\u0624\u0647\u0627 \u0633\u062a\u062d\u0645\u0644 %1$d \u0643\u0644\u0645\u0627\u062a \u0623\u0648 \u0639\u0628\u0627\u0631\u0627\u062a.");
         table.put("Your list of words to hide will hold %1$d words or phrases.|many",
                 "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0625\u062e\u0641\u0627\u0624\u0647\u0627 \u0633\u062a\u062d\u0645\u0644 %1$d \u0643\u0644\u0645\u0629 \u0623\u0648 \u0639\u0628\u0627\u0631\u0629.");
-    }
-
-    private static void fill40(Map<String, String> table) {
         table.put("Your list of words to hide will hold %1$d words or phrases.|two",
                 "%1$d \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0625\u062e\u0641\u0627\u0624\u0647\u0627 \u0633\u062a\u062d\u0645\u0644 \u0643\u0644\u0645\u062a\u064a\u0646 \u0623\u0648 \u0639\u0628\u0627\u0631\u062a\u064a\u0646.");
         table.put("Your list of words to hide will hold %1$d words or phrases.|zero",

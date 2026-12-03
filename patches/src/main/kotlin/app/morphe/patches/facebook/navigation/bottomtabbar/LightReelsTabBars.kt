@@ -264,13 +264,19 @@ private fun skipLight(why: String): LightReelsSites? {
     return null
 }
 
-/** Finds [LightReelsSites], or says what's missing and answers null. */
-internal fun BytecodePatchContext.lightReelsSites(): LightReelsSites? {
+/** Every tab bar colour picker ([isTabBarPicker]) outside the extension. One on each build so far. */
+internal fun BytecodePatchContext.tabBarPickers(): List<Method> {
     val pickers = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(TAB_BAR_SESSION)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
         classDef.methods.filterTo(pickers, ::isTabBarPicker)
     }
+    return pickers
+}
+
+/** Finds [LightReelsSites], or says what's missing and answers null. */
+internal fun BytecodePatchContext.lightReelsSites(): LightReelsSites? {
+    val pickers = tabBarPickers()
     val picker = pickers.singleOrNull()
         ?: return skipLight("expected one tab bar colour picker taking $TAB_BAR_PICKER_PARAMETERS, found ${pickers.size}")
 

@@ -65,6 +65,7 @@ internal const val OVERRIDE = "$BOTTOM_TAB_BAR->override(I)I"
  * puts feed videos on their TextureView (#250, TextureVideo.kt). Hide the status bar works the same way, and
  * one hook closes the strip Facebook draws behind the bar once it's gone (see StatusBarStrip.kt).
  * Light bars on the Reels tab keeps that tab's bars light in light mode (#423, LightReelsTabBars.kt).
+ * Light tab bar in dark mode keeps the tab bar's light colours in dark mode (#641, LightTabBarInDarkMode.kt).
  * Hide the tab bar on the Reels tab takes the bar off that tab alone (ReelsTabBarHidden.kt).
  * Hold the profile tab for Activity log answers a long press on the profile tab (#605, ProfileTabHold.kt).
  * Hold the Home tab for Hushfacebook settings answers one on Home through the same hook (#605,
@@ -113,6 +114,7 @@ val bottomTabBarPatch = patch(
         hookStatusBarStrip(paddings)
         hookLithoPositions()
         hookLightReelsTabBars()
+        hookLightTabBarInDarkMode()
         hookReelsTabBarHidden()
         hookTabBarLineAtLayout()
         reads.groupBy { it.method }.forEach { (method, sites) ->

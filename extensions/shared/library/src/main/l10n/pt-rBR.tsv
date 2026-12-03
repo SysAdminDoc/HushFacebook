@@ -2816,6 +2816,10 @@ Hide the Add friend pop-up on shared reels	Ocultar o pop-up de Adicionar amigo e
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	Ao abrir um reel de alguém que ainda não é seu amigo, não aparece mais uma janela pedindo para você adicionar a pessoa. A mudança vale a partir do próximo reel compartilhado.
 Light bars on the Reels tab	Barras claras na aba Reels
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	No modo claro, a aba Reels mantém a mesma barra de status, barra superior e barra de abas claras das outras abas, em vez de deixá-las escuras.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	Barra de abas clara no modo escuro
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	No modo escuro, a barra de abas mantém a aparência do modo claro, com ícones escuros. Com Barras transparentes ativado, ela vira um vidro fosco claro. A aba Reels mantém sua barra de abas escura.
 Bar opacity	Opacidade das barras
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	Quanto da cor as barras transparentes mantêm, em porcentagem, de %1$s a %2$s. Um valor menor deixa aparecer mais do feed e do desfoque. Deixe em branco para usar %3$s, ou %4$s sobre o desfoque.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	As barras mantêm %1$s por cento da cor, ou %2$s por cento sobre o desfoque. Digite um número para mudar.

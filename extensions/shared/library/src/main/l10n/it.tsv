@@ -2930,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	Nascondi il pop-up Aggiungi agli amic
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	Aprire un reel di qualcuno che non è ancora tuo amico non fa più comparire un pannello che ti chiede di aggiungerlo. La modifica si vede dal prossimo reel condiviso.
 Light bars on the Reels tab	Barre chiare nella scheda Reels
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	In modalità chiara, la scheda Reels mantiene la stessa barra di stato, barra superiore e barra delle schede chiare delle altre schede, invece di renderle scure.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	Barra delle schede chiara in modalità scura
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	In modalità scura, la barra delle schede mantiene l'aspetto della modalità chiara, con icone scure. Con Barre trasparenti attivo, diventa vetro smerigliato chiaro. La scheda Reels mantiene la sua barra delle schede scura.
 Bar opacity	Opacità delle barre
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	Quanto colore mantengono le barre trasparenti, in percentuale, da %1$s a %2$s. Un valore più basso lascia vedere di più il feed e la sua sfocatura. Lascia vuoto per %3$s, o %4$s sopra la sfocatura.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	Le barre mantengono il %1$s percento del loro colore, o il %2$s percento sopra la sfocatura. Scrivi un numero per cambiarlo.

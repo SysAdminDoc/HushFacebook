@@ -306,6 +306,10 @@ final class HushfacebookPages {
             appearance.addPreference(toggle(context, Settings.LIGHT_REELS_TAB_BARS,
                     L10n.t("In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the "
                             + "other tabs, instead of turning them dark.")));
+            // Asked each time Facebook picks the tab bar's colours (#641).
+            appearance.addPreference(toggle(context, Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
+                    L10n.t("In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars "
+                            + "on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.")));
         }
         if (build.contains(PatchFamily.CARRIER_BANNERS)) {
             // Asked each time Facebook shows its carrier banner, which it does as screens open and the mode changes.

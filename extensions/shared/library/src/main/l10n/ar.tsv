@@ -1019,6 +1019,10 @@ Import	استيراد
 Import settings	استيراد الإعدادات
 Importing settings	جارٍ استيراد الإعدادات
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	في الوضع الفاتح، يُبقي تبويب الريلز نفس شريط الحالة الخفيف والشريط العلوي وشريط التبويبات كالتبويبات الأخرى، بدلًا من تحويلها إلى الداكن.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	شريط تبويبات فاتح في الوضع الداكن
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	في الوضع الداكن، يحتفظ شريط التبويبات بمظهر الوضع الفاتح مع أيقونات داكنة. عند تشغيل أشرطة شفافة يصبح زجاجًا مصنفرًا فاتحًا. يحتفظ تبويب الريلز بشريط التبويبات الداكن.
 In News feed, Hide Reels in the feed blocks the rows of reels between posts.	في خلاصة الأخبار، تحجب ريلز في الخلاصة صفوف الريل بين المنشورات.
 In Opening Facebook, Marketplace only blocks the feed, the Reels tab and the other social tabs after a restart.	في فتح فيسبوك، يحجب Marketplace فقط الخلاصة وتبويب الريلز والتبويبات الاجتماعية الأخرى بعد إعادة التشغيل.
 In Reels and Watch, Hide the Reels tab blocks it after a restart.	في الريلز وWatch، يحجب إخفاء تبويب الريلز التبويب بعد إعادة التشغيل.

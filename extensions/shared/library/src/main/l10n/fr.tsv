@@ -2930,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	Masquer la fenêtre Ajouter en ami(e)
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	Ouvrir le reel d'une personne qui ne fait pas encore partie de vos amis n'affiche plus de fenêtre vous invitant à l'ajouter. Un changement s'applique à partir du prochain reel partagé.
 Light bars on the Reels tab	Barres claires sur l'onglet Reels
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	En mode clair, l'onglet Reels garde la même barre d'état, la même barre du haut et la même barre d'onglets claires que les autres onglets, au lieu de les assombrir.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	Barre d'onglets claire en mode sombre
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	En mode sombre, la barre d'onglets garde son apparence du mode clair, avec des icônes sombres. Avec Barres transparentes activé, elle devient du verre dépoli clair. L'onglet Reels garde sa barre d'onglets sombre.
 Bar opacity	Opacité des barres
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	Part de leur couleur que gardent les barres transparentes, en pourcentage, de %1$s à %2$s. Une valeur plus basse laisse mieux voir le fil et son flou. Laissez vide pour %3$s, ou %4$s sur le flou.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	Les barres gardent %1$s pour cent de leur couleur, ou %2$s pour cent sur le flou. Saisissez un nombre pour le modifier.
