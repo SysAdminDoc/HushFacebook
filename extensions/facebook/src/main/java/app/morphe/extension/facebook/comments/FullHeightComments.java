@@ -26,6 +26,7 @@ import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.facebook.media.PauseUnderComments;
+import app.morphe.extension.facebook.media.TapToPlay;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -223,9 +224,11 @@ public final class FullHeightComments {
     /**
      * The hook, first thing in each launcher of Facebook's split-screen comments. True makes the
      * launcher answer that it didn't open, so the button opens the regular sheet, while Open
-     * comments at is set to full or half height; false lets the launcher run.
+     * comments at is set to full or half height; false lets the launcher run. Tap to play hears
+     * of it first, so a video the split screen opens with waits for a tap of its own (#655).
      */
     public static boolean skipSplitScreen() {
+        TapToPlay.commentsOpening();
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, SPLIT_SCREEN);

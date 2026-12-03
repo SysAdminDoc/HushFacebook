@@ -209,6 +209,8 @@ public final class TapToPlay {
     private static volatile long tappedScreenAt;
     /** When a video tapped in a feed last opened Facebook's player, on the uptime clock, until a start takes it. */
     private static final AtomicLong FEED_VIDEO_OPENED_AT = new AtomicLong(NO_LINK);
+    /** When a tap last opened a post's comments with no video playing, on the uptime clock (#655). */
+    private static final AtomicLong COMMENTS_OPENED_AT = new AtomicLong(NO_LINK);
     /** The player whose last held start was a reel's own, weakly. A tap that plays it starts a run. */
     private static volatile WeakReference<Object> heldReel = new WeakReference<>(null);
     /** Whether a run of reels is going: a tap played a waiting reel, and nothing was held since. */
@@ -455,9 +457,14 @@ public final class TapToPlay {
     static void screenCreated(Activity activity, long now) {
         long sinceTap = TapClock.msSinceTap(now);
         if (activity == null || sinceTap < 0 || sinceTap > SCREEN_AFTER_TAP_MS) return;
+        String screen = activity.getClass().getSimpleName();
+        if (openedComments(now, sinceTap)) {
+            Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: the tap that opened " + screen
+                    + " was for a post's comments, so its reel waits");
+            return;
+        }
         tappedScreen = new WeakReference<>(activity);
         tappedScreenAt = now;
-        String screen = activity.getClass().getSimpleName();
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a tap opened " + screen
                 + ", so its first reel in the next " + TAPPED_SCREEN_WINDOW_MS / 1000 + " s plays");
     }
@@ -501,7 +508,7 @@ public final class TapToPlay {
      */
     static void feedVideoOpened(long now) {
         long sinceTap = TapClock.msSinceTap(now);
-        if (sinceTap < 0 || sinceTap > SCREEN_AFTER_TAP_MS) return;
+        if (sinceTap < 0 || sinceTap > SCREEN_AFTER_TAP_MS || openedComments(now, sinceTap)) return;
         FEED_VIDEO_OPENED_AT.set(now);
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a tap opened a feed video's"
                 + " player, so its first start in the next " + TAPPED_SCREEN_WINDOW_MS / 1000 + " s plays");
@@ -520,6 +527,55 @@ public final class TapToPlay {
     /** Forgets a feed video's player waiting for its start: it started, or the person moved on. */
     private static void dropFeedVideo() {
         FEED_VIDEO_OPENED_AT.set(NO_LINK);
+    }
+
+    /**
+     * The hook Open comments at full height brings, first thing as a Comment button, a comment bar
+     * or a reel's description opens a post's comments. Facebook can open them in a split screen of
+     * its own, the video above the comments, and start the video there with BY_AUTOPLAY. The tap
+     * was for the comments, so that start waits like the feed's did, unless a video was already
+     * playing, which the split screen carries on (#655).
+     */
+    public static void commentsOpening() {
+        try {
+            if (!on()) return;
+            commentsOpened(SystemClock.uptimeMillis(), aVideoPlays());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, "comments opened", failure);
+        }
+    }
+
+    /**
+     * Records a post's comments opening at [now] when a tap ended no more than
+     * {@link #SCREEN_AFTER_TAP_MS} before and no video was [playing], so the screen or player that
+     * tap opens isn't taken as one it asked to play. What that tap already left waiting goes too.
+     */
+    static void commentsOpened(long now, boolean playing) {
+        long sinceTap = TapClock.msSinceTap(now);
+        if (playing || sinceTap < 0 || sinceTap > SCREEN_AFTER_TAP_MS) return;
+        COMMENTS_OPENED_AT.set(now);
+        long tapEnd = now - sinceTap;
+        if (tappedScreen.get() != null && tappedScreenAt >= tapEnd) dropTappedScreen();
+        long video = FEED_VIDEO_OPENED_AT.get();
+        if (video != NO_LINK && video >= tapEnd) dropFeedVideo();
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a tap opened a post's comments"
+                + " with no video playing, so a video that opens with them waits");
+    }
+
+    /** Whether the tap that ended [sinceTap] before [now] opened a post's comments, before [now]. */
+    private static boolean openedComments(long now, long sinceTap) {
+        long at = COMMENTS_OPENED_AT.get();
+        return at != NO_LINK && at >= now - sinceTap && at <= now;
+    }
+
+    /** Whether a video Facebook knows is playing with its view shown. */
+    private static boolean aVideoPlays() {
+        for (Object player : FeedVideoControls.knownPlayers()) {
+            if (!FeedVideoControls.isPlaying(player)) continue;
+            View view = views.of(player);
+            if (view != null && view.isShown()) return true;
+        }
+        return false;
     }
 
     /** Records a link from another app opening a screen at [now]. */
@@ -1029,6 +1085,7 @@ public final class TapToPlay {
         LINK_OPENED_AT.set(NO_LINK);
         dropTappedScreen();
         dropFeedVideo();
+        COMMENTS_OPENED_AT.set(NO_LINK);
         tappedScreenAt = 0;
         synchronized (LOG_LOCK) {
             decisions = 0;

@@ -1211,6 +1211,77 @@ public class TapToPlayTest {
     }
 
     /**
+     * #655: a feed reel's Comment button can open Facebook's split screen, the reel above its
+     * comments, in a screen of its own, and the split screen starts the reel with BY_AUTOPLAY. That
+     * tap was for the comments, so the reel waits, whichever of the screen and the player opened
+     * first. A tap on the reel there still plays it, and the next tile tap plays its reel as before.
+     */
+    @Test
+    public void aCommentTapLeavesTheSplitScreensReelWaiting() {
+        long now = 100_000;
+        tapAt(now - 300);
+        TapToPlay.commentsOpened(now - 250, false);
+        Activity split = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(split, now - 100);
+        TapToPlay.feedVideoOpened(now - 90);
+        TapToPlay.activityResumed(split);
+        Object reel = new Object();
+        assertFalse("the reel the split screen starts", reelAt(reel, now + 1_500));
+        assertFalse("or a plain video it starts", plainVideoAt(new Object(), now + 1_600));
+        tapAt(now + 3_000);
+        assertTrue("a tap on the reel itself", decide(reel, Trigger.BY_USER, now + 3_050));
+
+        tapAt(now + 20_000);
+        Activity viewer = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(viewer, now + 20_100);
+        TapToPlay.feedVideoOpened(now + 20_150);
+        TapToPlay.commentsOpened(now + 20_200, false);
+        TapToPlay.activityResumed(viewer);
+        assertFalse("comments opening after the screen still take its reel", reelAt(new Object(), now + 21_500));
+        assertFalse("and the player's start", plainVideoAt(new Object(), now + 21_600));
+
+        tapAt(now + 40_000);
+        Activity tile = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(tile, now + 40_100);
+        TapToPlay.activityResumed(tile);
+        assertTrue("the comment tap before doesn't reach a tile's reel", reelAt(new Object(), now + 41_500));
+    }
+
+    /**
+     * A video already playing when a tap opens its comments carries on in the split screen, so that
+     * screen's reel plays. A comments mark with no tap, or over two seconds after one, is no mark.
+     */
+    @Test
+    public void commentsOpenedOverAPlayingVideoOrWithNoTapChangeNothing() {
+        long now = 100_000;
+        tapAt(now - 300);
+        TapToPlay.commentsOpened(now - 250, true);
+        Activity split = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(split, now - 100);
+        TapToPlay.activityResumed(split);
+        assertTrue("the reel that was already playing", reelAt(new Object(), now + 1_500));
+
+        TapToPlay.commentsOpened(now + 10_000 + TapToPlay.SCREEN_AFTER_TAP_MS + 1_000, false);
+        tapAt(now + 20_000);
+        TapToPlay.commentsOpened(now + 20_000 + TapToPlay.SCREEN_AFTER_TAP_MS + 1, false);
+        TapToPlay.screenCreated(split, now + 20_100);
+        TapToPlay.activityResumed(split);
+        assertTrue("a late comments mark leaves the tap's screen", reelAt(new Object(), now + 21_500));
+    }
+
+    /** Open comments at full height's split screen hook tells Tap to play, whatever its own switch says. */
+    @Test
+    public void theSplitScreenHookTellsTapToPlayCommentsOpened() {
+        long now = SystemClock.uptimeMillis();
+        tapAt(now - 100);
+        app.morphe.extension.facebook.comments.FullHeightComments.skipSplitScreen();
+        Activity split = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(split, now + 50);
+        TapToPlay.activityResumed(split);
+        assertFalse("the split screen's reel waits", reelAt(new Object(), now + 1_000));
+    }
+
+    /**
      * Clean up Reels' hooks tell it a feed video opened its player whatever that patch's own switch
      * says, and only for a video opened from a feed.
      */
