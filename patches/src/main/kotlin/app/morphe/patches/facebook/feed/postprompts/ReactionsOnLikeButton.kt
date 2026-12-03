@@ -67,7 +67,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * LX/03lJ;->A0C draws a drawable icon as an image fitted into a square box that a style helper
  * sizes (LX/03i3;->A0U, which sets the width and then the height). Right after that helper the
  * patch asks the extension whether the Drawable is its faces, and for faces sets the box's width
- * again with the helper's own width setter, so the post's faces fit before the count.
+ * again with the helper's own width setter, so the post's faces fit before the count. 589's renderer
+ * (LX/03v5;->A0A) hands that helper (LX/03fG;->A0U) a double, so the hook turns it back into a float.
+ * 589 also asks a static of the plugin for the face (A00(Context, FbUserSession, LX/02w2;)).
  *
  * The faces at the end of the row are the facepile ReactionPreview.kt finds. Its draw already asks
  * the extension first, and now hands itself over too ([facepileAsk]), so the extension can hold it
@@ -175,7 +177,15 @@ internal fun likeLook(plugin: ClassDef, classOf: (String) -> ClassDef?, why: (St
     val lookInit = inits.singleOrNull() ?: return null.also { why("expected one constructor of $lookType ending in a String, found ${inits.size}") }
     // The look helper rebuilds the look in one invoke and keeps its other fields in v3 to v5.
     if (lookInit.params().size !in 2..4) return null.also { why("$lookInit takes ${lookInit.params().size} values, not 2 to 4") }
-    val faces = calls.filter { (op, ref) -> op == Opcode.INVOKE_VIRTUAL && ref.definingClass == reaction && ref.params().isEmpty() && ref.returnType == DRAWABLE }
+    // 589 asks a static of the plugin for the face, (Context, session, reaction) -> Drawable (589 A00),
+    // which calls the reaction's getter itself.
+    val faceHelpers = calls.filter { (op, ref) ->
+        op == Opcode.INVOKE_STATIC && ref.definingClass == plugin.type && ref.returnType == DRAWABLE && reaction in ref.params()
+    }.mapNotNull { (_, ref) -> plugin.methods.firstOrNull { it.smali() == ref.toString() } }.distinct()
+    val faceCalls = calls + faceHelpers.flatMap { helper ->
+        helper.implementation?.instructions?.mapNotNull { it.methodRef()?.let { ref -> it.opcode to ref } } ?: emptyList()
+    }
+    val faces = faceCalls.filter { (op, ref) -> op == Opcode.INVOKE_VIRTUAL && ref.definingClass == reaction && ref.params().isEmpty() && ref.returnType == DRAWABLE }
         .map { it.second }.distinctBy { it.toString() }
     val face = faces.singleOrNull() ?: return null.also { why("expected one Drawable getter on $reaction, found ${faces.size}") }
     val iconInits = calls.filter { (op, ref) -> op == Opcode.INVOKE_DIRECT && ref.name == "<init>" && ref.params() == listOf(DRAWABLE, "I") }
@@ -427,6 +437,8 @@ internal class FacesBox(
     /** A free wide register pair, its first register. */
     val spare: Int,
     val widthSetter: MethodReference,
+    /** Whether the helper takes the size as a double in [size] and the next register (589), not a float. */
+    val doubleSize: Boolean = false,
 )
 
 /** The [FacesBox] in [renderer], or null with why in [why]. [methodOf] finds a method's body. */
@@ -442,11 +454,13 @@ internal fun facesBox(renderer: Method, methodOf: (MethodReference) -> Method?, 
     val (_, drawable, _, style) = code[image].callRegisters()
     val sizers = (0 until image).filter { i ->
         code[i].opcode == Opcode.INVOKE_STATIC && code[i].methodRef()?.let {
-            it.params() == listOf(styleType, "F") && it.returnType == styleType
+            (it.params() == listOf(styleType, "F") || it.params() == listOf(styleType, "D")) && it.returnType == styleType
         } == true && code.getOrNull(i + 1)?.let { it.opcode == Opcode.MOVE_RESULT_OBJECT && (it as OneRegisterInstruction).registerA == style } == true
     }
     val sizer = sizers.singleOrNull() ?: return null.also { why("expected one square size for the image's style, found ${sizers.size}") }
     val size = code[sizer].callRegisters()[1]
+    val doubleSize = code[sizer].methodRef()!!.params()[1] == "D"
+    val sizeRegisters = if (doubleSize) setOf(size, size + 1) else setOf(size)
     val helper = methodOf(code[sizer].methodRef()!!) ?: return null.also { why("${code[sizer].methodRef()} has no body here") }
     val setters = helper.implementation!!.instructions.mapNotNull { it.methodRef() }
         .filter { it.params() == listOf(styleType, "J") && it.returnType == styleType }
@@ -455,10 +469,10 @@ internal fun facesBox(renderer: Method, methodOf: (MethodReference) -> Method?, 
     val live = RegisterLiveness.of(renderer).liveInto(at)
     val taken = setOf(drawable, style)
     val spare = (0 until 15).firstOrNull { t ->
-        t != size && t !in taken && t + 1 !in taken && t !in live && t + 1 !in live
+        t !in sizeRegisters && t + 1 !in sizeRegisters && t !in taken && t + 1 !in taken && t !in live && t + 1 !in live
     } ?: return null.also { why("no free register pair where ${renderer.smali()} sizes the image") }
-    if (maxOf(drawable, size, style) > 15) return null.also { why("${renderer.smali()} sizes its image past v15") }
-    return FacesBox(renderer, at, drawable, size, style, spare, widthSetter)
+    if (maxOf(drawable, sizeRegisters.max(), style) > 15) return null.also { why("${renderer.smali()} sizes its image past v15") }
+    return FacesBox(renderer, at, drawable, size, style, spare, widthSetter, doubleSize)
 }
 
 /** Sets a faces icon's box width again, right after the renderer's square size. */
@@ -470,7 +484,8 @@ private fun BytecodePatchContext.widenFaces(box: FacesBox) {
             invoke-static { v${box.drawable} }, $FACES_IS
             move-result v${box.spare}
             if-eqz v${box.spare}, :facebooks
-            invoke-static { v${box.drawable}, v${box.size} }, $FACES_WIDTH
+            ${if (box.doubleSize) "double-to-float v${box.spare}, v${box.size}" else ""}
+            invoke-static { v${box.drawable}, v${if (box.doubleSize) box.spare else box.size} }, $FACES_WIDTH
             move-result-wide v${box.spare}
             invoke-static { v${box.style}, v${box.spare}, v${box.spare + 1} }, ${box.widthSetter}
             move-result-object v${box.style}

@@ -11,6 +11,7 @@ import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.words.GRAPHQL_FEEDBACK
+import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -39,6 +40,12 @@ import org.junit.Test
 class ReactionsOnLikeButtonFixtureTest {
     private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
+    /** Builds whose look builders get the face through a plugin static: 589's A00(Context, FbUserSession, LX/02w2;). */
+    private val faceHelperBuilds = setOf("589.0.0.103.55")
+
+    /** Builds whose renderer hands the square size helper a double: 589's LX/03fG;->A0U(LX/01TX;D). */
+    private val doubleSizeBuilds = setOf("589.0.0.103.55")
+
     private fun Method.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
     private fun ClassDef.same(method: Method) = methods.single { it.smali() == method.smali() }
@@ -57,6 +64,13 @@ class ReactionsOnLikeButtonFixtureTest {
                 assertNotNull("$name: no $LIKE_BUTTON_PLUGIN", plugin)
                 val found = likeLook(plugin!!, classOf) { fail("$name: $it") }!!
                 assertEquals("$name: the plugin's look builders", 2, found.builders.size)
+                // Where the builders get the reaction's face: in place, or (589) through the plugin's
+                // static taking the reaction (A00(Context, session, reaction)), which calls the getter.
+                val faceAt = found.builders.flatMap { builder ->
+                    builder.implementation!!.instructions.mapNotNull { it.methodRef() }.filter { it.returnType == DRAWABLE }
+                }.map { call -> if ("$call" == "${found.face}") "builder" else call.definingClass }.distinct()
+                assertEquals("$name: where the builders get the face",
+                    listOf(if (version in faceHelperBuilds) LIKE_BUTTON_PLUGIN else "builder"), faceAt)
                 // Negative control: the plugin has other static methods, which the builder check leaves out.
                 assertTrue("$name: every static method passed for a builder, so the check proves nothing",
                     plugin.methods.count { AccessFlags.STATIC.isSet(it.accessFlags) } > found.builders.size)
@@ -215,17 +229,28 @@ class ReactionsOnLikeButtonFixtureTest {
                 val stockRenderer = renderer.implementation!!.instructions.toList()
                 val patchedRenderer = context.mutableClassDefBy(renderer.definingClass).same(renderer)
                     .implementation!!.instructions.toList()
-                assertEquals("$name: the renderer: seven instructions added", stockRenderer.size + 7, patchedRenderer.size)
+                // 589's size helper takes a double, which the hook turns back into the float the extension takes.
+                assertEquals("$name: the size helper takes a double", version in doubleSizeBuilds, box.doubleSize)
+                val extra = if (box.doubleSize) 1 else 0
+                assertEquals("$name: the renderer: instructions added", stockRenderer.size + 7 + extra, patchedRenderer.size)
                 assertEquals("$name: the renderer: the size helper's result comes right before the question",
                     Opcode.MOVE_RESULT_OBJECT, patchedRenderer[box.at - 1].opcode)
                 assertEquals("$name: the renderer asks whether the icon is faces", FACES_IS,
                     patchedRenderer[box.at].methodRef()?.toString())
-                assertEquals("$name: the renderer asks for the faces' width", FACES_WIDTH,
-                    patchedRenderer[box.at + 3].methodRef()?.toString())
+                if (box.doubleSize) {
+                    val convert = patchedRenderer[box.at + 3]
+                    assertEquals("$name: the double size becomes a float", Opcode.DOUBLE_TO_FLOAT, convert.opcode)
+                    assertEquals("$name: the float is the size the helper took", listOf(box.spare, box.size),
+                        listOf((convert as TwoRegisterInstruction).registerA, convert.registerB))
+                }
+                val width = patchedRenderer[box.at + 3 + extra]
+                assertEquals("$name: the renderer asks for the faces' width", FACES_WIDTH, width.methodRef()?.toString())
+                assertEquals("$name: the width asks about the drawable and the float size",
+                    listOf(box.drawable, if (box.doubleSize) box.spare else box.size), width.callRegisters())
                 assertEquals("$name: the renderer sets the width with the size helper's setter", box.widthSetter.toString(),
-                    patchedRenderer[box.at + 5].methodRef()?.toString())
+                    patchedRenderer[box.at + 5 + extra].methodRef()?.toString())
                 assertEquals("$name: the rest of the renderer is Facebook's", stockRenderer.map { it.opcode },
-                    patchedRenderer.take(box.at).map { it.opcode } + patchedRenderer.drop(box.at + 7).map { it.opcode })
+                    patchedRenderer.take(box.at).map { it.opcode } + patchedRenderer.drop(box.at + 7 + extra).map { it.opcode })
 
                 // The Like item builder hands the extension its post first thing, read from the holder's
                 // field into v0, and clears it before every return.
