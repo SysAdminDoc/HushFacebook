@@ -54,12 +54,12 @@ class ProfileReelsSortFixtureTest {
 
     /**
      * Bundles with no play count reader: Redex folded it into every getter, which each hold the key
-     * (both 588 phone builds, read 2026-11-18, and its Android 9 build), so the extension is handed
+     * (both 588 phone builds, read 2026-11-18, its Android 9 build, and 589 arm64), so the extension is handed
      * the getter alone.
      */
     private val noReader = setOf(
         "facebook-588.0.0.42.55-arm64-v8a.apkm", "facebook-588.0.0.42.55-armeabi-v7a.apkm",
-        "facebook-588.0.0.42.55-arm64-v8a-minapi28-storeless.apkm",
+        "facebook-588.0.0.42.55-arm64-v8a-minapi28-storeless.apkm", "facebook-589.0.0.103.55-arm64-v8a.apkm",
     )
 
     /** Whether [getter] is `this` handed to [reader] and its answer returned, and nothing else. */
@@ -73,7 +73,7 @@ class ProfileReelsSortFixtureTest {
     }
 
     /** Builds whose PaginableList extends a Kotlin base that the grid and the tab pass it around as (587: LX/0U1A;). */
-    private val paginatedBase = setOf("588.0.0.42.55")
+    private val paginatedBase = setOf("588.0.0.42.55", "589.0.0.103.55")
 
     private fun paginated(bundle: File): Set<String> {
         val types = paginatedTypes(FixtureDex.classes(bundle, setOf(PAGINABLE))[PAGINABLE])
