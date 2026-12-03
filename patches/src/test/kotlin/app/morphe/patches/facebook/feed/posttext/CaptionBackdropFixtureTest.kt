@@ -46,6 +46,7 @@ class CaptionBackdropFixtureTest {
         "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Place("LX/09GM;", "LX/0458;", "LX/01SY;", "LX/02FS;", "LX/0458;->A0A:Ljava/lang/CharSequence;"),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to Place("LX/09Dq;", "LX/03qI;", "LX/01TX;", "LX/02Jp;", "LX/03qI;->A0A:Ljava/lang/CharSequence;")),
     )
 
     /**
@@ -58,6 +59,7 @@ class CaptionBackdropFixtureTest {
             "armeabi-v7a" to "LX/09GP;",
             "arm64-v8a-minapi28-storeless" to "LX/09LA;",
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to "LX/09Dq;"),
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
