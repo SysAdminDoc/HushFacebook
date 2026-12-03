@@ -54,6 +54,7 @@ class SettingsRowFixtureTest {
         "585.0.0.47.54" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 0),
         "586.0.0.52.53" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2, "arm64-v8a-minapi28-storeless" to 0),
         "588.0.0.42.55" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 2),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to 2),
     )
 
     /**
@@ -63,6 +64,7 @@ class SettingsRowFixtureTest {
      */
     private val inlinedLogCalls = mapOf(
         "588.0.0.42.55" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2, "arm64-v8a-minapi28-storeless" to 0),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to 0),
     )
 
     private fun Method.instructionList() = implementation?.instructions?.toList().orEmpty()
