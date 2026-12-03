@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.tableStringAt
@@ -143,6 +144,8 @@ class MessengerIconFixtureTest {
                 val tapClass = FixtureDex.classesHolding(bundle, NAVBAR_ENTRY).single { owner -> owner.methods.any { isIconTap(it, resolve) } }
                 val tap = tapClass.methods.single { isIconTap(it, resolve) }
                 val reelsEntryHolders = FixtureDex.classesHolding(bundle, REELS_TAB_ENTRY)
+                // The handler logs its long press through a string table: 588's is the Reels entry's, 589's another.
+                val longPressTables = FixtureDex.classesHolding(bundle, LONG_PRESS).filter { owner -> owner.methods.any(::isStringTable) }
                 val handlerType = buttonHandlerCalls(tap).map { it.definingClass }.distinct().single()
                 val classes = FixtureDex.classes(bundle, setOf(handlerType, FRAGMENT_ACTIVITY, INBOX_ROUTER))
                 val handoffClasses = HandoffFixture.classes(bundle)
@@ -191,7 +194,7 @@ class MessengerIconFixtureTest {
                     (listOf(tapClass, classes.getValue(handlerType), classes.getValue(FRAGMENT_ACTIVITY), router, gateClass,
                         chatsHomeClass, callCheckClass, launcherClass, diodeClass,
                         ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(HANDOFF)) +
-                        handoffClasses + reelsEntryHolders)
+                        handoffClasses + reelsEntryHolders + longPressTables)
                         .distinctBy { it.type },
                 )
                 openMessengerFromTopBarPatch.execute(context)
@@ -368,7 +371,10 @@ class MessengerIconFixtureTest {
                 // Both entry points, held or (586) asked of a string table, name one method among the prefix's holders.
                 val resolve = tableResolver(bundle)
                 val prefixHolders = FixtureDex.classesHolding(bundle, NAVBAR_ENTRY).flatMap { it.methods }
-                val holders = prefixHolders.filter { namesString(it, REELS_TAB_ENTRY, resolve) && namesString(it, NAVBAR_ENTRY, resolve) }
+                // 589's string table holds both literals too, and is no tap.
+                val holders = prefixHolders.filter {
+                    !isStringTable(it) && namesString(it, REELS_TAB_ENTRY, resolve) && namesString(it, NAVBAR_ENTRY, resolve)
+                }
                 assertEquals("$name: methods naming both entry points", 1, holders.size)
                 val taps = prefixHolders.filter { isIconTap(it, resolve) }
                 assertEquals("$name: Messenger icon taps", 1, taps.size)
