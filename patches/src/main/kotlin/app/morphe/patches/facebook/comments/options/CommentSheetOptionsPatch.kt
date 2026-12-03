@@ -1132,6 +1132,7 @@ private val UPDATE_FACTORIES = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_
 private val UPDATE_CONSTRUCTORS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
 private val INT_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 private val REFERENCE_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+private val CALL_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT)
 
 /** The instructions a run of code can't fall through: where an arm of a merged sender ends. */
 private val RUN_ENDS = setOf(
@@ -2195,8 +2196,10 @@ private fun hideWordsInRow(row: Method, classes: (Set<String>) -> Map<String, Cl
     // Right after the last spoken text, unless other arms pick it too and join further on (587 arm64
     // LX/0Cut;->render ends four String arms at one join): then the first place past that join only
     // the instruction before runs into, with every arm's spoken text reaching it and neither register
-    // read on the way.
+    // read on the way. Never a call's move-result: 589 arm64's arms join on a call (LX/0Cei;->render),
+    // and words put between it and its result fail ART's verifier.
     val wordsAt = (lastSpoken + 2 until code.size).firstOrNull { index ->
+        code[index].opcode !in CALL_RESULTS &&
         ranIntoOnlyFromBefore(row, index) && row.writersReaching(index, spoken).let { writers ->
             lastSpoken in writers && writers.all { it >= 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT }
         }

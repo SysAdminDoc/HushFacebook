@@ -105,6 +105,9 @@ private val SENDER_FACTORIES = setOf("589.0.0.103.55")
 /** The builds whose View replies row loads its arrow in a helper the render calls (589 arm64 `LX/0Cei;->A08`). */
 private val ARROW_HELPERS = setOf("589.0.0.103.55")
 
+/** What only the instruction right after a call may be, so nothing goes in front of one. */
+private val RESULT_MOVES = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT)
+
 class CommentSheetOptionsFixtureTest {
     private fun bundles(check: (File) -> Unit) {
         val versions = Fixtures.versions()
@@ -1228,6 +1231,12 @@ class CommentSheetOptionsFixtureTest {
         assertEquals("$rowWhere: the words' shape", listOf(Opcode.IGET, Opcode.IF_GEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_OBJECT_FROM16),
             wordsBlock.map { it.opcode })
         assertEquals("$rowWhere: the extension's words", HIDE_REPLIES_WORDS, wordsBlock[2].reference())
+        // 589 arm64's render joins its spoken text right after a call: the words go past that call's
+        // move-result, never between the two (ART rejects the class, a branch can't land on one either).
+        val rowCode = row.implementation!!.instructions.toList()
+        val afterWords = rowCode[rowCode.indexOf(wordsBlock.last()) + 1]
+        assertTrue("$rowWhere: the words come between a call and its ${afterWords.opcode}",
+            afterWords.opcode !in RESULT_MOVES)
         assertEquals("$rowWhere: the arrow's shape", listOf(Opcode.IGET, Opcode.IF_GEZ, Opcode.SGET_OBJECT), arrowBlock.map { it.opcode })
         assertEquals("$rowWhere: both read the count", wordsBlock[0].reference(), arrowBlock[0].reference())
         val arrowLoad = arrowBlock[2]
