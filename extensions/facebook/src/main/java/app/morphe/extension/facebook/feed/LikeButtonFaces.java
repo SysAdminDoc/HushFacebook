@@ -5,16 +5,12 @@
 
 package app.morphe.extension.facebook.feed;
 
-import android.app.Activity;
-import android.app.Application;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.os.Bundle;
 import android.view.View;
 import android.view.ViewParent;
 
@@ -55,18 +51,18 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * box.
  *
  * <p>The box is as wide as the post's faces need. The builder of a feed post's Like item hands
- * {@link #pendingStory} the post first: its top reactions that someone used, three at most, are the
- * faces the row's facepile shows (588's feed footer takes three, so a post with three kinds of
- * reactions shows three faces on Home), and every icon the builder notes carries that count to its
+ * {@link #pendingStory} the post first, and its faces are counted the way the row's facepile picks
+ * them (read from 588, 2026-12-03, `LX/03m0;->A02` and `LX/03ls;->A01`): when any of its top
+ * reactions is marked for the bling bar, only those, and otherwise those used by at least one in
+ * twenty of the post's reactors, rounded up. Either way only a reaction somebody used shows, three at
+ * most (588's feed footer takes three). Every icon the builder notes carries that count to its
  * button. The faces are drawn no larger than the facepile drew them, so every post's faces come out
  * the same size, and a post with one face has no gap before it. A count that can't be read keeps the
- * box wide enough for two. Some screens' facepiles draw fewer faces than that (a Page's timeline
- * draws two of a post's three), so each pile a button finds is noted against its screen's class, and
- * later boxes on that screen make room for only as many as its piles draw.
+ * box wide enough for two.
  *
  * <p>Until a row's faces turn up, and in a row whose end shows something else, the button shows
- * Facebook's own icon: the thumb glyph, plain until the viewer likes the post, which {@link #glyph}
- * draws, or the face of the viewer's reaction. Hide the reaction preview on posts overrules this
+ * Facebook's own icon at one face's size: the thumb glyph, plain until the viewer likes the post,
+ * which {@link #glyph} draws, or the face of the viewer's reaction. Hide the reaction preview on posts overrules this
  * switch, and a post with no count keeps its thumb. Off, paused, before the settings are ready or on
  * a throw, every hook answers as Facebook does.
  */
@@ -87,6 +83,10 @@ public final class LikeButtonFaces {
     static final int UNKNOWN = 0;
     /** The GraphQL field of a top reaction edge that says how many people used it. */
     static final int REACTION_COUNT_KEY = "reaction_count".hashCode();
+    /** The GraphQL field of a top reaction edge that marks it for the facepile, over any share. */
+    static final int BLING_BAR_KEY = "visible_in_bling_bar".hashCode();
+    /** The share of a post's reactors a top reaction needs before the facepile shows it, when none is marked. */
+    static final double FACEPILE_SHARE = 0.05;
     /** How many of the latest Like icons keep their post's count of faces. */
     private static final int COUNTED = 128;
     /** How far up from a drawable's host a row's LithoView is looked for. */
@@ -98,15 +98,6 @@ public final class LikeButtonFaces {
     /** Each row's Like button faces, so a row whose faces arrive later redraws its button. */
     private static final Map<View, WeakReference<Faces>> rowButtons = new WeakHashMap<>();
     private static final Map<Class<?>, Boolean> lithoClasses = new HashMap<>();
-    /**
-     * The most faces a facepile drew on each kind of screen where one drew fewer than its post's
-     * count, by the screen's class. 588's Page timeline draws two of a post's three faces while Home
-     * draws three (read on the S22 2026-11-25), and the box is sized before any pile draws.
-     */
-    private static final Map<String, Integer> screenFaces = new HashMap<>();
-    /** The class of the screen in front, followed from the first pile a button finds. */
-    @Nullable private static volatile String frontScreen;
-    private static WeakReference<Application> followed = new WeakReference<>(null);
     /** True while a button draws its row's faces, so their own draw doesn't hold them back. */
     private static boolean drawingFaces;
     private static volatile boolean logged;
@@ -142,21 +133,24 @@ public final class LikeButtonFaces {
         return null;
     }
 
-    /** The three reads a post's faces are counted through: the patch's accessors, or a test's. */
+    /** The four reads a post's faces are counted through: the patch's accessors, or a test's. */
     static final class Readers {
         final StoryFlag.Accessor feedback;
         final StoryFlag.Accessor topReactions;
         final StoryFlag.Accessor edges;
+        final StoryFlag.Accessor reactors;
 
-        Readers(StoryFlag.Accessor feedback, StoryFlag.Accessor topReactions, StoryFlag.Accessor edges) {
+        Readers(StoryFlag.Accessor feedback, StoryFlag.Accessor topReactions, StoryFlag.Accessor edges,
+                StoryFlag.Accessor reactors) {
             this.feedback = feedback;
             this.topReactions = topReactions;
             this.edges = edges;
+            this.reactors = reactors;
         }
     }
 
-    private static final Readers PATCHED =
-            new Readers(LikeButtonFaces::feedback, LikeButtonFaces::topReactions, LikeButtonFaces::reactionEdges);
+    private static final Readers PATCHED = new Readers(LikeButtonFaces::feedback, LikeButtonFaces::topReactions,
+            LikeButtonFaces::reactionEdges, LikeButtonFaces::reactors);
 
     /** Injection point, filled in by the patch: a GraphQLStory's {@code feedback}, or null. */
     public static Object feedback(Object story) {
@@ -170,6 +164,11 @@ public final class LikeButtonFaces {
 
     /** Injection point, filled in by the patch: a top reactions connection's {@code edges}, or null. */
     public static Object reactionEdges(Object topReactions) {
+        return StoryFlag.NOT_PATCHED;
+    }
+
+    /** Injection point, filled in by the patch: a GraphQLFeedback's {@code reactors}, or null. */
+    public static Object reactors(Object feedback) {
         return StoryFlag.NOT_PATCHED;
     }
 
@@ -198,89 +197,11 @@ public final class LikeButtonFaces {
     }
 
     /**
-     * How many faces the box of a post counted [faces] makes room for on the screen in front: fewer
-     * when that kind of screen's facepiles were seen drawing fewer than their posts' counts.
-     */
-    static int boxFaces(int faces) {
-        String screen = frontScreen;
-        if (faces == UNKNOWN || screen == null) return faces;
-        synchronized (screenFaces) {
-            Integer most = screenFaces.get(screen);
-            return most != null && most < faces ? most : faces;
-        }
-    }
-
-    /**
-     * Notes that a facepile on [screen] drew [shown] faces for a post counted [counted]. Fewer than
-     * the count sets the screen's most to the largest such pile, and a pile with more than that
-     * lifts it again.
-     */
-    static void piled(String screen, int counted, int shown) {
-        if (counted == UNKNOWN || shown < 1 || shown > MAX_FACES) return;
-        synchronized (screenFaces) {
-            Integer most = screenFaces.get(screen);
-            if (shown < counted) {
-                if (most == null || shown > most) screenFaces.put(screen, shown);
-            } else if (most != null && shown > most) {
-                if (shown >= MAX_FACES) screenFaces.remove(screen);
-                else screenFaces.put(screen, shown);
-            }
-        }
-    }
-
-    /** {@link #piled(String, int, int)} for a pile drawn [pile] wide on [host]'s screen, one face per height. */
-    private static void piled(@Nullable View host, int counted, Rect pile) {
-        Activity screen = activityOf(host == null ? null : host.getContext());
-        if (screen == null || pile.height() <= 0) return;
-        follow(screen);
-        piled(screen.getClass().getName(), counted, Math.round((float) pile.width() / pile.height()));
-    }
-
-    /** Follows the screen in front from [screen] on, so a box knows which screen's piles it sits with. */
-    private static synchronized void follow(Activity screen) {
-        Application app = screen.getApplication();
-        if (app == null || followed.get() == app) return;
-        followed = new WeakReference<>(app);
-        frontScreen = screen.getClass().getName();
-        app.registerActivityLifecycleCallbacks(new Screens());
-    }
-
-    /** Forgets every screen's piles and the screen in front. */
-    static synchronized void forgetScreensForTests() {
-        synchronized (screenFaces) {
-            screenFaces.clear();
-        }
-        frontScreen = null;
-        followed = new WeakReference<>(null);
-    }
-
-    /** The activity [context] wraps, or null. The depth guards against a wrapper that wraps itself. */
-    @Nullable
-    private static Activity activityOf(@Nullable Context context) {
-        for (int depth = 0; context != null && depth < 20; depth++) {
-            if (context instanceof Activity) return (Activity) context;
-            if (!(context instanceof ContextWrapper)) return null;
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return null;
-    }
-
-    /** The screen in front, by its class, as each one resumes. */
-    private static final class Screens implements Application.ActivityLifecycleCallbacks {
-        @Override public void onActivityResumed(@NonNull Activity activity) {
-            frontScreen = activity.getClass().getName();
-        }
-        @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) { }
-        @Override public void onActivityStarted(@NonNull Activity activity) { }
-        @Override public void onActivityPaused(@NonNull Activity activity) { }
-        @Override public void onActivityStopped(@NonNull Activity activity) { }
-        @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) { }
-        @Override public void onActivityDestroyed(@NonNull Activity activity) { }
-    }
-
-    /**
-     * How many faces the row's facepile shows for [story]: the top reactions somebody used, three at
-     * most, the way Facebook picks them. {@link #UNKNOWN} when they can't be read.
+     * How many faces the row's facepile shows for [story], picked the way Facebook picks them: the
+     * top reactions marked for the bling bar when any is, else those used by at least one in twenty
+     * of the post's reactors, rounded up, in their order, only those somebody used, three at most.
+     * {@link #UNKNOWN} when they can't be read. The viewer's own reaction, which Facebook shows under
+     * that share too, isn't read, so a post the viewer reacted to that rarely counts one face short.
      */
     static int facesOf(Object story, Readers readers) throws Exception {
         PostText.Members found = PostText.members();
@@ -294,13 +215,45 @@ public final class LikeButtonFaces {
         Object edges = top == null ? null : readers.edges.model(top);
         if (edges == StoryFlag.NOT_PATCHED) HookStatus.missingMember(FAMILY, "method", "top_reactions", "the edges accessor");
         if (!(edges instanceof List)) return UNKNOWN;
-        int faces = 0;
-        for (Object edge : (List<?>) edges) {
+        List<?> all = (List<?>) edges;
+        Method markedReader = StoryFlag.members().cachedBoolean;
+        int[] used = new int[all.size()];
+        boolean[] marked = new boolean[all.size()];
+        boolean anyMarked = false;
+        long sum = 0;
+        for (int i = 0; i < all.size(); i++) {
+            Object edge = all.get(i);
             if (!treeModel.isInstance(edge) || FeedFilter.released(edge)) continue;
-            Object used = cachedInt.invoke(edge, REACTION_COUNT_KEY);
-            if (used instanceof Integer && (Integer) used > 0 && ++faces == MAX_FACES) break;
+            Object count = cachedInt.invoke(edge, REACTION_COUNT_KEY);
+            used[i] = count instanceof Integer ? (Integer) count : 0;
+            if (used[i] > 0) sum += used[i];
+            marked[i] = markedReader != null && Boolean.TRUE.equals(markedReader.invoke(edge, BLING_BAR_KEY));
+            anyMarked |= marked[i];
+        }
+        long least = anyMarked ? 1 : (long) Math.ceil(reactorsOf(feedback, readers, treeModel, cachedInt, sum) * FACEPILE_SHARE);
+        int faces = 0;
+        for (int i = 0; i < all.size() && faces < MAX_FACES; i++) {
+            if (used[i] > 0 && (anyMarked ? marked[i] : used[i] >= least)) faces++;
         }
         return faces;
+    }
+
+    /**
+     * How many people reacted to the post, the total the facepile's share is of: its feedback's
+     * reactors' count, as Facebook reads it (none counts 0), or [sum], its top reactions' own counts,
+     * when that can't be read.
+     */
+    private static long reactorsOf(Object feedback, Readers readers, Class<?> treeModel, Method cachedInt, long sum)
+            throws Exception {
+        Object reactors = readers.reactors.model(feedback);
+        if (reactors == StoryFlag.NOT_PATCHED) {
+            HookStatus.missingMember(FAMILY, "method", "a post's reactions", "the reactors accessor");
+            return sum;
+        }
+        if (reactors == null) return 0;
+        if (!treeModel.isInstance(reactors) || FeedFilter.released(reactors)) return sum;
+        Object count = cachedInt.invoke(reactors, PostReactions.COUNT_KEY);
+        return count instanceof Integer ? Math.max(0, (Integer) count) : sum;
     }
 
     /** A model a read answered, or null when there's none, it's released or the read wasn't patched. */
@@ -406,7 +359,7 @@ public final class LikeButtonFaces {
      * room for its post's faces, or for two when their count isn't known.
      */
     public static long widthBits(@Nullable Drawable icon, float size) {
-        int faces = icon instanceof Faces ? boxFaces(((Faces) icon).faces) : UNKNOWN;
+        int faces = icon instanceof Faces ? ((Faces) icon).faces : UNKNOWN;
         float width = faces >= 1 && faces <= MAX_FACES ? FACE_WIDTH * faces : BOX_WIDTH;
         return Double.doubleToRawLongBits(size * width);
     }
@@ -502,7 +455,8 @@ public final class LikeButtonFaces {
     /**
      * The Like button's icon while the switch is on: its row's faces, right-aligned against the
      * count, fitted to the icon's box and never larger than the facepile drew them. Until the row has
-     * faces to give, the icon Facebook would have shown: its thumb glyph, else the face it noted.
+     * faces to give, the icon Facebook would have shown at one face's size, so a wide box doesn't
+     * blow it up: its thumb glyph, else the face it noted.
      * Equal to another for the same face, count of faces and icon, so a button drawn again keeps it
      * and one the viewer just liked doesn't.
      */
@@ -516,8 +470,8 @@ public final class LikeButtonFaces {
         @Nullable private final Glyphs glyphs;
         @Nullable private Drawable glyph;
         private boolean glyphAsked;
-        /** Whether this button's pile has been noted against its screen yet. */
-        private boolean piledNoted;
+        /** Whether this button's first draw with its row's faces has been logged. */
+        private boolean pileNoted;
         /** Whether this button's first draw without its row's faces has been logged. */
         private boolean thumbNoted;
         private int alpha = 255;
@@ -560,9 +514,8 @@ public final class LikeButtonFaces {
                 // they find this button and hold back there.
                 if (faces != null && (was == null || was.get() != this)) faces.invalidateSelf();
             }
-            if (faces != null && !piledNoted) {
-                piledNoted = true;
-                piled(host, this.faces, faces.getBounds());
+            if (faces != null && !pileNoted) {
+                pileNoted = true;
                 logBox("its row's faces " + size(faces.getBounds()) + " from " + hostName(hostOf(faces)), box);
             }
             if (faces != null && drawFaces(canvas, faces, box)) return;
@@ -575,7 +528,8 @@ public final class LikeButtonFaces {
                 }
                 return;
             }
-            int side = Math.min(box.width(), box.height());
+            // One face's size, the size each of the row's faces comes out at.
+            int side = Math.min(box.width(), Math.round(box.height() * FACE_WIDTH));
             int top = box.top + (box.height() - side) / 2;
             shown.setBounds(box.right - side, top, box.right, top + side);
             if (!thumbNoted) {
@@ -603,12 +557,11 @@ public final class LikeButtonFaces {
             return glyph;
         }
 
-        /** One debug line for what this button draws in [box]: the post's count, the box's room and [what]. */
+        /** One debug line for what this button draws in [box]: the post's count, the box and [what]. */
         private void logBox(String what, Rect box) {
             int counted = this.faces;
-            Logger.printDebug(() -> "Post prompts: a Like button counted " + counted + " faces, its box "
-                    + size(box) + " makes room for " + boxFaces(counted) + " on " + frontScreen + ", and it draws "
-                    + what);
+            Logger.printDebug(() -> "Post prompts: a Like button counted " + counted + " faces, its box is "
+                    + size(box) + ", and it draws " + what);
         }
 
         private static String size(Rect bounds) {

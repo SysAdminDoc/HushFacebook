@@ -11,12 +11,12 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.widget.FrameLayout;
 
@@ -33,10 +33,8 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
-import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -157,11 +155,6 @@ public class LikeButtonFacesTest {
             this(RuntimeEnvironment.getApplication(), LikeButtonFaces.UNKNOWN, icon, glyphs);
         }
 
-        /** A row on [screen] whose Like button's post was counted [faces]. */
-        Row(Context screen, int faces) {
-            this(screen, faces, null, null);
-        }
-
         private Row(Context context, int faces, Object icon, LikeButtonFaces.Glyphs glyphs) {
             row = new LithoView(context);
             buttonHost = new Host(context);
@@ -203,7 +196,6 @@ public class LikeButtonFacesTest {
         Settings.HIDE_POST_REACTIONS.resetToDefault();
         Settings.HIDE_COMMENT_REACTIONS.resetToDefault();
         LikeButtonFaces.clearPending();
-        LikeButtonFaces.forgetScreensForTests();
         PostText.cachedMembers = null;
         HookStatus.clear();
     }
@@ -289,16 +281,36 @@ public class LikeButtonFacesTest {
         assertNotEquals("liking the post kept the plain thumb's icon", faces, LikeButtonFaces.facesFor(liked, "13"));
     }
 
-    /** A post's three reads, its top reactions each used by [used] people. Counts every read. */
+    /** A post's reads, its top reactions each used by [used] people, all of whom it counts as reactors. */
     private static LikeButtonFaces.Readers post(int[] reads, int... used) {
+        int reactors = 0;
+        for (int count : used) reactors += count;
+        return post(reads, reactors, new boolean[used.length], used);
+    }
+
+    /**
+     * A post's four reads: [reactors] people reacted to it (null for none, NOT_PATCHED for a read the
+     * patch didn't fill), and its top reactions are each used by [used] people and marked for the
+     * bling bar by [marked]. Counts every read of its feedback.
+     */
+    private static LikeButtonFaces.Readers post(int[] reads, Object reactors, boolean[] marked, int... used) {
         GraphQLFeedback feedback = new GraphQLFeedback();
         BaseModelWithTree top = new BaseModelWithTree(0);
         List<Object> edges = new ArrayList<>();
-        for (int count : used) edges.add(new BaseModelWithTree(0).number("reaction_count", count));
+        for (int i = 0; i < used.length; i++) {
+            edges.add(new BaseModelWithTree(0).with("visible_in_bling_bar", marked[i]).number("reaction_count", used[i]));
+        }
+        Object counted = reactors instanceof Integer ? new BaseModelWithTree(0).number("count", (Integer) reactors) : reactors;
         return new LikeButtonFaces.Readers(story -> {
             reads[0]++;
             return story instanceof GraphQLStory ? feedback : null;
-        }, model -> model == feedback ? top : null, model -> model == top ? edges : null);
+        }, model -> model == feedback ? top : null, model -> model == top ? edges : null,
+                model -> model == feedback ? counted : null);
+    }
+
+    /** How many faces [readers]' post was counted. */
+    private static int faces(LikeButtonFaces.Readers readers) throws Exception {
+        return LikeButtonFaces.facesOf(new GraphQLStory(), readers);
     }
 
     private static float width(Drawable faces) {
@@ -343,8 +355,8 @@ public class LikeButtonFacesTest {
                 16f * 1.6f, width(LikeButtonFaces.facesFor(later, "12")), 0.001f);
         assertEquals("something that isn't a story got a count",
                 16f * 1.6f, width(build("props", post(reads, 1), new Glyph("thumb"))), 0.001f);
-        LikeButtonFaces.Readers unpatched = new LikeButtonFaces.Readers(
-                story -> StoryFlag.NOT_PATCHED, model -> StoryFlag.NOT_PATCHED, model -> StoryFlag.NOT_PATCHED);
+        LikeButtonFaces.Readers unpatched = new LikeButtonFaces.Readers(story -> StoryFlag.NOT_PATCHED,
+                model -> StoryFlag.NOT_PATCHED, model -> StoryFlag.NOT_PATCHED, model -> StoryFlag.NOT_PATCHED);
         assertEquals("an unpatched build got a count",
                 16f * 1.6f, width(build(new GraphQLStory(), unpatched, new Glyph("thumb"))), 0.001f);
         assertEquals("a post nobody reacted to got a count",
@@ -356,46 +368,58 @@ public class LikeButtonFacesTest {
         assertEquals("a post was read with the switch off", before, reads[0]);
     }
 
-    /** Two kinds of screens, as Home's and a Page's are. */
-    public static final class HomeScreen extends Activity {
-    }
-
-    public static final class PageScreen extends Activity {
-    }
-
-    private static float boxFor(int faces) {
-        return width(new LikeButtonFaces.Faces(new Face(), faces));
-    }
-
+    /**
+     * #541 on the S22: a post counted three faces while its facepile drew two, leaving a gap before
+     * them. Facebook's facepile only shows a reaction used by at least one in twenty of the post's
+     * reactors, rounded up (588 `LX/03m0;->A02`), so the count follows the same rule.
+     */
     @Test
-    public void aScreenWhosePilesDrawFewerFacesBoxesItsLaterPostsForThatMany() {
+    public void aReactionUsedByUnderOneInTwentyOfThePostsReactorsGetsNoFace() throws Exception {
+        int[] reads = new int[1];
+        boolean[] none = new boolean[3];
+        assertEquals("a reaction used by 2 of 62 people was counted", 2, faces(post(reads, 50, 10, 2)));
+        assertEquals("a reaction used by 3 of 60 people wasn't counted", 3, faces(post(reads, 60, none, 50, 7, 3)));
+        assertEquals("the share isn't of the post's reactors", 2, faces(post(reads, 100, none, 80, 6, 4)));
+        assertEquals("one in twenty of 100 isn't 5", 3, faces(post(reads, 100, none, 80, 6, 5)));
+        assertEquals("one in twenty of 41 isn't rounded up to 3", 2, faces(post(reads, 41, none, 36, 3, 2)));
+        assertEquals("a post with no reactors kept only some faces", 3, faces(post(reads, null, none, 50, 1, 1)));
+        assertEquals("without the reactors read, the share isn't of its top reactions' counts", 2,
+                faces(post(reads, StoryFlag.NOT_PATCHED, none, 50, 10, 2)));
+        assertEquals("a reaction nobody used was counted", 2, faces(post(reads, 0, none, 0, 3, 1)));
+        assertEquals("a fourth reaction over the share was counted", 3,
+                faces(post(reads, 40, new boolean[4], 10, 10, 10, 10)));
+    }
+
+    /** A top reaction marked for the bling bar shows over any share, and then only the marked ones show. */
+    @Test
+    public void reactionsMarkedForTheBlingBarAreTheOnlyFaces() throws Exception {
+        int[] reads = new int[1];
+        assertEquals("unmarked reactions showed beside a marked one", 2,
+                faces(post(reads, 12, new boolean[] {true, false, true}, 9, 2, 1)));
+        assertEquals("a marked reaction under the share didn't show", 2,
+                faces(post(reads, 1000, new boolean[] {true, true, false}, 990, 1, 9)));
+        assertEquals("a marked reaction nobody used showed", 1,
+                faces(post(reads, 12, new boolean[] {true, true, false}, 9, 0, 3)));
+    }
+
+    /**
+     * #541 on the S22: a button with no faces in its row yet drew Facebook's thumb as tall as its
+     * box, larger than the faces beside it on other posts. It's drawn at one face's size, right-aligned.
+     */
+    @Test
+    public void theThumbIsDrawnAtOneFacesSize() {
         Settings.REACTIONS_ON_LIKE_BUTTON.save(true);
-        ActivityController<PageScreen> page = Robolectric.buildActivity(PageScreen.class).setup();
-        assertEquals("a screen no pile was seen on got less than three", 16f * 2.4f, boxFor(3), 0.001f);
+        Glyph thumb = new Glyph("thumb");
+        Face glyph = new Face();
+        Row post = new Row(thumb, (context, icon) -> glyph);
+        post.button.setBounds(0, 0, 135, 56);
+        post.button.draw(canvas);
+        assertEquals("the thumb wasn't drawn", 1, glyph.drawn);
+        assertEquals("the thumb isn't one face's size", new Rect(90, 5, 135, 50), glyph.getBounds());
 
-        // 588's Page timeline draws two of a post's three faces, a 40 by 20 pile.
-        Row trimmed = new Row(page.get(), 3);
-        trimmed.pile.setBounds(0, 0, 40, 20);
-        trimmed.pile.draw(canvas);
-        trimmed.button.draw(canvas);
-        assertEquals("the Page's next post with three kinds of reactions got a box for three",
-                16f * 1.6f, boxFor(3), 0.001f);
-        assertEquals("a post with one face lost its box for one", 16f * 0.8f, boxFor(1), 0.001f);
-        assertEquals("a post whose faces weren't counted lost its box for two",
-                16f * 1.6f, boxFor(LikeButtonFaces.UNKNOWN), 0.001f);
-
-        ActivityController<HomeScreen> home = Robolectric.buildActivity(HomeScreen.class).setup();
-        assertEquals("Home took the Page's two faces", 16f * 2.4f, boxFor(3), 0.001f);
-
-        home.pause();
-        page.pause().resume();
-        assertEquals("back on the Page, a post with three got a box for three again", 16f * 1.6f, boxFor(3), 0.001f);
-
-        // A pile on that screen with all three faces, 60 by 20, makes room for three again.
-        Row whole = new Row(page.get(), 3);
-        whole.pile.draw(canvas);
-        whole.button.draw(canvas);
-        assertEquals("a pile of three on the Page left its boxes at two", 16f * 2.4f, boxFor(3), 0.001f);
+        post.button.setBounds(0, 0, 40, 56);
+        post.button.draw(canvas);
+        assertEquals("a box narrower than a face didn't shrink the thumb", new Rect(0, 8, 40, 48), glyph.getBounds());
     }
 
     @Test

@@ -18,8 +18,10 @@ import app.morphe.patches.facebook.feed.aidetected.isModelListAccessor
 import app.morphe.patches.facebook.feed.fillStoryModelStub
 import app.morphe.patches.facebook.feed.modelAccessors
 import app.morphe.patches.facebook.feed.words.GRAPHQL_FEEDBACK
+import app.morphe.patches.facebook.feed.words.REACTORS_FIELD
 import app.morphe.patches.facebook.feed.words.feedbackAccessors
 import app.morphe.patches.facebook.feed.words.hasPublicIntReader
+import app.morphe.patches.facebook.feed.words.reactorsAccessors
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
@@ -78,11 +80,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * That box fits the post's faces (read from 588, 2026-11-24). The feed's Like item builder
  * (LX/039B;->A04) calls the plugin's look builders and reads its post as a GraphQLStory out of an
  * Object field of its props parameter (LX/02df;->A01). First thing there, the patch hands that
- * field to the extension, which counts the post's top reactions somebody used: GraphQLStory's
- * feedback, the feedback's top_reactions (a TopReactionsConnection, A08()), its edges (TopReactionsEdge,
- * LX/04I4;->A0i()) and each edge's reaction_count, as Facebook's facepile picks them
- * (LX/03ls;->A01). The three accessors are found by field key and type tag and fill the
- * extension's stubs. Every return of the builder clears the count again.
+ * field to the extension, which counts the post's top reactions the way Facebook's facepile picks
+ * them (LX/03m0;->A02, then LX/03ls;->A01; read 2026-12-03): GraphQLStory's feedback, the
+ * feedback's top_reactions (a TopReactionsConnection, A08()), its edges (TopReactionsEdge,
+ * LX/04I4;->A0i()), each edge's reaction_count and visible_in_bling_bar, and the feedback's reactors,
+ * whose count sets the share a reaction needs. The four accessors are found by field key and type
+ * tag and fill the extension's stubs. Every return of the builder clears the count again.
  *
  * Until a row's faces turn up, the button shows Facebook's own thumb (read from 588, 2026-11-25).
  * The renderer's icon method (LX/03lJ;->A0C) draws a thumb glyph (LX/03Av;: the glyph, its variant
@@ -116,6 +119,7 @@ internal const val FACES_CLEAR = "$LIKE_BUTTON_FACES->clearPending()V"
 internal const val FACES_FEEDBACK_STUB = "feedback"
 internal const val FACES_TOP_STUB = "topReactions"
 internal const val FACES_EDGES_STUB = "reactionEdges"
+internal const val FACES_REACTORS_STUB = "reactors"
 internal const val TOP_REACTIONS_FIELD = "top_reactions"
 internal const val TOP_REACTIONS_TYPE = "TopReactionsConnection"
 internal const val EDGES_FIELD = "edges"
@@ -523,12 +527,13 @@ internal fun storySource(found: LikeLook, method: Method): StorySource? {
     return StorySource(method, parameterRegister(method, params.indexOf(story.definingClass)), story)
 }
 
-/** The three accessors a post's faces are counted through. */
-internal class FaceAccessors(val feedback: Method, val topReactions: Method, val edges: Method)
+/** The four accessors a post's faces are counted through. */
+internal class FaceAccessors(val feedback: Method, val topReactions: Method, val edges: Method, val reactors: Method)
 
 /**
  * GraphQLStory's feedback, the feedback's top_reactions and their edges, each the one accessor of
- * its field key and type tag, or null with why in [why]. [classOf] loads a type.
+ * its field key and type tag, and the feedback's reactors, whose count the facepile's share is of
+ * (588 `LX/03m0;->A02` reads it as `GB4()`), or null with why in [why]. [classOf] loads a type.
  */
 internal fun faceAccessors(classOf: (String) -> ClassDef?, why: (String) -> Unit): FaceAccessors? {
     val story = classOf(GRAPHQL_STORY) ?: return null.also { why("GraphQLStory isn't in this build") }
@@ -540,9 +545,12 @@ internal fun faceAccessors(classOf: (String) -> ClassDef?, why: (String) -> Unit
     val connection = classOf(top.returnType) ?: return null.also { why("${top.returnType} isn't in this build") }
     val lists = connection.methods.filter { isModelListAccessor(it, connection.type, EDGES_FIELD, TOP_REACTION_EDGE_TYPE) }
     val edges = lists.singleOrNull() ?: return null.also { why("expected one $EDGES_FIELD accessor on ${connection.type}, found ${lists.size}") }
+    val reactorLists = reactorsAccessors(feedbackClass)
+    val reactors = reactorLists.singleOrNull()
+        ?: return null.also { why("expected one $REACTORS_FIELD accessor on GraphQLFeedback, found ${reactorLists.size}") }
     val treeModel = classOf(BASE_MODEL_WITH_TREE) ?: return null.also { why("BaseModelWithTree isn't in this build") }
     if (!hasPublicIntReader(treeModel)) return null.also { why("BaseModelWithTree has no public getCachedInt(int)") }
-    return FaceAccessors(feedback, top, edges)
+    return FaceAccessors(feedback, top, edges, reactors)
 }
 
 /**
@@ -580,6 +588,7 @@ private fun BytecodePatchContext.facesCounted(found: LikeLook) {
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_FEEDBACK_STUB, accessors.feedback)
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_TOP_STUB, accessors.topReactions)
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_EDGES_STUB, accessors.edges)
+    fillStoryModelStub(LIKE_BUTTON_FACES, FACES_REACTORS_STUB, accessors.reactors)
     for (source in sources.distinctBy { it.builder.smali() }) storyFirst(source)
 }
 

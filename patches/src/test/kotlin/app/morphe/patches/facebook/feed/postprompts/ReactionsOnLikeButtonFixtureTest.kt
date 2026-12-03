@@ -278,10 +278,11 @@ class ReactionsOnLikeButtonFixtureTest {
                 assertEquals("$name: the rest of the Like item builder is Facebook's", stockBuilder.map { it.opcode },
                     patchedBuilder.drop(4).filter { it.methodRef()?.toString() != FACES_CLEAR }.map { it.opcode })
 
-                // The extension's three stubs call the accessors the post's faces are counted through.
+                // The extension's four stubs call the accessors the post's faces are counted through.
                 val faces = context.mutableClassDefBy(LIKE_BUTTON_FACES)
                 for ((stub, accessor) in listOf(FACES_FEEDBACK_STUB to accessors.feedback,
-                    FACES_TOP_STUB to accessors.topReactions, FACES_EDGES_STUB to accessors.edges)) {
+                    FACES_TOP_STUB to accessors.topReactions, FACES_EDGES_STUB to accessors.edges,
+                    FACES_REACTORS_STUB to accessors.reactors)) {
                     val code = faces.methods.single { it.name == stub }.implementation!!.instructions.toList()
                     assertEquals("$name: $stub doesn't call its accessor", accessor.smali(), code[1].methodRef()?.toString())
                 }
