@@ -52,6 +52,7 @@ class ReelsAdPoolTest {
             "armeabi-v7a" to ("LX/06Op;" to listOf("A0U", "A0W")),
             "arm64-v8a-minapi28-storeless" to ("LX/06Sp;" to listOf("A0V", "A0X")),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to ("LX/06vi;" to listOf("A0T", "A0V"))),
     )
 
     private fun method(
@@ -128,6 +129,7 @@ class ReelsAdPoolTest {
             "armeabi-v7a" to Triple("LX/05x2;", "LX/03Dt;", setOf("A0W")),
             "arm64-v8a-minapi28-storeless" to Triple("LX/062i;", "LX/03Ck;", setOf("A0X")),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to Triple("LX/0624;", "LX/038u;", setOf("A0V"))),
     )
 
     @Test
