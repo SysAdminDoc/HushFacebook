@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -42,11 +44,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * stays, a row holding a Like or Friends among them, is kept. A node holding such a tree among its
  * attributes is read from the tree itself.
  *
- * <p>On 588 the Follow and Following buttons of a person's profile and a Page never reach that map.
- * Each of those buttons holds the role {@code button}, and an impression event a level or two below
- * it logs {@code profile_engagement_events} for its action bar slot, naming {@code following_status}
- * the way a Page's Sign up names {@code sign_up}. A node with the role and that event is left out as
- * a Follow button while its switch is on, whatever language its label is in.
+ * <p>On 588 the action bar buttons of a person's profile and a Page never reach that map: Follow and
+ * Following (#564), and Message and Add friend on a friend's or a group member's profile (#483).
+ * Each of those buttons holds the role {@code button}, and an impression event near it logs
+ * {@code profile_engagement_events} for its action bar slot, naming the button by the handler's type
+ * in lower case: {@code following_status}, {@code message}, {@code friend}, a Page's Sign up
+ * {@code sign_up}. A node with that event is left out while the button's switch is on, whatever
+ * language its label is in, and a friend button only while its event says it can send a request.
  *
  * <p>A node keeps the actions it named when it was first laid out, so going back to a friend's
  * profile after a stranger's whose attribute had the same name reads the friend's. A Page's Like is
@@ -90,12 +94,23 @@ public final class ProfileButtons {
     /** The longest attribute name a script's quotes are looked up by. */
     private static final int MAX_NAME = 120;
 
-    /**
-     * What the impression event of the Follow or Following button in a profile's action bar names on
-     * 588: the event, then the button's feature, its section and the event's name.
-     */
+    /** The event a button in a profile's action bar logs its impression with on 588. */
     static final String ENGAGEMENT_EVENTS = "\"profile_engagement_events\"";
-    static final String FOLLOW_IMPRESSION = "\"following_status\" \"action\" \"action_bar\"";
+
+    /** What that event names after the button's slot: the button, then its feature and section. */
+    static final Pattern ACTION_BAR_ITEM = Pattern.compile("\"([a-z_]+)\" \"action\" \"action_bar\"");
+
+    /** The buttons the event names that a switch hides. */
+    static final String FOLLOW_ITEM = "following_status";
+    static final String MESSAGE_ITEM = "message";
+    static final String MESSAGE_PAGE_ITEM = "message_page";
+    static final String FRIEND_ITEM = "friend";
+    static final String ADD_FRIEND_ITEM = "add_friend";
+
+    /** How many action bar buttons Debug logging names in a run, and how much of each event. */
+    static final int ITEMS_LOGGED = 24;
+    private static final int EXCERPT = 400;
+    private static final AtomicInteger ITEMS_SEEN = new AtomicInteger();
 
     /** The role a button's own attributes hold, whatever the label's language. */
     static final String BUTTON_ROLE = "button";
@@ -104,8 +119,8 @@ public final class ProfileButtons {
     static final int IMPRESSION_DEPTH = 2;
     private static final int IMPRESSION_NODES = 64;
 
-    /** Whether each node is a Follow button or logs its impression. Bloks nodes are never changed once built. */
-    private static final Map<Object, Boolean> FOLLOW_BUTTONS = Collections.synchronizedMap(new WeakHashMap<>());
+    /** The impression event each node logs as an action bar button, empty for none. Bloks nodes are never changed once built. */
+    private static final Map<Object, String> IMPRESSIONS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** One header action as the handler would read it: its type and, for FRIEND, the friendship status. */
     static final class Action {
@@ -226,17 +241,17 @@ public final class ProfileButtons {
 
     /**
      * What [node] is left out as under [switches], or null when it stays: when its own attributes
-     * name at least one action and a switch hides every one of them, or, naming none, when it's a
-     * Follow or Following button or the node that logs its impression, by
-     * {@link #logsAFollowImpression}. Asked by
-     * {@link ProfileNotes#children} for each child.
+     * name at least one action and a switch hides every one of them, or, naming none, when it's an
+     * action bar button or the node that logs its impression, by {@link #impressionOf}, and a switch
+     * hides the button its event names. Asked by {@link ProfileNotes#children} for each child.
      */
     @Nullable
     static String hiddenAs(@Nullable Object node, int switches) throws IllegalAccessException {
         if (node == null || switches == 0) return null;
         Action[] actions = actionsOf(node);
         if (actions.length == 0) {
-            return (switches & FOLLOW) != 0 && logsAFollowImpression(node) ? FOLLOW_REASON : null;
+            String event = impressionOf(node);
+            return event == null ? null : reasonForEvent(event, switches);
         }
         String reason = null;
         for (Action action : actions) {
@@ -303,27 +318,82 @@ public final class ProfileButtons {
     }
 
     /**
-     * Whether [node] is the Follow or Following button of a profile's action bar on 588, whose tap
-     * never reaches {@link #attributes}, or the node holding it that logs its impression. 588 logs
-     * that impression from a node three levels above the button, in a list of that node's own
-     * (S22, 2026-11-29), so that node goes and takes the button with it. A node holding the button
-     * role whose event, on it or up to {@link #IMPRESSION_DEPTH} levels below it, names
-     * {@link #FOLLOW_IMPRESSION} goes too. The action bar holds that node in a list but names no
-     * event in one of its own, and the event node names it in its own attributes, so both stay.
+     * What a node whose impression event is [event] is left out as under [switches], or null when it
+     * stays: the one button the event names, decided as {@link #reasonFor} decides its type. A friend
+     * button goes only while its event says it can send a request, so Friends, Requested and Respond
+     * stay. An event naming no button, or two, stays too.
      */
-    static boolean logsAFollowImpression(Object node) throws IllegalAccessException {
-        Boolean known = FOLLOW_BUTTONS.get(node);
-        if (known != null) return known;
+    @Nullable
+    static String reasonForEvent(String event, int switches) {
+        String item = itemOf(event);
+        if (item == null) return null;
+        switch (item) {
+            case FOLLOW_ITEM:
+                return reasonFor(FOLLOW_TYPE, null, switches);
+            case MESSAGE_ITEM:
+            case MESSAGE_PAGE_ITEM:
+                return reasonFor(MESSAGE_TYPE, null, switches);
+            case ADD_FRIEND_ITEM:
+                return reasonFor(FRIEND_TYPE, CAN_REQUEST, switches);
+            case FRIEND_ITEM:
+                return reasonFor(FRIEND_TYPE, namesARequest(event) ? CAN_REQUEST : null, switches);
+            default:
+                return null;
+        }
+    }
+
+    /** The one button [event] names after its slot, or null when it names none or more than one. */
+    @Nullable
+    static String itemOf(String event) {
+        Matcher matcher = ACTION_BAR_ITEM.matcher(event);
+        String item = null;
+        while (matcher.find()) {
+            String found = matcher.group(1);
+            if (item != null && !item.equals(found)) return null;
+            item = found;
+        }
+        return item;
+    }
+
+    private static boolean namesARequest(String event) {
+        return event.contains(CAN_REQUEST) || event.contains("can_request");
+    }
+
+    /**
+     * The impression event [node] logs as a button of a profile's action bar on 588, whose tap never
+     * reaches {@link #attributes}, or null. 588 logs that impression from a node three levels above
+     * the button, in a list of that node's own (S22, 2026-11-29), so that node goes and takes the
+     * button with it. A node holding the button role whose event, on it or up to
+     * {@link #IMPRESSION_DEPTH} levels below it, names an action bar button goes too. The action bar
+     * holds that node in a list but names no event in one of its own, and the event node names it in
+     * its own attributes, so both stay. With Debug logging on, the first {@link #ITEMS_LOGGED}
+     * buttons found are logged with their event, so a report shows what each profile's buttons are.
+     */
+    @Nullable
+    static String impressionOf(Object node) throws IllegalAccessException {
+        String known = IMPRESSIONS.get(node);
+        if (known != null) return known.isEmpty() ? null : known;
         SparseArray<?> attributes = attributesOf(node);
         int[] budget = {IMPRESSION_NODES};
-        boolean follow = attributes != null && (listsAFollowImpression(attributes, budget)
-                || holdsTheButtonRole(attributes) && namesAFollowImpression(attributes, IMPRESSION_DEPTH, budget));
-        FOLLOW_BUTTONS.put(node, follow);
-        if (follow) {
-            HookStatus.bound(FamilyNames.PROFILE_NOTES, node.getClass().getName() + " follow impression");
-            Logger.printDebug(() -> "Profile buttons: a Follow button told apart by its impression event");
+        String event = null;
+        if (attributes != null) {
+            event = listedImpression(attributes, budget);
+            if (event == null && holdsTheButtonRole(attributes)) {
+                event = namedImpression(attributes, IMPRESSION_DEPTH, budget);
+            }
         }
-        return follow;
+        IMPRESSIONS.put(node, event == null ? "" : event);
+        if (event != null) {
+            HookStatus.bound(FamilyNames.PROFILE_NOTES, node.getClass().getName() + " action bar impression");
+            if (ITEMS_SEEN.getAndIncrement() < ITEMS_LOGGED) {
+                String item = itemOf(event);
+                int from = Math.max(0, event.indexOf(ENGAGEMENT_EVENTS));
+                String excerpt = event.substring(from, Math.min(event.length(), from + EXCERPT));
+                Logger.printDebug(() -> "Profile buttons: an action bar button logs "
+                        + (item == null ? "no one button" : item) + ": " + excerpt);
+            }
+        }
+        return event;
     }
 
     @Nullable
@@ -333,8 +403,9 @@ public final class ProfileButtons {
         return field == null ? null : (SparseArray<?>) field.get(node);
     }
 
-    /** Whether a list in [attributes] holds a node whose own attributes name a Follow impression. */
-    private static boolean listsAFollowImpression(SparseArray<?> attributes, int[] budget) throws IllegalAccessException {
+    /** The impression event a node in one of [attributes]' lists names in its own attributes, or null. */
+    @Nullable
+    private static String listedImpression(SparseArray<?> attributes, int[] budget) throws IllegalAccessException {
         for (int index = 0, size = attributes.size(); index < size; index++) {
             Object value = attributes.valueAt(index);
             if (!(value instanceof List)) continue;
@@ -342,11 +413,12 @@ public final class ProfileButtons {
             for (int at = 0, count = items.size(); at < count; at++) {
                 SparseArray<?> item = attributesOf(items.get(at));
                 if (item == null) continue;
-                if (budget[0]-- <= 0) return false;
-                if (namesAFollowImpression(item, 0, budget)) return true;
+                if (budget[0]-- <= 0) return null;
+                String event = namedImpression(item, 0, budget);
+                if (event != null) return event;
             }
         }
-        return false;
+        return null;
     }
 
     private static boolean holdsTheButtonRole(SparseArray<?> attributes) {
@@ -357,47 +429,52 @@ public final class ProfileButtons {
     }
 
     /**
-     * Whether a string in [attributes] is a profile engagement event naming the Follow button, or
-     * one in a node up to [depth] levels below, through list and node attributes alike, reading no
-     * more nodes than [budget] holds.
+     * The first string in [attributes] that is a profile engagement event naming an action bar
+     * button, or one in a node up to [depth] levels below, through list and node attributes alike,
+     * reading no more nodes than [budget] holds. Null when there's none.
      */
-    private static boolean namesAFollowImpression(SparseArray<?> attributes, int depth, int[] budget)
+    @Nullable
+    private static String namedImpression(SparseArray<?> attributes, int depth, int[] budget)
             throws IllegalAccessException {
         int size = attributes.size();
         for (int index = 0; index < size; index++) {
             Object value = attributes.valueAt(index);
             if (value instanceof String) {
                 String text = (String) value;
-                if (text.contains(FOLLOW_IMPRESSION) && text.contains(ENGAGEMENT_EVENTS)) return true;
+                if (text.contains(ENGAGEMENT_EVENTS) && ACTION_BAR_ITEM.matcher(text).find()) return text;
             }
         }
-        if (depth == 0) return false;
+        if (depth == 0) return null;
         for (int index = 0; index < size; index++) {
             Object value = attributes.valueAt(index);
+            String event = null;
             if (value instanceof List) {
                 List<?> items = (List<?>) value;
-                for (int at = 0, count = items.size(); at < count; at++) {
-                    if (namesAFollowImpressionBelow(items.get(at), depth, budget)) return true;
+                for (int at = 0, count = items.size(); at < count && event == null; at++) {
+                    event = namedImpressionBelow(items.get(at), depth, budget);
                 }
-            } else if (namesAFollowImpressionBelow(value, depth, budget)) {
-                return true;
+            } else {
+                event = namedImpressionBelow(value, depth, budget);
             }
+            if (event != null) return event;
         }
-        return false;
+        return null;
     }
 
-    private static boolean namesAFollowImpressionBelow(@Nullable Object node, int depth, int[] budget)
+    @Nullable
+    private static String namedImpressionBelow(@Nullable Object node, int depth, int[] budget)
             throws IllegalAccessException {
         SparseArray<?> below = attributesOf(node);
-        if (below == null || budget[0]-- <= 0) return false;
-        return namesAFollowImpression(below, depth - 1, budget);
+        if (below == null || budget[0]-- <= 0) return null;
+        return namedImpression(below, depth - 1, budget);
     }
 
     /** Forgets every name and node, for tests. */
     static void forgetForTests() {
         ACTIONS.clear();
         BOUND.clear();
-        FOLLOW_BUTTONS.clear();
+        IMPRESSIONS.clear();
+        ITEMS_SEEN.set(0);
         GENERATION.set(0);
     }
 }

@@ -412,11 +412,16 @@ public class ProfileButtonsTest {
      * name, the button's slot, then what the button is ({@code following_status}, {@code sign_up}).
      */
     private static Node impression(String action, int slot) {
+        return impression(action, slot, "");
+    }
+
+    /** The same event with [metadata] added after the button's slot, the way a status would sit there. */
+    private static Node impression(String action, int slot, String metadata) {
         return new Node().with(0x23, "\t(e2f (f43 \"profile_engagement_events\" \"\" (f4k (f4i (dkc \"event_metadata\" "
                         + "\"feature_item\" \"profile_feature\" \"profile_section\" \"viewee_userid\" \"event_type\") "
                         + "(dkc (f4i (dkc \"action_bar_slot\" \"is_primary\") (dkc \"" + slot + "\" \"" + (slot == 1 ? 1 : 0)
-                        + "\")) \"" + action + "\" \"action\" \"action_bar\" 4 \"impression\")) (f6m 6 \"attribution_id_v2\" "
-                        + "(eb4 (e1v))))) 1)")
+                        + "\")" + metadata + ") \"" + action + "\" \"action\" \"action_bar\" 4 \"impression\")) "
+                        + "(f6m 6 \"attribution_id_v2\" (eb4 (e1v))))) 1)")
                 .with(0x26, "S:aw3q99:403");
     }
 
@@ -535,6 +540,64 @@ public class ProfileButtonsTest {
         switches(true, true, false);
         List<Node> kept = Collections.singletonList(impressionOwner(barButtonAt588(), "following_status", 1));
         assertSame("Follow stays with its switch off", kept, ProfileNotes.children(kept));
+    }
+
+    /**
+     * #483 on 588: a friend's or a group member's Message button never reaches the GraphQL map either,
+     * and logs its impression the way Follow does. It goes with the Message switch in any language,
+     * a Page's Message too, and Friends beside it stays.
+     */
+    @Test
+    public void messageIsToldApartByItsImpressionEvent() {
+        switches(true, false, false);
+        Node message = barButton("Mensagem", impression("message", 2));
+        Node friends = barButton("Amigos", impression("friend", 1));
+        Node follow = barButton("Follow", impression("following_status", 3));
+        assertEquals(Arrays.asList(friends, follow), ProfileNotes.children(Arrays.asList(friends, message, follow)));
+        assertEquals(ProfileButtons.ROUTE + ": 0 lists, 0 items, 1 removed. Last reason: Message button. Removed: "
+                + "Message button 1", counterLine());
+
+        Node page = impressionOwner(barButtonAt588(), "message_page", 2);
+        Node like = impressionOwner(barButtonAt588(), "like", 1);
+        assertEquals(Collections.singletonList(like), ProfileNotes.children(Arrays.asList(like, page)));
+
+        ProfileNotes.forgetForTests();
+        ProfileButtons.forgetForTests();
+        switches(false, true, true);
+        List<Node> kept = Collections.singletonList(barButton("Message", impression("message", 2)));
+        assertSame("Message stays with its switch off", kept, ProfileNotes.children(kept));
+    }
+
+    /**
+     * #483: Add friend logs its impression as a friend button, like Friends, Requested and Respond do.
+     * Only the one whose event names a request it can still send goes, and only with its switch on.
+     */
+    @Test
+    public void addFriendGoesOnlyWhileItSendsARequest() {
+        switches(false, true, false);
+        Node add = barButton("Adicionar", impression("friend", 1, " (dkc \"friendship_status\" \"CAN_REQUEST\")"));
+        Node friends = barButton("Friends", impression("friend", 1, " (dkc \"friendship_status\" \"ARE_FRIENDS\")"));
+        Node plain = barButton("Friends", impression("friend", 2));
+        Node message = barButton("Message", impression("message", 2));
+        assertEquals(Arrays.asList(friends, plain, message),
+                ProfileNotes.children(Arrays.asList(add, friends, plain, message)));
+        assertEquals(ProfileButtons.ROUTE + ": 0 lists, 0 items, 1 removed. Last reason: Add friend button. Removed: "
+                + "Add friend button 1", counterLine());
+
+        Node named = barButton("Add friend", impression("add_friend", 1));
+        assertTrue(ProfileNotes.children(Collections.singletonList(named)).isEmpty());
+    }
+
+    /** An event naming two buttons, or a button no switch hides, keeps the node with every switch on. */
+    @Test
+    public void anEventThatDoesNotNameOneHiddenButtonStays() {
+        switches(true, true, true);
+        Node both = new Node().with(0x23, "\"profile_engagement_events\" \"message\" \"action\" \"action_bar\" "
+                + "\"following_status\" \"action\" \"action_bar\"").with(0x2d, "button");
+        Node signUp = barButton("Sign up", impression("sign_up", 2));
+        Node unnamed = barButton("Message", new Node().with(0x23, "\"message\" \"action\" \"action_bar\""));
+        List<Node> nodes = Arrays.asList(both, signUp, unnamed);
+        assertSame(nodes, ProfileNotes.children(nodes));
     }
 
     private static Object readAttribute(Node node, int key) {
