@@ -196,7 +196,7 @@ public final class ProgressBar {
      */
     private static final ThreadLocal<String> footerSeen = new ThreadLocal<>();
 
-    /** The paused lift and status {@link #playingRoom} last logged its room for, so it logs once per pair. */
+    /** The paused lift, status, time switch and room {@link #playingRoom} last logged, so each change logs once. */
     private static volatile String loggedRoom;
 
     /** Counted each time the scrubber looks for the reel's video on another player. */
@@ -1958,8 +1958,8 @@ public final class ProgressBar {
 
     /**
      * The hook ahead of each Reels footer column's test of its status against VISIBLE, the caption's
-     * and the buttons', with that status. Its name is remembered on this thread for {@link
-     * #playingRoom}.
+     * and the buttons', and ahead of the footer builder's own, with that status. Its name is
+     * remembered on this thread for {@link #playingRoom}.
      */
     public static void footerStatus(@Nullable Object status) {
         footerSeen.set(status instanceof Enum ? ((Enum<?>) status).name() : NO_STATUS);
@@ -1976,6 +1976,10 @@ public final class ProgressBar {
      * kept the playing layout and the kept time drew over its last line (#646, S22: reels of 30 s or
      * less). Any status there but a dragged bar's, none included, gets the whole paused lift.
      * Anything else, Facebook's 0.
+     *
+     * <p>The footer builder asks too, for its own pause caption lift, which is the one the S22's
+     * layout shows (the columns' room never moved its caption). Facebook's own tests of that lift
+     * drop it while a reel plays, so the answer goes straight on the way a kept paused lift does.
      */
     public static float playingRoom(float lift) {
         String status = footerSeen.get();
@@ -1986,29 +1990,37 @@ public final class ProgressBar {
                 return 0f;
             }
             boolean time = Settings.KEEP_PROGRESS_BAR_TIME.get();
-            float room;
+            float room = 0f;
             if (time) {
-                if (STATUS_DRAGGING.equals(status) || STATUS_VISIBLE.equals(status)) return 0f;
-                HookStatus.bound(FAMILY, FOOTER_ROOM_HOOK);
-                HookStatus.counted(FAMILY, FOOTER_TIME_ROOM);
-                room = lift;
-            } else {
-                if (!STATUS_HIDDEN.equals(status)) return 0f;
+                if (!STATUS_DRAGGING.equals(status) && !STATUS_VISIBLE.equals(status)) {
+                    HookStatus.bound(FAMILY, FOOTER_ROOM_HOOK);
+                    HookStatus.counted(FAMILY, FOOTER_TIME_ROOM);
+                    room = lift;
+                }
+            } else if (STATUS_HIDDEN.equals(status)) {
                 HookStatus.bound(FAMILY, FOOTER_ROOM_HOOK);
                 HookStatus.counted(FAMILY, FOOTER_BAR_ROOM);
                 room = playingRoomDp(lift);
             }
-            String logged = lift + " " + status + " " + time;
-            if (!logged.equals(loggedRoom)) {
-                loggedRoom = logged;
-                Logger.printDebug(() -> "Progress bar: a reel's caption, footer " + status + ", gets " + room
-                        + " dp above the kept bar" + (time ? " and its time" : "") + ", of the paused lift of " + lift + " dp");
-            }
+            logRoom(status, time, lift, room);
             return room;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, FOOTER_ROOM_HOOK, failure);
             return 0f;
         }
+    }
+
+    /**
+     * One debug line each time a footer column's status, the time switch, the paused lift or the
+     * room handed back differs from the last call's, so a device check can follow a reel's footer
+     * through its statuses (a VISIBLE or none column gets a line too, with its 0).
+     */
+    private static void logRoom(String status, boolean time, float lift, float room) {
+        String logged = lift + " " + status + " " + time + " " + room;
+        if (logged.equals(loggedRoom)) return;
+        loggedRoom = logged;
+        Logger.printDebug(() -> "Progress bar: a reel's caption, footer " + status + ", gets " + room
+                + " dp above the kept bar" + (time ? " and its time" : "") + ", of the paused lift of " + lift + " dp");
     }
 
     /**

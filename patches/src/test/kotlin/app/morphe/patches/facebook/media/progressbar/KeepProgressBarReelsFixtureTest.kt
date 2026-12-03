@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.media.progressbar
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.namesString
@@ -706,10 +707,16 @@ class KeepProgressBarReelsFixtureTest {
                 sites += found
             }
         }
-        assertEquals("$name: the caption's and the buttons' columns, ${sites.map { "${it.type}->${it.method.name}" }}", 2, sites.size)
-        assertEquals("$name: both columns' paused lift is one call", 1, sites.map { it.liftCall }.distinct().size)
+        // A footer builder's zero runs on into a move and a subtraction that empty it (#649, S22).
+        fun rezeroes(site: PlayingLift) = site.method.code().getOrNull(site.zero + 2)?.opcode == Opcode.SUB_FLOAT_2ADDR
+        val (builders, columns) = sites.partition(::rezeroes)
+        val named = sites.map { "${it.type}->${it.method.name}" }
+        assertEquals("$name: the caption's and the buttons' columns, $named", 2, columns.size)
+        assertEquals("$name: the footer builder's own lift, $named", 1, builders.size)
+        assertEquals("$name: every paused lift is one call", 1, sites.map { it.liftCall }.distinct().size)
         val context = PatchContexts.of(owners)
-        for (site in sites) {
+        for (site in builders) builderRoom(name, context, site)
+        for (site in columns) {
             val where = "$name: ${site.type}->${site.method.name}"
             val method = context.mutableClassDefBy(site.type).methods.single { it.sameAs(site.method) }
             val original = method.code()
@@ -754,6 +761,80 @@ class KeepProgressBarReelsFixtureTest {
             assertTrue("$where: nothing jumps past the status hook",
                 patched.indices.none { it != test && test + 1 in flow.normal[it] })
         }
+    }
+
+    /**
+     * #649, S22: the footer builder (588 `LX/09qg;->A1B`) lifts the footer itself, as its pause
+     * caption lift, and on the S22's layout that's the lift the caption shows; the columns' room never
+     * moved it. Its zero runs on into a `move` and a `sub-float/2addr` that empty whatever the zero
+     * holds, and Facebook's own tests after the paused lift's call drop the room while a reel plays,
+     * so the hook zeroes the `move`'s register itself and jumps straight onto the subtraction, the
+     * path a kept paused lift takes.
+     */
+    private fun builderRoom(name: String, context: BytecodePatchContext, site: PlayingLift) {
+        val where = "$name: ${site.type}->${site.method.name}"
+        val method = context.mutableClassDefBy(site.type).methods.single { it.sameAs(site.method) }
+        val original = method.code()
+        assertEquals("$where: the zero isn't Facebook's const 0", Opcode.CONST_4, original[site.zero].opcode)
+        assertTrue("$where: the paused lift's call comes after the zero", site.call > site.zero + 2)
+        val spare = (original[site.zero + 1] as TwoRegisterInstruction).registerA
+        val before = ControlFlow.of(method)
+        val dropped = original.indices.filter { it != site.zero && site.zero + 1 in before.normal[it] }.toSet()
+        val kept = original.indices.filter { it != site.zero + 1 && site.zero + 2 in before.normal[it] }.toSet()
+        method.roomWhilePlaying(site)
+        val patched = method.code()
+        val test = site.test
+        val zero = site.zero + 1
+        val handed = patched[test]
+        assertEquals("$where: the status goes to the extension ahead of its test", FOOTER_STATUS, handed.reference())
+        assertEquals("$where: the status it's handed", site.status, (handed as RegisterRangeInstruction).startRegister)
+        assertEquals("$where: the test stays", Opcode.IF_NE, patched[test + 1].opcode)
+        val paused = patched[zero] as RegisterRangeInstruction
+        assertEquals("$where: the zero is the paused lift", site.liftCall, patched[zero].reference())
+        assertEquals("$where: with the context Facebook hands it", listOf(site.env, 1), listOf(paused.startRegister, paused.registerCount))
+        assertEquals("$where: moved into the lift's register", listOf(Opcode.MOVE_RESULT, site.lift),
+            listOf(patched[zero + 1].opcode, (patched[zero + 1] as OneRegisterInstruction).registerA))
+        val asked = patched[zero + 2] as RegisterRangeInstruction
+        assertEquals("$where: the extension is asked with it", PLAYING_ROOM, patched[zero + 2].reference())
+        assertEquals(listOf(site.lift, 1), listOf(asked.startRegister, asked.registerCount))
+        assertEquals("$where: its answer is the lift", listOf(Opcode.MOVE_RESULT, site.lift),
+            listOf(patched[zero + 3].opcode, (patched[zero + 3] as OneRegisterInstruction).registerA))
+        val zeroed = patched[zero + 4]
+        assertTrue("$where: then the move's register is zeroed", zeroed.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16))
+        assertEquals(listOf(spare, 0), listOf((zeroed as OneRegisterInstruction).registerA, (zeroed as NarrowLiteralInstruction).narrowLiteral))
+        assertTrue("$where: then a jump", patched[zero + 5].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+
+        fun Instruction.widened() = if (opcode == Opcode.GOTO || opcode == Opcode.GOTO_16) Opcode.GOTO_32 else opcode
+        val added = setOf(test, zero + 1, zero + 2, zero + 3, zero + 4, zero + 5)
+        val rest = patched.filterIndexed { index, _ -> index !in added }.map { it.widened() }.toMutableList()
+        rest[site.zero] = Opcode.CONST_4
+        // An odd number of added code units moves the array payload, and dexlib2 pads it with a nop.
+        assertEquals("$where: the rest of Facebook's code stays", original.map { it.widened() }.filter { it != Opcode.NOP },
+            rest.filter { it != Opcode.NOP })
+
+        val flow = ControlFlow.of(method)
+        assertTrue("$where: a status other than VISIBLE lands on the paused lift's call", zero in flow.normal[test + 1])
+        val subtract = patched[zero + 7] as TwoRegisterInstruction
+        assertEquals("$where: the room goes straight onto the subtraction", setOf(zero + 7), flow.normal[zero + 5].toSet())
+        assertEquals("$where: which takes the zeroed register off the lift", listOf(Opcode.SUB_FLOAT_2ADDR, site.lift, spare),
+            listOf(patched[zero + 7].opcode, subtract.registerA, subtract.registerB))
+        val call = site.call + 6
+        assertEquals("$where: the paused lift's own call", site.liftCall, patched[call].reference())
+        assertEquals("$where: its answer in the lift's register", listOf(Opcode.MOVE_RESULT, site.lift),
+            listOf(patched[call + 1].opcode, (patched[call + 1] as OneRegisterInstruction).registerA))
+        for (inside in zero + 1..zero + 5) {
+            assertEquals("$where: something jumps into the hook at $inside", setOf(inside - 1),
+                patched.indices.filter { inside in flow.normal[it] }.toSet())
+        }
+        fun shifted(at: Int) = at + (if (at >= test) 1 else 0) + (if (at > site.zero) 5 else 0)
+        assertTrue("$where: Facebook drops the paused lift through the move", dropped.isNotEmpty())
+        assertEquals("$where: and still does, never through the hook", dropped.map(::shifted).toSet(),
+            patched.indices.filter { zero + 6 in flow.normal[it] }.toSet())
+        assertTrue("$where: Facebook keeps the paused lift by jumping onto the subtraction", kept.isNotEmpty())
+        assertEquals("$where: and still does, beside the move and the hook", (kept.map(::shifted) + listOf(zero + 5, zero + 6)).toSet(),
+            patched.indices.filter { zero + 7 in flow.normal[it] }.toSet())
+        assertTrue("$where: nothing jumps past the status hook",
+            patched.indices.none { it != test && test + 1 in flow.normal[it] })
     }
 
     /** #120: a press of the bar asks first, and a yes hands the footer's call its everyday look instead of the seek one. */

@@ -4054,6 +4054,12 @@ internal fun BytecodePatchContext.fillFooterLift(holder: StatusHolder) {
  * paused reel's lift comes from [liftCall] at [call], a static call taking the column's context
  * from [env], which moves its answer into [lift] too and jumps back to the instruction after
  * [zero], where the column adds it.
+ *
+ * The footer builder (588 `LX/09qg;->A1B`, 589 `LX/09Lu;->A18`) lifts the whole footer itself, as
+ * its pause caption lift, and that's the lift the S22's caption shows (#649). Its test compares a
+ * copy of VISIBLE, and its zero runs on into a `move` and a `sub-float/2addr` that empty [lift]
+ * ([builder]). After its paused lift's call come Facebook's own tests of it, which jump onto that
+ * `move` to drop the lift or onto the subtraction to keep it. A playing reel's lift fails them.
  */
 internal class PlayingLift(
     val type: String,
@@ -4065,9 +4071,48 @@ internal class PlayingLift(
     val call: Int,
     val liftCall: String,
     val env: Int,
+    val builder: Boolean,
 )
 
 private val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+
+private val objectMoves = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+private val plainMoves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+
+/**
+ * Whether [zero], a `const/4` of 0 into [lift], runs on into `move vS, lift` and `sub-float/2addr
+ * lift, vS`, with vS one a `const/16` can write.
+ */
+private fun rezeroes(code: List<Instruction>, zero: Int, lift: Int): Boolean {
+    val move = code.getOrNull(zero + 1) ?: return false
+    val subtract = code.getOrNull(zero + 2) ?: return false
+    if (move.opcode !in plainMoves || subtract.opcode != Opcode.SUB_FLOAT_2ADDR) return false
+    val spare = (move as TwoRegisterInstruction).registerA
+    subtract as TwoRegisterInstruction
+    return spare != lift && spare < 256 && move.registerB == lift && subtract.registerA == lift && subtract.registerB == spare
+}
+
+/**
+ * A footer builder's tests of its paused lift, from [from] to the `goto` that ends them: code that
+ * runs straight on, with no return, throw or switch, whose every jump lands on the `move` or the
+ * subtraction after [zero]. Null for anything else.
+ */
+private fun liftTests(code: List<Instruction>, from: Int, zero: Int): IntRange? {
+    val exits = setOf(zero + 1, zero + 2)
+    for (at in from until minOf(from + 32, code.size)) {
+        val opcode = code[at].opcode
+        if (opcode in gotos) return (from..at).takeIf { branchTarget(code, at) in exits }
+        if (opcode == Opcode.THROW || opcode == Opcode.PACKED_SWITCH || opcode == Opcode.SPARSE_SWITCH ||
+            opcode in returns
+        ) return null
+        val target = branchTarget(code, at)
+        if (target != null && target !in exits) return null
+    }
+    return null
+}
+
+private val returns = setOf(Opcode.RETURN, Opcode.RETURN_VOID, Opcode.RETURN_OBJECT, Opcode.RETURN_WIDE)
 
 /**
  * The footer columns' lifts in [owner] ([PlayingLift]): each load of [SeekBarStatus.visible] that
@@ -4076,6 +4121,10 @@ private val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
  * into the zero's register and followed by a jump to the instruction after the zero. Nothing may
  * jump onto the test, so the hook in front of it sees every status, and the context the call takes
  * must be the one that reaches the zero, so the hook can hand it the same.
+ *
+ * The footer builder's test may compare a copy of VISIBLE made right after the load, and its call is
+ * followed by [liftTests] instead of the jump back. Its zero sits in no try block, so the calls the
+ * hook makes there can't throw into a handler Facebook never reaches from it.
  */
 internal fun playingLifts(owner: ClassDef, status: SeekBarStatus): List<PlayingLift> = owner.methods.flatMap { method ->
     val code = method.code()
@@ -4095,19 +4144,24 @@ private fun playingLift(
     val load = code[at]
     if (load.opcode != Opcode.SGET_OBJECT || load.reference() != status.visible) return null
     val visible = (load as OneRegisterInstruction).registerA
+    // The footer builder tests a copy (588 `move-object/from16 v2, v25`).
+    val copy = code.getOrNull(at + 1)?.takeIf { it.opcode in objectMoves && (it as TwoRegisterInstruction).registerB == visible }
+    val compared = (copy as? TwoRegisterInstruction)?.registerA ?: visible
     val test = (at + 1..minOf(at + 2, code.lastIndex)).firstOrNull { code[it].opcode == Opcode.IF_NE } ?: return null
-    if ((at + 1 until test).any { writes(code[it], visible) } || test in targets) return null
+    val between = (at + 1 until test).filter { code[it] !== copy }
+    if (between.any { writes(code[it], visible) || writes(code[it], compared) } || test in targets) return null
     val compare = code[test] as TwoRegisterInstruction
-    val held = when (visible) {
+    val held = when (compared) {
         compare.registerA -> compare.registerB
         compare.registerB -> compare.registerA
         else -> return null
     }
-    if (held == visible) return null
+    if (held == compared || held == visible) return null
     val zero = branchTarget(code, test)?.takeIf { it > test } ?: return null
     val constant = code[zero]
     if (constant.opcode != Opcode.CONST_4 || (constant as NarrowLiteralInstruction).narrowLiteral != 0) return null
     val lift = (constant as OneRegisterInstruction).registerA
+    val builder = rezeroes(code, zero, lift)
     val calls = code.indices.filter { call ->
         val reference = (code[call] as? ReferenceInstruction)?.reference as? MethodReference
         val argument = liftArgument(code[call])
@@ -4116,12 +4170,14 @@ private fun playingLift(
         reference != null && argument != null && reference.returnType == "F" && reference.parameterTypes.size == 1 &&
             reference.parameterTypes[0].startsWith("L") &&
             moved?.opcode == Opcode.MOVE_RESULT && (moved as OneRegisterInstruction).registerA == lift &&
-            back?.opcode in gotos && branchTarget(code, call + 2) == zero + 1
+            if (builder) back != null && back.opcode !in gotos && liftTests(code, call + 2, zero) != null
+            else back?.opcode in gotos && branchTarget(code, call + 2) == zero + 1
     }
     val call = calls.singleOrNull() ?: return null
     val env = liftArgument(code[call])!!
     if (method.writersReaching(zero, env) != method.writersReaching(call, env)) return null
-    return PlayingLift(type, method, test, held, zero, lift, call, code[call].reference()!!, env)
+    if (builder && ControlFlow.of(method).exceptional[zero].isNotEmpty()) return null
+    return PlayingLift(type, method, test, held, zero, lift, call, code[call].reference()!!, env, builder)
 }
 
 /** The one register a static call of one argument hands on, in either form, or null for anything else. */
@@ -4139,17 +4195,28 @@ private fun liftArgument(instruction: Instruction): Int? = when (instruction.opc
  * reel's HIDDEN, or with the time on, it was anything but DRAGGING, as a short reel's footer never
  * turns VISIBLE (#646). The test still lands on the zero's place, and the paused lift's jump back still lands
  * on the add, now after the hook.
+ *
+ * In the footer builder the `move` and subtraction after the zero would empty the answer, and
+ * Facebook's own tests after the paused lift's call drop a playing reel's lift (on the S22 the room
+ * went through them and the caption never moved), so the hook zeroes the `move`'s register itself
+ * and jumps straight onto the subtraction, the path a kept paused lift takes. The columns' room never
+ * moved the S22's caption, and with both asked it still sat where the builder's room alone put it.
  */
 internal fun MutableMethod.roomWhilePlaying(site: PlayingLift) {
+    val subtract = if (site.builder) getInstruction(site.zero + 2) else null
+    val spare = if (site.builder) getInstruction<TwoRegisterInstruction>(site.zero + 1).registerA else 0
     replaceInstruction(site.zero, "invoke-static/range { v${site.env} .. v${site.env} }, ${site.liftCall}")
-    addInstructions(
-        site.zero + 1,
-        """
+    val asked = """
             move-result v${site.lift}
             invoke-static/range { v${site.lift} .. v${site.lift} }, $PLAYING_ROOM
             move-result v${site.lift}
-        """,
-    )
+        """
+    if (subtract == null) {
+        addInstructions(site.zero + 1, asked)
+    } else {
+        val zeroed = if (spare < 16) "const/4 v$spare, 0x0" else "const/16 v$spare, 0x0"
+        addInstructionsWithLabels(site.zero + 1, asked + "$zeroed\ngoto :kept\n", ExternalLabel("kept", subtract))
+    }
     addInstructions(site.test, "invoke-static/range { v${site.status} .. v${site.status} }, $FOOTER_STATUS")
 }
 
