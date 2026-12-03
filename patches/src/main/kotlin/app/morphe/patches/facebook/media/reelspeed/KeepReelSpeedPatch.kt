@@ -266,11 +266,16 @@ internal fun BytecodePatchContext.applyReelSpeedAnchors(anchors: ReelSpeedAnchor
  */
 internal fun BytecodePatchContext.addSlowerSpeeds() {
     // Up to 584 the selector sits in the toast's class; 585 moved the toast into a Runnable, so look build-wide.
+    // Up to 588 it's static and fills the Float[] itself; 589's asks a method of its class for the list, and that's
+    // where the list goes to the extension.
     val selectors = mutableListOf<Method>()
+    val listings = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(ATTRIBUTE_SELECTOR)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
-        selectors += classDef.methods.filter {
-            AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == ATTRIBUTE_SELECTOR && speedLists(it).isNotEmpty()
+        classDef.methods.filter { it.returnType == ATTRIBUTE_SELECTOR }.forEach { selector ->
+            val listing = selectorSpeeds(classDef, selector) ?: return@forEach
+            selectors += selector
+            listings += listing
         }
     }
     val menus = classDefByStrings(SPEED_DROPDOWN, StringComparisonType.EQUALS)
@@ -287,7 +292,7 @@ internal fun BytecodePatchContext.addSlowerSpeeds() {
     if (selectors.size > 1 || dropdowns.size > 1) {
         refuse("expected one speed selector and one speed dropdown, found ${selectors.size} and ${dropdowns.size}")
     }
-    (selectors + dropdowns).forEach { picker ->
+    (listings + dropdowns).forEach { picker ->
         val method = mutableClassDefBy(picker.definingClass).findMutableMethodOf(picker)
         speedLists(method).asReversed().forEach { (result, list) ->
             method.addInstructions(

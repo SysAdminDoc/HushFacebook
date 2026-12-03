@@ -196,12 +196,33 @@ internal fun isGearSheet(method: Method, pick: String): Boolean {
  * within a few instructions an aget-object from them, an if-eqz on the flag and an aget of the
  * speed. Up to 583 the flag is the last parameter, one register wide, so the method's last, and
  * nothing in [method] writes it. 584 reads it from MobileConfig instead: its one write is the
- * move-result of a boolean config read, before the walk. Anything else isn't the flag.
+ * move-result of a boolean config read, before the walk. Anything else isn't the flag. The few
+ * instructions are the ones that run next, gotos followed: 589 (LX/0Jsf;->A01) takes the length on
+ * each path, and the flag-on one jumps past the other's to the walk. A length whose path writes the
+ * speeds or the labels before the walk reads them isn't the meet: 589's flag-off path makes its
+ * speeds only after the length, so there's nothing there yet to hand over.
  */
 internal fun gearMeets(method: Method): List<GearMeet> {
     val implementation = method.implementation ?: return emptyList()
     val code = implementation.instructions.toList()
     val last = implementation.registerCount - 1
+    val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    /** The indexes of the [count] instructions that run after [from], gotos followed. */
+    fun pathAfter(from: Int, count: Int): List<Int> {
+        val path = mutableListOf<Int>()
+        var at = from + 1
+        var steps = 0
+        while (path.size < count && at in code.indices && at !in path && steps++ < count * 4) {
+            val instruction = code[at]
+            if (instruction.opcode in GOTOS) {
+                at = addresses.indexOf(addresses[at] + (instruction as OffsetInstruction).codeOffset)
+                continue
+            }
+            path += at
+            at++
+        }
+        return path
+    }
     fun writes(instruction: Instruction, register: Int): Boolean {
         val written = (instruction as? OneRegisterInstruction)?.registerA
         return instruction.opcode.setsRegister() && written != null &&
@@ -218,15 +239,19 @@ internal fun gearMeets(method: Method): List<GearMeet> {
         if (instruction.opcode != Opcode.ARRAY_LENGTH) return@mapNotNull null
         val labels = (instruction as TwoRegisterInstruction).registerB
         // 586 reads the locale and makes the list between the length and the walk (0aoH.A01 on arm64).
-        val ahead = code.subList(index + 1, minOf(code.size, index + 16))
-        val label = ahead.indexOfFirst { it.opcode == Opcode.AGET_OBJECT && (it as ThreeRegisterInstruction).registerB == labels }
+        val ahead = pathAfter(index, 15)
+        val label = ahead.indexOfFirst {
+            code[it].opcode == Opcode.AGET_OBJECT && (code[it] as ThreeRegisterInstruction).registerB == labels
+        }
         if (label < 0) return@mapNotNull null
-        val check = ahead.getOrNull(label + 1)
-        val speed = ahead.getOrNull(label + 2)
+        val check = ahead.getOrNull(label + 1)?.let(code::get)
+        val speed = ahead.getOrNull(label + 2)?.let(code::get)
         if (check?.opcode != Opcode.IF_EQZ || speed?.opcode != Opcode.AGET) return@mapNotNull null
+        val speeds = (speed as ThreeRegisterInstruction).registerB
+        if (ahead.subList(0, label).any { writes(code[it], speeds) || writes(code[it], labels) }) return@mapNotNull null
         val values = (check as OneRegisterInstruction).registerA
         val valuesAt = flagFrom(values)?.takeIf { it <= index } ?: return@mapNotNull null
-        GearMeet(index, labels, (speed as ThreeRegisterInstruction).registerB, values, valuesAt)
+        GearMeet(index, labels, speeds, values, valuesAt)
     }
 }
 
@@ -386,6 +411,28 @@ internal fun speedLists(method: Method): List<Pair<Int, Int>> {
         if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) return@mapNotNull null
         index + 1 to (result as OneRegisterInstruction).registerA
     }
+}
+
+private const val JAVA_LIST = "Ljava/util/List;"
+
+/**
+ * The method of [owner], [selector]'s class, that fills the Float[] [selector] lists its speeds from:
+ * [selector] itself where it fills one, else the one List-answering method of [owner] it calls that
+ * does (589's selector, LX/10mQ;->A00, is an instance method asking its speedsFor$...(ZZ)List).
+ * Null when there's none, or more than one.
+ */
+internal fun selectorSpeeds(owner: ClassDef, selector: Method): Method? {
+    if (speedLists(selector).isNotEmpty()) return selector
+    val calls = selector.implementation?.instructions?.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
+            ?.takeIf { it.definingClass == owner.type && it.returnType == JAVA_LIST }
+    } ?: emptyList()
+    return owner.methods.filter { method ->
+        speedLists(method).isNotEmpty() && calls.any {
+            it.name == method.name && it.returnType == method.returnType &&
+                it.parameterTypes.map(CharSequence::toString) == method.parameters()
+        }
+    }.singleOrNull()
 }
 
 /** [owner]'s PlayerOrigin getters: instance methods with a body, taking nothing and answering one. */

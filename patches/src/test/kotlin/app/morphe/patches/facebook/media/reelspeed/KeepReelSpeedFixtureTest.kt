@@ -69,6 +69,19 @@ class KeepReelSpeedFixtureTest {
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
+    /**
+     * The builds whose speed selector is an instance method asking a method of its class for the
+     * list (589: LX/10mQ;->A00 calls speedsFor$...(ZZ)List). Up to 588 it's static and fills its own.
+     */
+    private val listingSelectorBuilds = setOf("589.0.0.103.55")
+
+    /**
+     * The builds whose gear sheet's meet, the labels' length on the flag-on path, jumps past the
+     * flag-off path's own length to the walk (589: LX/0Jsf;->A01). The flag-off one makes its speeds
+     * after its length, so it isn't a meet.
+     */
+    private val splitWalkBuilds = setOf("589.0.0.103.55")
+
     private fun declaredBundles(): Map<String, List<File>> {
         val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
@@ -163,25 +176,29 @@ class KeepReelSpeedFixtureTest {
                 // The Reels menu's speed lists: each picker fills a Float[] and lists it in one place (#95). Up to
                 // 584 the selector sits in the toast's class and the dropdown fills its own; 585 has the dropdown
                 // call the selector, which sits in a class of its own.
-                val selectorHolders = FixtureDex.methodsWhere(bundle, { true }) {
-                    AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == ATTRIBUTE_SELECTOR
-                }
+                val selectorHolders = FixtureDex.methodsWhere(bundle, { true }) { it.returnType == ATTRIBUTE_SELECTOR }
                 val selectorClasses = FixtureDex.classes(bundle, selectorHolders.map { it.definingClass }.toSet()).values
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-                val selectors = selectorClasses.flatMap { it.methods }.filter {
-                    AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == ATTRIBUTE_SELECTOR && speedLists(it).isNotEmpty()
+                val selectors = selectorClasses.flatMap { holder -> holder.methods.map { holder to it } }.filter { (holder, it) ->
+                    it.returnType == ATTRIBUTE_SELECTOR && selectorSpeeds(holder, it) != null
                 }
                 assertEquals("$name: speed selectors answering $ATTRIBUTE_SELECTOR", 1, selectors.size)
+                val (selectorClass, selector) = selectors.single()
+                val listing = selectorSpeeds(selectorClass, selector)!!
+                val listsApart = version in listingSelectorBuilds
+                assertEquals("$name: whether the selector is an instance method", listsApart, !AccessFlags.STATIC.isSet(selector.accessFlags))
+                assertEquals("$name: whether the selector asks another method for its list", listsApart, listing != selector)
+                if (listsApart) assertEquals("$name: the selector's list", "Ljava/util/List;", listing.returnType)
                 val dropdownHolders = FixtureDex.classesHolding(bundle, SPEED_DROPDOWN).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
                 val menus = dropdownHolders.flatMap { it.methods }.filter { holdsString(it, SPEED_DROPDOWN) }
                 assertEquals("$name: speed dropdowns holding \"$SPEED_DROPDOWN\"", 1, menus.size)
                 val dropdowns = menus.filter { speedLists(it).isNotEmpty() }
                 if (dropdowns.isEmpty()) {
                     assertTrue("$name: the dropdown fills no list and doesn't call the selector", menus.single().code().any {
-                        it.call?.let { c -> c.definingClass == selectors.single().definingClass && c.name == selectors.single().name } == true
+                        it.call?.let { c -> c.definingClass == selector.definingClass && c.name == selector.name } == true
                     })
                 }
-                val pickers = selectors + dropdowns
+                val pickers = listOf(listing) + dropdowns
                 for (picker in pickers) {
                     assertEquals("$name: the lists of speeds ${picker.definingClass}->${picker.name} makes", 1, speedLists(picker).size)
                 }
@@ -197,6 +214,9 @@ class KeepReelSpeedFixtureTest {
                 val meets = gearMeets(sheet)
                 assertEquals("$name: places ${sheet.definingClass}->${sheet.name} reads a speed for each label", 1, meets.size)
                 val meet = meets.single()
+                val afterLength = sheet.code()[meet.index + 1].opcode
+                assertEquals("$name: whether the meet jumps to the walk ($afterLength)", version in splitWalkBuilds,
+                    afterLength == Opcode.GOTO || afterLength == Opcode.GOTO_16 || afterLength == Opcode.GOTO_32)
                 val sheetClass = sheetHolders.single { it.type == sheet.definingClass }
                 // With no player found it checks normal speed, loaded where the getter's path goes on (#199).
                 val misses = gearMisses(sheet, owner.type)
