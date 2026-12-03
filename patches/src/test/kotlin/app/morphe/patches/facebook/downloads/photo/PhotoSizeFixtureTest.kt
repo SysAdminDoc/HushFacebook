@@ -42,6 +42,9 @@ import org.junit.Test
 class PhotoSizeFixtureTest {
     private val versions = Fixtures.versions()
 
+    /** Builds whose save hands the options one scale type, with no MobileConfig choice among the crops. */
+    private val fixedScale = setOf("589.0.0.103.55")
+
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
     private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
@@ -73,15 +76,23 @@ class PhotoSizeFixtureTest {
                 // The scale type is the one read right after the FIT_CENTER test, where every
                 // other scale type MobileConfig could name falls through; the crops read others.
                 val code = save.code()
-                val fit = code.indexOfFirst { it.string() == "FIT_CENTER" }
-                assertTrue("$name: the save names no FIT_CENTER", fit >= 0)
-                assertEquals("$name: the scale type read after the FIT_CENTER test", found.scale, code[fit + 3].field())
-                for (crop in listOf("CENTER_CROP", "FOCUS_CROP")) {
-                    val at = code.indexOfFirst { it.string() == crop }
-                    assertTrue("$name: the save names no $crop", at >= 0)
-                    val read = code.drop(at).firstOrNull { it.opcode == Opcode.SGET_OBJECT }?.field()
-                    assertEquals("$name: $crop reads a scale type", found.scale.type, read?.type)
-                    assertNotEquals("$name: $crop reads FIT_CENTER's", found.scale, read)
+                if (version in fixedScale) {
+                    // 589 dropped MobileConfig's choice: the save names no scale type and reads only the one it hands on.
+                    assertTrue("$name: the save names a scale type",
+                        code.none { it.string() in setOf("FIT_CENTER", "CENTER_CROP", "FOCUS_CROP") })
+                    assertEquals("$name: the save's scale type reads", listOf(found.scale),
+                        code.mapNotNull { it.field() }.filter { it.type == found.scale.type })
+                } else {
+                    val fit = code.indexOfFirst { it.string() == "FIT_CENTER" }
+                    assertTrue("$name: the save names no FIT_CENTER", fit >= 0)
+                    assertEquals("$name: the scale type read after the FIT_CENTER test", found.scale, code[fit + 3].field())
+                    for (crop in listOf("CENTER_CROP", "FOCUS_CROP")) {
+                        val at = code.indexOfFirst { it.string() == crop }
+                        assertTrue("$name: the save names no $crop", at >= 0)
+                        val read = code.drop(at).firstOrNull { it.opcode == Opcode.SGET_OBJECT }?.field()
+                        assertEquals("$name: $crop reads a scale type", found.scale.type, read?.type)
+                        assertNotEquals("$name: $crop reads FIT_CENTER's", found.scale, read)
+                    }
                 }
                 assertTrue("$name: the save's options aren't the resize's second parameter",
                     found.resize.parameterTypes[1].toString() == found.options.definingClass)
