@@ -7,6 +7,8 @@ package app.morphe.patches.facebook.misc.externalbrowser
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.feed.tableStringsAsked
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
@@ -182,8 +184,12 @@ class LinkHistoryWritersFixtureTest {
                 println("$name: ad event callback ${callback.definingClass}->${callback.name}")
                 // Positive control, from the 586 dex read: the attention events and the call button's
                 // render and tap each ask isSampled, and the confirm dialog's steps go to the
-                // click-to-call app state logger.
-                val strings = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+                // click-to-call app state logger. 589 asks a string table for the attention events' name.
+                val strings = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string } +
+                    tableStringsAsked(callback) { call ->
+                        FixtureDex.classes(bundle, setOf(call.definingClass)).values.singleOrNull()
+                            ?.methods?.singleOrNull { it.name == call.name && isStringTable(it) }
+                    }
                 assertTrue("$name: no attention events", "ATTENTION_FRAMEWORK" in strings)
                 assertTrue("$name: no call button tap", "CALL_EXTENSION_CTA_CLICKED" in strings)
                 val calls = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
