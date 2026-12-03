@@ -19,6 +19,7 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.reels.lambdaCase
@@ -153,14 +154,22 @@ private const val HOLD_SCROLL_TO_TOP = "$EXTENSION_PACKAGE/feed/HomeBack;->holdS
  * after it learns the feed isn't at the top, it asks the extension, and a yes ends the press as
  * handled with the feed where it is. A feed at the top goes on to Facebook's code without asking.
  *
- * Every anchor is found and checked before anything changes, so a build that moved one refuses
- * the whole patch rather than keeping some hooks with its switch row hidden.
+ * Pages and profiles have none of the feed's checks, but they jumped back to their newest post on a
+ * return all the same (#637): Facebook's background picture sync, which often runs a few seconds
+ * after you leave, tells every open profile screen that your own picture changed, and each reloads.
+ * ProfileFragment's listener asks the extension first and keeps a profile that isn't yours as it is
+ * (see [keepProfilesOnPictureSync]).
+ *
+ * Every anchor of the feed's hooks is found and checked before anything changes, so a build that
+ * moved one refuses the whole patch rather than keeping some hooks with its switch row hidden. The
+ * Pages and profiles hook is found on its own, and a build that moved it keeps the rest.
  */
 @Suppress("unused")
 val blockReturnRefreshPatch = patch(
     name = "Block background-return feed refresh",
     description = "Keeps your place in the feed when you come back to Facebook within ten minutes, or any time " +
-        "with No time limit on, so you don't lose what you were reading. A second switch, Back leaves Home where it " +
+        "with No time limit on, so you don't lose what you were reading. Pages and other people's profiles stay " +
+        "where you left them too. A second switch, Back leaves Home where it " +
         "is, stops Back on a scrolled Home from jumping to the top and reloading. Both start off. Turn them on in " +
         "Hushfacebook settings > News feed.",
 ) {
@@ -268,6 +277,13 @@ val blockReturnRefreshPatch = patch(
         tabFetch.holdTabAutoRefreshBeforeIt()
         tabEntry.holdTabEntryHotLoadBeforeIt(friendlyLoaders, classDefOf)
         homeBack.holdBackToTopBeforeIt()
+        // Pages and profiles (#637) have no feed checks, and a build that moved their listener still
+        // keeps the feed's place.
+        try {
+            keepProfilesOnPictureSync()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a Page or profile can still jump back to its newest post on return.")
+        }
         enableStatus("returnRefresh")
     }
 }

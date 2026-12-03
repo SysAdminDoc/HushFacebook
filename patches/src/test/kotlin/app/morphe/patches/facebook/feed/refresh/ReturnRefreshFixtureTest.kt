@@ -15,6 +15,7 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -23,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,6 +50,7 @@ class ReturnRefreshFixtureTest {
     private val holdTabAutoRefresh = "$extension->holdTabAutoRefresh()Z"
     private val holdTabEntryHotLoad = "$extension->holdTabEntryHotLoad()Z"
     private val holdScrollToTop = "Lapp/morphe/extension/facebook/feed/HomeBack;->holdScrollToTop()Z"
+    private val keepProfile = "$extension->keepProfileOnPictureSync(Ljava/lang/Object;Ljava/lang/String;)Z"
 
     /** What the dex files holding the in-app checks' callers load: two kept method names and the pause worker's event. */
     private val callerTexts = setOf("onSetUserVisibleHint", "refreshForRevisit", "refresh_stale_post_on_pause")
@@ -98,7 +101,7 @@ class ReturnRefreshFixtureTest {
     @Test
     fun `the extension has the entries the patch calls, public and static`() {
         for (entry in listOf(skip, holdWarmStart, resetToFeed, keepFeedWhileAway, holdAutoScroll, noteHotStart,
-            holdStalePost, holdTabAutoRefresh, holdTabEntryHotLoad, holdScrollToTop)) {
+            holdStalePost, holdTabAutoRefresh, holdTabEntryHotLoad, holdScrollToTop, keepProfile)) {
             val method = ExtensionDex.classDef(entry.substringBefore("->")).methods.associateBy(::signature)[entry]
             assertTrue("the extension has no $entry", method != null)
             assertTrue("$entry isn't public static",
@@ -250,8 +253,34 @@ class ReturnRefreshFixtureTest {
         assertTrue("$name: refreshForRevisit doesn't ask the hot-start check",
             callersOf(hotStart).any { it.name == "refreshForRevisit" })
 
+        // Pages and profiles (#637): every method posting that your picture changed tells a
+        // (String, String) listener first (589's merged callback also logs an analytics pair), and
+        // one implementer of those reads ProfileFragment from a weak reference to reload it.
+        // ProfileFragment has one static relationship getter.
+        val pictureOwners = FixtureDex.classesHolding(bundle, PICTURE_CHANGED)
+        val posts = pictureOwners.flatMap { owner -> owner.methods.filter { holdsString(it, PICTURE_CHANGED) } }
+        val candidates = pictureChangeListeners(posts)
+        val candidateTypes = candidates.map { it.definingClass }.toSet()
+        val profileTypes = FixtureDex.classes(bundle, setOf(PROFILE_FRAGMENT))
+        val profile = profileTypes.getValue(PROFILE_FRAGMENT)
+        val getters = profile.methods.filter(::isRelationshipGetter)
+        assertEquals("$name: ProfileFragment's relationship getters: ${getters.map(::signature)}", 1, getters.size)
+        val listenerOwners = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex -> listenerOwners += dex.classes.filter { it.interfaces.any(candidateTypes::contains) } }
+        val screenTypes = profile.interfaces.toSet()
+        val profileListeners = listenerOwners.flatMap { owner ->
+            owner.methods.filter {
+                implementsPictureChange(it, owner.interfaces, candidates) && screenReference(it, screenTypes) != null
+            }
+        }
+        assertEquals("$name: picture listeners reading a profile screen: ${profileListeners.map(::signature)}", 1,
+            profileListeners.size)
+        val profileListener = profileListeners.single()
+        val screen = screenReference(profileListener, screenTypes)!!
+
         val owners = (controllers + warmOwners + logOwners + teardownOwners + scrollTypes.values + executorOwners +
-            hotOwners + fetchOwners + entryOwners + friendlyOwners + entryTypes.values + backOwners).distinctBy { it.type }
+            hotOwners + fetchOwners + entryOwners + friendlyOwners + entryTypes.values + backOwners + pictureOwners +
+            profileTypes.values + listenerOwners).distinctBy { it.type }
         val context = PatchContexts.of(owners + ExtensionDex.classDef(SETTINGS_STATUS))
         blockReturnRefreshPatch.execute(context)
         fun patched(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single {
@@ -376,5 +405,26 @@ class ReturnRefreshFixtureTest {
         assertEquals("$name: one Back question", 1, backBody.count { it.call() == holdScrollToTop })
         assertEquals("$name: the rest of onBackPressed", back.body().map { it.opcode },
             backBody.filterIndexed { index, _ -> index !in backTest until backTest + 5 }.map { it.opcode })
+
+        // The profile listener asks first, with the screen its own fields hold and the getter's name,
+        // and a yes returns before anything changes. Every no lands on Facebook's first instruction.
+        val listenerBody = patched(profileListener).body()
+        assertEquals("$name: the profile listener's hook", listOf(Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT,
+            Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST_STRING, Opcode.INVOKE_STATIC,
+            Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), listenerBody.take(11).map { it.opcode })
+        assertEquals("$name: the holder", screen.holder.toString(), listenerBody[0].call())
+        assertEquals("$name: the weak reference", screen.weak.toString(), listenerBody[2].call())
+        assertEquals("$name: the getter's name", getters.single().name,
+            ((listenerBody[6] as ReferenceInstruction).reference as StringReference).string)
+        assertEquals("$name: the profile question", keepProfile, listenerBody[7].call())
+        val listenerFlow = ControlFlow.of(patched(profileListener))
+        for (branch in listOf(1, 3, 9)) {
+            assertTrue("$name: a no at $branch doesn't reach Facebook's code", 11 in listenerFlow.normal[branch])
+        }
+        assertEquals("$name: one profile question", 1, listenerBody.count { it.call() == keepProfile })
+        fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+        assertEquals("$name: the rest of the listener",
+            profileListener.body().map { kind(it.opcode) }.filter { it != Opcode.NOP },
+            listenerBody.drop(11).map { kind(it.opcode) }.filter { it != Opcode.NOP })
     }
 }

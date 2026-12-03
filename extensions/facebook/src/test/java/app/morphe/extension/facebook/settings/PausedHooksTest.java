@@ -29,7 +29,9 @@ import com.facebook.graphql.model.GraphQLComment;
 import com.facebook.graphql.model.GraphQLPagesYouMayLikeFeedUnit;
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphservice.tree.TreeJNI;
+import com.facebook.timeline.api.RelationshipType;
 import com.facebook.timeline.dashboard.tab.TimelineTab;
+import com.facebook.timeline.fragment.ProfileFragment;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -554,6 +556,8 @@ public class PausedHooksTest {
                 ReturnRefresh::holdStalePost,
                 ReturnRefresh::holdTabAutoRefresh,
                 ReturnRefresh::holdTabEntryHotLoad,
+                // A friend's profile left as it is when your own picture syncs (#637).
+                () -> ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.FRIEND), "A04"),
                 () -> {
                     // A Back on a scrolled Home (#247), past the last one's two seconds so it's a first Back.
                     SystemClock.sleep(3_000);

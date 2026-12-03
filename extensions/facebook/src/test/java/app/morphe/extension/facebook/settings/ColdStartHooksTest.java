@@ -22,6 +22,8 @@ import android.widget.TextView;
 import com.facebook.graphql.model.GraphQLComment;
 import com.facebook.graphql.model.GraphQLPagesYouMayLikeFeedUnit;
 import com.facebook.graphql.model.GraphQLStory;
+import com.facebook.timeline.api.RelationshipType;
+import com.facebook.timeline.fragment.ProfileFragment;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -232,6 +234,8 @@ public class ColdStartHooksTest {
         ReturnRefresh.uiHidden();
         assertFalse("a return before the context held the foreground auto-scroll", ReturnRefresh.holdAutoScroll());
         assertFalse("a feed left before the context skipped its teardown", ReturnRefresh.keepFeedWhileAway());
+        assertFalse("a picture sync before the context kept a friend's profile in place",
+                ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.FRIEND), "A04"));
         assertFalse("a Home tab entry before the context held its hot load", ReturnRefresh.holdTabEntryHotLoad());
         assertFalse("a Back on Home before the context kept the feed where it was", HomeBack.holdScrollToTop());
         assertFalse(FeedGuardForTests.hides(Category.ORGANIC, new GraphQLStory(), FeedGuardForTests.detectedInfo(true)));

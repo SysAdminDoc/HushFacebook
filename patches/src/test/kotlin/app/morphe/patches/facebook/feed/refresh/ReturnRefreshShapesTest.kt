@@ -16,6 +16,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -488,5 +490,106 @@ class ReturnRefreshShapesTest {
             assertThrows(shape, PatchException::class.java) { method.holdBackToTopBeforeIt() }
             assertEquals("$shape changed", count, method.body().size)
         }
+    }
+
+    /** 588's ProfileFragment picture listener (0AYZ.Jr1): the screen read twice from a weak reference its holder keeps. */
+    private val pictureListenerBody = """
+        if-eqz p2, :set
+        iget-object v0, p0, Lfixture/Listener;->A00:Lfixture/Env;
+        iget-object v0, v0, Lfixture/Env;->A0I:Ljava/lang/Object;
+        :set
+        iget-object v2, p0, Lfixture/Listener;->A00:Lfixture/Env;
+        iget-object v0, p0, Lfixture/Listener;->A01:Lkotlin/jvm/functions/Function1;
+        invoke-interface { v0, p2 }, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+        iget-object v1, v2, Lfixture/Env;->A0M:Ljava/lang/ref/WeakReference;
+        invoke-virtual { v1 }, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+        move-result-object v0
+        check-cast v0, Lfixture/Screen;
+        if-eqz v0, :reload
+        invoke-interface { v0 }, Lfixture/Screen;->Jt7()V
+        :reload
+        invoke-virtual { v1 }, Ljava/lang/ref/Reference;->get()Ljava/lang/Object;
+        move-result-object v0
+        check-cast v0, Lfixture/Screen;
+        if-eqz v0, :done
+        invoke-interface { v0 }, Lfixture/Screen;->KXn()V
+        :done
+        return-void
+    """
+
+    private fun pictureListener(body: String = pictureListenerBody) =
+        method(body, listOf(string, string), "V", registers = 7, name = "Jr1", owner = "Lfixture/Listener;")
+
+    @Test
+    fun `the picture listener reading a profile screen asks first and a yes returns before anything changes`() {
+        val screens = setOf("Lfixture/Screen;")
+        val listener = pictureListener()
+        val screen = screenReference(listener, screens)
+        assertEquals("Lfixture/Listener;->A00:Lfixture/Env;", screen?.holder.toString())
+        assertEquals("Lfixture/Env;->A0M:Ljava/lang/ref/WeakReference;", screen?.weak.toString())
+
+        // Not a screen ProfileFragment is, a merged method, a holder that isn't its own, a strong reference.
+        assertEquals(null, screenReference(listener, setOf("Lfixture/Other;")))
+        assertEquals(null, screenReference(pictureListener("instance-of v3, p1, Ljava/lang/String;\n" + pictureListenerBody.trimIndent()), screens))
+        assertEquals(null, screenReference(pictureListener(pictureListenerBody.replace("iget-object v2, p0,", "iget-object v2, p1,")), screens))
+        assertEquals(null, screenReference(pictureListener(pictureListenerBody.replace("A0M:Ljava/lang/ref/WeakReference;", "A0M:Ljava/lang/Object;")), screens))
+
+        val before = listener.body().map { it.opcode }
+        listener.keepProfileFirst(screen!!, "A04")
+        val after = listener.body()
+        assertEquals(listOf(Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL,
+            Opcode.MOVE_RESULT_OBJECT, Opcode.CONST_STRING, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+            Opcode.RETURN_VOID), after.take(11).map { it.opcode })
+        assertEquals(KEEP_PROFILE, (after[7] as ReferenceInstruction).reference.toString())
+        assertEquals("A04", ((after[6] as ReferenceInstruction).reference as StringReference).string)
+        assertEquals(listOf(1, 0), (after[7] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        val flow = ControlFlow.of(listener)
+        for (branch in listOf(1, 3, 9)) assertTrue("a no at $branch doesn't reach Facebook's code", 11 in flow.normal[branch])
+        assertEquals(before, after.drop(11).map { it.opcode })
+
+        // A listener with fewer than three locals is refused as it was.
+        val bare = method("return-void", listOf(string, string), "V", registers = 5, name = "Jr1", owner = "Lfixture/Listener;")
+        assertThrows(PatchException::class.java) { bare.keepProfileFirst(screen, "A04") }
+        assertEquals(1, bare.body().size)
+    }
+
+    @Test
+    fun `the picture change names its listener candidates and ProfileFragment one relationship getter`() {
+        fun post(listener: String, name: String = "Jr1") = method(
+            """
+                const-string v0, "$PICTURE_CHANGED"
+                invoke-interface { v1, v2, v3 }, $listener->$name(Ljava/lang/String;Ljava/lang/String;)V
+                return-void
+            """,
+            emptyList(), "V", registers = 4, name = "run", owner = "Lfixture/Post;",
+        )
+        fun named(calls: List<MethodReference>) = calls.map { it.definingClass + "->" + it.name }
+        // 588: both broadcasters tell one interface.
+        assertEquals(listOf("Lfixture/PictureListener;->Jr1"),
+            named(pictureChangeListeners(listOf(post("Lfixture/PictureListener;"), post("Lfixture/PictureListener;")))))
+        // 589: the merged callback also logs an analytics (key, value) pair, so both are candidates.
+        val candidates = pictureChangeListeners(listOf(post("Lfixture/PictureListener;", "KId"), post("Lfixture/Event;", "ABB")))
+        assertEquals(listOf("Lfixture/PictureListener;->KId", "Lfixture/Event;->ABB"), named(candidates))
+        assertThrows(PatchException::class.java) { pictureChangeListeners(emptyList()) }
+        assertThrows(PatchException::class.java) {
+            pictureChangeListeners(listOf(method("return-void", emptyList(), "V", registers = 1, name = "run", owner = "Lfixture/Post;")))
+        }
+
+        // Only a method implementing a candidate of its own class's interfaces counts.
+        fun listener(name: String = "KId", parameters: List<String> = listOf(string, string), answer: String = "V") =
+            method("return-void", parameters, answer, registers = 3, name = name, owner = "Lfixture/Listener;")
+        val picture = listOf("Lfixture/PictureListener;")
+        assertTrue(implementsPictureChange(listener(), picture, candidates))
+        assertFalse(implementsPictureChange(listener(), listOf("Lfixture/Other;"), candidates))
+        assertFalse(implementsPictureChange(listener(name = "ABB"), picture, candidates))
+        assertFalse(implementsPictureChange(listener(parameters = listOf(string)), picture, candidates))
+        assertFalse(implementsPictureChange(listener(answer = "Z"), picture, candidates))
+
+        fun getter(static: Boolean = true, parameter: String = PROFILE_FRAGMENT, answer: String = RELATIONSHIP_TYPE) =
+            method("const/4 v0, 0x0\nreturn-object v0", listOf(parameter), answer, static, registers = 2, owner = PROFILE_FRAGMENT)
+        assertTrue(isRelationshipGetter(getter()))
+        assertFalse(isRelationshipGetter(getter(static = false)))
+        assertFalse(isRelationshipGetter(getter(parameter = "Ljava/lang/Object;")))
+        assertFalse(isRelationshipGetter(getter(answer = "Ljava/lang/Object;")))
     }
 }

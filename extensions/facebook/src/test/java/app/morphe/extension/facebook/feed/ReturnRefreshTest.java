@@ -23,6 +23,9 @@ import org.robolectric.shadows.ShadowPausedSystemClock;
 
 import java.util.Collections;
 
+import com.facebook.timeline.api.RelationshipType;
+import com.facebook.timeline.fragment.ProfileFragment;
+
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -380,6 +383,38 @@ public class ReturnRefreshTest {
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         ReturnRefresh.uiHidden(2_000);
         assertFalse(ReturnRefresh.skipAt(2_001));
+    }
+
+    /**
+     * Your own picture's background sync makes every open profile screen reload from its newest
+     * post, often a few seconds after you leave (#637). With the switch on a Page or someone
+     * else's profile stays as it is. Your own profile, a profile that isn't set up yet and any
+     * other screen still reload, as they do with the switch off or Hushfacebook paused.
+     */
+    @Test public void aPictureSyncKeepsOtherProfilesInPlace() {
+        HookStatus.clear();
+        try {
+            ProfileFragment page = new ProfileFragment(RelationshipType.UNDEFINED);
+            assertTrue("a Page", ReturnRefresh.keepProfileOnPictureSync(page, "A04"));
+            assertTrue("a friend", ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.FRIEND), "A04"));
+            assertFalse("your own profile", ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.SELF), "A04"));
+            assertFalse("a profile not set up yet", ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(null), "A04"));
+            assertFalse("another screen", ReturnRefresh.keepProfileOnPictureSync(new Object(), "A04"));
+            assertFalse("no screen", ReturnRefresh.keepProfileOnPictureSync(null, "A04"));
+            assertFalse("a getter that isn't static", ReturnRefresh.keepProfileOnPictureSync(page, "A05"));
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains("kept a profile in place when your picture synced 2"));
+            assertTrue(report, report.contains("let Facebook refresh: your own profile 1"));
+            assertTrue(report, report.contains("let Facebook refresh: not a profile 4"));
+
+            Settings.BLOCK_RETURN_REFRESH.save(false);
+            assertFalse("the switch off", ReturnRefresh.keepProfileOnPictureSync(page, "A04"));
+            Settings.BLOCK_RETURN_REFRESH.save(true);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertFalse("Hushfacebook paused", ReturnRefresh.keepProfileOnPictureSync(page, "A04"));
+        } finally {
+            HookStatus.clear();
+        }
     }
 
     @Test public void clocksMovingBackCannotHoldTheFeed() {

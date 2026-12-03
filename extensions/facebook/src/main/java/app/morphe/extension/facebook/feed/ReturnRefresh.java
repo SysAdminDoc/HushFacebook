@@ -10,6 +10,10 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.os.SystemClock;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -65,6 +69,15 @@ public final class ReturnRefresh {
     private static final String KEPT_ON_TAB_AUTO_REFRESH = "kept the feed from the tab's auto refresh";
     private static final String KEPT_ON_TAB_ENTRY_HOT_LOAD = "kept the feed from the Home tab's hot load";
     private static final String KEPT_WHILE_AWAY = "kept the feed loaded while away";
+    static final String PICTURE_SYNC = "profile picture sync";
+    private static final String KEPT_PROFILE = "kept a profile in place when your picture synced";
+    private static final String NOT_A_PROFILE = "not a profile";
+    private static final String YOUR_OWN_PROFILE = "your own profile";
+    /** Facebook's profile and Page screen, and the relationship its picture sync still reloads. */
+    private static final String PROFILE_SCREEN = "com.facebook.timeline.fragment.ProfileFragment";
+    private static final String SELF = "SELF";
+    /** ProfileFragment's relationship getter, once a picture sync has looked it up. */
+    private static Method cachedRelationshipGetter;
     /** Prefix for a refusal's count label; one label per fixed reason from refreshBecause()/offBecause(). */
     private static final String LET_FACEBOOK_REFRESH = "let Facebook refresh: ";
     /** Why the first feed checks of a run go to Facebook: a launch is no return (#493). */
@@ -168,6 +181,69 @@ public final class ReturnRefresh {
             HookStatus.threw(FamilyNames.RETURN_REFRESH, "feed teardown", failure);
             return false;
         }
+    }
+
+    /**
+     * Called first thing where an open profile or Page hears that your own profile picture changed.
+     * Facebook's background picture sync says so now and then, often a few seconds after you leave
+     * for another app, and every open profile screen reloads from its newest post, so the Page you
+     * were reading is back at the top when you return (#637). True keeps a profile that isn't yours
+     * as it is while the switch is on. Your own still reloads, since its picture is the one that
+     * changed, and so does anything this can't read.
+     *
+     * @param screen the screen that would reload, ProfileFragment on a profile or Page
+     * @param relationshipGetter the name of ProfileFragment's static method answering how you relate to it
+     */
+    public static boolean keepProfileOnPictureSync(Object screen, String relationshipGetter) {
+        try {
+            HookStatus.invoked(FamilyNames.RETURN_REFRESH);
+            String relationship = relationshipOf(screen, relationshipGetter);
+            String off = offBecause();
+            String reason = off != null ? off
+                    : relationship == null ? NOT_A_PROFILE
+                    : SELF.equals(relationship) ? YOUR_OWN_PROFILE
+                    : null;
+            Logger.printDebug(() -> "Return refresh: your profile picture synced with a "
+                    + (relationship == null ? "screen" : relationship + " profile") + " open"
+                    + (reason == null ? ": keeping it where it is" : ": Facebook reloads it, " + reason));
+            HookStatus.counted(FamilyNames.RETURN_REFRESH, reason == null ? KEPT_PROFILE : LET_FACEBOOK_REFRESH + reason);
+            return reason == null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.RETURN_REFRESH, PICTURE_SYNC, failure);
+            return false;
+        }
+    }
+
+    /**
+     * How you relate to {@code screen}, the name of its RelationshipType, or null when it isn't a profile
+     * screen or its profile isn't set up yet. The getter's name comes from the patch, which found it
+     * by its shape, so nothing here resolves the rest of ProfileFragment's methods.
+     */
+    static String relationshipOf(Object screen, String relationshipGetter) throws ReflectiveOperationException {
+        if (screen == null || relationshipGetter == null) return null;
+        Class<?> type = screen.getClass();
+        if (!PROFILE_SCREEN.equals(type.getName())) return null;
+        Method getter = profileRelationship(type, relationshipGetter);
+        if (getter == null) return null;
+        Object relationship;
+        try {
+            relationship = getter.invoke(null, screen);
+        } catch (InvocationTargetException notSetUp) {
+            // Facebook's getter throws when the profile's context isn't there yet.
+            return null;
+        }
+        return relationship instanceof Enum<?> ? ((Enum<?>) relationship).name() : null;
+    }
+
+    private static synchronized Method profileRelationship(Class<?> type, String name) throws NoSuchMethodException {
+        if (cachedRelationshipGetter == null || cachedRelationshipGetter.getDeclaringClass() != type
+                || !cachedRelationshipGetter.getName().equals(name)) {
+            Method getter = type.getDeclaredMethod(name, type);
+            if (!Modifier.isStatic(getter.getModifiers())) return null;
+            getter.setAccessible(true);
+            cachedRelationshipGetter = getter;
+        }
+        return cachedRelationshipGetter;
     }
 
     /**
