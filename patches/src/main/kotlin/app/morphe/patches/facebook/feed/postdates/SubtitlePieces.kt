@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.feed.posttext.methodsWithString
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -40,7 +41,8 @@ private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
  * whether it's needed too, and with no song it isn't, so the line under the name closes up.
  */
 internal fun BytecodePatchContext.findSongLookup(): Method {
-    val texts = methodsWithString(SONG_LOG).filter { it.returnType == CHAR_SEQUENCE && it.parameterTypes.size == 1 }
+    // 589 asks a string table for the log's name (LX/01B8;->A00(I)).
+    val texts = methodsNaming(SONG_LOG) { it.returnType == CHAR_SEQUENCE && it.parameterTypes.size == 1 }
     val text = texts.singleOrNull() ?: refuse("expected one subtitle text method logging \"$SONG_LOG\", found ${texts.size}")
     val owner = text.definingClass
     val lookups = text.implementation!!.instructions.mapNotNull { instruction ->

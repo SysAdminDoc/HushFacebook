@@ -10,8 +10,14 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.feed.tableIndexAt
+import app.morphe.patches.facebook.feed.tableIndices
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -20,6 +26,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -44,9 +51,39 @@ class SubtitlePiecesFixtureTest {
                     "LX/02xl;->A0B:Ljava/lang/CharSequence;"
                 ),
         ),
+        // 589, read 2026-12-03: A01 asks the string table LX/01B8;->A00 for the impression's name
+        // (index 0x20f4), and LX/03hM;->A02 and LX/03ha;->A00 read the time from LX/03hh;->A0B.
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to (
+                "Lcom/facebook/feed/plugins/header/subtitle/impl/storyattribution/StoryAttributionPlugin;->A00(LX/04il;)LX/04pi;" to
+                    "LX/03hh;->A0B:Ljava/lang/CharSequence;"
+                ),
+        ),
     )
 
+    /** The builds whose song text asks a string table for the impression's name rather than holding it. */
+    private val songTableBuilds = setOf("589.0.0.103.55")
+
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
+
+    /** The classes whose methods ask a string table among [holders] for [literal], the way the patch's search finds them. */
+    private fun tableAskers(bundle: File, holders: List<ClassDef>, literal: String): Set<String> {
+        val tables = holders.filter { owner -> owner.methods.any { isStringTable(it) && holdsString(it, literal) } }.associateBy { it.type }
+        if (tables.isEmpty()) return emptySet()
+        val indices = HashMap<MethodReference, Set<Int>>()
+        fun asksTable(method: Method): Boolean {
+            val code = method.implementation?.instructions?.toList() ?: return false
+            return code.indices.any { at ->
+                val index = tableIndexAt(code, at) ?: return@any false
+                val call = (code[at] as ReferenceInstruction).reference as MethodReference
+                val table = tables[call.definingClass] ?: return@any false
+                index in indices.getOrPut(call) { resolveStatic(table, call)?.let { tableIndices(it, literal) }.orEmpty() }
+            }
+        }
+        return FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in tables } }) {
+            !holdsString(it, literal) && asksTable(it)
+        }.mapTo(HashSet()) { it.definingClass }
+    }
 
     private fun Instruction.names(call: String) = (this as? ReferenceInstruction)?.reference?.toString() == call
 
@@ -67,7 +104,10 @@ class SubtitlePiecesFixtureTest {
                 val name = bundle.name
                 val abi = name.substringAfter("-$version-").substringBefore(".apkm")
                 val extension = ExtensionDex.classDef(POST_DATES)
-                val holders = (FixtureDex.classesHolding(bundle, SONG_LOG) + FixtureDex.classesHolding(bundle, TIME_MISSING))
+                val songHolders = FixtureDex.classesHolding(bundle, SONG_LOG).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val askers = tableAskers(bundle, songHolders, SONG_LOG)
+                assertEquals("$name: whether the song text asks a string table: $askers", version in songTableBuilds, askers.isNotEmpty())
+                val holders = (songHolders + FixtureDex.classesHolding(bundle, TIME_MISSING) + FixtureDex.classes(bundle, askers).values)
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
                 val lookup = PatchContexts.of(holders.values.toList() + extension).findSongLookup()
                 val time = PatchContexts.of(holders.values.toList() + extension).findTimeText()
