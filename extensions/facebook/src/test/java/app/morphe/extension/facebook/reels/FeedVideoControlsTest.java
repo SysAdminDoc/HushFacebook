@@ -1579,6 +1579,8 @@ public class FeedVideoControlsTest {
         final List<android.graphics.RectF> pills = new ArrayList<>();
         final List<String> texts = new ArrayList<>();
         final List<Float> textXs = new ArrayList<>();
+        final List<Float> textYs = new ArrayList<>();
+        final List<Integer> textColors = new ArrayList<>();
         final List<android.graphics.Paint.Align> aligns = new ArrayList<>();
         int circles;
     }
@@ -1596,6 +1598,8 @@ public class FeedVideoControlsTest {
             @Override public void drawText(String text, float x, float y, android.graphics.Paint paint) {
                 drawn.texts.add(text);
                 drawn.textXs.add(x);
+                drawn.textYs.add(y);
+                drawn.textColors.add(paint.getColor());
                 drawn.aligns.add(paint.getTextAlign());
             }
         });
@@ -2363,9 +2367,10 @@ public class FeedVideoControlsTest {
     /**
      * #563: Facebook writes a Page's name along a story's bottom left, across the middle of the bar, and
      * the white times drawn there ran into it (S22, Manorama News TV, 2026-11-29). They sit at the bar's
-     * right end now, on a dark pill so they read over whatever is under them.
+     * right end now. The reporter asked for them without the dark pill behind them (2026-12-03), so
+     * they're white over the video, above the line, like the feed's times.
      */
-    @Test public void aStorysTimesSitAtTheBarsRightEndOnAPill() {
+    @Test public void aStorysTimesSitAtTheBarsRightEndWithNoPill() {
         storyShows();
         storyBarOn();
         save(Settings.STORY_SEEK_BAR_TIMES, true);
@@ -2378,11 +2383,10 @@ public class FeedVideoControlsTest {
         float end = drawn.textXs.get(0);
         assertTrue("ends near the bar's right end: " + end + " of " + bar.getWidth(),
                 end <= bar.getWidth() && end >= bar.getWidth() - 10 * density);
-        assertEquals("one pill behind it", 1, drawn.pills.size());
-        android.graphics.RectF pill = drawn.pills.get(0);
-        assertEquals(bar.getWidth(), pill.right, 0.5f);
-        assertTrue("the pill reaches past the time's end", pill.right > end);
-        assertTrue("and keeps to the right half: " + pill, pill.left > bar.getWidth() / 2f);
+        assertTrue("no pill behind it: " + drawn.pills, drawn.pills.isEmpty());
+        assertEquals("white", 0xFFFFFFFF, (int) drawn.textColors.get(0));
+        float line = bar.getHeight() - 6 * density;
+        assertTrue("above the line: " + drawn.textYs.get(0) + " over " + line, drawn.textYs.get(0) < line);
     }
 
     /** #563: the time so far and the story's length, as "0:03 / 0:15", on a story's bar. */
