@@ -37,6 +37,8 @@ import org.junit.Test
 class ReelLongVideoButtonsFixtureTest {
     private val buttonList = "Lcom/google/common/collect/ImmutableList;"
 
+    private val listBuilder = "Lcom/google/common/collect/ImmutableList\$Builder;"
+
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
     private fun Instruction.called() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -96,8 +98,13 @@ class ReelLongVideoButtonsFixtureTest {
                     body.subList(at + 1, at + 5).map { it.opcode })
                 assertEquals("$name: all on the list's register", listOf(list, list, list, list),
                     body.subList(at + 1, at + 5).map { (it as OneRegisterInstruction).registerA })
-                assertTrue("$name: past the return, the builder goes on to build its own list",
-                    body.drop(at + 5).any { it.called()?.name == "build" })
+                // 589 builds it in an outlined static step that takes the builder and calls build.
+                val builds = body.drop(at + 5).mapNotNull { it.called() }.filter { call ->
+                    call.name == "build" || call.parameterTypes.map(CharSequence::toString) == listOf(listBuilder) &&
+                        call.returnType == buttonList && FixtureDex.classes(bundle, setOf(call.definingClass)).values.single().methods
+                            .single { it.name == call.name && it.returnType == call.returnType }.body().any { it.called()?.name == "build" }
+                }
+                assertTrue("$name: past the return, the builder goes on to build its own list", builds.isNotEmpty())
                 checked += version
             }
         }
