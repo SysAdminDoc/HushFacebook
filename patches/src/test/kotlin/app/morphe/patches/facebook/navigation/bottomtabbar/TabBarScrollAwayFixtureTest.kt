@@ -41,6 +41,12 @@ import java.io.File
  * without it.
  */
 class TabBarScrollAwayFixtureTest {
+    /** The builds whose traced scroll leaves its work to a method of the controller's own (589 `LX/03BB;->A0O`). */
+    private val scrollHelperBuilds = setOf("589.0.0.103.55")
+
+    /** The builds whose snap takes the view from the scroll listener, not off the manager (589 `LX/03BB;->A0I`). */
+    private val listenerViewBuilds = setOf("589.0.0.103.55")
+
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
     private fun declaredBundles(): Map<String, List<File>> {
@@ -71,9 +77,10 @@ class TabBarScrollAwayFixtureTest {
         val pagerHolders: List<ClassDef>,
         val controllers: List<ClassDef>,
         val nudgeHolders: List<ClassDef>,
+        val managers: List<ClassDef>,
     ) {
         fun context() = PatchContexts.of(
-            (gateHolders + gateClass + topHolders + entry + pagerHolders + controllers + nudgeHolders).distinctBy { it.type },
+            (gateHolders + gateClass + topHolders + entry + pagerHolders + controllers + nudgeHolders + managers).distinctBy { it.type },
         )
     }
 
@@ -91,8 +98,10 @@ class TabBarScrollAwayFixtureTest {
         assertTrue("$name: nothing is traced as \"$CONTROLLER_SCROLL\"", controllers.isNotEmpty())
         val nudgeHolders = nonExtension(bundle, COMPOSER_NUDGE)
         assertTrue("$name: nothing schedules \"$COMPOSER_NUDGE\"", nudgeHolders.isNotEmpty())
+        val managers = nonExtension(bundle, RELOAD_CONTENT)
+        assertTrue("$name: nothing is traced as \"$RELOAD_CONTENT\"", managers.isNotEmpty())
         return Pieces(holders, gateClass, topHolders, FixtureDex.classes(bundle, setOf(entryType)).values.single(), pagerHolders,
-            controllers, nudgeHolders)
+            controllers, nudgeHolders, managers)
     }
 
     @Test
@@ -106,8 +115,16 @@ class TabBarScrollAwayFixtureTest {
                 val controller = pieces.controllers.single { it.type == step.definingClass }
                 assertEquals("$name: the show step takes the distance, which bars, and the entries",
                     listOf("I", "Z", "Ljava/util/List;"), step.parameterTypes.map(CharSequence::toString))
-                // Negative control: the hide step has the same shape and comes before the trace name.
-                val scroll = controller.methods.single { method -> method.code().any { it.loads() == CONTROLLER_SCROLL } }
+                // Negative control: the hide step has the same shape and comes before the trace name, in the
+                // traced scroll or, on 589, in the method of the controller's own it calls.
+                val traced = controller.methods.single { method -> method.code().any { it.loads() == CONTROLLER_SCROLL } }
+                val scroll = controller.methods.single { method -> method.code().any { it.loads() == SHOW_BARS } }
+                assertEquals("$name: whether the scroll's work is in a method the traced scroll calls", version in scrollHelperBuilds, scroll != traced)
+                if (scroll != traced) {
+                    assertTrue("$name: the traced scroll calls ${scroll.name}", traced.code().any {
+                        it.calls() == "${controller.type}->${scroll.name}(${scroll.parameterTypes.joinToString("")})${scroll.returnType}"
+                    })
+                }
                 val stepCalls = scroll.code().withIndex().filter { (_, instruction) ->
                     instruction.calls()?.startsWith("${controller.type}->${step.name}(") == true
                 }
@@ -118,7 +135,14 @@ class TabBarScrollAwayFixtureTest {
                 assertTrue("$name: no hide step of the same shape before \"$SHOW_BARS\"", hideSteps.isNotEmpty())
                 assertTrue("$name: the hide step was taken for the show step", "${controller.type}->${step.name}(IZLjava/util/List;)V" !in hideSteps)
 
-                val (manager, content) = scrollContent(controller)
+                val (manager, content) = scrollContent(controller) { type -> pieces.managers.singleOrNull { it.type == type } }
+                val snapReads = controller.methods.filter { method -> method.code().any { it.loads() == SNAP_SHOWN } }
+                    .any { snap -> snap.code().any { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.toString() == content.toString() } }
+                assertEquals("$name: whether the snap reads the view off the manager itself", version !in listenerViewBuilds, snapReads)
+                assertTrue("$name: the manager's reload reads the view", pieces.managers.single { it.type == manager.type }.methods.any { method ->
+                    method.code().any { it.loads() == RELOAD_CONTENT } &&
+                        method.code().any { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.toString() == content.toString() }
+                })
                 assertEquals("$name: the view the bars scroll with", "Landroid/view/View;", content.type)
                 assertEquals("$name: the manager is the controller's own field", controller.type, manager.definingClass)
                 assertEquals("$name: the view is read off the manager", manager.type, content.definingClass)
@@ -319,9 +343,10 @@ class TabBarScrollAwayFixtureTest {
                     assertTrue("$where isn't in the class traced as \"$SET_TOP_VIEWS\" or one loading \"$BOTTOM_TABS_CONTAINER\"",
                         switch.definingClass == topScrollAwayViews(pieces.topHolders).definingClass ||
                             pieces.gateHolders.any { it.type == switch.definingClass })
-                    // 586 checks the session isn't null first (three instructions), still before any branch.
+                    // 586 checks the session isn't null first (three instructions), still before any branch; 589
+                    // loads two constants it uses later before that check.
                     val opens = switch.code().indexOfFirst { it.loads() == trace }
-                    assertTrue("$where opens its trace first", opens in 0..3 &&
+                    assertTrue("$where opens its trace first", opens in 0..4 &&
                         switch.code().take(opens).none { it is com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction })
                     val original = switch.code()
                     val patched = context.mutableClassDefBy(switch.definingClass).methods.single { it.sameAs(switch) }.code()

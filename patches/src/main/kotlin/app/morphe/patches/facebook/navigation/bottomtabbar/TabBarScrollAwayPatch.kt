@@ -76,6 +76,9 @@ internal const val TOP_BARS_TAKEN_BACK = "$TAB_BAR_SCROLL_AWAY->topBarsTakenBack
 internal const val CONTROLLER_SCROLL = "BaseScrollAwayNavigationController.onScroll"
 internal const val SHOW_BARS = "BaseScrollAwayNavigationController.showCurrentScrollAwayViews"
 internal const val SNAP_SHOWN = "BaseScrollAwayNavigationController.snapToFullyShown"
+
+/** The trace name of the scroll-away content manager's reload, which reads the view the bars scroll with. */
+internal const val RELOAD_CONTENT = "ScrollAwayNavigationContentFragmentManager.reloadScrollAwayContent"
 internal const val SHOWN_AT_TOP = "$TAB_BAR_SCROLL_AWAY->shownAtTop(Ljava/lang/Object;I)I"
 
 /** The name Facebook schedules its nudge of the feed after a cold start under. */
@@ -176,7 +179,7 @@ internal val tabBarScrollAwayPatch = patch {
             val controllers = classDefByStrings(CONTROLLER_SCROLL, StringComparisonType.EQUALS)
                 .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
             val step = barsShowStep(controllers)
-            val (manager, content) = scrollContent(controllers.single { it.type == step.definingClass })
+            val (manager, content) = scrollContent(controllers.single { it.type == step.definingClass }) { classDefByOrNull(it) }
             mutableClassDefBy(step.definingClass).findMutableMethodOf(step).showsBarsAtTop(manager, content)
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so the tab bar can stop short of the bottom as the feed comes back to its top")
@@ -195,12 +198,19 @@ internal val tabBarScrollAwayPatch = patch {
 /**
  * The step of Facebook's scroll-away controller that brings the bars back by a distance as the feed
  * scrolls up (588 `LX/03Fg;->A0G`): the one method of its own class taking (int, boolean, List) that
- * the method of [controllers] traced as [CONTROLLER_SCROLL] calls after it loads [SHOW_BARS]. The
- * hide step before it has the same shape, so the trace name tells them apart. Refuses unless one.
+ * the method of [controllers] traced as [CONTROLLER_SCROLL] calls after it loads [SHOW_BARS]. 589 moves
+ * that work into a method of the controller's own the traced one calls (`LX/03BB;->A0O`, traced as
+ * scrollCurrentScrollAwayViews), so the methods it calls in its class are read too. The hide step
+ * before it has the same shape, so the trace name tells them apart. Refuses unless one.
  */
 internal fun barsShowStep(controllers: List<ClassDef>): Method {
     val steps = controllers.flatMap { controller ->
-        controller.methods.filter { method -> method.implementation?.instructions?.any { loadsString(it, CONTROLLER_SCROLL) } == true }
+        val scrolls = controller.methods.filter { method -> method.implementation?.instructions?.any { loadsString(it, CONTROLLER_SCROLL) } == true }
+        val helpers = scrolls.flatMap { scroll -> scroll.implementation!!.instructions.mapNotNull(::calledMethod) }
+            .filter { it.definingClass == controller.type }
+            .mapNotNull { called -> controller.methods.firstOrNull { it.name == called.name && MethodUtil.methodSignaturesMatch(it, called) } }
+            .filter { it.implementation != null }
+        (scrolls + helpers).distinctBy { "${it.name}${it.parameterTypes}${it.returnType}" }
             .flatMap { scroll ->
                 val code = scroll.implementation!!.instructions.toList()
                 val from = code.indexOfFirst { loadsString(it, SHOW_BARS) }
@@ -219,13 +229,18 @@ internal fun barsShowStep(controllers: List<ClassDef>): Method {
 /**
  * Where [controller] keeps the view the bars scroll with (588 `LX/03Fg;->A07`, then that object's
  * `A01`): in its method traced as [SNAP_SHOWN], a field read off this, then a View field read off
- * what it gave and tested as a RecyclerView, which the snap scrolls. Refuses unless exactly one pair.
+ * what it gave and tested as a RecyclerView, which the snap scrolls. 589's snap takes that view from
+ * the scroll listener instead and only null-tests the manager it reads off this (`LX/03BB;->A07`), so
+ * there the view is the one View field of its own the manager's reload, traced as [RELOAD_CONTENT],
+ * reads (`LX/037c;->A01`, the field 588's snap and reload both read), with the manager's class from
+ * [classOf]. Refuses unless exactly one pair.
  */
-internal fun scrollContent(controller: ClassDef): Pair<FieldReference, FieldReference> {
-    val pairs = controller.methods.filter { method ->
+internal fun scrollContent(controller: ClassDef, classOf: (String) -> ClassDef? = { null }): Pair<FieldReference, FieldReference> {
+    val snaps = controller.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { loadsString(it, SNAP_SHOWN) } == true
-    }.flatMap { snap ->
+    }
+    val pairs = snaps.flatMap { snap ->
         val code = snap.implementation!!.instructions.toList()
         val self = snap.implementation!!.registerCount - snap.parameterTypes.sumOf { parameterSize(it.toString()) } - 1
         code.indices.mapNotNull { at ->
@@ -245,8 +260,43 @@ internal fun scrollContent(controller: ClassDef): Pair<FieldReference, FieldRefe
                 ((code[view] as ReferenceInstruction).reference as FieldReference)
         }
     }.distinctBy { (manager, content) -> "$manager $content" }
-    return pairs.singleOrNull()
-        ?: refuse("expected one view the bars scroll with in ${controller.type}'s \"$SNAP_SHOWN\", found ${pairs.size}")
+    if (pairs.isNotEmpty()) {
+        return pairs.singleOrNull()
+            ?: refuse("expected one view the bars scroll with in ${controller.type}'s \"$SNAP_SHOWN\", found ${pairs.size}")
+    }
+    val managed = snaps.filter { snap ->
+        snap.implementation!!.instructions.any {
+            it.opcode == Opcode.INSTANCE_OF && ((it as ReferenceInstruction).reference as TypeReference).type == RECYCLER_VIEW
+        }
+    }.flatMap { snap ->
+        val code = snap.implementation!!.instructions.toList()
+        val self = snap.implementation!!.registerCount - snap.parameterTypes.sumOf { parameterSize(it.toString()) } - 1
+        code.indices.mapNotNull { at ->
+            val holder = code[at].takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return@mapNotNull null
+            val test = code.getOrNull(at + 1)
+            if (holder.registerB != self || (test?.opcode != Opcode.IF_NEZ && test?.opcode != Opcode.IF_EQZ) ||
+                (test as OneRegisterInstruction).registerA != holder.registerA
+            ) return@mapNotNull null
+            val manager = (code[at] as ReferenceInstruction).reference as FieldReference
+            val owner = classOf(manager.type) ?: return@mapNotNull null
+            val views = owner.methods.filter { method ->
+                !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.implementation?.instructions?.any { loadsString(it, RELOAD_CONTENT) } == true
+            }.flatMap { reload ->
+                val ownSelf = reload.implementation!!.registerCount - reload.parameterTypes.sumOf { parameterSize(it.toString()) } - 1
+                reload.implementation!!.instructions.mapNotNull { instruction ->
+                    if (instruction.opcode != Opcode.IGET_OBJECT || (instruction as TwoRegisterInstruction).registerB != ownSelf) {
+                        return@mapNotNull null
+                    }
+                    ((instruction as ReferenceInstruction).reference as FieldReference)
+                        .takeIf { it.definingClass == owner.type && it.type == VIEW }
+                }
+            }.distinctBy { it.toString() }
+            views.singleOrNull()?.let { manager to it }
+        }
+    }.distinctBy { (manager, content) -> "$manager $content" }
+    return managed.singleOrNull()
+        ?: refuse("expected one view the bars scroll with in ${controller.type}'s \"$SNAP_SHOWN\" or its manager's reload, found ${managed.size}")
 }
 
 /**
