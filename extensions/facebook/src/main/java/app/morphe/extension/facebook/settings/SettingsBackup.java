@@ -632,6 +632,7 @@ public final class SettingsBackup {
             Settings.SEARCH_DATE_RANGE,
             Settings.SEARCH_POSTS_TAB,
             Settings.SEARCH_VIDEOS_TAB,
+            Settings.HIDE_META_AI_SEARCH_TAB,
             Settings.SEARCH_SAVED_BUTTON,
             Settings.SEARCH_INSIDE_PROFILES,
             Settings.BLOCK_TRENDING_VIDEO_NOTIFICATIONS,

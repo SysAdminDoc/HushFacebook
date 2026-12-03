@@ -40,6 +40,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * open with no results for any search. A tap rebuilds the row from Facebook's
  * stored chips, which never include the added ones, so with more than one added the patch also
  * hands over the label of each tapped chip, and a row with none marked marks the one tapped last.
+ *
+ * <p>Hide the Meta AI tab in search (#667) takes the Meta AI chip out of the same rows, before any
+ * chip goes in. Facebook puts it first, unmarked, over the All results (S22, 588). The chip is told
+ * by the label Facebook's table gives its tab, or by its English label when the table has none for
+ * it. A Meta AI chip that is marked, the row over Meta AI's own results, stays, so that page keeps a
+ * row that says where it is.
  */
 public final class SearchPostsTab {
     /** The posts tab, as Facebook's tab enum names it. */
@@ -50,6 +56,18 @@ public final class SearchPostsTab {
 
     /** The tab the added chips go after. */
     static final String REELS_TAB = "REELS";
+
+    /**
+     * Meta AI's tab, as the tab enum the chip row's table uses names it on 588 and 589. META_AI_SERP,
+     * also in the dex, belongs to another enum the table never holds.
+     */
+    static final String META_AI_TAB = "META_AI_MODE";
+
+    /** The Meta AI chip's label in English, for a table that labels no Meta AI tab (S22, 588). */
+    static final String META_AI_LABEL = "Meta AI";
+
+    /** What the report counts each time the Meta AI chip leaves the row. */
+    static final String META_AI_REMOVED = "Meta AI chip taken out";
 
     /** The member the report names once the row's chips have been handed over. */
     static final String CHIPS = "search result chips";
@@ -88,8 +106,11 @@ public final class SearchPostsTab {
             List<String> tabs = new ArrayList<>(2);
             if (Settings.SEARCH_POSTS_TAB.get()) tabs.add(POSTS_TAB);
             if (Settings.SEARCH_VIDEOS_TAB.get()) tabs.add(VIDEOS_TAB);
-            if (tabs.isEmpty()) return chips;
-            return withTabs(chips, testLabels != null ? testLabels : tabLabels(Utils.getContext()), tabs);
+            boolean noMetaAi = Settings.HIDE_META_AI_SEARCH_TAB.get();
+            if (tabs.isEmpty() && !noMetaAi) return chips;
+            Map<?, ?> labels = testLabels != null ? testLabels : tabLabels(Utils.getContext());
+            List<?> row = noMetaAi ? withoutMetaAi(chips, labels) : chips;
+            return tabs.isEmpty() ? row : withTabs(row, labels, tabs);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, CHIPS, failure);
             return chips;
@@ -165,6 +186,38 @@ public final class SearchPostsTab {
         }
         Logger.printDebug(() -> "Search posts tab: " + added + " go in, making " + out);
         return row;
+    }
+
+    /**
+     * [chips] without the Meta AI chip: the one labelled as [labels] labels {@link #META_AI_TAB}, or
+     * {@link #META_AI_LABEL}. A marked one stays, and so does a row that would be left empty. The
+     * same list when nothing leaves.
+     */
+    static List<?> withoutMetaAi(List<?> chips, @Nullable Map<?, ?> labels) throws ReflectiveOperationException {
+        String named = labelOf(labels, META_AI_TAB);
+        List<Object> kept = null;
+        for (int i = 0; i < chips.size(); i++) {
+            Object chip = chips.get(i);
+            String label = label(chip);
+            boolean metaAi = label != null && (label.equals(named) || META_AI_LABEL.equals(label));
+            if (metaAi && !marked(chip)) {
+                if (kept == null) kept = new ArrayList<>(chips.subList(0, i));
+                continue;
+            }
+            if (kept != null) kept.add(chip);
+        }
+        if (kept == null || kept.isEmpty()) return chips;
+        HookStatus.counted(FAMILY, META_AI_REMOVED);
+        final int left = chips.size() - kept.size();
+        Logger.printDebug(() -> "Search posts tab: took " + left + " Meta AI chip out of " + chips.size());
+        return kept;
+    }
+
+    /** Whether [chip] is the marked one, as its (selected, id, label) constructor's flag reads. False when it can't tell. */
+    private static boolean marked(Object chip) throws ReflectiveOperationException {
+        if (chip == null) return false;
+        Field selected = selectedField(chip.getClass());
+        return selected != null && selected.getBoolean(chip);
     }
 
     /**

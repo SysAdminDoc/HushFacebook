@@ -315,6 +315,8 @@ final class AppPages {
                 search.addPreference(toggle(context, Settings.SEARCH_VIDEOS_TAB,
                         L10n.t("Puts Videos in the row over search results, next to Posts, so you can see only videos "
                                 + "for what you searched.")));
+                search.addPreference(toggle(context, Settings.HIDE_META_AI_SEARCH_TAB,
+                        L10n.t("Takes Meta AI out of the row over search results.")));
             }
             if (build.contains(PatchFamily.SEARCH_SAVED_BUTTON)) {
                 search.addPreference(toggle(context, Settings.SEARCH_SAVED_BUTTON,

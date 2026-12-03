@@ -1386,6 +1386,10 @@ Puts Hushfacebook settings in the menu you get by holding Facebook's icon. Off, 
 Puts Playback speed on the menu's first page, with Save and Report, so it's one tap away. Off, it stays under More options.	يضع سرعة التشغيل في الصفحة الأولى من القائمة، مع حفظ وبلاغ، حتى تكون على بعد نقرة واحدة. متوقف، يبقى تحت خيارات أكثر.
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	يضع المنشورات مرة أخرى في صف فوق نتائج البحث، بعد الريلز، حتى ترى فقط المنشورات لما بحثت عنه.
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	يضع «الفيديوهات» في الصف فوق نتائج البحث، بجانب المنشورات، حتى ترى الفيديوهات فقط لما بحثت عنه.
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	إخفاء علامة تبويب Meta AI في البحث
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	يزيل Meta AI من الصف فوق نتائج البحث.
 Puts the speaker button in the side column of reels, right above the three dots. A change shows from the next reel.	يضع زر مكبر الصوت في العمود الجانبي للريلز، فوق النقاط الثلاث مباشرة. يظهر التغيير من الريل التالي.
 Puts your words or Facebook's logo back at the top of Home. Restart Facebook to see the change.	يضع كلماتك أو شعار فيسبوك مرة أخرى في أعلى الرئيسية. أعد تشغيل فيسبوك لترى التغيير.
 Putting your settings back	إعادة إعداداتك

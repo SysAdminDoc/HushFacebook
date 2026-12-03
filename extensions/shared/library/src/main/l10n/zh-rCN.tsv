@@ -2773,6 +2773,10 @@ Show Posts in search	在搜索中显示帖子
 Show Videos in search	在搜索中显示视频
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	把“帖子”放回搜索结果上方的那一行，排在 Reels 之后，这样你可以只看与搜索内容相关的帖子。
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	把“视频”放进搜索结果上方的那一行，排在“帖子”旁边，这样你可以只看搜索内容的视频。
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	隐藏搜索中的 Meta AI 标签
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	把 Meta AI 从搜索结果上方的那一行移除。
 Saved button in search	搜索中的收藏按钮
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	在搜索栏末尾放一个“收藏”按钮，点一下就能看到你收藏的帖子和视频。重启 Facebook 后可看到更改。
 Restore feed sound after opened videos	打开视频后恢复动态的声音

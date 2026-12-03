@@ -2778,6 +2778,10 @@ Show Posts in search	Mostrar Publicaciones en la búsqueda
 Show Videos in search	Mostrar Videos en la búsqueda
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	Vuelve a poner Publicaciones en la fila sobre los resultados de búsqueda, después de Reels, para que veas solo publicaciones de lo que buscaste.
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	Pone «Videos» en la fila sobre los resultados de búsqueda, junto a Publicaciones, para ver solo videos de lo que buscaste.
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	Ocultar la pestaña Meta AI en la búsqueda
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	Quita Meta AI de la fila sobre los resultados de búsqueda.
 Saved button in search	Botón Guardado en la búsqueda
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	Pone un botón Guardado al final de la barra de búsqueda, para que tus publicaciones y videos guardados estén a un toque. Reinicia Facebook para ver el cambio.
 Restore feed sound after opened videos	Restaurar el sonido del feed tras abrir vídeos

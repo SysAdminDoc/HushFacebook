@@ -27,6 +27,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Ignore holds that stop a scroll` under Comments and writing keeps the reactions shut when the finger you hold down is the one that stopped the feed mid-scroll, or it dragged the feed first. That covers Facebook's own long press on Like and `Hold a feed photo to react`. Holding on a feed that's already still works the way it did. It starts off. (#657)
 * `Frosted post menu` under News feed turns a post's 3-dot menu into frosted glass with the feed blurred behind it, in dark and light mode. It follows the Bar opacity and Blur strength you set for See-through bars and needs Android 10 or newer. It starts off. (#641)
 * `Hold the Home tab for Hushfacebook settings` under Tabs and navigation opens the settings when you press and hold the Home tab. Facebook's own hold on Home only does what a tap does, and a tap on Home still works as before. It starts off. (#605)
+* `Hide the Meta AI tab in search` under Search takes the Meta AI chip out of the row of tabs over your search results. It starts off. (#667)
 
 ### Fixed
 

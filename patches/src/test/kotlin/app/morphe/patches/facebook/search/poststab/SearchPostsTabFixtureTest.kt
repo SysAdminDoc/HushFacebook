@@ -71,6 +71,9 @@ class SearchPostsTabFixtureTest {
         assertTrue("$where: ${table.definingClass}'s table has Reels", "REELS" in tabs)
         // Videos (#483) is in it too, the tab its chip opens.
         assertTrue("$where: ${table.definingClass}'s table has the videos tab", "BLENDED_SHOWS_HOME" in tabs)
+        // Hide the Meta AI tab in search (#667) looks the Meta AI chip's label up under this name.
+        assertTrue("$where: ${table.definingClass}'s tabs have no META_AI_MODE; AI tabs: ${tabs.filter { "AI" in it }}",
+            "META_AI_MODE" in tabs)
 
         // A tap's handler: one method looks a String parameter up in the table.
         val tap = tapHandler(rowClass, table)

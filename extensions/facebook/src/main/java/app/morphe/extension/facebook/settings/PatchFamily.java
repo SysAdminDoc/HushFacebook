@@ -362,7 +362,7 @@ public enum PatchFamily {
     SEARCH_DATE_RANGE(FamilyNames.SEARCH_DATE_RANGE, "searchDateRange", null,
             Settings.SEARCH_DATE_RANGE),
     SEARCH_POSTS_TAB(FamilyNames.SEARCH_POSTS_TAB, "searchPostsTab", null,
-            Settings.SEARCH_POSTS_TAB, Settings.SEARCH_VIDEOS_TAB),
+            Settings.SEARCH_POSTS_TAB, Settings.SEARCH_VIDEOS_TAB, Settings.HIDE_META_AI_SEARCH_TAB),
     SEARCH_SAVED_BUTTON(FamilyNames.SEARCH_SAVED_BUTTON, "searchSavedButton", null,
             Settings.SEARCH_SAVED_BUTTON),
     SEARCH_INSIDE_PROFILES(FamilyNames.SEARCH_INSIDE_PROFILES, "searchInsideProfiles", null,

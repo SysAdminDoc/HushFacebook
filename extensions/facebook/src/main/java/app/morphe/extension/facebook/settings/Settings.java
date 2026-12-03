@@ -3107,6 +3107,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_search_videos_tab", FALSE);
 
     /**
+     * The Meta AI chip leaves the row over search results (#667), through the same hook as the Posts
+     * and Videos chips. Hide Meta AI in search leaves that chip, so this is its own switch. Off by default.
+     */
+    public static final BooleanSetting HIDE_META_AI_SEARCH_TAB =
+            new BooleanSetting("hushfacebook_hide_meta_ai_search_tab", FALSE);
+
+    /**
      * A Saved button at the end of the search bar opens Facebook's Saved screen
      * ({@link app.morphe.extension.facebook.search.SearchSavedButton}, #433). Off by default. The
      * button goes in as Facebook builds the bar, so turning it on takes a restart.

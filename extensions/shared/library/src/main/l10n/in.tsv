@@ -2778,6 +2778,10 @@ Show Posts in search	Tampilkan Postingan di pencarian
 Show Videos in search	Tampilkan Video di pencarian
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	Mengembalikan Postingan ke baris di atas hasil pencarian, setelah Reels, agar kamu bisa melihat postingan saja untuk yang kamu cari.
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	Menaruh Video di baris atas hasil pencarian, di sebelah Postingan, agar kamu bisa melihat video saja untuk yang kamu cari.
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	Sembunyikan tab Meta AI di pencarian
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	Menghapus Meta AI dari baris di atas hasil pencarian.
 Saved button in search	Tombol Tersimpan di pencarian
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	Menaruh tombol Tersimpan di ujung bilah pencarian, agar postingan dan video yang kamu simpan cukup satu ketukan saja. Mulai ulang Facebook untuk melihat perubahannya.
 Restore feed sound after opened videos	Pulihkan suara Kabar Beranda setelah membuka video

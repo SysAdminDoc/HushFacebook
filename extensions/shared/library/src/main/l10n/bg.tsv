@@ -2778,6 +2778,10 @@ Show Posts in search	Показване на „Публикации“ в тъ�
 Show Videos in search	Показване на „Видеа“ в търсенето
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	Връща „Публикации“ в реда над резултатите от търсенето, след Reels, за да виждаш само публикации за това, което си търсил.
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	Добавя „Видеа“ в реда над резултатите от търсенето, до „Публикации“, за да виждаш само видеа за това, което си търсил.
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	Скриване на раздела Meta AI в търсенето
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	Премахва Meta AI от реда над резултатите от търсенето.
 Saved button in search	Бутон „Запазено“ в търсенето
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	Слага бутон „Запазено“ в края на лентата за търсене, така че запазените ти публикации и видеа са на едно докосване. Рестартирай Facebook, за да видиш промяната.
 Restore feed sound after opened videos	Връщане на звука в новините след отворени видеа

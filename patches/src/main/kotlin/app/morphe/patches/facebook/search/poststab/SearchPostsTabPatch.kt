@@ -92,8 +92,8 @@ val searchPostsTabPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Search posts tab",
     description = "Puts the Posts chip back in the row over search results, after Reels, so you can see only posts " +
-        "for what you searched. A Videos chip can go in next to it too. Turn each on or off in " +
-        "Hushfacebook settings > Search.",
+        "for what you searched. A Videos chip can go in next to it too, and the Meta AI chip can come out. Turn each " +
+        "on or off in Hushfacebook settings > Search.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, facebookExtensionPatch)

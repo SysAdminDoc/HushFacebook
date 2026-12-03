@@ -2778,6 +2778,10 @@ Show Posts in search	Hiện Bài viết trong tìm kiếm
 Show Videos in search	Hiện Video trong tìm kiếm
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	Đưa Bài viết trở lại hàng phía trên kết quả tìm kiếm, sau Reels, để bạn chỉ xem bài viết cho nội dung đã tìm.
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	Đặt Video vào hàng phía trên kết quả tìm kiếm, cạnh Bài viết, để bạn chỉ xem video cho nội dung đã tìm.
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	Ẩn tab Meta AI trong tìm kiếm
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	Bỏ Meta AI khỏi hàng phía trên kết quả tìm kiếm.
 Saved button in search	Nút Đã lưu trong tìm kiếm
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	Đặt nút Đã lưu ở cuối thanh tìm kiếm, để bài viết và video bạn đã lưu chỉ cách một lần chạm. Hãy khởi động lại Facebook để thấy thay đổi.
 Restore feed sound after opened videos	Khôi phục âm thanh bảng tin sau khi mở video

@@ -47,7 +47,7 @@ public class SearchPostsTabTest {
     /** Stands in for Facebook's tab enum. */
     public enum Tab {
         UNSET_OR_UNRECOGNIZED_ENUM_VALUE, BLENDED, BLENDED_STORIES, REELS, USERS, GROUPS, BLENDED_PHOTOS,
-        BLENDED_SHOWS_HOME
+        BLENDED_SHOWS_HOME, META_AI_MODE
     }
 
     /** Stands in for a chip: selected, then its id and label, as Facebook makes them. */
@@ -73,6 +73,7 @@ public class SearchPostsTabTest {
         out.put("Reels", Tab.REELS);
         out.put("Photos", Tab.BLENDED_PHOTOS);
         out.put("Videos", Tab.BLENDED_SHOWS_HOME);
+        out.put("Meta AI", Tab.META_AI_MODE);
         return out;
     }
 
@@ -88,6 +89,7 @@ public class SearchPostsTabTest {
         PauseForTests.resume();
         Settings.SEARCH_POSTS_TAB.resetToDefault();
         Settings.SEARCH_VIDEOS_TAB.resetToDefault();
+        Settings.HIDE_META_AI_SEARCH_TAB.resetToDefault();
         SearchPostsTab.tapped = null;
         HookStatus.clear();
     }
@@ -307,5 +309,65 @@ public class SearchPostsTabTest {
     @Test
     public void onByDefault() {
         assertTrue(Settings.SEARCH_POSTS_TAB.get());
+    }
+
+    /** The row Facebook drew over the All results on the S22 (588): Meta AI first, unmarked, All marked. */
+    private static List<Chip> withMetaAi(String metaAi) {
+        List<Chip> out = new ArrayList<>();
+        out.add(new Chip(false, metaAi, metaAi));
+        out.add(new Chip(true, "All", "All"));
+        out.add(new Chip(false, "Reels", "Reels"));
+        out.add(new Chip(false, "People", "People"));
+        return out;
+    }
+
+    @Test
+    public void theMetaAiChipLeavesTheRowWithItsSwitch() {
+        // #667. Off by default: the row keeps Meta AI, and Posts still goes in.
+        assertFalse(Settings.HIDE_META_AI_SEARCH_TAB.get());
+        assertEquals(Arrays.asList("Meta AI", "All", "Reels", "Posts", "People"),
+                labelsOf(SearchPostsTab.chips(withMetaAi("Meta AI"))));
+
+        Settings.HIDE_META_AI_SEARCH_TAB.save(true);
+        List<Chip> served = withMetaAi("Meta AI");
+        List<?> out = SearchPostsTab.chips(served);
+        assertEquals(Arrays.asList("All", "Reels", "Posts", "People"), labelsOf(out));
+        assertSame("Facebook's own chips stay", served.get(1), out.get(0));
+        assertTrue("All lost its mark", ((Chip) out.get(0)).selected);
+        String line = statusLine();
+        assertNotNull(line);
+        assertTrue(line, line.contains(SearchPostsTab.META_AI_REMOVED + " 1"));
+
+        // With the added chips off it still leaves, and a row without it stays as it came.
+        Settings.SEARCH_POSTS_TAB.save(false);
+        assertEquals(Arrays.asList("All", "Reels", "People"), labelsOf(SearchPostsTab.chips(withMetaAi("Meta AI"))));
+        List<Chip> plain = row("All", "Reels", "People");
+        assertSame(plain, SearchPostsTab.chips(plain));
+    }
+
+    @Test
+    public void theMetaAiChipIsToldByTheLabelFacebooksTableGivesItsTab() {
+        Settings.HIDE_META_AI_SEARCH_TAB.save(true);
+        Settings.SEARCH_POSTS_TAB.save(false);
+        Map<String, Tab> german = labels();
+        german.remove("Meta AI");
+        german.put("Meta KI", Tab.META_AI_MODE);
+        SearchPostsTab.testLabels = german;
+        assertEquals(Arrays.asList("All", "Reels", "People"), labelsOf(SearchPostsTab.chips(withMetaAi("Meta KI"))));
+
+        // A table without the tab still takes out the chip labelled Meta AI.
+        Map<String, Tab> none = labels();
+        none.remove("Meta AI");
+        SearchPostsTab.testLabels = none;
+        assertEquals(Arrays.asList("All", "Reels", "People"), labelsOf(SearchPostsTab.chips(withMetaAi("Meta AI"))));
+    }
+
+    @Test
+    public void aMarkedMetaAiChipStaysOverMetaAisOwnResults() {
+        Settings.HIDE_META_AI_SEARCH_TAB.save(true);
+        Settings.SEARCH_POSTS_TAB.save(false);
+        List<Chip> served = row("Meta AI", "All", "Reels");
+        assertTrue(served.get(0).selected);
+        assertSame(served, SearchPostsTab.chips(served));
     }
 }
