@@ -116,8 +116,9 @@ val hideSponsoredMarketplaceListingsPatch = patch(
         holdBackPrefetchedHomes().forEach { refused ->
             patchLog.warning("$PATCH: $refused, so a Marketplace home fetched ahead of time keeps its listings.")
         }
-        // The home Facebook saved last time is read from React Native's storage before any answer
-        // comes in, so the same switch leaves those keys unread (MarketplaceStorageAnchors.kt).
+        // The home Facebook saved last time is read from React Native's storage and Marketplace's own
+        // disk cache before any answer comes in, so the same switch leaves those keys unread in both
+        // (MarketplaceStorageAnchors.kt).
         forgetSavedHomes().forEach { refused ->
             patchLog.warning("$PATCH: $refused, so Today's picks can show the home Facebook saved last time.")
         }

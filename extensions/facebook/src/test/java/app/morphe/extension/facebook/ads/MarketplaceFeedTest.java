@@ -524,6 +524,30 @@ public class MarketplaceFeedTest {
         }
     }
 
+    /**
+     * #643 round 5b: the home's JavaScript and the gated cache module read the same saved home from
+     * Marketplace's own disk cache, each key under "MarketplaceDiskCache:". Those keys are held the
+     * same way, and the store's other keys are read as they came.
+     */
+    @Test
+    public void theDiskCachesSavedHomeIsLeftUnreadOnlyWhileTheSwitchIsOn() {
+        String store = "MarketplaceDiskCache:";
+        for (String key : SAVED) {
+            String stored = store + key;
+            assertSame(stored, MarketplaceAdFilter.storedKey(stored));
+        }
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        for (String key : SAVED) {
+            String asked = MarketplaceAdFilter.storedKey(store + key);
+            assertTrue(store + key, asked != null && !asked.equals(store + key));
+        }
+        for (String other : new String[] {store + "marketplace_search_recents_" + ACCOUNT, store,
+                store + "marketplace_unified_home_cache_v1", "Other:RCTI18nUtil_preferences",
+                store + "unified_home_cache_v1_" + ACCOUNT}) {
+            assertSame(other, MarketplaceAdFilter.storedKey(other));
+        }
+    }
+
     @Test
     public void withoutThePatchTheSavedHomeIsRead() {
         Settings.HIDE_MARKETPLACE_FEED.save(true);

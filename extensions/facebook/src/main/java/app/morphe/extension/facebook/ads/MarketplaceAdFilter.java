@@ -9,8 +9,11 @@ import androidx.annotation.Nullable;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
@@ -490,18 +493,26 @@ public final class MarketplaceAdFilter {
     }
 
     /**
-     * Injection point, in React Native's storage where it reads each key it was asked for into its
-     * query (588 `LX/0AWa;->run`, behind AsyncStorageModule.multiGet and the Marketplace warmup's
-     * own read). Answers [key] itself, or for a key Facebook saves Marketplace's home under while
-     * Hide the Marketplace feed is on, one with nothing saved under it, so the read answers the
-     * key as missing. Every answer the home's screen then gets passes the response hooks, so a
-     * fresh open no longer draws Today's picks from the copy saved last time (#643). Never throws.
+     * Injection point, in both stores Facebook keeps Marketplace's home in: React Native's storage,
+     * where it reads each key it was asked for into its query (588 `LX/0AWa;->run`, behind
+     * AsyncStorageModule.multiGet and the Marketplace warmup's own read), and first thing in the
+     * getter of Marketplace's own disk cache (588 `LX/0BPW;->A01`, behind PrimedStorageModule.getItem
+     * and the warmup's read when Facebook's flag sends it there), whose keys carry a
+     * "MarketplaceDiskCache:" start. Answers [key] itself, or for a key Facebook saves Marketplace's
+     * home under while Hide the Marketplace feed is on, one with nothing saved under it, so the read
+     * answers the key as missing. Every answer the home's screen then gets passes the response
+     * hooks, so a fresh open no longer draws Today's picks from the copy saved last time (#643).
+     * Never throws.
      */
     @Nullable
     public static String storedKey(@Nullable String key) {
         try {
             String saved = savedHome(key);
-            if (saved == null || !inBuild() || !hidesFeed()) return key;
+            if (saved == null) {
+                noteReadAsItWas(key);
+                return key;
+            }
+            if (!inBuild() || !hidesFeed()) return key;
             HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, SAVED_HOME);
             log("left Facebook's saved home (" + saved + ") unread, so Today's picks waits for an answer.");
             return key + HELD_KEY;
@@ -511,12 +522,38 @@ public final class MarketplaceAdFilter {
         }
     }
 
-    /** The start of [key] from {@link #SAVED_HOMES}, without the account's id, else null. */
+    /**
+     * Notes, once each and only while the feed is hidden, a Marketplace key either store read as it
+     * was, its digits left out: what a device check reads to find a copy of the home no prefix
+     * names yet.
+     */
+    private static void noteReadAsItWas(@Nullable String key) {
+        if (key == null || readAsItWas.size() >= NOTED_KEYS) return;
+        int name = key.lastIndexOf(':') + 1;
+        if (!key.regionMatches(true, 0, "marketplace", 0, 11)
+                && !key.regionMatches(true, name, "marketplace", 0, 11)) return;
+        if (!inBuild() || !hidesFeed()) return;
+        String shown = key.replaceAll("[0-9]+", "#");
+        if (readAsItWas.add(shown)) log("read " + shown + " as it was.");
+    }
+
+    /** The Marketplace keys {@link #noteReadAsItWas} has noted, digits left out. */
+    private static final Set<String> readAsItWas = Collections.synchronizedSet(new HashSet<>());
+    /** How many such keys get noted at most. */
+    private static final int NOTED_KEYS = 32;
+
+    /**
+     * The start of [key] from {@link #SAVED_HOMES}, without the account's id, else null. A key under
+     * a store's own start, like the disk cache's "MarketplaceDiskCache:", is read after its last
+     * colon.
+     */
     @Nullable
     static String savedHome(@Nullable String key) {
-        if (key == null || !key.startsWith("marketplace_")) return null;
+        if (key == null) return null;
+        String name = key.substring(key.lastIndexOf(':') + 1);
+        if (!name.startsWith("marketplace_")) return null;
         for (String saved : SAVED_HOMES) {
-            if (key.startsWith(saved)) return saved;
+            if (name.startsWith(saved)) return saved;
         }
         return null;
     }

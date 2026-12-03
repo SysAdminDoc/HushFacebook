@@ -11,6 +11,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.findMutableMethodOf
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -108,17 +109,89 @@ internal fun MutableMethod.askAboutStoredKey() {
     )
 }
 
-/**
- * Hooks the storage reader's key read. Answers what couldn't be hooked, one line, for the patch to
- * warn about: a build without it still empties every home answer that passes the response hooks.
+/*
+ * The second store (read from 588, 2026-12-03, #643 round 5b). With one of Facebook's flags on, the
+ * home's cache module (588 `LX/0AT7;`, behind the warmup) reads its keys from Marketplace's own
+ * disk cache instead of AsyncStorage (588 `LX/0BPM;->EXn`, each key under "MarketplaceDiskCache:"),
+ * and the home's JavaScript reads that store while it first draws, through PrimedStorageModule's
+ * getItem, a name Facebook keeps. Both reach the store through its one getter (588 `LX/0BPW;->A01`,
+ * an instance method taking the key), the one call getItem makes that takes a String and answers
+ * one. First thing there, the key passes through the same extension method. On the S22 the six
+ * listings Today's picks showed last time still came up with every AsyncStorage key held and every
+ * answer emptied, so this is the copy that drew them.
  */
-internal fun BytecodePatchContext.forgetSavedHomes(): List<String> {
-    val module = classDefByOrNull(ASYNC_STORAGE) ?: return listOf("this build has no $ASYNC_STORAGE")
-    val get = multiGet(module) ?: return listOf("found no one multiGet in $ASYNC_STORAGE")
-    val type = storageReader(get) ?: return listOf("$ASYNC_STORAGE's multiGet hands its keys to no one reader")
-    val reader = classDefByOrNull(type) ?: return listOf("this build has no $type")
-    val run = readerRun(reader) ?: return listOf("$type has no one run()")
-    askedKeyRefusal(run)?.let { return listOf(it) }
+internal const val PRIMED_STORAGE = "Lcom/facebook/catalyst/modules/primedstorage/PrimedStorageModule;"
+
+/** PrimedStorageModule's getItem: its name, a String in, a String back, and a body. */
+internal fun primedGetItem(module: ClassDef): Method? = module.methods.singleOrNull {
+    it.name == "getItem" && it.returnType == STRING && it.implementation != null &&
+        it.parameterTypes.map(CharSequence::toString) == listOf(STRING)
+}
+
+/** The store [getItem] reads through: the one method outside the module it calls with a String for a String. */
+internal fun primedStoreGetter(getItem: Method): MethodReference? =
+    getItem.implementation!!.instructions
+        .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter {
+            it.definingClass != PRIMED_STORAGE && it.returnType == STRING &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(STRING)
+        }
+        .distinctBy { it.toString() }
+        .singleOrNull()
+
+/** [getter]'s own method in [store], with a body. */
+internal fun storeGetter(store: ClassDef, getter: MethodReference): Method? = store.methods.singleOrNull {
+    it.name == getter.name && it.returnType == getter.returnType && it.implementation != null &&
+        it.parameterTypes.map(CharSequence::toString) == getter.parameterTypes.map(CharSequence::toString)
+}
+
+/** Why the store's getter can't take the hook first thing, or null when it can. */
+internal fun storeGetterRefusal(getter: Method): String? = when {
+    AccessFlags.STATIC.isSet(getter.accessFlags) -> "the disk cache's getter is static, so its key isn't p1"
+    // A branch back onto the start would pass the key through twice.
+    0 in jumpTargets(getter) -> "the disk cache's getter branches back onto its start"
+    else -> null
+}
+
+/** Puts the key the extension answers in place of the getter's own, first thing. */
+internal fun MutableMethod.askAboutPrimedKey() {
+    addInstructions(
+        0,
+        """
+            invoke-static/range { p1 .. p1 }, $STORED_KEY
+            move-result-object p1
+        """,
+    )
+}
+
+/**
+ * Hooks both stores Facebook keeps the saved home in. Answers what couldn't be hooked, a line each,
+ * for the patch to warn about: a build without them still empties every home answer that passes
+ * the response hooks.
+ */
+internal fun BytecodePatchContext.forgetSavedHomes(): List<String> =
+    listOfNotNull(holdAsyncStorageHomes(), holdPrimedHomes())
+
+/** Hooks AsyncStorage's key read, or answers why it couldn't. */
+internal fun BytecodePatchContext.holdAsyncStorageHomes(): String? {
+    val module = classDefByOrNull(ASYNC_STORAGE) ?: return "this build has no $ASYNC_STORAGE"
+    val get = multiGet(module) ?: return "found no one multiGet in $ASYNC_STORAGE"
+    val type = storageReader(get) ?: return "$ASYNC_STORAGE's multiGet hands its keys to no one reader"
+    val reader = classDefByOrNull(type) ?: return "this build has no $type"
+    val run = readerRun(reader) ?: return "$type has no one run()"
+    askedKeyRefusal(run)?.let { return it }
     mutableClassDefBy(type).findMutableMethodOf(run).askAboutStoredKey()
-    return emptyList()
+    return null
+}
+
+/** Hooks the disk cache's getter, or answers why it couldn't. */
+internal fun BytecodePatchContext.holdPrimedHomes(): String? {
+    val module = classDefByOrNull(PRIMED_STORAGE) ?: return "this build has no $PRIMED_STORAGE"
+    val getItem = primedGetItem(module) ?: return "found no one getItem in $PRIMED_STORAGE"
+    val getter = primedStoreGetter(getItem) ?: return "$PRIMED_STORAGE's getItem reads through no one store"
+    val store = classDefByOrNull(getter.definingClass) ?: return "this build has no ${getter.definingClass}"
+    val method = storeGetter(store, getter) ?: return "${getter.definingClass} has no $getter with a body"
+    storeGetterRefusal(method)?.let { return it }
+    mutableClassDefBy(store.type).findMutableMethodOf(method).askAboutPrimedKey()
+    return null
 }
