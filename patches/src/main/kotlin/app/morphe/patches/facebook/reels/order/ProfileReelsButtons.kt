@@ -32,9 +32,10 @@ internal const val PROFILE_TAB_OUTER_SECTION = "FbReelsProfileTabSection"
 /**
  * The MobileConfig parameter that says whether a profile's Reels tab shows its sort buttons
  * (DEFAULT, BY_LIKES_DESC and CHRONOLOGICAL, logged as reels_tab_sort_chip). Read once as the tab's
- * section is built and kept in the tree with Litho's cache. Same id on 588's builds.
+ * section is built and kept in the tree with Litho's cache. Its id, one per build that moved it:
+ * 588's builds, then 589, which reads it in the same place under a new id.
  */
-internal const val SORT_BUTTONS_CONFIG = 0x1010a0f000061f6L
+internal val SORT_BUTTONS_CONFIGS = setOf(0x1010a0f000061f6L, 0x10109fd000062cfL)
 
 private const val BOOLEAN = "Ljava/lang/Boolean;"
 private const val BOOLEAN_VALUE = "$BOOLEAN->booleanValue()Z"
@@ -47,7 +48,7 @@ private const val READ_SPAN = 8
 internal class SortButtonsRead(val method: Method, val resultIndex: Int, val register: Int)
 
 /**
- * The unboxing of [SORT_BUTTONS_CONFIG]'s answer in [method]: after the id loads, the call that
+ * The unboxing of the answer to one of [SORT_BUTTONS_CONFIGS] in [method]: after the id loads, the call that
  * reads it and returns a Boolean, then within a few instructions `Boolean.booleanValue()` on that
  * register and the move-result that takes it. A cached answer joins at the unboxing, so the hook
  * there sees both a fresh read and a cached one.
@@ -55,7 +56,7 @@ internal class SortButtonsRead(val method: Method, val resultIndex: Int, val reg
 internal fun sortButtonsReads(method: Method): List<SortButtonsRead> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     return code.indices.mapNotNull { index ->
-        if ((code[index] as? WideLiteralInstruction)?.wideLiteral != SORT_BUTTONS_CONFIG) return@mapNotNull null
+        if ((code[index] as? WideLiteralInstruction)?.wideLiteral !in SORT_BUTTONS_CONFIGS) return@mapNotNull null
         val end = minOf(index + READ_SPAN, code.size - 1)
         val call = (index + 1..end).firstOrNull {
             ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.returnType == BOOLEAN
@@ -76,7 +77,7 @@ internal fun sortButtonsReads(method: Method): List<SortButtonsRead> {
 }
 
 /**
- * The one read of [SORT_BUTTONS_CONFIG] in the class that loads [PROFILE_TAB_OUTER_SECTION].
+ * The one read of [SORT_BUTTONS_CONFIGS] in the class that loads [PROFILE_TAB_OUTER_SECTION].
  * Refuses unless there's one such class and one such read. Changes nothing.
  */
 internal fun BytecodePatchContext.findSortButtonsRead(): SortButtonsRead {
@@ -88,7 +89,7 @@ internal fun BytecodePatchContext.findSortButtonsRead(): SortButtonsRead {
         ?: throw PatchException("$SORT_BUTTONS: expected one class loading \"$PROFILE_TAB_OUTER_SECTION\", found ${sections.size}")
     val reads = section.methods.flatMap(::sortButtonsReads)
     return reads.singleOrNull() ?: throw PatchException(
-        "$SORT_BUTTONS: ${section.type} unboxes parameter ${"0x%x".format(SORT_BUTTONS_CONFIG)} ${reads.size} times, expected once",
+        "$SORT_BUTTONS: ${section.type} unboxes parameter ${SORT_BUTTONS_CONFIGS.joinToString(" or ") { "0x%x".format(it) }} ${reads.size} times, expected once",
     )
 }
 
