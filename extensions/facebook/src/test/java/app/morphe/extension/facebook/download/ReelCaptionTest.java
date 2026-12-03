@@ -11,6 +11,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.ClipboardManager;
 
+import com.facebook.graphservice.tree.TreeJNI;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -25,8 +27,10 @@ import java.util.List;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
+import app.morphe.extension.shared.settings.preference.LogBufferManager;
 
 /**
  * Issue #240: a reel's caption is cut off behind See more and can't be copied. The caption's render
@@ -97,6 +101,39 @@ public class ReelCaptionTest {
         ReelCaption.remember(null, CAPTION);
         ReelCaption.remember(new Object(), null);
         assertTrue(line(), line().contains(ReelCaption.CAPTION_NO_ID + " 2"));
+    }
+
+    /**
+     * Every reel caption's render asks for its video id, so with Debug logging on the path the id
+     * came from is logged once until it changes, not once per render.
+     */
+    @Test
+    public void theVideoIdsPathIsLoggedOnceUntilItChanges() {
+        TreeJNI byContext = new TreeJNI().with("short_form_video_context",
+                new TreeJNI().with("video", new TreeJNI().with("id", "2233445566778899")));
+        TreeJNI byOwnVideo = new TreeJNI().with("video", new TreeJNI().with("id", "9988776655443322"));
+        try {
+            LogBufferManager.clearLogBuffer();
+            ReelCaption.remember(byContext, CAPTION);
+            BaseSettings.DEBUG.save(true);
+            for (int i = 0; i < 5; i++) ReelCaption.remember(byContext, CAPTION);
+            ReelCaption.remember(byOwnVideo, CAPTION);
+            ReelCaption.remember(byOwnVideo, CAPTION);
+            ReelCaption.remember(byContext, CAPTION);
+            String log = LogBufferManager.buildExportText();
+            assertEquals(log, 2, count(log, "video id from path 0"));
+            assertEquals(log, 1, count(log, "video id from path 2"));
+            assertEquals("the second reel's caption is still kept", CAPTION, ReelCaption.captionFor("9988776655443322"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+            LogBufferManager.clearLogBuffer();
+        }
+    }
+
+    private static int count(String text, String part) {
+        int found = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) found++;
+        return found;
     }
 
     @Test

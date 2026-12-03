@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* With `Debug logging` on, the log no longer repeats "video id from path" for every reel caption Facebook draws. It shows once, and again only when it changes.
 * You need Morphe Manager 2.9.0 or newer now. The patches are built on Morphe patcher 2.7.0, and older Managers turn the bundle down, so update Manager before you repatch. Desktop patching needs morphe-desktop 2.5.0.
 
 ### Added

@@ -18,6 +18,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 
 /**
@@ -153,6 +154,7 @@ public final class ReelCaption {
         synchronized (CAPTIONS) {
             CAPTIONS.clear();
         }
+        loggedPath = -1;
     }
 
     /**
@@ -172,10 +174,19 @@ public final class ReelCaption {
             String id = PostDetails.idOf(videos[index]);
             if (id != null) {
                 final int path = index;
-                Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "video id from path " + path);
+                if (loggedPath != path && Utils.settingsReady() && BaseSettings.DEBUG.get()) {
+                    loggedPath = path;
+                    Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "video id from path " + path);
+                }
                 return id;
             }
         }
         return null;
     }
+
+    /**
+     * The path {@link #videoIdOf} last told Debug logging about, or -1. Every reel caption's render
+     * asks for its id, so the path is logged once until it changes rather than on each render.
+     */
+    private static volatile int loggedPath = -1;
 }
