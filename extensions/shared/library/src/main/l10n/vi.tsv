@@ -3428,3 +3428,9 @@ Text on the Reels tab will be %1$s of the size your phone's font size setting gi
 Keep reels playing under their menu	Giữ reels phát dưới menu của nó
 # context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
 A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	Reel vẫn tiếp tục phát khi bạn xem menu ba chấm của nó, thay vì tạm dừng cho đến khi bạn đóng menu. Hoạt động cả khi Chạm để phát bật hoặc tắt.
+# context: switch title on the tab bar page, under Hold the Home tab for Hushfacebook settings; a long press on the Home tab shows a short list of post ages, the choices of Hide posts older than
+Hold the Home tab to pick a post age	Giữ tab Trang chủ để chọn độ cũ của bài viết
+# context: summary of that switch; %1$s is the list row Hide posts older than, keep it as translated for that row; the list's last row opens the Hushfacebook settings when holding Home also opens them
+Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Giữ tab Trang chủ để chọn giá trị cho %1$s từ một danh sách ngắn phía trên bảng tin, và Trang chủ sẽ tải lại theo giá trị đó. Nếu giữ Trang chủ cũng mở phần cài đặt này, mục cài đặt sẽ là dòng cuối của danh sách.
+# context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
+Post age: %1$s	Độ cũ của bài viết: %1$s

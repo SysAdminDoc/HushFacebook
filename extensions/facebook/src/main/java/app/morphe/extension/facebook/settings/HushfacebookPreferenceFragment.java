@@ -2561,8 +2561,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return row;
     }
 
-    /** What the list calls [age]. */
-    static String postAgeLabel(PostAge age) {
+    /** What the list calls [age], and the Home tab's list of ages too (#669). */
+    public static String postAgeLabel(PostAge age) {
         switch (age) {
             case TWELVE_HOURS:
                 return L10n.t("12 hours");

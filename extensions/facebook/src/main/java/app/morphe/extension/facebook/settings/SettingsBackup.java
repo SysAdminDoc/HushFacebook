@@ -591,6 +591,7 @@ public final class SettingsBackup {
             Settings.TAB_BAR_IN_GROUPS,
             Settings.PROFILE_TAB_ACTIVITY_LOG,
             Settings.HOME_TAB_SETTINGS,
+            Settings.HOME_TAB_POST_AGE,
             Settings.TRANSLUCENT_BARS,
             Settings.ROUNDED_TAB_BAR,
             Settings.GLASS_TAB_BAR,

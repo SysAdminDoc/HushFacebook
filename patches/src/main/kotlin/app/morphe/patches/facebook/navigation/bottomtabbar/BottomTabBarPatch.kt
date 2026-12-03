@@ -69,7 +69,8 @@ internal const val OVERRIDE = "$BOTTOM_TAB_BAR->override(I)I"
  * Hide the tab bar on the Reels tab takes the bar off that tab alone (ReelsTabBarHidden.kt).
  * Hold the profile tab for Activity log answers a long press on the profile tab (#605, ProfileTabHold.kt).
  * Hold the Home tab for Hushfacebook settings answers one on Home through the same hook (#605,
- * HomeTabHold.java).
+ * HomeTabHold.java), and Hold the Home tab to pick a post age lists Hide posts older than's
+ * choices there instead (#669, HomeTabAges.java).
  */
 @Suppress("unused")
 val bottomTabBarPatch = patch(
@@ -84,7 +85,9 @@ val bottomTabBarPatch = patch(
         "the tab bar see-through. Another hides the phone's status bar on the main screen until you swipe down " +
         "from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides " +
         "the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the " +
-        "profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. Three more " +
+        "profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With " +
+        "`Hide posts by words` in your build, another has that long press list the choices of Hide posts older " +
+        "than, so you can change it right from the feed. Three more " +
         "take the Messenger button, its unread count or the Facebook logo out " +
         "of the top bar. Starts off. Pick it in " +
         "Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, status bar, " +

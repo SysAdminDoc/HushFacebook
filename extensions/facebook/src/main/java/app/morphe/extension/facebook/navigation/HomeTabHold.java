@@ -37,10 +37,14 @@ public final class HomeTabHold {
 
     /**
      * Asked by {@link ProfileTabHold#held} about a long press on the Home tab's [view], once the
-     * settings are ready. True when the settings were asked for, which takes the press.
+     * settings are ready. True when the settings were asked for, or {@link HomeTabAges} listed the
+     * post ages, which takes the press.
      */
     static boolean held(View view) {
-        if (!Settings.HOME_TAB_SETTINGS.get()) return false;
+        boolean settings = Settings.HOME_TAB_SETTINGS.get();
+        // Hold the Home tab to pick a post age (#669) lists the ages instead, with the settings last.
+        if (HomeTabAges.on()) return HomeTabAges.show(view, settings);
+        if (!settings) return false;
         HookStatus.bound(FAMILY, HOOK);
         if (!SettingsEntry.requestFromLongPress(view, "the Home tab")) return false;
         HookStatus.counted(FAMILY, OPENED);

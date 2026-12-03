@@ -128,6 +128,14 @@ final class HushfacebookPages {
             tabs.addPreference(toggle(context, Settings.HOME_TAB_SETTINGS,
                     L10n.t("Press and hold the Home tab to open these settings. A tap on Home works as before. "
                             + "With this off, Facebook treats holding Home as a tap.")));
+            // Hide posts older than is Hide posts by words' list, so this one comes with it. Asked
+            // on each long press, so a change shows on the next one.
+            if (build.contains(PatchFamily.POST_WORDS)) {
+                tabs.addPreference(toggle(context, Settings.HOME_TAB_POST_AGE,
+                        L10n.f("Press and hold the Home tab to choose %1$s from a short list over your feed, and "
+                                + "Home loads again with it. If holding Home opens these settings too, they're the "
+                                + "list's last row.", L10n.isolate(L10n.t("Hide posts older than")))));
+            }
             subheading(tabs, L10n.t("Top bar"));
             // Asked each time Facebook moves the top bar, so it takes effect on the next scroll.
             tabs.addPreference(toggle(context, Settings.KEEP_TOP_BAR,

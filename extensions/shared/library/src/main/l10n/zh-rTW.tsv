@@ -3432,3 +3432,9 @@ Text on the Reels tab will be %1$s of the size your phone's font size setting gi
 Keep reels playing under their menu	Reels 選單開啟時繼續播放
 # context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
 A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	查看 Reels 的三點選單時，影片會繼續播放，而不是暫停到你關閉選單為止。無論「點一下播放」開啟或關閉都有效。
+# context: switch title on the tab bar page, under Hold the Home tab for Hushfacebook settings; a long press on the Home tab shows a short list of post ages, the choices of Hide posts older than
+Hold the Home tab to pick a post age	長按首頁分頁選擇貼文時間
+# context: summary of that switch; %1$s is the list row Hide posts older than, keep it as translated for that row; the list's last row opens the Hushfacebook settings when holding Home also opens them
+Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	長按首頁分頁，可在動態消息上方的簡短清單中選擇%1$s的值，首頁會依新的值重新載入。如果長按首頁也會開啟這些設定，設定位於清單最後一列.
+# context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
+Post age: %1$s	貼文時間：%1$s
