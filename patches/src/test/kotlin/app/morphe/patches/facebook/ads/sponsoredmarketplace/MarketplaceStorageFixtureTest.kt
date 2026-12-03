@@ -23,7 +23,7 @@ import org.junit.Test
 
 /**
  * Hide the Marketplace feed's hold on the home Facebook saved last time (#643, round 5), on every
- * Facebook build the bundle declares: the home is still saved under the three key prefixes the
+ * Facebook build the bundle declares: the home is still saved under the five key prefixes the
  * extension's MarketplaceAdFilter.SAVED_HOMES names, AsyncStorageModule's multiGet hands its keys to
  * one reader whose run() reads catalystLocalStorage, and the patch passes the one key that run()
  * reads into its query through the extension right before it's stored, leaving the rest as it was.
@@ -139,11 +139,16 @@ class MarketplaceStorageFixtureTest {
     }
 
     private companion object {
-        /** The extension's MarketplaceAdFilter.SAVED_HOMES: the keys Facebook saves the home under (588 `0BZw.<init>`). */
+        /**
+         * The extension's MarketplaceAdFilter.SAVED_HOMES: the keys Facebook saves the home under (588
+         * `0BZw.<init>`), with the prefetch and fnl copies of the top picks from round 5c.
+         */
         val SAVED_HOMES = listOf(
             "marketplace_unified_home_cache_v1_",
             "marketplace_home_top_picks_item_cache_key_",
             "marketplace_home_prefetch_disk_cache_manifest_key_",
+            "marketplace_prefetch_home_top_picks_item_cache_key_",
+            "marketplace_fnl_home_top_picks_item_cache_key_",
         )
     }
 }

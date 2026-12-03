@@ -495,11 +495,16 @@ public class MarketplaceFeedTest {
     /** An account id, as Facebook puts it after each saved home key. */
     private static final String ACCOUNT = "100012345678901";
 
-    /** The keys 588 saves Marketplace's home under in React Native's storage (`LX/0BZw;-><init>`). */
+    /**
+     * The keys 588 saves Marketplace's home under in React Native's storage (`LX/0BZw;-><init>`). The
+     * prefetch copy of the top picks is the one the S22 read six listings from in round 5b (#643).
+     */
     private static final String[] SAVED = {
             "marketplace_unified_home_cache_v1_" + ACCOUNT,
             "marketplace_home_top_picks_item_cache_key_" + ACCOUNT,
             "marketplace_home_prefetch_disk_cache_manifest_key_" + ACCOUNT,
+            "marketplace_prefetch_home_top_picks_item_cache_key_" + ACCOUNT,
+            "marketplace_fnl_home_top_picks_item_cache_key_" + ACCOUNT,
     };
 
     /**

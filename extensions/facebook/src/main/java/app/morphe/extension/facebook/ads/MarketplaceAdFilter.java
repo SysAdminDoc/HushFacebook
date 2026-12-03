@@ -194,12 +194,17 @@ public final class MarketplaceAdFilter {
      * The starts of the keys Facebook saves Marketplace's home under in React Native's storage, each
      * followed by the account's id (588 `LX/0BZw;-><init>` names all three). Today's picks is drawn
      * from that copy on a fresh open before any answer comes in, and the warmup sends the client
-     * cache check for the listings in it (#643, round 5).
+     * cache check for the listings in it (#643, round 5). Round 5c adds the prefetch and fnl copies of
+     * the top picks: with the first three held, six listings still stood over Today's picks, read from
+     * marketplace_prefetch_home_top_picks_item_cache_key_ right before the cache check asked about
+     * them (S22, 588, 2026-12-03). The fnl key is built in the same place as the other top picks copies.
      */
     static final String[] SAVED_HOMES = {
             "marketplace_unified_home_cache_v1_",
             "marketplace_home_top_picks_item_cache_key_",
             "marketplace_home_prefetch_disk_cache_manifest_key_",
+            "marketplace_prefetch_home_top_picks_item_cache_key_",
+            "marketplace_fnl_home_top_picks_item_cache_key_",
     };
 
     /** Where reading Facebook's saved home reports under the patch's family. */
