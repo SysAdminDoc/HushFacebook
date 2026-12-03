@@ -70,12 +70,21 @@ private const val STORY_CARD = "Lcom/facebook/stories/model/StoryCard;"
 private const val STORY_SOURCE = "Ljava/lang/String;"
 private const val LAMBDA_OBJECT = "Ljava/lang/Object;"
 
-/** The story viewer's reaction bar handler: (View, ViewGroup, StoryBucket, StoryCard, reaction, String, int) returning void. */
+/**
+ * The story viewer's reaction bar handler: (View, ViewGroup, StoryBucket, StoryCard, reaction, String, int)
+ * returning void, or on 589 (`LX/0BLb;->KAT`) the same with two booleans after the int, answering
+ * whether it sent the reaction.
+ */
 internal fun isStoryReactionBar(method: Method): Boolean {
     val parameters = method.parameterTypes.map(Any::toString)
-    return !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && parameters.size == 7 &&
+    val tail = when (method.returnType) {
+        "V" -> emptyList()
+        "Z" -> listOf("Z", "Z")
+        else -> return false
+    }
+    return !AccessFlags.STATIC.isSet(method.accessFlags) && parameters.size == 7 + tail.size &&
         parameters.take(4) == listOf(STORY_VIEW, STORY_VIEW_GROUP, STORY_BUCKET, STORY_CARD) &&
-        parameters[4].startsWith("L") && parameters.drop(5) == listOf(STORY_SOURCE, "I")
+        parameters[4].startsWith("L") && parameters.drop(5) == listOf(STORY_SOURCE, "I") + tail
 }
 
 /** A Kotlin lambda's invoke(Object) returning Object. */

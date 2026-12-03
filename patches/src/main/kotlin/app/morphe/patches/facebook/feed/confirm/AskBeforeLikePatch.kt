@@ -391,7 +391,8 @@ internal fun checkHandler(handler: LikeHandler, what: String) {
         if (method.parameterRegisterNumber(index) > 255) refuse("$name keeps parameter $index out of reach of an array store")
     }
     when (method.returnType) {
-        "V" -> Unit
+        // A boolean handler (589's story reaction bar) answers whether it sent anything; a held tap says no.
+        "V", "Z" -> Unit
         OBJECT -> if (!handler.returnsNull && method.code().none {
                 it.opcode == Opcode.SGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).definingClass == UNIT
             }
@@ -510,12 +511,22 @@ internal fun BytecodePatchContext.askBeforeCommentReaction(trace: String) = hook
  */
 internal fun BytecodePatchContext.commentReactionSender(): LikeHandler {
     val found = methodsHolding(REACTION_MUTATE).filter { method ->
-        method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 3 &&
-            method.parameterTypes.all { it.startsWith("L") } && holdsString(method, COMMENT_REACTION_ACTION)
+        method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) && isReactionSenderShape(method) &&
+            holdsString(method, COMMENT_REACTION_ACTION)
     }
     val method = found.singleOrNull()
         ?: refuse("expected one comment reaction sender holding \"$REACTION_MUTATE\", found ${found.size}")
     return LikeHandler(COMMENT_REACTION, method).also { checkHandler(it, "the comment sheet's reaction sender") }
+}
+
+/**
+ * The sender's arguments: the tray, the logger and the reaction, all objects. 589's listener method
+ * (`LX/056b;->KKX`) is the one every reaction listener shares, so the View comes first.
+ */
+internal fun isReactionSenderShape(method: Method): Boolean {
+    val parameters = method.parameterTypes.map(Any::toString)
+    val objects = if (parameters.size == 4 && parameters[0] == VIEW) parameters.drop(1) else parameters
+    return objects.size == 3 && objects.all { it.startsWith("L") }
 }
 
 internal fun BytecodePatchContext.askBeforeCommentReactionSend() = hookAll(listOf(commentReactionSender()))
@@ -550,6 +561,11 @@ internal fun likeHook(handler: LikeHandler): String {
     }
     val exit = if (method.returnType == "V") {
         "return-void"
+    } else if (method.returnType == "Z") {
+        """
+            const/4 v0, 0x0
+            return v0
+        """
     } else if (handler.returnsNull) {
         """
             const/4 v0, 0x0

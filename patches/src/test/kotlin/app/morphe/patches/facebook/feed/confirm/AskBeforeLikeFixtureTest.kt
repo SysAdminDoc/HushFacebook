@@ -48,6 +48,15 @@ import org.junit.Test
  */
 class AskBeforeLikeFixtureTest {
     private val versions = Fixtures.versions()
+
+    /**
+     * The comment sheet reaction sender's arguments where they aren't the tray, the logger and the
+     * reaction: 589's (`LX/056b;->KKX`) is the listener method every reaction listener shares, View first.
+     */
+    private val senderArguments = mapOf("589.0.0.103.55" to listOf("View", "tray", "logger", "reaction"))
+
+    /** Builds whose comment sheet arm sends through the reaction mutate listener, not a comment-returning call. */
+    private val sheetListenerSends = setOf("589.0.0.103.55")
     private val markers = mapOf(
         POST_FOOTER to LITHO_FOOTER_TRACE,
         POST_PLUGIN to PLUGIN_FOOTER_TRACE,
@@ -272,13 +281,26 @@ class AskBeforeLikeFixtureTest {
                 val cases = armCases(name, COMMENT_REACTION, before, arm!!, trace)
                 assertEquals("$name: not one case of the reaction lambda names the trace", 1, cases.size)
                 // Positive control: after the trace name the arm sends the reaction, a call handing
-                // back the comment it reacted to.
+                // back the comment it reacted to. 589's sheet arm hands the pick to the reaction
+                // mutate listener instead (LX/04jO;->KKX), which the sheet's sender implements.
                 val traceAt = before.indexOfFirst { it.loads(trace) }
-                assertTrue("$name: the arm sends no reaction for a comment",
-                    before.subList(traceAt, minOf(before.size, traceAt + sendsWithin.getValue(trace))).any {
+                val window = before.subList(traceAt, minOf(before.size, traceAt + sendsWithin.getValue(trace)))
+                if (trace == SHEET_REACTION_TRACE && version in sheetListenerSends) {
+                    val senderClasses = holding(bundle, REACTION_MUTATE)
+                    val sender = PatchContexts.of(senderClasses).commentReactionSender().method
+                    val listeners = senderClasses.single { it.type == sender.definingClass }.interfaces.toSet()
+                    assertTrue("$name: the arm hands the pick to no listener ${sender.definingClass} implements", window.any {
+                        val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                        it.opcode == Opcode.INVOKE_INTERFACE && call != null && call.definingClass in listeners &&
+                            call.name == sender.name && call.returnType == sender.returnType &&
+                            call.parameterTypes.map(Any::toString) == sender.parameterTypes.map(Any::toString)
+                    })
+                } else {
+                    assertTrue("$name: the arm sends no reaction for a comment", window.any {
                         ((it as? ReferenceInstruction)?.reference as? MethodReference)?.returnType ==
                             "Lcom/facebook/graphql/model/GraphQLComment;"
                     })
+                }
 
                 context.askBeforeCommentReaction(trace)
 
@@ -314,8 +336,8 @@ class AskBeforeLikeFixtureTest {
     /**
      * #443, a reel's comment sheet: the tray held over a comment there sends its pick through the
      * sheet's reaction sender, past both reaction lambdas. On every declared build the sender, which
-     * sends the reaction for its comment, starts with the hand-over of itself and its three
-     * arguments, and a held pick returns before Facebook's code.
+     * sends the reaction for its comment, starts with the hand-over of itself and its arguments
+     * (three, or four with 589's View), and a held pick returns before Facebook's code.
      */
     @Test
     fun `each declared build's comment sheet reaction sender asks the extension first`() {
@@ -329,7 +351,12 @@ class AskBeforeLikeFixtureTest {
                 val method = handler.method
                 assertEquals("$name: not a comment reaction", COMMENT_REACTION, handler.kind)
                 assertEquals("$name: the sender doesn't return void", "V", method.returnType)
-                assertEquals("$name: the sender doesn't take three objects", 3, method.parameterTypes.size)
+                val arguments = senderArguments[version] ?: listOf("tray", "logger", "reaction")
+                assertEquals("$name: the sender's arguments", arguments.size, method.parameterTypes.size)
+                assertTrue("$name: the sender takes something other than objects", method.parameterTypes.all { it.startsWith("L") })
+                if (arguments.first() == "View") {
+                    assertEquals("$name: the shared listener's View first", "Landroid/view/View;", method.parameterTypes.first().toString())
+                }
                 assertTrue("$name: a merged sender got an arm guard", handler.arm == null)
                 val before = method.code()
                 // Positive control: the sender sends the reaction, a call handing back the comment it reacted to.
@@ -349,9 +376,10 @@ class AskBeforeLikeFixtureTest {
                 val hook = after.take(grown)
                 val call = hook.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == HOLD }
                 assertTrue("$name: the hook doesn't call hold", call > 0)
-                assertEquals("$name: the array doesn't hold the sender and its three arguments", 4,
+                assertEquals("$name: the array doesn't hold the sender and its arguments", arguments.size + 1,
                     (hook[0] as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals("$name: not all four go into the array", 4, hook.subList(0, call).count { it.opcode == Opcode.APUT_OBJECT })
+                assertEquals("$name: not all of them go into the array", arguments.size + 1,
+                    hook.subList(0, call).count { it.opcode == Opcode.APUT_OBJECT })
                 assertEquals("$name: the wrong kind", COMMENT_REACTION, (hook[call - 2] as NarrowLiteralInstruction).narrowLiteral)
                 assertEquals("$name: the wrong descriptor", descriptorOf(method),
                     ((hook[call - 1] as ReferenceInstruction).reference as StringReference).string)

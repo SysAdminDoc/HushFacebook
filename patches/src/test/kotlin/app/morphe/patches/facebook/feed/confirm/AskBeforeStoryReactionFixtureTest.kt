@@ -50,8 +50,8 @@ import org.junit.Test
 /**
  * Ask before a story reaction on every declared build and ABI (#502). The story viewer's reaction
  * bar handler and the single reaction button's lambda each start by handing the extension their
- * descriptor, instance and arguments (the bar's int boxed), and return right away when it holds the
- * tap; otherwise they jump to Facebook's own first instruction, unmoved. The lambda only asks on
+ * descriptor, instance and arguments (the bar's int and booleans boxed), and return right away
+ * when it holds the tap (589's boolean bar answers false); otherwise they jump to Facebook's own first instruction, unmoved. The lambda only asks on
  * the arm holding its marker. The three pause stubs are filled with the route Facebook's own dialog
  * toggles pause a story by: the environment's getter, a cast to the pauser, ALERT_DIALOG_OPEN, and
  * the pause that adds that reason to the pauser's set and the resume that takes it out. A build
@@ -61,6 +61,19 @@ import org.junit.Test
 class AskBeforeStoryReactionFixtureTest {
     private val versions = Fixtures.versions()
     private val markers = mapOf(STORY_REACTION to STORY_REACTION_NAME, STORY_SINGLE_REACTION to SINGLE_REACTION)
+
+    /**
+     * What the bar handler takes after its source name and int, and returns, per build. 589's
+     * (`LX/0BLb;->KAT`) takes two booleans more and answers whether it sent the reaction.
+     */
+    private val barTails = mapOf("589.0.0.103.55" to (listOf("Z", "Z") to "Z"))
+    private val voidBar = emptyList<String>() to "V"
+
+    /** The box each kind of argument goes into the array in. */
+    private val boxes = mapOf(
+        "I" to "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
+        "Z" to "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;",
+    )
 
     private fun Method.stock() = implementation!!.instructions.toList()
 
@@ -204,7 +217,10 @@ class AskBeforeStoryReactionFixtureTest {
                     listOf("Landroid/view/View;", "Landroid/view/ViewGroup;", "Lcom/facebook/stories/model/StoryBucket;",
                         "Lcom/facebook/stories/model/StoryCard;"),
                     bar.parameterTypes.take(4).map { it.toString() })
-                assertEquals("$name: the bar handler doesn't end with an int", "I", bar.parameterTypes.last().toString())
+                val (tail, answer) = barTails[version] ?: voidBar
+                assertEquals("$name: the bar handler's source name, int and what follows",
+                    listOf("Ljava/lang/String;", "I") + tail, bar.parameterTypes.drop(5).map { it.toString() })
+                assertEquals("$name: what the bar handler answers", answer, bar.returnType)
                 val single = handlers.single { it.kind == STORY_SINGLE_REACTION }
                 assertEquals("$name: the single reaction isn't a lambda's invoke", "invoke", single.method.name)
                 assertTrue("$name: the lambda's guard reads a field off something other than itself",
@@ -269,13 +285,13 @@ class AskBeforeStoryReactionFixtureTest {
                     assertEquals("$label: no array", Opcode.NEW_ARRAY, hook[at + 1].opcode)
                     val stores = hook.subList(at, call).filter { it.opcode == Opcode.APUT_OBJECT }
                     assertEquals("$label: not every argument goes into the array", method.parameterTypes.size + 1, stores.size)
-                    // An int goes in boxed, from its own register.
-                    val boxes = hook.indices.filter { hook[it].opcode == Opcode.INVOKE_STATIC_RANGE }
-                    val ints = method.parameterTypes.indices.filter { method.parameterTypes[it].toString() == "I" }
-                    assertEquals("$label: not one box per int", ints.size, boxes.size)
-                    boxes.zip(ints).forEach { (box, index) ->
-                        assertEquals("$label: the int isn't boxed as an Integer", "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;",
-                            hook[box].reference())
+                    // An int or boolean goes in boxed, from its own register.
+                    val boxCalls = hook.indices.filter { hook[it].opcode == Opcode.INVOKE_STATIC_RANGE }
+                    val primitives = method.parameterTypes.indices.filter { method.parameterTypes[it].toString() in boxes }
+                    assertEquals("$label: not one box per int or boolean", primitives.size, boxCalls.size)
+                    boxCalls.zip(primitives).forEach { (box, index) ->
+                        assertEquals("$label: argument $index isn't boxed as its own kind",
+                            boxes.getValue(method.parameterTypes[index].toString()), hook[box].reference())
                         val boxed = hook[box] as RegisterRangeInstruction
                         assertEquals("$label: another register is boxed", listOf(1, method.parameterRegisterNumber(index)),
                             listOf(boxed.registerCount, boxed.startRegister))
@@ -296,6 +312,11 @@ class AskBeforeStoryReactionFixtureTest {
                     val exit = hook.drop(call + 3)
                     if (method.returnType == "V") {
                         assertEquals("$label: a held tap doesn't return", listOf(Opcode.RETURN_VOID), exit.map { it.opcode })
+                    } else if (method.returnType == "Z") {
+                        assertEquals("$label: a held tap doesn't answer", listOf(Opcode.CONST_4, Opcode.RETURN), exit.map { it.opcode })
+                        assertEquals("$label: a held tap says it sent something", 0, (exit[0] as NarrowLiteralInstruction).narrowLiteral)
+                        assertEquals("$label: the answer comes from another register",
+                            (exit[0] as OneRegisterInstruction).registerA, (exit[1] as OneRegisterInstruction).registerA)
                     } else {
                         assertEquals("$label: a held tap doesn't return Unit",
                             listOf(Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT), exit.map { it.opcode })
