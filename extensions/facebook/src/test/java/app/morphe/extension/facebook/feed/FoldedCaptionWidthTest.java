@@ -32,7 +32,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * widest paragraph, hidden ones included, so a caption folded to a short first line with a long line
  * of hashtags under it measured as wide as the reel, and so did its box. The box's helper marks such a
  * caption with its line limit and its "more", and the text layout build's size for a marked caption
- * is its first paragraphs and the "more", never wider than Facebook's.
+ * is its first paragraphs and the "more" after the last of them, so the "more" always has room.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -121,13 +121,37 @@ public class FoldedCaptionWidthTest {
         assertTrue("the hidden third paragraph still sets the width: " + fitted, fitted < width(caption));
     }
 
+    /**
+     * Pass 12's reel on the S22: a short first line over a shorter one, folded to the first. Facebook's
+     * width was the first line's alone, with no room for the "more", so Facebook cut the line to
+     * "#P... more". The width has room for both now.
+     */
     @Test
-    public void aCaptionWhoseShownLineIsWidestKeepsFacebooksWidth() {
-        String caption = "A first line that's a good deal longer than the tags under it\n#tag";
+    public void aCaptionWhoseShownLineIsWidestHasRoomForItsMore() {
+        String caption = "#Prayer\n#run";
         CharSequence marked = CaptionBackdrop.foldedText(caption, 1, MORE);
-        assertEquals("a caption was measured wider than Facebook's", width(caption), CaptionBackdrop.desiredWidth(marked, paint), 0f);
+        float fitted = CaptionBackdrop.desiredWidth(marked, paint);
+        float shown = width("#Prayer") + width(MORE);
+        assertTrue("the first line has no room for its more: " + fitted + " < " + shown, fitted >= shown);
+        assertTrue("more than a space to spare: " + fitted, fitted <= shown + paint.measureText(" ") + 1f);
+        assertTrue("the widened caption isn't counted: " + statusLine(),
+                statusLine().contains(CaptionBackdrop.FOLD_FITTED + " 1"));
+
+        String longer = "A first line that's a good deal longer than the tags under it\n#tag";
+        float longFitted = CaptionBackdrop.desiredWidth(CaptionBackdrop.foldedText(longer, 1, MORE), paint);
+        assertTrue("a long first line has no room for its more: " + longFitted,
+                longFitted >= width("A first line that's a good deal longer than the tags under it") + width(MORE));
+    }
+
+    /** The "more" goes after the last line shown, so a wider line above it needs no room for it. */
+    @Test
+    public void theMoreTakesRoomOnlyOnTheLastLineShown() {
+        String caption = "A first line that's a good deal longer than the rest\nShort\n#tag #tag";
+        CharSequence marked = CaptionBackdrop.foldedText(caption, 2, MORE);
+        assertEquals("the first line isn't the width",
+                width(caption), CaptionBackdrop.desiredWidth(marked, paint), 0f);
         String line = statusLine();
-        assertFalse("a caption that shows its widest line was counted as fitted: " + line,
+        assertFalse("a caption at Facebook's own width was counted as fitted: " + line,
                 line != null && line.contains(CaptionBackdrop.FOLD_FITTED));
     }
 

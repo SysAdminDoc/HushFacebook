@@ -347,9 +347,11 @@ public final class CaptionBackdrop {
     /**
      * The hook in Facebook's text layout build, in place of {@link Layout#getDesiredWidth(CharSequence,
      * TextPaint)}, which gives a text its widest paragraph's width. Same answer for every text but a
-     * caption {@link #foldedText} marked, which gets the width of what it shows when that's narrower: its
-     * first paragraphs and the "more" after them. A hidden paragraph wider than those made a folded
-     * caption, and the box fitted to it, run to the reel's edge past a short first line (#490).
+     * caption {@link #foldedText} marked, which gets the width of what it shows: its first paragraphs and
+     * the "more" after the last of them. A hidden paragraph wider than those made a folded caption, and
+     * the box fitted to it, run to the reel's edge past a short first line. A first line with its "more"
+     * wider than every paragraph had no room for the "more", so Facebook cut the line to fit it, "#P...
+     * more" for "#Prayer" (#490). Facebook's layout still stops at the reel's width.
      */
     public static float desiredWidth(CharSequence text, TextPaint paint) {
         float widest = Layout.getDesiredWidth(text, paint);
@@ -357,7 +359,8 @@ public final class CaptionBackdrop {
         try {
             HookStatus.bound(FAMILY, MEASURE);
             float shown = ((FoldedCaption) text).shownWidth(paint);
-            if (shown >= widest) return widest;
+            // Measuring a paragraph alone can differ from measuring it in the whole text by a hair.
+            if (Math.abs(shown - widest) < 0.5f) return widest;
             HookStatus.counted(FAMILY, FOLD_FITTED);
             if (!loggedFold) {
                 loggedFold = true;
@@ -386,20 +389,22 @@ public final class CaptionBackdrop {
         }
 
         /**
-         * The widest of the first [lines] paragraphs with the "more" after it, and a space to spare: as
-         * wide as a folded caption gets when no paragraph it shows wraps. One that wraps is wider than the
-         * reel, which leaves the caption as wide as the reel too.
+         * The widest of the first [lines] paragraphs, the last of them with the "more" Facebook ends it
+         * with and a space to spare: as wide as a folded caption gets when no paragraph it shows wraps.
+         * One that wraps is wider than the reel, which leaves the caption as wide as the reel too.
          */
         float shownWidth(TextPaint paint) {
-            float widest = 0;
+            float earlier = 0;
+            float last = 0;
             int start = 0;
             for (int line = 0; line < lines && start < length(); line++) {
                 int end = TextUtils.indexOf(this, '\n', start);
                 if (end < 0) end = length();
-                widest = Math.max(widest, Layout.getDesiredWidth(this, start, end, paint));
+                earlier = Math.max(earlier, last);
+                last = Layout.getDesiredWidth(this, start, end, paint);
                 start = end + 1;
             }
-            return widest + Layout.getDesiredWidth(more, paint) + paint.measureText(" ");
+            return Math.max(earlier, last + Layout.getDesiredWidth(more, paint) + paint.measureText(" "));
         }
 
         @Override
