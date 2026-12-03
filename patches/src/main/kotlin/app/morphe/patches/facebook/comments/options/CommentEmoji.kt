@@ -7,21 +7,19 @@ package app.morphe.patches.facebook.comments.options
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.facebook.misc.extension.localRegisterCount
-import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findMutableMethodOf
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -37,7 +35,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * the trace section [DRAWER_OPENS] (`LX/08f3;->A00`). Its manager (`LX/08f3;`) is built by the
  * comment box itself (`SingleLineCommentComposerView`, `LX/08el;`), which it keeps in its one View
  * field (`A08`), the first field the opener reads. The opener builds a SproutsDrawerFragment (a kept
- * class, a dialog over the box) and commits it.
+ * class, a dialog over the box) and commits it. 589 inlines the opener into the state collector
+ * (`LX/09wc;->Bl9`, manager `LX/08Ha;`, box field `A05`), the same steps from the trace section on:
+ * read the box, look up its root view.
  *
  * The drawer is a pager (`LX/0XNT;`) whose pages its init (`A02`) adds in trace sections of their
  * own, each only when a flag of the props says so: [STICKER_PAGE_INIT] adds the stickers' page when
@@ -51,7 +51,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * Tapping a sticker there posts it straight away (`K5g`, `JVW`). Facebook has no emoji page in that
  * drawer, and its emoji pickers elsewhere (the magic words sheet, Messenger's quick picker) aren't
  * reachable from a comment box, so the plain emoji are the extension's own grid. Three hooks:
- * - First thing in the opener, the extension is handed the comment box the drawer opens from.
+ * - Right after the opener reads the comment box, the extension is handed the box the drawer opens from.
  * - Right after the stickers' page flag is read, the extension picks it: no while Hide stickers in
  *   comments is on and Plain emoji in comments is off.
  * - Right before the stickers' page answers its frame, the extension is handed the frame, and while
@@ -87,28 +87,38 @@ internal const val DRAWER_OPENS_FROM = "$COMMENT_SHEET_OPTIONS->drawerOpensFrom(
 internal const val KEEPS_STICKER_PAGE = "$COMMENT_SHEET_OPTIONS->keepsStickerPage(I)Z"
 internal const val PLAIN_EMOJI_PAGE = "$COMMENT_SHEET_OPTIONS->plainEmojiPage(Landroid/view/View;)V"
 
-/** The drawer's opener, the parameter holding its manager, and the manager's field holding the comment box. */
-internal class DrawerOpener(val method: Method, val manager: Int, val box: FieldReference)
+private const val ROOT_VIEW = "Landroid/view/View;->getRootView()Landroid/view/View;"
 
 /**
- * The opener among [classes]: the one static void method loading [DRAWER_OPENS], whose first View
- * read is a field of one of its parameters' class. Null unless that's the shape, or something
- * branches back to its first instruction, where the hook goes.
+ * The drawer's opener, the place its hook goes ([at], right after the opener reads the comment box),
+ * the manager's field holding the box, and the register the box is read into.
+ */
+internal class DrawerOpener(val method: Method, val at: Int, val box: FieldReference, val register: Int)
+
+/**
+ * The opener among [classes]: the one method loading [DRAWER_OPENS] once (588's static opener, or
+ * 589's box state collector, which has the opener inlined), whose first View read after that load is
+ * the comment box, its root view looked up next. Null unless that's the shape, or something branches
+ * onto that lookup, where the hook goes.
  */
 internal fun drawerOpener(classes: Iterable<ClassDef>): DrawerOpener? {
-    val method = classes.flatMap { it.methods }.filter {
-        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && holdsString(it, DRAWER_OPENS)
-    }.singleOrNull() ?: return null
+    val method = classes.flatMap { it.methods }.filter { it.implementation != null && holdsString(it, DRAWER_OPENS) }
+        .singleOrNull() ?: return null
     val code = method.implementation!!.instructions.toList()
-    val offsets = code.runningFold(0) { offset, it -> offset + it.codeUnits }
-    if (code.indices.any { i -> code[i] is OffsetInstruction && offsets[i] + (code[i] as OffsetInstruction).codeOffset == 0 }) return null
-    val read = code.firstOrNull {
-        it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == BOX_VIEW
+    val load = code.indices.singleOrNull { i ->
+        ((code[i] as? ReferenceInstruction)?.reference as? StringReference)?.string == DRAWER_OPENS
     } ?: return null
-    val box = (read as ReferenceInstruction).reference as FieldReference
-    val types = parameterTypeNames(method)
-    if (types.count { it == box.definingClass } != 1) return null
-    return DrawerOpener(method, types.indexOf(box.definingClass), box)
+    val read = (load + 1 until code.size).firstOrNull { i ->
+        code[i].opcode == Opcode.IGET_OBJECT && ((code[i] as ReferenceInstruction).reference as FieldReference).type == BOX_VIEW
+    } ?: return null
+    val register = (code[read] as TwoRegisterInstruction).registerA
+    val root = code.getOrNull(read + 1) as? FiveRegisterInstruction ?: return null
+    if (root.opcode != Opcode.INVOKE_VIRTUAL || (root as ReferenceInstruction).reference.toString() != ROOT_VIEW ||
+        root.registerCount != 1 || root.registerC != register
+    ) return null
+    val offsets = code.runningFold(0) { offset, it -> offset + it.codeUnits }
+    if (code.indices.any { i -> code[i] is OffsetInstruction && offsets[i] + (code[i] as OffsetInstruction).codeOffset == offsets[read + 1] }) return null
+    return DrawerOpener(method, read + 1, (code[read] as ReferenceInstruction).reference as FieldReference, register)
 }
 
 /** Where the stickers' page flag is read: [at] is the instruction after its move-result, into [register]. */
@@ -184,23 +194,14 @@ internal fun BytecodePatchContext.plainCommentEmoji(patch: String) {
     if (opener == null) skip("Plain emoji in comments", "expected one opener of $DRAWER_OPENS reading the comment box from its manager")
     if (page == null) skip("Plain emoji in comments", "expected one page made in $PAGE_PROVIDER keeping $STICKER_KEYBOARD_PREFS")
     if (opener != null && page != null) {
-        val open = mutableClassDefBy(opener.method.definingClass).findMutableMethodOf(opener.method)
-        if (open.localRegisterCount() < 1) {
-            skip("Plain emoji in comments", "${opener.method.descriptor()} has no local register for the hook")
-        } else {
-            open.addInstructions(
-                0,
-                """
-                    move-object/from16 v0, ${opener.method.parameterRegister(opener.manager)}
-                    iget-object v0, v0, ${opener.box.definingClass}->${opener.box.name}:${opener.box.type}
-                    invoke-static { v0 }, $DRAWER_OPENS_FROM
-                """,
-            )
-            val view = mutableClassDefBy(page.type).findMutableMethodOf(onCreateViewOf(page)!!)
-            val at = view.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
-            val frame = (view.implementation!!.instructions[at] as OneRegisterInstruction).registerA
-            view.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$frame .. v$frame }, $PLAIN_EMOJI_PAGE")
-        }
+        mutableClassDefBy(opener.method.definingClass).findMutableMethodOf(opener.method).addInstructions(
+            opener.at,
+            "invoke-static/range { v${opener.register} .. v${opener.register} }, $DRAWER_OPENS_FROM",
+        )
+        val view = mutableClassDefBy(page.type).findMutableMethodOf(onCreateViewOf(page)!!)
+        val at = view.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
+        val frame = (view.implementation!!.instructions[at] as OneRegisterInstruction).registerA
+        view.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$frame .. v$frame }, $PLAIN_EMOJI_PAGE")
     }
 
     val flag = stickerPageFlag(holders(STICKER_PAGE_INIT))

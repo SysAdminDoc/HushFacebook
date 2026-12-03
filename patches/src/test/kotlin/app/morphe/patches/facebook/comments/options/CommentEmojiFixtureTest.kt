@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.shared.redexOriginalName
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -23,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -33,10 +33,17 @@ import java.io.File
  * Plain emoji in comments and Hide stickers in comments (#624) on every declared build: the comment
  * box's drawer opener hands the extension the comment box first thing, the drawer's stickers' page
  * flag takes the extension's answer, and the stickers' page hands the extension its frame before
- * answering it. Read from 588 (2026-11-28); no obfuscated name is used here.
+ * answering it. Read from 588 (2026-11-28); only the opener's per-build pin names obfuscated members.
  */
 class CommentEmojiFixtureTest {
     private val versions = Fixtures.versions()
+
+    /** Each fixture's opener, where its hook goes, the register the box is read into, and the box's field. */
+    private val openerSites = mapOf(
+        "facebook-588.0.0.42.55-arm64-v8a.apkm" to "LX/08f3;->A00@5/v0, box LX/08f3;->A08:Landroid/view/View;",
+        "facebook-588.0.0.42.55-armeabi-v7a.apkm" to "LX/08f6;->A00@5/v0, box LX/08f6;->A08:Landroid/view/View;",
+        "facebook-589.0.0.103.55-arm64-v8a.apkm" to "LX/09wc;->Bl9@409/v0, box LX/08Ha;->A05:Landroid/view/View;",
+    )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()
@@ -80,8 +87,9 @@ class CommentEmojiFixtureTest {
                 // Positive control: it's the opener that makes the drawer, and the box is a View field of the manager.
                 assertTrue("$name: the opener doesn't make $SPROUTS_DRAWER", SPROUTS_DRAWER in typesMadeIn(opener.method))
                 assertEquals("$name: the comment box isn't a View", "Landroid/view/View;", opener.box.type)
-                assertEquals("$name: the manager parameter isn't the box's class", opener.box.definingClass,
-                    opener.method.parameterTypes[opener.manager].toString())
+                // 588's static opener; 589 inlines it into the box's state collector, where the manager is a local.
+                assertEquals("$name: the opener moved", openerSites[name],
+                    "${opener.method.definingClass}->${opener.method.name}@${opener.at}/v${opener.register}, box ${opener.box}")
 
                 val flags = holders(bundle, STICKER_PAGE_INIT)
                 val flag = stickerPageFlag(flags)
@@ -115,16 +123,28 @@ class CommentEmojiFixtureTest {
                 context.plainCommentEmoji("test")
                 fun patched(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single { it.same(method) }.code()
 
-                // The opener: the comment box goes to the extension first thing, read from the manager parameter.
+                // The opener: the comment box goes to the extension right after the opener reads it from its manager.
+                val openStock = opener.method.code()
                 val open = patched(opener.method)
-                assertEquals("$name: the opener's first three aren't the hook",
-                    listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC), open.take(3).map { it.opcode })
-                assertEquals("$name: the hook copies another register than the manager's",
-                    opener.method.parameterRegisterNumber(opener.manager), (open[0] as TwoRegisterInstruction).registerB)
-                assertEquals("$name: the hook reads another field", opener.box.toString(), open[1].reference())
-                assertEquals("$name: the box read goes elsewhere", 0, (open[1] as TwoRegisterInstruction).registerA)
-                assertEquals("$name: the hook calls something else", DRAWER_OPENS_FROM, open[2].reference())
-                assertEquals("$name: the rest of the opener is Facebook's", opener.method.code().unpadded(), open.drop(3).unpadded())
+                val box = openStock[opener.at - 1]
+                assertEquals("$name: the hook isn't right after the box read", opener.box.toString(), box.reference())
+                assertEquals("$name: the box read goes elsewhere", opener.register, (box as TwoRegisterInstruction).registerA)
+                assertTrue("$name: the box is read after the trace section opens", openStock.take(opener.at - 1).any {
+                    it is ReferenceInstruction && it.reference.let { r -> r is StringReference && r.string == DRAWER_OPENS }
+                })
+                assertEquals("$name: the opener's hook isn't after the box read", Opcode.INVOKE_STATIC_RANGE, open[opener.at].opcode)
+                assertEquals("$name: the opener's hook calls something else", DRAWER_OPENS_FROM, open[opener.at].reference())
+                val handed = open[opener.at] as RegisterRangeInstruction
+                assertEquals("$name: the opener's hook gets another register than the box", opener.register, handed.startRegister)
+                assertEquals("$name: the opener's hook gets more than the box", 1, handed.registerCount)
+                assertEquals("$name: the box's root view isn't looked up next",
+                    "Landroid/view/View;->getRootView()Landroid/view/View;", open[opener.at + 1].reference())
+                val around = open.withIndex().filter { (_, it) ->
+                    (it as? BuilderOffsetInstruction)?.target?.location?.index in setOf(opener.at, opener.at + 1)
+                }
+                assertTrue("$name: a branch lands on or skips the opener's hook: ${around.map { it.index }}", around.isEmpty())
+                assertEquals("$name: the rest of the opener is Facebook's", openStock.unpadded(),
+                    (open.take(opener.at) + open.drop(opener.at + 1)).unpadded())
 
                 // The flag: the answer Facebook read goes through the extension before Facebook tests it.
                 val read = patched(flag.method)

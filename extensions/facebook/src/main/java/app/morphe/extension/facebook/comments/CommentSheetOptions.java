@@ -722,8 +722,8 @@ public final class CommentSheetOptions {
     }
 
     /**
-     * The hook, first thing as the comment box's drawer (stickers, GIFs, camera) opens, handed the
-     * comment box it opens from (#624). Kept so the plain emoji know where to type. Never throws.
+     * The hook, as the comment box's drawer (stickers, GIFs, camera) opens and reads its box, handed
+     * the comment box it opens from (#624). Kept so the plain emoji know where to type. Never throws.
      */
     public static void drawerOpensFrom(@Nullable View box) {
         try {
