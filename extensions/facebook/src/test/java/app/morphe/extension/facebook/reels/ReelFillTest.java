@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.reels;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -181,6 +182,44 @@ public class ReelFillTest {
                 ReelFill.worthFilling((double) SCREEN_WIDTH / SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT));
         assertFalse("an unknown aspect filled", ReelFill.worthFilling(Double.NaN, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT));
         assertFalse("an empty container filled", ReelFill.worthFilling(REEL, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT));
+    }
+
+    /**
+     * A video left fitted says why for Debug logging (#654): on a nearly square 1000 by 1100 screen, a
+     * 9:16 reel in a 1000 by 1000 player would lose 44% (1 - 0.5625), past the 25% without Fill every
+     * reel, and a sideways video in that upright player isn't a full-screen sideways one.
+     */
+    @Test
+    public void aFittedVideoSaysWhy() {
+        assertNull("a reel that fills said why it fit",
+                ReelFill.whyFit(REEL, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, false));
+        assertEquals("filling would cut off 44%, more than 25% without Fill every reel",
+                ReelFill.whyFit(REEL, 1000, 1000, 1000, 1100, false));
+        assertNull("Fill every reel's reel said why it fit", ReelFill.whyFit(REEL, 1000, 1000, 1000, 1100, true));
+        assertEquals("the player isn't a sideways box about the turned screen's size",
+                ReelFill.whyFit(16.0 / 9.0, 1000, 1000, 1000, 1100, true));
+        assertEquals("a square video keeps its whole picture", ReelFill.whyFit(1.0, 1000, 1000, 1000, 1100, true));
+        assertEquals("the player isn't an upright box about the screen's size",
+                ReelFill.whyFit(REEL, SCREEN_WIDTH, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT, true));
+        assertEquals("the video already fits", ReelFill.whyFit((double) SCREEN_WIDTH / SCREEN_HEIGHT,
+                SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, true));
+        assertEquals("the video has no shape yet", ReelFill.whyFit(Double.NaN, 1000, 1000, 1000, 1100, true));
+        assertEquals("the player has no size yet", ReelFill.whyFit(REEL, 0, 0, 1000, 1100, true));
+    }
+
+    /** Each video shape and player size is told once, and only {@link ReelFill#MOST_TOLD} of them. */
+    @Test
+    public void eachFittedShapeIsToldOnce() {
+        ReelFill.forgetToldForTests();
+        try {
+            assertTrue("the first fitted reel wasn't told", ReelFill.firstTold(REEL, 1000, 1000));
+            assertFalse("the same reel and player were told twice", ReelFill.firstTold(REEL, 1000, 1000));
+            assertTrue("another player size wasn't told", ReelFill.firstTold(REEL, 1000, 900));
+            for (int i = 2; i < ReelFill.MOST_TOLD; i++) ReelFill.firstTold(REEL, 1000, 800 - i);
+            assertFalse("more than " + ReelFill.MOST_TOLD + " were told", ReelFill.firstTold(REEL, 500, 500));
+        } finally {
+            ReelFill.forgetToldForTests();
+        }
     }
 
     /** Only Facebook's fit mode turns into fill: its own fill and keep-size modes are left alone. */

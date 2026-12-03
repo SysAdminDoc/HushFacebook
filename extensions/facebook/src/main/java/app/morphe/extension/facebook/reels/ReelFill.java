@@ -7,11 +7,18 @@ package app.morphe.extension.facebook.reels;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
 
+import androidx.annotation.Nullable;
+
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * Fill the screen with reels (#453, #456).
@@ -79,9 +86,15 @@ public final class ReelFill {
             if (mode != FIT) return false;
             DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
             double cut = cut(aspect, width, height, screen.widthPixels, screen.heightPixels);
-            if (!(cut > LEAST_CUT)) return false;
+            if (!(cut > LEAST_CUT)) {
+                tellFit(aspect, width, height, screen);
+                return false;
+            }
             if (!Utils.settingsReady() || !Settings.FILL_REELS.get()) return false;
-            if (cut > MOST_CUT && !Settings.FILL_EVERY_REEL.get()) return false;
+            if (cut > MOST_CUT && !Settings.FILL_EVERY_REEL.get()) {
+                tellFit(aspect, width, height, screen);
+                return false;
+            }
             HookStatus.counted(FamilyNames.REEL_DECLUTTER, FILLED);
             Logger.printDebug(() -> "Reel fill: " + aspect + " video filling " + width + "x" + height);
             return true;
@@ -89,6 +102,64 @@ public final class ReelFill {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOOK, failure);
             return false;
         }
+    }
+
+    /** How many different videos and players {@link #tellFit} logs, so a long session can't fill the log. */
+    static final int MOST_TOLD = 32;
+
+    /** The videos and players {@link #tellFit} logged: aspect to three places, width and height. */
+    private static final Set<String> TOLD = new HashSet<>();
+
+    /**
+     * With Fill the screen with reels and Debug logging on, says once for each video shape and
+     * player size why a video Facebook fits was left fitted (#654): a reel that keeps its bars on
+     * someone's phone then shows its player's size, the screen's and the test it missed in an
+     * exported log. A feed video's player is left alone too and says so the same way.
+     */
+    private static void tellFit(double aspect, int width, int height, DisplayMetrics screen) {
+        if (!Utils.settingsReady() || !BaseSettings.DEBUG.get() || !Settings.FILL_REELS.get()) return;
+        String reason = whyFit(aspect, width, height, screen.widthPixels, screen.heightPixels,
+                Settings.FILL_EVERY_REEL.get());
+        if (reason == null || !firstTold(aspect, width, height)) return;
+        Logger.printDebug(() -> "Reel fill: left a " + aspect + " video fitting " + width + "x" + height
+                + " on a " + screen.widthPixels + "x" + screen.heightPixels + " screen: " + reason);
+    }
+
+    /** True the first time a video of [aspect] in a [width] by [height] player is told, while fewer than {@link #MOST_TOLD} were. */
+    static boolean firstTold(double aspect, int width, int height) {
+        synchronized (TOLD) {
+            if (TOLD.size() >= MOST_TOLD) return false;
+            return TOLD.add(String.format(Locale.ROOT, "%.3f %dx%d", aspect, width, height));
+        }
+    }
+
+    static void forgetToldForTests() {
+        synchronized (TOLD) {
+            TOLD.clear();
+        }
+    }
+
+    /**
+     * Why a video of {@code aspect} in a {@code width} by {@code height} player on a {@code
+     * screenWidth} by {@code screenHeight} screen keeps Facebook's fit, with Fill every reel
+     * {@code fillEvery}, or null when it fills.
+     */
+    @Nullable
+    static String whyFit(double aspect, int width, int height, int screenWidth, int screenHeight, boolean fillEvery) {
+        if (!(aspect > 0) || Double.isInfinite(aspect)) return "the video has no shape yet";
+        if (width <= 0 || height <= 0) return "the player has no size yet";
+        if (aspect == 1) return "a square video keeps its whole picture";
+        if (!fullScreen(aspect < 1, width, height, screenWidth, screenHeight)) {
+            return aspect < 1 ? "the player isn't an upright box about the screen's size"
+                    : "the player isn't a sideways box about the turned screen's size";
+        }
+        double cut = cut(aspect, width, height, screenWidth, screenHeight);
+        if (!(cut > LEAST_CUT)) return "the video already fits";
+        if (cut > MOST_CUT && !fillEvery) {
+            return "filling would cut off " + Math.round(cut * 100) + "%, more than "
+                    + Math.round(MOST_CUT * 100) + "% without Fill every reel";
+        }
+        return null;
     }
 
     /**
