@@ -173,6 +173,7 @@ internal fun BytecodePatchContext.findStillWatchingAnchors(): StillWatchingAncho
     val controllers = autoAdvanceControllers(
         classDefByStrings(AUTO_ADVANCE_IDLE, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type },
+        autoAdvanceMarks(),
     )
     val controller = controllers.singleOrNull()
         ?: refuse("expected one class holding \"$AUTO_ADVANCE_IDLE\" and \"$DID_AUTO_ADVANCE\", found ${controllers.size}")

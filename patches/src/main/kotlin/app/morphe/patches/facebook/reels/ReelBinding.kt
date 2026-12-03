@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
  * Which player the Reels auto-advance controller holds, read from 583 on 2026-10-20. The obfuscated
@@ -90,10 +91,38 @@ internal fun playerRead(owner: ClassDef, complete: Method): PlayerRead? {
     }
 }
 
-/** The classes among [candidates] with a method holding [AUTO_ADVANCE_IDLE] and one holding [DID_AUTO_ADVANCE]. */
-internal fun autoAdvanceControllers(candidates: List<ClassDef>): List<ClassDef> = candidates.filter { candidate ->
-    candidate.methods.any { holdsString(it, AUTO_ADVANCE_IDLE) } && candidate.methods.any { holdsString(it, DID_AUTO_ADVANCE) }
+/**
+ * The classes among [candidates] with a method holding [AUTO_ADVANCE_IDLE] and one marking
+ * [DID_AUTO_ADVANCE]: holding it, or (589, `LX/06ZV;->A0H`) calling the method of one of [marks]
+ * that holds it, on the type of one of its own fields (589's flow logger `LX/07UG;`).
+ */
+internal fun autoAdvanceControllers(candidates: List<ClassDef>, marks: List<ClassDef> = emptyList()): List<ClassDef> {
+    val marking = marks.flatMap { mark ->
+        mark.methods.filter { holdsString(it, DID_AUTO_ADVANCE) }
+            .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+    }.toSet()
+    return candidates.filter { candidate ->
+        candidate.methods.any { holdsString(it, AUTO_ADVANCE_IDLE) } &&
+            (candidate.methods.any { holdsString(it, DID_AUTO_ADVANCE) } || marksThroughField(candidate, marking))
+    }
 }
+
+/** Whether a method of [candidate] calls one of [marking] on the type of one of its own instance fields. */
+private fun marksThroughField(candidate: ClassDef, marking: Set<String>): Boolean {
+    if (marking.isEmpty()) return false
+    val kept = candidate.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type }.toSet()
+    return candidate.methods.any { method ->
+        method.implementation?.instructions?.any { instruction ->
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            call != null && call.definingClass in kept && call.toString() in marking
+        } == true
+    }
+}
+
+/** The classes holding [DID_AUTO_ADVANCE] outside the extension, for [autoAdvanceControllers]. */
+internal fun BytecodePatchContext.autoAdvanceMarks(): List<ClassDef> =
+    classDefByStrings(DID_AUTO_ADVANCE, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
 
 /** [controller]'s one instance field of [playerType], or null when it has none or several. */
 internal fun boundPlayerField(controller: ClassDef, playerType: String): FieldReference? =
@@ -145,6 +174,7 @@ internal fun BytecodePatchContext.findReelBindingAnchors(): ReelBindingAnchors {
     val controllers = autoAdvanceControllers(
         classDefByStrings(AUTO_ADVANCE_IDLE, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type },
+        autoAdvanceMarks(),
     )
     val controller = controllers.singleOrNull()
         ?: refuse("expected one class holding \"$AUTO_ADVANCE_IDLE\" and \"$DID_AUTO_ADVANCE\", found ${controllers.size}")

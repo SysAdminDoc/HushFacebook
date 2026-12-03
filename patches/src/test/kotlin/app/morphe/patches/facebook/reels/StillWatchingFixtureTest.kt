@@ -72,9 +72,12 @@ class StillWatchingFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
+                val marks = FixtureDex.classesHolding(bundle, DID_AUTO_ADVANCE)
+                    .filter { !it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
                 val controllers = autoAdvanceControllers(
                     FixtureDex.classesHolding(bundle, AUTO_ADVANCE_IDLE)
                         .filter { !it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type },
+                    marks,
                 )
                 assertEquals("$name: classes holding \"$AUTO_ADVANCE_IDLE\" and \"$DID_AUTO_ADVANCE\"", 1, controllers.size)
                 val controller = controllers.single()
@@ -134,7 +137,7 @@ class StillWatchingFixtureTest {
                 val original = check.body()
                 val returns = original.count { it.opcode == Opcode.RETURN }
                 assertTrue("$name: ${check.name} never returns", returns > 0)
-                val pool = (listOf(controller, ExtensionDex.classDef(STILL_WATCHING)) + found).distinctBy { it.type }
+                val pool = (listOf(controller, ExtensionDex.classDef(STILL_WATCHING)) + found + marks).distinctBy { it.type }
                 val context = PatchContexts.of(pool)
                 context.skipStillWatching()
                 val patched = context.mutableClassDefBy(controller.type).methods

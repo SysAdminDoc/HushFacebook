@@ -81,8 +81,10 @@ class ReelBindingFixtureTest {
                         it.field()?.definingClass == playerType && (it as? TwoRegisterInstruction)?.registerB == read.register
                     })
 
+                val marks = FixtureDex.classesHolding(bundle, DID_AUTO_ADVANCE).filter { it.external() }.distinctBy { it.type }
                 val controllers = autoAdvanceControllers(
                     FixtureDex.classesHolding(bundle, AUTO_ADVANCE_IDLE).filter { it.external() }.distinctBy { it.type },
+                    marks,
                 )
                 assertEquals("$name: classes holding \"$AUTO_ADVANCE_IDLE\" and \"$DID_AUTO_ADVANCE\"", 1, controllers.size)
                 val controller = controllers.single()
@@ -103,7 +105,7 @@ class ReelBindingFixtureTest {
 
                 val params = FixtureDex.classes(bundle, setOf(VIDEO_PLAYER_PARAMS)).getValue(VIDEO_PLAYER_PARAMS)
                 val extension = listOf(ExtensionDex.classDef(REEL_LOOP), ExtensionDex.classDef(REEL_BINDING))
-                val pool = (listOf(listener, controller, params) + writers + extension).distinctBy { it.type }
+                val pool = (listOf(listener, controller, params) + writers + marks + extension).distinctBy { it.type }
 
                 // No controller: a warning, and the end-of-video step keeps Play reels once's hook alone.
                 val bare = PatchContexts.of(pool.filter { it.type != controller.type })
