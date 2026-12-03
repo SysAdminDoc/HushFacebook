@@ -74,10 +74,30 @@ class CaptionBackdropFixtureTest {
         ),
     )
 
+    /**
+     * Each declared build's "more" on the caption's builder and its text layout build, by ABI, read from
+     * the dex with the probe (#490).
+     */
+    private val expectedFold = mapOf(
+        // 588, read 2026-12-03: `LX/0458;->A14` hands `A0B` to the text as its custom ellipsis; `LX/01ae;->A00`
+        // loads "TextLayoutBuilder" and sizes text from getDesiredWidth twice.
+        "588.0.0.42.55" to mapOf(
+            "arm64-v8a" to ("LX/0458;->A0B:Ljava/lang/CharSequence;" to "LX/01ae;->A00"),
+        ),
+    )
+
     /** A static method taking a style of [styleTypes] and one more app type, and giving that style back. */
     private fun alignShaped(method: Method, styleTypes: Set<String>) = AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.returnType in styleTypes && method.parameterTypes.size == 2 &&
         method.parameterTypes[0].toString() == method.returnType && method.parameterTypes[1].toString().startsWith("LX/")
+
+    /** The registers [call] hands over, whichever form it takes. */
+    private fun callRegisters(call: Instruction): List<Int> = when (call) {
+        is RegisterRangeInstruction -> (call.startRegister until call.startRegister + call.registerCount).toList()
+        is FiveRegisterInstruction ->
+            listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+        else -> emptyList()
+    }
 
     /** The index of the instruction [branch] jumps to, in the helper as the patch built it. */
     private fun target(branch: Instruction) = (branch as BuilderOffsetInstruction).target.location.index
@@ -146,7 +166,10 @@ class CaptionBackdropFixtureTest {
                     !it.definingClass.startsWith(EXTENSION_CLASSES) && alignShaped(it, styleTypes)
                 }
                 val alignClasses = aligners.map { it.definingClass }.toSet() + aligners.map { it.parameterTypes[1].toString() }
-                val classes = FixtureDex.classes(bundle, setOf(host) + backgroundClasses + emptyStyles + alignClasses) + chain + styles
+                // Every class loading the text layout builder's log tag: its build method among them (#490).
+                val measurers = FixtureDex.classesHolding(bundle, TEXT_LAYOUT_BUILDER).associateBy { it.type }
+                val classes = FixtureDex.classes(bundle, setOf(host) + backgroundClasses + emptyStyles + alignClasses) + chain +
+                    styles + measurers
                 val extension = listOf(ExtensionDex.classDef(CAPTION_BACKDROP))
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
@@ -181,6 +204,27 @@ class CaptionBackdropFixtureTest {
                 val noAlign = PatchContexts.of(classes.filterKeys { it != align }.values.toList() + extension).findCaptionBackdrop()
                 assertEquals("$name: an alignSelf was found without YogaAlign", null, noAlign.alignSelf)
                 assertEquals("$name: the box without YogaAlign", backdrop.background, noAlign.background)
+                assertEquals("$name: a folded caption was fitted without alignSelf", null, noAlign.fold)
+
+                // A folded caption's box fits what it shows: the builder's "more" and the one text layout
+                // build sizing text from its widest paragraph (#490).
+                val fold = backdrop.fold
+                assertNotNull("$name: no fit for a folded caption", fold)
+                assertEquals("$name: the \"more\" is a text of the caption's builder", "$builderType->",
+                    fold!!.more.substringBefore("->") + "->")
+                assertTrue("$name: the \"more\" isn't the caption", fold.more != backdrop.text)
+                expectedFold[version]?.get(abi)?.let { (more, measurer) ->
+                    assertEquals("$name: the \"more\" and the text layout build", more to measurer,
+                        fold.more to "${fold.measurer.definingClass}->${fold.measurer.name}")
+                }
+                val measured = fold.measurer.code()
+                assertTrue("$name: the text layout build sizes nothing from the widest paragraph", fold.calls.isNotEmpty())
+                assertEquals("$name: every widest-paragraph size is fitted", measured.indices.filter { measured[it].names(DESIRED_WIDTH) },
+                    fold.calls)
+                // Without the text layout build, the box still fits an open caption and a one-paragraph folded one.
+                val noMeasurer = PatchContexts.of(classes.filterKeys { it !in measurers }.values.toList() + extension).findCaptionBackdrop()
+                assertEquals("$name: a fit was found without the text layout build", null, noMeasurer.fold)
+                assertEquals("$name: alignSelf without the text layout build", alignSelf, noMeasurer.alignSelf)
 
                 val original = backdrop.builder.code()
                 val build = original[backdrop.buildIndex]
@@ -211,8 +255,30 @@ class CaptionBackdropFixtureTest {
                 assertTrue("$name: alignSelf on the background style", helperCode[13].names(alignSelf))
                 assertEquals("$name: the background style and FLEX_START handed over", listOf(0, 1),
                     (helperCode[13] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
-                assertTrue("$name: the style goes on the builder", helperCode[15].names(backdrop.setter))
-                assertEquals("$name: a no lands on the setter", 15, target(helperCode[11]))
+                // A fitted caption goes back marked with its line limit and its "more" (#490).
+                assertTrue("$name: the caption's text read for the fold", helperCode[15].names(backdrop.text))
+                assertTrue("$name: its line limit", helperCode[16].names(backdrop.maxLines))
+                assertTrue("$name: its \"more\"", helperCode[17].names(fold.more))
+                assertTrue("$name: the extension marks it", helperCode[18].names(FOLDED_TEXT))
+                assertEquals("$name: the text, the line limit and the \"more\" handed over", listOf(1, 2, 3),
+                    (helperCode[18] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
+                assertEquals("$name: the answer goes back", Opcode.MOVE_RESULT_OBJECT, helperCode[19].opcode)
+                assertEquals("$name: into the caption's text", Opcode.IPUT_OBJECT to backdrop.text,
+                    helperCode[20].opcode to (helperCode[20] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the answer is what goes back", 1, (helperCode[20] as TwoRegisterInstruction).registerA)
+                assertTrue("$name: the style goes on the builder", helperCode[21].names(backdrop.setter))
+                assertEquals("$name: a no lands on the setter", 21, target(helperCode[11]))
+
+                // The text layout build sizes text through the extension, with the same registers, and nothing else moves.
+                val fitted = context.mutableClassDefBy(fold.measurer.definingClass).methods.single {
+                    it.name == fold.measurer.name && it.parameterTypes == fold.measurer.parameterTypes
+                }.code()
+                assertEquals("$name: the text layout build's opcodes", measured.map { it.opcode }, fitted.map { it.opcode })
+                for (at in fold.calls) {
+                    assertTrue("$name: the size at $at goes through the extension", fitted[at].names(FIT_WIDTH))
+                    assertEquals("$name: the size at $at keeps its text and paint", callRegisters(measured[at]), callRegisters(fitted[at]))
+                }
+                assertTrue("$name: a widest-paragraph size is left", fitted.none { it.names(DESIRED_WIDTH) })
                 assertEquals(Opcode.RETURN_VOID, helperCode.last().opcode)
                 assertEquals("$name: no box lands on the return", helperCode.size - 1, target(helperCode[4]))
 
