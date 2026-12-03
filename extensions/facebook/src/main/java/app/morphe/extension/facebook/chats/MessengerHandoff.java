@@ -110,6 +110,10 @@ public final class MessengerHandoff {
      */
     static final String DIODE_LEFT = "Get Messenger screen gave way to Messenger";
 
+    /** The scheme and host of Messenger's sign-in handoff, which the Get Messenger screen starts (#614). */
+    static final String SIGN_IN_SCHEME = "fb-messenger-secure";
+    static final String SIGN_IN_HOST = "accounts";
+
     /** The extra Facebook's chat routes put the chat's link in on the way to its Get Messenger screen. */
     static final String LAUNCH_LINK = "extra_launch_uri";
 
@@ -399,6 +403,37 @@ public final class MessengerHandoff {
             HookStatus.threw(FamilyNames.MESSENGER_ICON, "Get Messenger screen", failure);
             return false;
         }
+    }
+
+    /**
+     * Injection point, in Facebook's Get Messenger screen right before its own start of Messenger
+     * (#614). When Facebook can't see its account in the Messenger installed, that start is
+     * Messenger's sign-in handoff ({@link #isSignInHandoff}), and Facebook lays the screen out as
+     * soon as Messenger takes the intent. Beside a re-signed Facebook, Messenger took it and closed
+     * again at once, so the screen said "please sign into Messenger" with Messenger signed in.
+     *
+     * <p>True when [start] is that handoff and {@link #leaveDiode} opened Messenger for the screen
+     * instead: the screen finishes and starts nothing. False leaves Facebook's start as it was:
+     * any other start, a chat's link included, and every case {@link #leaveDiode} answers false.
+     * Never throws.
+     */
+    public static boolean leaveDiodeBeforeSignIn(@Nullable Context context, @Nullable Intent start) {
+        try {
+            if (!isSignInHandoff(start)) return false;
+            boolean left = leaveDiode(activityOf(context));
+            Logger.printDebug(() -> "Get Messenger sign-in handoff (" + shape(start) + ") "
+                    + (left ? "gave way to Messenger" : "left to Facebook"));
+            return left;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSENGER_ICON, "Get Messenger sign-in handoff", failure);
+            return false;
+        }
+    }
+
+    /** Whether [start] is Messenger's sign-in handoff: a {@code fb-messenger-secure://accounts} link. */
+    static boolean isSignInHandoff(@Nullable Intent start) {
+        Uri link = start == null ? null : start.getData();
+        return link != null && SIGN_IN_SCHEME.equals(link.getScheme()) && SIGN_IN_HOST.equals(link.getHost());
     }
 
     /** Whether [intent] names [app] or resolves to one of its activities. */

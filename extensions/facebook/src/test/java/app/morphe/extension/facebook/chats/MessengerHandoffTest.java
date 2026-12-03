@@ -640,6 +640,61 @@ public class MessengerHandoffTest {
         assertTrue(screen.isFinishing());
     }
 
+    /** Messenger's sign-in handoff, as Facebook's Get Messenger screen starts it toward Messenger. */
+    private static Intent signInHandoff() {
+        return new Intent(Intent.ACTION_VIEW, Uri.parse("fb-messenger-secure://accounts/fb_session"))
+                .setPackage(MessengerCard.MESSENGER)
+                .putExtra("session", "Facebook's own");
+    }
+
+    /**
+     * #614: when Facebook can't see its account in the Messenger installed, its Get Messenger
+     * screen starts Messenger's sign-in handoff and counts it as done once Messenger takes it. A
+     * Messenger beside a re-signed Facebook closed it at once, so the screen said "please sign
+     * into Messenger" with Messenger signed in right there. With Open chats in Messenger on, the
+     * screen gives way to Messenger before that start, and Facebook starts nothing.
+     */
+    @Test
+    public void theSignInHandoffGivesWayToMessenger() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        Activity screen = getMessengerScreen(null);
+        assertTrue("Facebook's sign-in handoff went ahead", MessengerHandoff.leaveDiodeBeforeSignIn(screen, signInHandoff()));
+        assertTrue("the screen stayed open behind Messenger", screen.isFinishing());
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals("Messenger's home didn't open", MessengerIconForTests.HOME, started.getComponent());
+        assertTrue("Messenger got Facebook's own extras", started.getExtras() == null || started.getExtras().isEmpty());
+        assertTrue(statusLine(), statusLine().contains(MessengerHandoff.DIODE_LEFT + " 1"));
+    }
+
+    /**
+     * Any other start the screen makes, a chat link included, stays Facebook's, and so does the
+     * handoff while the switch is off or paused, with no screen, or with no Messenger at all.
+     */
+    @Test
+    public void otherGetMessengerStartsStayFacebooks() {
+        MessengerIconForTests.install();
+        Activity screen = getMessengerScreen(null);
+        assertFalse("an off switch skipped the handoff", MessengerHandoff.leaveDiodeBeforeSignIn(screen, signInHandoff()));
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        Intent chat = new Intent(Intent.ACTION_VIEW, Uri.parse("fb-messenger-secure://threads/4")).setPackage(MessengerCard.MESSENGER);
+        assertFalse("a chat start was skipped", MessengerHandoff.leaveDiodeBeforeSignIn(screen, chat));
+        Intent plain = new Intent(Intent.ACTION_VIEW, Uri.parse("fb-messenger://accounts")).setPackage(MessengerCard.MESSENGER);
+        assertFalse("a start outside the secure link was skipped", MessengerHandoff.leaveDiodeBeforeSignIn(screen, plain));
+        assertFalse("a start with no link was skipped",
+                MessengerHandoff.leaveDiodeBeforeSignIn(screen, new Intent().setPackage(MessengerCard.MESSENGER)));
+        assertFalse("no start", MessengerHandoff.leaveDiodeBeforeSignIn(screen, null));
+        assertFalse("no screen", MessengerHandoff.leaveDiodeBeforeSignIn(null, signInHandoff()));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("a pause skipped the handoff", MessengerHandoff.leaveDiodeBeforeSignIn(screen, signInHandoff()));
+        PauseForTests.resume();
+        MessengerIconForTests.uninstall();
+        assertFalse("no Messenger, yet the handoff was skipped", MessengerHandoff.leaveDiodeBeforeSignIn(screen, signInHandoff()));
+        assertFalse(screen.isFinishing());
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+        assertFalse(String.valueOf(statusLine()).contains(MessengerHandoff.DIODE_LEFT));
+    }
+
     /**
      * Off, paused, with no screen, a screen Facebook already finished on its own, or no Messenger
      * at all, the Get Messenger screen is Facebook's and nothing starts from here.

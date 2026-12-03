@@ -182,6 +182,12 @@ class MessengerIconFixtureTest {
                 assertTrue("$name: Get Messenger has a route that starts nothing", toLayout.size > 1)
                 val started = (stockDiode[afterStart.single()] as OneRegisterInstruction).registerA
                 val screen = (stockDiode[layout] as FiveRegisterInstruction).registerC
+                // Facebook's own start of Messenger (the sign-in handoff on 588) and the context and
+                // intent it passes, which the patch hands the extension right before it (#614).
+                val startCall = afterStart.single() - 2
+                val startArguments = stockDiode[startCall].registers().takeLast(2)
+                assertEquals("$name: Facebook's start passes a context and an intent", 2, startArguments.size)
+                assertTrue("$name: Facebook's start reads its own answer's register", started !in stockDiode[startCall].registers())
                 val context = PatchContexts.of(
                     (listOf(tapClass, classes.getValue(handlerType), classes.getValue(FRAGMENT_ACTIVITY), router, gateClass,
                         chatsHomeClass, callCheckClass, launcherClass, diodeClass,
@@ -303,28 +309,49 @@ class MessengerIconFixtureTest {
                 // no, and every start that went through, goes on to the layout (#614).
                 val diode = context.mutableClassDefBy(DIODE_SCREEN).methods.single { it.name == "onActivityCreate" }
                 val diodeCode = diode.implementation!!.instructions.toList()
+                // Right before Facebook's own start, Get Messenger hands the extension the start's
+                // context and intent, and returns on a yes; a no goes on to Facebook's start, which
+                // writes its own answer over the extension's (#614, the sign-in handoff).
+                assertEquals("$name: Get Messenger's start guard", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
+                    Opcode.IF_EQZ, Opcode.RETURN_VOID), diodeCode.subList(startCall, startCall + 4).map { it.opcode })
+                assertEquals("$name: what Get Messenger asks before its start", LEAVE_DIODE_BEFORE_SIGN_IN,
+                    diodeCode[startCall].call.toString())
+                assertEquals("$name: what Get Messenger hands the extension before its start", startArguments,
+                    diodeCode[startCall].registers())
+                for (at in listOf(startCall + 1, startCall + 2)) {
+                    assertEquals("$name: the start guard keeps its answer in the start's", started,
+                        (diodeCode[at] as OneRegisterInstruction).registerA)
+                }
+                assertSame("$name: the start guard goes on to Facebook's start", diodeCode[startCall + 4],
+                    (diodeCode[startCall + 2] as BuilderOffsetInstruction).target.location.instruction)
+                assertEquals("$name: Facebook still starts Messenger", stockDiode[startCall].call.toString(),
+                    diodeCode[startCall + 4].call.toString())
+                val guard = 4
+                fun patched(at: Int) = if (at >= startCall) at + guard else at
+                val layoutAt = patched(layout)
                 assertEquals("$name: Get Messenger's guard", listOf(Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
-                    Opcode.IF_EQZ, Opcode.RETURN_VOID), diodeCode.subList(layout, layout + 5).map { it.opcode })
-                assertEquals("$name: what Get Messenger asks", LEAVE_DIODE, diodeCode[layout + 1].call.toString())
-                assertEquals("$name: what Get Messenger hands the extension", listOf(screen), diodeCode[layout + 1].registers())
-                for (at in listOf(layout, layout + 2, layout + 3)) {
+                    Opcode.IF_EQZ, Opcode.RETURN_VOID), diodeCode.subList(layoutAt, layoutAt + 5).map { it.opcode })
+                assertEquals("$name: what Get Messenger asks", LEAVE_DIODE, diodeCode[layoutAt + 1].call.toString())
+                assertEquals("$name: what Get Messenger hands the extension", listOf(screen), diodeCode[layoutAt + 1].registers())
+                for (at in listOf(layoutAt, layoutAt + 2, layoutAt + 3)) {
                     assertEquals("$name: Get Messenger's guard reads Facebook's start", started,
                         (diodeCode[at] as OneRegisterInstruction).registerA)
                 }
-                assertEquals("$name: Get Messenger still lays out", "setContentView", diodeCode[layout + 5].call?.name)
-                for (at in listOf(layout, layout + 3)) {
-                    assertSame("$name: Get Messenger's guard goes on to the layout", diodeCode[layout + 5],
+                assertEquals("$name: Get Messenger still lays out", "setContentView", diodeCode[layoutAt + 5].call?.name)
+                for (at in listOf(layoutAt, layoutAt + 3)) {
+                    assertSame("$name: Get Messenger's guard goes on to the layout", diodeCode[layoutAt + 5],
                         (diodeCode[at] as BuilderOffsetInstruction).target.location.instruction)
                 }
                 for (at in toLayout) {
-                    assertSame("$name: Facebook's route at $at no longer reaches the guard", diodeCode[layout - 1],
-                        (diodeCode[at] as BuilderOffsetInstruction).target.location.instruction)
+                    assertSame("$name: Facebook's route at $at no longer reaches the guard", diodeCode[patched(layout - 1)],
+                        (diodeCode[patched(at)] as BuilderOffsetInstruction).target.location.instruction)
                 }
                 fun kind(instruction: Instruction) =
                     if (instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) Opcode.GOTO else instruction.opcode
                 assertEquals("$name: the rest of Get Messenger is Facebook's",
                     stockDiode.filter { it.opcode != Opcode.NOP }.map(::kind),
-                    (diodeCode.take(layout) + diodeCode.drop(layout + 5)).filter { it.opcode != Opcode.NOP }.map(::kind))
+                    (diodeCode.take(startCall) + diodeCode.subList(startCall + guard, layoutAt) + diodeCode.drop(layoutAt + 5))
+                        .filter { it.opcode != Opcode.NOP }.map(::kind))
                 checked += version
             }
         }

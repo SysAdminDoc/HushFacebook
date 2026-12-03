@@ -215,7 +215,16 @@ val openMessengerFromTopBarPatch = patch(
                 copyRouteInBuild.returnEarly(true)
             }
             if (diode != null) {
-                mutableClassDefBy(DIODE_SCREEN).methods.single { it.isSameAs(diode.method) }.leaveDiodeFirst(diode)
+                val screen = mutableClassDefBy(DIODE_SCREEN).methods.single { it.isSameAs(diode.method) }
+                // The layout comes after the start, so its guard goes in first and the start's index holds.
+                screen.leaveDiodeFirst(diode)
+                val signIn = diode.signIn
+                if (signIn != null) {
+                    screen.leaveDiodeBeforeSignIn(signIn, diode.started)
+                } else {
+                    patchLog.warning("$ICON_PATCH: $DIODE_SCREEN's start of Messenger takes no guard in this build, " +
+                        "so a sign-in handoff Messenger drops can still end on Get Messenger")
+                }
             }
         }
         if (callCheck != null) {
@@ -433,6 +442,24 @@ internal fun MutableMethod.leaveDiodeFirst(at: DiodeLayout) {
             return-void
         """,
         ExternalLabel("layout", getInstruction(at.layout)),
+    )
+}
+
+/**
+ * Just before Facebook's Get Messenger screen starts Messenger itself (#614): hand the extension the
+ * start's context and intent, and return before the start on its word. The extension's answer goes
+ * in the start's own answer register, which the start writes over when it runs.
+ */
+internal fun MutableMethod.leaveDiodeBeforeSignIn(at: DiodeStart, started: Int) {
+    addInstructionsWithLabels(
+        at.call,
+        """
+            invoke-static { v${at.context}, v${at.intent} }, $LEAVE_DIODE_BEFORE_SIGN_IN
+            move-result v$started
+            if-eqz v$started, :start
+            return-void
+        """,
+        ExternalLabel("start", getInstruction(at.call)),
     )
 }
 

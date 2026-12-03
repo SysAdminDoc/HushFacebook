@@ -183,6 +183,8 @@ internal const val DIODE_SCREEN = "Lcom/facebook/katana/orca/diode/DiodeMessenge
 
 internal const val LEAVE_DIODE = "$HANDOFF->leaveDiode(Landroid/app/Activity;)Z"
 
+internal const val LEAVE_DIODE_BEFORE_SIGN_IN = "$HANDOFF->leaveDiodeBeforeSignIn(Landroid/content/Context;Landroid/content/Intent;)Z"
+
 private fun Instruction.diodeCall(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
 /**
@@ -192,8 +194,16 @@ private fun Instruction.diodeCall(): MethodReference? = (this as? ReferenceInstr
  * through: that start answers a boolean over (Context, Intent), and an `if-eqz` on its answer jumps
  * to the resource id, as every route that starts nothing does. Those routes still hold the 0
  * Facebook put in [started] before its first branch (588: v4, from `const/4 v4 0x0`).
+ * [signIn] is that start itself, or null when the patch can't go in right before it.
  */
-internal class DiodeLayout(val method: Method, val layout: Int, val screen: Int, val started: Int)
+internal class DiodeLayout(val method: Method, val layout: Int, val screen: Int, val started: Int, val signIn: DiodeStart?)
+
+/**
+ * Facebook's own start of Messenger in its Get Messenger screen (#614), at [call], passing [context]
+ * and [intent]: on 588 Messenger's sign-in handoff, laid out after even when Messenger dropped it.
+ * Nothing jumps onto the call, and the call reads no register of [DiodeLayout.started].
+ */
+internal class DiodeStart(val call: Int, val context: Int, val intent: Int)
 
 /** [method]'s [DiodeLayout], or null when it doesn't lay out the way that describes. */
 internal fun diodeLayout(method: Method): DiodeLayout? {
@@ -244,7 +254,15 @@ internal fun diodeLayout(method: Method): DiodeLayout? {
         return instruction.registerA == started || (instruction.opcode.setsWideRegister() && instruction.registerA + 1 == started)
     }
     if ((zero + 1 until layout).any { it != start - 1 && writes(it) }) return null
-    return DiodeLayout(method, layout, view.registerC, started)
+    // The start itself takes a guard of its own, which borrows [started] before the call writes it.
+    val call = start - 2
+    val arguments = (code[call] as? FiveRegisterInstruction)?.let { invoke ->
+        listOf(invoke.registerC, invoke.registerD, invoke.registerE, invoke.registerF, invoke.registerG).take(invoke.registerCount)
+    }
+    val signIn = if (arguments == null || arguments.size < 2 || started in arguments ||
+        code.indices.any { lands(it) == address[call] } || address[call] in cases
+    ) null else DiodeStart(call, arguments[arguments.size - 2], arguments.last())
+    return DiodeLayout(method, layout, view.registerC, started, signIn)
 }
 
 /** The Get Messenger screen's [DiodeLayout], or a PatchException naming what this build lacks. */
