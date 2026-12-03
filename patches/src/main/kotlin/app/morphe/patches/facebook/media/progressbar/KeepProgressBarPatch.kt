@@ -4135,8 +4135,9 @@ private fun liftArgument(instruction: Instruction): Int? = when (instruction.opc
  * #649: a Reels footer column asks the extension what to add where it adds no lift. The status goes
  * to [FOOTER_STATUS] ahead of its test against VISIBLE, and the zero becomes the column's paused lift,
  * from Facebook's own call with the same context, handed to [PLAYING_ROOM], whose answer is what the
- * column adds: Facebook's 0 unless the status was a playing reel's HIDDEN, the bar is kept and the
- * time is off. The test still lands on the zero's place, and the paused lift's jump back still lands
+ * column adds: Facebook's 0 unless the bar is kept and, with the time off, the status was a playing
+ * reel's HIDDEN, or with the time on, it was anything but DRAGGING, as a short reel's footer never
+ * turns VISIBLE (#646). The test still lands on the zero's place, and the paused lift's jump back still lands
  * on the add, now after the hook.
  */
 internal fun MutableMethod.roomWhilePlaying(site: PlayingLift) {

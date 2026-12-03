@@ -293,8 +293,6 @@ public class ProgressBarTest {
             Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         }
 
-        ProgressBar.footerStatus(FooterStatus.HIDDEN);
-        assertEquals("with the time on, the time's own lift is the one", 0f, ProgressBar.playingRoom(45f), 0f);
         Settings.KEEP_PROGRESS_BAR.save(false);
         Settings.KEEP_PROGRESS_BAR_TIME.save(false);
         try {
@@ -313,6 +311,51 @@ public class ProgressBarTest {
             Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         }
         assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_BAR_ROOM + " 3"));
+    }
+
+    /**
+     * #646: with the time shown, a long reel's footer stays VISIBLE ({@link ProgressBar#liftsFooter}),
+     * where Facebook lifts the caption over the bar and its time, but a short one's (30 s or less on
+     * the S22) never turns VISIBLE, so its caption kept Facebook's playing layout and the kept time
+     * drew over its last line (S22, 1080 by 2316: caption to 2155, the time from 2143). Any status but
+     * VISIBLE or DRAGGING, a null one too, gets Facebook's whole paused lift while the bar and its
+     * time are kept.
+     */
+    @Test
+    public void withTheTimeOnAShortReelsCaptionGetsThePausedLift() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        try {
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("a short reel's caption sat under the time", 45f, ProgressBar.playingRoom(45f), 0f);
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("a taller paused lift is the one", 55f, ProgressBar.playingRoom(55f), 0f);
+            ProgressBar.footerStatus(null);
+            assertEquals("a footer with no status yet sat under the time", 45f, ProgressBar.playingRoom(45f), 0f);
+            assertEquals("a zero the status hook didn't see first is Facebook's", 0f, ProgressBar.playingRoom(45f), 0f);
+            ProgressBar.footerStatus(FooterStatus.DRAGGING);
+            assertEquals("a dragged bar's footer was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
+            ProgressBar.footerStatus(FooterStatus.VISIBLE);
+            assertEquals("a footer Facebook lifts itself was lifted again", 0f, ProgressBar.playingRoom(45f), 0f);
+            String line = statusLine();
+            assertTrue(line, line.endsWith(ProgressBar.FOOTER_TIME_ROOM + " 3"));
+
+            Settings.KEEP_PROGRESS_BAR.save(false);
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("the bar not kept, Facebook's playing layout", 0f, ProgressBar.playingRoom(45f), 0f);
+            Settings.KEEP_PROGRESS_BAR.save(true);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            assertEquals("paused, Facebook's playing layout", 0f, ProgressBar.playingRoom(45f), 0f);
+            PauseForTests.resume();
+            SettingsContextRule.withoutContext(() -> {
+                ProgressBar.footerStatus(FooterStatus.HIDDEN);
+                assertEquals("before the settings were ready, Facebook's", 0f, ProgressBar.playingRoom(45f), 0f);
+            });
+            assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_TIME_ROOM + " 3"));
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        }
     }
 
     /**

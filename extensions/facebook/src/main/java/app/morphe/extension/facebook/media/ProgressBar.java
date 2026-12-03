@@ -155,11 +155,26 @@ public final class ProgressBar {
      */
     static final String FOOTER_BAR_ROOM = "Reel caption given room above the bar with the time off";
 
+    /**
+     * Counted each time a reel's caption or buttons get Facebook's paused lift with Show a reel's
+     * time on, where Facebook left them its playing layout under the kept time (#646).
+     */
+    static final String FOOTER_TIME_ROOM = "Reel caption given room above the bar and its time";
+
     /** The hook {@link #playingRoom} is reported under. */
     static final String FOOTER_ROOM_HOOK = "playing reel caption room";
 
     /** The name of the footer status a playing reel's footer has: Facebook's enum value. */
     static final String STATUS_HIDDEN = "HIDDEN";
+
+    /** The name of the footer status a dragged bar's footer has, which lays its caption out itself. */
+    static final String STATUS_DRAGGING = "DRAGGING";
+
+    /** The name of the footer status a paused reel's footer has, which Facebook lifts itself. */
+    static final String STATUS_VISIBLE = "VISIBLE";
+
+    /** What {@link #footerStatus} records for a footer handed no status. */
+    private static final String NO_STATUS = "none";
 
     /**
      * The least room {@link #playingRoom} gives, in dp: Facebook's playing layout ends the caption
@@ -175,11 +190,14 @@ public final class ProgressBar {
      */
     static final float TIME_ROW_DP = 21f;
 
-    /** Whether the footer status {@link #footerStatus} last saw on this thread was a playing reel's. */
-    private static final ThreadLocal<Boolean> footerPlaying = new ThreadLocal<>();
+    /**
+     * The name of the footer status {@link #footerStatus} last saw on this thread, {@link #NO_STATUS}
+     * for none, or null when it hasn't run since {@link #playingRoom} last read it.
+     */
+    private static final ThreadLocal<String> footerSeen = new ThreadLocal<>();
 
-    /** The paused lift {@link #playingRoom} last logged its room for, so it logs once per lift. */
-    private static volatile float loggedLift = Float.NaN;
+    /** The paused lift and status {@link #playingRoom} last logged its room for, so it logs once per pair. */
+    private static volatile String loggedRoom;
 
     /** Counted each time the scrubber looks for the reel's video on another player. */
     static final String BORROWED_VIDEO = "Reel scrubber looked for the reel on another player";
@@ -1940,15 +1958,11 @@ public final class ProgressBar {
 
     /**
      * The hook ahead of each Reels footer column's test of its status against VISIBLE, the caption's
-     * and the buttons', with that status. Remembered on this thread for {@link #playingRoom} when it's
-     * HIDDEN, a playing reel's.
+     * and the buttons', with that status. Its name is remembered on this thread for {@link
+     * #playingRoom}.
      */
     public static void footerStatus(@Nullable Object status) {
-        if (status instanceof Enum && STATUS_HIDDEN.equals(((Enum<?>) status).name())) {
-            footerPlaying.set(Boolean.TRUE);
-        } else {
-            footerPlaying.remove();
-        }
+        footerSeen.set(status instanceof Enum ? ((Enum<?>) status).name() : NO_STATUS);
     }
 
     /**
@@ -1957,24 +1971,38 @@ public final class ProgressBar {
      * emulator). With Show a reel's time off a playing reel's footer stays HIDDEN ({@link
      * #liftsFooter}), and that layout ended the caption's last line, and the reel's date after it,
      * across the kept bar (#649). So while the bar is kept and the time is off, a playing reel's
-     * caption and buttons get {@link #playingRoomDp} of it; anything else, Facebook's 0.
+     * caption and buttons get {@link #playingRoomDp} of it. With the time on a long reel's footer
+     * stays VISIBLE and Facebook lifts it, but a short reel's never turns VISIBLE, so its caption
+     * kept the playing layout and the kept time drew over its last line (#646, S22: reels of 30 s or
+     * less). Any status there but a dragged bar's, none included, gets the whole paused lift.
+     * Anything else, Facebook's 0.
      */
     public static float playingRoom(float lift) {
-        boolean playing = footerPlaying.get() != null;
-        footerPlaying.remove();
+        String status = footerSeen.get();
+        footerSeen.remove();
         try {
             HookStatus.invoked(FAMILY);
-            if (!playing || !Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()
-                    || Settings.KEEP_PROGRESS_BAR_TIME.get()) {
+            if (status == null || !Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) {
                 return 0f;
             }
-            HookStatus.bound(FAMILY, FOOTER_ROOM_HOOK);
-            HookStatus.counted(FAMILY, FOOTER_BAR_ROOM);
-            float room = playingRoomDp(lift);
-            if (Float.compare(lift, loggedLift) != 0) {
-                loggedLift = lift;
-                Logger.printDebug(() -> "Progress bar: a playing reel's caption gets " + room
-                        + " dp above the kept bar, of the paused lift of " + lift + " dp");
+            boolean time = Settings.KEEP_PROGRESS_BAR_TIME.get();
+            float room;
+            if (time) {
+                if (STATUS_DRAGGING.equals(status) || STATUS_VISIBLE.equals(status)) return 0f;
+                HookStatus.bound(FAMILY, FOOTER_ROOM_HOOK);
+                HookStatus.counted(FAMILY, FOOTER_TIME_ROOM);
+                room = lift;
+            } else {
+                if (!STATUS_HIDDEN.equals(status)) return 0f;
+                HookStatus.bound(FAMILY, FOOTER_ROOM_HOOK);
+                HookStatus.counted(FAMILY, FOOTER_BAR_ROOM);
+                room = playingRoomDp(lift);
+            }
+            String logged = lift + " " + status + " " + time;
+            if (!logged.equals(loggedRoom)) {
+                loggedRoom = logged;
+                Logger.printDebug(() -> "Progress bar: a reel's caption, footer " + status + ", gets " + room
+                        + " dp above the kept bar" + (time ? " and its time" : "") + ", of the paused lift of " + lift + " dp");
             }
             return room;
         } catch (Throwable failure) {
