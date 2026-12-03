@@ -53,6 +53,7 @@ import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.stories.StorySeenButton;
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -319,6 +320,7 @@ public final class BurnInGuard {
         try {
             leave();
             front = new WeakReference<>(activity);
+            toldVerdict = null;
             frontSeeThrough = seeThrough(activity);
             frontStory = StorySeenButton.isViewer(activity);
             View decor = activity.getWindow() == null ? null : activity.getWindow().peekDecorView();
@@ -395,6 +397,7 @@ public final class BurnInGuard {
                 }
             }
             doubtSince = -1L;
+            if (mode != BurnInMode.OFF && decor != null) tellVerdict(activity, decor, surfaces, reel);
             if (on) {
                 watch(window);
                 // Coming onto the Reels screen starts the wait.
@@ -522,19 +525,107 @@ public final class BurnInGuard {
         int width = decor.getWidth();
         int height = decor.getHeight();
         if (surfaces.isEmpty() || width <= 0 || height <= 0 || !decor.hasWindowFocus()) return null;
+        View largest = largestShown(decor, surfaces);
+        if (largest == null) return null;
+        return fills(largest, decor) || onAFullPage(largest, decor) ? largest : null;
+    }
+
+    /** The reason Debug logging last got from {@link #tellVerdict}, or null since the screen came to the front. */
+    private static String toldVerdict;
+
+    /**
+     * With Debug logging on, says why the screen in front is or isn't the Reels screen, once each
+     * time the reason changes (#642): a reel that never dims on someone's phone then says which test
+     * it missed. Only view classes, ids and sizes are read, never what the screen says. A pass that
+     * waits out a swipe returns before this, so a swipe from reel to reel logs nothing.
+     */
+    private static void tellVerdict(Activity activity, View decor, List<View> surfaces, @Nullable View reel) {
+        if (!Utils.settingsReady() || !BaseSettings.DEBUG.get()) return;
+        View[] seen = new View[3];
+        String reason = verdict(decor, surfaces, reel, seen);
+        if (reason.equals(toldVerdict)) return;
+        toldVerdict = reason;
+        String screen = activity.getClass().getSimpleName();
+        String views = judgedOn(decor, seen);
+        Logger.printDebug(() -> "Burn-in guard on " + screen + ": " + reason + "; " + views);
+    }
+
+    /**
+     * Why [decor] is or isn't the Reels screen, given the pass's [surfaces] and the [reel] it found.
+     * The answer stays the same while nothing changes. [seen] gets the video it was judged on, then
+     * that video's page and the list the page is on when it has one.
+     */
+    static String verdict(View decor, List<View> surfaces, @Nullable View reel, View[] seen) {
+        if (surfaces.isEmpty()) return "no video plays";
+        if (!decor.hasWindowFocus()) return "the window has no focus";
+        View largest = largestShown(decor, surfaces);
+        if (largest == null) return "no video shows";
+        seen[0] = largest;
+        View[] found = new View[2];
+        int page = pageCheck(largest, decor, found);
+        seen[1] = found[0];
+        seen[2] = found[1];
+        long share = Math.round(REELS_SHARE * 100);
+        if (reel != null) {
+            return fills(reel, decor) ? "Reels screen, the video fills " + share + "% of the window or more"
+                    : found[1] != null && reelsList(found[1]) ? "Reels screen, the video is on a row of the Reels list"
+                    : "Reels screen, the video is on a full-screen page";
+        }
+        switch (page) {
+            case NO_PAGER:
+                return "not the Reels screen, the video fills under " + share + "% of the window with no list above it";
+            case PAGE_SIZE:
+                return "not the Reels screen, the video's page isn't its list's size";
+            case PAGER_HIDDEN:
+                return "not the Reels screen, the video's list shows on under " + share + "% of the window";
+            case PAGE_MOVING:
+                return "not the Reels screen, the video's page isn't settled on the screen";
+            default:
+                return "not the Reels screen";
+        }
+    }
+
+    /** What {@link #verdict} judged [decor] on: the views in [seen], the window, and the Reels list's id. */
+    static String judgedOn(View decor, View[] seen) {
+        long window = (long) decor.getWidth() * decor.getHeight();
+        StringBuilder text = new StringBuilder();
+        if (seen[0] != null) text.append("video ").append(describe(seen[0], window)).append(", ");
+        if (seen[2] != null) {
+            text.append("on page ").append(describe(seen[1], window))
+                    .append(" of list ").append(describe(seen[2], window)).append(", ");
+        }
+        int listId = TabBarScrollAway.reelsListId();
+        if (listId == 0) listId = reelsListIdForTests;
+        return text.append("window ").append(decor.getWidth()).append('x').append(decor.getHeight())
+                .append(", Reels list id ").append(listId == 0 ? "not found" : "0x" + Integer.toHexString(listId))
+                .toString();
+    }
+
+    /** The one of [surfaces] with the most of itself on the screen, or null when none shows. */
+    @Nullable
+    private static View largestShown(View decor, List<View> surfaces) {
         View largest = null;
         long most = 0L;
-        Rect shown = new Rect();
         for (View surface : surfaces) {
-            if (!surface.getGlobalVisibleRect(shown) || !shown.intersect(0, 0, width, height)) continue;
-            long area = (long) shown.width() * shown.height();
+            long area = shownArea(surface, decor);
             if (area > most) {
                 most = area;
                 largest = surface;
             }
         }
-        if (largest == null) return null;
-        return most >= REELS_SHARE * width * height || onAFullPage(largest, decor) ? largest : null;
+        return largest;
+    }
+
+    /** How much of [view] is on the screen, in pixels. */
+    private static long shownArea(View view, View decor) {
+        Rect shown = new Rect();
+        if (!view.getGlobalVisibleRect(shown) || !shown.intersect(0, 0, decor.getWidth(), decor.getHeight())) return 0L;
+        return (long) shown.width() * shown.height();
+    }
+
+    /** Whether at least {@link #REELS_SHARE} of the window is [surface] on the screen. */
+    private static boolean fills(View surface, View decor) {
+        return shownArea(surface, decor) >= REELS_SHARE * decor.getWidth() * decor.getHeight();
     }
 
     /**
@@ -552,27 +643,43 @@ public final class BurnInGuard {
      * reel on one, small in the middle of the screen, never dimmed (#642).
      */
     private static boolean onAFullPage(View surface, View decor) {
+        return pageCheck(surface, decor, null) == ON_A_PAGE;
+    }
+
+    /** {@link #pageCheck}'s answers: the full page, and the test each miss failed. */
+    static final int ON_A_PAGE = 0, NO_PAGER = 1, PAGE_SIZE = 2, PAGER_HIDDEN = 3, PAGE_MOVING = 4;
+
+    /**
+     * {@link #onAFullPage}'s test, saying which part a miss failed. [found], when given, gets the
+     * page and the scrolling view or list it's on, for Debug logging's verdict (#642).
+     */
+    private static int pageCheck(View surface, View decor, @Nullable View[] found) {
         View content = decor.findViewById(android.R.id.content);
         Rect shown = new Rect();
         for (View page = surface; page != content; ) {
             View pager = parentOf(page);
-            if (pager == null) return false;
+            if (pager == null) return NO_PAGER;
             if (pager.canScrollVertically(1) || pager.canScrollVertically(-1)
                     || PostLongPress.isNamed(pager, PostLongPress.LIST)) {
+                if (found != null) {
+                    found[0] = page;
+                    found[1] = pager;
+                }
                 boolean reelsRow = reelsList(pager);
                 if (page.getWidth() != pager.getWidth() || (!reelsRow && page.getHeight() != pager.getHeight())) {
-                    return false;
+                    return PAGE_SIZE;
                 }
                 if (!pager.getGlobalVisibleRect(shown) || !shown.intersect(0, 0, decor.getWidth(), decor.getHeight())
                         || (long) shown.width() * shown.height() < REELS_SHARE * decor.getWidth() * decor.getHeight()) {
-                    return false;
+                    return PAGER_HIDDEN;
                 }
                 long room = (long) page.getWidth() * Math.min(page.getHeight(), pager.getHeight());
-                return page.getGlobalVisibleRect(shown) && (long) shown.width() * shown.height() >= PAGE_SHOWN * room;
+                return page.getGlobalVisibleRect(shown) && (long) shown.width() * shown.height() >= PAGE_SHOWN * room
+                        ? ON_A_PAGE : PAGE_MOVING;
             }
             page = pager;
         }
-        return false;
+        return NO_PAGER;
     }
 
     /** Whether [pager] is the Reels list, the Reels tab's or the reels scroller's opened over Home. */
@@ -1322,5 +1429,6 @@ public final class BurnInGuard {
         WRAPPED.clear();
         storyLayout = null;
         reelsListIdForTests = 0;
+        toldVerdict = null;
     }
 }

@@ -55,6 +55,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
+import app.morphe.extension.shared.settings.preference.LogBufferManager;
 
 /**
  * Burn-in guard (#288): with a video filling the screen, what sits beside it on the way up to the
@@ -695,6 +696,82 @@ public class BurnInGuardTest {
         row.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, H - 275));
         layout();
         assertSame("a row of the Reels list shorter than it", wide, BurnInGuard.reelOf(decor));
+    }
+
+    /**
+     * With Debug logging on, the guard says why the screen in front is or isn't the Reels screen, once
+     * each time the reason changes and again when a screen comes to the front, so a reel that never
+     * dims on someone's phone says which test it missed (#642). With it off, nothing is logged.
+     */
+    @Test
+    public void debugLoggingSaysOnceWhyTheScreenIsOrIsntTheReelsScreen() {
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        long window = (long) W * H;
+        String sizes = ", window " + W + "x" + H + ", Reels list id ";
+        try {
+            LogBufferManager.clearLogBuffer();
+            BurnInGuard.resumed(activity);
+            after(IDLE + 100);
+            assertEquals("Debug logging off", 0, count(LogBufferManager.buildExportText(), "Burn-in guard on "));
+            BurnInGuard.paused(activity);
+
+            BaseSettings.DEBUG.save(true);
+            BurnInGuard.resumed(activity);
+            after(IDLE + BurnInGuard.KEEP_MS * 3);
+            String log = LogBufferManager.buildExportText();
+            assertEquals(log, 1, count(log, "Burn-in guard on "));
+            assertEquals(log, 1, count(log, "Burn-in guard on Activity: Reels screen, the video fills 70% of the window or more; video "
+                    + BurnInGuard.describe(video, window) + sizes + "not found"));
+
+            BurnInGuard.paused(activity);
+            page.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (H * 0.58f)));
+            layout();
+            BurnInGuard.resumed(activity);
+            after(IDLE * 2);
+            log = LogBufferManager.buildExportText();
+            assertEquals(log, 2, count(log, "Burn-in guard on "));
+            assertEquals(log, 1, count(log, "Burn-in guard on Activity: not the Reels screen, the video fills under 70% "
+                    + "of the window with no list above it; video " + BurnInGuard.describe(video, window) + sizes + "not found"));
+
+            // A sideways reel on a Reels row taller than the list, before the Reels list is known (#642).
+            BurnInGuard.paused(activity);
+            FrameLayout screen = new FrameLayout(activity);
+            activity.setContentView(screen);
+            RecyclerView list = new RecyclerView(activity, true);
+            list.setId(0x7f0a22bb);
+            screen.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout row = new FrameLayout(activity);
+            list.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, H + 160));
+            TextureView wide = new TextureView(activity);
+            place(row, wide, 0, H / 3, W, H / 3 + W * 9 / 16);
+            layout();
+            BurnInGuard.resumed(activity);
+            after(IDLE * 2);
+            log = LogBufferManager.buildExportText();
+            assertEquals(log, 3, count(log, "Burn-in guard on "));
+            assertEquals(log, 1, count(log, "Burn-in guard on Activity: not the Reels screen, the video's page isn't its list's size; video "
+                    + BurnInGuard.describe(wide, window) + ", on page " + BurnInGuard.describe(row, window)
+                    + " of list " + BurnInGuard.describe(list, window) + sizes + "not found"));
+
+            BurnInGuard.paused(activity);
+            BurnInGuard.reelsListIdForTests = 0x7f0a22bb;
+            BurnInGuard.resumed(activity);
+            after(IDLE * 2);
+            log = LogBufferManager.buildExportText();
+            assertEquals(log, 4, count(log, "Burn-in guard on "));
+            assertEquals(log, 1, count(log, "Burn-in guard on Activity: Reels screen, the video is on a row of the Reels list; video "
+                    + BurnInGuard.describe(wide, window) + ", on page " + BurnInGuard.describe(row, window)
+                    + " of list " + BurnInGuard.describe(list, window) + sizes + "0x7f0a22bb"));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+            LogBufferManager.clearLogBuffer();
+        }
+    }
+
+    private static int count(String text, String part) {
+        int found = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) found++;
+        return found;
     }
 
     @Test
