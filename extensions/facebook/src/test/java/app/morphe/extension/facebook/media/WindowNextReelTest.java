@@ -15,6 +15,7 @@ import static android.os.Looper.getMainLooper;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Handler;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -260,6 +261,7 @@ public class WindowNextReelTest {
     public void start() {
         running = this;
         SystemClock.sleep(60_000);
+        NextReel.forget();
         PictureInPicture.forget();
         HookStatus.clear();
         Settings.PICTURE_IN_PICTURE.save(true);
@@ -307,6 +309,7 @@ public class WindowNextReelTest {
         Settings.NEXT_REEL_IN_WINDOW.resetToDefault();
         Settings.PICTURE_IN_PICTURE.resetToDefault();
         PictureInPicture.forget();
+        NextReel.forget();
         HookStatus.clear();
         running = null;
     }
@@ -843,6 +846,58 @@ public class WindowNextReelTest {
         NextReel.bound(player("late", 1), REELS, null);
         idle(0);
         assertEquals("a reel bound after the viewer went back was taken", List.of("replay first"), facebook.calls);
+    }
+
+    /**
+     * #626, S22 2026-12-02 (a Page's reels, the third reel's end in the window): the viewer had no
+     * reel after the last one Facebook had loaded, only its loading page, and Facebook loads more only
+     * when that page shows, which it never does behind the window's viewer. Nothing was bound through
+     * the move on, the way back and the layout by hand, and the reel in the window stayed at its end.
+     * Facebook is asked as the page showing would, and the reel it loads a while later is taken.
+     */
+    @Test
+    public void withNoReelLoadedAfterTheEndFacebookIsAskedForMoreAndTheReelItLoadsIsTaken() {
+        Object next = player("next", 1);
+        NextReelTest.ShownHandler shown = new NextReelTest.ShownHandler();
+        boolean[] loaded = {false};
+        // The reels come over the network a while after the ask, past the wait for a bind ahead.
+        shown.loads = () -> new Handler(getMainLooper()).postDelayed(() -> loaded[0] = true, WindowNextReel.WAIT_MS);
+        // The page they fill binds its reel in the next layout after.
+        pager.bindsOnScroll = () -> {
+            if (loaded[0] && pager.scrolls.get(pager.scrolls.size() - 1) == 1) NextReel.bound(next, REELS, null);
+        };
+        NextReel.loadingPage(shown);
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        idle(WindowNextReel.NUDGE_MS);
+        assertEquals("Facebook wasn't asked for more reels", 1, shown.runs);
+        assertTrue(statusLine(), counted(WindowNextReel.ASKED_MORE));
+        idle(WindowNextReel.WAIT_MS + 2 * WindowNextReel.NUDGE_MS);
+        assertFalse(statusLine(), counted(WindowNextReel.NONE_BOUND));
+        assertEquals("the reel Facebook loaded wasn't taken", List.of("arm next", "hand next", "close", "open", "play next"),
+                facebook.calls);
+        int moves = pager.scrolls.size();
+        idle(WindowNextReel.MORE_WAIT_MS);
+        assertEquals("the viewer moved after the window took the next reel", moves, pager.scrolls.size());
+        assertEquals("Facebook was asked again", 1, shown.runs);
+    }
+
+    /** Asked for more and nothing loaded: the reel plays again after the longer wait, and the same loading page isn't run twice. */
+    @Test
+    public void askedForMoreAndNothingLoadedTheReelPlaysAgainOnceTheLongerWaitIsOver() {
+        NextReelTest.ShownHandler shown = new NextReelTest.ShownHandler();
+        NextReel.loadingPage(shown);
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        idle(WindowNextReel.WAIT_MS);
+        assertEquals(1, shown.runs);
+        assertFalse("gave up before the reels Facebook was asked for could come: " + statusLine(),
+                counted(WindowNextReel.NONE_BOUND));
+        idle(WindowNextReel.MORE_WAIT_MS - WindowNextReel.WAIT_MS);
+        assertTrue(statusLine(), counted(WindowNextReel.NONE_BOUND));
+        assertEquals("the viewer didn't go back to the reel in the window", -page,
+                (int) pager.scrolls.get(pager.scrolls.size() - 1));
+        assertEquals(1, shown.runs);
     }
 
     @Test

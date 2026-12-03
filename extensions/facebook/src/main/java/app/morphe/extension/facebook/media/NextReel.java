@@ -497,11 +497,35 @@ public final class NextReel {
      * comes. Facebook resuming it again when you come back finds it resumed and leaves it.
      */
     static void resumeSurface() {
-        Constructor<?> make = resumer;
         Activity screen = stoppedScreen.get();
-        if (make == null || screen == null) return;
+        if (resumer == null || screen == null) return;
         ViewGroup pager = pagerIn(screen);
         if (pager == null) return;
+        resumeSurfacesAbove(pager, "Background play");
+    }
+
+    /**
+     * The picture-in-picture window's reel ended with no reel bound behind it (#626): the surfaces
+     * paused above [pager] resume and the loading page's handler runs, as the page showing would.
+     * Behind the window's viewer that page never shows, so Facebook loaded nothing after the reels
+     * it had. Each handler runs once, as {@link #askForMore} runs it. True when one ran.
+     */
+    static boolean askForMoreBehindWindow(ViewGroup pager) throws Exception {
+        resumeSurfacesAbove(pager, "Picture-in-picture");
+        Object shown = loadingShown.get();
+        if (shown == null || shown == ranShown.get()) return false;
+        ranShown = new WeakReference<>(shown);
+        shown.getClass().getMethod("invoke", Object.class).invoke(shown, (Object) null);
+        return true;
+    }
+
+    /**
+     * Resumes Facebook's paused surfaces that render [pager] or a view above it, with Facebook's own
+     * runnable, as the screen starting would. [who] names the feature for the log.
+     */
+    private static void resumeSurfacesAbove(ViewGroup pager, String who) {
+        Constructor<?> make = resumer;
+        if (make == null) return;
         Set<Object> above = treesAbove(pager);
         List<Object> viewers = new ArrayList<>();
         synchronized (PAUSED_SURFACES) {
@@ -516,7 +540,7 @@ public final class NextReel {
             }
             try {
                 ((Runnable) make.newInstance(surface)).run();
-                Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Background play: the Reels viewer's "
+                Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> who + ": the Reels viewer's "
                         + "surface was resumed, so it shows the reels Facebook loads");
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.BACKGROUND_PLAY, HOOK_SURFACE, failure);
@@ -638,7 +662,7 @@ public final class NextReel {
      * The pager's attached pages for the log: each one's top, height and how many views it holds (a
      * page still loading holds few), and the pager's scroll offset.
      */
-    private static String pages(ViewGroup pager) {
+    static String pages(ViewGroup pager) {
         StringBuilder found = new StringBuilder().append(offset(pager)).append(" [");
         for (int i = 0; i < pager.getChildCount(); i++) {
             View page = pager.getChildAt(i);

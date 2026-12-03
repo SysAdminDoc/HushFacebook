@@ -51,6 +51,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * bound, the viewer goes back a page and on again, then is laid out by hand, on its own when the
  * window's viewer hid it ({@link #nudge}), and
  * when still nothing is bound within {@link #WAIT_MS}, it goes back a page and the reel plays again.
+ * When the reel in the window was the last one Facebook had loaded, Facebook is asked for more after
+ * the way back, as the viewer's loading page asks when it shows, which it never does behind the
+ * window, and the viewer is laid out every {@link #NUDGE_MS} up to {@link #MORE_WAIT_MS} while they
+ * load (#626).
  * A reel bound on the way back is the page passed's, not the next one, so the reel on the page on
  * top once the viewer is on is the one taken (#626).
  *
@@ -76,6 +80,14 @@ public final class WindowNextReel {
      * as long again before it's laid out by hand (#626).
      */
     static final long NUDGE_MS = 700;
+    /**
+     * How long after the scroll a reel may be bound once Facebook was asked for more reels: they come
+     * over the network, and the pager is laid out every {@link #NUDGE_MS} till then so the page they
+     * fill binds its reel (#626).
+     */
+    static final long MORE_WAIT_MS = 8000;
+    /** Counted each time Facebook was asked for more reels behind the window, as its loading page asks when it shows. */
+    static final String ASKED_MORE = "Facebook asked for more reels behind the window";
     /** Counted each time the window went on to the next reel. */
     static final String MOVED_ON = "window went on to the next reel";
     /** Counted each time the window's reel ended with no next reel bound, so it played again. */
@@ -162,6 +174,8 @@ public final class WindowNextReel {
     private static boolean waiting;
     /** True while the viewer behind the window goes back a page and on again (#626). */
     private static boolean goingBack;
+    /** The move on that asked Facebook for more reels, which waits on till {@link #MORE_WAIT_MS} (#626). */
+    private static int askedRound = -1;
     /**
      * The players bound while the viewer went back a page and on again, since the move on: the
      * page passed on the way back binds its reel again (#626).
@@ -290,11 +304,11 @@ public final class WindowNextReel {
             }
             pager.scrollBy(0, by);
             Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended, the Reels viewer behind it moved on a "
-                    + by + " page");
+                    + by + " page, its pages now " + NextReel.pages(pager));
             Utils.runOnMainThread(() -> boundAhead(look));
             Utils.runOnMainThreadDelayed(() -> nudge(look, 1), NUDGE_MS);
             Utils.runOnMainThreadDelayed(() -> nudge(look, 2), 2 * NUDGE_MS);
-            Utils.runOnMainThreadDelayed(() -> gaveUp(look), WAIT_MS);
+            Utils.runOnMainThreadDelayed(() -> waitedOut(look), WAIT_MS);
         } catch (Throwable failure) {
             synchronized (WindowNextReel.class) {
                 waiting = false;
@@ -814,11 +828,25 @@ public final class WindowNextReel {
                 boolean hidden = !pager.isShown();
                 if (hidden) layOutHidden(pager);
                 NextReel.layOut(pager);
-                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand"
-                        + (hidden ? ", its pager on its own as the window's viewer hides it" : ""));
+                if (stage == 2) {
+                    Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand"
+                            + (hidden ? ", its pager on its own as the window's viewer hides it" : "") + ", " + NextReel.pages(pager));
+                }
+                // While Facebook loads the reels it was asked for, the page they fill gets a layout each time.
+                boolean loading;
+                synchronized (WindowNextReel.class) {
+                    loading = askedRound == look;
+                }
+                if (loading && (stage + 1) * NUDGE_MS < MORE_WAIT_MS) {
+                    int next = stage + 1;
+                    Utils.runOnMainThreadDelayed(() -> nudge(look, next), NUDGE_MS);
+                }
             }
             // Reels bound on the way back and on again only were kept, so the one on the page on top is looked for now.
-            Utils.runOnMainThread(() -> boundAhead(look));
+            Utils.runOnMainThread(() -> {
+                boundAhead(look);
+                if (stage == 1) askForMore(look, pager);
+            });
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
@@ -843,7 +871,48 @@ public final class WindowNextReel {
         pager.layout(pager.getLeft(), pager.getTop(), pager.getRight(), pager.getBottom());
     }
 
-    /** No reel was taken within {@link #WAIT_MS}: the viewer goes back a page and the reel plays again. */
+    /**
+     * Still nothing bound once the viewer went back a page and on again: Facebook is asked for more
+     * reels, as the viewer's loading page asks when it shows, which it never does behind the window's
+     * viewer, and the wait runs on to {@link #MORE_WAIT_MS}. A Page's reels in the window stopped at
+     * the third one's end, the last Facebook had loaded, with nothing bound through the move on, the
+     * way back and the layout by hand (S22, 588, 2026-12-02, #626).
+     */
+    private static void askForMore(int look, ViewGroup pager) {
+        synchronized (WindowNextReel.class) {
+            if (look != round || settled == look || !waiting) return;
+        }
+        boolean asked;
+        try {
+            asked = NextReel.askForMoreBehindWindow(pager);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+            return;
+        }
+        if (!asked) return;
+        synchronized (WindowNextReel.class) {
+            if (look != round) return;
+            askedRound = look;
+        }
+        HookStatus.counted(FAMILY, ASKED_MORE);
+        Logger.printDebug(() -> "Picture-in-picture: no next reel loaded behind the window, so Facebook was asked for more reels, "
+                + NextReel.pages(pager));
+    }
+
+    /** {@link #WAIT_MS} went by: over, unless Facebook was asked for more reels, which get till {@link #MORE_WAIT_MS}. */
+    static void waitedOut(int look) {
+        boolean loading;
+        synchronized (WindowNextReel.class) {
+            loading = askedRound == look;
+        }
+        if (loading) {
+            Utils.runOnMainThreadDelayed(() -> gaveUp(look), MORE_WAIT_MS - WAIT_MS);
+            return;
+        }
+        gaveUp(look);
+    }
+
+    /** No reel was taken within the wait: the viewer goes back a page and the reel plays again. */
     static void gaveUp(int look) {
         try {
             ViewGroup pager;
@@ -855,7 +924,8 @@ public final class WindowNextReel {
                 pager = movedPager.get();
             }
             HookStatus.counted(FAMILY, NONE_BOUND);
-            Logger.printDebug(() -> "Picture-in-picture: no next reel was bound behind the window, the reel plays again");
+            Logger.printDebug(() -> "Picture-in-picture: no next reel was bound behind the window, the reel plays again, "
+                    + (pager == null ? "its viewer gone" : NextReel.pages(pager)));
             back(pager, look);
             replayLater(endedReel(), endedAt());
         } catch (Throwable failure) {
@@ -964,6 +1034,7 @@ public final class WindowNextReel {
         movedBy = 0;
         waiting = false;
         goingBack = false;
+        askedRound = -1;
         left.clear();
         round++;
     }
