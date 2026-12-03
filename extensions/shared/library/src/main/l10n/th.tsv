@@ -3412,3 +3412,11 @@ A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in 
 # context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
 Ignore holds that stop a scroll	ไม่สนใจการแตะค้างที่หยุดการเลื่อน
 A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	นิ้วที่หยุดฟีดระหว่างเลื่อน หรือลากฟีด แล้วกดค้างไว้ จะไม่เปิดความรู้สึกขึ้นมา ทั้งบนปุ่มถูกใจและกับ "แตะรูปภาพในฟีดค้างไว้เพื่อแสดงความรู้สึก" การแตะค้างบนฟีดที่หยุดนิ่งยังทำงานเหมือนเดิม
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	ขนาดข้อความในแท็บ Reels
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	เหมือนขนาดข้อความ
+Text on the Reels tab follows Text size, like the rest of Facebook.	ข้อความในแท็บ Reels เป็นไปตามขนาดข้อความ เหมือนส่วนอื่นของ Facebook
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	ข้อความในแท็บ Reels มีขนาด %1$s ของขนาดที่การตั้งค่าแบบอักษรในโทรศัพท์ของคุณกำหนดไว้ ไม่ว่าจะตั้งขนาดข้อความไว้อย่างไร รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
+Text on the Reels tab will follow Text size.	ข้อความในแท็บ Reels จะเป็นไปตามขนาดข้อความ
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	ข้อความในแท็บ Reels จะมีขนาดเป็น %1$s ของขนาดที่การตั้งค่าแบบอักษรในโทรศัพท์ของคุณกำหนดไว้

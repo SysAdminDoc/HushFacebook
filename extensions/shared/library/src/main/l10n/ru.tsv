@@ -3470,3 +3470,11 @@ A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in 
 # context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
 Ignore holds that stop a scroll	Не учитывать удержание, остановившее прокрутку
 A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	Палец, который остановил прокручиваемую Ленту или потянул её, а потом остался на экране, не открывает реакции, ни на кнопке «Нравится», ни с «Удержание фото в Ленте для реакции». Удержание на неподвижной Ленте работает как раньше.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	Размер текста на вкладке Reels
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	Как «Размер текста»
+Text on the Reels tab follows Text size, like the rest of Facebook.	Текст на вкладке Reels следует настройке «Размер текста», как и во всем Facebook.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Размер текста на вкладке Reels составляет %1$s от размера, заданного в настройках телефона, что бы ни было выбрано в «Размер текста». Перезапустите Facebook, чтобы увидеть изменения.
+Text on the Reels tab will follow Text size.	Текст на вкладке Reels будет следовать настройке «Размер текста».
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Размер текста на вкладке Reels будет составлять %1$s от размера, заданного в настройках телефона.

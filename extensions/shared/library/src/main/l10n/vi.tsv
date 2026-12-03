@@ -3412,3 +3412,11 @@ A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in 
 # context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
 Ignore holds that stop a scroll	Bỏ qua thao tác giữ làm dừng cuộn
 A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	Ngón tay làm dừng bảng tin đang cuộn, hoặc kéo nó, rồi giữ nguyên sẽ không mở các cảm xúc, cả trên nút Thích lẫn với Nhấn giữ ảnh trên bảng tin để bày tỏ cảm xúc. Nhấn giữ trên bảng tin đang đứng yên vẫn hoạt động như trước.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	Cỡ chữ trên tab Reels
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	Giống Cỡ chữ
+Text on the Reels tab follows Text size, like the rest of Facebook.	Chữ trên tab Reels theo Cỡ chữ, giống phần còn lại của Facebook.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Chữ trên tab Reels có cỡ bằng %1$s so với cỡ theo cài đặt cỡ chữ của điện thoại, dù Cỡ chữ được đặt thế nào. Khởi động lại Facebook để thấy thay đổi.
+Text on the Reels tab will follow Text size.	Chữ trên tab Reels sẽ theo Cỡ chữ.
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Chữ trên tab Reels sẽ có cỡ bằng %1$s so với cỡ theo cài đặt cỡ chữ của điện thoại.

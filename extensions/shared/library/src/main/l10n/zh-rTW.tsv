@@ -3416,3 +3416,11 @@ A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in 
 # context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
 Ignore holds that stop a scroll	忽略停住捲動的長按
 A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	手指在動態消息捲動時將它停住，或拖動它，然後一直按住，不會開啟心情選項，無論是在「讚」上，還是使用「長按動態消息相片來傳達心情」時。在靜止的動態消息上長按和以前一樣。
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	Reels 分頁文字大小
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	與「文字大小」相同
+Text on the Reels tab follows Text size, like the rest of Facebook.	Reels 分頁的文字跟隨「文字大小」，與 Facebook 其他部分相同。
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Reels 分頁文字使用手機字型大小設定所決定尺寸的 %1$s，不受「文字大小」設定影響。重新啟動 Facebook 後生效。
+Text on the Reels tab will follow Text size.	Reels 分頁的文字將跟隨「文字大小」。
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Reels 分頁文字將使用手機字型大小設定所決定尺寸的 %1$s。

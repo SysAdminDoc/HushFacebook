@@ -3412,3 +3412,11 @@ A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in 
 # context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
 Ignore holds that stop a scroll	스크롤을 멈춘 길게 누르기 무시
 A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	스크롤 중인 피드를 손가락으로 멈추거나 끌고 나서 그대로 누르고 있어도 감정 표현이 열리지 않아요. 좋아요에서도, "피드 사진을 길게 눌러 감정 표현"에서도 마찬가지예요. 멈춰 있는 피드에서 길게 누르면 전처럼 작동해요.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	릴스 탭 글자 크기
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	글자 크기와 같게
+Text on the Reels tab follows Text size, like the rest of Facebook.	릴스 탭의 글자는 Facebook의 다른 부분처럼 글자 크기 설정을 따라요.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	릴스 탭의 글자가 글자 크기 설정과 상관없이 휴대폰 글꼴 크기 설정의 %1$s 크기로 표시돼요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+Text on the Reels tab will follow Text size.	릴스 탭의 글자가 글자 크기 설정을 따라요.
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	릴스 탭의 글자가 휴대폰 글꼴 크기 설정의 %1$s 크기로 표시돼요.

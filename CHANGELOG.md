@@ -31,6 +31,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Hide the Meta AI tab in search` under Search takes the Meta AI chip out of the row of tabs over your search results. It starts off. (#667)
 * `Gray out watched stories` under Stories shows the stories you've already watched faded and gray in the stories row on Home, so the new ones are easy to spot. It works with `View stories anonymously` too, where Facebook never grays them because it doesn't know you watched. It needs the `Round stories tray` patch in your build (its switch can stay off) and starts off. (#666)
 * `Hide the circles behind video buttons`, `Hide the rewind and forward buttons` and `Speaker above the play button` under Reels and Watch change the buttons you get when you tap a reel or a video to pause it. The first takes the gray circle off the play, skip and speaker buttons. The second takes away the skip buttons on both sides of play, whether Facebook made them 5 or 10 seconds, and a double tap on either side still skips. The third moves the speaker button from the corner to just above the play button. All three start off and show from the next video. (#665)
+* `Text size on the Reels tab` under Reels and Watch gives text on the Reels tab a size of its own, from 85% to 130% of what your phone's font size gives it, so the names, captions and buttons over a reel can be smaller or bigger than the rest of Facebook. It starts at Same as Text size, and a change shows after a restart. (#649)
 
 ### Fixed
 

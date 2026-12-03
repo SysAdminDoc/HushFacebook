@@ -3412,3 +3412,11 @@ A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in 
 # context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
 Ignore holds that stop a scroll	Kaydırmayı durduran basılı tutmaları yok say
 A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	Kayan akışı durduran ya da sürükleyen ve sonra basılı kalan bir parmak, ne Beğen'de ne de Tepki için akıştaki fotoğrafı basılı tut ile tepkileri açar. Duran bir akışta basılı tutmak eskisi gibi çalışır.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	Reels sekmesinde metin boyutu
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	Metin boyutu ile aynı
+Text on the Reels tab follows Text size, like the rest of Facebook.	Reels sekmesindeki metin, Facebook'un geri kalanı gibi Metin boyutu ayarını izler.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Reels sekmesindeki metin, Metin boyutu ne olursa olsun telefonunuzun yazı boyutu ayarının verdiği boyutun %1$s kadarıdır. Değişikliği görmek için Facebook'u yeniden başlatın.
+Text on the Reels tab will follow Text size.	Reels sekmesindeki metin Metin boyutu ayarını izleyecek.
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Reels sekmesindeki metin, telefonunun yazı tipi boyutu ayarının verdiği boyutun %1$s kadarı olacak.

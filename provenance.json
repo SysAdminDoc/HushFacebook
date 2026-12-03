@@ -2249,6 +2249,16 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook from Facebook 588 (#623): a screen with no window, declared in the manifest and closed to other apps, that opens the file picker for Export settings and Import settings and takes its answer, so an export is still written when Android ends Facebook while the picker is up."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ReelsTextSize.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/reels/ReelsTextSize.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 588 and 589 (#649): Text size on the Reels tab. The patch gives the Reels tab's themed context class (the one VideoHomeFragmentThemedContextHolder makes) a getResources() that asks the extension first, and the extension answers with Facebook's resources at the chosen font scale over the same assets, handing strings, drawables and layouts back to Facebook's own resources."
     }
   ]
 }

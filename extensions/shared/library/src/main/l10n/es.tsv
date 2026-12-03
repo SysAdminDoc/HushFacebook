@@ -3412,3 +3412,11 @@ A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in 
 # context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
 Ignore holds that stop a scroll	Ignorar pulsaciones que detienen el desplazamiento
 A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	Un dedo que detiene el feed mientras se desplaza, o que lo arrastra, y luego se queda pulsando no abre las reacciones, ni en Me gusta ni con Mantener una foto del feed para reaccionar. Mantener pulsado en un feed quieto funciona como antes.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	Tamaño del texto en la pestaña Reels
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	Igual que Tamaño del texto
+Text on the Reels tab follows Text size, like the rest of Facebook.	El texto de la pestaña Reels sigue a Tamaño del texto, como el resto de Facebook.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	El texto de la pestaña Reels tiene el %1$s del tamaño que le da el ajuste de tamaño de fuente del teléfono, sin importar lo que diga Tamaño del texto. Reinicia Facebook para ver el cambio.
+Text on the Reels tab will follow Text size.	El texto de la pestaña Reels seguirá a Tamaño del texto.
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	El texto de la pestaña Reels medirá el %1$s del tamaño que le da el ajuste de tamaño de fuente de tu teléfono.

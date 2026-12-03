@@ -92,6 +92,7 @@ import app.morphe.extension.facebook.media.RecentlyWatched;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.ShareSheetItems;
+import app.morphe.extension.facebook.misc.ReelsTextSize;
 import app.morphe.extension.facebook.misc.RefreshRate;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.theme.AccentColor;
@@ -262,6 +263,7 @@ public class SettingsBackupTest {
         Settings.TEXT_SIZE.resetToDefault();
         Settings.NEW_ROW_MARK.resetToDefault();
         Settings.REFRESH_RATE.resetToDefault();
+        Settings.REELS_TEXT_SIZE.resetToDefault();
         Settings.ACCENT_COLOR.resetToDefault();
         Settings.VIDEO_SUBFOLDER.resetToDefault();
         Settings.PHOTO_SUBFOLDER.resetToDefault();
@@ -345,7 +347,7 @@ public class SettingsBackupTest {
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
                 Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
-                Settings.BREAK_LENGTH, Settings.TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
+                Settings.BREAK_LENGTH, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
         assertEquals(Settings.SAVE_TO, SettingsBackup.TO);
         assertEquals(Settings.HIDDEN_WORDS, SettingsBackup.HIDDEN);
         assertEquals(Settings.KEPT_WORDS, SettingsBackup.KEPT);
@@ -380,6 +382,7 @@ public class SettingsBackupTest {
         assertEquals(Settings.QUIET_HOURS_UNTIL, SettingsBackup.QUIET_UNTIL);
         assertEquals(Settings.TEXT_SIZE, SettingsBackup.TEXT_SIZE);
         assertEquals(Settings.REFRESH_RATE, SettingsBackup.REFRESH_RATE);
+        assertEquals(Settings.REELS_TEXT_SIZE, SettingsBackup.REELS_TEXT_SIZE);
         assertEquals(Settings.NEW_ROW_MARK, SettingsBackup.NEW_ROW_MARK);
         assertEquals(Settings.HEADER_TEXT_FONT, SettingsBackup.HEADER_FONT);
         assertEquals(Settings.ACCENT_COLOR, SettingsBackup.ACCENT);
@@ -3455,6 +3458,62 @@ public class SettingsBackupTest {
                 SettingsBackupPreference.refreshRateSentence(RefreshRate.Rate.HIGHEST));
         assertEquals("Facebook will run at the refresh rate your phone picks for it.",
                 SettingsBackupPreference.refreshRateSentence(RefreshRate.Rate.FACEBOOK));
+    }
+
+    /**
+     * Text size on the Reels tab (#649) goes out as its file value and comes back only as one this
+     * build offers, with a sentence in the preview: anything else, or a value that isn't text,
+     * refuses the file, and a file from before it was carried leaves it alone.
+     */
+    @Test
+    public void theReelsTextSizeRoundTripsAndComesBackOnlyAsOneThisBuildOffers() throws Exception {
+        for (ReelsTextSize.Size choice : ReelsTextSize.Size.values()) {
+            ReelsTextSize.Size other = choice == ReelsTextSize.Size.P130 ? ReelsTextSize.Size.P85 : ReelsTextSize.Size.P130;
+            Settings.REELS_TEXT_SIZE.save(choice);
+            String file = SettingsBackup.create();
+            assertEquals(choice.fileValue, new JSONObject(file).getJSONObject("settings").get(SettingsBackup.REELS_TEXT_SIZE.key));
+            Settings.REELS_TEXT_SIZE.save(other);
+
+            SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+            assertEquals(choice, snapshot.reelsTextSize);
+            assertEquals(choice, snapshot.reelsTextSizeChange());
+            Map<Setting<?>, Object> expected = new LinkedHashMap<>();
+            expected.put(SettingsBackup.REELS_TEXT_SIZE, choice);
+            assertEquals(expected, snapshot.changes());
+            assertEquals(1, SettingsBackup.apply(snapshot));
+            assertEquals(choice, Settings.REELS_TEXT_SIZE.savedValue());
+            assertEquals("a file read back is the file", file, SettingsBackup.create());
+            assertEquals("the same size again changes nothing", 0, SettingsBackup.parse(file).changes().size());
+            Bundle state = SettingsBackup.parse(file).toBundle();
+            assertEquals("a preview kept across a rebuild keeps it", choice, SettingsBackup.Snapshot.fromBundle(state).reelsTextSize);
+        }
+
+        Settings.REELS_TEXT_SIZE.save(ReelsTextSize.Size.P120);
+        String file = SettingsBackup.create();
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"P130", "SAME", "130%", "75", "", 130, true, JSONObject.NULL,
+                new JSONObject(), new org.json.JSONArray()}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(SettingsBackup.REELS_TEXT_SIZE.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with the Reels text size " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        SettingsBackup.Snapshot older = SettingsBackup.parse(fileWith(Settings.HIDE_SUGGESTED_POSTS, false));
+        assertNull(older.reelsTextSize);
+        assertNull(older.reelsTextSizeChange());
+        SettingsBackup.apply(older);
+        assertEquals(ReelsTextSize.Size.P120, Settings.REELS_TEXT_SIZE.savedValue());
+
+        assertEquals("Text on the Reels tab will follow Text size.",
+                SettingsBackupPreference.reelsTextSizeSentence(ReelsTextSize.Size.SAME));
+        assertEquals("Text on the Reels tab will be 130% of the size your phone's font size setting gives it.",
+                SettingsBackupPreference.reelsTextSizeSentence(ReelsTextSize.Size.P130));
     }
 
     /**

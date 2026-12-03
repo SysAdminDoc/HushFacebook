@@ -34,6 +34,7 @@ import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.RefreshRate;
+import app.morphe.extension.facebook.misc.ReelsTextSize;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.navigation.FeedsSubtab;
 import app.morphe.extension.facebook.feed.PostAge;
@@ -4669,6 +4670,15 @@ public class Settings extends BaseSettings {
      */
     public static final EnumSetting<TextSize.Scale> TEXT_SIZE =
             new EnumSetting<>("hushfacebook_text_size", TextSize.Scale.P100, true);
+
+    /**
+     * Text size on the Reels tab ({@link ReelsTextSize}, #649): the Reels tab's own share of the
+     * phone's font size, or Text size's. It isn't a switch: Same as Text size leaves Facebook's
+     * resources alone, and it's what a paused Facebook reads. It's read as the Reels tab first
+     * asks for its resources, so its row says to restart and a change brings up the restart row.
+     */
+    public static final EnumSetting<ReelsTextSize.Size> REELS_TEXT_SIZE =
+            new EnumSetting<>("hushfacebook_reels_text_size", ReelsTextSize.Size.SAME, true);
 
     /**
      * Refresh rate ({@link RefreshRate}, #480): the display mode Facebook's windows ask for, the

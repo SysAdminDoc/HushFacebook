@@ -90,6 +90,7 @@ import app.morphe.extension.facebook.menu.MenuTiles;
 import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.RefreshRate;
 import app.morphe.extension.facebook.misc.ShareSheetItems;
+import app.morphe.extension.facebook.misc.ReelsTextSize;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.theme.AmoledBackground;
@@ -138,6 +139,7 @@ import app.morphe.extension.facebook.chats.ChatBackground;
 import app.morphe.extension.facebook.settings.ValueRows.PostAgeRow;
 import app.morphe.extension.facebook.settings.ValueRows.ReactionCeilingRow;
 import app.morphe.extension.facebook.settings.ValueRows.RefreshRateRow;
+import app.morphe.extension.facebook.settings.ValueRows.ReelsTextSizeRow;
 import app.morphe.extension.facebook.settings.ValueRows.TextSizeRow;
 import app.morphe.extension.facebook.settings.ValueRows.DownloadActionRow;
 import app.morphe.extension.facebook.settings.ValueRows.FeedsSubtabRow;
@@ -2457,6 +2459,43 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     }
 
     /**
+     * Text size on the Reels tab (#649): Text size's, or a share of the phone's font size of its
+     * own. Like the Text size row, its values are the setting's own names and its summary says
+     * what the choice does.
+     */
+    static ReelsTextSizeRow reelsTextSizeRow(Context context) {
+        ReelsTextSizeRow row = new ReelsTextSizeRow(context);
+        row.setKey(Settings.REELS_TEXT_SIZE.key);
+        row.setTitle(L10n.t("Text size on the Reels tab"));
+        row.setDialogTitle(L10n.t("Text size on the Reels tab"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        ReelsTextSize.Size[] choices = ReelsTextSize.Size.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            entries[i] = reelsTextSizeLabel(choices[i]);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.REELS_TEXT_SIZE.savedValue().name());
+        return row;
+    }
+
+    /** What the list calls [size]: 100% reads as Facebook has it, as it does under Text size. */
+    static String reelsTextSizeLabel(ReelsTextSize.Size size) {
+        if (size.scale == null) return L10n.t("Same as Text size");
+        return textSizeLabel(size.scale);
+    }
+
+    /** What a choice does, for the row's summary. */
+    static String reelsTextSizeSummary(ReelsTextSize.Size size) {
+        if (size.scale == null) return L10n.t("Text on the Reels tab follows Text size, like the rest of Facebook.");
+        return L10n.f("Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever "
+                + "Text size is set to. Restart Facebook to see the change.", size.scale.label());
+    }
+
+    /**
      * The reaction ceiling, with Hide posts by words in the build. Like the accent row, its values
      * are the setting's own names and its summary says what the choice does.
      */
@@ -3574,6 +3613,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             ((TextSizeRow) listPreference).showSummary();
         } else if (listPreference instanceof RefreshRateRow) {
             ((RefreshRateRow) listPreference).showSummary();
+        } else if (listPreference instanceof ReelsTextSizeRow) {
+            ((ReelsTextSizeRow) listPreference).showSummary();
         } else if (listPreference instanceof NewRowMarkRow) {
             ((NewRowMarkRow) listPreference).showSummary();
         } else if (listPreference instanceof HeaderFontRow) {

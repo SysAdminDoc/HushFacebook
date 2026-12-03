@@ -10,6 +10,7 @@ import static org.junit.Assert.assertThrows;
 import android.content.Context;
 import android.preference.ListPreference;
 
+import app.morphe.extension.facebook.misc.ReelsTextSize;
 import app.morphe.extension.facebook.misc.RefreshRate;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -39,6 +40,7 @@ public class ListRowSummaryTest {
         Settings.TEXT_SIZE.resetToDefault();
         Settings.ACCENT_COLOR.resetToDefault();
         Settings.REFRESH_RATE.resetToDefault();
+        Settings.REELS_TEXT_SIZE.resetToDefault();
     }
 
     private static Context context() {
@@ -75,6 +77,24 @@ public class ListRowSummaryTest {
         }
         assertEquals("Facebook asks your screen for 60 Hz. Your phone's own refresh rate setting still caps it.",
                 HushfacebookPreferenceFragment.refreshRateSummary(RefreshRate.Rate.HZ60));
+    }
+
+    /** Text size on the Reels tab (#649): its summary as written for every choice, and the row lists the one set. */
+    @Test
+    public void everyReelsTextSizeChoiceShowsItsSummaryAsWritten() {
+        for (ReelsTextSize.Size size : ReelsTextSize.Size.values()) {
+            Settings.REELS_TEXT_SIZE.save(size);
+            ValueRows.ReelsTextSizeRow row = HushfacebookPreferenceFragment.reelsTextSizeRow(context());
+            assertEquals(size.name(), HushfacebookPreferenceFragment.reelsTextSizeSummary(size), String.valueOf(row.getSummary()));
+            assertEquals(size.name(), HushfacebookPreferenceFragment.reelsTextSizeLabel(size), String.valueOf(row.getEntry()));
+        }
+        assertEquals("Same as Text size", HushfacebookPreferenceFragment.reelsTextSizeLabel(ReelsTextSize.Size.SAME));
+        assertEquals("As Facebook has it", HushfacebookPreferenceFragment.reelsTextSizeLabel(ReelsTextSize.Size.P100));
+        assertEquals("Text on the Reels tab is 130% of the size your phone's font size setting gives it, whatever Text size"
+                        + " is set to. Restart Facebook to see the change.",
+                HushfacebookPreferenceFragment.reelsTextSizeSummary(ReelsTextSize.Size.P130));
+        assertEquals("Text on the Reels tab follows Text size, like the rest of Facebook.",
+                HushfacebookPreferenceFragment.reelsTextSizeSummary(ReelsTextSize.Size.SAME));
     }
 
     @Test

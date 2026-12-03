@@ -2487,3 +2487,11 @@ A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in 
 # context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
 Ignore holds that stop a scroll	تجاهل الضغط المطوّل الذي يوقف التمرير
 A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	الإصبع الذي يوقف الخلاصة أثناء التمرير، أو يسحبها، ثم يبقى مضغوطًا لا يفتح التفاعلات، سواء على إعجاب أو مع اضغط مطوّلًا على صورة في الخلاصة للتفاعل. الضغط المطوّل على خلاصة ثابتة يعمل كما كان.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	حجم النص في تبويب الريلز
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	مثل حجم النص
+Text on the Reels tab follows Text size, like the rest of Facebook.	يتبع النص في تبويب الريلز حجم النص، مثل بقية فيسبوك.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	النص في تبويب الريلز هو %1$s من الحجم الذي يعطيه إياه إعداد حجم الخط في هاتفك، أيًا كان إعداد حجم النص. أعد تشغيل فيسبوك لترى التغيير.
+Text on the Reels tab will follow Text size.	سيتبع النص في تبويب الريلز حجم النص.
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	سيكون النص في تبويب الريلز %1$s من الحجم الذي يعطيه إياه إعداد حجم الخط في هاتفك.

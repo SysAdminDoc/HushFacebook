@@ -35,6 +35,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.accentSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.textSizeSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.refreshRateSummary;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reelsTextSizeSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.newRowMarkSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.headerFontSummary;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.postAgeSummary;
@@ -105,6 +106,7 @@ import app.morphe.extension.facebook.media.SurfaceQuality;
 import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.RefreshRate;
+import app.morphe.extension.facebook.misc.ReelsTextSize;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.theme.AmoledBackground;
@@ -2148,6 +2150,45 @@ final class ValueRows {
     /**
      * The refresh rate row (#480). Its summary follows its value, whoever sets it: the person, the
      * shared page syncing it from the setting, or an import.
+     */
+    static final class ReelsTextSizeRow extends PlainSummaryList {
+        ReelsTextSizeRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void setValue(String value) {
+            super.setValue(value);
+            showSummary();
+        }
+
+        void showSummary() {
+            ReelsTextSize.Size size = ReelsTextSize.Size.SAME;
+            for (ReelsTextSize.Size candidate : ReelsTextSize.Size.values()) {
+                if (candidate.name().equals(getValue())) size = candidate;
+            }
+            setSummary(reelsTextSizeSummary(size));
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+
+        /** Its list takes the screen's colours, as the other rows' dialogs do. */
+        @Override
+        protected void showDialog(Bundle state) {
+            super.showDialog(state);
+            if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
+        }
+    }
+
+    /**
+     * The Reels tab's text size row (#649). Its summary follows its value, whoever sets it: the
+     * person, the shared page syncing it from the setting, or an import.
      */
     static final class RefreshRateRow extends PlainSummaryList {
         RefreshRateRow(Context context) {

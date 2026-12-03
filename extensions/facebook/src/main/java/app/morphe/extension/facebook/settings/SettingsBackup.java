@@ -63,6 +63,7 @@ import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.ShareSheetItems;
 import app.morphe.extension.facebook.misc.RefreshRate;
+import app.morphe.extension.facebook.misc.ReelsTextSize;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
@@ -934,6 +935,12 @@ public final class SettingsBackup {
     static final EnumSetting<RefreshRate.Rate> REFRESH_RATE = Settings.REFRESH_RATE;
 
     /**
+     * Text size on the Reels tab (#649), held in a file as its {@link ReelsTextSize.Size#fileValue}.
+     * Anything else refuses the whole file, as a text size does.
+     */
+    static final EnumSetting<ReelsTextSize.Size> REELS_TEXT_SIZE = Settings.REELS_TEXT_SIZE;
+
+    /**
      * The accent color, held in a file as its {@link AccentColor.Preset#fileValue}. Anything else
      * refuses the whole file, as a text size does.
      */
@@ -1041,7 +1048,7 @@ public final class SettingsBackup {
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
             Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
-                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
+                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
 
     /** The longest name or value a file holds that isn't a word list, far past a package name. */
@@ -1180,6 +1187,7 @@ public final class SettingsBackup {
         private static final String GRAY_OVER_NAME = "gray_reels_over";
         private static final String NEW_ROW_MARK_NAME = "new_row_mark";
         private static final String REFRESH_RATE_NAME = "refresh_rate";
+        private static final String REELS_TEXT_SIZE_NAME = "reels_text_size";
         private static final String DATE_STYLE_NAME = "reel_post_date_style";
         private static final String COMMENTS_HEIGHT_NAME = "comments_height";
 
@@ -1361,6 +1369,9 @@ public final class SettingsBackup {
         /** The refresh rate the file holds, the same way. */
         @Nullable
         RefreshRate.Rate refreshRate;
+        /** The Reels tab's text size the file holds, the same way. */
+        @Nullable
+        ReelsTextSize.Size reelsTextSize;
         /** How the file says a reel's post date reads, the same way. */
         @Nullable
         ReelDateStyle dateStyle;
@@ -1640,6 +1651,8 @@ public final class SettingsBackup {
             if (newRowMarkChange != null) changes.put(NEW_ROW_MARK, newRowMarkChange);
             RefreshRate.Rate refreshRateChange = refreshRateChange();
             if (refreshRateChange != null) changes.put(REFRESH_RATE, refreshRateChange);
+            ReelsTextSize.Size reelsTextSizeChange = reelsTextSizeChange();
+            if (reelsTextSizeChange != null) changes.put(REELS_TEXT_SIZE, reelsTextSizeChange);
             ReelDateStyle dateStyleChange = dateStyleChange();
             if (dateStyleChange != null) changes.put(DATE_STYLE, dateStyleChange);
             CommentsHeight commentsHeightChange = commentsHeightChange();
@@ -2028,6 +2041,12 @@ public final class SettingsBackup {
             return refreshRate == null || refreshRate == REFRESH_RATE.savedValue() ? null : refreshRate;
         }
 
+        /** The Reels tab's text size after this file, the same way. */
+        @Nullable
+        ReelsTextSize.Size reelsTextSizeChange() {
+            return reelsTextSize == null || reelsTextSize == REELS_TEXT_SIZE.savedValue() ? null : reelsTextSize;
+        }
+
         /** How a reel's post date reads after this file, the same way. */
         @Nullable
         ReelDateStyle dateStyleChange() {
@@ -2113,6 +2132,7 @@ public final class SettingsBackup {
             if (grayOver != null) state.putString(GRAY_OVER_NAME, grayOver.fileValue);
             if (newRowMark != null) state.putString(NEW_ROW_MARK_NAME, newRowMark.fileValue);
             if (refreshRate != null) state.putString(REFRESH_RATE_NAME, refreshRate.fileValue);
+            if (reelsTextSize != null) state.putString(REELS_TEXT_SIZE_NAME, reelsTextSize.fileValue);
             if (dateStyle != null) state.putString(DATE_STYLE_NAME, dateStyle.fileValue);
             if (commentsHeight != null) state.putString(COMMENTS_HEIGHT_NAME, commentsHeight.fileValue);
             state.putInt(UNKNOWN, unknown);
@@ -2201,6 +2221,7 @@ public final class SettingsBackup {
             read.grayOver = GrayOver.fromFile(state.get(GRAY_OVER_NAME));
             read.newRowMark = NewRowMark.fromFile(state.get(NEW_ROW_MARK_NAME));
             read.refreshRate = RefreshRate.Rate.fromFile(state.get(REFRESH_RATE_NAME));
+            read.reelsTextSize = ReelsTextSize.Size.fromFile(state.get(REELS_TEXT_SIZE_NAME));
             read.dateStyle = ReelDateStyle.fromFile(state.get(DATE_STYLE_NAME));
             read.commentsHeight = CommentsHeight.fromFile(state.get(COMMENTS_HEIGHT_NAME));
             Object background = state.get(BACKGROUND_NAME);
@@ -2305,6 +2326,7 @@ public final class SettingsBackup {
             switches.put(TEXT_SIZE.key, of(TEXT_SIZE).fileValue);
             switches.put(NEW_ROW_MARK.key, of(NEW_ROW_MARK).fileValue);
             switches.put(REFRESH_RATE.key, of(REFRESH_RATE).fileValue);
+            switches.put(REELS_TEXT_SIZE.key, of(REELS_TEXT_SIZE).fileValue);
             switches.put(ACCENT.key, of(ACCENT).fileValue);
             switches.put(CEILING.key, of(CEILING).fileValue);
             switches.put(AGE.key, of(AGE).fileValue);
@@ -2502,6 +2524,7 @@ public final class SettingsBackup {
         GrayOver grayOver = null;
         NewRowMark newRowMark = null;
         RefreshRate.Rate refreshRate = null;
+        ReelsTextSize.Size reelsTextSize = null;
         ReelDateStyle dateStyle = null;
         CommentsHeight commentsHeight = null;
         Boolean legacyFullHeight = null;
@@ -2725,6 +2748,11 @@ public final class SettingsBackup {
             if (REFRESH_RATE.key.equals(name)) {
                 refreshRate = RefreshRate.Rate.fromFile(values.opt(name));
                 if (refreshRate == null) throw new Rejected(Reason.VALUE, "Not a refresh rate: " + name);
+                continue;
+            }
+            if (REELS_TEXT_SIZE.key.equals(name)) {
+                reelsTextSize = ReelsTextSize.Size.fromFile(values.opt(name));
+                if (reelsTextSize == null) throw new Rejected(Reason.VALUE, "Not a Reels text size: " + name);
                 continue;
             }
             if (DATE_STYLE.key.equals(name)) {
@@ -2957,6 +2985,7 @@ public final class SettingsBackup {
         read.grayOver = grayOver;
         read.newRowMark = newRowMark;
         read.refreshRate = refreshRate;
+        read.reelsTextSize = reelsTextSize;
         read.dateStyle = dateStyle;
         read.commentsHeight = commentsHeight;
         return read;

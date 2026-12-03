@@ -12,6 +12,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.category;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.cleanReturnRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reelDateStyleRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reelsTextSizeRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.downloadActionRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.fileNameRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.folderRow;
@@ -221,6 +222,8 @@ final class VideoPages {
                     L10n.t("Takes Search and the button next to it off the top of a video or reel you open, and off the "
                             + "Reels tab. Back and Menu stay, and so does More at the bottom of the side buttons, where "
                             + "Download is.")));
+            // Read as the Reels tab first asks for its resources, so its row says to restart (#649).
+            reels.addPreference(reelsTextSizeRow(context));
             // Burn-in guard (#288): read on each pass, so a change shows right away.
             reels.addPreference(burnInGuardRow(context));
             reels.addPreference(burnInWaitRow(context));
