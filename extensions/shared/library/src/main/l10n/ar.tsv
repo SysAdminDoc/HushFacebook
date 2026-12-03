@@ -1395,6 +1395,12 @@ Hide the Meta AI tab in search	إخفاء علامة تبويب Meta AI في ا�
 # context: description of that switch; the row is the chips All, Reels, Posts and so on
 Takes Meta AI out of the row over search results.	يزيل Meta AI من الصف فوق نتائج البحث.
 Puts the speaker button in the side column of reels, right above the three dots. A change shows from the next reel.	يضع زر مكبر الصوت في العمود الجانبي للريلز، فوق النقاط الثلاث مباشرة. يظهر التغيير من الريل التالي.
+Speaker above the play button	مكبر الصوت فوق زر التشغيل
+Puts the speaker button right above the play button, with the other buttons you get when you tap a reel. A change shows from the next reel.	يضع زر مكبر الصوت فوق زر التشغيل مباشرة، مع الأزرار الأخرى التي تظهر عند النقر على الريل. يظهر التغيير من الريل التالي.
+Hide the circles behind video buttons	إخفاء الدوائر خلف أزرار الفيديو
+Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.	يزيل الدائرة الرمادية من أزرار التشغيل والتخطي ومكبر الصوت فوق ريل أو فيديو متوقف مؤقتًا. يظهر التغيير من الفيديو التالي.
+Hide the 5-second skip buttons	إخفاء أزرار التخطي 5 ثوانٍ
+Takes the 5-second rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	يزيل زري الإرجاع والتقديم 5 ثوانٍ من جانب زر التشغيل. لا يزال النقر المزدوج على أي جانب يتخطى. يظهر التغيير من الفيديو التالي.
 Puts your words or Facebook's logo back at the top of Home. Restart Facebook to see the change.	يضع كلماتك أو شعار فيسبوك مرة أخرى في أعلى الرئيسية. أعد تشغيل فيسبوك لترى التغيير.
 Putting your settings back	إعادة إعداداتك
 Quality settings	إعدادات الجودة

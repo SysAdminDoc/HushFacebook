@@ -1759,17 +1759,23 @@ public final class ReelDeclutter {
      * Injection point, in the reel footer, handed the speaker button Facebook just built, or null
      * when it built none (#190). Answers null while the switch is on, so the footer's own null check
      * leaves the button out. Asks {@link #showsSoundButton}, so both places the speaker can come
-     * from answer to one switch and count the same way.
+     * from answer to one switch and count the same way. Answers null too while the video controls
+     * build the speaker above the play button instead ({@link PausedReelButtons#takesFooterSpeaker}, #665).
      *
      * @param button the speaker button's component, or null.
      */
     public static Object soundButton(Object button) {
+        if (button != null && PausedReelButtons.takesFooterSpeaker()) return null;
         return button == null || showsSoundButton(true) ? button : null;
     }
 
-    /** Whether Move the speaker above the three dots is on. */
+    /**
+     * Whether Move the speaker above the three dots is on, and Speaker above the play button doesn't
+     * take the speaker to the video controls first (#665).
+     */
     private static boolean movesSpeaker() {
-        return Utils.settingsReady() && Settings.REEL_SPEAKER_ABOVE_MENU.get();
+        return Utils.settingsReady() && Settings.REEL_SPEAKER_ABOVE_MENU.get()
+                && !PausedReelButtons.takesFooterSpeaker();
     }
 
     /** The mark for the reel, or null. Call with {@link #MOVED_SPEAKERS} held. */

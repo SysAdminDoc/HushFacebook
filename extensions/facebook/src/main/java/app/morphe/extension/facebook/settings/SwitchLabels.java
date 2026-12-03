@@ -284,6 +284,9 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_REEL_NEW_FOR_YOU) return L10n.t("Hide New for you on reels");
         if (setting == Settings.HIDE_REEL_SOUND_BUTTON) return L10n.t("Hide the speaker button on reels");
         if (setting == Settings.REEL_SPEAKER_ABOVE_MENU) return L10n.t("Move the speaker above the three dots");
+        if (setting == Settings.VIDEO_SPEAKER_ABOVE_PLAY) return L10n.t("Speaker above the play button");
+        if (setting == Settings.HIDE_VIDEO_BUTTON_CIRCLES) return L10n.t("Hide the circles behind video buttons");
+        if (setting == Settings.HIDE_VIDEO_SKIP_BUTTONS) return L10n.t("Hide the 5-second skip buttons");
         if (setting == Settings.HIDE_REEL_AUDIO_LINE) return L10n.t("Hide the audio line on reels");
         if (setting == Settings.HIDE_REEL_AI_LABEL) return L10n.t("Hide the AI content label on reels");
         if (setting == Settings.HIDE_REEL_HASHTAGS) return L10n.t("Hide hashtags in reel captions");

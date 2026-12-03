@@ -1245,6 +1245,31 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_reel_speaker_above_menu", FALSE);
 
     /**
+     * The play, skip and speaker buttons over a paused reel or Watch video show without the gray circle
+     * behind them ({@link app.morphe.extension.facebook.reels.PausedReelButtons#circleColor}, #665).
+     * Off by default. A change shows from the next video.
+     */
+    public static final BooleanSetting HIDE_VIDEO_BUTTON_CIRCLES =
+            new BooleanSetting("hushfacebook_hide_video_button_circles", FALSE);
+
+    /**
+     * The 5-second rewind and forward buttons beside a paused reel's play button aren't built, since a
+     * double tap on either side skips too ({@link app.morphe.extension.facebook.reels.PausedReelButtons#showsSkipButtons},
+     * #665). Off by default. A change shows from the next video.
+     */
+    public static final BooleanSetting HIDE_VIDEO_SKIP_BUTTONS =
+            new BooleanSetting("hushfacebook_hide_video_skip_buttons", FALSE);
+
+    /**
+     * A reel's speaker button is built by the video controls, right above the play button, instead of
+     * in the corner under the side column ({@link app.morphe.extension.facebook.reels.PausedReelButtons#controlsSpeaker},
+     * #665). Hide the speaker button wins over it, and it wins over Move the speaker above the three
+     * dots. Off by default. A change shows from the next reel.
+     */
+    public static final BooleanSetting VIDEO_SPEAKER_ABOVE_PLAY =
+            new BooleanSetting("hushfacebook_video_speaker_above_play", FALSE);
+
+    /**
      * The line under a reel naming its sound, "Original audio" or a song, isn't drawn, and the other
      * chips stay ({@link app.morphe.extension.facebook.reels.ReelDeclutter#filterChips}, #200). Off
      * by default. A change shows from the next reel.

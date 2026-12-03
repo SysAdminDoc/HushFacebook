@@ -147,13 +147,17 @@ internal fun BytecodePatchContext.hideReelSoundButton(): SpeakerSite? {
     }
     val gate = soundButtonGates(method).singleOrNull()
         ?: throw PatchException("$PATCH: $owner->${holder.name} lost its speaker button check before it was hooked")
+    // #665: Speaker above the play button gets the check first, and Hide the speaker has the last word.
     method.addInstructions(
         gate.branch,
         """
+            invoke-static/range { v${gate.answer} .. v${gate.answer} }, $VIDEO_CONTROLS_SPEAKER
+            move-result v${gate.answer}
             invoke-static/range { v${gate.answer} .. v${gate.answer} }, $REEL_SOUND_BUTTON
             move-result v${gate.answer}
         """,
     )
+    markControlsSpeakerHooked()
     return null
 }
 

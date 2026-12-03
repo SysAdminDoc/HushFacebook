@@ -1863,6 +1863,12 @@ Hide the speaker button on reels	Ocultar o botão de alto-falante nos reels
 Takes the speaker button off the bottom of the side of reels. A change shows from the next reel.	Tira o botão de alto-falante da parte de baixo da lateral dos reels. A mudança aparece a partir do próximo reel.
 Move the speaker above the three dots	Mover o alto-falante para cima dos três pontos
 Puts the speaker button in the side column of reels, right above the three dots. A change shows from the next reel.	Coloca o botão de alto-falante na coluna lateral dos reels, logo acima dos três pontos. A mudança aparece a partir do próximo reel.
+Speaker above the play button	Alto-falante acima do botão de reproduzir
+Puts the speaker button right above the play button, with the other buttons you get when you tap a reel. A change shows from the next reel.	Coloca o botão de alto-falante logo acima do botão de reproduzir, junto com os outros botões que aparecem quando você toca em um reel. A mudança aparece a partir do próximo reel.
+Hide the circles behind video buttons	Ocultar os círculos atrás dos botões do vídeo
+Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.	Tira o círculo cinza dos botões de reproduzir, pular e alto-falante sobre um reel ou vídeo pausado. A mudança aparece a partir do próximo vídeo.
+Hide the 5-second skip buttons	Ocultar os botões de pular 5 segundos
+Takes the 5-second rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	Tira os botões de voltar e avançar 5 segundos do lado do botão de reproduzir. Um toque duplo em qualquer lado ainda pula. A mudança aparece a partir do próximo vídeo.
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	Ocultar a prévia de reações nas publicações
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions

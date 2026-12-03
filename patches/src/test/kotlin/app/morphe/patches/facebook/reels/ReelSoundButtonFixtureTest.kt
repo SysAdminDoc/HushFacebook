@@ -304,28 +304,37 @@ class ReelSoundButtonFixtureTest {
                 assertTrue("$name: no other method loads the key to check the matcher against",
                     holders.any { (_, other) -> other != method && soundButtonGates(other).isEmpty() })
 
-                val context = PatchContexts.of(listOf(owner))
+                val context = PatchContexts.of(listOf(owner, ExtensionDex.classDef(PAUSED_REEL_BUTTONS)))
                 context.hideReelSoundButton()
                 val patched = context.mutableClassDefBy(owner.type).methods.single {
                     it.name == method.name &&
                         it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
                 }.code()
                 val at = gate.branch
-                assertEquals("$name: two instructions added", original.size + 2, patched.size)
-                assertEquals("$name: shape of the hook", listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ),
-                    patched.subList(at, at + 3).map { it.opcode })
-                val call = patched[at] as RegisterRangeInstruction
-                assertEquals("$name: the extension is asked", REEL_SOUND_BUTTON,
-                    ((call as ReferenceInstruction).reference as MethodReference).toString())
-                assertEquals("$name: the hook passes one register", 1, call.registerCount)
-                assertEquals("$name: the hook reads Facebook's answer", gate.answer, call.startRegister)
-                assertEquals("$name: the extension's answer goes back in its register", gate.answer,
-                    (patched[at + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: four instructions added", original.size + 4, patched.size)
+                assertEquals("$name: shape of the hook",
+                    listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ),
+                    patched.subList(at, at + 5).map { it.opcode })
+                // #665: Speaker above the play button is asked first, Hide the speaker last.
+                for ((offset, hook) in listOf(0 to VIDEO_CONTROLS_SPEAKER, 2 to REEL_SOUND_BUTTON)) {
+                    val call = patched[at + offset] as RegisterRangeInstruction
+                    assertEquals("$name: the extension is asked", hook,
+                        ((call as ReferenceInstruction).reference as MethodReference).toString())
+                    assertEquals("$name: the hook passes one register", 1, call.registerCount)
+                    assertEquals("$name: the hook reads Facebook's answer", gate.answer, call.startRegister)
+                    assertEquals("$name: the extension's answer goes back in its register", gate.answer,
+                        (patched[at + offset + 1] as OneRegisterInstruction).registerA)
+                }
                 assertEquals("$name: the branch reads the extension's answer", gate.answer,
-                    (patched[at + 2] as OneRegisterInstruction).registerA)
-                assertEquals("$name: the branch still skips the speaker", gate.target + 2, branchTarget(patched, at + 2))
+                    (patched[at + 4] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the branch still skips the speaker", gate.target + 4, branchTarget(patched, at + 4))
                 assertEquals("$name: the rest is Facebook's", original.map { it.opcode },
-                    patched.take(at).map { it.opcode } + patched.drop(at + 2).map { it.opcode })
+                    patched.take(at).map { it.opcode } + patched.drop(at + 4).map { it.opcode })
+                // And the corner is told the controls can build the speaker on this build.
+                val stub = context.mutableClassDefBy(PAUSED_REEL_BUTTONS).methods.single { it.name == CONTROLS_SPEAKER_STUB }.code()
+                assertEquals("$name: the stub isn't filled in",
+                    listOf(Opcode.CONST_4, Opcode.RETURN), stub.take(2).map { it.opcode })
+                assertEquals("$name: the stub doesn't answer true", 1, (stub[0] as NarrowLiteralInstruction).narrowLiteral)
                 checked += version
                 abis += abiOf(name, version)
             }
@@ -359,7 +368,7 @@ class ReelSoundButtonFixtureTest {
         val called = FixtureDex.classes(bundle, calledTypes)
         val context = PatchContexts.of(
             (footers + controls + sidebars + pieces + owned(SOUND_TOGGLE_STRING) + owned(VERTICAL_UFI_FLAG) + owned(SOUND_BUTTON_KEY) +
-                called.values).distinctBy { it.type },
+                called.values + ExtensionDex.classDef(PAUSED_REEL_BUTTONS)).distinctBy { it.type },
         )
         val (sidebar, originalRender) = sidebars.flatMap { owner -> owner.methods.filter { isSidebarBuilder(it, owner.methods) }.map { owner to it } }.single()
         val originalAssembly = originalRender.code()[sidebarAssemblyIndex(originalRender.code())]
@@ -543,6 +552,7 @@ class ReelSoundButtonFixtureTest {
         for (descriptor in listOf(
             REEL_SOUND_BUTTON, REEL_FOOTER_SOUND_BUTTON, REEL_FOOTER_LEAVES_SPEAKER, REEL_SIDE_COLUMN_COMING, REEL_REMEMBER_CORNER,
             REEL_CORNER_FOR_SIDE, REEL_SIDE_SPEAKER, REEL_SPEAKER_STAYS, REEL_SPEAKER_LAYOUT,
+            VIDEO_CONTROLS_SPEAKER, VIDEO_SKIP_BUTTONS, VIDEO_BUTTON_CIRCLE,
         )) {
             val type = descriptor.substringBefore("->")
             val name = descriptor.substringAfter("->").substringBefore("(")

@@ -1,0 +1,138 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.reels;
+
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+
+import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.HookStatus;
+
+/**
+ * The buttons over a paused reel or Watch video (#665): the play button, the two 5-second skips beside
+ * it and the speaker the video controls can build, each on a gray circle.
+ *
+ * <ul>
+ *   <li>{@link #circleColor} is called in place of the circle's {@code setColor}, in the controls'
+ *       render (589) or the builder it calls (588), and paints it clear while the switch is on. The
+ *       button keeps its size and place, so only the gray goes.</li>
+ *   <li>{@link #showsSkipButtons} is handed, at the skip button builder's entry, the flag the builder
+ *       checks first and answers null for. Both skips come from that builder, so false leaves both out,
+ *       the way Facebook leaves them out for a video too short to skip.</li>
+ *   <li>{@link #controlsSpeaker} is handed the controls' own answer to whether they build the speaker,
+ *       before the Hide the speaker check. A server flag picks the controls or the corner under the side
+ *       column for it, and the switch makes it the controls, right above the play button, with the
+ *       corner's left out through {@link #takesFooterSpeaker}.</li>
+ * </ul>
+ */
+public final class PausedReelButtons {
+    /** The hook's name in the diagnostics report for the circles. */
+    static final String CIRCLE_HOOK = "Paused video button circles";
+    /** Counted each time a circle is painted clear. */
+    static final String CIRCLE_CLEARED = "button circle cleared";
+
+    /** The hook's name for the skip buttons. */
+    static final String SKIP_HOOK = "Paused video skip buttons";
+    /** Counted each time a skip button is left out. */
+    static final String SKIP_LEFT_OUT = "skip button left out";
+
+    /** The hook's name for the speaker in the video controls. */
+    static final String SPEAKER_HOOK = "Speaker above the play button";
+    /** Counted each time the controls are told to build the speaker. */
+    static final String SPEAKER_MOVED = "speaker built above the play button";
+
+    /** What {@link #controlsSpeakerHooked} answers until the patch fills it in. */
+    static boolean controlsSpeakerHookedForTests;
+
+    private PausedReelButtons() {
+    }
+
+    /**
+     * Whether the patch found the controls' speaker check on this build. The patch replaces this body
+     * with one answering true, so a build where the controls can't be told keeps the corner's speaker.
+     */
+    static boolean controlsSpeakerHooked() {
+        return controlsSpeakerHookedForTests;
+    }
+
+    /**
+     * Injection point, in place of the gray circle's {@code GradientDrawable.setColor(int)}: sets
+     * {@code color}, or clear while Hide the circles behind video buttons is on. Never throws: on a failure
+     * the circle gets Facebook's color.
+     */
+    public static void circleColor(GradientDrawable circle, int color) {
+        int painted = color;
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, CIRCLE_HOOK);
+            if (Utils.settingsReady() && Settings.HIDE_VIDEO_BUTTON_CIRCLES.get()) {
+                painted = Color.TRANSPARENT;
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, CIRCLE_CLEARED);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, CIRCLE_HOOK, failure);
+        }
+        circle.setColor(painted);
+    }
+
+    /**
+     * Injection point, at the skip button builder's entry, handed the flag it answers null for when
+     * false. An int, read non-zero as yes. Answers 0 while Hide the 5-second skip buttons is on. Never
+     * throws: off, before the settings are ready or on a failure, Facebook's flag stands.
+     */
+    public static boolean showsSkipButtons(int shows) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, SKIP_HOOK);
+            if (shows == 0 || !Utils.settingsReady() || !Settings.HIDE_VIDEO_SKIP_BUTTONS.get()) return shows != 0;
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, SKIP_LEFT_OUT);
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, SKIP_HOOK, failure);
+            return shows != 0;
+        }
+    }
+
+    /**
+     * Injection point, in the video controls, handed their own answer to whether they build the
+     * speaker, before {@link ReelDeclutter#showsSoundButton} gets it. An int, read non-zero as yes.
+     * Answers yes while Speaker above the play button is on, so the controls build it whichever place
+     * the server picked. Never throws: off, before the settings are ready or on a failure, Facebook's
+     * answer stands.
+     */
+    public static boolean controlsSpeaker(int builds) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, SPEAKER_HOOK);
+            if (builds != 0 || !movesSpeakerToControls()) return builds != 0;
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, SPEAKER_MOVED);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, SPEAKER_HOOK, failure);
+            return builds != 0;
+        }
+    }
+
+    /**
+     * Whether the speaker goes to the video controls: the switch is on, this build's controls can be
+     * told to build it, and Hide the speaker button is off (with it on there's no speaker to move).
+     */
+    static boolean movesSpeakerToControls() {
+        return controlsSpeakerHooked() && Utils.settingsReady() && Settings.VIDEO_SPEAKER_ABOVE_PLAY.get()
+                && !Settings.HIDE_REEL_SOUND_BUTTON.get();
+    }
+
+    /** Whether the corner under the side column leaves its speaker out, since the controls build it. */
+    static boolean takesFooterSpeaker() {
+        try {
+            return movesSpeakerToControls();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, SPEAKER_HOOK, failure);
+            return false;
+        }
+    }
+}

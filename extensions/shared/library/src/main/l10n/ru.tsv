@@ -2021,6 +2021,12 @@ Hide the speaker button on reels	Скрывать кнопку динамика 
 Takes the speaker button off the bottom of the side of reels. A change shows from the next reel.	Удаляет кнопку динамика из нижней части боковой панели Reels. Изменение применяется начиная со следующего Reels.
 Move the speaker above the three dots	Перемещать динамик выше трех точек
 Puts the speaker button in the side column of reels, right above the three dots. A change shows from the next reel.	Помещает кнопку динамика в боковую панель Reels, прямо над тремя точками. Изменение применяется начиная со следующего Reels.
+Speaker above the play button	Динамик над кнопкой воспроизведения
+Puts the speaker button right above the play button, with the other buttons you get when you tap a reel. A change shows from the next reel.	Ставит кнопку динамика прямо над кнопкой воспроизведения, рядом с другими кнопками, которые появляются при нажатии на Reels. Изменение применяется начиная со следующего Reels.
+Hide the circles behind video buttons	Скрывать круги за кнопками видео
+Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.	Убирает серый круг с кнопок воспроизведения, перемотки и динамика на приостановленном Reels или видео. Изменение применяется начиная со следующего видео.
+Hide the 5-second skip buttons	Скрывать кнопки перемотки на 5 секунд
+Takes the 5-second rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	Убирает кнопки перемотки на 5 секунд назад и вперёд по бокам кнопки воспроизведения. Двойное нажатие с любой стороны по-прежнему перематывает. Изменение применяется начиная со следующего видео.
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	Скрывать предварительный просмотр реакций под публикациями
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
