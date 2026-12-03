@@ -103,7 +103,8 @@ class MessengerHandoffFixtureTest {
         val kinds = ExtensionDex.classDef(handoffClass).methods.flatMap { method ->
             method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
                 .orEmpty()
-        }.filter { it.startsWith("com.facebook.") }.map { "L" + it.replace('.', '/') + ";" }.toSet()
+        }.filter { it.startsWith("com.facebook.") && it.substringAfterLast('.').first().isUpperCase() } // a class, not Messenger's package
+            .map { "L" + it.replace('.', '/') + ";" }.toSet()
         assertEquals("chat kinds the extension leaves to Messenger: $kinds", 5, kinds.size)
         return kinds
     }
