@@ -91,7 +91,23 @@ class NameBoxesFixtureTest {
                 "LX/0X81;->render@642/v97",
             ),
         ),
+        // 589, read 2026-12-03: both headers take their name block's list from the outlined `new ArrayList()`
+        // (`LX/0000;->A0v`): the reel header's `LX/09Dm;->render` into v10 at 453 (column at 479, style v27),
+        // the feed header's `LX/03fi;->A05` into v2 at 59 (column at 81, style v11).
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to Hosts(
+                "LX/03pQ;", 2, setOf("LX/0BOX;", "LX/0BOa;"), 3, "LX/09Dm;", "LX/03C6;", setOf("LX/09Dn;", "LX/034I;"),
+                setOf("A09/p1", "A0B/p2"), setOf("A09/v11", "A0B/v8"), "LX/09Dm;->A02:LX/0381;",
+                "LX/03fi;->A04/p2/p1", setOf("LX/03fi;->A04@57/v0", "LX/04PP;->invoke@99/v3"),
+                setOf("LX/03fi;->A04@73/v10", "LX/04PP;->invoke@114/v0"), "LX/03fi;->A03:LX/0381;",
+                setOf("LX/09Dm;->render@479/v27, list LX/09Dm;->render@453/v10", "LX/03fi;->A05@81/v11, list LX/03fi;->A05@59/v2"),
+                "LX/0JEc;->render@694/v96",
+            ),
+        ),
     )
+
+    /** The builds whose headers take their name blocks' lists from Redex's outlined `new ArrayList()`. */
+    private val factoryListBuilds = setOf("589.0.0.103.55")
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -172,6 +188,15 @@ class NameBoxesFixtureTest {
                 else -> null
             }
         }.orEmpty()
+    }.filter { it.startsWith("LX/") }.toSet()
+
+    /** The classes [classes]' methods call for a new list with no arguments: 589's outlined `new ArrayList()`. */
+    private fun listFactoriesIn(classes: Collection<ClassDef>) = classes.flatMap { it.methods }.flatMap { method ->
+        method.implementation?.instructions?.mapNotNull { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
+                instruction.opcode == Opcode.INVOKE_STATIC && it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/ArrayList;"
+            }?.definingClass
+        } ?: emptyList()
     }.filter { it.startsWith("LX/") }.toSet()
 
     private fun BytecodePatchContext.method(of: Method) = mutableClassDefBy(of.definingClass).methods.single {
@@ -326,7 +351,9 @@ class NameBoxesFixtureTest {
                     .filterValues { it.superclass == "Ljava/lang/Enum;" }
                 // A group reel's author line, a component of its own (#490).
                 val groupAuthors = namers(bundle, GROUP_AUTHOR_COMPONENT) { it.name == "<clinit>" }
-                val classes = made + headerMade + backgrounds + styles + chain + tables + anchors + headerAskers + looks + groupAuthors
+                // 589's headers make their name blocks' lists through an outlined `new ArrayList()`.
+                val factories = FixtureDex.classes(bundle, listFactoriesIn(anchors.values) - anchors.keys)
+                val classes = made + headerMade + backgrounds + styles + chain + tables + anchors + headerAskers + looks + groupAuthors + factories
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
                 val trayNames = context.findTrayNames()
@@ -374,6 +401,8 @@ class NameBoxesFixtureTest {
                 assertEquals("$name: both name blocks are the same kind of column", 1, blocks.map { block ->
                     ((block.column.method.code()[block.column.index] as ReferenceInstruction).reference as MethodReference).definingClass
                 }.toSet().size)
+                assertEquals("$name: whether the name blocks' lists come from a factory", if (version in factoryListBuilds) blocks.size else 0,
+                    blocks.count { it.list.method.code()[it.list.index].opcode == Opcode.MOVE_RESULT_OBJECT })
                 blocks.forEach { block ->
                     assertTrue("$name: $block's list comes before its column", block.list.index < block.column.index)
                     assertEquals("$name: $block is one method's", block.list.method, block.column.method)

@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -472,7 +473,8 @@ internal fun BytecodePatchContext.findNameBlocks(reel: ReelNames, feed: FeedName
     }
     val feedBlock = feedCallers.singleOrNull()
         ?: refuse("expected one other method of $feedHost to build a post's name, found ${feedCallers.size}")
-    val feedColumn = nameBlockIn(feedBlock, styleType, null, listOf(feed.build))
+    val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
+    val feedColumn = nameBlockIn(feedBlock, styleType, null, listOf(feed.build), resolve)
 
     val reelHost = reel.names.map { it.method.definingClass }.toSet().single()
     val entries = reel.entries.map { it.first }
@@ -482,7 +484,7 @@ internal fun BytecodePatchContext.findNameBlocks(reel: ReelNames, feed: FeedName
     }
     val reelBlock = reelCallers.singleOrNull()
         ?: refuse("expected one method of $reelHost to build its name from outside its name methods, found ${reelCallers.size}")
-    return listOf(nameBlockIn(reelBlock, styleType, feedColumn.columnType, entries), feedColumn)
+    return listOf(nameBlockIn(reelBlock, styleType, feedColumn.columnType, entries, resolve), feedColumn)
 }
 
 /**
@@ -515,10 +517,33 @@ internal fun BytecodePatchContext.findGroupNameBlock(columnType: String, styleTy
 }
 
 /**
- * The one column [method] makes from a [styleType] style and a list (of [type], when given), with a call to
- * one of [names] between making the list and making the column.
+ * Whether [factory] only makes an empty ArrayList and gives it back, the way Redex outlines
+ * `new ArrayList()` (589 `LX/0000;->A0v`).
  */
-private fun nameBlockIn(method: Method, styleType: String, type: String?, names: List<Method>): NameBlock {
+private fun makesEmptyList(factory: Method?): Boolean {
+    val code = factory?.implementation?.instructions?.toList() ?: return false
+    if (factory.parameterTypes.isNotEmpty() || code.size != 3 || code[0].opcode != Opcode.NEW_INSTANCE ||
+        ((code[0] as ReferenceInstruction).reference as TypeReference).type != ARRAY_LIST
+    ) return false
+    val list = (code[0] as OneRegisterInstruction).registerA
+    return code[1].opcode == Opcode.INVOKE_DIRECT && (code[1] as ReferenceInstruction).reference.toString() == "$ARRAY_LIST-><init>()V" &&
+        (code[1] as FiveRegisterInstruction).registerC == list &&
+        code[2].opcode == Opcode.RETURN_OBJECT && (code[2] as OneRegisterInstruction).registerA == list
+}
+
+/**
+ * The one column [method] makes from a [styleType] style and a list (of [type], when given), with a call to
+ * one of [names] between making the list and making the column. The list is made in [method] or, on 589,
+ * by a static factory [resolve] finds that only makes one ([makesEmptyList]); either way the list's start
+ * is where it's made: its constructor call, or the move-result taking the factory's list.
+ */
+private fun nameBlockIn(
+    method: Method,
+    styleType: String,
+    type: String?,
+    names: List<Method>,
+    resolve: (MethodReference) -> Method?,
+): NameBlock {
     val where = "${method.definingClass}->${method.name}"
     val code = method.implementation!!.instructions.toList()
     val columns = code.indices.filter { at ->
@@ -535,13 +560,20 @@ private fun nameBlockIn(method: Method, styleType: String, type: String?, names:
     var index = at
     var register = listArgument
     var made: Int? = null
+    var factoryMade = false
     while (made == null) {
         val writer = method.writersReaching(index, register).singleOrNull()?.takeIf { it >= 0 }
             ?: refuse("expected one list to reach $where's column")
         val instruction = code[writer]
+        val factory = (code.getOrNull(writer - 1) as? ReferenceInstruction)?.reference as? MethodReference
         when {
             instruction.opcode == Opcode.NEW_INSTANCE && ((instruction as ReferenceInstruction).reference as TypeReference).type == ARRAY_LIST ->
                 made = writer
+            instruction.opcode == Opcode.MOVE_RESULT_OBJECT && code[writer - 1].opcode == Opcode.INVOKE_STATIC &&
+                factory != null && factory.parameterTypes.isEmpty() && factory.returnType == ARRAY_LIST && makesEmptyList(resolve(factory)) -> {
+                made = writer
+                factoryMade = true
+            }
             instruction.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) -> {
                 index = writer
                 register = (instruction as TwoRegisterInstruction).registerB
@@ -549,7 +581,7 @@ private fun nameBlockIn(method: Method, styleType: String, type: String?, names:
             else -> refuse("$where's column takes a list it didn't make")
         }
     }
-    val list = (made + 1 until at).firstOrNull { index ->
+    val list = if (factoryMade) made else (made + 1 until at).firstOrNull { index ->
         isConstructorCall(code[index]) && argument(code[index], 0) == register &&
             ((code[index] as ReferenceInstruction).reference as MethodReference).definingClass == ARRAY_LIST
     } ?: refuse("$where makes its column's list without its constructor")
