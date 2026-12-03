@@ -41,9 +41,10 @@ class HideStoryRingsFixtureTest {
     /**
      * Builds with more than the comment row builder holding the plugin's name: 586 adds a table of
      * plugin names, and its Android 9 build has a prefetch lambda in the table's place. 587's two are
-     * the default profile picture plugin's lookup static and the table.
+     * the default profile picture plugin's lookup static and the table; 589 arm64 keeps the lookup static and
+     * moves the table's entry into a lambda (LX/0dAZ;->invoke).
      */
-    private val pluginHolders = mapOf("588.0.0.42.55" to 2)
+    private val pluginHolders = mapOf("588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
