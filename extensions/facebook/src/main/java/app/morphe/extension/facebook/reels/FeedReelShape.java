@@ -20,6 +20,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * the reel's cover and to its player from one helper, and the hook gets the helper's answer and the
  * video's own shape right before it returns. While the switch is on the frame takes the video's
  * shape, no taller than the screen has room for under the status bar and Facebook's top bar.
+ *
+ * <p>A tall video posted as a plain feed video is drawn by the rich video attachment, not the reel
+ * unit, so the same switch also takes two of its hooks: Facebook's shape clamp, which holds a video's
+ * width over height to the server minimum, and the feed video sizer's frame height, which stops short
+ * of the video's own height. Both keep the video whole within the same room.
  */
 public final class FeedReelShape {
     /** The member the report names once the helper has asked. */
@@ -27,6 +32,18 @@ public final class FeedReelShape {
 
     /** What the report counts each time a feed reel's frame takes the video's shape. */
     static final String SHOWN_WHOLE = "Feed reel shown uncropped";
+
+    /** The member the report names once Facebook's shape clamp has asked. */
+    static final String CLAMP_HOOK = "Show feed videos uncropped (shape)";
+
+    /** The member the report names once the feed video sizer has asked. */
+    static final String FRAME_HOOK = "Show feed videos uncropped (frame)";
+
+    /** What the report counts each time the shape clamp keeps a tall video's own shape. */
+    static final String SHAPE_KEPT = "Feed video kept its shape";
+
+    /** What the report counts each time a feed video's frame keeps the video's height. */
+    static final String FRAME_KEPT = "Feed video frame kept whole";
 
     /** Facebook's top bar, which its own tallest feed frame leaves room for, in dp. */
     static final float TOP_BAR_DP = 52f;
@@ -48,8 +65,7 @@ public final class FeedReelShape {
             HookStatus.bound(FamilyNames.REEL_DECLUTTER, HOOK);
             if (!Utils.settingsReady() || !Settings.UNCROPPED_FEED_REELS.get()) return facebooks;
             DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
-            float room = screen.heightPixels - statusBar(screen) - TOP_BAR_DP * screen.density;
-            float whole = whole(facebooks, video, screen.widthPixels, room);
+            float whole = whole(facebooks, video, screen.widthPixels, room(screen));
             if (whole != facebooks) {
                 HookStatus.counted(FamilyNames.REEL_DECLUTTER, SHOWN_WHOLE);
                 Logger.printDebug(() -> "Feed reel frame: Facebook " + facebooks + ", video " + video + ", shown " + whole);
@@ -70,6 +86,78 @@ public final class FeedReelShape {
     static float whole(float facebooks, float video, float width, float room) {
         if (!(facebooks > 0) || !(video > 0) || !(width > 0) || !(room > 0)) return facebooks;
         return Math.max(video, width / room);
+    }
+
+    /**
+     * Injection point, right before Facebook's shape clamp returns (#581): the shape, width over
+     * height, it's about to answer, and the shape it was given. The rich video attachment a plain
+     * feed video plays in, the feed video sizer and the feed reel helper above all hold a video's
+     * shape to a server minimum through it. Answers the shape to use. Never throws.
+     */
+    public static double clamp(double facebooks, double video) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, CLAMP_HOOK);
+            if (!Utils.settingsReady() || !Settings.UNCROPPED_FEED_REELS.get()) return facebooks;
+            DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+            double shown = taller(facebooks, video, screen.widthPixels, room(screen));
+            if (shown != facebooks) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, SHAPE_KEPT);
+                Logger.printDebug(() -> "Feed video shape: Facebook " + facebooks + ", video " + video + ", shown " + shown);
+            }
+            return shown;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, CLAMP_HOOK, failure);
+            return facebooks;
+        }
+    }
+
+    /**
+     * The shape to use when Facebook's clamp answered {@code facebooks} for a video of {@code video}
+     * on a screen {@code width} pixels wide with {@code room} pixels for the feed. Only a clamp that
+     * widened a tall video changes: it gets the video's own shape, or the room's when the video is
+     * taller, never wider than Facebook's. Facebook's answer otherwise, or when a size is unknown.
+     */
+    static double taller(double facebooks, double video, double width, double room) {
+        if (!(facebooks > 0) || !(video > 0) || !(width > 0) || !(room > 0) || !(facebooks > video)) return facebooks;
+        return Math.min(facebooks, Math.max(video, width / room));
+    }
+
+    /**
+     * Injection point, right before Facebook's feed video sizer builds a frame's size (#581): the
+     * frame's height and the video's own height at the frame's width, in pixels. Answers the frame's
+     * height. Never throws.
+     */
+    public static int frameHeight(int facebooks, int video) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, FRAME_HOOK);
+            if (!Utils.settingsReady() || !Settings.UNCROPPED_FEED_REELS.get()) return facebooks;
+            int shown = tallerFrame(facebooks, video, room(Resources.getSystem().getDisplayMetrics()));
+            if (shown != facebooks) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, FRAME_KEPT);
+                Logger.printDebug(() -> "Feed video frame: Facebook " + facebooks + " high, video " + video + ", shown " + shown);
+            }
+            return shown;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, FRAME_HOOK, failure);
+            return facebooks;
+        }
+    }
+
+    /**
+     * The frame's height when Facebook made it {@code facebooks} pixels for a video {@code video}
+     * pixels high at the same width, with {@code room} pixels for the feed: the video's height, up to
+     * the room, when the frame was cutting it. Facebook's height otherwise, or when a size is unknown.
+     */
+    static int tallerFrame(int facebooks, int video, float room) {
+        if (facebooks <= 0 || video <= facebooks || !(room > 0)) return facebooks;
+        return Math.max(facebooks, (int) Math.min(video, room));
+    }
+
+    /** The screen's height for the feed, in pixels: below the status bar and Facebook's top bar. */
+    private static float room(DisplayMetrics screen) {
+        return screen.heightPixels - statusBar(screen) - TOP_BAR_DP * screen.density;
     }
 
     private static float statusBar(DisplayMetrics screen) {

@@ -9,6 +9,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.res.Resources;
+import android.util.DisplayMetrics;
+
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
@@ -106,6 +109,100 @@ public class FeedReelShapeTest {
             if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(FeedReelShape.SHOWN_WHOLE + " 2")) counted = line;
         }
         assertNotNull("no " + FamilyNames.REEL_DECLUTTER + " line counting 2: " + HookStatus.report(), counted);
+    }
+
+    /**
+     * A tall video posted as a plain feed video (#581): Facebook's shape clamp widens it to a server
+     * minimum and its frame sizer caps the frame below the video's height. With the switch on the
+     * clamp keeps the video's own shape and the frame keeps the video's height, both within the
+     * screen's room. Wide videos and frames that already fit keep Facebook's answer.
+     */
+    @Test
+    public void aTallFeedVideoKeepsItsShapeAndHeight() {
+        assertEquals("a feed video was reshaped with the switch off", FOUR_BY_FIVE, FeedReelShape.clamp(FOUR_BY_FIVE, REEL), 0d);
+        assertEquals("a feed video's frame grew with the switch off", 1080, FeedReelShape.frameHeight(1080, 1920));
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        assertEquals("the clamp kept widening a 9:16 video", REEL, FeedReelShape.clamp(FOUR_BY_FIVE, REEL), 1e-6d);
+        assertEquals("the frame kept cutting a 9:16 video", 1920, FeedReelShape.frameHeight(1080, 1920));
+        assertEquals("a wide video Facebook narrowed to 16:9 changed", 16d / 9d, FeedReelShape.clamp(16d / 9d, 2.4d), 0d);
+        assertEquals("a frame that fits the video changed", 1920, FeedReelShape.frameHeight(1920, 1920));
+        Settings.UNCROPPED_FEED_REELS.save(false);
+        assertEquals("turning the switch off kept reshaping", FOUR_BY_FIVE, FeedReelShape.clamp(FOUR_BY_FIVE, REEL), 0d);
+    }
+
+    @Test
+    public void theClampAndFrameStayWithinTheScreensRoom() {
+        double width = 1080;
+        double room = 2100;
+        assertEquals("a 9:16 video", REEL, FeedReelShape.taller(FOUR_BY_FIVE, REEL, width, room), 1e-6d);
+        assertEquals("a video taller than the room", width / room, FeedReelShape.taller(FOUR_BY_FIVE, 0.4d, width, room), 1e-9d);
+        assertEquals("a room wider than Facebook's frame", FOUR_BY_FIVE, FeedReelShape.taller(FOUR_BY_FIVE, REEL, width, 900), 1e-6d);
+        assertEquals("an unknown video shape", FOUR_BY_FIVE, FeedReelShape.taller(FOUR_BY_FIVE, 0d, width, room), 0d);
+        assertEquals("an endless video shape", FOUR_BY_FIVE, FeedReelShape.taller(FOUR_BY_FIVE, Double.NaN, width, room), 0d);
+        assertEquals("no room", FOUR_BY_FIVE, FeedReelShape.taller(FOUR_BY_FIVE, REEL, width, 0d), 0d);
+        assertEquals("a frame up to the room", 2100, FeedReelShape.tallerFrame(1080, 3000, 2100f));
+        assertEquals("a video of endless height", 2100, FeedReelShape.tallerFrame(1080, Integer.MAX_VALUE, 2100f));
+        assertEquals("a frame already taller than the room", 2400, FeedReelShape.tallerFrame(2400, 3000, 2100f));
+        assertEquals("an unknown frame", 0, FeedReelShape.tallerFrame(0, 1920, 2100f));
+        assertEquals("no room", 1080, FeedReelShape.tallerFrame(1080, 1920, 0f));
+    }
+
+    /** On a 411 by 914 dp phone a 9:16 frame fits, and a much taller video stops at the room. */
+    @Test
+    public void aPhoneScreenHasRoomForANineBySixteenFeedVideo() {
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        assertEquals(REEL, FeedReelShape.clamp(FOUR_BY_FIVE, REEL), 1e-6d);
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        int nineBySixteen = Math.round(screen.widthPixels * 16f / 9f);
+        assertEquals("a 9:16 frame was cut on a phone", nineBySixteen, FeedReelShape.frameHeight(screen.widthPixels, nineBySixteen));
+        int tallest = FeedReelShape.frameHeight(screen.widthPixels, screen.heightPixels * 3);
+        assertTrue("a very tall video's frame went past the screen: " + tallest,
+                tallest > nineBySixteen && tallest < screen.heightPixels);
+    }
+
+    @Test
+    public void facebooksFeedVideoWhilePausedOrBeforeTheSettingsAreReady() {
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a feed video was reshaped while paused", FOUR_BY_FIVE, FeedReelShape.clamp(FOUR_BY_FIVE, REEL), 0d);
+        assertEquals("a feed video's frame grew while paused", 1080, FeedReelShape.frameHeight(1080, 1920));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> {
+            assertEquals("a feed video was reshaped before the settings were ready",
+                    FOUR_BY_FIVE, FeedReelShape.clamp(FOUR_BY_FIVE, REEL), 0d);
+            assertEquals("a feed video's frame grew before the settings were ready",
+                    1080, FeedReelShape.frameHeight(1080, 1920));
+        });
+    }
+
+    @Test
+    public void eachKeptFeedVideoIsCounted() {
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        FeedReelShape.clamp(FOUR_BY_FIVE, REEL);
+        FeedReelShape.clamp(REEL, REEL);
+        FeedReelShape.frameHeight(1080, 1920);
+        FeedReelShape.frameHeight(1080, 1920);
+        FeedReelShape.frameHeight(1920, 1920);
+        String counted = null;
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(FeedReelShape.SHAPE_KEPT + " 1")
+                    && line.contains(FeedReelShape.FRAME_KEPT + " 2")) counted = line;
+        }
+        assertNotNull("no " + FamilyNames.REEL_DECLUTTER + " line counting both: " + HookStatus.report(), counted);
+    }
+
+    @Test
+    public void aSwitchThatCantBeReadKeepsFacebooksFeedVideo() {
+        SettingReadsForTests.breakReads(Settings.UNCROPPED_FEED_REELS);
+        try {
+            assertEquals(FOUR_BY_FIVE, FeedReelShape.clamp(FOUR_BY_FIVE, REEL), 0d);
+            assertEquals(1080, FeedReelShape.frameHeight(1080, 1920));
+        } finally {
+            SettingReadsForTests.mend(Settings.UNCROPPED_FEED_REELS);
+        }
+        String missing = HookStatus.missing(FamilyNames.REEL_DECLUTTER).toString();
+        assertTrue(missing, missing.contains("a working '" + FeedReelShape.CLAMP_HOOK + "' hook"));
+        assertTrue(missing, missing.contains("a working '" + FeedReelShape.FRAME_HOOK + "' hook"));
     }
 
     /** A switch that can't be read keeps Facebook's frame, and the report names the hook. */
