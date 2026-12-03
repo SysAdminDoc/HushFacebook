@@ -600,6 +600,10 @@ final class VideoPages {
                 playback.addPreference(toggle(context, Settings.TAP_TO_PLAY_SEARCH,
                         L10n.t("Videos in search results don't start by themselves. Tap one to play it. "
                                 + "Works with Tap to play on or off.")));
+                // Asked at each pause, so it applies the next time a reel's menu opens.
+                playback.addPreference(toggle(context, Settings.KEEP_REELS_PLAYING_UNDER_MENU,
+                        L10n.t("A reel keeps playing while you look through its three-dot menu, instead of pausing until "
+                                + "you close it. Works with Tap to play on or off.")));
                 playback.addPreference(toggle(context, Settings.INLINE_FEED_VIDEO_CONTROLS,
                         L10n.t("Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. "
                                 + "With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.")));

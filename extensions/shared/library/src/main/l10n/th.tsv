@@ -3420,3 +3420,7 @@ Text on the Reels tab follows Text size, like the rest of Facebook.	ข้อค
 Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	ข้อความในแท็บ Reels มีขนาด %1$s ของขนาดที่การตั้งค่าแบบอักษรในโทรศัพท์ของคุณกำหนดไว้ ไม่ว่าจะตั้งขนาดข้อความไว้อย่างไร รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
 Text on the Reels tab will follow Text size.	ข้อความในแท็บ Reels จะเป็นไปตามขนาดข้อความ
 Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	ข้อความในแท็บ Reels จะมีขนาดเป็น %1$s ของขนาดที่การตั้งค่าแบบอักษรในโทรศัพท์ของคุณกำหนดไว้
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	ให้ Reels เล่นต่อใต้เมนู
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	Reel จะเล่นต่อขณะที่คุณดูเมนูสามจุดของมัน แทนที่จะหยุดชั่วคราวจนกว่าคุณจะปิดเมนู ใช้งานได้ไม่ว่าจะเปิดหรือปิด "แตะเพื่อเล่น"

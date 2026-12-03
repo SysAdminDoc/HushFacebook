@@ -30,6 +30,11 @@ public final class TapToPlayForTests {
         TapClock.record(MotionEvent.ACTION_UP, 102, 101, up, 8);
     }
 
+    /** Whether a reel's player paused because its menu opened plays on (#475). */
+    public static boolean keepsAReelPlayingUnderItsMenu() {
+        return TapToPlay.refusesPause("BY_DIALOG", true);
+    }
+
     /** Forgets every tap, armed player and log count. */
     public static void forget() {
         TapClock.forget();

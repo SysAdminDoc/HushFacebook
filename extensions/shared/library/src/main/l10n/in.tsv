@@ -3420,3 +3420,7 @@ Text on the Reels tab follows Text size, like the rest of Facebook.	Teks di tab 
 Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Teks di tab Reels berukuran %1$s dari ukuran yang ditentukan pengaturan ukuran font ponsel, apa pun setelan Ukuran teks. Mulai ulang Facebook untuk melihat perubahannya.
 Text on the Reels tab will follow Text size.	Teks di tab Reels akan mengikuti Ukuran teks.
 Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Teks di tab Reels akan berukuran %1$s dari ukuran yang diberikan pengaturan ukuran font di ponselmu.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	Reel tetap diputar di bawah menunya
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	Reel tetap diputar saat kamu melihat menu titik tiganya, bukan dijeda sampai kamu menutupnya. Berfungsi saat Ketuk untuk memutar aktif maupun nonaktif.

@@ -2495,3 +2495,7 @@ Text on the Reels tab follows Text size, like the rest of Facebook.	يتبع ا�
 Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	النص في تبويب الريلز هو %1$s من الحجم الذي يعطيه إياه إعداد حجم الخط في هاتفك، أيًا كان إعداد حجم النص. أعد تشغيل فيسبوك لترى التغيير.
 Text on the Reels tab will follow Text size.	سيتبع النص في تبويب الريلز حجم النص.
 Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	سيكون النص في تبويب الريلز %1$s من الحجم الذي يعطيه إياه إعداد حجم الخط في هاتفك.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	إبقاء الريلز تعمل تحت قائمتها
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	يستمر تشغيل الريل وأنت تتصفح قائمة النقاط الثلاث الخاصة به، بدلًا من أن يتوقف مؤقتًا حتى تغلقها. يعمل مع تشغيل أو إيقاف النقر للتشغيل.

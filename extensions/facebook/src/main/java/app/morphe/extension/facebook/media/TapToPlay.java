@@ -184,6 +184,20 @@ public final class TapToPlay {
     private static int partwayLogged;
     private static boolean userResumeLogged;
 
+    /**
+     * The pauses Facebook sends a reel's player when a menu or sheet opens over it, which Keep reels
+     * playing under their menu turns down (#475). BY_DIALOG is the one 588's feed story menu sends
+     * every player as it shows, and BY_PLAYER_FOOTER_SETTINGS the one a reel's footer sheet resumes
+     * with when it closes.
+     */
+    static final Set<String> MENU_PAUSES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "BY_DIALOG", "BY_PLAYER_FOOTER_SETTINGS")));
+    static final String MENU_PAUSE = "player pause gate";
+    static final String KEPT_PLAYING = "Reel kept playing under its menu";
+    /** How many of a reel's other pauses are logged one by one, so a device run can name a menu's. */
+    static final int REEL_PAUSES_LOGGED = 30;
+    private static int reelPausesLogged;
+
     private static final ArmedPlayers ARMED = new ArmedPlayers();
     /** When a link from another app last opened a Facebook screen, on the uptime clock. */
     private static final AtomicLong LINK_OPENED_AT = new AtomicLong(NO_LINK);
@@ -337,6 +351,46 @@ public final class TapToPlay {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.TAP_TO_PLAY, "player pause", failure);
         }
+    }
+
+    /**
+     * The hook, first thing in FbGrootPlayer's pause, ahead of {@link #paused}. False, and the pause
+     * returns before it does anything: with Keep reels playing under their menu on, a reel's player
+     * paused because a menu opened over it plays on (#475).
+     */
+    public static boolean allowPause(Object player, Object trigger) {
+        try {
+            HookStatus.invoked(FamilyNames.TAP_TO_PLAY);
+            if (!keepsReelsPlaying()) return true;
+            HookStatus.bound(FamilyNames.TAP_TO_PLAY, MENU_PAUSE);
+            String name = trigger instanceof Enum ? ((Enum<?>) trigger).name() : null;
+            return !refusesPause(name, name != null && playsReel(player));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, MENU_PAUSE, failure);
+            return true;
+        }
+    }
+
+    private static boolean keepsReelsPlaying() {
+        return Utils.settingsReady() && Settings.KEEP_REELS_PLAYING_UNDER_MENU.get();
+    }
+
+    /** Whether a pause sent with [trigger] is turned down, [reel] saying whether its player plays a reel. */
+    static boolean refusesPause(@Nullable String trigger, boolean reel) {
+        if (trigger == null || !reel || !keepsReelsPlaying()) return false;
+        if (!MENU_PAUSES.contains(trigger)) {
+            synchronized (LOG_LOCK) {
+                if (reelPausesLogged >= REEL_PAUSES_LOGGED) return false;
+                reelPausesLogged++;
+            }
+            Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
+                    () -> "Keep reels playing under their menu: a reel paused with " + trigger + ", which isn't a menu's");
+            return false;
+        }
+        HookStatus.counted(FamilyNames.TAP_TO_PLAY, KEPT_PLAYING);
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
+                () -> "Keep reels playing under their menu: turned down a reel's " + trigger + " pause");
+        return true;
     }
 
     /** The hook, first thing where FbGrootPlayer binds a video. A new video waits for a tap. */
@@ -979,6 +1033,7 @@ public final class TapToPlay {
             reelButtonLogged = false;
             partwayLogged = 0;
             userResumeLogged = false;
+            reelPausesLogged = 0;
         }
         failNext = null;
         VideoStarts.forget();

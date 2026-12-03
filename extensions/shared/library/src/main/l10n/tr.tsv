@@ -3420,3 +3420,7 @@ Text on the Reels tab follows Text size, like the rest of Facebook.	Reels sekmes
 Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Reels sekmesindeki metin, Metin boyutu ne olursa olsun telefonunuzun yazı boyutu ayarının verdiği boyutun %1$s kadarıdır. Değişikliği görmek için Facebook'u yeniden başlatın.
 Text on the Reels tab will follow Text size.	Reels sekmesindeki metin Metin boyutu ayarını izleyecek.
 Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Reels sekmesindeki metin, telefonunun yazı tipi boyutu ayarının verdiği boyutun %1$s kadarı olacak.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	Reel'ler menüsünün altında oynamaya devam eder
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	Bir reel, üç nokta menüsüne bakarken siz kapatana kadar duraklamak yerine oynamaya devam eder. Dokunarak oynat açıkken de kapalıyken de çalışır.

@@ -3420,3 +3420,7 @@ Text on the Reels tab follows Text size, like the rest of Facebook.	Chữ trên 
 Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Chữ trên tab Reels có cỡ bằng %1$s so với cỡ theo cài đặt cỡ chữ của điện thoại, dù Cỡ chữ được đặt thế nào. Khởi động lại Facebook để thấy thay đổi.
 Text on the Reels tab will follow Text size.	Chữ trên tab Reels sẽ theo Cỡ chữ.
 Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Chữ trên tab Reels sẽ có cỡ bằng %1$s so với cỡ theo cài đặt cỡ chữ của điện thoại.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	Giữ reels phát dưới menu của nó
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	Reel vẫn tiếp tục phát khi bạn xem menu ba chấm của nó, thay vì tạm dừng cho đến khi bạn đóng menu. Hoạt động cả khi Chạm để phát bật hoặc tắt.

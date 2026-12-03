@@ -289,8 +289,32 @@ class TapToPlayFixtureTest {
                         original.implementation!!.instructions.count() + 6, code.size)
                 }
 
-                // Pauses and the bind tell the extension first, with p0 alone.
-                listOf(pause to PAUSED, binds.single() to REBOUND, legacyPauses(legacy, trigger).single() to PAUSED)
+                // The inner pause asks first whether to go ahead, with the player and its trigger, and a
+                // yes goes on to the tell, so a pause turned down leaves the player armed (#475).
+                val gatedPause = patched(pause)
+                val pauseCode = gatedPause.implementation!!.instructions.toList()
+                assertEquals("$name: the pause's gate, then its tell",
+                    listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_FROM16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
+                        Opcode.IF_NEZ, Opcode.RETURN_VOID, Opcode.INVOKE_STATIC_RANGE),
+                    pauseCode.take(7).map { it.opcode })
+                assertEquals("$name: the pause's player copy", listOf(0, gatedPause.localRegisterCount()),
+                    (pauseCode[0] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+                assertEquals("$name: the pause's trigger copy", listOf(1, gatedPause.parameterRegisterNumber(0)),
+                    (pauseCode[1] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+                assertEquals("$name: the pause's call", ALLOW_PAUSE, pauseCode[2].call.toString())
+                assertEquals(listOf(0, 1), pauseCode[2].registers())
+                assertEquals(0, (pauseCode[3] as OneRegisterInstruction).registerA)
+                assertSame("$name: a yes goes on to the tell", pauseCode[6],
+                    (pauseCode[4] as BuilderOffsetInstruction).target.location.instruction)
+                assertEquals("$name: the pause's tell", PAUSED, pauseCode[6].call.toString())
+                assertEquals("$name: the tell reads p0", listOf(gatedPause.localRegisterCount()), pauseCode[6].registers())
+                assertEquals("$name: the pause's own first instruction after both",
+                    pause.implementation!!.instructions.first().opcode, pauseCode[7].opcode)
+                assertEquals("$name: the pause grew by the gate and the tell",
+                    pause.implementation!!.instructions.count() + 7, pauseCode.size)
+
+                // The bind and the older player's pause tell the extension first, with p0 alone.
+                listOf(binds.single() to REBOUND, legacyPauses(legacy, trigger).single() to PAUSED)
                     .forEach { (original, tell) ->
                         val told = patched(original)
                         val first = told.implementation!!.instructions.first()

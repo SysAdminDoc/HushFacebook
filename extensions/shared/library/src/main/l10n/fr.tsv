@@ -3420,3 +3420,7 @@ Text on the Reels tab follows Text size, like the rest of Facebook.	Le texte de 
 Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Le texte de l'onglet Reels est à %1$s de la taille que lui donne le réglage de taille de police du téléphone, quel que soit le réglage de Taille du texte. Redémarrez Facebook pour voir le changement.
 Text on the Reels tab will follow Text size.	Le texte de l'onglet Reels suivra Taille du texte.
 Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Le texte de l'onglet Reels sera à %1$s de la taille que lui donne le réglage de taille de police du téléphone.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	Les reels continuent sous leur menu
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	Un reel continue de jouer pendant que vous parcourez son menu à trois points, au lieu de se mettre en pause jusqu'à ce que vous le fermiez. Fonctionne avec Toucher pour lire activé ou désactivé.

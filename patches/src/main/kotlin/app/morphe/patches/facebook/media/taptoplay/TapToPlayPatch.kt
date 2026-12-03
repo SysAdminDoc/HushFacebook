@@ -116,7 +116,14 @@ private fun BytecodePatchContext.hookGrootPlayer(): Method {
 
     val mutableOwner = mutableClassDefBy(owner.type)
     gateStart(mutableOwner.findMutableMethodOf(play), 0, ALLOW_START)
-    tellFirst(mutableOwner.findMutableMethodOf(pause), PAUSED)
+    val mutablePause = mutableOwner.findMutableMethodOf(pause)
+    tellFirst(mutablePause, PAUSED)
+    // Ahead of the tell, so a pause turned down leaves the player armed: a reel plays on under its menu (#475).
+    try {
+        gateStart(mutablePause, 0, ALLOW_PAUSE)
+    } catch (short: PatchException) {
+        patchLog.warning("${short.message}. The patch goes on, and a reel pauses under its menu as Facebook has it.")
+    }
     tellFirst(mutableOwner.findMutableMethodOf(bind), REBOUND)
     return play
 }

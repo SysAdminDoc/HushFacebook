@@ -3424,3 +3424,7 @@ Text on the Reels tab follows Text size, like the rest of Facebook.	Reels 分頁
 Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Reels 分頁文字使用手機字型大小設定所決定尺寸的 %1$s，不受「文字大小」設定影響。重新啟動 Facebook 後生效。
 Text on the Reels tab will follow Text size.	Reels 分頁的文字將跟隨「文字大小」。
 Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Reels 分頁文字將使用手機字型大小設定所決定尺寸的 %1$s。
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	Reels 選單開啟時繼續播放
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	查看 Reels 的三點選單時，影片會繼續播放，而不是暫停到你關閉選單為止。無論「點一下播放」開啟或關閉都有效。

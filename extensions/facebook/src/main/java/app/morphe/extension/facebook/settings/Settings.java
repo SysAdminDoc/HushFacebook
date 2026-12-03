@@ -2241,6 +2241,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_tap_to_play_search", FALSE);
 
     /**
+     * A reel keeps playing while its three-dot menu is open: the pause Facebook sends a reel's player
+     * when a menu or sheet opens over it is turned down (#475). Works with Tap to play on or off.
+     */
+    public static final BooleanSetting KEEP_REELS_PLAYING_UNDER_MENU =
+            new BooleanSetting("hushfacebook_keep_reels_playing_under_menu", FALSE);
+
+    /**
      * A separate feed play/pause button. Native video taps still open fullscreen. Starts off. With
      * {@link #TAP_TO_PLAY} on it keeps Facebook's Autoplay setting as chosen, since the feed binds a
      * player to a video only while autoplay is allowed (#239).

@@ -1417,6 +1417,54 @@ public class TapToPlayTest {
         }
     }
 
+    /** Stands in for the EventTriggerType constants a menu over a reel pauses it with, and one it doesn't. */
+    private enum PauseTrigger { BY_DIALOG, BY_PLAYER_FOOTER_SETTINGS, BY_SHORT_FORM_VIDEO_ONPAUSE }
+
+    /** #475: with the switch on, a reel's menu pause is turned down, and every other pause goes ahead. */
+    @Test
+    public void aReelPlaysOnUnderItsMenuWithTheSwitchOn() {
+        assertFalse("the switch doesn't start off", Settings.KEEP_REELS_PLAYING_UNDER_MENU.defaultValue);
+        assertFalse("a reel played on with the switch off", TapToPlay.refusesPause("BY_DIALOG", true));
+        assertTrue("a pause was turned down with the switch off", TapToPlay.allowPause(new Object(), PauseTrigger.BY_DIALOG));
+        Settings.TAP_TO_PLAY.save(false);
+        Settings.KEEP_REELS_PLAYING_UNDER_MENU.save(true);
+        try {
+            assertTrue("the menu's dialog pause, with Tap to play off", TapToPlay.refusesPause("BY_DIALOG", true));
+            assertTrue("the footer sheet's pause", TapToPlay.refusesPause("BY_PLAYER_FOOTER_SETTINGS", true));
+            assertFalse("a feed video under a menu", TapToPlay.refusesPause("BY_DIALOG", false));
+            assertFalse("a reel swiped away", TapToPlay.refusesPause("BY_SHORT_FORM_VIDEO_ONPAUSE", true));
+            assertFalse("a pause with no trigger", TapToPlay.refusesPause(null, true));
+            // The tests' players carry no params, so none of them is a reel, and every pause goes ahead.
+            Object player = new Object();
+            assertTrue(TapToPlay.allowPause(player, PauseTrigger.BY_DIALOG));
+            assertTrue(TapToPlay.allowPause(player, "BY_DIALOG"));
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(TapToPlay.KEPT_PLAYING + " 2"));
+        } finally {
+            Settings.KEEP_REELS_PLAYING_UNDER_MENU.resetToDefault();
+        }
+    }
+
+    /** #475: a reel's other pauses are logged one by one up to a cap, so a phone run names a menu's. */
+    @Test
+    public void aReelsOtherPausesAreLoggedUpToACap() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Settings.KEEP_REELS_PLAYING_UNDER_MENU.save(true);
+        try {
+            for (int pause = 0; pause < TapToPlay.REEL_PAUSES_LOGGED + 5; pause++) {
+                assertFalse(TapToPlay.refusesPause(PauseTrigger.BY_SHORT_FORM_VIDEO_ONPAUSE.name(), true));
+            }
+            TapToPlay.refusesPause("BY_DIALOG", true);
+            String log = LogBufferManager.buildExportText();
+            assertEquals(log, TapToPlay.REEL_PAUSES_LOGGED, occurrences(log,
+                    "Keep reels playing under their menu: a reel paused with BY_SHORT_FORM_VIDEO_ONPAUSE, which isn't a menu's"));
+            assertEquals(log, 1, occurrences(log, "Keep reels playing under their menu: turned down a reel's BY_DIALOG pause"));
+        } finally {
+            Settings.KEEP_REELS_PLAYING_UNDER_MENU.resetToDefault();
+        }
+    }
+
     @Test
     public void onlySearchOriginsCountAsSearch() {
         assertTrue(TapToPlay.isSearchOrigin("search_results_page"));

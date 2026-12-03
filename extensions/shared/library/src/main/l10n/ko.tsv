@@ -3420,3 +3420,7 @@ Text on the Reels tab follows Text size, like the rest of Facebook.	릴스 탭�
 Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	릴스 탭의 글자가 글자 크기 설정과 상관없이 휴대폰 글꼴 크기 설정의 %1$s 크기로 표시돼요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Text on the Reels tab will follow Text size.	릴스 탭의 글자가 글자 크기 설정을 따라요.
 Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	릴스 탭의 글자가 휴대폰 글꼴 크기 설정의 %1$s 크기로 표시돼요.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	메뉴가 열려도 릴스 계속 재생
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	릴스의 점 3개 메뉴를 보는 동안 메뉴를 닫을 때까지 일시정지되지 않고 계속 재생돼요. "탭하여 재생"이 켜져 있든 꺼져 있든 작동해요.

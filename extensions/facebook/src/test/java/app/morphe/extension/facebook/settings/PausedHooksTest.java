@@ -1023,6 +1023,8 @@ public class PausedHooksTest {
                     }
                 },
                 () -> TapToPlay.showReelPlayButton(false),
+                // A reel paused because its three-dot menu opened plays on (#475).
+                TapToPlayForTests::keepsAReelPlayingUnderItsMenu,
                 // A full screen video starts with its details and comments folded away (#242).
                 CenteredFullscreenForTests::centersAVideo));
         // A long video left at 5:00 is saved, and its next start seeks back there.
