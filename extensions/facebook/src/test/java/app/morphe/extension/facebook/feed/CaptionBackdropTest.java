@@ -507,4 +507,31 @@ public class CaptionBackdropTest {
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertEquals("paused, a reel's name got more lines", 1, CaptionBackdrop.nameLines(1));
     }
+
+    /**
+     * Show full reel names (#649): before a reel's header lays its name out, the author line cuts it to 16
+     * letters (two badges after it) or 20 and ends it in "...". With the switch on the name keeps every
+     * letter and a bigger limit stays. Off, with only Show full names on, or paused, Facebook's count stays.
+     */
+    @Test
+    public void aLongReelNameKeepsAllItsLetters() {
+        String name = "Aurora Borealis Observatory";
+        assertEquals("the switch off changed the cut", 16, CaptionBackdrop.reelNameChars(name, 16));
+
+        Settings.SHOW_FULL_NAMES.save(true);
+        assertEquals("Show full names left a reel's name whole", 16, CaptionBackdrop.reelNameChars(name, 16));
+
+        Settings.SHOW_FULL_REEL_NAMES.save(true);
+        assertTrue(name.length() < CaptionBackdrop.FULL_NAME_CHARS);
+        assertEquals("a long reel name was still cut", CaptionBackdrop.FULL_NAME_CHARS, CaptionBackdrop.reelNameChars(name, 16));
+        assertEquals("a long reel name was still cut", CaptionBackdrop.FULL_NAME_CHARS, CaptionBackdrop.reelNameChars(name, 20));
+        assertEquals("a short name was cut", CaptionBackdrop.FULL_NAME_CHARS, CaptionBackdrop.reelNameChars("Ann", 20));
+        assertEquals("a bigger limit got smaller", 20_000, CaptionBackdrop.reelNameChars(name, 20_000));
+        assertEquals(CaptionBackdrop.FULL_NAME_CHARS, CaptionBackdrop.reelNameChars(null, 16));
+        assertEquals("no limit got one", 0, CaptionBackdrop.reelNameChars(name, 0));
+        assertTrue(statusLine(), statusLine().contains(CaptionBackdrop.REEL_NAME_UNCUT + " 2"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused, a reel's name was left whole", 16, CaptionBackdrop.reelNameChars(name, 16));
+    }
 }

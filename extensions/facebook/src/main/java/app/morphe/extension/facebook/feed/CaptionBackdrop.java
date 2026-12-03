@@ -111,6 +111,15 @@ public final class CaptionBackdrop {
     /** The lines a post's name may take with Show full names on: room for a long name and what follows it. */
     static final int FULL_NAME_LINES = 4;
 
+    /** The member the report names once a reel's author line has asked how many letters its name may show (#649). */
+    static final String REEL_NAME_CHARS = "reel name letters";
+
+    /** Counted each time a reel's name longer than Facebook's letter limit is left whole (#649). */
+    static final String REEL_NAME_UNCUT = "reel name left whole";
+
+    /** The letters a reel's name may show with Show full reel names on: more than any name has. */
+    static final int FULL_NAME_CHARS = 10_000;
+
     /** What the header's look starts with when it's drawn over a photo or a video. */
     private static final String[] MEDIA_LOOKS = {"ON_MEDIA", "ON_OVERLAY"};
 
@@ -157,6 +166,7 @@ public final class CaptionBackdrop {
     private static volatile boolean loggedMedia;
     private static volatile boolean loggedLines;
     private static volatile boolean loggedReelLines;
+    private static volatile boolean loggedReelChars;
     private static volatile boolean loggedViewerDate;
     private static volatile boolean loggedGroup;
 
@@ -357,6 +367,33 @@ public final class CaptionBackdrop {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, NAME_LINES, failure);
             return lines;
+        }
+    }
+
+    /**
+     * The hook, right before a reel's author line cuts its name to a number of letters and ends it in
+     * "..." (#649): 16 with two badges after the name, 20 otherwise. With Show full reel names on the name
+     * keeps all its letters and wraps onto the lines {@link #nameLines} gives it. Off, paused or before
+     * the settings are ready, Facebook's count stays.
+     */
+    public static int reelNameChars(@Nullable String name, int chars) {
+        try {
+            HookStatus.bound(FAMILY, REEL_NAME_CHARS);
+            if (chars < 1 || chars >= FULL_NAME_CHARS) return chars;
+            if (!Utils.settingsReady() || !Settings.SHOW_FULL_REEL_NAMES.get()) return chars;
+            if (name != null && name.length() > chars) {
+                HookStatus.invoked(FAMILY);
+                HookStatus.counted(FAMILY, REEL_NAME_UNCUT);
+                if (!loggedReelChars) {
+                    loggedReelChars = true;
+                    Logger.printDebug(() -> "Full post text: a reel's name keeps its " + name.length()
+                            + " letters instead of " + chars);
+                }
+            }
+            return FULL_NAME_CHARS;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, REEL_NAME_CHARS, failure);
+            return chars;
         }
     }
 

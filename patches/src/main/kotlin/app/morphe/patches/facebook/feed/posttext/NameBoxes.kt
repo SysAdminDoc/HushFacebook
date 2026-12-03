@@ -11,6 +11,7 @@ import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.tableStringAt
+import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.util.ControlFlow
 import app.morphe.util.findMutableMethodOf
@@ -77,6 +78,7 @@ internal const val FOR_REEL_NAME = "$CAPTION_BACKDROP->forReelName()$DRAWABLE"
 internal const val REEL_AUTHOR = "$CAPTION_BACKDROP->reelAuthor($OBJECT)V"
 internal const val HEADER = "$CAPTION_BACKDROP->header($OBJECT$OBJECT)V"
 internal const val NAME_LINES = "$CAPTION_BACKDROP->nameLines(I)I"
+internal const val REEL_NAME_CHARS = "$CAPTION_BACKDROP->reelNameChars(${STRING}I)I"
 internal const val NAME_BLOCK = "$CAPTION_BACKDROP->nameBlock()V"
 internal const val FOR_NAME_BLOCK = "$CAPTION_BACKDROP->forNameBlock()$DRAWABLE"
 internal const val FOR_GROUP_NAME = "$CAPTION_BACKDROP->forGroupName()$DRAWABLE"
@@ -382,6 +384,35 @@ private fun lineRead(method: Method, props: String): Place {
     val at = reads.singleOrNull()
         ?: refuse("expected ${method.definingClass}->${method.name} to read its $props props' line count once, found ${reads.size}")
     return Place(method, at, (code[at] as TwoRegisterInstruction).registerA)
+}
+
+/** Whether [instruction] hands a name and a letter count to a static `(String, int) -> SpannableString` cut. */
+private fun isNameCut(instruction: Instruction) =
+    (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+        ((instruction as ReferenceInstruction).reference as MethodReference).let { call ->
+            call.returnType == SPANNABLE_STRING && call.parameterTypes.map { it.toString() } == listOf(STRING, "I")
+        }
+
+/**
+ * Where a reel's author line cuts its name to a number of letters before the header lays it out (#649):
+ * 588's `LX/08yM;->A1B` hands the name and 16 (two badges after the name) or 20 to `LX/0Akp;->A02`, a
+ * static `(String, int) -> SpannableString` that ends the name in "..." past that many letters (589:
+ * `LX/09Cp;->A18` and `LX/06av;->A02`). Each [Place] is one of those calls, with its limit's register.
+ * Nothing may jump straight onto a call, or the way in there would skip its hook.
+ */
+internal fun findReelNameCuts(reel: ReelNames): List<Place> {
+    val author = reel.marks.first().method
+    val where = "${author.definingClass}->${author.name}"
+    val code = author.implementation!!.instructions.toList()
+    val cuts = code.indices.filter { isNameCut(code[it]) }
+    if (cuts.isEmpty()) refuse("$where never cuts a reel's name to a number of letters")
+    val landings = jumpTargets(author)
+    cuts.firstOrNull { it in landings }?.let { refuse("$where jumps straight onto its name cut at $it") }
+    return cuts.map { at ->
+        val limit = argument(code[at], 1)!!
+        if (limit > 255) refuse("$where hands its name cut at $at a letter limit in v$limit, past what a move-result reaches")
+        Place(author, at, limit)
+    }
 }
 
 /**
@@ -769,6 +800,28 @@ internal fun BytecodePatchContext.addReelNameBoxes(
     switchOn("reelNamesInBuild")
     if (look != null) switchOn("feedVideoNamesInBuild")
     if (lines.isNotEmpty()) switchOn("fullNamesInBuild")
+}
+
+/**
+ * Leaves a long reel name whole (#649): right before each of [cuts] ([findReelNameCuts]) the name and its
+ * letter limit go through [CAPTION_BACKDROP], whose answer becomes the limit. The author line may hold
+ * other hooks by now (its props' marks), so the cuts are found again in the method as it is.
+ */
+internal fun BytecodePatchContext.addReelNameCuts(cuts: List<Place>) {
+    if (classDefByOrNull(CAPTION_BACKDROP)?.methods?.any { it.name == "reelNameChars" } != true) {
+        refuse("the extension has no $CAPTION_BACKDROP->reelNameChars()")
+    }
+    val author = cuts.first().method
+    val mutable = mutableClassDefBy(author.definingClass).findMutableMethodOf(author)
+    val code = mutable.implementation!!.instructions.toList()
+    val now = code.indices.filter { isNameCut(code[it]) }
+    if (now.size != cuts.size) refuse("${author.definingClass}->${author.name} cuts a reel's name ${now.size} times now, ${cuts.size} before")
+    now.zip(cuts).sortedByDescending { it.first }.forEach { (at, place) ->
+        val name = argument(code[at], 0)!!
+        val limit = place.register
+        val call = if (code[at] is RegisterRangeInstruction) "invoke-static/range { v$name .. v$limit }" else "invoke-static { v$name, v$limit }"
+        mutable.addInstructions(at, "$call, $REEL_NAME_CHARS\nmove-result v$limit")
+    }
 }
 
 /** Makes [CAPTION_BACKDROP]'s [name] answer true, once. */

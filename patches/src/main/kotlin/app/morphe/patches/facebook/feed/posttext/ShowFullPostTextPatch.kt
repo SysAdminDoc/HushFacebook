@@ -214,6 +214,13 @@ val showFullPostTextPatch = patch(
                     patchLog.warning("${missing.message}, so a post's name keeps Facebook's line limit")
                     emptyList()
                 }
+                // A reel's author line cuts a long name to a few letters before the header lays it out (#649).
+                val cuts = try {
+                    findReelNameCuts(reel)
+                } catch (missing: PatchException) {
+                    patchLog.warning("${missing.message}, so a reel's name keeps Facebook's cut")
+                    emptyList()
+                }
                 val look = try {
                     findHeaderLook(reel)
                 } catch (missing: PatchException) {
@@ -257,6 +264,13 @@ val showFullPostTextPatch = patch(
                     }
                 } catch (missing: PatchException) {
                     patchLog.warning("${missing.message}, so the dark box behind reel names isn't in this build")
+                }
+                if (cuts.isNotEmpty()) {
+                    try {
+                        addReelNameCuts(cuts)
+                    } catch (missing: PatchException) {
+                        patchLog.warning("${missing.message}, so a reel's name keeps Facebook's cut")
+                    }
                 }
                 if (feed != null) {
                     try {

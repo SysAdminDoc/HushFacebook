@@ -656,6 +656,8 @@ public class PausedHooksTest {
                 () -> !FullPostText.allowTruncation(true),
                 () -> FullPostText.reelCaptionExpanded(false),
                 () -> app.morphe.extension.facebook.feed.CaptionBackdrop.forCaption(Integer.MAX_VALUE, "Sunset at the lake") != null,
+                // A long reel name keeps all its letters (#649).
+                () -> app.morphe.extension.facebook.feed.CaptionBackdrop.reelNameChars("Aurora Borealis Observatory", 16) != 16,
                 // A bold heading loses its bold (#639).
                 () -> {
                     Spannable heading = new SpannableString("So Beautiful");

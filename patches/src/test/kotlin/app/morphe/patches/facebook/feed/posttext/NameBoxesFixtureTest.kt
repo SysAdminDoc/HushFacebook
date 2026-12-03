@@ -62,6 +62,7 @@ class NameBoxesFixtureTest {
         val feedLook: String,
         val blocks: Set<String>,
         val group: String,
+        val cuts: Set<String>,
     )
 
     /** Each declared build's places, by ABI, read from the dex with the probe. */
@@ -80,7 +81,8 @@ class NameBoxesFixtureTest {
         // the same with v2 at 61, `A04` at 69 and the column at 84 (style v11). Read 2026-11-24 (#490): a
         // group reel's author line is `LX/0X81;` (FbShortsViewerVideoGroupAuthorKComponent), whose `render`
         // makes the picture's `LX/02gk;` at 220 and the names' at 642 (style v97, list v105 = v10: the group's
-        // name row added at 347 and the row under it at 631).
+        // name row added at 347 and the row under it at 631). Read 2026-12-03 (#649): the author line cuts
+        // the name with `LX/0Akp;->A02` to 16 letters at 1220 and to 20 at 1225, the limit in v2 both times.
         "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Hosts(
                 "LX/03rh;", 2, setOf("LX/0BEu;", "LX/0BF0;"), 3, "LX/09BS;", "LX/03GS;", setOf("LX/09BT;", "LX/02pb;"),
@@ -88,12 +90,13 @@ class NameBoxesFixtureTest {
                 "LX/02uV;->A04/p2/p1", setOf("LX/02uV;->A04@58/v0", "LX/03Gn;->invoke@70/v3"),
                 setOf("LX/02uV;->A04@74/v10", "LX/03Gn;->invoke@85/v0"), "LX/02uV;->A03:LX/02ta;",
                 setOf("LX/09BS;->render@498/v27, list LX/09BS;->render@472/v10", "LX/02uV;->A05@84/v11, list LX/02uV;->A05@62/v2"),
-                "LX/0X81;->render@642/v97",
+                "LX/0X81;->render@642/v97", setOf("LX/08yM;->A1B@1220/v2", "LX/08yM;->A1B@1225/v2"),
             ),
         ),
         // 589, read 2026-12-03: both headers take their name block's list from the outlined `new ArrayList()`
         // (`LX/0000;->A0v`): the reel header's `LX/09Dm;->render` into v10 at 453 (column at 479, style v27),
-        // the feed header's `LX/03fi;->A05` into v2 at 59 (column at 81, style v11).
+        // the feed header's `LX/03fi;->A05` into v2 at 59 (column at 81, style v11). The author line
+        // (`LX/09Cp;->A18`) cuts the name with `LX/06av;->A02` at 1142 and 1147, the limit in v2 (#649).
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Hosts(
                 "LX/03pQ;", 2, setOf("LX/0BOX;", "LX/0BOa;"), 3, "LX/09Dm;", "LX/03C6;", setOf("LX/09Dn;", "LX/034I;"),
@@ -101,7 +104,7 @@ class NameBoxesFixtureTest {
                 "LX/03fi;->A04/p2/p1", setOf("LX/03fi;->A04@57/v0", "LX/04PP;->invoke@99/v3"),
                 setOf("LX/03fi;->A04@73/v10", "LX/04PP;->invoke@114/v0"), "LX/03fi;->A03:LX/0381;",
                 setOf("LX/09Dm;->render@479/v27, list LX/09Dm;->render@453/v10", "LX/03fi;->A05@81/v11, list LX/03fi;->A05@59/v2"),
-                "LX/0JEc;->render@694/v96",
+                "LX/0JEc;->render@694/v96", setOf("LX/09Cp;->A18@1142/v2", "LX/09Cp;->A18@1147/v2"),
             ),
         ),
     )
@@ -112,6 +115,8 @@ class NameBoxesFixtureTest {
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
     private val payloads = setOf(Opcode.PACKED_SWITCH_PAYLOAD, Opcode.SPARSE_SWITCH_PAYLOAD, Opcode.ARRAY_PAYLOAD)
+
+    private val stringType = "Ljava/lang/String;"
 
     /**
      * [code] without the nop dexlib2 puts right before a switch or array payload to keep it aligned: a
@@ -360,6 +365,7 @@ class NameBoxesFixtureTest {
                 val openStory = context.findOpenStoryNames(trayNames.text)
                 val reel = context.findReelNames(trayNames.text)
                 val lines = findNameLines(reel)
+                val cuts = findReelNameCuts(reel)
                 val look = context.findHeaderLook(reel)
                 val feed = context.findFeedNames(trayNames.text, reel)
                 val style = context.findBoxStyle(builderType)
@@ -381,9 +387,19 @@ class NameBoxesFixtureTest {
                         trayHost, trayNames.places.size, openStoryHosts, openStory.size, header, reel.props, marks, entries,
                         lineReads, lookField, "$feedHost->${feed.build.name}/p${feed.props}/p${feed.host}",
                         feed.names.map { it.toString() }.toSet(), feed.lines.map { it.toString() }.toSet(), feedLook,
-                        blocks.map { it.toString() }.toSet(), group.toString(),
+                        blocks.map { it.toString() }.toSet(), group.toString(), cuts.map { it.toString() }.toSet(),
                     ))
                 }
+                // A reel's author line cuts a long name twice over (#649): to 16 letters when two badges
+                // follow it, to 20 otherwise, each limit set right before its cut.
+                val author = reel.marks.first().method
+                assertEquals("$name: the author line cuts its name once per badge count", 2, cuts.size)
+                assertEquals("$name: the name cuts are the author line's", setOf(author), cuts.map { it.method }.toSet())
+                assertEquals("$name: the letter limits", setOf(16, 20), cuts.map { cut ->
+                    val code = author.code()
+                    val set = (cut.index - 1 downTo 0).first { (code[it] as? OneRegisterInstruction)?.registerA == cut.register }
+                    (code[set] as NarrowLiteralInstruction).narrowLiteral
+                }.toSet())
                 // A group reel's author line is neither header: it builds its names' column itself, of the
                 // headers' column type, and without its class there's no group name to box.
                 val groupHost = group.method.definingClass
@@ -483,6 +499,8 @@ class NameBoxesFixtureTest {
                 val groupOriginal = group.method.code()
                 context.addStoryNameBoxes(trayNames.text, trayNames.places, openStory)
                 context.addReelNameBoxes(trayNames.text, reel, lines, look)
+                // After the props' marks went into the same method, as the patch does it.
+                context.addReelNameCuts(cuts)
                 context.addFeedNameBoxes(trayNames.text, feed)
                 context.addNameBlockBoxes(trayNames.text, blocks)
                 context.addGroupNameBox(trayNames.text, group)
@@ -570,6 +588,24 @@ class NameBoxesFixtureTest {
                         assertEquals("$where hands over v0 and v1", listOf(0, 1),
                             (patched[4] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD).take(it.registerCount) })
                         patched = patched.drop(5)
+                    }
+                    if (method == author) {
+                        // Right before each name cut, the name and its letter limit go through the
+                        // extension and its answer becomes the limit (#649).
+                        val asked = patched.indices.filter { patched[it].names(REEL_NAME_CHARS) }
+                        assertEquals("$where: one letter hook per name cut", cuts.size, asked.size)
+                        asked.forEach { at ->
+                            val cut = patched[at + 2]
+                            val call = (cut as ReferenceInstruction).reference as MethodReference
+                            assertEquals("$where: the letter hook at $at sits right before a name cut", SPANNABLE_STRING to listOf(stringType, "I"),
+                                call.returnType to call.parameterTypes.map { it.toString() })
+                            assertEquals("$where: the letter hook at $at hands over the cut's name and limit",
+                                listOf(argumentRegister(cut, 0), argumentRegister(cut, 1)),
+                                listOf(argumentRegister(patched[at], 0), argumentRegister(patched[at], 1)))
+                            assertEquals("$where: the limit goes back in v${argumentRegister(cut, 1)}", Opcode.MOVE_RESULT to argumentRegister(cut, 1),
+                                patched[at + 1].opcode to (patched[at + 1] as OneRegisterInstruction).registerA)
+                        }
+                        patched = patched.filterIndexed { at, _ -> asked.none { at == it || at == it + 1 } }
                     }
                     val story = trayNames.places.filter { it.method == method }
                     val titles = openStory.filter { it.method == method }
