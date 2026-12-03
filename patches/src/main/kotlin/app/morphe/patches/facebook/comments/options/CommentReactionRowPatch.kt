@@ -58,7 +58,8 @@ import java.util.EnumSet
  *   the check says. It's the one gate call in a method making the component whose answer an
  *   `if-eqz` tests straight away, falling through to an id's load and a static int read taking it.
  *   The extension is asked through topReactionLayout, and answers 0, the value the list takes where
- *   the gate is closed.
+ *   the gate is closed. 589 drops the int: its comment list (arm64 `LX/09R5;->A18`) makes the
+ *   component once, on the shared check's answer alone, so there's nothing more to ask there.
  *
  * The older row can still show a single icon. Its count pill (587 arm64 `LX/05lh;->render`, armv7
  * `LX/05lP;->render`) keeps as many icons as a count it trims its reaction list to with Math.min,
@@ -143,7 +144,7 @@ internal fun BytecodePatchContext.hookTopReactionPicks() {
     val check = sharedCheck(classes, picks)
     val hooks = pluginReads(picks).map { it to TOP_REACTION_ONLY } +
         (check.read to TOP_REACTION_CHECK) +
-        (listLayout(builders, check.gate) to TOP_REACTION_LAYOUT) +
+        listOfNotNull(listLayout(builders, picks, check)?.let { it to TOP_REACTION_LAYOUT }) +
         (iconCap(classes, check.gate) to TOP_REACTION_ICONS)
     // Later spots first, so an earlier one's index still holds when two share a method.
     for ((read, hook) in hooks.sortedByDescending { it.first.result }) {
@@ -270,19 +271,34 @@ private fun checkIn(method: Method): SharedCheck? {
 /**
  * The comment list's layout: in a method making the component, the [gate] call whose answer an
  * `if-eqz` tests straight away, falling through to an id's load and, within reach, a static int
- * read taking that id.
+ * read taking that id. Null when no builder reads one and every component a method asking the shared
+ * check makes is picked by the check's answer ([layoutless]), as on 589.
  */
-private fun listLayout(builders: List<Builder>, gate: String): TopReactionRead {
+private fun listLayout(builders: List<Builder>, picks: List<Pick>, check: SharedCheck): TopReactionRead? {
     val found = mutableListOf<TopReactionRead>()
     for (builder in builders) {
         val code = builder.code
         for (branch in code.indices) {
-            val result = code.gatedResult(branch, gate, "I") ?: continue
+            val result = code.gatedResult(branch, check.gate, "I") ?: continue
             found += code.read(builder.method, result, branch + 1)
         }
     }
+    if (found.isEmpty() && layoutless(builders, picks, check)) return null
     if (found.size != 1) refuse("expected one layout read past the shared check's gate, found ${found.size}")
     return found.single()
+}
+
+/**
+ * Whether the builders asking the shared check make the component only where its answer says so:
+ * at least one asks it, and each `new-instance` in them is a [Pick] whose call is the check. A list
+ * whose layout int builds the component too (588's second build) has a `new-instance` no call picks.
+ */
+private fun layoutless(builders: List<Builder>, picks: List<Pick>, check: SharedCheck): Boolean {
+    val checkMethod = check.read.method
+    fun Instruction.asksCheck() = callee()?.let { it.definingClass == checkMethod.definingClass && checkMethod.sameAs(it) } == true
+    val asking = builders.filter { builder -> builder.code.any { it.asksCheck() } }
+    if (asking.isEmpty()) return false
+    return asking.all { builder -> builder.made.size == picks.count { it.builder === builder && it.call.asksCheck() } }
 }
 
 /**

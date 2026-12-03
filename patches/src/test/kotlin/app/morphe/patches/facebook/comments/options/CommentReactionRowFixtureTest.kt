@@ -40,6 +40,12 @@ private const val IMMUTABLE_LIST = "Lcom/google/common/collect/ImmutableList;"
 private val WIDE_CONSTS = setOf(Opcode.CONST_WIDE, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_HIGH16)
 
 /**
+ * Builds whose comment list reads no layout int: 589's (`LX/09R5;->A18`) makes the component once,
+ * on the shared check's answer, where 588's also made it on the int's 2 or 3.
+ */
+private val LAYOUTLESS = setOf("589.0.0.103.55")
+
+/**
  * Show every reaction on comments (#241) on every Facebook build the bundle declares. The class
  * named CommentActionsWithSimplifiedReactionsComponent is found by its kept string. Three spots
  * pick it, and a fourth trims the older row:
@@ -161,7 +167,9 @@ class CommentReactionRowFixtureTest {
                 val list = lists.single()
                 val listCode = list.code()
                 assertTrue("$name: the comment list asks the shared check", listCode.any { it.called() == check.toString() })
-                assertEquals("$name: the comment list makes the component twice", 2, listCode.count { it.makesComponent() })
+                val layoutless = version in LAYOUTLESS
+                assertEquals("$name: how many times the comment list makes the component",
+                    if (layoutless) 1 else 2, listCode.count { it.makesComponent() })
                 val layoutResults = listCode.indices.filter { at ->
                     at >= 4 && listCode[at].opcode == Opcode.MOVE_RESULT &&
                         listCode[at - 1].opcode == Opcode.INVOKE_STATIC && listCode[at - 1].method()?.returnType == "I" &&
@@ -171,8 +179,17 @@ class CommentReactionRowFixtureTest {
                                 listCode[gated - 1].register() == listCode[gated].register() && listCode[gated - 2].called() == gate
                         }
                 }
-                assertEquals("$name: MobileConfig ints the comment list reads past the gate", 1, layoutResults.size)
-                val layoutResult = layoutResults.single()
+                assertEquals("$name: MobileConfig ints the comment list reads past the gate", if (layoutless) 0 else 1, layoutResults.size)
+                val layoutResult = layoutResults.singleOrNull()
+                if (layoutless) {
+                    // The one build is the shared check's: the last branch before it tests what the check answered.
+                    val listMade = listCode.indexOfFirst { it.makesComponent() }
+                    val listBranch = (listMade - 1 downTo 0).first { listCode[it].isBranch() }
+                    val listTested = listCode[listBranch].register()
+                    val listWriter = (listBranch - 1 downTo 1).first { writesRegister(listCode[it], listTested) }
+                    assertEquals("$name: the comment list's build waits on a call's answer", Opcode.MOVE_RESULT, listCode[listWriter].opcode)
+                    assertEquals("$name: that call is the shared check", check.toString(), listCode[listWriter - 1].called())
+                }
 
                 // The reaction icons beside a comment's count: the one method asking the gate that also
                 // trims an ImmutableList with Math.min, keeping that many icons.
@@ -218,7 +235,11 @@ class CommentReactionRowFixtureTest {
 
                 assertHooked("$name plugin", pluginBefore, patched(read.method), read.result, TOP_REACTION_ONLY)
                 assertHooked("$name shared check", checkCode, patched(check), checkResult, TOP_REACTION_CHECK)
-                assertHooked("$name comment list", listCode, patched(list), layoutResult, TOP_REACTION_LAYOUT)
+                if (layoutResult != null) {
+                    assertHooked("$name comment list", listCode, patched(list), layoutResult, TOP_REACTION_LAYOUT)
+                } else {
+                    assertEquals("$name: the comment list stays Facebook's own", listCode.map { it.opcode }, patched(list).map { it.opcode })
+                }
                 assertHooked("$name icon cap", capCode, patched(capper), capResult, TOP_REACTION_ICONS)
                 checked += version
             }
