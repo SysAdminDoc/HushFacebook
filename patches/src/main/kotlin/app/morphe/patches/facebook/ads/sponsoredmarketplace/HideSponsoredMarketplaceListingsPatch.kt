@@ -41,9 +41,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * that break them out of its answer, and MarketplaceFilterButton puts the Adv. Filters button on the
  * results. It adds no hook of its own.
  *
- * Hide the Marketplace feed also rides on the answer hooks, and adds one more: React Native's
+ * Hide the Marketplace feed also rides on the answer hooks, and adds two more: React Native's
  * RelayPrefetcher module asks the extension before it hands Relay a home answer Facebook fetched
- * ahead of time (MarketplacePrefetchAnchors.kt).
+ * ahead of time (MarketplacePrefetchAnchors.kt), and React Native's storage asks it about each key
+ * it reads, so the home Facebook saved last time stays unread (MarketplaceStorageAnchors.kt).
  */
 @Suppress("unused")
 val hideSponsoredMarketplaceListingsPatch = patch(
@@ -114,6 +115,11 @@ val hideSponsoredMarketplaceListingsPatch = patch(
         // that can't be hooked still reads every home answer that comes through them.
         holdBackPrefetchedHomes().forEach { refused ->
             patchLog.warning("$PATCH: $refused, so a Marketplace home fetched ahead of time keeps its listings.")
+        }
+        // The home Facebook saved last time is read from React Native's storage before any answer
+        // comes in, so the same switch leaves those keys unread (MarketplaceStorageAnchors.kt).
+        forgetSavedHomes().forEach { refused ->
+            patchLog.warning("$PATCH: $refused, so Today's picks can show the home Facebook saved last time.")
         }
 
         // A listing's date also goes on a line under its price (MarketplacePriceLineAnchors.kt). A

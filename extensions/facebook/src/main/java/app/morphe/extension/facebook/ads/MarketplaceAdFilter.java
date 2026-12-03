@@ -187,6 +187,21 @@ public final class MarketplaceAdFilter {
     /** What a held key goes in RelayPrefetcher's list with, so it matches nothing Relay asks for. */
     static final String HELD_KEY = " (held back by Hide the Marketplace feed)";
 
+    /**
+     * The starts of the keys Facebook saves Marketplace's home under in React Native's storage, each
+     * followed by the account's id (588 `LX/0BZw;-><init>` names all three). Today's picks is drawn
+     * from that copy on a fresh open before any answer comes in, and the warmup sends the client
+     * cache check for the listings in it (#643, round 5).
+     */
+    static final String[] SAVED_HOMES = {
+            "marketplace_unified_home_cache_v1_",
+            "marketplace_home_top_picks_item_cache_key_",
+            "marketplace_home_prefetch_disk_cache_manifest_key_",
+    };
+
+    /** Where reading Facebook's saved home reports under the patch's family. */
+    static final String SAVED_HOME = "Marketplace saved home";
+
     /** Where the listing date reports under the patch's family. */
     static final String LISTING_DATE = "Marketplace listing date";
     /** Where the line under a listing's price reports. */
@@ -472,6 +487,38 @@ public final class MarketplaceAdFilter {
             HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER, failure);
             return queryHash;
         }
+    }
+
+    /**
+     * Injection point, in React Native's storage where it reads each key it was asked for into its
+     * query (588 `LX/0AWa;->run`, behind AsyncStorageModule.multiGet and the Marketplace warmup's
+     * own read). Answers [key] itself, or for a key Facebook saves Marketplace's home under while
+     * Hide the Marketplace feed is on, one with nothing saved under it, so the read answers the
+     * key as missing. Every answer the home's screen then gets passes the response hooks, so a
+     * fresh open no longer draws Today's picks from the copy saved last time (#643). Never throws.
+     */
+    @Nullable
+    public static String storedKey(@Nullable String key) {
+        try {
+            String saved = savedHome(key);
+            if (saved == null || !inBuild() || !hidesFeed()) return key;
+            HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, SAVED_HOME);
+            log("left Facebook's saved home (" + saved + ") unread, so Today's picks waits for an answer.");
+            return key + HELD_KEY;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, SAVED_HOME, failure);
+            return key;
+        }
+    }
+
+    /** The start of [key] from {@link #SAVED_HOMES}, without the account's id, else null. */
+    @Nullable
+    static String savedHome(@Nullable String key) {
+        if (key == null || !key.startsWith("marketplace_")) return null;
+        for (String saved : SAVED_HOMES) {
+            if (key.startsWith(saved)) return saved;
+        }
+        return null;
     }
 
     /** The home query [queryHash] names, when it's held back right now, else null. */

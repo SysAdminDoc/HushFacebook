@@ -491,4 +491,43 @@ public class MarketplaceFeedTest {
         assertFalse(MarketplaceAdFilter.holdsPrefetch(HOME_KEY));
         assertSame(HOME_KEY, MarketplaceAdFilter.prefetchedId(HOME_KEY));
     }
+
+    /** An account id, as Facebook puts it after each saved home key. */
+    private static final String ACCOUNT = "100012345678901";
+
+    /** The keys 588 saves Marketplace's home under in React Native's storage (`LX/0BZw;-><init>`). */
+    private static final String[] SAVED = {
+            "marketplace_unified_home_cache_v1_" + ACCOUNT,
+            "marketplace_home_top_picks_item_cache_key_" + ACCOUNT,
+            "marketplace_home_prefetch_disk_cache_manifest_key_" + ACCOUNT,
+    };
+
+    /**
+     * #643 round 5 on the S22: with every home answer emptied, Today's picks still drew six listings
+     * within 3 s of a fresh open. Facebook draws them from the home it saved last time in React
+     * Native's storage. With the switch on, each saved home key is read as one nothing was saved
+     * under, and every other key is read as it came.
+     */
+    @Test
+    public void theSavedHomeIsLeftUnreadOnlyWhileTheSwitchIsOn() {
+        for (String key : SAVED) assertSame(key, MarketplaceAdFilter.storedKey(key));
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        for (String key : SAVED) {
+            String asked = MarketplaceAdFilter.storedKey(key);
+            assertTrue(key, asked != null && !asked.equals(key));
+        }
+        String line = statusLine();
+        assertTrue(line, line != null && line.contains("1 found, 0 missing"));
+        for (String other : new String[] {"marketplace_unified_home_cache_v1", "marketplace_search_recents_" + ACCOUNT,
+                "marketplace_", "RCTI18nUtil_preferences", "unified_home_cache_v1_" + ACCOUNT, "", null}) {
+            assertSame(other, MarketplaceAdFilter.storedKey(other));
+        }
+    }
+
+    @Test
+    public void withoutThePatchTheSavedHomeIsRead() {
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        MarketplaceAdFilterForTests.inBuild(Boolean.FALSE);
+        for (String key : SAVED) assertSame(key, MarketplaceAdFilter.storedKey(key));
+    }
 }
