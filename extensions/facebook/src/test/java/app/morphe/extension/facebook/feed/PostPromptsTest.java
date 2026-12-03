@@ -252,6 +252,24 @@ public class PostPromptsTest {
         assertFalse("the follow switch hid the Join group bar", PostPrompts.hideVideoJoinBar());
     }
 
+    /** A group reel's Join or Joined button follows the Join switch: off it stays, on it goes, paused it's back (#649). */
+    @Test
+    public void aGroupReelsJoinButtonFollowsTheJoinSwitch() {
+        assertEquals("the reel's button went with the switch off", 1, PostPrompts.reelJoinButton(1));
+        assertEquals("a reel Facebook gives no button got one", 0, PostPrompts.reelJoinButton(0));
+        Settings.HIDE_POST_FOLLOW_LINK.save(true);
+        assertEquals("the follow switch hid the reel's button", 1, PostPrompts.reelJoinButton(1));
+
+        Settings.HIDE_POST_JOIN_BUTTON.save(true);
+        assertEquals("a group reel kept its Join button", 0, PostPrompts.reelJoinButton(1));
+        assertEquals("a reel Facebook gives no button got one", 0, PostPrompts.reelJoinButton(0));
+        assertTrue("the status line doesn't count the reel's button", statusLine().contains(PostPrompts.REEL_JOIN_HIDDEN + " 1"));
+        assertFalse("the reel's button counted as a header's", statusLine().contains(PostPrompts.JOIN_HIDDEN));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook hid the reel's button", 1, PostPrompts.reelJoinButton(1));
+    }
+
     /** The X: starts off, so Facebook's yes stands; on, a yes becomes a no; paused, the yes is back. */
     @Test
     public void theXStaysUntilItsSwitchIsOn() {

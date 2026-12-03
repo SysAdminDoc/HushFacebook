@@ -604,6 +604,8 @@ public class PausedHooksTest {
                 () -> !PostPrompts.showPostX(true),
                 // So is the Reels row's header in the feed.
                 () -> !PostPrompts.showReelsRowX(true),
+                // A group reel's author line hears its Join button's flag is off (#649).
+                () -> PostPrompts.reelJoinButton(1) == 0,
                 PostPrompts::hidePostCounts,
                 // The reaction preview is left undrawn only while the patch runs.
                 PostPrompts::hideReactionPreview,

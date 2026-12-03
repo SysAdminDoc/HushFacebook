@@ -16,6 +16,7 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.executeBytecode
@@ -93,6 +94,11 @@ val hidePostPromptsPatch = patch(
     executeBytecode {
         hidePromptChecks()
         hidePostJoinButton()
+        try {
+            hideReelJoinButton()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so a group's reel keeps its Join button")
+        }
         hidePostX()
         hidePostCounts()
         hideReactionPreview()

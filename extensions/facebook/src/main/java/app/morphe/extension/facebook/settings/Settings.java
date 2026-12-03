@@ -3979,7 +3979,9 @@ public class Settings extends BaseSettings {
     /**
      * The Join button after the group's name in the header of a post from a group you haven't joined
      * goes, and the dot before it ({@link app.morphe.extension.facebook.feed.PostPrompts#hideJoinButton},
-     * #356). Off by default. A change shows on the posts drawn after it.
+     * #356), and so does the Join or Joined button beside a group's name on a group's reel
+     * ({@link app.morphe.extension.facebook.feed.PostPrompts#reelJoinButton}, #649). Off by default.
+     * A change shows on the posts drawn after it.
      */
     public static final BooleanSetting HIDE_POST_JOIN_BUTTON =
             new BooleanSetting("hushfacebook_hide_post_join_button", FALSE);

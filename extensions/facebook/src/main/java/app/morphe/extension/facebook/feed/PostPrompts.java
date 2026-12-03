@@ -284,6 +284,34 @@ public final class PostPrompts {
         }
     }
 
+    private static volatile boolean reelJoinLogged;
+
+    /** Counted under the patch's name each time a group's reel is drawn without its Join or Joined button. */
+    static final String REEL_JOIN_HIDDEN = "Group reel Join left out";
+
+    /**
+     * The hook in a group reel's author line, handed the flag the line reads right before it builds
+     * the Join or Joined button beside the group's name (#649), as an int. 0 makes the line skip the
+     * button, the way Facebook draws it when the flag is off. While the switch is on any flag becomes 0;
+     * off, paused, before the settings are ready or when anything here fails, Facebook's flag comes back.
+     */
+    public static int reelJoinButton(int shown) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (shown == 0 || !Utils.settingsReady() || !Settings.HIDE_POST_JOIN_BUTTON.get()) return shown;
+            HookStatus.bound(FAMILY, "reel join button");
+            HookStatus.counted(FAMILY, REEL_JOIN_HIDDEN);
+            if (!reelJoinLogged) {
+                reelJoinLogged = true;
+                Logger.printDebug(() -> "Post prompts: a group reel's Join button was kept out");
+            }
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel join button", failure);
+            return shown;
+        }
+    }
+
     private static volatile boolean joinBarLogged;
 
     /** Counted under the patch's name each time a group's video is drawn without its Join group bar. */
