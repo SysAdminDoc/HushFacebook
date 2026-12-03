@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -32,10 +33,13 @@ import org.junit.Test
  * the wrapper goes through the extension once built, and the check asks the extension before the
  * sheet, with the flag-off paths still jumping past that hook. Read from 588 (2026-11-26): the
  * handler is `LX/0DoQ;->A1F`, the helper `LX/0yPQ;->A01`, the enum `LX/0uDW;`, the wrapper
- * `LX/0Msl;`. None of those names is used here.
+ * `LX/0Msl;`. 589's handler is `LX/09R5;->A0T`, answering a plain boolean. None of those names is used here.
  */
 class HeldCommentOptionsFixtureTest {
     private val versions = Fixtures.versions()
+
+    /** What follows the older sheet's call in each build's handler, where the empty hook jumps on a yes. */
+    private val afterSheet = mapOf("588.0.0.42.55" to Opcode.CONST_4, "589.0.0.103.55" to Opcode.RETURN)
 
     private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
@@ -73,6 +77,16 @@ class HeldCommentOptionsFixtureTest {
                 assertEquals("$name: the empty check reads another register than the reactions", wrapper!!.register, empty!!.reactions)
                 assertTrue("$name: the reactions are wrapped before the empty check", wrapper.init > empty.done)
                 val stockHandler = handler.implementation!!.instructions.toList()
+                // 588 boxes a true after the sheet; 589's handler answers a plain boolean and returns it there.
+                assertEquals("$name: what follows the sheet", afterSheet[version], stockHandler[empty.done].opcode)
+                if (stockHandler[empty.done].opcode == Opcode.RETURN) {
+                    val answer = (stockHandler[empty.done] as OneRegisterInstruction).registerA
+                    val writes = stockHandler.filter {
+                        it.opcode.setsRegister() && (it as OneRegisterInstruction).registerA.let { a -> a == answer || it.opcode.setsWideRegister() && a + 1 == answer }
+                    }
+                    assertTrue("$name: the handler's answer after the sheet isn't its one true: ${writes.map { it.opcode }}",
+                        writes.isNotEmpty() && writes.all { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 1 })
+                }
                 val stockHelper = helper.implementation!!.instructions.toList()
                 val handlerClass = holders.single { it.type == handler.definingClass }
                 val classes = (holders + enums + helperClass).distinctBy { it.type }

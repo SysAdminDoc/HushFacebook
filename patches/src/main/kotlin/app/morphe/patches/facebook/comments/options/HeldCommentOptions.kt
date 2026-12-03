@@ -120,8 +120,9 @@ internal fun optionHelper(handler: Method, kinds: Set<String>): MethodReference?
  * The glimpse's "nothing left" check in [handler]: `isEmpty()` on the options, the `if-eqz` on its
  * answer, then an `if-nez` on the reactions' register, falling through to the older sheet, which
  * is one call handed a GraphQLFeedback with no branch on the way, followed by `const/4 vX, 1` and
- * `Boolean.valueOf`. [first] is the sheet's first instruction, where the hook goes in front, and
- * [done] the `const/4`, where the hook jumps on a yes.
+ * `Boolean.valueOf` (588), or by the return of a handler answering a boolean (589's `LX/09R5;->A0T`,
+ * returning the true its early exits also return). [first] is the sheet's first instruction, where
+ * the hook goes in front, and [done] the `const/4` or return, where the hook jumps on a yes.
  */
 internal class EmptyGlimpse(val first: Int, val done: Int, val reactions: Int)
 
@@ -139,6 +140,10 @@ internal fun emptyGlimpse(handler: Method): EmptyGlimpse? {
         if (code[sheet].isBranch() || code[sheet].methodCall()?.returnType != "V") return@mapNotNull null
         val done = sheet + 1
         val one = code.getOrNull(done) ?: return@mapNotNull null
+        // 589's handler answers a plain boolean: the sheet is followed by its return.
+        if (one.opcode == Opcode.RETURN && handler.returnType == "Z") {
+            return@mapNotNull EmptyGlimpse(first, done, (code[at + 3] as OneRegisterInstruction).registerA)
+        }
         if (one.opcode != Opcode.CONST_4 || (one as NarrowLiteralInstruction).narrowLiteral != 1) return@mapNotNull null
         val boxed = code.getOrNull(done + 1)?.methodCall()
         if (boxed?.definingClass != "Ljava/lang/Boolean;" || boxed.name != "valueOf") return@mapNotNull null
