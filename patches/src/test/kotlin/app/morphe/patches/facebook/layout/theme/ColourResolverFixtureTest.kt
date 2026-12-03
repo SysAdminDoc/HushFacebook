@@ -47,7 +47,7 @@ class ColourResolverFixtureTest {
     }
 
     /** Builds that make the navigation bar's view in more than one method. */
-    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "588.0.0.42.55" to 2)
+    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
 
     /** The call the FdsColorScheme wrapper hands the context and token to: the view resolver. */
     private fun viewResolver(scheme: ClassDef): MethodReference = scheme.methods.mapNotNull { method ->
@@ -329,7 +329,7 @@ class ColourResolverFixtureTest {
                     }
                 }
                 // 586 makes it in two places (arm64 LX/02Pp;->A03, which takes Boolean overrides, and A04), each with its own colour call.
-                // 587 too (arm64 LX/02Rz;->A03 and A04).
+                // 587 too (arm64 LX/02Rz;->A03 and A04), and 589 (arm64 LX/02VE;->A03 and A04).
                 // Its Android 9 build makes it in one (LX/02Qb;->A03).
                 val android9 = name.substringAfter("-$version-").contains("-minapi")
                 assertEquals("$name: methods giving a view the navigation bar's id, ${makers.map { it.descriptor() }}",
