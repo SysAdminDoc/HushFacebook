@@ -3438,3 +3438,21 @@ Hold the Home tab to pick a post age	Startseiten-Tab gedrückt halten, um ein Be
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Halte den Startseiten-Tab gedrückt, um den Wert für %1$s aus einer kurzen Liste über deinem Feed zu wählen, und die Startseite lädt damit neu. Öffnet das Gedrückthalten der Startseite auch diese Einstellungen, sind sie die letzte Zeile der Liste.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	Beitragsalter: %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	Farbe der oberen Leiste
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	Zweite Farbe der oberen Leiste
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	Ein Farbcode (#RRGGBB) für die obere Leiste auf der Startseite und den Streifen darüber, etwa #1E3A8A. Lass das Feld leer für die Farbe von Facebook.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	Ein zweiter Farbcode (#RRGGBB), in den die obere Leiste von links nach rechts übergeht, etwa #6A1B9A. Lass das Feld leer für eine einzige Vollfarbe.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	Die obere Leiste auf der Startseite behält die Farbe von Facebook. Gib einen Farbcode ein, um sie zu ändern.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	Die obere Leiste auf der Startseite und der Streifen darüber sind %1$s.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	Die obere Leiste hat eine einzige Vollfarbe. Gib einen zweiten Code ein, damit sie von links nach rechts in ihn übergeht.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s wartet auf eine Farbe der oberen Leiste, von der der Übergang ausgeht.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	Die obere Leiste geht von %1$s links in %2$s rechts über.

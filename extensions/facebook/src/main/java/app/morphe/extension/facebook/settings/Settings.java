@@ -3825,6 +3825,25 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_see_through_blur", "");
 
     /**
+     * A color of your own for the top bar on Home, the bar with the Facebook logo and the search
+     * and Messenger buttons, as {@code #RRGGBB} (#671, {@link app.morphe.extension.facebook.navigation.TopBarColor}).
+     * The strip behind the status bar above it takes it too. Blank keeps Facebook's own, and so do a
+     * paused Facebook and every other tab. With See-through bars on, it keeps the Bar opacity
+     * amount over the blur, as Facebook's color does. Not a switch. Asked as each frame of the main
+     * screen draws, so a change shows right away. A settings file carries it.
+     */
+    public static final StringSetting TOP_BAR_COLOR =
+            new StringSetting("hushfacebook_top_bar_color", "");
+
+    /**
+     * A second color for the top bar, as {@code #RRGGBB}, which {@link #TOP_BAR_COLOR} fades into
+     * from left to right (#671). Blank keeps the first color solid, and alone it does nothing. Not
+     * a switch. Asked as each frame of the main screen draws. A settings file carries it.
+     */
+    public static final StringSetting TOP_BAR_SECOND_COLOR =
+            new StringSetting("hushfacebook_top_bar_second_color", "");
+
+    /**
      * The tab bar at the bottom is drawn as a pill with round ends, a little smaller than the bar and
      * a few dp above the bottom of the screen (#344, {@link app.morphe.extension.facebook.navigation.RoundedTabBar}).
      * Asked as each frame of the main screen draws, so a change shows right away.

@@ -3442,3 +3442,21 @@ Hold the Home tab to pick a post age	長按首頁分頁選擇貼文時間
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	長按首頁分頁，可在動態消息上方的簡短清單中選擇%1$s的值，首頁會依新的值重新載入。如果長按首頁也會開啟這些設定，設定位於清單最後一列.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	貼文時間：%1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	頂端列顏色
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	頂端列第二種顏色
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	首頁頂端列及其上方細條的色碼（#RRGGBB），例如 #1E3A8A。留白則使用 Facebook 的顏色.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	頂端列由左至右漸層過渡到的第二個色碼（#RRGGBB），例如 #6A1B9A。留白則使用單一純色.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	首頁頂端列保留 Facebook 的顏色。輸入色碼即可變更.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	首頁頂端列及其上方細條為 %1$s.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	頂端列為單一純色。輸入第二個色碼，即可由左至右漸層到該顏色.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s 正在等待作為漸層起點的頂端列顏色.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	頂端列由左側的 %1$s 漸層到右側的 %2$s.

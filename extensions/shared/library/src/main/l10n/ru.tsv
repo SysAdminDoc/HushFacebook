@@ -3496,3 +3496,21 @@ Hold the Home tab to pick a post age	Удерживайте «Главную», 
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Удерживайте вкладку «Главная», чтобы выбрать значение %1$s в коротком списке поверх ленты, и «Главная» загрузится заново с ним. Если удержание «Главной» также открывает эти настройки, они будут последней строкой списка.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	Возраст публикаций: %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	Цвет верхней панели
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	Второй цвет верхней панели
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	Код цвета (#RRGGBB) для верхней панели на «Главной» и полосы над ней, например #1E3A8A. Оставьте поле пустым, чтобы использовать исходный цвет Facebook.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	Второй код цвета (#RRGGBB), в который верхняя панель переходит слева направо, например #6A1B9A. Оставьте поле пустым для одного сплошного цвета.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	Верхняя панель на «Главной» сохраняет цвет Facebook. Введите код цвета, чтобы его изменить.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	Верхняя панель на «Главной» и полоса над ней окрашены в %1$s.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	Верхняя панель одного сплошного цвета. Введите второй код, чтобы она переходила в него слева направо.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s ждёт цвет верхней панели, от которого начнётся переход.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	Верхняя панель переходит от %1$s слева к %2$s справа.

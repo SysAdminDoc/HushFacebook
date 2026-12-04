@@ -205,6 +205,27 @@ public class PatchFamilyTest {
     }
 
     @Test
+    public void aTopBarColorAloneCountsAsTheTabBarFamilyBeingOn() {
+        try {
+            String line = PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), false).get(0);
+            assertTrue(line, line.startsWith(FamilyNames.BOTTOM_TAB_BAR + ": disabled by its switch ("));
+            assertTrue(line, line.contains(Settings.TOP_BAR_COLOR.key + "=, " + Settings.TOP_BAR_SECOND_COLOR.key + "="));
+            Settings.TOP_BAR_SECOND_COLOR.save("#0000FF");
+            assertTrue("a second color alone is nothing", PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), false)
+                    .get(0).startsWith(FamilyNames.BOTTOM_TAB_BAR + ": disabled by its switch ("));
+            Settings.TOP_BAR_COLOR.save("#1E3A8A");
+            line = PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), false).get(0);
+            assertTrue(line, line.startsWith(FamilyNames.BOTTOM_TAB_BAR + ": on ("));
+            assertTrue(line, line.endsWith(Settings.TOP_BAR_COLOR.key + "=#1E3A8A, " + Settings.TOP_BAR_SECOND_COLOR.key + "=#0000FF)"));
+            assertTrue(PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), true).get(0)
+                    .startsWith(FamilyNames.BOTTOM_TAB_BAR + ": disabled while paused (saved "));
+        } finally {
+            Settings.TOP_BAR_COLOR.resetToDefault();
+            Settings.TOP_BAR_SECOND_COLOR.resetToDefault();
+        }
+    }
+
+    @Test
     public void hideRepostsAloneCountsAsTheFamilyBeingOn() {
         try {
             Settings.HIDE_REPOSTS.save(true);

@@ -2805,6 +2805,73 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return row;
     }
 
+    /**
+     * Top bar color (#671): a color code for Home's top bar and the strip above it, or with [second]
+     * the one it fades into from left to right. What's saved is the code in capitals, blank for
+     * Facebook's own. No restart: the bar takes it as the next frame draws.
+     */
+    ValueRows.TopBarColorRow topBarColorRow(Context context, boolean second) {
+        StringSetting setting = second ? Settings.TOP_BAR_SECOND_COLOR : Settings.TOP_BAR_COLOR;
+        ValueRows.TopBarColorRow row = new ValueRows.TopBarColorRow(context, second);
+        row.setKey(setting.key);
+        String title = second ? L10n.t("Top bar second color") : L10n.t("Top bar color");
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setDialogMessage(second
+                ? L10n.t("A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. "
+                        + "Leave it blank for one solid color.")
+                : L10n.t("A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave "
+                        + "it blank for Facebook's own."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        keepEditorInDialog(field, false);
+        field.setHint(second ? "#6A1B9A" : "#1E3A8A");
+        row.setText(setting.savedValue());
+        row.refused = why -> show(new AlertDialog.Builder(row.getContext())
+                .setTitle(title)
+                .setMessage(why)
+                .setPositiveButton(L10n.t("OK"), null));
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString();
+            String clean = MarkColors.stored(raw);
+            if (clean == null) return false;
+            if (clean.equals(raw)) return true;
+            // Keeps the code as it's saved in place of what was typed, as the Background color row does.
+            ((ValueRows.TopBarColorRow) preference).setText(clean);
+            return false;
+        });
+        return row;
+    }
+
+    /** Makes the two Top bar color rows each other's, so the first one's code shows in the second's summary. */
+    static void pairTopBarColorRows(ValueRows.TopBarColorRow first, ValueRows.TopBarColorRow second) {
+        first.other = second;
+        second.other = first;
+        second.describe();
+    }
+
+    /**
+     * What a Top bar color row says for [text], the code typed there, with [first] the first
+     * color's code. A code it refuses keeps Facebook's own.
+     */
+    static String topBarColorSummary(boolean second, @Nullable String text, @Nullable String first) {
+        String stored = MarkColors.stored(text);
+        boolean blank = stored == null || stored.isEmpty();
+        if (!second) {
+            return blank
+                    ? L10n.t("The top bar on Home keeps Facebook's color. Type a color code to change it.")
+                    : L10n.f("The top bar on Home and the strip above it are %1$s.", L10n.isolate(stored));
+        }
+        if (blank) return L10n.t("The top bar is one solid color. Type a second code to fade into it from left to right.");
+        String from = MarkColors.stored(first);
+        if (from == null || from.isEmpty()) {
+            return L10n.f("%1$s waits for a top bar color to fade from.", L10n.isolate(stored));
+        }
+        return L10n.f("The top bar fades from %1$s on the left to %2$s on the right.", L10n.isolate(from),
+                L10n.isolate(stored));
+    }
+
     /** The key of the last chat's background row, which saves into that chat's line rather than a setting of its own. */
     static final String LAST_CHAT_BACKGROUND_ROW = "action_last_chat_background";
 

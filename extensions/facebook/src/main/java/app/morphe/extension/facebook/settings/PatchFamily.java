@@ -697,6 +697,8 @@ public enum PatchFamily {
                     || Settings.HIDE_REPOSTS.savedValue() || Settings.HIDE_PAGE_POSTS.savedValue()
                     || Settings.ONLY_FRIENDS_POSTS.savedValue() || Settings.HIDE_OTHER_LANGUAGES.savedValue();
         }
+        // Top bar color runs by its color codes, with every switch of the family off (#671).
+        if (this == BOTTOM_TAB_BAR) anyOn |= !Settings.TOP_BAR_COLOR.savedValue().isEmpty();
         // The theme runs with its switches off and while paused: they only flatten the cards and draw the lines.
         if (this == AMOLED_THEME) {
             line.append(paused ? "on, its switches off while paused (saved " : "on (");
@@ -729,6 +731,12 @@ public enum PatchFamily {
                 line.append(", ").append(Settings.HOLD_REACTION.key).append('=')
                         .append(Settings.HOLD_REACTION.savedValue());
             }
+        }
+        // The top bar's colors, which no switch holds (#671).
+        if (this == BOTTOM_TAB_BAR) {
+            line.append(", ").append(Settings.TOP_BAR_COLOR.key).append('=').append(Settings.TOP_BAR_COLOR.savedValue())
+                    .append(", ").append(Settings.TOP_BAR_SECOND_COLOR.key).append('=')
+                    .append(Settings.TOP_BAR_SECOND_COLOR.savedValue());
         }
         line.append(')');
         if (staysWhilePaused != null) line.append("; stays in while paused: ").append(staysWhilePaused);

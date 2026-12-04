@@ -19,6 +19,8 @@ import android.widget.LinearLayout;
 import org.robolectric.Robolectric;
 import org.robolectric.shadows.ShadowLooper;
 
+import app.morphe.extension.facebook.settings.Settings;
+
 /**
  * A main screen laid out the way Facebook 582's is on a 720 by 1600 phone, for the see-through bars:
  * the feed's page the whole height, the top bar's holder over its top 88 pixels with the top bar
@@ -172,6 +174,21 @@ public final class TranslucentBarsForTests {
         TranslucentBarsForTests screen = new TranslucentBarsForTests();
         screen.bars.update();
         return screen.topHolder.getBackground().getAlpha() < 255;
+    }
+
+    /**
+     * One frame of a fresh screen with a Top bar color saved (#671). True when it painted the top
+     * bar, which is the color changing what Facebook draws.
+     */
+    public static boolean paintsTheTopBar() {
+        Settings.TOP_BAR_COLOR.save("#1E3A8A");
+        try {
+            TranslucentBarsForTests screen = new TranslucentBarsForTests();
+            screen.bars.update();
+            return screen.topHolder.getBackground() instanceof TopBarColor.Coat;
+        } finally {
+            Settings.TOP_BAR_COLOR.resetToDefault();
+        }
     }
 
     /** Says the tab bar patch is in the build, or with null, asks SettingsStatus again. */

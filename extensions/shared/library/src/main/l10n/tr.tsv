@@ -3438,3 +3438,21 @@ Hold the Home tab to pick a post age	Gönderi yaşı seçmek için Ana Sayfa sek
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Ana Sayfa sekmesini basılı tutarak akışının üzerindeki kısa bir listeden %1$s ayarını seç, Ana Sayfa bu seçimle yeniden yüklenir. Ana Sayfa'yı basılı tutmak bu ayarları da açıyorsa, ayarlar listenin son satırıdır.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	Gönderi yaşı: %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	Üst çubuk rengi
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	Üst çubuk ikinci rengi
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	Ana Sayfa'daki üst çubuk ve üstündeki şerit için bir renk kodu (#RRGGBB), örneğin #1E3A8A. Facebook'un rengi için boş bırakın.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	Üst çubuğun soldan sağa geçiş yapacağı ikinci bir renk kodu (#RRGGBB), örneğin #6A1B9A. Tek düz renk için boş bırakın.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	Ana Sayfa'daki üst çubuk Facebook'un rengini korur. Değiştirmek için bir renk kodu yazın.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	Ana Sayfa'daki üst çubuk ve üstündeki şerit %1$s renginde.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	Üst çubuk tek düz renk. Soldan sağa o renge geçmesi için ikinci bir kod yazın.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s, geçişin başlayacağı bir üst çubuk rengini bekliyor.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	Üst çubuk soldaki %1$s renginden sağdaki %2$s rengine geçer.

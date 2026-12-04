@@ -516,6 +516,9 @@ public class SettingsBackupPreference extends Preference {
             for (Map.Entry<StringSetting, String> number : snapshot.numberChanges().entrySet()) {
                 parts.add(numberSentence(number.getKey(), number.getValue()));
             }
+            for (Map.Entry<StringSetting, String> colour : snapshot.topBarColorChanges().entrySet()) {
+                parts.add(topBarColorSentence(colour.getKey(), colour.getValue()));
+            }
             if (snapshot.seenKeep != null && snapshot.changes().containsKey(SettingsBackup.SEEN_KEEP)) {
                 parts.add(L10n.f("Posts you've seen will stay hidden for %1$s.",
                         HushfacebookPreferenceFragment.seenKeepLabel(snapshot.seenKeep)));
@@ -952,6 +955,16 @@ public class SettingsBackupPreference extends Preference {
         if (row == SettingsBackup.REEL_PICTURE_SIZE) return L10n.t("Picture size on reels");
         if (row == SettingsBackup.BOX_DARKNESS) return L10n.t("Box darkness");
         throw new IllegalArgumentException("Not a number row: " + row.key);
+    }
+
+    /**
+     * The sentence that says what a Top bar color row ({@link SettingsBackup#TOP_BAR_COLORS}) will hold
+     * after an import, [code] blank or a code (#671).
+     */
+    static String topBarColorSentence(StringSetting row, String code) {
+        String title = row == SettingsBackup.TOP_BAR_SECOND ? L10n.t("Top bar second color") : L10n.t("Top bar color");
+        if (code.isEmpty()) return L10n.f("The %1$s row will go back to its default.", title);
+        return L10n.f("The %1$s row will be set to %2$s.", title, L10n.isolate(code));
     }
 
     /** The sentence that says which color the Accent color row's Custom choice will use after an import, [code] blank or a code. */

@@ -3438,3 +3438,21 @@ Hold the Home tab to pick a post age	Giữ tab Trang chủ để chọn độ c�
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Giữ tab Trang chủ để chọn giá trị cho %1$s từ một danh sách ngắn phía trên bảng tin, và Trang chủ sẽ tải lại theo giá trị đó. Nếu giữ Trang chủ cũng mở phần cài đặt này, mục cài đặt sẽ là dòng cuối của danh sách.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
 Post age: %1$s	Độ cũ của bài viết: %1$s
+# context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
+Top bar color	Màu thanh trên cùng
+# context: row title under Top bar color; a second color the top bar fades into from left to right
+Top bar second color	Màu thứ hai của thanh trên cùng
+# context: dialog message of Top bar color; the strip above it is the strip behind the phone's status bar; keep #RRGGBB and #1E3A8A as they are
+A color code (#RRGGBB) for the top bar on Home and the strip above it, like #1E3A8A. Leave it blank for Facebook's own.	Mã màu (#RRGGBB) cho thanh trên cùng ở Trang chủ và dải phía trên nó, ví dụ #1E3A8A. Để trống để dùng màu của Facebook.
+# context: dialog message of Top bar second color; the fade always runs from the screen's left edge to its right edge, also in right-to-left languages
+A second color code (#RRGGBB) the top bar fades into from left to right, like #6A1B9A. Leave it blank for one solid color.	Mã màu thứ hai (#RRGGBB) mà thanh trên cùng chuyển dần sang từ trái qua phải, ví dụ #6A1B9A. Để trống để dùng một màu đơn.
+# context: summary of Top bar color while it's blank
+The top bar on Home keeps Facebook's color. Type a color code to change it.	Thanh trên cùng ở Trang chủ giữ màu của Facebook. Nhập mã màu để đổi.
+# context: summary of Top bar color; %1$s is a color code like #1E3A8A
+The top bar on Home and the strip above it are %1$s.	Thanh trên cùng ở Trang chủ và dải phía trên nó có màu %1$s.
+# context: summary of Top bar second color while it's blank
+The top bar is one solid color. Type a second code to fade into it from left to right.	Thanh trên cùng có một màu đơn. Nhập mã thứ hai để chuyển dần sang màu đó từ trái qua phải.
+# context: summary of Top bar second color when Top bar color is blank; %1$s is the second color's code
+%1$s waits for a top bar color to fade from.	%1$s đang chờ một màu thanh trên cùng để bắt đầu chuyển màu.
+# context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
+The top bar fades from %1$s on the left to %2$s on the right.	Thanh trên cùng chuyển từ %1$s ở bên trái sang %2$s ở bên phải.

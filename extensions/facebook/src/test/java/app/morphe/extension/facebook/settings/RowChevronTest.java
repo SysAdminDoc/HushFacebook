@@ -78,7 +78,7 @@ public class RowChevronTest {
             "Chat background", "Last chat's background",
             "Friends shown", "Followers shown", "Following shown", "Round picture size",
             "Picture size on posts", "Picture size on comments", "Picture size on reels",
-            "Bar opacity", "Blur strength", "Tab bar width", "Tab bar height", "Refresh rate", "3-dot menu items to hide",
+            "Bar opacity", "Blur strength", "Top bar color", "Top bar second color", "Tab bar width", "Tab bar height", "Refresh rate", "3-dot menu items to hide",
             "Ads in the feed", "Ads on profiles", "Ads in Stories", "Ads in Reels", "Ads in search results",
             "Ads in Marketplace", "Ads in Instant Games", "Usage statistics uploads", "Reel watch history", "Text size", "Accent color", "Badge color", "Logo color", "Selected tab color","Hide posts with more reactions than", "Hide posts older than",
             "Export settings", "Import settings", "App icon",

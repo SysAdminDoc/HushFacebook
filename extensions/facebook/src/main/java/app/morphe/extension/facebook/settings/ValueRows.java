@@ -947,6 +947,73 @@ final class ValueRows {
     }
 
     /**
+     * A Top bar color row (#671): a color code for Home's top bar, or with [second] the one it fades
+     * into. Save turns down a code {@link app.morphe.extension.facebook.theme.MarkColors} refuses
+     * with the dialog still open, as a Badge color row does. The first row's code changes what the
+     * second one's summary says, so it brings that one up to date too.
+     */
+    static final class TopBarColorRow extends EditTextPreference {
+        /** Says why Save was refused. The page sets it, since its dialogs close with it. */
+        @Nullable Consumer<String> refused;
+
+        /** Whether this is the second color's row. */
+        final boolean second;
+
+        /** The other row of the two, once the page has both. */
+        @Nullable TopBarColorRow other;
+
+        TopBarColorRow(Context context, boolean second) {
+            super(context);
+            this.second = second;
+        }
+
+        @Override
+        public void setText(String text) {
+            super.setText(text);
+            describe();
+            if (!second && other != null) other.describe();
+        }
+
+        /** Its summary, for its own code and the first color's. */
+        void describe() {
+            String first = second
+                    ? (other != null ? other.getText() : Settings.TOP_BAR_COLOR.savedValue())
+                    : getText();
+            setSummary(HushfacebookPreferenceFragment.topBarColorSummary(second, getText(), first));
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+
+        /** Its edit dialog takes the screen's colours, as the Background color row's does. */
+        @Override
+        protected void showDialog(Bundle state) {
+            super.showDialog(state);
+            if (getDialog() instanceof AlertDialog) {
+                AlertDialog dialog = (AlertDialog) getDialog();
+                ScreenColors.dialog(dialog);
+                dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(button -> {
+                    String why = app.morphe.extension.facebook.theme.MarkColors.problem(
+                            getEditText().getText().toString());
+                    if (why != null) {
+                        if (refused != null) refused.accept(why);
+                        return;
+                    }
+                    Handler main = new Handler(Looper.getMainLooper());
+                    main.post(() -> onClick(dialog, DialogInterface.BUTTON_POSITIVE));
+                    main.post(dialog::dismiss);
+                });
+            }
+            fitAboveKeyboard(getDialog());
+        }
+    }
+
+    /**
      * A Chat background row (#573): the color behind the messages of every chat, or of the last
      * chat seen. Its summary follows its text, and Save keeps the dialog open over a code that
      * {@link app.morphe.extension.facebook.chats.ChatBackground} won't take.

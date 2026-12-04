@@ -288,6 +288,8 @@ public class SettingsBackupTest {
         Settings.STORIES_TRAY_SIZE.resetToDefault();
         Settings.BURN_IN_LEVEL.resetToDefault();
         Settings.SEE_THROUGH_OPACITY.resetToDefault();
+        Settings.TOP_BAR_COLOR.resetToDefault();
+        Settings.TOP_BAR_SECOND_COLOR.resetToDefault();
         Settings.TAB_BAR_WIDTH.resetToDefault();
         Settings.TAB_BAR_HEIGHT.resetToDefault();
         Settings.TEXT_BOX_DARKNESS.resetToDefault();
@@ -341,7 +343,7 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
@@ -1592,6 +1594,72 @@ public class SettingsBackupTest {
         assertEquals("#12AB9F", SettingsBackup.Snapshot.fromBundle(state).accentCustom);
         state.putString("accent_custom", "#12ab9f");
         assertNull(SettingsBackup.Snapshot.fromBundle(state).accentCustom);
+    }
+
+    /**
+     * Top bar color and its second color (#671) go out and come back as their rows keep them, and a
+     * code written any other way refuses the whole file, as a Badge color does.
+     */
+    @Test
+    public void theTopBarColorsRoundTripAsTheirRowsKeepThem() throws Exception {
+        Settings.TOP_BAR_COLOR.save("#1E3A8A");
+        Settings.TOP_BAR_SECOND_COLOR.save(" 6a1b9a ");
+        String file = SettingsBackup.create();
+        JSONObject written = new JSONObject(file).getJSONObject("settings");
+        assertEquals("#1E3A8A", written.get(SettingsBackup.TOP_BAR.key));
+        assertEquals("#6A1B9A", written.get(SettingsBackup.TOP_BAR_SECOND.key));
+        Settings.TOP_BAR_COLOR.resetToDefault();
+        Settings.TOP_BAR_SECOND_COLOR.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(2, snapshot.topBarColorChanges().size());
+        assertEquals(2, SettingsBackup.apply(snapshot));
+        assertEquals("#1E3A8A", Settings.TOP_BAR_COLOR.savedValue());
+        assertEquals("#6A1B9A", Settings.TOP_BAR_SECOND_COLOR.savedValue());
+        assertEquals("a file read back is the file", file, SettingsBackup.create());
+        assertEquals(0, SettingsBackup.parse(file).changes().size());
+        assertEquals("The Top bar color row will be set to #1E3A8A.",
+                SettingsBackupPreference.topBarColorSentence(SettingsBackup.TOP_BAR, "#1E3A8A")
+                        .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
+        assertEquals("The Top bar second color row will go back to its default.",
+                SettingsBackupPreference.topBarColorSentence(SettingsBackup.TOP_BAR_SECOND, "")
+                        .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), ""));
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"#1e3a8a", "1E3A8A", "#801E3A8A", "navy", 5, true, JSONObject.NULL}) {
+            for (StringSetting colour : SettingsBackup.TOP_BAR_COLORS) {
+                JSONObject hostile = new JSONObject(file);
+                hostile.getJSONObject("settings").put(colour.key, refused);
+                try {
+                    SettingsBackup.parse(hostile.toString());
+                    fail("a file with the top bar color " + printable(String.valueOf(refused)) + " was read");
+                } catch (SettingsBackup.Rejected rejected) {
+                    assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+                }
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        JSONObject blank = new JSONObject(file);
+        blank.getJSONObject("settings").put(SettingsBackup.TOP_BAR_SECOND.key, "");
+        assertEquals(1, SettingsBackup.apply(SettingsBackup.parse(blank.toString())));
+        assertEquals("", Settings.TOP_BAR_SECOND_COLOR.savedValue());
+
+        // An older file without them leaves them as they are.
+        Settings.TOP_BAR_COLOR.save("#101010");
+        JSONObject older = new JSONObject(file);
+        older.getJSONObject("settings").remove(SettingsBackup.TOP_BAR.key);
+        older.getJSONObject("settings").remove(SettingsBackup.TOP_BAR_SECOND.key);
+        SettingsBackup.apply(SettingsBackup.parse(older.toString()));
+        assertEquals("#101010", Settings.TOP_BAR_COLOR.savedValue());
+
+        Settings.TOP_BAR_COLOR.save("not a color");
+        assertEquals("", new JSONObject(SettingsBackup.create()).getJSONObject("settings").get(SettingsBackup.TOP_BAR.key));
+
+        Bundle state = snapshot.toBundle();
+        assertEquals("#6A1B9A", SettingsBackup.Snapshot.fromBundle(state).topBarColors.get(SettingsBackup.TOP_BAR_SECOND));
+        state.putString(SettingsBackup.TOP_BAR_SECOND.key, "#6a1b9a");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).topBarColors.get(SettingsBackup.TOP_BAR_SECOND));
     }
 
     /**

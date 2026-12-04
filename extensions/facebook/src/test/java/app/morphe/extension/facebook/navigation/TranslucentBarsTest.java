@@ -1081,7 +1081,7 @@ public class TranslucentBarsTest {
                 ((ColorDrawable) strip.getBackground()).getColor());
 
         Tracking turned = new Tracking();
-        TranslucentBars.StripFrost.turnOver(turned, frost.blur, 75, 0x80123456);
+        TranslucentBars.StripFrost.turnOver(turned, frost.blur, 720, 75, 0x80123456, null, new Paint(), new Rect());
         assertEquals("drawn back over the whole strip", new Rect(0, -1, 720, 75), turned.nodes.get(0));
         assertTrue("upside down, the band's top row along the strip's bottom", turned.turned.get(0));
         assertEquals("then the tint over it", 1, turned.colours.size());
@@ -1110,7 +1110,7 @@ public class TranslucentBarsTest {
         TranslucentBars.Frost frost = new TranslucentBars.Frost(screen.page, 47f);
         frost.update(new Rect(0, 75, 720, 163), 1f, 1, 0f);
         TranslucentBars.StripFrost stripFrost = new TranslucentBars.StripFrost(strip, screen.page, 47f);
-        stripFrost.update(0x80242526, 1);
+        stripFrost.update(0x80242526, 1, null);
         Tracking canvas = new Tracking();
         canvas.hardware = true;
         // #553: a view the copy draws rebuilds its own drawing on a canvas of its own, and a frost

@@ -1147,6 +1147,8 @@ public class PausedHooksTest {
                 () -> TabBarScrollAway.topBarOffset("app_header_container", -120) == 0,
                 () -> TabBarScrollAway.topBarFade("app_header_container", 1f) == 0f,
                 TranslucentBarsForTests::makesABarSeeThrough,
+                // A Top bar color paints the top bar (#671).
+                TranslucentBarsForTests::paintsTheTopBar,
                 RoundedTabBarForTests::roundsTheBar,
                 () -> {
                     View button = new View(RuntimeEnvironment.getApplication());

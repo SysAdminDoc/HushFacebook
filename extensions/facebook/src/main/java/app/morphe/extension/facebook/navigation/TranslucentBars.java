@@ -239,13 +239,27 @@ public final class TranslucentBars {
      */
     private static volatile long stretchDueUntil;
 
+    /**
+     * Until when, in uptime ms, each frame reads which tab the main screen shows again, after
+     * Facebook restyled the tab bar for a tab: the Top bar color (#671) is Home's alone, so another
+     * tab gets Facebook's own as it opens rather than up to a second later.
+     */
+    private static volatile long tabDueUntil;
+
+    /** Which tab the bars of a test take as shown: true Home, false another, null the screen's own. */
+    @Nullable
+    static Boolean homeForTests;
+
     /** Facebook restyled the tab bar for the tab it shows: look for its page on every frame for a while. Never throws. */
     public static void tabShown() {
-        stretchDueUntil = SystemClock.uptimeMillis() + RESCAN_MS;
+        long due = SystemClock.uptimeMillis() + RESCAN_MS;
+        stretchDueUntil = due;
+        tabDueUntil = due;
     }
 
     static void forgetStretchDueForTests() {
         stretchDueUntil = 0;
+        tabDueUntil = 0;
     }
 
     private TranslucentBars() {
@@ -864,7 +878,7 @@ public final class TranslucentBars {
                 HookStatus.threw(FAMILY, "rounded tab bar", failure);
             }
             try {
-                attach(activity.getWindow().getDecorView());
+                attach(activity.getWindow().getDecorView()).screen = new WeakReference<>(activity);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "see-through bars", failure);
             }
@@ -963,6 +977,13 @@ public final class TranslucentBars {
         private long nextFeedLook;
         private final Rect feedBox = new Rect();
         private final int[] rowTop = new int[2];
+        /** The top bar's own colors on Home (#671). */
+        final TopBarColor.Painter painter = new TopBarColor.Painter();
+        /** The main screen these bars are on, which says the tab it shows, or none known. */
+        WeakReference<Activity> screen = new WeakReference<>(null);
+        /** Whether the main screen showed Home at the last read, and when to read it again. */
+        private boolean home = true;
+        private long nextTabLook;
 
         Bars(View window, String topBar, String tabBar) {
             this.window = new WeakReference<>(window);
@@ -988,25 +1009,39 @@ public final class TranslucentBars {
             if (hasFocus && window != null && !stopped) window.invalidate();
         }
 
-        /** One frame: the fills made see-through or given back, and the frost brought up to date. */
+        /**
+         * One frame: the fills made see-through or given back, the top bar painted or given back
+         * (#671), and the frost brought up to date.
+         */
         void update() {
             View window = this.window.get();
             if (window == null || stopped) return;
             ReelsStatusBar.frame(window);
             boolean seeThrough = on();
-            if (!seeThrough && !RoundedTabBar.on()) {
+            boolean stretches = seeThrough || RoundedTabBar.on();
+            long now = SystemClock.uptimeMillis();
+            int[] colours = painter.wanted();
+            boolean paints = colours != null && onHome(now);
+            if (!stretches && !paints) {
                 giveBack();
                 return;
+            }
+            // Top bar color alone runs no page under the bars and leaves them Facebook's.
+            if (!stretches) {
+                unstretch();
+                controls.giveBack();
+                details.giveBack();
             }
             // Rounded tab bar alone still runs the page under the bar, so the feed shows around
             // the pill instead of black (#412), with the fills Facebook's and no frost.
             if (!seeThrough) giveBackFills();
-            long now = SystemClock.uptimeMillis();
+            if (!paints) painter.giveBack(this);
             if (lookAgain() && now >= nextLook) {
                 nextLook = now + RESCAN_MS;
                 look(window);
             }
             frame++;
+            painter.begin();
             int height = window.getHeight();
             boolean blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && window.isHardwareAccelerated();
             // The top of the tab bar's rows on screen, when they're along the bottom.
@@ -1015,6 +1050,8 @@ public final class TranslucentBars {
             boolean stretchWaits = false;
             // The view under the top bar, which the strip behind the status bar is frosted from.
             View topHost = null;
+            // The top bar painted this frame, if one showed.
+            View painted = null;
             for (int i = 0; i < anchors.size(); i++) {
                 View anchor = shown(i);
                 if (anchor == null) continue;
@@ -1023,25 +1060,31 @@ public final class TranslucentBars {
                 // With the tab bar at the top, both anchors share one holder: one pass, both rows.
                 int row = bar.getHeight();
                 rows.setEmpty();
-                boolean holdsTopBar = false;
+                View topBarView = null;
                 for (int k = i; k < anchors.size(); k++) {
                     View other = shown(k);
                     if (other == null || barOf(other, height) != bar) continue;
                     if (other.getHeight() > 0) row = Math.min(row, other.getHeight());
                     if (other.getGlobalVisibleRect(visible)) rows.union(visible);
-                    if (topBar.equals(other.getClass().getName())) holdsTopBar = true;
+                    if (topBar.equals(other.getClass().getName())) topBarView = other;
                 }
+                boolean holdsTopBar = topBarView != null;
                 boolean tabsBelow = tabBar.equals(anchor.getClass().getName()) && rows.top > height / 2;
-                if (tabsBelow) cover = Math.min(cover, rows.top);
-                if (tabsBelow && (now >= nextStretch || now < stretchDueUntil)) {
+                if (stretches && tabsBelow) cover = Math.min(cover, rows.top);
+                if (stretches && tabsBelow && (now >= nextStretch || now < stretchDueUntil)) {
                     nextStretch = now + RESCAN_MS;
                     stretchLooked = true;
                     int edge = laidOutTop(anchor);
                     if (reachUnder(bar, edge, rows.height(), height, now)) stretchDueUntil = 0;
                     if (controls.find(under(bar), edge, height)) controlsDueUntil = 0;
-                } else if (tabsBelow) {
+                } else if (stretches && tabsBelow) {
                     stretchWaits = true;
                     if (now < controlsDueUntil && controls.find(under(bar), laidOutTop(anchor), height)) controlsDueUntil = 0;
+                }
+                // The colors go on first, so the see-through alpha below is the coat's.
+                if (paints && holdsTopBar) {
+                    painter.paint(bar, bar, row, topBarView, colours, this, 0);
+                    painted = topBarView;
                 }
                 if (!seeThrough) continue;
                 View under = blurs ? underNow(bar, rows) : null;
@@ -1062,13 +1105,40 @@ public final class TranslucentBars {
                     }
                 }
             }
-            controls.place(cover);
-            details.place(TabBarScrollAway.reelsListShown(), cover);
-            if (stretchWaits && !stretchLooked) wakeAfter(window, nextStretch - now);
+            if (stretches) {
+                controls.place(cover);
+                details.place(TabBarScrollAway.reelsListShown(), cover);
+                if (stretchWaits && !stretchLooked) wakeAfter(window, nextStretch - now);
+            }
+            if (paints) {
+                painter.strip(window, Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? statusBarTop(window) : 0, colours, this);
+                painter.finish(painted, this);
+            }
             if (!seeThrough) return;
             forgetUnseen();
             dropStaleFrost();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) frostStrip(window, topHost, statusBarTop(window));
+        }
+
+        /**
+         * Whether the main screen shows Home, read again on each frame for a while after Facebook
+         * restyles the tab bar and once a second otherwise. A tab that can't be read counts as Home,
+         * the tab a main screen starts on.
+         */
+        boolean onHome(long now) {
+            if (homeForTests != null) return homeForTests;
+            if (now < nextTabLook && now >= tabDueUntil) return home;
+            nextTabLook = now + RESCAN_MS;
+            Activity shown = screen.get();
+            String tab = shown == null ? null : StartTabRoute.shownTab(shown);
+            home = tab == null || StartTab.HOME.isTab(tab);
+            return home;
+        }
+
+        /** [drawn] isn't a fill any more: Facebook's alpha back on it, unless Facebook changed it since. */
+        void forget(Drawable drawn) {
+            Fill fill = fills.remove(drawn);
+            if (fill != null) giveBack(drawn, fill);
         }
 
         /**
@@ -1500,9 +1570,10 @@ public final class TranslucentBars {
 
         /**
          * Every fill gets Facebook's alpha back, the frost goes, each stretched page gets its gap
-         * back and each video controls host its place.
+         * back, each video controls host its place and the top bar Facebook's own colors.
          */
         void giveBack() {
+            painter.giveBack(this);
             unstretch();
             controls.giveBack();
             details.giveBack();
@@ -1592,7 +1663,7 @@ public final class TranslucentBars {
                 Logger.printDebug(() -> "See-through bars: frosting the status bar strip " + box(found)
                         + " from " + host.getClass().getSimpleName());
             }
-            frost.update(stripTint(found), frame);
+            frost.update(stripTint(found), frame, TopBarColor.coloursOf(found.getBackground()));
         }
 
         /** Takes the strip's frost away, leaving the strip as Facebook paints it. */
@@ -1771,6 +1842,8 @@ public final class TranslucentBars {
         private final Rect box = new Rect();
         private final int[] stripOrigin = new int[2];
         private final int[] hostOrigin = new int[2];
+        /** What draws the Top bar color over the frost (#671). */
+        private final Paint brush = new Paint();
         int frame;
 
         /** The blur's radius in pixels, from the Blur strength picked (#596). */
@@ -1794,8 +1867,11 @@ public final class TranslucentBars {
             blurWith(blur, wanted);
         }
 
-        /** Copies the band under the strip again and draws it turned over under [tint]. */
-        void update(int tint, int frame) {
+        /**
+         * Copies the band under the strip again and draws it turned over under [tint], or under
+         * [colours] at [tint]'s alpha when the Top bar color painted the strip (#671).
+         */
+        void update(int tint, int frame, @Nullable int[] colours) {
             this.frame = frame;
             int width = strip.getWidth();
             int height = strip.getHeight();
@@ -1819,21 +1895,28 @@ public final class TranslucentBars {
                 copy = null;
                 blur.endRecording();
             }
-            turnOver(node.beginRecording(width, height), blur, height, tint);
+            turnOver(node.beginRecording(width, height), blur, width, height, tint, colours, brush, box);
             node.endRecording();
         }
 
         /**
          * Draws [blur], the band made {@link #FROST_SCALE} times smaller, back at full size upside
-         * down over [height] pixels, so its top row is at the bottom, then [tint] over it.
+         * down over [width] by [height] pixels, so its top row is at the bottom, then [tint] over it,
+         * or [colours] at [tint]'s alpha with [brush] in [scratch] when there are any.
          */
-        static void turnOver(Canvas canvas, RenderNode blur, int height, int tint) {
+        static void turnOver(Canvas canvas, RenderNode blur, int width, int height, int tint,
+                             @Nullable int[] colours, Paint brush, Rect scratch) {
             int saved = canvas.save();
             canvas.translate(0, height);
             canvas.scale(FROST_SCALE, -FROST_SCALE);
             canvas.drawRenderNode(blur);
             canvas.restoreToCount(saved);
-            canvas.drawColor(tint);
+            if (colours == null) {
+                canvas.drawColor(tint);
+                return;
+            }
+            scratch.set(0, 0, width, height);
+            TopBarColor.cover(canvas, brush, colours, scratch, Color.alpha(tint));
         }
 
         void remove() {
