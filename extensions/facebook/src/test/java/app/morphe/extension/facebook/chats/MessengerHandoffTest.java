@@ -16,7 +16,10 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.net.Uri;
 
 import com.facebook.messaging.business.bizrtc.model.PageMessageNotification;
@@ -776,5 +779,53 @@ public class MessengerHandoffTest {
         assertFalse("the kept answer was looked up again", MessengerHandoff.chatsInMessenger());
         MessengerHandoff.forgetMessenger();
         assertTrue("a new process didn't find Messenger", MessengerHandoff.chatsInMessenger());
+    }
+
+    /**
+     * With Open chats in Messenger off, Facebook's question of whether the chats live in Facebook
+     * answers yes beside a Messenger signed with this build's own key, the way Facebook answers it
+     * beside Meta's Messenger (#668). The switch on, a pause, Messenger with another key and no
+     * Messenger keep Facebook's own answer, and the key is looked up once for the process.
+     */
+    @Test
+    public void chatsStayInFacebookBesideAMessengerWithThisKey() {
+        String self = Utils.getContext().getPackageName();
+        signOwnPackage(self, "0a0b0c0d");
+        MessengerCardForTests.install(true);
+        MessengerHandoff.forgetMessenger();
+        assertTrue("a Messenger with this build's key took the chats", MessengerHandoff.chatsStayInFacebook());
+        String status = statusLine();
+        assertTrue("not counted: " + status, status != null && status.contains(MessengerHandoff.CHATS_KEPT + " 1"));
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        assertFalse("the switch is on, yet the chats stayed", MessengerHandoff.chatsStayInFacebook());
+        Settings.OPEN_CHATS_IN_MESSENGER.save(false);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, yet Facebook's answer changed", MessengerHandoff.chatsStayInFacebook());
+        PauseForTests.resume();
+        // Kept for the process: a Facebook re-signed since still keeps the chats until it restarts.
+        signOwnPackage(self, "0e0f");
+        assertTrue("the kept answer was looked up again", MessengerHandoff.chatsStayInFacebook());
+        MessengerHandoff.forgetMessenger();
+        assertFalse("Messenger with another key already leaves the chats in Facebook",
+                MessengerHandoff.chatsStayInFacebook());
+        MessengerCardForTests.uninstall();
+        MessengerHandoff.forgetMessenger();
+        assertFalse("no Messenger, yet Facebook's answer changed", MessengerHandoff.chatsStayInFacebook());
+        assertFalse(MessengerHandoff.carriesKey(packages(), self));
+    }
+
+    private static PackageManager packages() {
+        return RuntimeEnvironment.getApplication().getPackageManager();
+    }
+
+    /** Installs this app's own package again, signed with [key]. */
+    private static void signOwnPackage(String self, String key) {
+        PackageInfo own = new PackageInfo();
+        own.packageName = self;
+        own.signatures = new Signature[]{new Signature(key)};
+        own.applicationInfo = new ApplicationInfo();
+        own.applicationInfo.packageName = self;
+        own.applicationInfo.enabled = true;
+        Shadows.shadowOf(packages()).installPackage(own);
     }
 }

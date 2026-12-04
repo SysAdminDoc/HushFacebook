@@ -47,6 +47,7 @@ internal const val DROP_CHAT = "$HANDOFF->dropChat(Ljava/lang/Object;)Z"
 internal const val DROP_CHAT_PUSH = "$HANDOFF->dropChatPush(Ljava/lang/String;)Z"
 internal const val CLIENT_CAPABILITIES = "$HANDOFF->clientCapabilities(J)J"
 internal const val CHATS_IN_MESSENGER = "$HANDOFF->chatsInMessenger()Z"
+internal const val CHATS_STAY_IN_FACEBOOK = "$HANDOFF->chatsStayInFacebook()Z"
 
 /**
  * Has a tap on the Messenger icon in Facebook's top bar open the Messenger app, while the switch
@@ -204,7 +205,7 @@ val openMessengerFromTopBarPatch = patch(
         if (gate != null) {
             mutableClassDefBy(gate.definingClass).methods.single { it.isSameAs(gate) }.leaveChatsToMessengerFirst()
             if (chatsHome != null) {
-                mutableClassDefBy(chatsHome.definingClass).methods.single { it.isSameAs(chatsHome) }.leaveChatsToMessengerFirst()
+                mutableClassDefBy(chatsHome.definingClass).methods.single { it.isSameAs(chatsHome) }.keepChatsInFacebookFirst()
             }
             chatsInBuild.returnEarly(true)
             if (launchers != null) {
@@ -372,6 +373,34 @@ internal fun MutableMethod.leaveChatsToMessengerFirst() {
             move-result v0
             if-eqz v0, :facebook
             const/4 v0, 0x0
+            return v0
+        """,
+        ExternalLabel("facebook", getInstruction(0)),
+    )
+}
+
+/**
+ * First thing in Facebook's own question of whether the account's chats live in Facebook: the
+ * gate's ask, answering false while chats open in Messenger, then a second ask answering true while
+ * the extension says chats stay in Facebook beside a Messenger patched with this build's key (#668).
+ * Otherwise the question runs from its own first instruction. v0 is free at index 0.
+ */
+internal fun MutableMethod.keepChatsInFacebookFirst() {
+    if (returnType != "Z") throw PatchException("$ICON_PATCH: $definingClass->$name doesn't answer a boolean")
+    requireLocals(ICON_PATCH, 1)
+    addInstructionsWithLabels(
+        0,
+        """
+            invoke-static {}, $CHATS_IN_MESSENGER
+            move-result v0
+            if-eqz v0, :stay
+            const/4 v0, 0x0
+            return v0
+            :stay
+            invoke-static {}, $CHATS_STAY_IN_FACEBOOK
+            move-result v0
+            if-eqz v0, :facebook
+            const/4 v0, 0x1
             return v0
         """,
         ExternalLabel("facebook", getInstruction(0)),

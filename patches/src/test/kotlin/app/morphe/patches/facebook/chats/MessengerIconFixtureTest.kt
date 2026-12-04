@@ -274,6 +274,28 @@ class MessengerIconFixtureTest {
                     Opcode.CONST_4, Opcode.RETURN), chatsHomeCode.subList(1, 5).map { it.opcode })
                 assertEquals("$name: the chats-in-Facebook question's early answer isn't false", 0,
                     (chatsHomeCode[3] as NarrowLiteralInstruction).narrowLiteral)
+                // A no goes on to the second ask, and a yes there answers true: chats stay in Facebook
+                // beside a Messenger patched with this build's key (#668). A no runs Facebook's own code.
+                assertSame("$name: a no from the first ask goes on to the second", chatsHomeCode[5],
+                    (chatsHomeCode[2] as BuilderOffsetInstruction).target.location.instruction)
+                assertEquals("$name: the chats-in-Facebook question's second ask", CHATS_STAY_IN_FACEBOOK,
+                    (chatsHomeCode[5] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the second ask's answer", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+                    Opcode.CONST_4, Opcode.RETURN), chatsHomeCode.subList(5, 10).map { it.opcode })
+                assertEquals("$name: the second ask's early answer isn't true", 1,
+                    (chatsHomeCode[8] as NarrowLiteralInstruction).narrowLiteral)
+                val stockChatsHome = chatsHomeClass.methods.single {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
+                        it.parameterTypes.map(Any::toString) == listOf(USER_SESSION)
+                }.implementation!!.instructions.toList()
+                assertSame("$name: a no from the second ask runs the question's own first instruction", chatsHomeCode[10],
+                    (chatsHomeCode[7] as BuilderOffsetInstruction).target.location.instruction)
+                assertEquals(stockChatsHome.first().opcode, chatsHomeCode[10].opcode)
+                assertEquals("$name: the question keeps its own code", stockChatsHome.count { it.opcode != Opcode.NOP } + 10,
+                    chatsHomeCode.count { it.opcode != Opcode.NOP })
+                assertEquals("$name: the gate asks only the first", 0, gateCode.count {
+                    (it as? ReferenceInstruction)?.reference?.toString() == CHATS_STAY_IN_FACEBOOK
+                })
                 val chatsInBuild = context.mutableClassDefBy(HANDOFF).methods.single { it.name == "chatsInBuild" }
                 assertEquals("$name: MessengerHandoff.chatsInBuild still answers false", 1,
                     (chatsInBuild.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral)

@@ -95,6 +95,12 @@ public final class MessengerHandoff {
     /** Counted when the chats gate sent a chat to Messenger with only a copy of it installed (#614). */
     static final String CHATS_LEFT_TO_COPY = "chats opened in a copy of Messenger";
 
+    /**
+     * Counted when Open chats in Messenger was off and Facebook's question of whether the chats live
+     * in Facebook was answered yes, because Messenger carries this build's own key (#668).
+     */
+    static final String CHATS_KEPT = "chats kept in Facebook beside a Messenger with this key";
+
     /** Counted when Facebook's own Messenger launch opened a copy of Messenger instead (#614). */
     static final String OPENED_IN_COPY = "Messenger launch opened a copy of Messenger";
 
@@ -133,6 +139,12 @@ public final class MessengerHandoff {
     /** Whether a copy of Messenger was installed and enabled when the gate first asked, or null before then. */
     @Nullable
     private static volatile Boolean messengerCopy;
+
+    /** Whether Messenger carried this build's own key when Facebook first asked, or null before then (#668). */
+    private static volatile Boolean ownKeyMessenger;
+
+    /** Whether the log already says chats stay in Facebook beside a Messenger with this key. */
+    private static volatile boolean chatsKeptLogged;
 
     /**
      * The chat notifications Messenger posts itself, by their kept class names: a new message, a
@@ -235,6 +247,55 @@ public final class MessengerHandoff {
             HookStatus.threw(FamilyNames.MESSENGER_ICON, "Messenger chats", failure);
             return false;
         }
+    }
+
+    /**
+     * Injection point in Facebook's own question of whether this account's chats live in Facebook,
+     * right after {@link #chatsInMessenger()} said no (#668). True has the question answer true.
+     * Facebook answers true whenever it doesn't count Messenger as installed, and it counts Messenger
+     * only when it's signed with Facebook's own key, so next to Meta's Messenger a re-signed Facebook
+     * keeps its chats. Morphe Manager signs every app it patches with one key, though, so a
+     * HushMessenger patched there carries this Facebook's key, Facebook counts it, and an account Meta
+     * hands to Messenger lost its chats in Facebook as soon as HushMessenger was installed. True only
+     * while Open chats in Messenger is off and Messenger carries this build's own key, which keeps the
+     * chats the way Facebook keeps them beside Meta's Messenger; every other case keeps Facebook's own
+     * answer, which is already true without Messenger or beside Meta's. The gate asks this question,
+     * so the gate follows. The key is looked up once for the process, like the other Messenger
+     * answers. Never throws.
+     */
+    public static boolean chatsStayInFacebook() {
+        try {
+            HookStatus.invoked(FamilyNames.MESSENGER_ICON);
+            if (!Utils.settingsReady() || HushfacebookPause.isPaused() || Settings.OPEN_CHATS_IN_MESSENGER.get()) {
+                return false;
+            }
+            if (!messengerCarriesOwnKey()) return false;
+            HookStatus.counted(FamilyNames.MESSENGER_ICON, CHATS_KEPT);
+            if (!chatsKeptLogged) {
+                chatsKeptLogged = true;
+                Logger.printInfo(() -> "Open chats in Messenger: Messenger carries this build's key, so chats stay in Facebook");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSENGER_ICON, "Messenger chats", failure);
+            return false;
+        }
+    }
+
+    /** Whether Messenger carried this build's own key when Facebook first asked, kept for the process. */
+    private static boolean messengerCarriesOwnKey() {
+        Boolean known = ownKeyMessenger;
+        if (known != null) return known;
+        Context context = Utils.getContext();
+        if (context == null) return false;
+        boolean same = carriesKey(context.getPackageManager(), context.getPackageName());
+        ownKeyMessenger = same;
+        return same;
+    }
+
+    /** Whether Meta's Messenger package is installed and signed with the same key as [self]. */
+    static boolean carriesKey(PackageManager packages, String self) {
+        return packages.checkSignatures(self, MessengerCard.MESSENGER) == PackageManager.SIGNATURE_MATCH;
     }
 
     /**
@@ -478,6 +539,8 @@ public final class MessengerHandoff {
     static void forgetMessenger() {
         metaMessenger = null;
         messengerCopy = null;
+        ownKeyMessenger = null;
+        chatsKeptLogged = false;
     }
 
     /**
