@@ -3456,3 +3456,25 @@ The top bar is one solid color. Type a second code to fade into it from left to 
 %1$s waits for a top bar color to fade from.	%1$s 색은 그라데이션을 시작할 상단 바 색상을 기다리고 있어요.
 # context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
 The top bar fades from %1$s on the left to %2$s on the right.	상단 바가 왼쪽의 %1$s에서 오른쪽의 %2$s(으)로 바뀌어요.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	홈 피드 배경 사진
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	피드 배경 사진 삭제
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	홈 피드 뒤의 사진을 없애서 Facebook 기본 배경이 다시 보이게 해요.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	선택한 사진이 없어요. 홈 피드 뒤에 표시할 사진을 선택하세요.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	%1$s 파일을 선택했어요. 홈 피드 뒤에 표시돼요.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Android에서 열 수 있는 사진이 아니에요. 피드 배경 사진은 바뀌지 않았어요.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	사진이 %1$dMB를 넘어요. 피드 배경 사진은 바뀌지 않았어요.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	파일을 열지 못했어요. 피드 배경 사진은 바뀌지 않았어요.
+# context: toast after Remove the feed picture
+Feed picture removed.	피드 배경 사진을 삭제했어요.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	피드 배경 사진을 삭제하지 못했어요. 다시 시도하세요.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	사진을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 피드 배경 사진은 바뀌지 않았어요.

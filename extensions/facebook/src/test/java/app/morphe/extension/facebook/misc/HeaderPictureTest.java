@@ -206,6 +206,10 @@ public class HeaderPictureTest {
         assertArrayEquals(new int[]{300, 100}, HeaderPicture.fit(300, 100));
         assertArrayEquals("held to the width", new int[]{1024, 2}, HeaderPicture.fit(5000, 10));
         assertArrayEquals("never below a pixel", new int[]{1, 256}, HeaderPicture.fit(10, 5000));
+        // The Home feed's picture keeps more, up to its own limits (#672).
+        assertArrayEquals(new int[]{1920, 960}, HeaderPicture.fit(2400, 1200, 1920, 1920));
+        assertArrayEquals(new int[]{1080, 1920}, HeaderPicture.fit(2160, 3840, 1920, 1920));
+        assertArrayEquals("never grows", new int[]{900, 1600}, HeaderPicture.fit(900, 1600, 1920, 1920));
     }
 
     private static void assertRefused(HeaderPicture.Refusal reason, InputStream input, HeaderPicture.Choice choice) {

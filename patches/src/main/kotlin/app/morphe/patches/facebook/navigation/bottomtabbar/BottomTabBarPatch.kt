@@ -84,7 +84,8 @@ val bottomTabBarPatch = patch(
         "a column down the middle on those big screens. One makes the top bar and " +
         "the tab bar see-through. `Top bar color` paints the top bar on Home and the strip behind the status bar a " +
         "color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps " +
-        "Facebook's own, and it works with the see-through bars on or off. " +
+        "Facebook's own, and it works with the see-through bars on or off. `Home feed picture` puts a picture " +
+        "of yours behind the Home feed, cut to fit and still while the posts scroll over it. " +
         "Another hides the phone's status bar on the main screen until you swipe down " +
         "from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides " +
         "the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the " +
@@ -94,7 +95,7 @@ val bottomTabBarPatch = patch(
         "take the Messenger button, its unread count or the Facebook logo out " +
         "of the top bar. Starts off. Pick it in " +
         "Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, " +
-        "status bar, centered feed and Reels tab rows sit under Appearance.",
+        "feed picture, status bar, centered feed and Reels tab rows sit under Appearance.",
 ) {
     category("Navigation")
     // The other switches: Facebook's own scroll-away for both bars, in TabBarScrollAwayPatch.kt.

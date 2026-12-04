@@ -226,6 +226,23 @@ public class PatchFamilyTest {
     }
 
     @Test
+    public void aHomeFeedPictureAloneCountsAsTheTabBarFamilyBeingOnWithoutItsName() {
+        try {
+            String line = PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), false).get(0);
+            assertTrue(line, line.contains(Settings.HOME_FEED_PICTURE.key + "=, "));
+            Settings.HOME_FEED_PICTURE.save("beach at night.jpg");
+            line = PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), false).get(0);
+            assertTrue(line, line.startsWith(FamilyNames.BOTTOM_TAB_BAR + ": on ("));
+            assertTrue(line, line.contains(Settings.HOME_FEED_PICTURE.key + "=set, "));
+            assertFalse("the picture's name stays out of a shared report", line.contains("beach"));
+            assertTrue(PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), true).get(0)
+                    .startsWith(FamilyNames.BOTTOM_TAB_BAR + ": disabled while paused (saved "));
+        } finally {
+            Settings.HOME_FEED_PICTURE.resetToDefault();
+        }
+    }
+
+    @Test
     public void hideRepostsAloneCountsAsTheFamilyBeingOn() {
         try {
             Settings.HIDE_REPOSTS.save(true);

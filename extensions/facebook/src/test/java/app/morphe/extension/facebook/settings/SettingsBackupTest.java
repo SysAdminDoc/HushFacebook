@@ -164,6 +164,9 @@ public class SettingsBackupTest {
         out.put("hushfacebook_header_picture",
                 "it names the picture at the top of Home, whose shrunk copy only this install holds. A settings file "
                         + "can't carry the picture itself, and the name alone would point at nothing on another phone.");
+        out.put("hushfacebook_home_feed_picture",
+                "it names the picture behind the Home feed (#672), whose shrunk copy only this install holds, the "
+                        + "same as the header picture.");
         out.put("hushfacebook_in_app_proxy",
                 "it names a proxy on this phone or its network, often a VLESS app's local port. On a phone "
                         + "without that proxy, Facebook couldn't connect at all.");

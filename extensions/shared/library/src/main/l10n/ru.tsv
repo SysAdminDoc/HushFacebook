@@ -3514,3 +3514,25 @@ The top bar is one solid color. Type a second code to fade into it from left to 
 %1$s waits for a top bar color to fade from.	%1$s ждёт цвет верхней панели, от которого начнётся переход.
 # context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
 The top bar fades from %1$s on the left to %2$s on the right.	Верхняя панель переходит от %1$s слева к %2$s справа.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	Фон Ленты на Главной
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	Удалить фон Ленты
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	Убирает изображение из-под Ленты на Главной, чтобы снова был виден фон Facebook.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	Изображение не выбрано. Выберите изображение, которое будет отображаться под Лентой на Главной.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	Выбрано %1$s. Оно отображается под Лентой на Главной.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Это изображение невозможно открыть средствами Android. Фон Ленты не изменён.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	Размер изображения превышает %1$d МБ. Фон Ленты не изменён.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	Не удалось открыть этот файл. Фон Ленты не изменён.
+# context: toast after Remove the feed picture
+Feed picture removed.	Фон Ленты удалён.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	Не удалось удалить фон Ленты. Повторите попытку.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Приложение, в котором находится изображение, слишком долго не отвечает, поэтому Hushfacebook прекратил ожидание. Фон Ленты не изменён.

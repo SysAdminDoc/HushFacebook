@@ -3456,3 +3456,25 @@ The top bar is one solid color. Type a second code to fade into it from left to 
 %1$s waits for a top bar color to fade from.	%1$s กำลังรอสีแถบด้านบนที่จะใช้เป็นจุดเริ่มไล่สี
 # context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
 The top bar fades from %1$s on the left to %2$s on the right.	แถบด้านบนไล่สีจาก %1$s ทางซ้ายไปเป็น %2$s ทางขวา
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	รูปภาพด้านหลังฟีดหน้าหลัก
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	ลบรูปภาพด้านหลังฟีด
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	นำรูปภาพออกจากด้านหลังฟีดหน้าหลัก เพื่อให้พื้นหลังเดิมของ Facebook กลับมาแสดง
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	ไม่ได้เลือกรูปภาพ เลือกรูปภาพเพื่อแสดงด้านหลังฟีดหน้าหลัก
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	เลือก %1$s แล้ว รูปภาพจะแสดงด้านหลังฟีดหน้าหลัก
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	ไฟล์ดังกล่าวไม่ใช่รูปภาพที่ Android สามารถเปิดได้ รูปภาพด้านหลังฟีดจึงไม่มีการเปลี่ยนแปลง
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	รูปภาพนั้นมีขนาดเกิน %1$d MB รูปภาพด้านหลังฟีดจึงไม่มีการเปลี่ยนแปลง
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	ไม่สามารถเปิดไฟล์นั้นได้ รูปภาพด้านหลังฟีดจึงไม่มีการเปลี่ยนแปลง
+# context: toast after Remove the feed picture
+Feed picture removed.	ลบรูปภาพด้านหลังฟีดแล้ว
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	ไม่สามารถลบรูปภาพด้านหลังฟีดได้ ลองอีกครั้ง
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	แอปที่มีรูปภาพนั้นใช้เวลานานเกินไป Hushfacebook จึงหยุดรอ รูปภาพด้านหลังฟีดจึงไม่มีการเปลี่ยนแปลง

@@ -3460,3 +3460,25 @@ The top bar is one solid color. Type a second code to fade into it from left to 
 %1$s waits for a top bar color to fade from.	%1$s 正在等待作為漸層起點的頂端列顏色.
 # context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
 The top bar fades from %1$s on the left to %2$s on the right.	頂端列由左側的 %1$s 漸層到右側的 %2$s.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	首頁動態消息背景圖片
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	移除動態消息背景圖片
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	移除首頁動態消息後方的圖片，重新顯示 Facebook 原本的背景.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	尚未選擇圖片。請選擇要顯示在首頁動態消息後方的圖片.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	已選擇 %1$s。圖片會顯示在首頁動態消息後方.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	這不是 Android 可開啟的圖片。動態消息後方的圖片未變更.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	該圖片超過 %1$d MB。動態消息後方的圖片未變更.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	無法開啟該檔案。動態消息後方的圖片未變更.
+# context: toast after Remove the feed picture
+Feed picture removed.	已移除動態消息背景圖片.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	無法移除動態消息背景圖片。請再試一次.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	提供該圖片的應用程式回應過慢，Hushfacebook 已停止等待。動態消息後方的圖片未變更.

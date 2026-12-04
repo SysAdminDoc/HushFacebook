@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.navigation;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -16,9 +17,16 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import androidx.recyclerview.widget.RecyclerView;
+
 import org.robolectric.Robolectric;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+
+import app.morphe.extension.facebook.misc.HeaderPictureTest;
 import app.morphe.extension.facebook.settings.Settings;
 
 /**
@@ -188,6 +196,43 @@ public final class TranslucentBarsForTests {
             return screen.topHolder.getBackground() instanceof TopBarColor.Coat;
         } finally {
             Settings.TOP_BAR_COLOR.resetToDefault();
+        }
+    }
+
+    /**
+     * Adds Home's feed under the bars: a list the page's whole size that scrolls up and down, with
+     * its first row [rowColour] across its top 400 pixels (#672).
+     */
+    public RecyclerView feed(int rowColour) {
+        RecyclerView feed = new RecyclerView(activity, true);
+        View first = new View(activity);
+        first.setBackground(new ColorDrawable(rowColour));
+        feed.addView(first, new FrameLayout.LayoutParams(720, 400));
+        page.addView(feed, new FrameLayout.LayoutParams(720, 1600));
+        layOut();
+        return feed;
+    }
+
+    /**
+     * One frame of a fresh screen with a Home feed picture saved and its copy written (#672). True
+     * when the feed's list got the picture, which is the picture changing what Facebook draws.
+     */
+    public static boolean showsAFeedPicture() {
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        File copy = HomeFeedPicture.file(screen.activity);
+        try {
+            Files.write(copy.toPath(), HeaderPictureTest.picture(40, 80, 0xFFFF0000, Bitmap.CompressFormat.PNG));
+            Settings.HOME_FEED_PICTURE.save("beach.png");
+            HomeFeedPicture.forget();
+            RecyclerView feed = screen.feed(0xFFFFFFFF);
+            screen.bars.update();
+            return feed.getBackground() instanceof HomeFeedPicture.Backing;
+        } catch (IOException failure) {
+            throw new AssertionError(failure);
+        } finally {
+            Settings.HOME_FEED_PICTURE.resetToDefault();
+            HomeFeedPicture.forget();
+            if (copy.exists() && !copy.delete()) throw new AssertionError("the copy stayed");
         }
     }
 

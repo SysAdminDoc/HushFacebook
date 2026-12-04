@@ -3342,3 +3342,25 @@ The top bar is one solid color. Type a second code to fade into it from left to 
 %1$s waits for a top bar color to fade from.	%1$s espera uma cor da barra superior de onde começar a transição.
 # context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
 The top bar fades from %1$s on the left to %2$s on the right.	A barra superior passa de %1$s à esquerda para %2$s à direita.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	Imagem atrás do feed da Página inicial
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	Remover a imagem do feed
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	Tira a imagem de trás do feed da Página inicial, para o fundo do próprio Facebook aparecer de novo.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	Nenhuma imagem escolhida. Escolha uma para mostrar atrás do feed da Página inicial.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	Selecionado %1$s. Ela aparece atrás do feed da Página inicial.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Isso não é uma imagem que o Android consiga abrir. A imagem atrás do seu feed não mudou.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	Essa imagem tem mais de %1$d MB. A imagem atrás do seu feed não mudou.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	Não foi possível abrir esse arquivo. A imagem atrás do seu feed não mudou.
+# context: toast after Remove the feed picture
+Feed picture removed.	Imagem do feed removida.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	Não foi possível remover a imagem do feed. Tente de novo.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	O app que guarda essa imagem está demorando demais, então o Hushfacebook parou de esperar. A imagem atrás do seu feed não mudou.

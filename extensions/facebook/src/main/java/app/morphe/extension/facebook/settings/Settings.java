@@ -4037,6 +4037,18 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_header_picture", "");
 
     /**
+     * The name of a picture of your own shown behind the Home feed, fixed while the posts scroll
+     * over it ({@link app.morphe.extension.facebook.navigation.HomeFeedPicture}, #672). Empty keeps
+     * Facebook's background, and so do a paused Facebook and every other tab. Only the settings
+     * screen writes it, after the shrunk copy has been written to Facebook's files. Asked as each
+     * frame of the main screen draws, so a change shows when these settings close. It isn't a
+     * switch, and a settings file leaves it out: the picture can't travel in one, and the name alone
+     * would point at nothing on another phone.
+     */
+    public static final StringSetting HOME_FEED_PICTURE =
+            new StringSetting("hushfacebook_home_feed_picture", "");
+
+    /**
      * The icon on the home screen and in the app drawer ({@link
      * app.morphe.extension.facebook.misc.AppIcon}, #467): the one Morphe drew when you patched, or one
      * of the patch's own. It changes once Facebook goes to the background, and a pause leaves it as

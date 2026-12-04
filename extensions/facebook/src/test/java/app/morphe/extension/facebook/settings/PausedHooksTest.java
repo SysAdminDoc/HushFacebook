@@ -1149,6 +1149,8 @@ public class PausedHooksTest {
                 TranslucentBarsForTests::makesABarSeeThrough,
                 // A Top bar color paints the top bar (#671).
                 TranslucentBarsForTests::paintsTheTopBar,
+                // A Home feed picture goes behind the feed's list (#672).
+                TranslucentBarsForTests::showsAFeedPicture,
                 RoundedTabBarForTests::roundsTheBar,
                 () -> {
                     View button = new View(RuntimeEnvironment.getApplication());

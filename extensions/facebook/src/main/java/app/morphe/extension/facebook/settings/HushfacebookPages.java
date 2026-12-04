@@ -368,6 +368,14 @@ final class HushfacebookPages {
             appearance.addPreference(picture.wayBack);
             picture.show();
         }
+        if (build.contains(PatchFamily.BOTTOM_TAB_BAR)) {
+            // The main screen's frame asks for it, so a new picture shows when these settings close (#672).
+            PictureRow feedPicture = new PictureRow(page, context, HeaderPicturePreference.FEED);
+            feedPicture.wayBack = new PictureRow(page, context, HeaderPicturePreference.FEED_REMOVE);
+            appearance.addPreference(feedPicture);
+            appearance.addPreference(feedPicture.wayBack);
+            feedPicture.show();
+        }
     }
 
     /** Built-in changes: what the patches picked in Morphe Manager do, which no switch changes. */

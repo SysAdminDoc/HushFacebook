@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.navigation;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -979,6 +980,8 @@ public final class TranslucentBars {
         private final int[] rowTop = new int[2];
         /** The top bar's own colors on Home (#671). */
         final TopBarColor.Painter painter = new TopBarColor.Painter();
+        /** The picture behind the Home feed (#672). */
+        final HomeFeedPicture.Painter feedPicture = new HomeFeedPicture.Painter();
         /** The main screen these bars are on, which says the tab it shows, or none known. */
         WeakReference<Activity> screen = new WeakReference<>(null);
         /** Whether the main screen showed Home at the last read, and when to read it again. */
@@ -1010,8 +1013,9 @@ public final class TranslucentBars {
         }
 
         /**
-         * One frame: the fills made see-through or given back, the top bar painted or given back
-         * (#671), and the frost brought up to date.
+         * One frame: the picture behind the Home feed put there or taken away (#672), the fills made
+         * see-through or given back, the top bar painted or given back (#671), and the frost brought
+         * up to date.
          */
         void update() {
             View window = this.window.get();
@@ -1022,6 +1026,11 @@ public final class TranslucentBars {
             long now = SystemClock.uptimeMillis();
             int[] colours = painter.wanted();
             boolean paints = colours != null && onHome(now);
+            // The picture behind the Home feed needs nothing else from the bars, so it comes and
+            // goes first, whatever they do (#672).
+            Bitmap picture = HomeFeedPicture.wanted(window.getContext(), now);
+            if (picture != null && onHome(now)) feedPicture.paint(window, picture, now);
+            else feedPicture.giveBack();
             if (!stretches && !paints) {
                 giveBack();
                 return;
@@ -1603,6 +1612,7 @@ public final class TranslucentBars {
         void stop() {
             try {
                 giveBack();
+                feedPicture.giveBack();
             } catch (Throwable ignored) {
                 // Already failing; the window stays as it is.
             }

@@ -157,11 +157,21 @@ public final class HeaderPicture {
      * down too.
      */
     public static void copy(@Nullable InputStream input, File target, Choice choice) throws Refused {
+        copy(input, target, choice, MAX_WIDTH, MAX_HEIGHT);
+        forget();
+    }
+
+    /**
+     * {@link #copy(InputStream, File, Choice)} for a picture kept at most [maxWidth] by
+     * [maxHeight], with its partial file named after [target]: Home feed picture's copy (#672).
+     */
+    public static void copy(@Nullable InputStream input, File target, Choice choice, int maxWidth, int maxHeight)
+            throws Refused {
         if (input == null) throw new Refused(Refusal.UNREADABLE, "No stream to read");
-        File partial = new File(target.getParentFile(), PARTIAL);
+        File partial = new File(target.getParentFile(), target.getName() + ".part");
         boolean kept = false;
         try {
-            Bitmap picture = shrink(readAll(input));
+            Bitmap picture = shrink(readAll(input), maxWidth, maxHeight);
             try {
                 write(picture, partial);
             } finally {
@@ -185,7 +195,6 @@ public final class HeaderPicture {
                 throw refused;
             }
             kept = true;
-            forget();
         } finally {
             try {
                 input.close();
@@ -203,7 +212,12 @@ public final class HeaderPicture {
      * least one pixel each way.
      */
     static int[] fit(int width, int height) {
-        float scale = Math.min(1f, Math.min(MAX_WIDTH / (float) width, MAX_HEIGHT / (float) height));
+        return fit(width, height, MAX_WIDTH, MAX_HEIGHT);
+    }
+
+    /** {@link #fit(int, int)} in a [maxWidth] by [maxHeight] box. */
+    static int[] fit(int width, int height, int maxWidth, int maxHeight) {
+        float scale = Math.min(1f, Math.min(maxWidth / (float) width, maxHeight / (float) height));
         return new int[]{Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))};
     }
 
@@ -212,6 +226,11 @@ public final class HeaderPicture {
      * animated picture gives its first frame.
      */
     static Bitmap shrink(byte[] bytes) throws Refused {
+        return shrink(bytes, MAX_WIDTH, MAX_HEIGHT);
+    }
+
+    /** {@link #shrink(byte[])} kept at most [maxWidth] by [maxHeight]. */
+    static Bitmap shrink(byte[] bytes, int maxWidth, int maxHeight) throws Refused {
         Bitmap picture;
         try {
             picture = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes)),
@@ -219,7 +238,7 @@ public final class HeaderPicture {
                         // A software bitmap, so it can be written out as a PNG.
                         decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                         Size size = info.getSize();
-                        int[] kept = fit(size.getWidth(), size.getHeight());
+                        int[] kept = fit(size.getWidth(), size.getHeight(), maxWidth, maxHeight);
                         if (kept[0] != size.getWidth() || kept[1] != size.getHeight()) {
                             decoder.setTargetSize(kept[0], kept[1]);
                         }

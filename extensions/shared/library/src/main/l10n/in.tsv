@@ -3456,3 +3456,25 @@ The top bar is one solid color. Type a second code to fade into it from left to 
 %1$s waits for a top bar color to fade from.	%1$s menunggu warna bilah atas sebagai awal gradasi.
 # context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
 The top bar fades from %1$s on the left to %2$s on the right.	Bilah atas bergradasi dari %1$s di kiri ke %2$s di kanan.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	Gambar di belakang Kabar Beranda
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	Hapus gambar Kabar Beranda
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	Menghapus gambar dari belakang Kabar Beranda, sehingga latar belakang Facebook sendiri tampil lagi.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	Belum ada gambar yang dipilih. Pilih satu untuk ditampilkan di belakang Kabar Beranda.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	%1$s dipilih. Gambar ini tampil di belakang Kabar Beranda.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Itu bukan gambar yang bisa dibuka Android. Gambar di belakang Kabar Beranda tidak berubah.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	Gambar itu lebih dari %1$d MB. Gambar di belakang Kabar Beranda tidak berubah.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	File itu tidak dapat dibuka. Gambar di belakang Kabar Beranda tidak berubah.
+# context: toast after Remove the feed picture
+Feed picture removed.	Gambar Kabar Beranda dihapus.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	Gambar Kabar Beranda tidak dapat dihapus. Coba lagi.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Aplikasi yang menyimpan gambar itu terlalu lama, jadi Hushfacebook berhenti menunggu. Gambar di belakang Kabar Beranda tidak berubah.

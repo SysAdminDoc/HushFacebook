@@ -31,9 +31,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.UnaryOperator;
 
 import app.morphe.extension.facebook.misc.HeaderPicture;
+import app.morphe.extension.facebook.navigation.HomeFeedPicture;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.settings.preference.ImmediateAction;
 
 /**
@@ -56,11 +58,17 @@ import app.morphe.extension.shared.settings.preference.ImmediateAction;
  * <p>Remove the header picture takes the copy away, so the words or Facebook's logo come back after
  * a restart. It acts on the tap, so it goes without a chevron, and it's on the page only while a
  * picture is picked or a copy is left to remove.
+ *
+ * <p>Home feed picture and Remove the feed picture (#672) do the same for the picture behind the
+ * Home feed ({@link HomeFeedPicture}), kept larger, in a file of its own, and with no restart: the
+ * feed reads it as its next frame draws. The rows of both pictures share one run at a time.
  */
 @SuppressWarnings("deprecation") // Framework preferences are what the shared settings page builds on.
 public class HeaderPicturePreference extends Preference implements ImmediateAction {
     /** The picker's request code. Import, Export and Font file use 7311 to 7313. */
     static final int PICK_PICTURE = 7314;
+    /** Home feed picture's picker (#672). Emoji font file uses 7315. */
+    static final int PICK_FEED_PICTURE = 7316;
 
     /** The row that opens the picker. */
     static final int CHOOSE = 1;
@@ -68,10 +76,16 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
     static final int REMOVE = 2;
     /** The row that puts Hushfacebook's logo there. */
     static final int LOGO = 3;
+    /** The row that opens the picker for the picture behind the Home feed (#672). */
+    static final int FEED = 4;
+    /** The row that takes the picture behind the Home feed away. */
+    static final int FEED_REMOVE = 5;
 
     static final String CHOOSE_KEY = "action_choose_header_picture";
     static final String REMOVE_KEY = "action_remove_header_picture";
     static final String LOGO_KEY = "action_use_hushfacebook_logo";
+    static final String FEED_KEY = "action_choose_home_feed_picture";
+    static final String FEED_REMOVE_KEY = "action_remove_home_feed_picture";
 
     /** The logo's resource id in place of the one the settings patch adds, for a test. */
     @Nullable
@@ -135,33 +149,41 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
         }
     }
 
-    /** The line Home header picture shows while a copy runs, or null. */
+    /** The line the chooser row of the picture being copied shows while a copy runs, or null. */
     @Nullable
     private static volatile String runningLine;
+    /** Whether the copy running is the feed's picture, so only its chooser row shows {@link #runningLine}. */
+    private static volatile boolean runningFeed;
 
     /** The rows on the page right now, so a run can take them all out of reach and bring them back. */
     private static final List<WeakReference<HeaderPicturePreference>> ROWS = new CopyOnWriteArrayList<>();
 
     private final int role;
+    /** Whether this row is about the picture behind the Home feed rather than the header's. */
+    private final boolean feed;
 
-    /** On Home header picture, the Remove row it keeps beside itself while there's a picture to remove. */
+    /** On a chooser row, the Remove row it keeps beside itself while there's a picture to remove. */
     @Nullable
     HeaderPicturePreference wayBack;
 
     HeaderPicturePreference(HushfacebookPreferenceFragment page, Context context, int role) {
         super(context);
         this.role = role;
-        setKey(role == CHOOSE ? CHOOSE_KEY : role == LOGO ? LOGO_KEY : REMOVE_KEY);
+        this.feed = role == FEED || role == FEED_REMOVE;
+        setKey(role == CHOOSE ? CHOOSE_KEY : role == LOGO ? LOGO_KEY : role == FEED ? FEED_KEY
+                : role == FEED_REMOVE ? FEED_REMOVE_KEY : REMOVE_KEY);
         setPersistent(false);
         setTitle(role == CHOOSE ? L10n.t("Home header picture")
-                : role == LOGO ? L10n.t("Use the Hushfacebook logo") : L10n.t("Remove the header picture"));
+                : role == LOGO ? L10n.t("Use the Hushfacebook logo")
+                : role == FEED ? L10n.t("Home feed picture")
+                : role == FEED_REMOVE ? L10n.t("Remove the feed picture") : L10n.t("Remove the header picture"));
         setOnPreferenceClickListener(preference -> {
             // Rows are out of reach while a run is going, so this is only the race between a tap
             // and that.
             if (OWNER.get() == null) {
-                if (role == REMOVE) remove(page);
-                else if (role == LOGO) copyIn(page, LOGO_SOURCE);
-                else if (!stillStalled()) pick(page);
+                if (role == REMOVE || role == FEED_REMOVE) remove(page, feed);
+                else if (role == LOGO) copyIn(page, LOGO_SOURCE, false);
+                else if (!stillStalled()) pick(page, feed);
             }
             return true;
         });
@@ -171,21 +193,29 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
 
     @Override
     public boolean actsOnTap() {
-        return role != CHOOSE;
+        return role != CHOOSE && role != FEED;
     }
 
-    /** The row's line and whether a tap reaches it. Home header picture also shows or hides Remove. */
+    /** The row's line and whether a tap reaches it. A chooser row also shows or hides its Remove row. */
     void show() {
-        String source = Settings.HEADER_PICTURE.savedValue();
-        String line = runningLine;
+        String source = setting(feed).savedValue();
+        String line = runningLineHere();
         boolean running = OWNER.get() != null;
-        boolean copy = copyExists();
+        boolean copy = copyExists(feed);
         // A copy no name points at, one a removal couldn't delete, still has a way out.
         boolean wayBack = !source.isEmpty() || copy;
         if (role == CHOOSE) {
             setEnabled(!running);
             setSummary(line != null ? line : chosenSummary(source, copy));
             showWayBack(wayBack);
+        } else if (role == FEED) {
+            setEnabled(!running);
+            setSummary(line != null ? line : feedSummary(source, copy));
+            showWayBack(wayBack);
+        } else if (role == FEED_REMOVE) {
+            setEnabled(!running && wayBack);
+            setSummary(L10n.t("Takes the picture away from behind your Home feed, so Facebook's own background shows "
+                    + "again."));
         } else if (role == LOGO) {
             setEnabled(!running);
             setSummary(L10n.t("Shows Hushfacebook's logo at the top of Home in place of your words and Facebook's "
@@ -223,19 +253,44 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
                 L10n.isolate(source));
     }
 
-    private static boolean copyExists() {
-        Context context = Utils.getContext();
-        return context != null && HeaderPicture.file(context).isFile();
+    /** What Home feed picture says for the saved name [source] (#672). */
+    static String feedSummary(String source, boolean copyExists) {
+        if (source.isEmpty()) return L10n.t("No picture chosen. Choose one to show behind your Home feed.");
+        if (!copyExists) {
+            return L10n.f("The saved copy of %1$s is missing. Choose the picture again.", L10n.isolate(source));
+        }
+        return L10n.f("Selected %1$s. It shows behind your Home feed.", L10n.isolate(source));
     }
 
-    private static void pick(HushfacebookPreferenceFragment page) {
+    /** The setting that names the feed's picture or the header's. */
+    private static StringSetting setting(boolean feed) {
+        return feed ? Settings.HOME_FEED_PICTURE : Settings.HEADER_PICTURE;
+    }
+
+    /** The copy of the feed's picture or the header's. */
+    private static File file(Context context, boolean feed) {
+        return feed ? HomeFeedPicture.file(context) : HeaderPicture.file(context);
+    }
+
+    private static boolean copyExists(boolean feed) {
+        Context context = Utils.getContext();
+        return context != null && file(context, feed).isFile();
+    }
+
+    /** The line this row shows while a copy runs: only on the chooser row of the picture being copied. */
+    @Nullable
+    private String runningLineHere() {
+        return (role == CHOOSE || role == FEED) && runningFeed == feed ? runningLine : null;
+    }
+
+    private static void pick(HushfacebookPreferenceFragment page, boolean feed) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("image/*");
         try {
-            page.startActivityForResult(intent, PICK_PICTURE);
+            page.startActivityForResult(intent, feed ? PICK_FEED_PICTURE : PICK_PICTURE);
         } catch (ActivityNotFoundException missing) {
-            Logger.printInfo(() -> "No file picker for the header picture");
+            Logger.printInfo(() -> "No file picker for the picture");
             Utils.showToastLong(L10n.t("This phone has no file picker, so there's no way to choose a file here."));
         } catch (RuntimeException error) {
             Logger.printInfo(() -> "Could not open the file picker: " + error.getClass().getSimpleName());
@@ -249,9 +304,10 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
      * @return whether the request was this row's.
      */
     static boolean onResult(HushfacebookPreferenceFragment page, int request, int result, @Nullable Intent data) {
-        if (request != PICK_PICTURE) return false;
+        if (request != PICK_PICTURE && request != PICK_FEED_PICTURE) return false;
         Uri uri = result == Activity.RESULT_OK && data != null ? data.getData() : null;
-        if (uri != null) copyIn(page, picked(uri)); // Cancelled: nothing to do and nothing to say.
+        // Cancelled: nothing to do and nothing to say.
+        if (uri != null) copyIn(page, picked(uri), request == PICK_FEED_PICTURE);
         return true;
     }
 
@@ -312,42 +368,46 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
         }
     }
 
-    private static void copyIn(HushfacebookPreferenceFragment page, Source source) {
+    private static void copyIn(HushfacebookPreferenceFragment page, Source source, boolean feed) {
         Context context = appContext(page);
         if (context == null || stillStalled()) return;
-        Run run = start(L10n.t("Copying the picture"));
+        Run run = start(L10n.t("Copying the picture"), feed);
         if (run == null) return;
         boolean accepted = Utils.runOnBackgroundThread(() -> {
             Runnable result = null;
             try {
                 String name = source.name(context, run);
-                String before = Settings.HEADER_PICTURE.savedValue();
+                StringSetting setting = setting(feed);
+                String before = setting.savedValue();
                 // The name is saved before the copy moves in and put back if it can't, so the row,
                 // the message and the copy never disagree about which picture is selected.
-                HeaderPicture.copy(source.open(context, run), HeaderPicture.file(context), new HeaderPicture.Choice() {
+                HeaderPicture.Choice choice = new HeaderPicture.Choice() {
                     @Override
                     public boolean save() {
-                        return run.commit() && Settings.HEADER_PICTURE.save(name);
+                        return run.commit() && setting.save(name);
                     }
 
                     @Override
                     public void undo() {
-                        Settings.HEADER_PICTURE.save(before);
+                        setting.save(before);
                     }
-                });
-                pictureChanged();
-                String said = L10n.f("Selected %1$s. Restart Facebook to see it at the top of Home.", L10n.isolate(name));
+                };
+                if (feed) HomeFeedPicture.copy(source.open(context, run), HomeFeedPicture.file(context), choice);
+                else HeaderPicture.copy(source.open(context, run), HeaderPicture.file(context), choice);
+                pictureChanged(feed);
+                String said = feed ? L10n.f("Selected %1$s. It shows behind your Home feed.", L10n.isolate(name))
+                        : L10n.f("Selected %1$s. Restart Facebook to see it at the top of Home.", L10n.isolate(name));
                 result = () -> Utils.showToastLong(said);
             } catch (HeaderPicture.Refused refused) {
-                Logger.printInfo(() -> "Header picture refused: " + refused.reason);
-                String said = refusal(refused.reason);
+                Logger.printInfo(() -> (feed ? "Home feed" : "Header") + " picture refused: " + refused.reason);
+                String said = feed ? feedRefusal(refused.reason) : refusal(refused.reason);
                 result = () -> Utils.showToastLong(said);
             } finally {
                 ended(run, result);
             }
         });
         if (!accepted) notStarted(run);
-        else watch(run);
+        else watch(run, feed);
     }
 
     /** The picked file's bytes, opened through its app with [run]'s cancel signal and held where the screen can close them. */
@@ -379,27 +439,44 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
         }
     }
 
+    /** One sentence per refusal of a picture for behind the Home feed (#672). */
+    static String feedRefusal(HeaderPicture.Refusal reason) {
+        switch (reason) {
+            case NOT_A_PICTURE:
+                return L10n.t("That isn't a picture Android can open. The picture behind your feed didn't change.");
+            case TOO_LARGE:
+                return L10n.f("That picture is over %1$d MB. The picture behind your feed didn't change.",
+                        HeaderPicture.MAX_MEGABYTES);
+            case NOT_SAVED:
+                return L10n.t("Couldn't save a copy of that picture. Check that the phone has room, then try again.");
+            default:
+                return L10n.t("Couldn't open that file. The picture behind your feed didn't change.");
+        }
+    }
+
     /**
      * Takes the copy away and saves no picture as the choice, on a worker: the file is removed only
      * after the setting stops naming it.
      */
-    private static void remove(HushfacebookPreferenceFragment page) {
+    private static void remove(HushfacebookPreferenceFragment page, boolean feed) {
         Context context = appContext(page);
         if (context == null) return;
-        Run run = start(null);
+        Run run = start(null, feed);
         if (run == null) return;
         boolean accepted = Utils.runOnBackgroundThread(() -> {
             String said = null;
             try {
-                if (Settings.HEADER_PICTURE.save("")) {
-                    pictureChanged();
-                    File copy = HeaderPicture.file(context);
+                if (setting(feed).save("")) {
+                    pictureChanged(feed);
+                    File copy = file(context, feed);
                     if (copy.exists() && !copy.delete()) {
-                        Logger.printInfo(() -> "The header picture copy couldn't be removed");
+                        Logger.printInfo(() -> "The picture copy couldn't be removed");
                     }
-                    said = L10n.t("Header picture removed. Restart Facebook to see the change.");
+                    said = feed ? L10n.t("Feed picture removed.")
+                            : L10n.t("Header picture removed. Restart Facebook to see the change.");
                 } else {
-                    said = L10n.t("Couldn't remove the header picture. Try again.");
+                    said = feed ? L10n.t("Couldn't remove the feed picture. Try again.")
+                            : L10n.t("Couldn't remove the header picture. Try again.");
                 }
             } finally {
                 String result = said;
@@ -409,8 +486,15 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
         if (!accepted) notStarted(run);
     }
 
-    /** A new picture can keep the old one's name, so the copy, not a setting comparison, owes a restart. */
-    private static void pictureChanged() {
+    /**
+     * A new picture can keep the old one's name, so the copy, not a setting comparison, owes a
+     * restart. The feed's picture owes none: the feed reads it again as its next frame draws.
+     */
+    private static void pictureChanged(boolean feed) {
+        if (feed) {
+            HomeFeedPicture.forget();
+            return;
+        }
         HeaderPicture.forget();
         // The page's restart row follows visible row keys. HEADER_PICTURE has no row of its own.
         HushfacebookPreferenceFragment.restartPending.add(CHOOSE_KEY);
@@ -422,14 +506,15 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
         return activity != null ? activity.getApplicationContext() : Utils.getContext();
     }
 
-    /** Claims the rows for one run, or says why not. */
+    /** Claims the rows for one run of the feed's picture or the header's, or says why not. */
     @Nullable
-    private static Run start(@Nullable String line) {
+    private static Run start(@Nullable String line, boolean feed) {
         Run run = new Run();
         if (!OWNER.compareAndSet(null, run)) {
             Utils.showToastLong(L10n.t("Couldn't start that. Try again in a moment."));
             return null;
         }
+        runningFeed = feed;
         runningLine = line;
         showAll();
         return run;
@@ -466,7 +551,7 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
      * After {@link #timeoutMs} the rows come back if [run] still holds them and hasn't gone on to
      * name the picture, the open is cancelled through the file's app and the file is closed.
      */
-    private static void watch(Run run) {
+    private static void watch(Run run, boolean feed) {
         Utils.runOnMainThreadDelayed(() -> {
             if (OWNER.get() != run || !run.abandon()) return;
             finish(run);
@@ -475,9 +560,12 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
             Closeable open = run.open;
             // Closing can wait on the app too, so not on the main thread.
             if (open != null) new Thread(() -> closeQuietly(open), "hushfacebook-header-picture").start();
-            Logger.printInfo(() -> "Header picture: stopped waiting on the app holding it");
-            Utils.showToastLong(L10n.t("The app holding that picture is taking too long, so Hushfacebook stopped "
-                    + "waiting. The top of Home didn't change."));
+            Logger.printInfo(() -> "Picture: stopped waiting on the app holding it");
+            Utils.showToastLong(feed
+                    ? L10n.t("The app holding that picture is taking too long, so Hushfacebook stopped waiting. The "
+                            + "picture behind your feed didn't change.")
+                    : L10n.t("The app holding that picture is taking too long, so Hushfacebook stopped "
+                            + "waiting. The top of Home didn't change."));
         }, timeoutMs);
     }
 
@@ -513,8 +601,8 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
     protected void onBindView(View view) {
         show();
         super.onBindView(view);
-        // A screen reader hears Home header picture as unavailable during a copy, and this says why.
+        // A screen reader hears the chooser row as unavailable during a copy, and this says why.
         // Below Android 11 it reads the summary, which says it too.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.setStateDescription(role == CHOOSE ? runningLine : null);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.setStateDescription(runningLineHere());
     }
 }

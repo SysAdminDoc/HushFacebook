@@ -40,6 +40,7 @@ import java.util.EnumSet;
 
 import app.morphe.extension.facebook.misc.HeaderPicture;
 import app.morphe.extension.facebook.misc.HeaderPictureTest;
+import app.morphe.extension.facebook.navigation.HomeFeedPicture;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.Utils;
@@ -74,13 +75,21 @@ public class HeaderPicturePreferenceTest {
         PatchFamily.inBuildForTests = null;
         HeaderPicturePreference.logoForTests = null;
         Settings.HEADER_PICTURE.resetToDefault();
+        Settings.HOME_FEED_PICTURE.resetToDefault();
         HeaderPicture.forget();
+        HomeFeedPicture.forget();
         File copy = copy();
         if (copy.exists()) assertTrue(copy.delete());
+        File feedCopy = feedCopy();
+        if (feedCopy.exists()) assertTrue(feedCopy.delete());
     }
 
     private static File copy() {
         return HeaderPicture.file(RuntimeEnvironment.getApplication());
+    }
+
+    private static File feedCopy() {
+        return HomeFeedPicture.file(RuntimeEnvironment.getApplication());
     }
 
     @Test
@@ -157,7 +166,119 @@ public class HeaderPicturePreferenceTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             assertNull(page.findPreference(HeaderPicturePreference.CHOOSE_KEY));
+            assertNull(page.findPreference(HeaderPicturePreference.FEED_KEY));
         }
+    }
+
+    @Test
+    public void theFeedRowSitsAfterTheHeaderPictureWithNothingToRemove() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HEADER_TEXT, PatchFamily.BOTTOM_TAB_BAR);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
+            Preference choose = page.findPreference(HeaderPicturePreference.CHOOSE_KEY);
+            Preference feed = page.findPreference(HeaderPicturePreference.FEED_KEY);
+            assertNotNull("no Home feed picture row", feed);
+            assertEquals("Home feed picture", String.valueOf(feed.getTitle()));
+            assertEquals("No picture chosen. Choose one to show behind your Home feed.", String.valueOf(feed.getSummary()));
+            assertFalse("it opens a picker", ((HeaderPicturePreference) feed).actsOnTap());
+            assertEquals(choose.getParent(), feed.getParent());
+            assertTrue("after the header picture", feed.getOrder() > choose.getOrder());
+            assertNull("nothing to remove", page.findPreference(HeaderPicturePreference.FEED_REMOVE_KEY));
+        }
+    }
+
+    @Test
+    public void theFeedRowNeedsOnlyTheTabBarPatch() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.BOTTOM_TAB_BAR);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
+            assertNotNull(page.findPreference(HeaderPicturePreference.FEED_KEY));
+            assertNull(page.findPreference(HeaderPicturePreference.CHOOSE_KEY));
+        }
+    }
+
+    @Test
+    public void aPickedFeedPictureIsKeptLargerShowsWithoutARestartAndIsRemovable() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HEADER_TEXT, PatchFamily.BOTTOM_TAB_BAR);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            ShadowActivity.IntentForResult started = tapFeed(activity, page);
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, started.intent.getAction());
+            assertEquals(HeaderPicturePreference.PICK_FEED_PICTURE, started.requestCode);
+            assertEquals("image/*", started.intent.getType());
+            assertTrue("the other pickers' codes are their own",
+                    HeaderPicturePreference.PICK_FEED_PICTURE != HeaderPicturePreference.PICK_PICTURE
+                            && HeaderPicturePreference.PICK_FEED_PICTURE != FontFilePreference.PICK_FONT
+                            && HeaderPicturePreference.PICK_FEED_PICTURE != FontFilePreference.PICK_EMOJI_FONT
+                            && HeaderPicturePreference.PICK_FEED_PICTURE != SettingsBackupPreference.IMPORT
+                            && HeaderPicturePreference.PICK_FEED_PICTURE != SettingsBackupPreference.EXPORT);
+            deliver(activity, started, "content://picture-test/documents/43",
+                    HeaderPictureTest.picture(2400, 1200, Color.RED, Bitmap.CompressFormat.JPEG), "Beach.jpg");
+
+            assertEquals("Beach.jpg", Settings.HOME_FEED_PICTURE.savedValue());
+            assertEquals("the header's picture is left alone", "", Settings.HEADER_PICTURE.savedValue());
+            assertFalse(copy().exists());
+            Bitmap kept = BitmapFactory.decodeFile(feedCopy().getPath());
+            assertEquals(1920, kept.getWidth());
+            assertEquals(960, kept.getHeight());
+            assertFalse("no partial copy is left", new File(feedCopy().getPath() + ".part").exists());
+            assertEquals("Selected " + L10n.isolate("Beach.jpg") + ". It shows behind your Home feed.",
+                    ShadowToast.getTextOfLatestToast());
+            Preference feed = page.findPreference(HeaderPicturePreference.FEED_KEY);
+            assertEquals("Selected " + L10n.isolate("Beach.jpg") + ". It shows behind your Home feed.",
+                    String.valueOf(feed.getSummary()));
+            assertFalse("the feed reads it at its next frame",
+                    AbstractPreferenceFragment.restartPending.contains(HeaderPicturePreference.CHOOSE_KEY));
+            assertFalse(AbstractPreferenceFragment.restartPending.contains(HeaderPicturePreference.FEED_KEY));
+
+            Preference remove = page.findPreference(HeaderPicturePreference.FEED_REMOVE_KEY);
+            assertNotNull("the way back came", remove);
+            assertEquals("Remove the feed picture", String.valueOf(remove.getTitle()));
+            assertEquals("Takes the picture away from behind your Home feed, so Facebook's own background shows again.",
+                    String.valueOf(remove.getSummary()));
+            assertTrue("it acts on the tap", ((HeaderPicturePreference) remove).actsOnTap());
+            assertTrue(remove.getOrder() > feed.getOrder());
+            assertNull("the header's way back stays away", page.findPreference(HeaderPicturePreference.REMOVE_KEY));
+
+            remove.getOnPreferenceClickListener().onPreferenceClick(remove);
+            settle();
+            assertEquals("", Settings.HOME_FEED_PICTURE.savedValue());
+            assertFalse("the copy is gone", feedCopy().exists());
+            assertEquals("Feed picture removed.", ShadowToast.getTextOfLatestToast());
+            assertNull("nothing left to remove", page.findPreference(HeaderPicturePreference.FEED_REMOVE_KEY));
+            assertEquals("No picture chosen. Choose one to show behind your Home feed.", String.valueOf(feed.getSummary()));
+        }
+    }
+
+    @Test
+    public void aFileThatIsntAPictureLeavesTheFeedAlone() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.BOTTOM_TAB_BAR);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            deliver(activity, tapFeed(activity, page), "content://picture-test/documents/notes.txt",
+                    "just some words".getBytes(StandardCharsets.UTF_8), null);
+
+            assertEquals("That isn't a picture Android can open. The picture behind your feed didn't change.",
+                    ShadowToast.getTextOfLatestToast());
+            assertEquals("", Settings.HOME_FEED_PICTURE.savedValue());
+            assertFalse(feedCopy().exists());
+            assertNull(page.findPreference(HeaderPicturePreference.FEED_REMOVE_KEY));
+            assertTrue(page.findPreference(HeaderPicturePreference.FEED_KEY).isEnabled());
+        }
+    }
+
+    @Test
+    public void theFeedsLinesSayWhatHappened() {
+        assertEquals("The saved copy of " + L10n.isolate("beach.png") + " is missing. Choose the picture again.",
+                HeaderPicturePreference.feedSummary("beach.png", false));
+        assertEquals("That picture is over 20 MB. The picture behind your feed didn't change.",
+                HeaderPicturePreference.feedRefusal(HeaderPicture.Refusal.TOO_LARGE));
+        assertEquals("Couldn't open that file. The picture behind your feed didn't change.",
+                HeaderPicturePreference.feedRefusal(HeaderPicture.Refusal.UNREADABLE));
+        assertEquals("Couldn't save a copy of that picture. Check that the phone has room, then try again.",
+                HeaderPicturePreference.feedRefusal(HeaderPicture.Refusal.NOT_SAVED));
     }
 
     @Test
@@ -249,6 +370,15 @@ public class HeaderPicturePreferenceTest {
         choose.getOnPreferenceClickListener().onPreferenceClick(choose);
         ShadowActivity.IntentForResult started = shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull("Home header picture opened no picker", started);
+        return started;
+    }
+
+    private static ShadowActivity.IntentForResult tapFeed(Activity activity, HushfacebookPreferenceFragment page) {
+        Preference feed = page.findPreference(HeaderPicturePreference.FEED_KEY);
+        assertNotNull("no Home feed picture row", feed);
+        feed.getOnPreferenceClickListener().onPreferenceClick(feed);
+        ShadowActivity.IntentForResult started = shadowOf(activity).getNextStartedActivityForResult();
+        assertNotNull("Home feed picture opened no picker", started);
         return started;
     }
 

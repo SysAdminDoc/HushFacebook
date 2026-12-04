@@ -3456,3 +3456,25 @@ The top bar is one solid color. Type a second code to fade into it from left to 
 %1$s waits for a top bar color to fade from.	%1$s чака цвят на горната лента, от който да започне преходът.
 # context: summary of Top bar second color; %1$s is Top bar color's code and %2$s the second color's code
 The top bar fades from %1$s on the left to %2$s on the right.	Горната лента преминава от %1$s отляво към %2$s отдясно.
+# context: row title under Appearance > App icon and header, after Home header picture; a picture shown behind the list of posts on the Home tab (#672)
+Home feed picture	Картинка зад новините в „Начало“
+# context: row under Home feed picture that takes the picture away
+Remove the feed picture	Премахни картинката зад новините
+# context: summary under Remove the feed picture
+Takes the picture away from behind your Home feed, so Facebook's own background shows again.	Маха картинката зад новините в „Начало“, така че отново се вижда фонът на Facebook.
+# context: summary under Home feed picture when nothing is picked
+No picture chosen. Choose one to show behind your Home feed.	Няма избрана картинка. Избери една, която да се показва зад новините в „Начало“.
+# context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
+Selected %1$s. It shows behind your Home feed.	Избрана е %1$s. Показва се зад новините в „Начало“.
+# context: toast when the file picked for Home feed picture can't be read as a picture
+That isn't a picture Android can open. The picture behind your feed didn't change.	Android не може да отвори тази картинка. Картинката зад новините не е променена.
+# context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
+That picture is over %1$d MB. The picture behind your feed didn't change.	Картинката е над %1$d MB. Картинката зад новините не е променена.
+# context: toast when the file picked for Home feed picture can't be opened
+Couldn't open that file. The picture behind your feed didn't change.	Файлът не можа да се отвори. Картинката зад новините не е променена.
+# context: toast after Remove the feed picture
+Feed picture removed.	Картинката зад новините е премахната.
+# context: toast when Remove the feed picture couldn't save
+Couldn't remove the feed picture. Try again.	Картинката зад новините не можа да се премахне. Опитай пак.
+# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
+The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Приложението, в което е картинката, се бави твърде много, затова Hushfacebook спря да чака. Картинката зад новините не е променена.
