@@ -83,12 +83,17 @@ val tapToPlayPatch = patch(
             patchLog.warning("${moved.message}. The patch goes on, and full screen videos open as Facebook lays them out.")
         }
         val checker = hookAutoplaySetting()
-        hookReelPlayButton(checker)
+        val reelCheck = hookReelPlayButton(checker)
         hookReelPlayback()
         try {
             hookReelAutoplayDisabled()
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on, and a reel's play button can come back while it plays.")
+        }
+        try {
+            hookPlayingReelButton(reelCheck)
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on, and a reel a tap opened can show its play button while it plays.")
         }
         hookTouches(PATCH, doubleTap = true)
         enableStatus("tapToPlay")
@@ -268,9 +273,9 @@ private fun BytecodePatchContext.hookAutoplaySetting(): String {
  * First thing in the Reels controls' autoplay-off check, the extension answers yes while the switch
  * is on, so a reel the gate holds shows its play button and one tap plays it. The check's first
  * boolean, which makes Facebook's own answer no, goes to the extension with it; a no from the
- * extension runs Facebook's own check.
+ * extension runs Facebook's own check. Answers the check's signature.
  */
-private fun BytecodePatchContext.hookReelPlayButton(checker: String) {
+private fun BytecodePatchContext.hookReelPlayButton(checker: String): String {
     val checks = classDefByStrings(REELS_CONTROLS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::autoplayOffChecksCalled).toSet()
@@ -298,6 +303,7 @@ private fun BytecodePatchContext.hookReelPlayButton(checker: String) {
         """.trimIndent(),
         ExternalLabel("check", mutable.getInstruction(0)),
     )
+    return signature
 }
 
 /**

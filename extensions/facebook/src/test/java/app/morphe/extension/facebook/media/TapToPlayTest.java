@@ -301,6 +301,30 @@ public class TapToPlayTest {
         PauseForTests.resume();
     }
 
+    /**
+     * Pass 14 on the S22 with Facebook's autoplay set to Never: a reel a tap opened started 93 ms
+     * before its controls asked the autoplay-off check, and the play button sat over it while it
+     * played (#655). The controls' player reading PLAYING turns the check's yes into a no.
+     */
+    @Test
+    public void aReelAlreadyPlayingWhenItsControlsAreBuiltGetsNoPlayButton() {
+        assertTrue("a playing reel gets no button (#655)", TapToPlay.playingReelHidesButton(PlayerState.PLAYING));
+        for (PlayerState state : PlayerState.values()) {
+            if (state == PlayerState.PLAYING) continue;
+            assertFalse("a reel that isn't playing keeps its button: " + state, TapToPlay.playingReelHidesButton(state));
+        }
+        assertFalse(TapToPlay.playingReelHidesButton(null));
+        assertFalse(TapToPlay.playingReelHidesButton("PLAYING"));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue("the playing reel isn't counted: " + report, report.contains(TapToPlay.PLAYING_REEL_BUTTON + " 1"));
+        Settings.TAP_TO_PLAY.save(false);
+        assertFalse("with the switch off Facebook's answer stands", TapToPlay.playingReelHidesButton(PlayerState.PLAYING));
+        Settings.TAP_TO_PLAY.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(TapToPlay.playingReelHidesButton(PlayerState.PLAYING));
+        PauseForTests.resume();
+    }
+
     @Test
     public void theSwitchStartsOff() {
         assertFalse("the switch starts off", Settings.TAP_TO_PLAY.defaultValue);

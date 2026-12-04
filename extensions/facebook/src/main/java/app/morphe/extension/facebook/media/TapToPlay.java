@@ -230,6 +230,9 @@ public final class TapToPlay {
     private static int allowedSinceSummary;
     private static int heldSinceSummary;
     private static boolean reelButtonLogged;
+    private static boolean playingReelLogged;
+    /** The hook status name of {@link #playingReelHidesButton}. */
+    static final String PLAYING_REEL_BUTTON = "Reels play button over a playing reel";
     private static final Set<String> SETTINGS_LOGGED = new HashSet<>();
     private static final Map<Class<?>, Object> OFF_BY_TYPE = new HashMap<>();
 
@@ -699,6 +702,38 @@ public final class TapToPlay {
             HookStatus.threw(FamilyNames.TAP_TO_PLAY, "Reels autoplay check", failure);
             return false;
         }
+    }
+
+    /**
+     * Runs after the Reels controls' autoplay-off check said yes, where the controls are built and
+     * where they bind. A viewer a tap opened has often started its reel by the time it builds the
+     * reel's controls, before they listen for the PLAYING event that clears the play button, so that
+     * yes left the button over a reel that was already playing until a tap or Facebook's hide timer
+     * (#655). True turns the yes into a no: the switch is on and [playerState], the controls' own
+     * read of their player, is PLAYING.
+     */
+    public static boolean playingReelHidesButton(Object playerState) {
+        try {
+            HookStatus.invoked(FamilyNames.TAP_TO_PLAY);
+            if (!on() || !(playerState instanceof Enum)) return false;
+            HookStatus.bound(FamilyNames.TAP_TO_PLAY, PLAYING_REEL_BUTTON);
+            if (!"PLAYING".equals(((Enum<?>) playerState).name())) return false;
+            HookStatus.counted(FamilyNames.TAP_TO_PLAY, PLAYING_REEL_BUTTON);
+            logPlayingReelOnce();
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, PLAYING_REEL_BUTTON, failure);
+            return false;
+        }
+    }
+
+    private static void logPlayingReelOnce() {
+        synchronized (LOG_LOCK) {
+            if (playingReelLogged) return;
+            playingReelLogged = true;
+        }
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
+                () -> "Tap to play: a reel already playing when its controls were built gets no play button");
     }
 
     private static void logReelButtonOnce() {
