@@ -450,7 +450,7 @@ class ReturnRefreshShapesTest {
     )
 
     @Test
-    fun `onBackPressed asks right before a feed that isn't at the top scrolls there and a yes ends the press`() {
+    fun `onBackPressed asks right before its at-the-top test, either way, and a yes ends the press`() {
         assertTrue(isHomeBack(homeBack()))
         assertFalse(isHomeBack(homeBack(name = "onBackPressedAtTop")))
         assertFalse(isHomeBack(homeBack(parameters = listOf(feed), static = true)))
@@ -459,18 +459,25 @@ class ReturnRefreshShapesTest {
 
         val back = homeBack()
         val before = back.body()
-        back.holdBackToTopBeforeIt()
+        back.askBackOnHomeAtItsTest()
         val after = back.body()
         assertEquals(listOf(Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN,
-            Opcode.IF_EQZ), after.subList(6, 12).map { it.opcode })
-        assertEquals("Lapp/morphe/extension/facebook/feed/HomeBack;->holdScrollToTop()Z",
+            Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN, Opcode.CONST_16, Opcode.GOTO,
+            Opcode.IF_EQZ), after.subList(6, 18).map { it.opcode })
+        assertEquals("Lapp/morphe/extension/facebook/feed/HomeBack;->backScrolled()Z",
             (after[7] as ReferenceInstruction).reference.toString())
-        assertEquals(List(5) { 0 }, listOf(6, 8, 9, 10, 11).map { (after[it] as OneRegisterInstruction).registerA })
+        assertEquals("Lapp/morphe/extension/facebook/feed/HomeBack;->backAtTop()Z",
+            (after[11] as ReferenceInstruction).reference.toString())
+        assertEquals(List(9) { 0 },
+            listOf(6, 8, 9, 10, 12, 13, 14, 15, 17).map { (after[it] as OneRegisterInstruction).registerA })
+        assertEquals("a no at the top puts Facebook's true back", 1L, (after[15] as NarrowLiteralInstruction).narrowLiteral.toLong())
         val flow = ControlFlow.of(back)
-        assertEquals("a feed at the top goes on to Facebook's test", setOf(7, 11), flow.normal[6].toSet())
-        assertEquals("a no goes on to Facebook's test", setOf(10, 11), flow.normal[9].toSet())
-        assertEquals("Facebook's test still jumps to the scroll", setOf(12, 15), flow.normal[11].toSet())
-        assertEquals(before.map { it.opcode }, after.filterIndexed { index, _ -> index !in 6..10 }.map { it.opcode })
+        assertEquals("a feed at the top gets its own question", setOf(7, 11), flow.normal[6].toSet())
+        assertEquals("a no goes on to Facebook's test", setOf(10, 17), flow.normal[9].toSet())
+        assertEquals("a no at the top goes on to its true", setOf(14, 15), flow.normal[13].toSet())
+        assertEquals("and then to Facebook's test", setOf(17), flow.normal[16].toSet())
+        assertEquals("Facebook's test still jumps to the scroll", setOf(18, 21), flow.normal[17].toSet())
+        assertEquals(before.map { it.opcode }, after.filterIndexed { index, _ -> index !in 6..16 }.map { it.opcode })
 
         val refused = mapOf(
             "another class's isAtTop" to homeBack(ask = "invoke-virtual { p0 }, Lfixture/Other;->isAtTop()Z"),
@@ -487,7 +494,7 @@ class ReturnRefreshShapesTest {
         )
         for ((shape, method) in refused) {
             val count = method.body().size
-            assertThrows(shape, PatchException::class.java) { method.holdBackToTopBeforeIt() }
+            assertThrows(shape, PatchException::class.java) { method.askBackOnHomeAtItsTest() }
             assertEquals("$shape changed", count, method.body().size)
         }
     }

@@ -49,7 +49,8 @@ class ReturnRefreshFixtureTest {
     private val holdStalePost = "$extension->holdStalePost()Z"
     private val holdTabAutoRefresh = "$extension->holdTabAutoRefresh()Z"
     private val holdTabEntryHotLoad = "$extension->holdTabEntryHotLoad()Z"
-    private val holdScrollToTop = "Lapp/morphe/extension/facebook/feed/HomeBack;->holdScrollToTop()Z"
+    private val backScrolled = "Lapp/morphe/extension/facebook/feed/HomeBack;->backScrolled()Z"
+    private val backAtTop = "Lapp/morphe/extension/facebook/feed/HomeBack;->backAtTop()Z"
     private val keepProfile = "$extension->keepProfileOnPictureSync(Ljava/lang/Object;Ljava/lang/String;)Z"
 
     /** What the dex files holding the in-app checks' callers load: two kept method names and the pause worker's event. */
@@ -101,7 +102,7 @@ class ReturnRefreshFixtureTest {
     @Test
     fun `the extension has the entries the patch calls, public and static`() {
         for (entry in listOf(skip, holdWarmStart, resetToFeed, keepFeedWhileAway, holdAutoScroll, noteHotStart,
-            holdStalePost, holdTabAutoRefresh, holdTabEntryHotLoad, holdScrollToTop, keepProfile)) {
+            holdStalePost, holdTabAutoRefresh, holdTabEntryHotLoad, backScrolled, backAtTop, keepProfile)) {
             val method = ExtensionDex.classDef(entry.substringBefore("->")).methods.associateBy(::signature)[entry]
             assertTrue("the extension has no $entry", method != null)
             assertTrue("$entry isn't public static",
@@ -389,22 +390,34 @@ class ReturnRefreshFixtureTest {
         assertEquals("$name: the rest of the tab entry", entry.body().map { it.opcode },
             entryBody.filterIndexed { index, _ -> index !in hotLoad..hotLoad + 2 }.map { it.opcode })
 
-        // Right before onBackPressed's not-at-the-top jump: a feed at the top goes on to it, one that
-        // isn't asks, and a yes answers the press handled. Both no's land on Facebook's own test.
+        // Right before onBackPressed's at-the-top test: a feed that isn't at the top asks one
+        // question and one that is asks the other, and a yes answers the press handled. A no lands
+        // on Facebook's own test with Facebook's answer back in its register (#247, #675).
         val backBody = patched(back).body()
-        val backHook = backBody.subList(backTest, backTest + 5)
+        val backHook = backBody.subList(backTest, backTest + 11)
         assertEquals("$name: the Back hook", listOf(Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
-            Opcode.RETURN), backHook.map { it.opcode })
-        assertEquals("$name: the Back question", holdScrollToTop, backHook[1].call())
-        assertEquals("$name: the Back registers", List(4) { atTop },
-            listOf(backHook[0], backHook[2], backHook[3], backHook[4]).map { (it as OneRegisterInstruction).registerA })
+            Opcode.RETURN, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN, Opcode.CONST_16,
+            Opcode.GOTO), backHook.map { it.opcode })
+        assertEquals("$name: the scrolled Back question", backScrolled, backHook[1].call())
+        assertEquals("$name: the Back at the top question", backAtTop, backHook[5].call())
+        assertEquals("$name: the Back registers", List(9) { atTop },
+            listOf(0, 2, 3, 4, 6, 7, 8, 9).map { (backHook[it] as OneRegisterInstruction).registerA } +
+                (backBody[backTest + 11] as OneRegisterInstruction).registerA)
+        assertEquals("$name: a no at the top puts Facebook's true back", 1L,
+            (backHook[9] as NarrowLiteralInstruction).narrowLiteral.toLong())
         val backFlow = ControlFlow.of(patched(back))
-        assertTrue("$name: a feed at the top doesn't go on to Facebook's test", backTest + 5 in backFlow.normal[backTest])
-        assertTrue("$name: a no doesn't reach Facebook's test", backTest + 5 in backFlow.normal[backTest + 3])
-        assertEquals("$name: Facebook's test", Opcode.IF_EQZ, backBody[backTest + 5].opcode)
-        assertEquals("$name: one Back question", 1, backBody.count { it.call() == holdScrollToTop })
-        assertEquals("$name: the rest of onBackPressed", back.body().map { it.opcode },
-            backBody.filterIndexed { index, _ -> index !in backTest until backTest + 5 }.map { it.opcode })
+        assertEquals("$name: a feed at the top asks its own question", setOf(backTest + 1, backTest + 5),
+            backFlow.normal[backTest].toSet())
+        assertTrue("$name: a scrolled no doesn't reach Facebook's test", backTest + 11 in backFlow.normal[backTest + 3])
+        assertEquals("$name: a no at the top doesn't reach its true", setOf(backTest + 8, backTest + 9),
+            backFlow.normal[backTest + 7].toSet())
+        assertEquals("$name: the true doesn't reach Facebook's test", setOf(backTest + 11), backFlow.normal[backTest + 10].toSet())
+        assertEquals("$name: Facebook's test", Opcode.IF_EQZ, backBody[backTest + 11].opcode)
+        assertEquals("$name: one scrolled Back question", 1, backBody.count { it.call() == backScrolled })
+        assertEquals("$name: one Back at the top question", 1, backBody.count { it.call() == backAtTop })
+        fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+        assertEquals("$name: the rest of onBackPressed", back.body().map { kind(it.opcode) },
+            backBody.filterIndexed { index, _ -> index !in backTest until backTest + 11 }.map { kind(it.opcode) })
 
         // The profile listener asks first, with the screen its own fields hold and the getter's name,
         // and a yes returns before anything changes. Every no lands on Facebook's first instruction.
@@ -422,7 +435,6 @@ class ReturnRefreshFixtureTest {
             assertTrue("$name: a no at $branch doesn't reach Facebook's code", 11 in listenerFlow.normal[branch])
         }
         assertEquals("$name: one profile question", 1, listenerBody.count { it.call() == keepProfile })
-        fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
         assertEquals("$name: the rest of the listener",
             profileListener.body().map { kind(it.opcode) }.filter { it != Opcode.NOP },
             listenerBody.drop(11).map { kind(it.opcode) }.filter { it != Opcode.NOP })

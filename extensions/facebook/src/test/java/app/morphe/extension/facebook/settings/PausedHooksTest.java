@@ -563,9 +563,9 @@ public class PausedHooksTest {
                 // A friend's profile left as it is when your own picture syncs (#637).
                 () -> ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.FRIEND), "A04"),
                 () -> {
-                    // A Back on a scrolled Home (#247), past the last one's two seconds so it's a first Back.
+                    // A Back on a scrolled Home (#247, #675), past the last one's two seconds so it's a first Back.
                     SystemClock.sleep(3_000);
-                    return HomeBack.holdScrollToTop();
+                    return HomeBack.backScrolled();
                 }));
         // A story Facebook's own detection marked as made with AI, one only its creator labelled as AI,
         // and a reel whose GenAI attribution carries the detected flag, at both levels a page of reels

@@ -59,6 +59,7 @@ public class HomeBackTest {
         Settings.BACK_KEEPS_HOME.resetToDefault();
         Settings.BLOCK_RETURN_REFRESH.resetToDefault();
         Settings.HIDE_BACK_REMINDER.resetToDefault();
+        Settings.BACK_LEAVES_FACEBOOK.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         LogBufferManager.clearLogBuffer();
         HookStatus.clear();
@@ -237,6 +238,60 @@ public class HomeBackTest {
         SystemClock.sleep(HomeBack.CLOSED_OVER_FEED_MS + 500);
         ReturnRefresh.skip();
         assertTrue("feed resume", HomeBack.closedOverFeedAt(SystemClock.elapsedRealtime(), true));
+    }
+
+    /** A screen in front with the focus, past the second a resume counts as a screen closing. */
+    private static ActivityController<Activity> focusedScreen() {
+        HomeBack.watch(RuntimeEnvironment.getApplication());
+        ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).setup();
+        screen.windowFocusChanged(true);
+        SystemClock.sleep(HomeBack.CLOSED_OVER_FEED_MS + 500);
+        return screen;
+    }
+
+    /**
+     * Back on Home leaves Facebook (#675): a Back at the top of the feed and one on a scrolled feed
+     * both send Facebook to the background, ahead of Back leaves Home where it is and its toast.
+     */
+    @Test public void backOnHomeSendsFacebookToTheBackgroundFromTheTopOrNot() {
+        Settings.BACK_LEAVES_FACEBOOK.save(true);
+        ActivityController<Activity> top = focusedScreen();
+        assertTrue("the Back at the top was Facebook's", HomeBack.backAtTop());
+        assertTrue("Facebook stayed in front", Shadows.shadowOf(top.get()).isTaskMovedToBack());
+
+        ActivityController<Activity> scrolled = focusedScreen();
+        assertTrue("the Back on a scrolled feed was Facebook's", HomeBack.backScrolled());
+        assertTrue("Facebook stayed in front", Shadows.shadowOf(scrolled.get()).isTaskMovedToBack());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNull("Back leaves Home where it is said its line too", ShadowToast.getLatestToast());
+        assertTrue(String.join("\n", HookStatus.report()),
+                String.join("\n", HookStatus.report()).contains("sent Facebook to the background on Back"));
+    }
+
+    /** A Back that closed a screen over the feed (#378) keeps the feed and Facebook in front. */
+    @Test public void aBackThatClosedAScreenOverTheFeedKeepsFacebookInFront() {
+        Settings.BACK_LEAVES_FACEBOOK.save(true);
+        ActivityController<Activity> screen = focusedScreen();
+        screen.windowFocusChanged(false);
+        assertTrue("the feed went to the top or reloaded", HomeBack.backAtTop());
+        assertFalse("Facebook went to the background", Shadows.shadowOf(screen.get()).isTaskMovedToBack());
+        assertTrue(HomeBack.backScrolled());
+        assertFalse(Shadows.shadowOf(screen.get()).isTaskMovedToBack());
+    }
+
+    /** Off or paused, the top is Facebook's and a scrolled Home is Back leaves Home where it is's. */
+    @Test public void switchedOffOrPausedBackOnHomeStaysInFacebook() {
+        ActivityController<Activity> screen = focusedScreen();
+        assertFalse("switched off, the top isn't Facebook's", HomeBack.backAtTop());
+        assertTrue("a scrolled Home lost its own switch", HomeBack.backScrolled());
+        assertFalse(Shadows.shadowOf(screen.get()).isTaskMovedToBack());
+
+        Settings.BACK_LEAVES_FACEBOOK.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused", HomeBack.backAtTop());
+        SystemClock.sleep(HomeBack.SECOND_BACK_MS + 500);
+        assertFalse("paused", HomeBack.backScrolled());
+        assertFalse(Shadows.shadowOf(screen.get()).isTaskMovedToBack());
     }
 
     /** The toast fits two lines of about 28 characters in every language Hushfacebook carries. */

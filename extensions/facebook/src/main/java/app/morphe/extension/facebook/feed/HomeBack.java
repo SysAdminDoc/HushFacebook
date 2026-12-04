@@ -37,6 +37,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * return on, a Back that arrives while another window over the feed has the focus, or within
  * {@link #CLOSED_OVER_FEED_MS} of the feed's screen getting it back, keeps the feed where it is
  * without a word, and leaves the second-Back count alone.
+ *
+ * <p>Back on Home leaves Facebook (#675) goes further: a Back on Home, at the top of the feed or
+ * not, sends Facebook to the background the way the Home button does, so the feed neither scrolls
+ * up nor reloads and is where you left it when you come back. A Back that closed a screen over the
+ * feed keeps the feed instead, as above.
  */
 public final class HomeBack {
     /** How long after the toast a Back still counts as the second one. */
@@ -46,6 +51,8 @@ public final class HomeBack {
     private static final String KEPT = "kept Home where it was on Back";
     private static final String LET_FACEBOOK = "let Facebook go to the top on a second Back";
     private static final String KEPT_AFTER_CLOSE = "kept the feed on a Back that closed a screen over it";
+    private static final String LEFT = "sent Facebook to the background on Back";
+    private static final String COULD_NOT_LEAVE = "Back on Home found no screen to send to the background";
     /** When the last Back that kept Home showed its toast, or -1 once a second Back used it. */
     private static long keptAt = -1;
     /** When the screen in front last got the focus back or resumed, or the feed came back to it, or -1. */
@@ -98,9 +105,59 @@ public final class HomeBack {
     }
 
     /**
-     * Called in NewsFeedFragment's onBackPressed once it knows the feed isn't at the top, before it
-     * scrolls there. True ends the press as handled with the feed where it is, and a toast says a
-     * second Back goes to the top. A failure gives Facebook the press, as it would unpatched.
+     * Called in NewsFeedFragment's onBackPressed once nothing over the feed took the press and it
+     * knows the feed isn't at the top, before it scrolls there. True ends the press as handled with
+     * the feed where it is: Facebook sent to the background with Back on Home leaves Facebook on,
+     * else {@link #holdScrollToTop}. A failure gives Facebook the press, as it would unpatched.
+     */
+    public static boolean backScrolled() {
+        return leftOnBack(false) || holdScrollToTop();
+    }
+
+    /**
+     * Called in NewsFeedFragment's onBackPressed once nothing over the feed took the press and it
+     * knows the feed is at the top, before it refreshes it there. True ends the press as handled,
+     * with Facebook sent to the background, only with Back on Home leaves Facebook on.
+     */
+    public static boolean backAtTop() {
+        return leftOnBack(true);
+    }
+
+    /**
+     * With Back on Home leaves Facebook on, sends Facebook to the background and answers true, or
+     * keeps the feed as it is on a Back that closed a screen over it. False, for Facebook's own, with
+     * the switch off, paused, settings not ready, no screen to send back, and on a failure.
+     */
+    private static boolean leftOnBack(boolean atTop) {
+        try {
+            if (!Utils.settingsReady() || !Settings.BACK_LEAVES_FACEBOOK.get()) return false;
+            HookStatus.invoked(FamilyNames.RETURN_REFRESH);
+            if (closedOverFeedAt(SystemClock.elapsedRealtime(), frontFocused())) {
+                Logger.printDebug(() -> "Home back: Back as a screen over the feed closed: kept the feed, Facebook stays");
+                HookStatus.counted(FamilyNames.RETURN_REFRESH, KEPT_AFTER_CLOSE);
+                return true;
+            }
+            Activity activity = front.get();
+            if (activity == null) activity = Utils.getActivity();
+            if (activity != null && activity.moveTaskToBack(true)) {
+                Logger.printDebug(() -> "Home back: Back on Home" + (atTop ? " at the top" : "")
+                        + ": sent Facebook to the background");
+                HookStatus.counted(FamilyNames.RETURN_REFRESH, LEFT);
+                return true;
+            }
+            Logger.printDebug(() -> "Home back: no screen to send to the background, so Back is Facebook's");
+            HookStatus.counted(FamilyNames.RETURN_REFRESH, COULD_NOT_LEAVE);
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.RETURN_REFRESH, "Back on Home leaves Facebook", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Back on a scrolled Home with Back leaves Home where it is on, through {@link #backScrolled}.
+     * True ends the press as handled with the feed where it is, and a toast says a second Back goes
+     * to the top. A failure gives Facebook the press, as it would unpatched.
      */
     public static boolean holdScrollToTop() {
         try {

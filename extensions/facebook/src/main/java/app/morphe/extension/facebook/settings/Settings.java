@@ -227,6 +227,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_back_reminder", FALSE, Setting.parent(BACK_KEEPS_HOME));
 
     /**
+     * Back on Home sends Facebook to the background, at the top of the feed or not, so the feed
+     * neither scrolls up nor reloads (#675). Ahead of Back leaves Home where it is when both are on.
+     */
+    public static final BooleanSetting BACK_LEAVES_FACEBOOK =
+            new BooleanSetting("hushfacebook_back_leaves_facebook", FALSE);
+
+    /**
      * Feed posts Facebook's own detection marked as made with AI. Off until one AI-labeled and one
      * ordinary post have been recorded on a signed-in feed and the rule told them apart.
      */

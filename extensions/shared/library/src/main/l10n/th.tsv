@@ -294,6 +294,8 @@ Pressing Back on a scrolled Home no longer jumps to the top and reloads the feed
 Press Back again to go to the top	กดปุ่มย้อนกลับอีกครั้งเพื่อไปยังด้านบนสุด
 Hide the Back reminder	ซ่อนการแจ้งเตือนปุ่มย้อนกลับ
 Back keeps your place without saying "Press Back again to go to the top".	ปุ่มย้อนกลับจะรักษาตำแหน่งของคุณไว้โดยไม่แสดงข้อความ "กดปุ่มย้อนกลับอีกครั้งเพื่อไปยังด้านบนสุด"
+Back on Home leaves Facebook	ปุ่มย้อนกลับบนหน้าหลักออกจาก Facebook
+Pressing Back on Home sends Facebook to the background, like the Home button, so the feed doesn't jump to the top or reload. It's where you left it when you come back.	การกดปุ่มย้อนกลับบนหน้าหลักจะส่ง Facebook ไปทำงานเบื้องหลังเหมือนปุ่มโฮม โดยฟีดจะไม่ข้ามไปด้านบนสุดหรือรีโหลด เมื่อกลับมา ฟีดจะอยู่ตรงที่คุณค้างไว้
 A finished story stays on screen until you tap or swipe. Turn this off for Facebook's timing.	สตอรี่ที่เล่นจบแล้วจะยังคงแสดงอยู่บนหน้าจอจนกว่าคุณจะแตะหรือปัด ปิดตัวเลือกนี้เพื่อใช้การจับเวลาตามปกติของ Facebook
 View stories anonymously	ดูสตอรี่แบบไม่เปิดเผยตัวตน
 Facebook isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you. Stories you watch to the end show as watched on this phone only, until that person posts a new one.	Facebook จะไม่ทราบว่าคุณดูสตอรี่ใดบ้าง คุณจึงไม่ปรากฏในรายชื่อผู้ชม ทั้งนี้การตอบกลับหรือการแสดงความรู้สึกจะยังคงแสดงตัวตนของคุณ สตอรี่ที่คุณดูจนจบจะแสดงว่าดูแล้วบนโทรศัพท์เครื่องนี้เท่านั้น จนกว่าบุคคลนั้นจะโพสต์สตอรี่ใหม่

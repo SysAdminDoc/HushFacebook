@@ -294,6 +294,8 @@ Pressing Back on a scrolled Home no longer jumps to the top and reloads the feed
 Press Back again to go to the top	Başa gitmek için yeniden Geri'ye bas
 Hide the Back reminder	Geri hatırlatmasını gizle
 Back keeps your place without saying "Press Back again to go to the top".	Geri, “Başa gitmek için yeniden Geri'ye bas” demeden konumunu korur.
+Back on Home leaves Facebook	Ana Sayfa'da Geri Facebook'tan çıkar
+Pressing Back on Home sends Facebook to the background, like the Home button, so the feed doesn't jump to the top or reload. It's where you left it when you come back.	Ana Sayfa'da Geri'ye basmak, ana ekran tuşu gibi Facebook'u arka plana alır ve akış başa atlamaz ya da yenilenmez. Geri döndüğünde kaldığın yerde olur.
 A finished story stays on screen until you tap or swipe. Turn this off for Facebook's timing.	Biten bir hikaye, dokunana veya kaydırana kadar ekranda kalır. Facebook'un zamanlamasını kullanmak için bunu kapat.
 View stories anonymously	Hikayeleri anonim olarak izle
 Facebook isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you. Stories you watch to the end show as watched on this phone only, until that person posts a new one.	Facebook hangi hikayeleri izlediğini öğrenmez, bu yüzden izleyici listelerinde yer almazsın. Yanıt vermek veya tepki bırakmak yine de seni gösterir. Sonuna kadar izlediğin hikayeler, o kişi yenisini paylaşana kadar yalnızca bu telefonda izlenmiş görünür.

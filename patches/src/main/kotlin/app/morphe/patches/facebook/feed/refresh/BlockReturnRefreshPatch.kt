@@ -126,7 +126,8 @@ internal const val SCROLL_TO_TOP = "scrollToTop"
 
 /** How far into the not-at-the-top block onBackPressed calls scrollToTop: 585 calls it second. */
 internal const val SCROLL_TO_TOP_REACH = 4
-private const val HOLD_SCROLL_TO_TOP = "$EXTENSION_PACKAGE/feed/HomeBack;->holdScrollToTop()Z"
+private const val BACK_SCROLLED = "$EXTENSION_PACKAGE/feed/HomeBack;->backScrolled()Z"
+private const val BACK_AT_TOP_HOOK = "$EXTENSION_PACKAGE/feed/HomeBack;->backAtTop()Z"
 
 /**
  * Stops what Facebook does to the feed when it returns to view: the refresh FeedRefreshTriggerController
@@ -149,10 +150,11 @@ private const val HOLD_SCROLL_TO_TOP = "$EXTENSION_PACKAGE/feed/HomeBack;->holdS
  * still loads. The friendly feed's first load of a launch, which onTabEntered starts on the first
  * entry, is left alone: it's what fills the feed.
  *
- * Back on Home has a switch of its own (#247). NewsFeedFragment's onBackPressed scrolls a feed that
- * isn't at the top back to it and refreshes there, which loses the post you came back to. Right
- * after it learns the feed isn't at the top, it asks the extension, and a yes ends the press as
- * handled with the feed where it is. A feed at the top goes on to Facebook's code without asking.
+ * Back on Home has two switches of its own. NewsFeedFragment's onBackPressed scrolls a feed that
+ * isn't at the top back to it and refreshes there, which loses the post you came back to (#247),
+ * and refreshes a feed already at the top. Right after it learns whether the feed is at the top, it
+ * asks the extension, and a yes ends the press as handled with the feed where it is: kept on Home,
+ * or with Facebook sent to the background (#675).
  *
  * Pages and profiles have none of the feed's checks, but they jumped back to their newest post on a
  * return all the same (#637): Facebook's background picture sync, which often runs a few seconds
@@ -170,7 +172,8 @@ val blockReturnRefreshPatch = patch(
     description = "Keeps your place in the feed when you come back to Facebook within ten minutes, or any time " +
         "with No time limit on, so you don't lose what you were reading. Pages and other people's profiles stay " +
         "where you left them too. A second switch, Back leaves Home where it " +
-        "is, stops Back on a scrolled Home from jumping to the top and reloading. Both start off. Turn them on in " +
+        "is, stops Back on a scrolled Home from jumping to the top and reloading, and Back on Home leaves Facebook " +
+        "sends Facebook to the background instead. All start off. Turn them on in " +
         "Hushfacebook settings > News feed.",
 ) {
     category("Navigation")
@@ -276,7 +279,7 @@ val blockReturnRefreshPatch = patch(
         hotStartCheck.noteHotStartFirst()
         tabFetch.holdTabAutoRefreshBeforeIt()
         tabEntry.holdTabEntryHotLoadBeforeIt(friendlyLoaders, classDefOf)
-        homeBack.holdBackToTopBeforeIt()
+        homeBack.askBackOnHomeAtItsTest()
         // Pages and profiles (#637) have no feed checks, and a build that moved their listener still
         // keeps the feed's place.
         try {
@@ -825,23 +828,32 @@ internal fun homeBackToTop(method: Method): Int {
 }
 
 /**
- * Asks the extension right before onBackPressed sends a feed that isn't at the top to its scroll
- * there and, on a yes, answers true, the press handled, with the feed where it is. A feed at the top
- * goes on without asking. The question borrows the register the is-at-the-top answer sits in: it's
- * 0 whenever the question is asked and 0 again, the same false, whenever Facebook's test runs on
- * after it (see [homeBackToTop]).
+ * Asks the extension right before onBackPressed's is-at-the-top test, one question for a feed that
+ * isn't at the top, before its scroll there, and another for one that is, before its refresh there.
+ * A yes answers true, the press handled, with the feed where it is. The questions borrow the
+ * register the is-at-the-top answer sits in, and each no puts Facebook's answer back in it before
+ * Facebook's test runs on: 0, the same false, from the first, and 1 for a feed at the top (see
+ * [homeBackToTop]). Every value it holds there is a boolean, as Facebook's own was.
  */
-internal fun MutableMethod.holdBackToTopBeforeIt() {
+internal fun MutableMethod.askBackOnHomeAtItsTest() {
     val test = homeBackToTop(this)
     val answer = getInstruction<OneRegisterInstruction>(test).registerA
     addInstructionsWithLabels(
         test,
         """
-            if-nez v$answer, :facebook
-            invoke-static { }, $HOLD_SCROLL_TO_TOP
+            if-nez v$answer, :top
+            invoke-static { }, $BACK_SCROLLED
             move-result v$answer
             if-eqz v$answer, :facebook
             return v$answer
+            :top
+            invoke-static { }, $BACK_AT_TOP_HOOK
+            move-result v$answer
+            if-eqz v$answer, :keep
+            return v$answer
+            :keep
+            const/16 v$answer, 0x1
+            goto :facebook
         """,
         ExternalLabel("facebook", getInstruction(test)),
     )

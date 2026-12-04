@@ -531,6 +531,9 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_BACK_REMINDER,
                         L10n.t("Back keeps your place without saying \"Press Back again to go to the top\"."))
                         .needs(Settings.BACK_KEEPS_HOME));
+                feed.addPreference(toggle(context, Settings.BACK_LEAVES_FACEBOOK,
+                        L10n.t("Pressing Back on Home sends Facebook to the background, like the Home button, so the "
+                                + "feed doesn't jump to the top or reload. It's where you left it when you come back.")));
             }
             subheading(feed, L10n.t("Content filters"));
             if (build.contains(PatchFamily.SEEN_POSTS)) {
