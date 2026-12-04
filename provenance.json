@@ -629,6 +629,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/SearchWords.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's settings search words: the table of words people type for what the settings call something else, and the rule that a typed word finds the settings' word in English and in the shown language only at the start of a word, with Thai and the CJK blocks matched anywhere. The table is rewritten for Facebook's sections and rows (Tab bar, Chats and Messenger, ads, News feed, Marketplace, Lock Facebook and the rest), plurals fall back to their singular, and the matching runs over SettingsNavigation's search texts in place of SettingsSearch.matchesTerms."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/misc/settings/SettingsLogo.kt"
       ],
       "origin": "ported",

@@ -856,10 +856,12 @@ final class SettingsNavigation extends BaseAdapter {
         };
         Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
         if (!terms.isEmpty()) {
+            // Each typed word with the settings' words it stands for, "navbar" with Tab bar (SearchWords).
+            String[][] needs = SearchWords.needs(terms);
             for (Preference row : backup) {
-                if (row != null && SettingsSearch.matchesTerms(terms, row.getTitle(), row.getSummary())) visible.add(row);
+                if (row != null && SearchWords.holdsAll(needs, row.getTitle(), row.getSummary())) visible.add(row);
             }
-            if (favorites != null && SettingsSearch.matchesTerms(terms, favorites.getTitle(), favorites.getSummary()))
+            if (favorites != null && SearchWords.holdsAll(needs, favorites.getTitle(), favorites.getSummary()))
                 visible.add(favorites);
             for (Section section : sections) {
                 boolean headingAdded = false;
@@ -871,7 +873,7 @@ final class SettingsNavigation extends BaseAdapter {
                         subheading = row.getTitle();
                         continue;
                     }
-                    if (!SettingsSearch.matchesTerms(terms, section.category.getTitle(), section.alias, subheading,
+                    if (!SearchWords.holdsAll(needs, section.category.getTitle(), section.alias, subheading,
                             row.getTitle(), row.getSummary(), TextUtils.join(" ", SettingsRows.aliases(row)))) continue;
                     if (!headingAdded) visible.add(section.category);
                     headingAdded = true;
@@ -881,7 +883,7 @@ final class SettingsNavigation extends BaseAdapter {
             boolean supportAdded = false;
             for (Preference row : new Preference[]{report, restartNow, supportProject}) {
                 if (row == restartNow && ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) > 0) continue;
-                if (!SettingsSearch.matchesTerms(terms, support.getTitle(), row.getTitle(), row.getSummary())) continue;
+                if (!SearchWords.holdsAll(needs, support.getTitle(), row.getTitle(), row.getSummary())) continue;
                 if (!supportAdded) visible.add(supportHeading);
                 supportAdded = true;
                 visible.add(row);
