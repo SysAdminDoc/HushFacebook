@@ -13,6 +13,8 @@ import android.preference.Preference;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -32,6 +34,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowDialog;
@@ -138,6 +141,42 @@ public class SettingsPageLookTest {
         page.navigation.navigate("News feed");
         row = laidOut(rowView(key));
         assertEquals(View.VISIBLE, row.findViewById(android.R.id.summary).getVisibility());
+    }
+
+    /**
+     * Opening the screen, a section, a section from its tile or a jump to one never puts the cursor
+     * in the search box or raises the keyboard.
+     */
+    @Test public void openingTheScreenOrATileLeavesTheSearchBoxAndTheKeyboardAlone() {
+        EditText search = search(dialog.getView());
+        assertNotNull("no search box", search);
+        assertCalm("the opened screen", search);
+        tap("section_Appearance");
+        assertCalm("an opened section", search);
+        tap(GRID);
+        page.navigation.navigate("");
+        tapTile(L10n.t("Downloads"));
+        assertCalm("a tile", search);
+        page.navigation.navigate("Stories");
+        assertCalm("a jump", search);
+    }
+
+    private void assertCalm(String what, EditText search) {
+        ShadowLooper.idleMainLooper();
+        assertFalse(what + " put the cursor in the search box", search.hasFocus());
+        InputMethodManager keyboard = controller.get().getSystemService(InputMethodManager.class);
+        assertFalse(what + " raised the keyboard", Shadows.shadowOf(keyboard).isSoftInputVisible());
+    }
+
+    private static EditText search(View view) {
+        if (view instanceof EditText) return (EditText) view;
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                EditText found = search(((ViewGroup) view).getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private void tapTile(String name) {
