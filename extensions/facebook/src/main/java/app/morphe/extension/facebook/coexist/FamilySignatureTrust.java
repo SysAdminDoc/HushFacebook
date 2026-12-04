@@ -188,7 +188,11 @@ public final class FamilySignatureTrust {
         if (packages == null) return false;
         try {
             Set<String> ours = currentSigners(packages, context.getPackageName());
-            return !ours.isEmpty() && !Collections.disjoint(ours, META_SIGNER_DIGESTS);
+            boolean meta = !ours.isEmpty() && !Collections.disjoint(ours, META_SIGNER_DIGESTS);
+            // A re-signed build that reads as Meta's hid the warning that Restore screens is missing (#658).
+            Logger.printDebug(() -> "Restore screens: this install reports " + ours.size() + " signer(s) for itself, "
+                    + (meta ? "one of them Meta's" : "none of them Meta's") + ": " + shortDigests(ours));
+            return meta;
         } catch (Throwable failure) {
             Logger.printInfo(() -> "Could not tell whether this build carries Meta's key: "
                     + failure.getClass().getName());
@@ -254,6 +258,16 @@ public final class FamilySignatureTrust {
         PackageInfo info = packages.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES);
         SigningInfo signing = info.signingInfo;
         return signing == null ? Collections.emptySet() : hashes(signing.getApkContentsSigners());
+    }
+
+    /** The first twelve digits of each digest, enough to tell keys apart in a log. */
+    private static String shortDigests(Set<String> digests) {
+        StringBuilder names = new StringBuilder();
+        for (String digest : digests) {
+            if (names.length() > 0) names.append(", ");
+            names.append(digest, 0, Math.min(12, digest.length()));
+        }
+        return names.toString();
     }
 
     private static Set<String> hashes(@Nullable Signature[] signatures) throws Exception {

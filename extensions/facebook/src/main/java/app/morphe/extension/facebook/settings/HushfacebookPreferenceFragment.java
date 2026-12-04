@@ -696,7 +696,11 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Nullable
     private static Preference missingRestoreTrustRow(Context context, Set<PatchFamily> build) {
         if (build.contains(PatchFamily.RESTORE_TRUST)) return null;
-        if (FamilySignatureTrust.thisBuildCarriesMetaKey(context)) return null;
+        if (FamilySignatureTrust.thisBuildCarriesMetaKey(context)) {
+            Logger.printDebug(() -> "Restore screens: not in this build, no warning since this install carries Meta's key");
+            return null;
+        }
+        Logger.printDebug(() -> "Restore screens: not in this build, warning shown on the settings page");
         Preference row = info(context, L10n.t("Profiles, photos and posts won't open"),
                 L10n.f("Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and "
                         + "some of Facebook's Settings pages.", L10n.isolate(FamilyNames.RESTORE_TRUST)));
