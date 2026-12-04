@@ -23,6 +23,9 @@ import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.widget.FrameLayout;
+
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -32,6 +35,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -389,8 +393,8 @@ public class TopBarColorTest {
         TranslucentBars.StripFrost frost = (TranslucentBars.StripFrost) screen.bars.strip;
         assertNotNull(frost);
 
-        int tint = TranslucentBars.stripTint(strip);
-        assertEquals("the tint reads Facebook's color, as see-through as before",
+        int tint = frost.tint;
+        assertEquals("the tint reads Facebook's color, as see-through as a frosted bar's with no top bar this frame",
                 (TranslucentBars.seeThrough(255, true) << 24) | (TranslucentBarsForTests.TOP_COLOUR & 0xFFFFFF), tint);
         Recording turned = new Recording();
         TranslucentBars.StripFrost.turnOver(turned, frost.blur, 720, 75, tint,
@@ -404,6 +408,79 @@ public class TopBarColorTest {
         TranslucentBars.StripFrost.turnOver(plain, frost.blur, 720, 75, tint, null, new Paint(), new Rect());
         assertEquals("unpainted, Facebook's tint", tint, (int) plain.colours.get(0));
         assertTrue(plain.boxes.isEmpty());
+        screen.bars.giveBack();
+    }
+
+    /**
+     * One frame of [screen] as a phone draws it, with Facebook's strip [inset] tall behind the
+     * status bar painted and frosted, which a test window with no insets and no hardware canvas
+     * leaves out of the frame itself.
+     */
+    private static void frameWithStrip(TranslucentBarsForTests screen, int inset) {
+        screen.bars.update();
+        screen.bars.painter.strip(screen.window, inset, screen.bars.painter.wanted(), screen.bars);
+        screen.bars.frostStrip(screen.window, screen.page, inset);
+    }
+
+    /**
+     * Lays [screen] out again as {@link TranslucentBarsForTests#strip} did, 720 wide with the strip
+     * [inset] tall over the page, so a pending layout at the test window's own width doesn't narrow
+     * the content under the strip.
+     */
+    private static void layOutWithStrip(TranslucentBarsForTests screen, int inset) {
+        ShadowLooper.idleMainLooper();
+        View content = screen.activity.findViewById(android.R.id.content);
+        content.measure(View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1600 + inset, View.MeasureSpec.EXACTLY));
+        content.layout(0, 0, 720, 1600 + inset);
+    }
+
+    /**
+     * #671: past the top of the feed the top bar goes see-through, and the strip above it has to go
+     * with it. The strip's own fill drew at full strength under its frost, so where the band copied
+     * from under the bar was clear, the feed's top padding, the strip stayed the whole color over a
+     * bar gone dark, and the top of the screen read as two tones. Under its frost the strip's own
+     * fill is clear, and the frost draws the color at the top bar's alpha.
+     */
+    @Test
+    @Config(sdk = 34)
+    public void aFrostedStripGoesAsSeeThroughAsTheTopBar() {
+        Settings.TOP_BAR_COLOR.save("#1E3A8A");
+        Settings.TRANSLUCENT_BARS.save(true);
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        RecyclerView feed = new RecyclerView(screen.activity, true);
+        View first = new View(screen.activity);
+        FrameLayout.LayoutParams firstRow = new FrameLayout.LayoutParams(720, 400);
+        firstRow.topMargin = 88;
+        feed.addView(first, firstRow);
+        screen.page.addView(feed, new FrameLayout.LayoutParams(720, 1600));
+        screen.layOut();
+        View strip = screen.strip(75, TranslucentBarsForTests.TOP_COLOUR);
+
+        frameWithStrip(screen, 75);
+        assertNotNull("the strip got its frost", screen.bars.strip);
+        assertEquals("at the top of the feed the bar keeps the whole color", 255, coatOf(screen.topHolder).getAlpha());
+        assertEquals("the strip's own fill is clear under its frost", 0, coatOf(strip).getAlpha());
+        assertEquals("and its frost draws the whole color", 255,
+                Color.alpha(((TranslucentBars.StripFrost) screen.bars.strip).tint));
+
+        firstRow.topMargin = -200;
+        first.setLayoutParams(firstRow);
+        layOutWithStrip(screen, 75);
+        frameWithStrip(screen, 75);
+        int bar = coatOf(screen.topHolder).getAlpha();
+        assertTrue("scrolled, the bar is see-through: " + bar, bar < 255);
+        assertEquals("and the strip's own fill still clear", 0, coatOf(strip).getAlpha());
+        assertEquals("the strip as see-through as the bar", bar,
+                Color.alpha(((TranslucentBars.StripFrost) screen.bars.strip).tint));
+        assertSame("the frost still finds the strip with its fill clear", strip, screen.bars.stripNow(screen.window, 75));
+
+        Settings.TRANSLUCENT_BARS.save(false);
+        screen.bars.update();
+        assertNull("See-through off takes the strip's frost away", screen.bars.strip);
+        screen.bars.painter.strip(screen.window, 75, screen.bars.painter.wanted(), screen.bars);
+        assertEquals("and gives the strip its whole color back", 255, coatOf(strip).getAlpha());
+        assertEquals(NAVY, pixel(coatOf(strip), 720, 75, 360));
         screen.bars.giveBack();
     }
 }

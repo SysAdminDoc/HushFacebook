@@ -15,6 +15,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
@@ -1076,9 +1077,10 @@ public class TranslucentBarsTest {
         assertEquals("blurred at a quarter of the size", 180, frost.blur.getRight());
         assertEquals(19, frost.blur.getBottom());
         int kept = TranslucentBars.seeThrough(255, true);
-        assertEquals((kept << 24) | 0x242526, TranslucentBars.stripTint(strip));
-        assertEquals("Facebook's own colour stays under it", TranslucentBarsForTests.TOP_COLOUR,
-                ((ColorDrawable) strip.getBackground()).getColor());
+        assertEquals((kept << 24) | 0x242526, frost.tint);
+        assertEquals("Facebook's own colour is clear under it, which the frost draws (#671)", 0,
+                Color.alpha(((ColorDrawable) strip.getBackground()).getColor()));
+        assertSame("and the strip is still found", strip, screen.bars.stripNow(screen.window, 75));
 
         Tracking turned = new Tracking();
         TranslucentBars.StripFrost.turnOver(turned, frost.blur, 720, 75, 0x80123456, null, new Paint(), new Rect());
@@ -1094,6 +1096,8 @@ public class TranslucentBarsTest {
 
         screen.bars.frostStrip(screen.window, null, 75);
         assertNull("no top bar over a page, the strip as Facebook paints it", screen.bars.strip);
+        assertEquals("its own colour back", TranslucentBarsForTests.TOP_COLOUR,
+                ((ColorDrawable) strip.getBackground()).getColor());
         screen.bars.frostStrip(screen.window, screen.page, 75);
         assertNotNull(screen.bars.strip);
         screen.bars.giveBack();

@@ -546,6 +546,15 @@ public final class TranslucentBars {
      */
     @Nullable
     static View stripOf(View window, int inset) {
+        return stripOf(window, inset, null);
+    }
+
+    /**
+     * The strip as {@link #stripOf(View, int)} finds it, or one whose fill is clear because
+     * [cleared], a window's fills, holds it with Facebook's color in it: a frosted strip (#671).
+     */
+    @Nullable
+    static View stripOf(View window, int inset, @Nullable Map<Drawable, Fill> cleared) {
         if (inset <= 0) return null;
         View content = window.getRootView().findViewById(android.R.id.content);
         if (!(content instanceof ViewGroup)) return null;
@@ -556,17 +565,20 @@ public final class TranslucentBars {
             if (child.getLeft() != 0 || child.getTop() != 0 || child.getWidth() != group.getWidth()
                     || child.getHeight() != inset) continue;
             Drawable background = child.getBackground();
-            if (background instanceof ColorDrawable && Color.alpha(((ColorDrawable) background).getColor()) > 0) {
-                return child;
-            }
+            if (!(background instanceof ColorDrawable)) continue;
+            if (Color.alpha(((ColorDrawable) background).getColor()) > 0) return child;
+            Fill fill = cleared == null ? null : cleared.get(background);
+            if (fill != null && fill.facebooks > 0 && fill.left == reading(background)) return child;
         }
         return null;
     }
 
-    /** The colour drawn over [strip]'s frost: its own, as see-through as a frosted bar's fill. */
-    static int stripTint(View strip) {
-        int colour = ((ColorDrawable) strip.getBackground()).getColor();
-        return (seeThrough(Color.alpha(colour), true) << 24) | (colour & 0xFFFFFF);
+    /**
+     * The colour drawn over a strip's frost: [colour], the strip's, at [facebooks], Facebook's alpha
+     * on it, keeping [kept] of 255 of it, which is what the top bar keeps of its own (#671).
+     */
+    static int stripTint(int colour, int facebooks, int kept) {
+        return (seeThrough(facebooks, kept) << 24) | (colour & 0xFFFFFF);
     }
 
     /**
@@ -973,6 +985,11 @@ public final class TranslucentBars {
          * a list at its top.
          */
         private float edge = 1f;
+        /**
+         * How much of its own alpha the top bar kept this frame, of 255, which the strip behind the
+         * status bar keeps too (#671), or -1 before a top bar is made see-through.
+         */
+        private int topKept = -1;
         /** The feed list the top bar was last found over, and when to look for it again. */
         private WeakReference<View> feed = new WeakReference<>(null);
         private long nextFeedLook;
@@ -1050,6 +1067,7 @@ public final class TranslucentBars {
                 look(window);
             }
             frame++;
+            topKept = -1;
             painter.begin();
             int height = window.getHeight();
             boolean blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && window.isHardwareAccelerated();
@@ -1100,6 +1118,7 @@ public final class TranslucentBars {
                 if (holdsTopBar && under != null) topHost = under;
                 seen.setEmpty();
                 edge = holdsTopBar && !tabsBelow ? contentUnder(under != null ? under : under(bar), rows, now) : 1f;
+                if (holdsTopBar) topKept = keptNow(under != null);
                 float shown = keep(bar, bar, row, under != null, 1f, 0);
                 edge = 1f;
                 if (under != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -1124,9 +1143,17 @@ public final class TranslucentBars {
                 painter.finish(painted, this);
             }
             if (!seeThrough) return;
+            // The strip first: its fill, cleared under its frost, is seen this frame, so it isn't
+            // given back and cleared again on every frame, which would draw forever (#671).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) frostStrip(window, topHost, statusBarTop(window));
             forgetUnseen();
             dropStaleFrost();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) frostStrip(window, topHost, statusBarTop(window));
+        }
+
+        /** The strip behind the status bar over [window], [inset] tall, even while its fill is clear under its frost. */
+        @Nullable
+        View stripNow(View window, int inset) {
+            return stripOf(window, inset, fills);
         }
 
         /**
@@ -1541,18 +1568,30 @@ public final class TranslucentBars {
 
         /** Scales [drawn]'s alpha, unless it still shows what this left on it. */
         void makeSeeThrough(Drawable drawn, boolean frosted) {
+            if (fills.get(drawn) == null) HookStatus.counted(FAMILY, MADE_SEE_THROUGH);
+            holdAt(drawn, keptNow(frosted));
+        }
+
+        /** How much of its own alpha a fill keeps now, of 255, with or without frost under it. */
+        private int keptNow(boolean frosted) {
+            int see = keptAlpha(frosted);
+            return Math.round(see + (255 - see) * (1f - edge));
+        }
+
+        /**
+         * Leaves [drawn] [kept] of 255 of Facebook's alpha, unless it still shows what this left on
+         * it, and answers Facebook's alpha on it.
+         */
+        int holdAt(Drawable drawn, int kept) {
             Fill fill = fills.get(drawn);
             int now = reading(drawn);
-            int see = keptAlpha(frosted);
-            int kept = Math.round(see + (255 - see) * (1f - edge));
             if (fill != null && fill.left == now && fill.kept == kept) {
                 fill.frame = frame;
-                return;
+                return fill.facebooks;
             }
             if (fill == null) {
                 fill = new Fill();
                 fills.put(drawn, fill);
-                HookStatus.counted(FAMILY, MADE_SEE_THROUGH);
                 // Its own state, so a colour Facebook shares between views changes only here.
                 drawn.mutate();
                 fill.facebooks = drawn.getAlpha();
@@ -1564,6 +1603,7 @@ public final class TranslucentBars {
             drawn.setAlpha(seeThrough(fill.facebooks, kept));
             fill.left = reading(drawn);
             fill.frame = frame;
+            return fill.facebooks;
         }
 
         /** Gives back the alpha of each fill no bar showed this frame, which Facebook took out or hid. */
@@ -1651,7 +1691,7 @@ public final class TranslucentBars {
          */
         @RequiresApi(Build.VERSION_CODES.S)
         void frostStrip(View window, @Nullable View host, int inset) {
-            View found = host == null ? null : stripOf(window, inset);
+            View found = host == null ? null : stripNow(window, inset);
             StripFrost frost = (StripFrost) strip;
             if (frost != null && (frost.strip != found || frost.host != host)) {
                 dropStrip();
@@ -1673,12 +1713,25 @@ public final class TranslucentBars {
                 Logger.printDebug(() -> "See-through bars: frosting the status bar strip " + box(found)
                         + " from " + host.getClass().getSimpleName());
             }
-            frost.update(stripTint(found), frame, TopBarColor.coloursOf(found.getBackground()));
+            // The frost draws the whole strip: its own fill under it would show through wherever
+            // the band copied from under the top bar is clear, at full strength over a bar gone
+            // see-through (#671). So the fill is clear, and the tint keeps what the top bar keeps.
+            Drawable background = found.getBackground();
+            if (frost.cleared != null && frost.cleared != background) forget(frost.cleared);
+            int facebooks = holdAt(background, 0);
+            frost.cleared = background;
+            int kept = topKept >= 0 ? topKept : keptAlpha(true);
+            int colour = ((ColorDrawable) background).getColor();
+            frost.update(stripTint(colour, facebooks, kept), frame, TopBarColor.coloursOf(background));
         }
 
         /** Takes the strip's frost away, leaving the strip as Facebook paints it. */
         private void dropStrip() {
-            if (strip != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ((StripFrost) strip).remove();
+            if (strip != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                StripFrost frost = (StripFrost) strip;
+                frost.remove();
+                if (frost.cleared != null) forget(frost.cleared);
+            }
             strip = null;
         }
 
@@ -1838,8 +1891,9 @@ public final class TranslucentBars {
      * under the top bar, just below the strip and as tall as it, blurred as a bar's frost is and
      * drawn turned over: the band's top row lies along the strip's bottom edge, against the top
      * bar's frost, which starts from that same row, so the two blurs meet without a seam. The
-     * strip's own colour goes over it as see-through as a frosted bar's fill, and Facebook's
-     * drawable is left as it is under both.
+     * strip's own colour goes over it as see-through as the top bar's fill is, and Facebook's
+     * drawable under both is clear while the frost is there, so the strip shows what the bar
+     * under it shows (#671).
      */
     @RequiresApi(Build.VERSION_CODES.S)
     static final class StripFrost extends Drawable {
@@ -1854,6 +1908,11 @@ public final class TranslucentBars {
         private final int[] hostOrigin = new int[2];
         /** What draws the Top bar color over the frost (#671). */
         private final Paint brush = new Paint();
+        /** The strip's fill this frost cleared, which gets Facebook's alpha back when it goes (#671). */
+        @Nullable
+        Drawable cleared;
+        /** The tint drawn over the band at the last update. */
+        int tint;
         int frame;
 
         /** The blur's radius in pixels, from the Blur strength picked (#596). */
@@ -1883,6 +1942,7 @@ public final class TranslucentBars {
          */
         void update(int tint, int frame, @Nullable int[] colours) {
             this.frame = frame;
+            this.tint = tint;
             int width = strip.getWidth();
             int height = strip.getHeight();
             if (getBounds().width() != width || getBounds().height() != height) setBounds(0, 0, width, height);

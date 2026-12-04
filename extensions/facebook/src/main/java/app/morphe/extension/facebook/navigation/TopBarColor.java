@@ -248,7 +248,7 @@ public final class TopBarColor {
          * and the window's own status bar background where Facebook colors that instead.
          */
         void strip(View window, int inset, int[] colours, TranslucentBars.Bars bars) {
-            View strip = TranslucentBars.stripOf(window, inset);
+            View strip = bars.stripNow(window, inset);
             if (strip != null && coat(strip, strip.getBackground(), colours, bars)) {
                 HookStatus.counted(FAMILY, STRIP_PAINTED);
                 Logger.printDebug(() -> "Top bar color: painting the status bar strip");
@@ -274,13 +274,12 @@ public final class TopBarColor {
                 paintedNow = true;
                 return false;
             }
-            if (!(background instanceof ColorDrawable) || background instanceof Coat
-                    || Color.alpha(((ColorDrawable) background).getColor()) == 0) {
-                return false;
-            }
+            if (!(background instanceof ColorDrawable) || background instanceof Coat) return false;
             ColorDrawable facebooks = (ColorDrawable) background;
-            // Facebook's own alpha first, so the coat starts from it and See-through bars scales the coat.
+            // Facebook's own alpha first, so the coat starts from it and See-through bars scales the
+            // coat. A strip's fill is clear under its frost until then (#671).
             bars.forget(facebooks);
+            if (Color.alpha(facebooks.getColor()) == 0) return false;
             Coat coat = new Coat(facebooks, colours);
             coat.frame = frame;
             Coat old = coats.put(view, coat);
