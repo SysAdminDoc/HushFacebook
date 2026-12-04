@@ -611,6 +611,56 @@ class StoryViewerCleanupFixtureTest {
     }
 
     /**
+     * #490: the one method putting up the "Are you interested in stories from ...?" question over a
+     * Page's story asks the extension right after it takes down an earlier question, and on a yes
+     * returns before it pauses the story, logs the impression or builds anything.
+     */
+    @Test
+    fun `each declared build's stories interest question asks the extension after the take-down`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val shows = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it.toString() == "Lcom/facebook/litho/LithoView;" } }) {
+                    !it.definingClass.startsWith(EXTENSION_PACKAGE) && isInterestPromptShow(it)
+                }
+                assertEquals("$name: methods putting up the stories interest question", 1, shows.size)
+                val show = shows.single()
+                val stock = show.code()
+                // Positive control: Facebook's own method adds the question to the screen.
+                assertTrue("$name: the method never adds the question", stock.any {
+                    ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "addView"
+                })
+                val cleared = interestPromptCleared(show)
+                assertNotNull("$name: the method doesn't take down an earlier question first", cleared)
+                // The take-down passes false, so it posts nothing that would pause or resume the story.
+                val flag = (stock[cleared!!] as FiveRegisterInstruction).registerD
+                val flagSet = stock.take(cleared).last { it is OneRegisterInstruction && it.registerA == flag }
+                assertEquals("$name: the take-down doesn't pass false", 0, (flagSet as NarrowLiteralInstruction).narrowLiteral)
+
+                val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(show.definingClass)).values.toList())
+                context.hideInterestPrompt()
+                val code = context.mutableClassDefBy(show.definingClass).methods.single { it.signature() == show.signature() }.code()
+                val at = cleared + 1
+                assertEquals("$name: the take-down isn't Facebook's own", stock.take(at).map { it.opcode }, code.take(at).map { it.opcode })
+                assertEquals("$name: the method doesn't stop on a yes",
+                    listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID),
+                    code.subList(at, at + 4).map { it.opcode })
+                assertEquals("$name: the method asks another switch", HIDE_INTEREST_PROMPT, code[at].reference())
+                assertEquals("$name: the method checks another register than the answer",
+                    (code[at + 1] as OneRegisterInstruction).registerA, (code[at + 2] as OneRegisterInstruction).registerA)
+                val starts = offsets(code)
+                assertEquals("$name: a no doesn't go on to Facebook's question",
+                    starts[at + 4], starts[at + 2] + (code[at + 2] as OffsetInstruction).codeOffset)
+                assertEquals("$name: the rest of the method isn't Facebook's", stock.drop(at).unpadded(), code.drop(at + 4).unpadded())
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
      * #542: both bars under someone else's story draw nothing on a yes. The component building the
      * reply bar section answers null first thing, and the feedback bar's check says no first thing,
      * which its render already answers with null.
@@ -1278,7 +1328,7 @@ class StoryViewerCleanupFixtureTest {
             STORY_VIEWER_CLEANUP to WITHOUT_CREATE_CARDS, STORY_VIEWER_CLEANUP to IS_CREATE_CARD,
             STORY_VIEWER_CLEANUP to CUBE_TURN, STORY_PROGRESS_BAR to SEGMENTS_MOVED,
             STORY_VIEWER_CLEANUP to HIDE_FOLLOW, STORY_VIEWER_CLEANUP to SHOW_UP_NEXT, STORY_VIEWER_CLEANUP to HIDE_UP_NEXT_CHOOSER,
-            STORY_VIEWER_CLEANUP to HIDE_REPLY_BAR,
+            STORY_VIEWER_CLEANUP to HIDE_REPLY_BAR, STORY_VIEWER_CLEANUP to HIDE_INTEREST_PROMPT,
             STORY_VIEWER_CLEANUP to HIDE_STORY_TIME, STORY_VIEWER_CLEANUP to SHOWS_TIME_LINE,
             STORY_VIEWER_CLEANUP to SHOWS_TIME_BESIDE_LABEL, STORY_VIEWER_CLEANUP to WITH_STORY_TIME)) {
             val method = ExtensionDex.classDef(owner).methods.singleOrNull {

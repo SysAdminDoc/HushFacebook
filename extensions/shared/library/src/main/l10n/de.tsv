@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Karte „Als Nächstes“ ausblenden
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Startet die nächsten Storys sofort, ohne die Karte „Als Nächstes“, die über der ersten herunterzählt. Gilt ab dem nächsten Öffnen der Storys.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Interessenfrage bei Storys ausblenden
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Stoppt die Frage, die über der Story einer Seite auftaucht und wissen will, ob dich Storys dieser Seite interessieren. Die Story läuft weiter. Gilt ab der nächsten Story, die du öffnest.
 Hide create story cards	Story-erstellen-Karten ausblenden
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Entfernt die Karten zwischen Storys, die dich auffordern, selbst eine zu erstellen, auch die bildschirmfüllende Karte, die dich bittet, die Story mit Fotos aus deiner Galerie fortzusetzen. Gilt ab dem nächsten Öffnen der Storys.
 Progress bar at the bottom	Fortschrittsbalken unten

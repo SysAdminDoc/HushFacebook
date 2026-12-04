@@ -2764,6 +2764,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Ocultar o cartão A seguir
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Começa os próximos stories na hora, sem o cartão A seguir que faz uma contagem regressiva sobre o primeiro. Vale a partir da próxima vez que você abrir os stories.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Ocultar a pergunta de interesse nos stories
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Impede a pergunta que aparece sobre o story de uma Página perguntando se você se interessa pelos stories dela, e o story continua tocando. Vale a partir do próximo story que você abrir.
 Hide create story cards	Ocultar cartões de criar story
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Tira os cartões entre os stories que pedem para você criar um, inclusive o cartão em tela cheia que pede para você continuar o story com fotos da sua galeria. Vale a partir da próxima vez que você abrir os stories.
 Progress bar at the bottom	Barra de progresso embaixo

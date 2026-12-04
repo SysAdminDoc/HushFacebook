@@ -2882,6 +2882,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	隱藏「接下來」卡片
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	立即開始播放接下來的限時動態，不再顯示在第一則上倒數的「接下來」卡片。下次開啟限時動態時生效。
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	隱藏限時動態興趣提示
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	不再跳出在粉絲專頁限時動態上詢問你是否對其限時動態感興趣的問題，限時動態會繼續播放。從你開啟的下一則限時動態開始生效。
 Hide create story cards	隱藏建立限時動態卡片
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	移除限時動態之間邀請你發佈限時動態的卡片，包括邀請你用相簿照片繼續限時動態的全螢幕卡片。下次開啟限時動態時生效。
 Progress bar at the bottom	底部進度列

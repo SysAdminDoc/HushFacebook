@@ -2934,6 +2934,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Скрыть карточку «Далее»
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Сразу запускает следующие Истории без карточки «Далее», которая ведёт обратный отсчёт поверх первой. Действует при следующем открытии Историй.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Скрывать вопросы об интересе к Историям
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Не даёт появиться вопросу поверх Истории Страницы о том, интересны ли вам её Истории, и История продолжает воспроизводиться. Действует со следующей открытой Истории.
 Hide create story cards	Скрыть карточки создания Истории
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Убирает карточки между Историями, которые предлагают создать свою, в том числе полноэкранную карточку, которая предлагает продолжить Историю с фото из вашей галереи. Действует при следующем открытии Историй.
 Progress bar at the bottom	Полоса прогресса внизу

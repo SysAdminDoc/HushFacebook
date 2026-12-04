@@ -21,12 +21,14 @@ import app.morphe.patches.facebook.feed.switchTarget
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.misc.upsells.definesImmutableCopy
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
@@ -270,8 +272,8 @@ val storyViewerCleanupPatch = patch(
     name = "Clean up the story viewer",
     description = "Switches that take the song and effect credits and the Subscribe and Follow buttons off a " +
         "story, the suggested replies or the whole reply bar off the bottom, the Up next cards off the next " +
-        "people's stories and the end of someone's stories, and the cards between stories that ask you to make " +
-        "your own out of the viewer. Two more " +
+        "people's stories and the end of someone's stories, the cards between stories that ask you to make " +
+        "your own, and the question asking if you're interested in a Page's stories out of the viewer. Two more " +
         "add a thin progress bar along the bottom like the one on Reels and swap the cube turn between people's " +
         "stories for a plain slide. Another puts how long ago a story was posted next to the name on stories that " +
         "leave it out, like a Page's. All start off. Turn them on in Hushfacebook settings > Stories.",
@@ -289,6 +291,7 @@ val storyViewerCleanupPatch = patch(
         hideStoryFollow()
         skipUpNextCard()
         skipUpNextChooser()
+        hideInterestPrompt()
         hideStoryReplyBar()
         keepSwipeUpReplyClosed()
         hideCreateStoryCards()
@@ -781,6 +784,87 @@ internal fun BytecodePatchContext.skipUpNextChooser() {
         ExternalLabel("facebooks_check", decide.getInstruction(0)),
     )
     mutableOf(factoryType, factory).answerWhen(HIDE_UP_NEXT_CHOOSER, "const/4 v0, 0x0")
+}
+
+/** Whether to stop before the "Are you interested in stories from ...?" question goes up (#490). */
+internal const val HIDE_INTEREST_PROMPT = "$STORY_VIEWER_CLEANUP->hideInterestPrompt()Z"
+
+private const val PROMPT_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+private const val PROMPT_VIEW = "Lcom/facebook/litho/LithoView;"
+
+/** android.R.id.content, the activity's own frame the interest question is added to. */
+private const val PROMPT_FRAME = 0x1020002
+
+/** The interest question's component takes the Page's name and the callbacks of its buttons. */
+private val PROMPT_INIT = listOf("Ljava/lang/String;") + List(4) { "Lkotlin/jvm/functions/Function0;" }
+
+/**
+ * Whether [method] pops up the "Are you interested in stories from ...?" question over a Page's story
+ * (#490): a static taking the session, its own manager and the Page's name, which builds the question's
+ * component from that name and four callbacks and adds it in a LithoView to the activity's content
+ * frame. Read from 588, 2026-12-03: arm64 LX/0BIW;->A00 and armeabi-v7a LX/0BIZ;->A00, called from
+ * the two runnables Facebook keeps the names ShapeYourStoriesDialogManager$scheduleShowDialog... on.
+ */
+internal fun isInterestPromptShow(method: Method): Boolean {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V") return false
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    if (parameters != listOf(PROMPT_SESSION, method.definingClass, "Ljava/lang/String;")) return false
+    val code = method.implementation?.instructions?.toList() ?: return false
+    fun calls(test: (MethodReference) -> Boolean) =
+        code.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let(test) == true }
+    return createsInstance(method, PROMPT_VIEW) &&
+        code.any { it is NarrowLiteralInstruction && it.narrowLiteral == PROMPT_FRAME } &&
+        calls { it.name == "findViewById" } &&
+        calls { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == PROMPT_INIT }
+}
+
+/**
+ * Where [show] takes down an earlier question before building the next: its call, among its first
+ * few instructions, to a static of its own class taking the manager and a boolean (false here, so
+ * nothing else happens). Null when it isn't there.
+ */
+internal fun interestPromptCleared(show: Method): Int? {
+    val code = show.implementation?.instructions?.toList() ?: return null
+    return code.take(4).indexOfFirst { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_STATIC && reference != null &&
+            reference.definingClass == show.definingClass && reference.returnType == "V" &&
+            reference.parameterTypes.map(CharSequence::toString) == listOf(show.definingClass, "Z")
+    }.takeIf { it >= 0 }
+}
+
+/**
+ * Keeps the "Are you interested in stories from ...?" question off a Page's story (#490). The method
+ * that puts it up first takes down an earlier one, which also drops that story from Facebook's set of
+ * stories showing the question, and then pauses the story, logs the impression and adds the question.
+ * Right after the take-down it asks the extension, and on a yes returns, so the story never pauses.
+ */
+internal fun BytecodePatchContext.hideInterestPrompt() {
+    val found = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(PROMPT_VIEW)) { classDef ->
+        if (!classDef.type.startsWith(EXTENSION_PACKAGE)) found += classDef.methods.filter(::isInterestPromptShow)
+    }
+    val show = found.singleOrNull()
+        ?: refuse("expected one method putting up the stories interest question, found ${found.size}")
+    val cleared = interestPromptCleared(show)
+        ?: refuse("${show.definingClass}->${show.name} doesn't take down an earlier question first")
+    val at = cleared + 1
+    val flow = ControlFlow.of(show)
+    val landed = flow.normal.indices.any { it != cleared && at in flow.normal[it] } ||
+        flow.exceptional.any { at in it }
+    if (landed) refuse("${show.definingClass}->${show.name} branches onto instruction $at")
+    val method = mutableOf(show.definingClass, show)
+    val answer = method.freeLocalsAt(STORY_VIEWER_CLEANUP_PATCH, at, 1, highest = 255).single()
+    method.addInstructionsWithLabels(
+        at,
+        """
+            invoke-static { }, $HIDE_INTEREST_PROMPT
+            move-result v$answer
+            if-eqz v$answer, :facebooks_question
+            return-void
+        """,
+        ExternalLabel("facebooks_question", method.getInstruction(at)),
+    )
 }
 
 /** Whether [method] makes a new [type]. */

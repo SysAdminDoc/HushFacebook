@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	ซ่อนการ์ด "ถัดไป"
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	เริ่มสตอรี่ถัดไปทันทีโดยไม่มีการ์ด "ถัดไป" ที่นับถอยหลังบนสตอรี่แรก มีผลในครั้งถัดไปที่คุณเปิดสตอรี่
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	ซ่อนข้อความถามความสนใจในสตอรี่
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	หยุดคำถามที่เด้งขึ้นบนสตอรี่ของเพจเพื่อถามว่าคุณสนใจสตอรี่จากเพจนั้นไหม และสตอรี่จะเล่นต่อไป จะมีผลตั้งแต่สตอรี่ถัดไปที่คุณเปิด
 Hide create story cards	ซ่อนการ์ดชวนสร้างสตอรี่
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	นำการ์ดระหว่างสตอรี่ที่ชวนให้คุณสร้างสตอรี่ออก รวมถึงการ์ดแบบเต็มหน้าจอที่ชวนให้คุณเล่าสตอรี่ต่อด้วยรูปภาพจากแกลเลอรีของคุณ มีผลในครั้งถัดไปที่คุณเปิดสตอรี่
 Progress bar at the bottom	แถบแสดงความคืบหน้าที่ด้านล่าง

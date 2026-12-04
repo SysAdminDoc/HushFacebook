@@ -127,6 +127,7 @@ public enum PatchFamily {
     STORY_VIEWER_CLEANUP(FamilyNames.STORY_VIEWER_CLEANUP, "storyViewerCleanup", null,
             Settings.HIDE_STORY_CREDITS, Settings.HIDE_STORY_REPLY_SUGGESTIONS, Settings.HIDE_STORY_SUBSCRIBE,
             Settings.HIDE_STORY_FOLLOW, Settings.HIDE_STORY_REPLY_BAR, Settings.HIDE_STORY_UP_NEXT,
+            Settings.HIDE_STORY_INTEREST_PROMPT,
             Settings.HIDE_STORY_CREATE_CARDS, Settings.STORY_PROGRESS_BAR, Settings.STORY_FLAT_SLIDE,
             Settings.SHOW_STORY_TIME),
     STORY_RINGS(FamilyNames.STORY_RINGS, "storyRings", null,

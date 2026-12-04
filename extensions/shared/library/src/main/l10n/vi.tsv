@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Ẩn thẻ Tiếp theo
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Phát ngay các tin tiếp theo, không có thẻ Tiếp theo đếm ngược trên tin đầu tiên. Áp dụng từ lần tiếp theo bạn mở tin.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Ẩn câu hỏi quan tâm trên tin
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Chặn câu hỏi hiện lên trên tin của một Trang để hỏi bạn có quan tâm đến tin của Trang đó không, và tin vẫn tiếp tục phát. Áp dụng từ tin tiếp theo bạn mở.
 Hide create story cards	Ẩn thẻ tạo tin
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Bỏ các thẻ giữa các tin mời bạn tạo tin, kể cả thẻ toàn màn hình mời bạn tiếp tục tin bằng ảnh trong thư viện của bạn. Áp dụng từ lần tiếp theo bạn mở tin.
 Progress bar at the bottom	Thanh tiến trình ở dưới

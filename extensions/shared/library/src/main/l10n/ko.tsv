@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	다음 스토리 카드 숨기기
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	첫 번째 스토리 위에서 카운트다운하는 "다음" 카드 없이 다음 스토리를 바로 시작해요. 다음에 스토리를 열 때 적용돼요.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	스토리 관심 질문 숨기기
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	페이지 스토리 위에 뜨는, 그 페이지의 스토리에 관심이 있는지 묻는 질문을 막아요. 스토리는 계속 재생돼요. 다음에 여는 스토리부터 적용돼요.
 Hide create story cards	스토리 만들기 카드 숨기기
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	갤러리 사진으로 스토리를 이어 가라는 전체 화면 카드를 포함해, 스토리 사이에 표시되는 스토리 만들기 요청 카드를 없애요. 다음에 스토리를 열 때 적용돼요.
 Progress bar at the bottom	하단 진행률 바

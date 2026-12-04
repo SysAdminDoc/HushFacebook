@@ -417,6 +417,8 @@ public class ColdStartHooksTest {
         assertTrue("a story page opened before the context skipped its Up next card", StoryViewerCleanup.showUpNext(true));
         assertFalse("someone's last story before the context skipped the Up next chooser",
                 StoryViewerCleanup.hideUpNextChooser());
+        assertFalse("a Page's story before the context skipped the interest question",
+                StoryViewerCleanup.hideInterestPrompt());
         assertTrue("a Page's story built before the context got the time", StoryViewerCleanup.hideTime(true));
         assertFalse("a Page's story header built before the context read its line", StoryViewerCleanup.showsTimeLine("10h"));
         assertFalse("a story played before the context got a progress bar", StoryProgressBarForTests.drawsABar());

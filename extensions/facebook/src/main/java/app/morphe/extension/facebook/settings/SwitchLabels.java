@@ -165,6 +165,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_STORY_SUBSCRIBE) return L10n.t("Hide the Subscribe button");
         if (setting == Settings.HIDE_STORY_FOLLOW) return L10n.t("Hide the Follow button");
         if (setting == Settings.HIDE_STORY_UP_NEXT) return L10n.t("Hide the Up next card");
+        if (setting == Settings.HIDE_STORY_INTEREST_PROMPT) return L10n.t("Hide story interest prompts");
         if (setting == Settings.HIDE_STORY_REPLY_BAR) return L10n.t("Hide the reply bar");
         if (setting == Settings.HIDE_STORY_CREATE_CARDS) return L10n.t("Hide create story cards");
         if (setting == Settings.STORY_PROGRESS_BAR) return L10n.t("Progress bar at the bottom");

@@ -262,6 +262,7 @@ public final class SettingsBackup {
             Settings.HIDE_STORY_FOLLOW,
             Settings.HIDE_STORY_REPLY_BAR,
             Settings.HIDE_STORY_UP_NEXT,
+            Settings.HIDE_STORY_INTEREST_PROMPT,
             Settings.HIDE_STORY_CREATE_CARDS,
             Settings.STORY_PROGRESS_BAR,
             Settings.STORY_FLAT_SLIDE,

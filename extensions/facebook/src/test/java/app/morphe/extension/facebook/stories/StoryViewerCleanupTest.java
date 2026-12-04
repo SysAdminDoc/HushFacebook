@@ -55,6 +55,7 @@ public class StoryViewerCleanupTest {
         Settings.HIDE_STORY_SUBSCRIBE.resetToDefault();
         Settings.HIDE_STORY_FOLLOW.resetToDefault();
         Settings.HIDE_STORY_UP_NEXT.resetToDefault();
+        Settings.HIDE_STORY_INTEREST_PROMPT.resetToDefault();
         Settings.HIDE_STORY_REPLY_BAR.resetToDefault();
         Settings.HIDE_STORY_CREATE_CARDS.resetToDefault();
         Settings.STORY_FLAT_SLIDE.resetToDefault();
@@ -315,6 +316,28 @@ public class StoryViewerCleanupTest {
         SettingsContextRule.withoutContext(() ->
                 assertFalse("the chooser went before the settings were ready", StoryViewerCleanup.hideUpNextChooser()));
         assertTrue(statusLine(), statusLine().endsWith("Counted: " + StoryViewerCleanup.UP_NEXT_CHOOSER_SKIPPED + " 1"));
+    }
+
+    /**
+     * #490: the "Are you interested in stories from ...?" question over a Page's story goes with its
+     * own switch and no other, and comes back while paused or before the settings are ready.
+     */
+    @Test
+    public void theInterestSwitchStopsTheQuestion() {
+        assertFalse(Settings.HIDE_STORY_INTEREST_PROMPT.defaultValue);
+        assertTrue(PatchFamily.STORY_VIEWER_CLEANUP.switches.contains(Settings.HIDE_STORY_INTEREST_PROMPT));
+        assertFalse("off, the question went", StoryViewerCleanup.hideInterestPrompt());
+        Settings.HIDE_STORY_UP_NEXT.save(true);
+        Settings.HIDE_STORY_REPLY_BAR.save(true);
+        assertFalse("another switch took the question away", StoryViewerCleanup.hideInterestPrompt());
+        Settings.HIDE_STORY_INTEREST_PROMPT.save(true);
+        assertTrue("on, the question stayed", StoryViewerCleanup.hideInterestPrompt());
+        PauseForTests.pause(HushfacebookPause.Reason.CRASH_LOOP);
+        assertFalse("paused, the question went", StoryViewerCleanup.hideInterestPrompt());
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertFalse("the question went before the settings were ready", StoryViewerCleanup.hideInterestPrompt()));
+        assertTrue(statusLine(), statusLine().endsWith("Counted: " + StoryViewerCleanup.INTEREST_PROMPT_SKIPPED + " 1"));
     }
 
     /** #542: the bar under a story, repost, Send message and reactions, goes only with its own switch. */

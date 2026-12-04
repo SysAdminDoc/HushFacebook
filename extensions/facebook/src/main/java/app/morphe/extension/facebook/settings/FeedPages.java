@@ -1063,6 +1063,9 @@ final class FeedPages {
                 stories.addPreference(toggle(context, Settings.HIDE_STORY_UP_NEXT,
                         L10n.t("Starts the next stories right away, without the Up next card that counts down over "
                                 + "the first one. Applies the next time you open stories.")));
+                stories.addPreference(toggle(context, Settings.HIDE_STORY_INTEREST_PROMPT,
+                        L10n.t("Stops the question that pops up over a Page's story asking if you're interested in "
+                                + "stories from it, and the story keeps playing. Applies from the next story you open.")));
                 stories.addPreference(toggle(context, Settings.HIDE_STORY_CREATE_CARDS,
                         L10n.t("Takes out the cards between stories that ask you to make one, including the full "
                                 + "screen card that asks you to continue the story with photos from your gallery. "

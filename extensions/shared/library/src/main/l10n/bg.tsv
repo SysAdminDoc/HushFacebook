@@ -2878,6 +2878,10 @@ Takes the bar off the bottom of other people's stories, with the repost button, 
 # context: switch title on the Stories page; Up next is the card Facebook shows over the next stories while it counts down before they play
 Hide the Up next card	Скриване на картата „Следва“
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	Пуска следващите истории веднага, без картата „Следва“, която отброява над първата от тях. Важи, когато отвориш историите следващия път.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	Скриване на въпросите за интерес в историите
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	Спира въпроса, който изскача върху историята на страница и пита дали се интересуваш от историите ѝ, и историята продължава да върви. Важи от следващата история, която отвориш.
 Hide create story cards	Скриване на картите за създаване на история
 Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.	Маха картите между историите, които те подканват да направиш история, включително картата на цял екран, която те подканва да продължиш историята със снимки от галерията. Важи, когато отвориш историите следващия път.
 Progress bar at the bottom	Лента за напредъка отдолу

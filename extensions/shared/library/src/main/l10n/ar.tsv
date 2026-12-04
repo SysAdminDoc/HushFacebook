@@ -1711,6 +1711,10 @@ Speed on finished live videos	السرعة على الفيديوهات المب�
 Sports	الرياضة
 Start this download?	هل تبدأ هذا التنزيل؟
 Starts the next stories right away, without the Up next card that counts down over the first one. Applies the next time you open stories.	يبدأ القصص التالية فورًا، دون بطاقة التالي التي تعدّ عدّة فوق الأولى. يُطبّق في المرة التالية التي تفتح فيها القصص.
+# context: switch title under Stories; the prompt is Facebook's "Are you interested in stories from <Page>?" question over a Page's story
+Hide story interest prompts	إخفاء مطالبات الاهتمام بالقصص
+# context: description of that switch; the question is the one with Interested and Not interested buttons that Facebook pops up over a Page's story, pausing it
+Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.	يوقف السؤال الذي يظهر فوق قصة صفحة ويسألك إن كنت مهتمًا بقصصها، فتستمر القصة في التشغيل. يُطبّق من القصة التالية التي تفتحها.
 Start-up fix for x86 phones	إصلاح بدء التشغيل لهواتف x86
 Stay dim when I tap	البقاء خافتًا عندما أضغط
 Stay on a saved video when it ends	البقاء على فيديو محفوظ عندما ينتهي

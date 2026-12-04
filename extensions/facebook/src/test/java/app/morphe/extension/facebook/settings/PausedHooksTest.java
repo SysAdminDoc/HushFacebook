@@ -740,6 +740,7 @@ public class PausedHooksTest {
                 app.morphe.extension.facebook.stories.StoryViewerCleanup::hideReplyBar,
                 () -> !app.morphe.extension.facebook.stories.StoryViewerCleanup.showUpNext(true),
                 app.morphe.extension.facebook.stories.StoryViewerCleanup::hideUpNextChooser,
+                app.morphe.extension.facebook.stories.StoryViewerCleanup::hideInterestPrompt,
                 () -> !app.morphe.extension.facebook.stories.StoryViewerCleanup.hideTime(true),
                 () -> app.morphe.extension.facebook.stories.StoryViewerCleanup.showsTimeLine("10h"),
                 app.morphe.extension.facebook.stories.StoryViewerCleanupForTests::dropsACreateCard,

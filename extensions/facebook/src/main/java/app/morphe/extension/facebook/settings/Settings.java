@@ -624,6 +624,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_story_up_next", FALSE);
 
     /**
+     * The "Are you interested in stories from ...?" question that Facebook pops up over a Page's
+     * story, with Interested and Not interested buttons, never shows, and the story keeps playing
+     * ({@link app.morphe.extension.facebook.stories.StoryViewerCleanup}, #490). Starts off. Read
+     * each time Facebook goes to show the question.
+     */
+    public static final BooleanSetting HIDE_STORY_INTEREST_PROMPT =
+            new BooleanSetting("hushfacebook_hide_story_interest_prompt", FALSE);
+
+    /**
      * A story that leaves out how long ago it was posted, like a Page's, shows it next to the name
      * the way a friend's story does ({@link app.morphe.extension.facebook.stories.StoryViewerCleanup},
      * #563). Starts off. Read as each story's header is built.

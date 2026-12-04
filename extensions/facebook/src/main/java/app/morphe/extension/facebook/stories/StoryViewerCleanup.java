@@ -71,6 +71,9 @@ public final class StoryViewerCleanup {
     /** Counted each time the viewer goes on without the Up next card at the end of someone's stories (#544). */
     static final String UP_NEXT_CHOOSER_SKIPPED = "story Up next chooser skipped";
 
+    /** Counted each time a story plays on without the "Are you interested in stories from ...?" question (#490). */
+    static final String INTEREST_PROMPT_SKIPPED = "story interest question skipped";
+
     /** Counted each time the bar under a story isn't drawn (#542). */
     static final String REPLY_BAR_HIDDEN = "story reply bar hidden";
 
@@ -183,6 +186,25 @@ public final class StoryViewerCleanup {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_VIEWER_CLEANUP, "story Up next card", failure);
             return show;
+        }
+    }
+
+    /**
+     * Injection point, in the method that pops the "Are you interested in stories from ...?" question
+     * up over a Page's story (#490), right after it takes down an earlier one: whether to stop there.
+     * On a yes the question isn't built, so the story never pauses for it and keeps playing. Never
+     * throws.
+     */
+    public static boolean hideInterestPrompt() {
+        try {
+            HookStatus.invoked(FamilyNames.STORY_VIEWER_CLEANUP);
+            HookStatus.bound(FamilyNames.STORY_VIEWER_CLEANUP, "story interest question");
+            if (!Utils.settingsReady() || !Settings.HIDE_STORY_INTEREST_PROMPT.get()) return false;
+            HookStatus.counted(FamilyNames.STORY_VIEWER_CLEANUP, INTEREST_PROMPT_SKIPPED);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_VIEWER_CLEANUP, "story interest question", failure);
+            return false;
         }
     }
 
