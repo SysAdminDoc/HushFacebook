@@ -10,6 +10,7 @@ import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -21,15 +22,20 @@ import android.text.Spanned;
 import android.text.TextDirectionHeuristics;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.text.style.LineBackgroundSpan;
 import android.text.style.ReplacementSpan;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -205,6 +211,25 @@ public final class CaptionBackdrop {
 
     /** Whether a caption has been marked yet, so the text measure looks for a mark only once there can be one. */
     private static volatile boolean anyMarked;
+
+    /** The box {@link #forCaption} made on this thread a moment ago for a folded caption, for {@link #foldedText} (#490). */
+    private static final ThreadLocal<Drawable> FOLDED_BOX = new ThreadLocal<>();
+
+    /** The most folded captions whose drawn width is kept: a few screens of reels. */
+    static final int REACHES_KEPT = 64;
+
+    /**
+     * Each folded caption's {@link Reach}, by its line limit and what it says, the most recently used kept,
+     * so a caption built again, which Facebook can lay out from a layout it kept, finds the one it had (#490).
+     */
+    private static final Map<String, Reach> REACHES = Collections.synchronizedMap(
+            new LinkedHashMap<String, Reach>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Reach> eldest) {
+                    return size() > REACHES_KEPT;
+                }
+            });
+    private static volatile boolean loggedReach;
     private static volatile boolean loggedStory;
     private static volatile boolean loggedReel;
     private static volatile boolean loggedMedia;
@@ -257,10 +282,18 @@ public final class CaptionBackdrop {
 
     /** A box of its own each time, at the darkness and edges the rows set: Litho mounts a background per component. */
     private static Drawable box() {
+        return box(false);
+    }
+
+    /**
+     * {@link #box()}, or with [fits] one that can end where a folded caption's drawn text does once it
+     * knows that caption's {@link Reach} (#490).
+     */
+    private static Drawable box(boolean fits) {
         float density = Resources.getSystem().getDisplayMetrics().density;
         int color = colorFor(darknessPercent(Settings.TEXT_BOX_DARKNESS.get()));
         if (Settings.SOFT_TEXT_BOXES.get()) return new SoftBox(color, CORNER_DP * density, SOFT_DP * density);
-        GradientDrawable box = new GradientDrawable();
+        GradientDrawable box = fits ? new FittedBox() : new GradientDrawable();
         box.setColor(color);
         box.setCornerRadius(CORNER_DP * density);
         return box;
@@ -274,6 +307,8 @@ public final class CaptionBackdrop {
      * under the reel's name (#490), so a caption with nothing to show gets null too.
      */
     public static Drawable forCaption(int maxLines, @Nullable CharSequence text) {
+        // Only the box made right here, for a folded caption, is left for foldedText to find.
+        FOLDED_BOX.remove();
         try {
             HookStatus.bound(FAMILY, BACKDROP);
             boolean open = maxLines == Integer.MAX_VALUE;
@@ -295,6 +330,11 @@ public final class CaptionBackdrop {
                     Logger.printDebug(() -> "Full post text: a folded reel caption got its dark box, "
                             + maxLines + " lines");
                 }
+                // Facebook cuts a folded caption's last line short of the caption's width to fit its
+                // "more", so this box ends where the drawn text does once foldedText ties it to the text.
+                Drawable box = box(true);
+                FOLDED_BOX.set(box);
+                return box;
             }
             return box();
         } catch (Throwable failure) {
@@ -338,29 +378,73 @@ public final class CaptionBackdrop {
      * didn't find the switch.
      */
     public static CharSequence foldedText(@Nullable CharSequence text, int maxLines, @Nullable CharSequence more, int keepsLast) {
+        // The box forCaption made a moment ago in this same helper for a folded caption, or null.
+        Drawable box = FOLDED_BOX.get();
+        FOLDED_BOX.remove();
         try {
             HookStatus.bound(FAMILY, FOLD);
-            if (text == null || text instanceof FoldedCaption || more == null || more.length() == 0) return text;
-            if (maxLines < 1 || maxLines == Integer.MAX_VALUE || !hidesParagraphs(text, maxLines)) return text;
-            // A copy leaves out spans that ask not to be copied, so a caption carrying one keeps Facebook's width.
-            if (text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), NoCopySpan.class).length > 0) {
-                return text;
-            }
-            int keeps = keepsLast < 0 ? -1 : keepsLast == 0 ? 0 : 1;
-            FoldedCaption folded = new FoldedCaption(text, maxLines, more, keeps);
-            anyMarked = true;
-            HookStatus.counted(FAMILY, FOLD_MARKED);
-            if (!loggedMarked) {
-                loggedMarked = true;
-                String cut = keeps < 0 ? "not known" : keeps == 0 ? "drops" : "keeps";
-                Logger.printDebug(() -> "Full post text: a boxed folded reel caption is marked with its "
-                        + maxLines + " lines to measure; Facebook's cut for its more " + cut + " the last character");
-            }
-            return folded;
+            CharSequence marked = marked(text, maxLines, more, keepsLast);
+            // A caption marked a moment ago is this helper's own copy, so it can take the span itself.
+            return box == null ? marked : reaching(marked, maxLines, box, marked != text);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, FOLD, failure);
             return text;
         }
+    }
+
+    /**
+     * Ties a folded caption's [box] to the caption's {@link Reach}, and gives the caption the {@link TextEnd}
+     * that tells the reach how wide Facebook draws it, on a copy unless it carries one already (#490). A
+     * caption with a span that asks not to be copied comes back as it was, and its box stays its width.
+     * [own] is a caption copied here a moment ago, which nothing else holds yet.
+     */
+    static CharSequence reaching(@Nullable CharSequence text, int maxLines, Drawable box, boolean own) {
+        if (text == null || text.length() == 0) return text;
+        String key = maxLines + "/" + text;
+        Reach reach;
+        synchronized (REACHES) {
+            reach = REACHES.get(key);
+            if (reach == null) {
+                reach = new Reach();
+                REACHES.put(key, reach);
+            }
+        }
+        if (box instanceof SoftBox) ((SoftBox) box).reach = reach;
+        else if (box instanceof FittedBox) ((FittedBox) box).reach = reach;
+        if (!(text instanceof Spanned)) return withTextEnd(new SpannableString(text), reach);
+        Spanned spanned = (Spanned) text;
+        for (TextEnd end : spanned.getSpans(0, spanned.length(), TextEnd.class)) {
+            if (end.reach == reach) return text;
+        }
+        if (spanned.getSpans(0, spanned.length(), NoCopySpan.class).length > 0) return text;
+        return withTextEnd(own && text instanceof SpannableString ? (SpannableString) text : new SpannableString(text), reach);
+    }
+
+    private static SpannableString withTextEnd(SpannableString text, Reach reach) {
+        for (TextEnd earlier : text.getSpans(0, text.length(), TextEnd.class)) text.removeSpan(earlier);
+        text.setSpan(new TextEnd(reach), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
+    /** What {@link #foldedText} makes of a folded caption without its box: marked with what it shows, or as it was. */
+    private static CharSequence marked(@Nullable CharSequence text, int maxLines, @Nullable CharSequence more, int keepsLast) {
+        if (text == null || text instanceof FoldedCaption || more == null || more.length() == 0) return text;
+        if (maxLines < 1 || maxLines == Integer.MAX_VALUE || !hidesParagraphs(text, maxLines)) return text;
+        // A copy leaves out spans that ask not to be copied, so a caption carrying one keeps Facebook's width.
+        if (text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), NoCopySpan.class).length > 0) {
+            return text;
+        }
+        int keeps = keepsLast < 0 ? -1 : keepsLast == 0 ? 0 : 1;
+        FoldedCaption folded = new FoldedCaption(text, maxLines, more, keeps);
+        anyMarked = true;
+        HookStatus.counted(FAMILY, FOLD_MARKED);
+        if (!loggedMarked) {
+            loggedMarked = true;
+            String cut = keeps < 0 ? "not known" : keeps == 0 ? "drops" : "keeps";
+            Logger.printDebug(() -> "Full post text: a boxed folded reel caption is marked with its "
+                    + maxLines + " lines to measure; Facebook's cut for its more " + cut + " the last character");
+        }
+        return folded;
     }
 
     /** Whether [text] has more paragraphs than [lines]: something after its [lines]th line break. */
@@ -825,6 +909,143 @@ public final class CaptionBackdrop {
     }
 
     /**
+     * How wide a boxed folded caption draws: its widest line as Facebook drew it, the "more" included,
+     * or -1 before it has drawn and for a caption with a line that runs right to left (#490). One for
+     * each caption, shared by every box made for it.
+     */
+    static final class Reach {
+        private float[] lines = new float[4];
+        private int count;
+        private WeakReference<CharSequence> drawnText = new WeakReference<>(null);
+        private boolean rightToLeft;
+        private volatile float width = -1;
+        private WeakReference<Drawable> box = new WeakReference<>(null);
+        private volatile float drawnWith = -1;
+
+        float width() {
+            return width;
+        }
+
+        /** A box for this caption drew, ending where [width] said. */
+        void drew(Drawable drawn, float width) {
+            if (box.get() != drawn) box = new WeakReference<>(drawn);
+            drawnWith = width;
+        }
+
+        /**
+         * One line of the caption as Facebook draws it, [start, end) of [text], number [lineNumber]. A box
+         * that drew before this width was known is drawn again.
+         */
+        synchronized void line(CharSequence text, int start, int end, int lineNumber, Paint paint) {
+            if (lineNumber < 0 || start < 0 || start > end || end > text.length()) return;
+            if (lineNumber == 0 && drawnText.get() != text) {
+                // A new layout: what the last one drew no longer counts.
+                drawnText = new WeakReference<>(text);
+                count = 0;
+                rightToLeft = false;
+            }
+            int last = end;
+            while (last > start && Character.isWhitespace(text.charAt(last - 1))) last--;
+            float drawn = 0;
+            if (last > start) {
+                if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, start, last - start)) rightToLeft = true;
+                drawn = paint instanceof TextPaint ? Layout.getDesiredWidth(text, start, last, (TextPaint) paint)
+                        : paint.measureText(text, start, last);
+            }
+            if (lineNumber >= lines.length) lines = Arrays.copyOf(lines, lineNumber + 4);
+            for (int skipped = count; skipped < lineNumber; skipped++) lines[skipped] = 0;
+            lines[lineNumber] = drawn;
+            count = Math.max(count, lineNumber + 1);
+            float widest = 0;
+            for (int at = 0; at < count; at++) widest = Math.max(widest, lines[at]);
+            float now = rightToLeft || widest <= 0 ? -1 : widest;
+            if (Math.abs(now - width) > 0.5f) width = now;
+            Drawable shown = box.get();
+            if (shown != null && Math.abs(width - drawnWith) > 0.5f) shown.invalidateSelf();
+        }
+    }
+
+    /**
+     * The span over a boxed folded caption that sees it drawn: Android hands it each line Facebook draws,
+     * the "more" included, and it tells the caption's {@link Reach} how wide they are (#490). It draws
+     * nothing. Two over one caption's {@link Reach} are equal, so they leave the caption's equality as it was.
+     */
+    static final class TextEnd implements LineBackgroundSpan {
+        final Reach reach;
+
+        TextEnd(Reach reach) {
+            this.reach = reach;
+        }
+
+        @Override
+        public void drawBackground(@NonNull Canvas canvas, @NonNull Paint paint, int left, int right, int top,
+                int baseline, int bottom, @NonNull CharSequence text, int start, int end, int lineNumber) {
+            try {
+                reach.line(text, start, end, lineNumber, paint);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, FOLD, failure);
+            }
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof TextEnd && ((TextEnd) other).reach == reach;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(reach);
+        }
+    }
+
+    /**
+     * Where a folded caption's box ends: at the end of the widest line Facebook drew in it, or the
+     * caption's own edge before that's known, when the box is laid out right to left, or when the text
+     * is as wide as the caption (#490). Facebook cuts a folded caption's last line a character short of
+     * the caption's width to fit its "more", and the box ran up to a character and a half past the
+     * "more" on the S22.
+     */
+    static int fittedRight(Drawable box, @Nullable Reach reach, Rect bounds) {
+        if (reach == null) return bounds.right;
+        float width = reach.width();
+        reach.drew(box, width);
+        if (width <= 0 || box.getLayoutDirection() != View.LAYOUT_DIRECTION_LTR) return bounds.right;
+        int right = Math.min(bounds.right, bounds.left + (int) Math.ceil(width));
+        if (right < bounds.right && !loggedReach) {
+            loggedReach = true;
+            int spare = bounds.right - right;
+            Logger.printDebug(() -> "Full post text: a folded reel caption's box ends where its text does, "
+                    + spare + " px short of the caption's edge");
+        }
+        return right;
+    }
+
+    /** The flat box behind a folded caption, which ends where the drawn text does ({@link #fittedRight}). */
+    static final class FittedBox extends GradientDrawable {
+        volatile Reach reach;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            int right = fittedRight(this, reach, bounds);
+            if (right >= bounds.right) {
+                super.draw(canvas);
+                return;
+            }
+            // Drawn here at the narrower width: new bounds on the drawable itself would redraw it again and again.
+            int color = getColor() == null ? 0 : getColor().getDefaultColor();
+            fill.setColor(color);
+            fill.setAlpha(Math.round((color >>> 24) * getAlpha() / 255f));
+            fill.setColorFilter(getColorFilter());
+            rect.set(bounds.left, bounds.top, right, bounds.bottom);
+            float corner = getCornerRadius();
+            canvas.drawRoundRect(rect, corner, corner, fill);
+        }
+    }
+
+    /**
      * Soft box edges: the box stays whole under the text and fades out past its edge, so it has no
      * hard line. It carries no padding, so the text keeps its place.
      */
@@ -834,6 +1055,8 @@ public final class CaptionBackdrop {
         final float blur;
         private final int alpha;
         private final RectF rect = new RectF();
+        /** A folded caption's, for its box to end where its text does (#490); null for every other box. */
+        volatile Reach reach;
 
         SoftBox(int color, float corner, float blur) {
             this.corner = corner;
@@ -846,7 +1069,9 @@ public final class CaptionBackdrop {
 
         @Override
         public void draw(@NonNull Canvas canvas) {
-            rect.set(getBounds());
+            Rect bounds = getBounds();
+            rect.set(bounds);
+            rect.right = fittedRight(this, reach, bounds);
             canvas.drawRoundRect(rect, corner, corner, paint);
         }
 
