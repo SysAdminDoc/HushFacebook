@@ -199,26 +199,18 @@ public final class HeaderText {
                 // Facebook's own wordmark stays, with the emoji after it.
                 mark = image.getDrawable();
                 if (mark == null || mark instanceof LogoEmoji.Tail) return null;
-                // Placed the way Facebook places its wordmark (#399): the header stretches the logo's
-                // view past the wordmark and draws it from the start, so centering it there pushed the
-                // logo right.
-                Drawable shown = new LogoEmoji.Tail(mark, emoji, height, centers(image.getScaleType()));
-                slot = height;
-                image.setImageDrawable(shown);
-                return shown;
             } else {
                 return null;
             }
-            Drawable shown = emoji.isEmpty() ? mark : new LogoEmoji.Tail(mark, emoji, height, true);
+            // Placed the way Facebook places its wordmark (#399, #673): the header stretches the logo's
+            // view past the wordmark and draws it from the start, so centering a mark there left it
+            // partway to the middle. Facebook's scale type stays, and an emoji after the mark keeps the
+            // mark where Facebook's would be.
+            Drawable shown = emoji.isEmpty() ? mark : new LogoEmoji.Tail(mark, emoji, height, centers(image.getScaleType()));
             slot = height;
-            show(image, shown);
+            image.setImageDrawable(shown);
             return shown;
         }
-    }
-
-    private static void show(ImageView image, Drawable mark) {
-        image.setImageDrawable(mark);
-        image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     }
 
     /** Whether [type] puts a drawable smaller than the view at the view's center across. */

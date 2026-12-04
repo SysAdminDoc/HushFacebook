@@ -71,6 +71,7 @@ public class HeaderTextTest {
         File font = FontFile.file(RuntimeEnvironment.getApplication());
         if (font.exists()) assertTrue(font.delete());
         Settings.HEADER_PICTURE.resetToDefault();
+        Settings.LOGO_EMOJI.resetToDefault();
         HeaderPicture.forget();
         File picture = HeaderPicture.file(RuntimeEnvironment.getApplication());
         if (picture.exists()) assertTrue(picture.delete());
@@ -101,7 +102,7 @@ public class HeaderTextTest {
         assertEquals("the words", "Matt's feed", ((HeaderText.TextMark) logo.getDrawable()).text);
         assertEquals("the text keeps the wordmark's height", 24, logo.getDrawable().getIntrinsicHeight());
         assertTrue("the text is wider than tall", logo.getDrawable().getIntrinsicWidth() > 24);
-        assertEquals(ImageView.ScaleType.CENTER_INSIDE, logo.getScaleType());
+        assertEquals("Facebook's own scale type stays", ImageView.ScaleType.MATRIX, logo.getScaleType());
     }
 
     /** The words dressed into a fresh header, as Facebook builds it, with [font] picked. */
@@ -202,7 +203,7 @@ public class HeaderTextTest {
         assertTrue("that draw is skipped for one with the text", logo.getViewTreeObserver().dispatchOnPreDraw());
         assertTrue("the text came back", logo.getDrawable() instanceof HeaderText.TextMark);
         assertEquals("the words", "Home", ((HeaderText.TextMark) logo.getDrawable()).text);
-        assertEquals(ImageView.ScaleType.CENTER_INSIDE, logo.getScaleType());
+        assertEquals("Facebook's own scale type stays", ImageView.ScaleType.MATRIX, logo.getScaleType());
         assertEquals("the same height", 24, logo.getDrawable().getIntrinsicHeight());
 
         Drawable kept = logo.getDrawable();
@@ -273,7 +274,7 @@ public class HeaderTextTest {
         Drawable mark = logo.getDrawable();
         assertEquals("the wordmark's height", 24, mark.getIntrinsicHeight());
         assertEquals("its shape kept", 48, mark.getIntrinsicWidth());
-        assertEquals(ImageView.ScaleType.CENTER_INSIDE, logo.getScaleType());
+        assertEquals("Facebook's own scale type stays", ImageView.ScaleType.MATRIX, logo.getScaleType());
 
         // Dark mode colors the wordmark through the header's color filter, which would paint the
         // picture one color.
@@ -282,6 +283,62 @@ public class HeaderTextTest {
         mark.setBounds(0, 0, 48, 24);
         mark.draw(new Canvas(drawn));
         assertEquals("its own color", Color.RED, drawn.getPixel(24, 12));
+    }
+
+    /** [logo] laid out the way Facebook's header lays it out, stretched far past its wordmark, and drawn. */
+    private static Bitmap drawnAcrossTheHeader(ImageView logo) {
+        logo.measure(View.MeasureSpec.makeMeasureSpec(HEADER_WIDTH, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(24, View.MeasureSpec.EXACTLY));
+        logo.layout(0, 0, HEADER_WIDTH, 24);
+        Bitmap page = Bitmap.createBitmap(HEADER_WIDTH, 24, Bitmap.Config.ARGB_8888);
+        logo.draw(new Canvas(page));
+        return page;
+    }
+
+    /** How wide Facebook's header stretches its logo's view in these tests. */
+    private static final int HEADER_WIDTH = 600;
+
+    /** The first column of [page]'s middle row with anything drawn, -1 for none. */
+    private static int firstDrawn(Bitmap page) {
+        for (int x = 0; x < page.getWidth(); x++) {
+            if (Color.alpha(page.getPixel(x, page.getHeight() / 2)) > 0) return x;
+        }
+        return -1;
+    }
+
+    /**
+     * #673: Facebook draws its wordmark from the start of a logo view stretched across the header
+     * (#399), so a picture or words centered in that view sat partway to the middle. They start
+     * where the wordmark did, and an emoji after them doesn't move them.
+     */
+    @Test
+    public void thePictureAndTheWordsStartWhereFacebooksWordmarkDoes() throws Exception {
+        pictureSaved(200, 100, Color.RED);
+        ImageView logo = header(new Drawable[1]);
+        HeaderText.dress(logo);
+        assertTrue(logo.getDrawable() instanceof HeaderText.PictureMark);
+        Bitmap shown = drawnAcrossTheHeader(logo);
+        assertEquals("the picture starts where the wordmark did", 0, firstDrawn(shown));
+        assertEquals("its own color there", Color.RED, shown.getPixel(2, 12));
+        assertEquals("and it ends at its own width, not past the middle", 0, Color.alpha(shown.getPixel(60, 12)));
+
+        Settings.HEADER_PICTURE.resetToDefault();
+        HeaderPicture.forget();
+        Settings.HEADER_TEXT.save("Home");
+        ImageView words = header(new Drawable[1]);
+        HeaderText.dress(words);
+        assertTrue(words.getDrawable() instanceof HeaderText.TextMark);
+        int start = firstDrawn(drawnAcrossTheHeader(words));
+        assertTrue("the words start where the wordmark did: " + start, start >= 0 && start <= 3);
+
+        Settings.LOGO_EMOJI.save(new String(Character.toChars(0x1F383)));
+        ImageView tailed = header(new Drawable[1]);
+        HeaderText.dress(tailed);
+        assertTrue(tailed.getDrawable() instanceof LogoEmoji.Tail);
+        assertFalse("nothing is put before words drawn from the start", ((LogoEmoji.Tail) tailed.getDrawable()).centered);
+        assertEquals(ImageView.ScaleType.MATRIX, tailed.getScaleType());
+        int withEmoji = firstDrawn(drawnAcrossTheHeader(tailed));
+        assertTrue("the emoji after the words moved them: " + withEmoji, withEmoji >= 0 && withEmoji <= 3);
     }
 
     /** A [size] square picture of [border], with a red [logo] painted on it, saved like a picked one. */
@@ -355,7 +412,7 @@ public class HeaderTextTest {
         assertTrue("that draw is skipped", logo.getViewTreeObserver().dispatchOnPreDraw());
         assertTrue("the picture came back", logo.getDrawable() instanceof HeaderText.PictureMark);
         assertEquals("the same size", mark.getIntrinsicWidth(), logo.getDrawable().getIntrinsicWidth());
-        assertEquals(ImageView.ScaleType.CENTER_INSIDE, logo.getScaleType());
+        assertEquals("Facebook's own scale type stays", ImageView.ScaleType.MATRIX, logo.getScaleType());
     }
 
     @Test
