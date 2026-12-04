@@ -988,8 +988,18 @@ internal const val DESIRED_WIDTH = "$LAYOUT->getDesiredWidth($CHAR_SEQUENCE$TEXT
 /** The extension's stand-in for [DESIRED_WIDTH], which sizes a marked folded caption to what it shows (#490). */
 internal const val FIT_WIDTH = "$CAPTION_BACKDROP->desiredWidth($CHAR_SEQUENCE$TEXT_PAINT)F"
 
-/** Marks a boxed folded caption with its line limit and its "more" (#490). */
-internal const val FOLDED_TEXT = "$CAPTION_BACKDROP->foldedText(${CHAR_SEQUENCE}I$CHAR_SEQUENCE)$CHAR_SEQUENCE"
+/**
+ * Marks a boxed folded caption with its line limit, its "more" and whether Facebook's cut for the
+ * "more" keeps the last character of the line ([ELLIPSIS_OFFSET_FIX], -1 when not found) (#490).
+ */
+internal const val FOLDED_TEXT = "$CAPTION_BACKDROP->foldedText(${CHAR_SEQUENCE}I${CHAR_SEQUENCE}I)$CHAR_SEQUENCE"
+
+/**
+ * Facebook's switch for where its text component cuts a folded caption's last line to fit the "more":
+ * off, the cut lands one character before the nearest place (588 `LX/01G6;`, read in
+ * `LX/02vm;->truncateText`).
+ */
+internal const val ELLIPSIS_OFFSET_FIX = "enableFixForTextEllipsisOffset"
 
 /** What Facebook's text layout builder logs under, which its build method loads (588 `LX/01ae;->A00`). */
 internal const val TEXT_LAYOUT_BUILDER = "TextLayoutBuilder"
@@ -997,9 +1007,10 @@ internal const val TEXT_LAYOUT_BUILDER = "TextLayoutBuilder"
 /**
  * Where a folded caption's box gets fitted to what it shows (#490): [more] is the caption builder's
  * field for the "more" Facebook ends a folded caption with, and [measurer] the app's text layout build,
- * whose [calls] size text from its widest paragraph.
+ * whose [calls] size text from its widest paragraph. [keepsLast] is Facebook's [ELLIPSIS_OFFSET_FIX]
+ * switch, null when this build has none the box's helper can read.
  */
-internal class FoldFit(val more: String, val measurer: Method, val calls: List<Int>)
+internal class FoldFit(val more: String, val measurer: Method, val calls: List<Int>, val keepsLast: String?)
 
 /**
  * Where an open reel caption gets its dark box (#419). [builder] makes the caption's Litho text
@@ -1216,7 +1227,34 @@ internal fun BytecodePatchContext.findFoldFit(builderType: String, text: FieldRe
     val measurer = builds.singleOrNull() ?: refuse(
         "expected one text layout build (\"$TEXT_LAYOUT_BUILDER\") sizing text from its widest paragraph, found ${builds.size}",
     )
-    return FoldFit("$builderType->${more.name}:$CHAR_SEQUENCE", measurer, desiredWidthCalls(measurer))
+    val keepsLast = findEllipsisOffsetFix()
+    if (keepsLast == null) {
+        patchLog.warning("no readable $ELLIPSIS_OFFSET_FIX, so the box behind a folded reel caption keeps a little room to spare")
+    }
+    return FoldFit("$builderType->${more.name}:$CHAR_SEQUENCE", measurer, desiredWidthCalls(measurer), keepsLast)
+}
+
+/**
+ * Finds Facebook's [ELLIPSIS_OFFSET_FIX] switch: the one static boolean of that name the app reads,
+ * in a public class as a public field so the box's helper can read it too (588 `LX/01G6;`). Null
+ * otherwise, and the extension then leaves the folded caption room for either cut (#490).
+ */
+internal fun BytecodePatchContext.findEllipsisOffsetFix(): String? {
+    val fields = mutableSetOf<String>()
+    classDefForEachReferencing(names = listOf(ELLIPSIS_OFFSET_FIX)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        for (method in classDef.methods) {
+            method.implementation?.instructions?.forEach { instruction ->
+                if (instruction.opcode != Opcode.SGET_BOOLEAN) return@forEach
+                val field = (instruction as ReferenceInstruction).reference as FieldReference
+                if (field.name == ELLIPSIS_OFFSET_FIX && field.type == "Z") fields += "$field"
+            }
+        }
+    }
+    val field = fields.singleOrNull() ?: return null
+    val holder = classDefByOrNull(field.substringBefore("->")) ?: return null
+    val declared = holder.staticFields.singleOrNull { it.name == ELLIPSIS_OFFSET_FIX && it.type == "Z" } ?: return null
+    return field.takeIf { AccessFlags.PUBLIC.isSet(holder.accessFlags) && AccessFlags.PUBLIC.isSet(declared.accessFlags) }
 }
 
 /**
@@ -1361,16 +1399,19 @@ internal fun BytecodePatchContext.addCaptionBackdrop(backdrop: Backdrop) {
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
         null,
         null,
-        MutableMethodImplementation(5),
+        MutableMethodImplementation(6),
     ).toMutable().apply {
-        // A fitted folded caption goes back marked with its line limit and its "more", which the text
-        // layout build reads to measure it to what it shows rather than its widest paragraph (#490).
+        // A fitted folded caption goes back marked with its line limit, its "more" and where Facebook
+        // cuts its last line for the "more", which the text layout build reads to measure it to what it
+        // shows rather than its widest paragraph (#490).
         val fold = backdrop.fold?.let { fold ->
+            val keepsLast = fold.keepsLast?.let { "sget-boolean v4, $it" } ?: "const/4 v4, -0x1"
             """
                 iget-object v1, p0, ${backdrop.text}
                 iget v2, p0, ${backdrop.maxLines}
                 iget-object v3, p0, ${fold.more}
-                invoke-static { v1, v2, v3 }, $FOLDED_TEXT
+                $keepsLast
+                invoke-static { v1, v2, v3, v4 }, $FOLDED_TEXT
                 move-result-object v1
                 iput-object v1, p0, ${backdrop.text}
             """

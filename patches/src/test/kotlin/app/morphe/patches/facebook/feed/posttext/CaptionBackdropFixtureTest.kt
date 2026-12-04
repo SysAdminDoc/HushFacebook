@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -86,6 +87,27 @@ class CaptionBackdropFixtureTest {
         ),
     )
 
+    /**
+     * Each declared build's switch for where Facebook cuts a folded caption's last line for its "more",
+     * by ABI, read from the dex with the probe (#490).
+     */
+    private val expectedSwitch = mapOf(
+        // 588, read 2026-12-03: `LX/01KI;->A01` sets it, `LX/02vm;->truncateText` and `LX/01SU;->A1B` read it.
+        "588.0.0.42.55" to mapOf(
+            "arm64-v8a" to "LX/01G6;->enableFixForTextEllipsisOffset:Z",
+            "armeabi-v7a" to "LX/01G6;->enableFixForTextEllipsisOffset:Z",
+        ),
+    )
+
+    /** The switch [instruction] reads, if it reads Facebook's [ELLIPSIS_OFFSET_FIX]. */
+    private fun switchRead(instruction: Instruction): String? {
+        if (instruction.opcode != Opcode.SGET_BOOLEAN) return null
+        val field = (instruction as ReferenceInstruction).reference as FieldReference
+        return if (field.name == ELLIPSIS_OFFSET_FIX && field.type == "Z") "$field" else null
+    }
+
+    private fun readsSwitch(method: Method) = method.implementation?.instructions?.any { switchRead(it) != null } == true
+
     /** A static method taking a style of [styleTypes] and one more app type, and giving that style back. */
     private fun alignShaped(method: Method, styleTypes: Set<String>) = AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.returnType in styleTypes && method.parameterTypes.size == 2 &&
@@ -146,8 +168,12 @@ class CaptionBackdropFixtureTest {
                 val name = bundle.name
                 val abi = name.substringAfter("-$version-").substringBefore(".apkm")
                 val found = FixtureDex.methodsWhere(bundle, { true }) {
-                    !it.definingClass.startsWith(EXTENSION_CLASSES) && (captionBuilder(it) || backgroundShaped(it))
+                    !it.definingClass.startsWith(EXTENSION_CLASSES) && (captionBuilder(it) || backgroundShaped(it) || readsSwitch(it))
                 }
+                // Every reader of Facebook's switch for where it cuts a folded caption for its "more", and its class (#490).
+                val switchClasses = found.filter(::readsSwitch).flatMap { reader ->
+                    listOf(reader.definingClass) + reader.code().mapNotNull { switchRead(it)?.substringBefore("->") }
+                }.toSet()
                 val builders = found.filter(::captionBuilder)
                 assertEquals("$name: static methods building a reel caption's text", 1, builders.size)
                 val host = builders.single().definingClass
@@ -168,8 +194,8 @@ class CaptionBackdropFixtureTest {
                 val alignClasses = aligners.map { it.definingClass }.toSet() + aligners.map { it.parameterTypes[1].toString() }
                 // Every class loading the text layout builder's log tag: its build method among them (#490).
                 val measurers = FixtureDex.classesHolding(bundle, TEXT_LAYOUT_BUILDER).associateBy { it.type }
-                val classes = FixtureDex.classes(bundle, setOf(host) + backgroundClasses + emptyStyles + alignClasses) + chain +
-                    styles + measurers
+                val classes = FixtureDex.classes(bundle, setOf(host) + backgroundClasses + emptyStyles + alignClasses + switchClasses) +
+                    chain + styles + measurers
                 val extension = listOf(ExtensionDex.classDef(CAPTION_BACKDROP))
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
@@ -225,6 +251,16 @@ class CaptionBackdropFixtureTest {
                 val noMeasurer = PatchContexts.of(classes.filterKeys { it !in measurers }.values.toList() + extension).findCaptionBackdrop()
                 assertEquals("$name: a fit was found without the text layout build", null, noMeasurer.fold)
                 assertEquals("$name: alignSelf without the text layout build", alignSelf, noMeasurer.alignSelf)
+                // Facebook's switch for where it cuts the last line shown for the "more" goes to the extension (#490).
+                val keepsLast = fold.keepsLast
+                assertNotNull("$name: no $ELLIPSIS_OFFSET_FIX", keepsLast)
+                assertTrue("$name: the switch read is $keepsLast", keepsLast!!.endsWith("->$ELLIPSIS_OFFSET_FIX:Z"))
+                expectedSwitch[version]?.get(abi)?.let { assertEquals("$name: the switch", it, keepsLast) }
+                // Without the switch's class the box still fits a folded caption, with the switch not known.
+                val noSwitch = PatchContexts.of(classes.filterKeys { it != keepsLast.substringBefore("->") }.values.toList() + extension)
+                    .findCaptionBackdrop().fold
+                assertNotNull("$name: no fit without the switch", noSwitch)
+                assertEquals("$name: a switch was found without its class", null, noSwitch!!.keepsLast)
 
                 val original = backdrop.builder.code()
                 val build = original[backdrop.buildIndex]
@@ -259,15 +295,18 @@ class CaptionBackdropFixtureTest {
                 assertTrue("$name: the caption's text read for the fold", helperCode[15].names(backdrop.text))
                 assertTrue("$name: its line limit", helperCode[16].names(backdrop.maxLines))
                 assertTrue("$name: its \"more\"", helperCode[17].names(fold.more))
-                assertTrue("$name: the extension marks it", helperCode[18].names(FOLDED_TEXT))
-                assertEquals("$name: the text, the line limit and the \"more\" handed over", listOf(1, 2, 3),
-                    (helperCode[18] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
-                assertEquals("$name: the answer goes back", Opcode.MOVE_RESULT_OBJECT, helperCode[19].opcode)
+                assertEquals("$name: Facebook's switch for the cut", Opcode.SGET_BOOLEAN to 4,
+                    helperCode[18].opcode to (helperCode[18] as OneRegisterInstruction).registerA)
+                assertTrue("$name: the switch is $keepsLast", helperCode[18].names(keepsLast))
+                assertTrue("$name: the extension marks it", helperCode[19].names(FOLDED_TEXT))
+                assertEquals("$name: the text, the line limit, the \"more\" and the switch handed over", listOf(1, 2, 3, 4),
+                    callRegisters(helperCode[19]))
+                assertEquals("$name: the answer goes back", Opcode.MOVE_RESULT_OBJECT, helperCode[20].opcode)
                 assertEquals("$name: into the caption's text", Opcode.IPUT_OBJECT to backdrop.text,
-                    helperCode[20].opcode to (helperCode[20] as ReferenceInstruction).reference.toString())
-                assertEquals("$name: the answer is what goes back", 1, (helperCode[20] as TwoRegisterInstruction).registerA)
-                assertTrue("$name: the style goes on the builder", helperCode[21].names(backdrop.setter))
-                assertEquals("$name: a no lands on the setter", 21, target(helperCode[11]))
+                    helperCode[21].opcode to (helperCode[21] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the answer is what goes back", 1, (helperCode[21] as TwoRegisterInstruction).registerA)
+                assertTrue("$name: the style goes on the builder", helperCode[22].names(backdrop.setter))
+                assertEquals("$name: a no lands on the setter", 22, target(helperCode[11]))
 
                 // The text layout build sizes text through the extension, with the same registers, and nothing else moves.
                 val fitted = context.mutableClassDefBy(fold.measurer.definingClass).methods.single {

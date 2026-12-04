@@ -10,12 +10,15 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.icu.text.BreakIterator;
 import android.text.Layout;
 import android.text.NoCopySpan;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.text.TextUtils;
 import android.text.style.URLSpan;
 
 import org.junit.Before;
@@ -67,20 +70,20 @@ public class FoldedCaptionWidthTest {
 
     @Test
     public void onlyAFoldedCaptionHidingAParagraphIsMarked() {
-        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE);
+        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE, 1);
         assertTrue("a caption folded to one line over its hashtags isn't marked", marked instanceof CaptionBackdrop.FoldedCaption);
         assertEquals("the marked caption reads differently", CAPTION, marked.toString());
         assertEquals(1, ((CaptionBackdrop.FoldedCaption) marked).lines);
         assertEquals(MORE, ((CaptionBackdrop.FoldedCaption) marked).more.toString());
 
-        assertSame("an open caption was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, Integer.MAX_VALUE, MORE));
-        assertSame("a caption showing every paragraph was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, 3, MORE));
+        assertSame("an open caption was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, Integer.MAX_VALUE, MORE, 1));
+        assertSame("a caption showing every paragraph was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, 3, MORE, 1));
         String oneParagraph = "Sunset at the lake with the whole family and the dog";
-        assertSame("a one-paragraph caption was marked", oneParagraph, CaptionBackdrop.foldedText(oneParagraph, 1, MORE));
-        assertSame("a caption with no more was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, 1, null));
-        assertSame("a caption with an empty more was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, 1, ""));
-        assertSame("a marked caption was marked again", marked, CaptionBackdrop.foldedText(marked, 1, MORE));
-        assertEquals(null, CaptionBackdrop.foldedText(null, 1, MORE));
+        assertSame("a one-paragraph caption was marked", oneParagraph, CaptionBackdrop.foldedText(oneParagraph, 1, MORE, 1));
+        assertSame("a caption with no more was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, 1, null, 1));
+        assertSame("a caption with an empty more was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, 1, "", 1));
+        assertSame("a marked caption was marked again", marked, CaptionBackdrop.foldedText(marked, 1, MORE, 1));
+        assertEquals(null, CaptionBackdrop.foldedText(null, 1, MORE, 1));
         assertTrue("the marked caption isn't counted: " + statusLine(),
                 statusLine().contains(CaptionBackdrop.FOLD_MARKED + " 1"));
     }
@@ -93,7 +96,7 @@ public class FoldedCaptionWidthTest {
      */
     @Test
     public void aCopyFacebookMakesWithTheCaptionsSpansMeasuresToWhatItShows() {
-        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE);
+        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE, 1);
         SpannableStringBuilder copy = new SpannableStringBuilder(marked);
         float fitted = CaptionBackdrop.desiredWidth(copy, paint);
         float shown = width("EVRRY DAY IM SHUFFLIN") + width(MORE);
@@ -108,7 +111,7 @@ public class FoldedCaptionWidthTest {
         assertEquals(width(CAPTION), CaptionBackdrop.desiredWidth(new SpannableStringBuilder(CAPTION), paint), 0f);
 
         // A caption marked again from such a copy carries one mark, its own.
-        CharSequence remarked = CaptionBackdrop.foldedText(copy, 2, MORE);
+        CharSequence remarked = CaptionBackdrop.foldedText(copy, 2, MORE, 1);
         CaptionBackdrop.Fold[] marks = ((Spanned) remarked).getSpans(0, remarked.length(), CaptionBackdrop.Fold.class);
         assertEquals("a caption marked twice", 1, marks.length);
         assertEquals("the copy kept its old line limit", 2, marks[0].lines);
@@ -119,7 +122,7 @@ public class FoldedCaptionWidthTest {
         SpannableString linked = new SpannableString(CAPTION);
         int tag = CAPTION.indexOf('#');
         linked.setSpan(new URLSpan("https://www.facebook.com/hashtag/goldenretriever"), tag, tag + 16, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        CharSequence marked = CaptionBackdrop.foldedText(linked, 1, MORE);
+        CharSequence marked = CaptionBackdrop.foldedText(linked, 1, MORE, 1);
         assertTrue(marked instanceof CaptionBackdrop.FoldedCaption);
         URLSpan[] links = ((Spanned) marked).getSpans(0, marked.length(), URLSpan.class);
         assertEquals("the hashtag's link didn't come along", 1, links.length);
@@ -127,12 +130,12 @@ public class FoldedCaptionWidthTest {
 
         SpannableString watched = new SpannableString(CAPTION);
         watched.setSpan(new NoCopySpan.Concrete(), 0, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        assertSame("a caption with a span a copy drops was marked", watched, CaptionBackdrop.foldedText(watched, 1, MORE));
+        assertSame("a caption with a span a copy drops was marked", watched, CaptionBackdrop.foldedText(watched, 1, MORE, 1));
     }
 
     @Test
     public void aMarkedCaptionMeasuresToItsFirstLineAndItsMore() {
-        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE);
+        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE, 1);
         float facebook = width(CAPTION);
         float fitted = CaptionBackdrop.desiredWidth(marked, paint);
         float shown = width("EVRRY DAY IM SHUFFLIN") + width(MORE);
@@ -146,7 +149,7 @@ public class FoldedCaptionWidthTest {
     @Test
     public void twoFoldedLinesMeasureToTheWiderOfTheFirstTwoParagraphs() {
         String caption = "Day one\nA much longer second paragraph here\n#one #two #three #four #five #six #seven #eight #nine #ten #eleven";
-        CharSequence marked = CaptionBackdrop.foldedText(caption, 2, MORE);
+        CharSequence marked = CaptionBackdrop.foldedText(caption, 2, MORE, 1);
         float fitted = CaptionBackdrop.desiredWidth(marked, paint);
         float shown = width("A much longer second paragraph here") + width(MORE);
         assertTrue("the second paragraph doesn't fit: " + fitted + " < " + shown, fitted >= shown);
@@ -161,7 +164,7 @@ public class FoldedCaptionWidthTest {
     @Test
     public void aCaptionWhoseShownLineIsWidestHasRoomForItsMore() {
         String caption = "#Prayer\n#run";
-        CharSequence marked = CaptionBackdrop.foldedText(caption, 1, MORE);
+        CharSequence marked = CaptionBackdrop.foldedText(caption, 1, MORE, 1);
         float fitted = CaptionBackdrop.desiredWidth(marked, paint);
         float shown = width("#Prayer") + width(MORE);
         assertTrue("the first line has no room for its more: " + fitted + " < " + shown, fitted >= shown);
@@ -170,7 +173,7 @@ public class FoldedCaptionWidthTest {
                 statusLine().contains(CaptionBackdrop.FOLD_FITTED + " 1"));
 
         String longer = "A first line that's a good deal longer than the tags under it\n#tag";
-        float longFitted = CaptionBackdrop.desiredWidth(CaptionBackdrop.foldedText(longer, 1, MORE), paint);
+        float longFitted = CaptionBackdrop.desiredWidth(CaptionBackdrop.foldedText(longer, 1, MORE, 1), paint);
         assertTrue("a long first line has no room for its more: " + longFitted,
                 longFitted >= width("A first line that's a good deal longer than the tags under it") + width(MORE));
     }
@@ -179,7 +182,7 @@ public class FoldedCaptionWidthTest {
     @Test
     public void theMoreTakesRoomOnlyOnTheLastLineShown() {
         String caption = "A first line that's a good deal longer than the rest\nShort\n#tag #tag";
-        CharSequence marked = CaptionBackdrop.foldedText(caption, 2, MORE);
+        CharSequence marked = CaptionBackdrop.foldedText(caption, 2, MORE, 1);
         assertEquals("the first line isn't the width",
                 width(caption), CaptionBackdrop.desiredWidth(marked, paint), 0f);
         String line = statusLine();
@@ -197,11 +200,104 @@ public class FoldedCaptionWidthTest {
 
     @Test
     public void aMarkedCaptionEqualsOnlyOneFoldedTheSameWay() {
-        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE);
-        assertEquals("two builds of one folded caption differ", marked, CaptionBackdrop.foldedText(CAPTION, 1, MORE));
-        assertEquals(marked.hashCode(), CaptionBackdrop.foldedText(CAPTION, 1, MORE).hashCode());
+        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE, 1);
+        assertEquals("two builds of one folded caption differ", marked, CaptionBackdrop.foldedText(CAPTION, 1, MORE, 1));
+        assertEquals(marked.hashCode(), CaptionBackdrop.foldedText(CAPTION, 1, MORE, 1).hashCode());
         assertNotEquals("a marked caption equals the plain one", marked, new SpannableString(CAPTION));
-        assertNotEquals("one folded to another line count equals it", marked, CaptionBackdrop.foldedText(CAPTION, 2, MORE + "!"));
+        assertNotEquals("one folded to another line count equals it", marked, CaptionBackdrop.foldedText(CAPTION, 2, MORE + "!", 1));
+        assertNotEquals("one cut the other way equals it", marked, CaptionBackdrop.foldedText(CAPTION, 1, MORE, 0));
+        assertNotEquals("one with the cut not known equals it", marked, CaptionBackdrop.foldedText(CAPTION, 1, MORE, -1));
+    }
+
+    /** A reel's width for its caption, wider than every line here and its "more". */
+    private static final int REEL = 1000;
+
+    /**
+     * Facebook 588's cut of a folded caption's last line shown, to fit its "more" (LX/02vm;->truncateText),
+     * for a left-to-right line with no pictures in it, laid out [width] wide: where the text shown ends
+     * and the "more" goes on. [keepsLast] is Facebook's enableFixForTextEllipsisOffset.
+     */
+    private int facebookCut(String text, int lines, int width, boolean keepsLast) {
+        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
+                .setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).build();
+        int line = layout.getLineCount() - 1;
+        int lineStart = layout.getLineStart(line);
+        int lineEnd = layout.getLineEnd(line);
+        float advance = width - width(MORE);
+        int cut = paint.getOffsetForAdvance(text, lineStart, lineEnd, lineStart, lineEnd, false, advance);
+        if (cut <= 0) return text.length();
+        if (!keepsLast) cut--;
+        if (layout.getEllipsisCount(line) > 0) cut = Math.min(cut, lineStart + layout.getEllipsisStart(line));
+        cut = Math.min(cut, text.length());
+        if (Character.isLowSurrogate(text.charAt(cut))) {
+            BreakIterator characters = BreakIterator.getCharacterInstance();
+            characters.setText(text);
+            cut = characters.preceding(cut);
+        }
+        return cut;
+    }
+
+    /**
+     * Pass 16's reels on the S22: a folded caption's box still ran about a character and a space past its
+     * "more". 588 cuts the last line shown one character before the nearest place for its "more" while
+     * Facebook's switch for it is off, so a caption measured for the whole line and its "more" had room
+     * the line never used. Measured to Facebook's own cut, either way the switch is: the cut keeps what
+     * it keeps at the reel's width, the line and its "more" fit, and there's no more room than the cut
+     * needs, at most half the line's last character.
+     */
+    @Test
+    public void aFoldedCaptionIsAsWideAsFacebooksCutAndItsMore() {
+        String wolf = new String(Character.toChars(0x1F43A));
+        assertTrue("the wolf doesn't draw: " + paint.measureText(wolf), paint.measureText(wolf) > 1f);
+        String[] captions = {
+                CAPTION,
+                "#Prayer\n#run",
+                "Day one\nA much longer second paragraph here\n#one #two #three #four #five #six #seven #eight",
+                "Good boy " + wolf + "\n#wolf #husky #snow #zoomies #goodboy #dogsofinstagram #bringyourdog",
+        };
+        int[] folds = {1, 1, 2, 1};
+        for (int at = 0; at < captions.length; at++) {
+            String caption = captions[at];
+            int lines = folds[at];
+            int lineStart = 0;
+            for (int line = 1; line < lines; line++) lineStart = caption.indexOf('\n', lineStart) + 1;
+            int lineEnd = caption.indexOf('\n', lineStart);
+            float last = paint.measureText(caption, caption.offsetByCodePoints(lineEnd, -1), lineEnd);
+            // A phone's font gives the line break no width; where this one gives it some, Facebook's
+            // nearest place at the reel's width is after it, and the cut needs half of it instead.
+            float lineBreak = paint.getRunAdvance(caption, lineStart, lineEnd + 1, lineStart, lineEnd + 1, false, lineEnd + 1)
+                    - paint.getRunAdvance(caption, lineStart, lineEnd + 1, lineStart, lineEnd + 1, false, lineEnd);
+            float step = lineBreak > 0.01f ? lineBreak : last;
+            for (int keeps = 0; keeps <= 1; keeps++) {
+                boolean keepsLast = keeps == 1;
+                String name = "\"" + caption.substring(lineStart, lineEnd) + "\" cut "
+                        + (keepsLast ? "with" : "without") + " the switch";
+                float measured = CaptionBackdrop.desiredWidth(CaptionBackdrop.foldedText(caption, lines, MORE, keeps), paint);
+                int fitted = (int) Math.ceil(measured);
+                int cut = facebookCut(caption, lines, fitted, keepsLast);
+                assertEquals(name + ": cut elsewhere at " + fitted, facebookCut(caption, lines, REEL, keepsLast), cut);
+                assertTrue(name + ": Facebook's cut lost the line", cut > lineStart);
+                float shown = Layout.getDesiredWidth(caption, lineStart, cut, paint) + width(MORE);
+                assertTrue(name + ": the line and its more don't fit: " + shown + " > " + fitted, shown <= fitted);
+                // The line kept whole needs no more than itself and its more.
+                float spare = keepsLast && lineBreak <= 0.01f ? 2.5f : step / 2 + 2.5f;
+                assertTrue(name + ": " + (fitted - shown) + " to spare past the more, over " + spare
+                        + " (line break " + lineBreak + ")", fitted - shown <= spare);
+            }
+        }
+    }
+
+    /** Without Facebook's switch the patch can read, the caption keeps room for either cut. */
+    @Test
+    public void withFacebooksSwitchNotKnownTheCaptionHasRoomForEitherCut() {
+        String line = "EVRRY DAY IM SHUFFLIN";
+        float measured = CaptionBackdrop.desiredWidth(CaptionBackdrop.foldedText(CAPTION, 1, MORE, -1), paint);
+        int fitted = (int) Math.ceil(measured);
+        for (int keeps = 0; keeps <= 1; keeps++) {
+            assertEquals("cut elsewhere at " + fitted, facebookCut(CAPTION, 1, REEL, keeps == 1), facebookCut(CAPTION, 1, fitted, keeps == 1));
+        }
+        assertTrue("no room for the line, its more and a space: " + measured,
+                measured >= width(line) + width(MORE) + paint.measureText(" ") - 0.01f);
     }
 
     @Test

@@ -13,6 +13,7 @@ import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.icu.text.BreakIterator;
 import android.text.Layout;
 import android.text.NoCopySpan;
 import android.text.SpannableString;
@@ -20,6 +21,7 @@ import android.text.Spanned;
 import android.text.TextDirectionHeuristics;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.text.style.ReplacementSpan;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -196,6 +198,10 @@ public final class CaptionBackdrop {
     private static volatile boolean loggedFold;
     private static volatile boolean loggedMarked;
     private static volatile boolean loggedCopy;
+    private static volatile boolean loggedLoose;
+
+    /** Android's end ellipsis. */
+    private static final String ELLIPSIS = String.valueOf((char) 0x2026);
 
     /** Whether a caption has been marked yet, so the text measure looks for a mark only once there can be one. */
     private static volatile boolean anyMarked;
@@ -326,8 +332,12 @@ public final class CaptionBackdrop {
      * caption with more paragraphs than lines comes back as a copy marked with its line limit and the
      * "more" Facebook ends it with, so {@link #desiredWidth} can measure it to what it shows (#490).
      * Anything else comes back as it was.
+     * <p>
+     * [keepsLast] is Facebook's own switch for where it cuts the last line shown to fit the "more":
+     * non-zero when the cut keeps the line's last character, 0 when it drops it, -1 when the patch
+     * didn't find the switch.
      */
-    public static CharSequence foldedText(@Nullable CharSequence text, int maxLines, @Nullable CharSequence more) {
+    public static CharSequence foldedText(@Nullable CharSequence text, int maxLines, @Nullable CharSequence more, int keepsLast) {
         try {
             HookStatus.bound(FAMILY, FOLD);
             if (text == null || text instanceof FoldedCaption || more == null || more.length() == 0) return text;
@@ -336,13 +346,15 @@ public final class CaptionBackdrop {
             if (text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), NoCopySpan.class).length > 0) {
                 return text;
             }
-            FoldedCaption folded = new FoldedCaption(text, maxLines, more);
+            int keeps = keepsLast < 0 ? -1 : keepsLast == 0 ? 0 : 1;
+            FoldedCaption folded = new FoldedCaption(text, maxLines, more, keeps);
             anyMarked = true;
             HookStatus.counted(FAMILY, FOLD_MARKED);
             if (!loggedMarked) {
                 loggedMarked = true;
+                String cut = keeps < 0 ? "not known" : keeps == 0 ? "drops" : "keeps";
                 Logger.printDebug(() -> "Full post text: a boxed folded reel caption is marked with its "
-                        + maxLines + " lines to measure");
+                        + maxLines + " lines to measure; Facebook's cut for its more " + cut + " the last character");
             }
             return folded;
         } catch (Throwable failure) {
@@ -409,21 +421,24 @@ public final class CaptionBackdrop {
     static final class FoldedCaption extends SpannableString {
         final int lines;
         final CharSequence more;
+        final int keepsLast;
 
-        FoldedCaption(CharSequence source, int lines, CharSequence more) {
+        FoldedCaption(CharSequence source, int lines, CharSequence more, int keepsLast) {
             super(source);
             this.lines = lines;
             this.more = more;
+            this.keepsLast = keepsLast;
             // A caption copied from one marked before carries that mark; this one goes by its own.
             for (Fold earlier : getSpans(0, length(), Fold.class)) removeSpan(earlier);
-            setSpan(new Fold(lines, more), 0, length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            setSpan(new Fold(lines, more, keepsLast), 0, length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
 
         @Override
         public boolean equals(Object other) {
             if (!(other instanceof FoldedCaption)) return false;
             FoldedCaption folded = (FoldedCaption) other;
-            return lines == folded.lines && TextUtils.equals(more, folded.more) && super.equals(other);
+            return lines == folded.lines && keepsLast == folded.keepsLast && TextUtils.equals(more, folded.more)
+                    && super.equals(other);
         }
 
         @Override
@@ -447,39 +462,106 @@ public final class CaptionBackdrop {
     static final class Fold {
         final int lines;
         final CharSequence more;
+        /** Whether Facebook's cut for the "more" keeps the last shown line's last character: 1, 0, or -1 for not known. */
+        final int keepsLast;
 
-        Fold(int lines, CharSequence more) {
+        Fold(int lines, CharSequence more, int keepsLast) {
             this.lines = lines;
             this.more = more;
+            this.keepsLast = keepsLast;
         }
 
         /**
-         * The widest of [text]'s first [lines] paragraphs, the last of them with the "more" and a space to
-         * spare: as wide as a folded caption gets when no paragraph it shows wraps. One that wraps is
+         * The widest of [text]'s first [lines] paragraphs, the last of them with the "more" Facebook cuts
+         * it for: as wide as a folded caption gets when no paragraph it shows wraps. One that wraps is
          * wider than the reel, which leaves the caption as wide as the reel too.
          */
         float shownWidth(CharSequence text, TextPaint paint) {
             float earlier = 0;
             float last = 0;
             int start = 0;
+            int lastStart = 0;
+            int lastEnd = 0;
             for (int line = 0; line < lines && start < text.length(); line++) {
                 int end = TextUtils.indexOf(text, '\n', start);
                 if (end < 0) end = text.length();
                 earlier = Math.max(earlier, last);
                 last = Layout.getDesiredWidth(text, start, end, paint);
+                lastStart = start;
+                lastEnd = end;
                 start = end + 1;
             }
-            return Math.max(earlier, last + Layout.getDesiredWidth(more, paint) + paint.measureText(" "));
+            float moreWidth = Layout.getDesiredWidth(more, paint);
+            float cut = cutWidth(text, lastStart, lastEnd, paint, moreWidth);
+            if (cut < 0) {
+                // Room for the whole line, its "more" and a space, measured both ways Facebook measures it.
+                float whole = Math.max(last, paint.measureText(text, lastStart, lastEnd));
+                cut = whole + moreWidth + paint.measureText(" ");
+                if (keepsLast >= 0 && !loggedLoose) {
+                    loggedLoose = true;
+                    Logger.printDebug(() -> "Full post text: a folded reel caption's last line was measured with room to spare");
+                }
+            }
+            return Math.max(earlier, cut);
+        }
+
+        /**
+         * How wide a folded caption needs to be for Facebook's cut of its last shown paragraph, [start,
+         * end), to keep what it keeps at the reel's full width, with the "more" after it on the same line.
+         * -1 when that can't be worked out, and the caller leaves room to spare.
+         * <p>
+         * 588's text component cuts that line at the character nearest to the caption's width less the
+         * "more", by the line's plain characters, then one character sooner unless Facebook's switch for
+         * it is on, and puts the "more" after the cut (LX/02vm;->truncateText). Measured for the whole line
+         * and its "more", the caption was one character and a space wider than what it shows, since the
+         * cut dropped the line's last character anyway, "house... more" for "house?" on the S22 (#490).
+         * This width is the least that still keeps the cut where it is at the reel's width.
+         */
+        float cutWidth(CharSequence text, int start, int end, TextPaint paint, float moreWidth) {
+            if (keepsLast < 0 || start >= end || end >= text.length() || text.charAt(end) != '\n') return -1;
+            if (TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, start, end - start)) return -1;
+            // A picture in the line moves the cut to its own start, which this doesn't work out.
+            if (text instanceof Spanned && ((Spanned) text).getSpans(start, end, ReplacementSpan.class).length > 0) return -1;
+            String plain = text.toString();
+            // Facebook's line runs through its line break.
+            int lineEnd = end + 1;
+            float through = paint.getRunAdvance(plain, start, lineEnd, start, lineEnd, false, lineEnd);
+            // The nearest place at the reel's width, far past the line: before the line break where the
+            // font gives it no width, as a phone's does, so the cut drops the last character there too.
+            int far = paint.getOffsetForAdvance(plain, start, lineEnd, start, lineEnd, false, through + 1000f);
+            if (far < end || far > lineEnd) return -1;
+            BreakIterator characters = BreakIterator.getCharacterInstance();
+            characters.setText(plain);
+            int previous = characters.preceding(far);
+            if (previous < start) return -1;
+            float reach = paint.getRunAdvance(plain, start, lineEnd, start, lineEnd, false, far);
+            float before = paint.getRunAdvance(plain, start, lineEnd, start, lineEnd, false, previous);
+            // Past halfway into the character before it, the nearest place is that one too.
+            float advance = (before + reach) / 2 + 0.5f;
+            if (paint.getOffsetForAdvance(plain, start, lineEnd, start, lineEnd, false, advance) != far) return -1;
+            int cut = far;
+            if (keepsLast == 0) {
+                cut = far - 1;
+                if (Character.isLowSurrogate(plain.charAt(cut))) cut = characters.preceding(cut);
+                if (cut < start) return -1;
+            }
+            // Android's own end ellipsis on the last line keeps the cut before the line break.
+            cut = Math.min(cut, end);
+            float shown = Layout.getDesiredWidth(text, start, cut, paint) + moreWidth;
+            // That ellipsis mustn't cut the line any sooner.
+            float ellipsized = Layout.getDesiredWidth(text, start, end, paint) + paint.measureText(ELLIPSIS);
+            return Math.max(advance + moreWidth, Math.max(shown, ellipsized));
         }
 
         @Override
         public boolean equals(Object other) {
-            return other instanceof Fold && lines == ((Fold) other).lines && TextUtils.equals(more, ((Fold) other).more);
+            return other instanceof Fold && lines == ((Fold) other).lines && keepsLast == ((Fold) other).keepsLast
+                    && TextUtils.equals(more, ((Fold) other).more);
         }
 
         @Override
         public int hashCode() {
-            return lines * 31 + more.toString().hashCode();
+            return (lines * 31 + more.toString().hashCode()) * 3 + keepsLast + 1;
         }
     }
 
