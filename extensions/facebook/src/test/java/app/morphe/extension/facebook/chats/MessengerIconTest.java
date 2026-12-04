@@ -15,6 +15,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
@@ -30,6 +31,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowSystemClock;
 
@@ -64,6 +66,7 @@ public class MessengerIconTest {
         MessengerIcon.touch(MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0));
         MessengerIconForTests.uninstall();
         MessengerIconForTests.nextStarted();
+        MessengerHandoff.forgetMessenger();
         HookStatus.clear();
     }
 
@@ -71,6 +74,8 @@ public class MessengerIconTest {
     public void restore() {
         PauseForTests.resume();
         Settings.OPEN_MESSENGER_APP.resetToDefault();
+        Settings.OPEN_CHATS_IN_MESSENGER.resetToDefault();
+        MessengerHandoff.forgetMessenger();
         MessengerIconForTests.uninstall();
         while (MessengerIconForTests.nextStarted() != null) {
             // Robolectric keeps every start; the next test begins with none.
@@ -163,6 +168,35 @@ public class MessengerIconTest {
         MessengerIconForTests.install(resigned);
         assertFalse("a long press opened Messenger", MessengerIcon.open(app, true));
         assertNull(MessengerIconForTests.nextStarted());
+    }
+
+    /**
+     * Discussion 668 on the S22: a Messenger patched in Morphe Manager with the same key as this
+     * Facebook. Open chats in Messenger off keeps the chats in Facebook beside it, so the icon is
+     * Facebook's too and opens Facebook's own chats, where the switch-off path for a re-signed Messenger
+     * (#292) opened Messenger. With Open chats in Messenger on, it opens as before.
+     */
+    @Test
+    public void offAMessengerWithThisBuildsKeyLeavesTheTapToFacebooksChats() {
+        Signature shared = new Signature("0a0b0c0d");
+        MessengerIconForTests.install(shared);
+        PackageInfo own = new PackageInfo();
+        own.packageName = app.getPackageName();
+        own.signatures = new Signature[]{shared};
+        own.applicationInfo = new ApplicationInfo();
+        own.applicationInfo.packageName = own.packageName;
+        own.applicationInfo.enabled = true;
+        Shadows.shadowOf(app.getPackageManager()).installPackage(own);
+        MessengerHandoff.forgetMessenger();
+
+        assertFalse("Messenger opened while the chats stay in Facebook", MessengerIcon.open(app, false));
+        assertNull("something was started", MessengerIconForTests.nextStarted());
+        assertEquals(FamilyNames.MESSENGER_ICON + ": invoked 1, 0 found, 0 missing. Counted: "
+                + MessengerIcon.CHATS_HERE + " 1", statusLine());
+
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        assertTrue("Open chats in Messenger is on, yet the tap stayed in Facebook", MessengerIcon.open(app, false));
+        assertNotNull("nothing was started", MessengerIconForTests.nextStarted());
     }
 
     /**

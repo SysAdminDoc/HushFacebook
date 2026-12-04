@@ -266,10 +266,7 @@ public final class MessengerHandoff {
     public static boolean chatsStayInFacebook() {
         try {
             HookStatus.invoked(FamilyNames.MESSENGER_ICON);
-            if (!Utils.settingsReady() || HushfacebookPause.isPaused() || Settings.OPEN_CHATS_IN_MESSENGER.get()) {
-                return false;
-            }
-            if (!messengerCarriesOwnKey()) return false;
+            if (!keepsChatsBesideOwnKey()) return false;
             HookStatus.counted(FamilyNames.MESSENGER_ICON, CHATS_KEPT);
             if (!chatsKeptLogged) {
                 chatsKeptLogged = true;
@@ -280,6 +277,15 @@ public final class MessengerHandoff {
             HookStatus.threw(FamilyNames.MESSENGER_ICON, "Messenger chats", failure);
             return false;
         }
+    }
+
+    /**
+     * The answer {@link #chatsStayInFacebook} gives Facebook, uncounted, for the Messenger icon's tap
+     * to follow: Open chats in Messenger off, not paused, and Messenger carrying this build's key.
+     */
+    static boolean keepsChatsBesideOwnKey() {
+        return Utils.settingsReady() && !HushfacebookPause.isPaused() && !Settings.OPEN_CHATS_IN_MESSENGER.get()
+                && messengerCarriesOwnKey();
     }
 
     /** Whether Messenger carried this build's own key when Facebook first asked, kept for the process. */
