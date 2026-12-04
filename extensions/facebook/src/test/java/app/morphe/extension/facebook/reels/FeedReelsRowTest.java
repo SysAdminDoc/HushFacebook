@@ -554,21 +554,65 @@ public class FeedReelsRowTest {
         assertFalse("a swipe down on the row's first tile left it", viewer.isFinishing());
     }
 
+    /**
+     * Past the row's last reel a swipe up is Facebook's: its viewer goes on to its suggested reels,
+     * where closing it left the feed with nothing to open (#599, 2026-12-04). The chain ends there.
+     */
     @Test
-    public void theLastTileEndsTheChainOnTheFeed() {
+    public void aSwipeUpOnTheRowsLastReelGoesOnToFacebooksSuggestedReels() {
         openFeed(3);
         feed.row.scrollBy(90, 0);
         press(2);
         SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
         assertNotNull("the row's last tile started no chain", SavedChain.chainForTests());
+        assertFalse("the row still scrolls on", feed.row.canScrollHorizontally(1));
         swipeUp(viewer);
-        assertTrue("a swipe up on the last reel left the viewer", viewer.isFinishing());
-        backToFeed();
+        assertFalse("a swipe up on the row's last reel closed its viewer", viewer.isFinishing());
+        assertFalse("Facebook's pager lost the swipe", viewer.facebook.contains(MotionEvent.ACTION_CANCEL));
+        assertEquals("Facebook's pager didn't get the lift", MotionEvent.ACTION_UP,
+                (int) viewer.facebook.get(viewer.facebook.size() - 1));
+
+        // Facebook's pager plays a suggested reel.
+        SavedChain.bound(new Object());
         idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + 500);
+        assertFalse("the suggested reel's viewer was closed", viewer.isFinishing());
+        assertNull("the chain went on past the row's last tile", SavedChain.chainForTests());
         noTileTapped();
-        assertNull("the chain went on past the last tile", SavedChain.chainForTests());
         assertEquals("the feed scrolled looking for more", 0, feed.list.offset);
         assertFalse("the feed was left covered", SettleCover.blackedOut(feed.getWindow().getDecorView()));
+    }
+
+    /** The row's last reel still goes back one on a swipe down, and a swipe taken down but let go up stays. */
+    @Test
+    public void theRowsLastReelStillGoesBackOne() {
+        openFeed(3);
+        feed.row.scrollBy(90, 0);
+        press(2);
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+
+        // Down past the touch slop, so the swipe is taken, then up past the share that moves on.
+        float x = 180;
+        long down = SystemClock.uptimeMillis();
+        float[] path = {300, 340, 380, 300, 200, 100, 0};
+        for (int i = 0; i < path.length; i++) {
+            int action = i == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_MOVE;
+            MotionEvent event = MotionEvent.obtain(down, down + i * 16L, action, x, path[i], 0);
+            viewer.dispatchTouchEvent(event);
+            event.recycle();
+        }
+        MotionEvent lift = MotionEvent.obtain(down, down + path.length * 16L, MotionEvent.ACTION_UP, x, 0, 0);
+        viewer.dispatchTouchEvent(lift);
+        lift.recycle();
+        idle(SavedChain.SLIDE_MS + 50);
+        assertFalse("a swipe up on the row's last reel, taken going down, closed its viewer", viewer.isFinishing());
+        assertNotNull("the chain ended", SavedChain.chainForTests());
+
+        swipe(viewer, 300, 600);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue("a swipe down on the row's last reel stayed", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 100);
+        assertEquals("a swipe down didn't tap the tile before", TAP, touchesOf(1));
     }
 
     @Test

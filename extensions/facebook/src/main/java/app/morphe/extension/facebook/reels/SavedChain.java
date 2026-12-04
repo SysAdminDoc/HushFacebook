@@ -573,6 +573,13 @@ public final class SavedChain {
                 drop(current);
                 return false;
             }
+            if (dy < 0 && !hasNext(current.chain)) {
+                // Past the row's last reel the swipe is Facebook's: its viewer goes on to its own
+                // suggested reels, where closing it left the feed with nothing to open (#599).
+                Logger.printDebug(() -> name(current.chain) + ": a swipe up on the row's last reel, left to Facebook");
+                drop(current);
+                return false;
+            }
             current.taken = true;
             current.moved = new WeakReference<>(activity.findViewById(android.R.id.content));
             HookStatus.bound(FAMILY, SWIPE_HOOK);
@@ -624,6 +631,11 @@ public final class SavedChain {
             Logger.printDebug(() -> name(current.chain) + ": a swipe down on the first one, so it stays");
             direction = 0;
         }
+        if (direction == 1 && !hasNext(current.chain)) {
+            // Taken going down, so Facebook's pager already had its cancel and can't go on (#599).
+            Logger.printDebug(() -> name(current.chain) + ": a swipe up on the row's last reel, so it stays");
+            direction = 0;
+        }
         if (direction == 0) {
             slideBack(current);
             return;
@@ -663,6 +675,18 @@ public final class SavedChain {
         ViewGroup list = card.list.get();
         return list != null && (previousTile(list, card) != null || list.canScrollVertically(-1)
                 || (card.row && list.canScrollHorizontally(-1)));
+    }
+
+    /**
+     * Whether the feed's Reels row may hold a tile after the chain's: one is laid out past it, or the
+     * row still scrolls on to the right (#599). Saved always may, since only Saved back in front can
+     * tell what sits below the fold, and so may a row that's gone.
+     */
+    static boolean hasNext(Chain current) {
+        Card card = current.card;
+        if (!current.feed || !card.row) return true;
+        ViewGroup list = card.list.get();
+        return list == null || nextTile(list, card) != null || list.canScrollHorizontally(1);
     }
 
     /**
@@ -786,6 +810,13 @@ public final class SavedChain {
         }
         Utils.runOnMainThread(() -> {
             try {
+                if (!hasNext(current)) {
+                    // Facebook's viewer went on past the row's last reel to its suggested reels (#599).
+                    disarm();
+                    Logger.printDebug(() -> name(current) + ": " + why + " past the row's last reel, so Facebook's "
+                            + "suggested reels go on");
+                    return;
+                }
                 leave(current, why, 1, since);
             } catch (Throwable failure) {
                 disarm();
