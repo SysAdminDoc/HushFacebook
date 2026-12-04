@@ -3490,3 +3490,29 @@ People and chats	聯絡人和聊天
 Look and layout	外觀和版面
 # context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
 Privacy and Hushfacebook	隱私和 Hushfacebook
+# context: settings home: short line under the Chats and Messenger section saying what's in it
+Messenger and a cleaner Chats list	Messenger 和更簡潔的聊天列表
+# context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
+Menu rows and game ads	選單項目和遊戲廣告
+# context: settings home: short line under the Meta's other products section saying what's in it
+Meta AI buttons and app promotions	Meta AI 按鈕和應用程式推廣
+# context: settings home: short line under the Search section saying what's in it
+Search history and result filters	搜尋紀錄和結果篩選
+# context: settings home: short line under the Marketplace section saying what's in it (sponsored listings, search options)
+Ad listings and search rules	廣告商品和搜尋規則
+# context: settings home: short line under the Notifications section saying what's in it (kinds of notification to block, hours they stay quiet)
+Kinds to block and quiet hours	要封鎖的類型和勿擾時段
+# context: settings home: short line under the Links and sharing section saying what's in it
+Where links open and the share sheet	連結開啟位置和分享面板
+# context: settings home: short line under the Privacy section saying what's in it
+Read receipts and Facebook's tracking	已讀回條和 Facebook 的追蹤
+# context: settings home: short line under the Updates section saying what's in it (Facebook's update prompts, Hushfacebook's new versions)
+Update prompts and new releases	更新提示和新版本
+# context: settings home: short line under the Appearance section saying what's in it (the look of Facebook and of this settings screen)
+How Facebook and this screen look	Facebook 和此畫面的外觀
+# context: settings home: short line under the Built-in changes section, which lists what the patches picked when patching do with no switch
+What the patches you picked always do	所選修補程式一律會做的事
+# context: settings home: short line under the Pause, backup and diagnostics section saying what's in it
+Settings backups and bug reports	設定備份和錯誤回報
+# context: settings home: short line under the About section saying what's in it
+Version number and licenses	版本號和授權

@@ -3486,3 +3486,29 @@ People and chats	Mọi người và đoạn chat
 Look and layout	Giao diện và bố cục
 # context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
 Privacy and Hushfacebook	Quyền riêng tư và Hushfacebook
+# context: settings home: short line under the Chats and Messenger section saying what's in it
+Messenger and a cleaner Chats list	Messenger và danh sách chat gọn gàng hơn
+# context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
+Menu rows and game ads	Các hàng trong menu và quảng cáo trong game
+# context: settings home: short line under the Meta's other products section saying what's in it
+Meta AI buttons and app promotions	Nút Meta AI và quảng bá ứng dụng
+# context: settings home: short line under the Search section saying what's in it
+Search history and result filters	Lịch sử tìm kiếm và bộ lọc kết quả
+# context: settings home: short line under the Marketplace section saying what's in it (sponsored listings, search options)
+Ad listings and search rules	Tin quảng cáo và quy tắc tìm kiếm
+# context: settings home: short line under the Notifications section saying what's in it (kinds of notification to block, hours they stay quiet)
+Kinds to block and quiet hours	Loại cần chặn và giờ yên lặng
+# context: settings home: short line under the Links and sharing section saying what's in it
+Where links open and the share sheet	Nơi mở liên kết và bảng chia sẻ
+# context: settings home: short line under the Privacy section saying what's in it
+Read receipts and Facebook's tracking	Thông báo đã xem và việc theo dõi của Facebook
+# context: settings home: short line under the Updates section saying what's in it (Facebook's update prompts, Hushfacebook's new versions)
+Update prompts and new releases	Lời nhắc cập nhật và bản phát hành mới
+# context: settings home: short line under the Appearance section saying what's in it (the look of Facebook and of this settings screen)
+How Facebook and this screen look	Giao diện của Facebook và màn hình này
+# context: settings home: short line under the Built-in changes section, which lists what the patches picked when patching do with no switch
+What the patches you picked always do	Những gì các bản vá bạn chọn luôn làm
+# context: settings home: short line under the Pause, backup and diagnostics section saying what's in it
+Settings backups and bug reports	Sao lưu cài đặt và báo cáo lỗi
+# context: settings home: short line under the About section saying what's in it
+Version number and licenses	Số phiên bản và giấy phép

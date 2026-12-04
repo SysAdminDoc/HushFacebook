@@ -3486,3 +3486,29 @@ People and chats	ผู้คนและแชท
 Look and layout	รูปลักษณ์และเลย์เอาต์
 # context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
 Privacy and Hushfacebook	ความเป็นส่วนตัวและ Hushfacebook
+# context: settings home: short line under the Chats and Messenger section saying what's in it
+Messenger and a cleaner Chats list	Messenger และรายการแชทที่สะอาดขึ้น
+# context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
+Menu rows and game ads	แถวในเมนูและโฆษณาในเกม
+# context: settings home: short line under the Meta's other products section saying what's in it
+Meta AI buttons and app promotions	ปุ่ม Meta AI และการโปรโมตแอป
+# context: settings home: short line under the Search section saying what's in it
+Search history and result filters	ประวัติการค้นหาและตัวกรองผลลัพธ์
+# context: settings home: short line under the Marketplace section saying what's in it (sponsored listings, search options)
+Ad listings and search rules	รายการโฆษณาและกฎการค้นหา
+# context: settings home: short line under the Notifications section saying what's in it (kinds of notification to block, hours they stay quiet)
+Kinds to block and quiet hours	ประเภทที่จะบล็อกและช่วงเวลาเงียบ
+# context: settings home: short line under the Links and sharing section saying what's in it
+Where links open and the share sheet	ที่ที่ลิงก์เปิดและแผ่นการแชร์
+# context: settings home: short line under the Privacy section saying what's in it
+Read receipts and Facebook's tracking	การแจ้งว่าอ่านแล้วและการติดตามของ Facebook
+# context: settings home: short line under the Updates section saying what's in it (Facebook's update prompts, Hushfacebook's new versions)
+Update prompts and new releases	ข้อความแจ้งอัปเดตและรุ่นใหม่
+# context: settings home: short line under the Appearance section saying what's in it (the look of Facebook and of this settings screen)
+How Facebook and this screen look	หน้าตาของ Facebook และหน้าจอนี้
+# context: settings home: short line under the Built-in changes section, which lists what the patches picked when patching do with no switch
+What the patches you picked always do	สิ่งที่แพตช์ที่คุณเลือกทำเสมอ
+# context: settings home: short line under the Pause, backup and diagnostics section saying what's in it
+Settings backups and bug reports	การสำรองการตั้งค่าและรายงานข้อบกพร่อง
+# context: settings home: short line under the About section saying what's in it
+Version number and licenses	หมายเลขเวอร์ชันและสัญญาอนุญาต

@@ -3544,3 +3544,29 @@ People and chats	Люди и чаты
 Look and layout	Вид и расположение
 # context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
 Privacy and Hushfacebook	Конфиденциальность и Hushfacebook
+# context: settings home: short line under the Chats and Messenger section saying what's in it
+Messenger and a cleaner Chats list	Messenger и более чистый список чатов
+# context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
+Menu rows and game ads	Строки меню и реклама в играх
+# context: settings home: short line under the Meta's other products section saying what's in it
+Meta AI buttons and app promotions	Кнопки Meta AI и реклама приложений
+# context: settings home: short line under the Search section saying what's in it
+Search history and result filters	История поиска и фильтры результатов
+# context: settings home: short line under the Marketplace section saying what's in it (sponsored listings, search options)
+Ad listings and search rules	Рекламные объявления и правила поиска
+# context: settings home: short line under the Notifications section saying what's in it (kinds of notification to block, hours they stay quiet)
+Kinds to block and quiet hours	Что блокировать и тихие часы
+# context: settings home: short line under the Links and sharing section saying what's in it
+Where links open and the share sheet	Где открываются ссылки и меню отправки
+# context: settings home: short line under the Privacy section saying what's in it
+Read receipts and Facebook's tracking	Отметки о прочтении и отслеживание Facebook
+# context: settings home: short line under the Updates section saying what's in it (Facebook's update prompts, Hushfacebook's new versions)
+Update prompts and new releases	Напоминания об обновлении и новые версии
+# context: settings home: short line under the Appearance section saying what's in it (the look of Facebook and of this settings screen)
+How Facebook and this screen look	Как выглядят Facebook и этот экран
+# context: settings home: short line under the Built-in changes section, which lists what the patches picked when patching do with no switch
+What the patches you picked always do	Что всегда делают выбранные патчи
+# context: settings home: short line under the Pause, backup and diagnostics section saying what's in it
+Settings backups and bug reports	Резервные копии настроек и отчёты об ошибках
+# context: settings home: short line under the About section saying what's in it
+Version number and licenses	Номер версии и лицензии

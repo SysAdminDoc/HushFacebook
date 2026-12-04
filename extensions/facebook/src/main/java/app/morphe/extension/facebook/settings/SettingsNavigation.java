@@ -155,9 +155,12 @@ final class SettingsNavigation extends BaseAdapter {
         // Renamed sections keep their first names as route IDs, and as words search still finds them by.
         section(CategoryGroups.FEED, "Comments", L10n.t("Comments and writing"), L10n.t("Sorting, replies and reactions"),
                 SettingsIcons.COMMENTS, L10n.t("Writing"));
-        section(CategoryGroups.FEED, "Search", L10n.t("Search"), null, SettingsIcons.SEARCH);
-        section(CategoryGroups.FEED, "Marketplace", L10n.t("Marketplace"), null, SettingsIcons.MARKETPLACE);
-        section(CategoryGroups.FEED, "Meta's other products", L10n.t("Meta's other products"), null, SettingsIcons.BLOCK);
+        section(CategoryGroups.FEED, "Search", L10n.t("Search"), L10n.t("Search history and result filters"),
+                SettingsIcons.SEARCH);
+        section(CategoryGroups.FEED, "Marketplace", L10n.t("Marketplace"), L10n.t("Ad listings and search rules"),
+                SettingsIcons.MARKETPLACE);
+        section(CategoryGroups.FEED, "Meta's other products", L10n.t("Meta's other products"),
+                L10n.t("Meta AI buttons and app promotions"), SettingsIcons.BLOCK);
         section(CategoryGroups.VIDEOS, "Stories", L10n.t("Stories"), L10n.t("Saving, playback and anonymous viewing"),
                 SettingsIcons.STORIES);
         section(CategoryGroups.VIDEOS, "Reels and Watch", L10n.t("Reels and Watch"), L10n.t("Cleaner reels and video controls"),
@@ -166,22 +169,29 @@ final class SettingsNavigation extends BaseAdapter {
                 SettingsIcons.PLAYBACK, L10n.t("Playback"));
         section(CategoryGroups.VIDEOS, "Downloads", L10n.t("Downloads"), L10n.t("Quality, format and file names"),
                 SettingsIcons.DOWNLOADS);
-        section(CategoryGroups.PEOPLE, "Chats", L10n.t("Chats and Messenger"), null, SettingsIcons.CHATS, L10n.t("Chats"));
-        section(CategoryGroups.PEOPLE, "Notifications", L10n.t("Notifications"), null, SettingsIcons.NOTIFICATIONS);
-        section(CategoryGroups.PEOPLE, "Links", L10n.t("Links and sharing"), null, SettingsIcons.LINKS, L10n.t("Links"));
+        section(CategoryGroups.PEOPLE, "Chats", L10n.t("Chats and Messenger"), L10n.t("Messenger and a cleaner Chats list"),
+                SettingsIcons.CHATS, L10n.t("Chats"));
+        section(CategoryGroups.PEOPLE, "Notifications", L10n.t("Notifications"), L10n.t("Kinds to block and quiet hours"),
+                SettingsIcons.NOTIFICATIONS);
+        section(CategoryGroups.PEOPLE, "Links", L10n.t("Links and sharing"), L10n.t("Where links open and the share sheet"),
+                SettingsIcons.LINKS, L10n.t("Links"));
         section(CategoryGroups.LOOK, "Opening Facebook", L10n.t("Opening Facebook"), L10n.t("Your start tab and launch settings"),
                 SettingsIcons.OPENING);
         section(CategoryGroups.LOOK, "Tabs and navigation", L10n.t("Tabs and navigation"),
                 L10n.t("Tab bar, top bar, hidden tabs and dots"), SettingsIcons.PHONE);
-        section(CategoryGroups.LOOK, "Menu", L10n.t("Menu"), null, SettingsIcons.MENU);
-        section(CategoryGroups.LOOK, "Appearance", L10n.t("Appearance"), null, SettingsIcons.APPEARANCE);
-        section(CategoryGroups.HUSHFACEBOOK, "Privacy", L10n.t("Privacy"), null, SettingsIcons.TELEMETRY);
-        section(CategoryGroups.HUSHFACEBOOK, "Updates", L10n.t("Updates"), null, SettingsIcons.UPDATES);
-        section(CategoryGroups.HUSHFACEBOOK, "Set when you patched", L10n.t("Built-in changes"), null, SettingsIcons.PATCHED,
-                L10n.t("Set when you patched"));
-        section(CategoryGroups.HUSHFACEBOOK, "Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"), null,
-                SettingsIcons.TOOLS);
-        section(CategoryGroups.HUSHFACEBOOK, "About", L10n.t("About"), null, SettingsIcons.ABOUT);
+        section(CategoryGroups.LOOK, "Menu", L10n.t("Menu"), L10n.t("Menu rows and game ads"), SettingsIcons.MENU);
+        section(CategoryGroups.LOOK, "Appearance", L10n.t("Appearance"), L10n.t("How Facebook and this screen look"),
+                SettingsIcons.APPEARANCE);
+        section(CategoryGroups.HUSHFACEBOOK, "Privacy", L10n.t("Privacy"), L10n.t("Read receipts and Facebook's tracking"),
+                SettingsIcons.TELEMETRY);
+        section(CategoryGroups.HUSHFACEBOOK, "Updates", L10n.t("Updates"), L10n.t("Update prompts and new releases"),
+                SettingsIcons.UPDATES);
+        section(CategoryGroups.HUSHFACEBOOK, "Set when you patched", L10n.t("Built-in changes"),
+                L10n.t("What the patches you picked always do"), SettingsIcons.PATCHED, L10n.t("Set when you patched"));
+        section(CategoryGroups.HUSHFACEBOOK, "Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"),
+                L10n.t("Settings backups and bug reports"), SettingsIcons.TOOLS);
+        section(CategoryGroups.HUSHFACEBOOK, "About", L10n.t("About"), L10n.t("Version number and licenses"),
+                SettingsIcons.ABOUT);
         for (int group = 0; group < CategoryGroups.COUNT; group++) labels[group] = CategoryGroups.label(context, group);
         strip = new CategoryStrip(context, this::navigate, this::pickGroup);
         List<PreferenceCategory> pages = new ArrayList<>();
