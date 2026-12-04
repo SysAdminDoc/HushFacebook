@@ -240,6 +240,23 @@ public class ProfilePicturesTest {
     }
 
     @Test
+    public void theSquareSwitchSquaresAProfilesFriendsTileAndOffLeavesItRound() {
+        assertSame("off, the tile stays round", Shape.ACTOR, ProfilePictures.friendTileShape(Shape.ACTOR));
+        Settings.SQUARE_PROFILE_PICTURES.save(true);
+        assertSame(Shape.NON_ACTOR, ProfilePictures.friendTileShape(Shape.ACTOR));
+        assertSame("already square", Shape.NON_ACTOR, ProfilePictures.friendTileShape(Shape.NON_ACTOR));
+        assertNull("no shape at all", ProfilePictures.friendTileShape(null));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("paused", Shape.ACTOR, ProfilePictures.friendTileShape(Shape.ACTOR));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertSame("cold", Shape.ACTOR, ProfilePictures.friendTileShape(Shape.ACTOR)));
+        assertSame("on again", Shape.NON_ACTOR, ProfilePictures.friendTileShape(Shape.ACTOR));
+        String line = statusLine();
+        assertFalse("the hook threw: " + line, line.contains("threw") || line.contains("Threw"));
+        assertTrue(line, line.endsWith("Counted: " + ProfilePictures.PICTURE_SQUARED + " 2"));
+    }
+
+    @Test
     public void pausedOrColdEverySizeAndShapeIsFacebooks() {
         Settings.POST_PICTURE_SIZE.save("72");
         Settings.COMMENT_PICTURE_SIZE.save("60");

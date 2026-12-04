@@ -557,6 +557,68 @@ internal fun BytecodePatchContext.squareFriendPictures() {
     )
 }
 
+/*
+ * A profile page's Friends tiles (#670). Read from 588, 2026-12-04, arm64; the obfuscated names are for
+ * reviewers, the code never writes one down.
+ *
+ * - The Friends section on a profile page draws each friend as a tile with a big picture (LX/0Aiw;, its
+ *   render holding friends_protile_first_item, which the section's builder LX/0Ain;->A0A holds too).
+ *   That render isn't the friends list row, so the hook there never reached the tiles.
+ * - The render makes the picture one of two ways: through a builder (LX/0F3Q;, then LX/02s5;) or with
+ *   FDSProfilePhoto's constructor. Each way loads the actor shape enum's ACTOR (LX/02rA;->A02, a
+ *   person's round picture) into a register of its own and hands it to the builder or the constructor.
+ *   Right after each load the extension gets the shape, and answers the Page's square with the switch on.
+ */
+
+/** A string the profile Friends tile's render holds (and the section builder that makes the tiles). */
+internal const val FRIEND_TILE = "friends_protile_first_item"
+
+internal const val FRIEND_TILE_SHAPE = "$PROFILE_PICTURES->friendTileShape(Ljava/lang/Object;)Ljava/lang/Object;"
+
+/** Whether [enum] is the actor shape enum: an enum naming the Page's square, with no fdsShapeType field. */
+internal fun isActorShape(enum: ClassDef?): Boolean = enum != null && enum.superclass == "Ljava/lang/Enum;" &&
+    enum.methods.any { it.name == "<clinit>" && holdsString(it, SQUARE_SHAPE) } && enum.fields.none { it.name == SHAPE_TYPE }
+
+/** Each load of the actor shape enum in [render]: its index, the register it lands in and the enum's type. */
+internal fun BytecodePatchContext.friendTileShapeLoads(render: Method): List<Triple<Int, Int, String>> {
+    val code = render.code()
+    return code.indices.filter { index ->
+        code[index].opcode == Opcode.SGET_OBJECT && isActorShape(classDefByOrNull(code[index].field().type))
+    }.map { Triple(it, (code[it] as OneRegisterInstruction).registerA, code[it].field().type) }
+}
+
+/** The profile Friends tile's render: the one method holding [FRIEND_TILE] that loads the actor shape enum. */
+internal fun BytecodePatchContext.friendTileRender(): Method {
+    val found = classDefByStrings(FRIEND_TILE, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+        .flatMap { classDef -> classDef.methods.filter { holdsString(it, FRIEND_TILE) } }
+        .filter { friendTileShapeLoads(it).isNotEmpty() }
+    return found.singleOrNull()
+        ?: refuse("expected one profile Friends tile render holding \"$FRIEND_TILE\" that loads a picture shape, found ${found.size}")
+}
+
+/** Squares a profile page's Friends tiles with the posts' switch. Checks every load first, so a build missing one changes nothing. */
+internal fun BytecodePatchContext.squareFriendTiles() {
+    val render = friendTileRender()
+    val loads = friendTileShapeLoads(render)
+    val landings = jumpTargets(render)
+    for ((at, _, _) in loads) {
+        if (at + 1 in landings) refuse("something in the profile Friends tile's render jumps to right after its picture shape at $at")
+    }
+    val method = mutableClassDefBy(render.definingClass).findMutableMethodOf(render)
+    // The later load first, so the earlier one stays where it was read.
+    for ((at, register, type) in loads.sortedByDescending { it.first }) {
+        method.addInstructions(
+            at + 1,
+            """
+                invoke-static/range { v$register .. v$register }, $FRIEND_TILE_SHAPE
+                move-result-object v$register
+                check-cast v$register, $type
+            """,
+        )
+    }
+}
+
 /** Where a reel's author line reads its picture size and where it decides to leave the picture out. */
 internal data class ReelAuthorSite(
     /** The two size reads, each as its index and the register it reads into, in order. */

@@ -337,6 +337,14 @@ public final class ProfilePictures {
         }
     }
 
+    /**
+     * The shape a profile page's Friends tile hands its picture (#670), Facebook's round ACTOR: the
+     * Page's square with the switch on, otherwise the shape as it came.
+     */
+    public static Object friendTileShape(Object shape) {
+        return squared(shape, "friend tile shape");
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object squared(Object shape, String hook) {
         try {

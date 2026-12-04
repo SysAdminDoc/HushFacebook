@@ -101,6 +101,12 @@ val hideProfilePicturesPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so the friends list keeps Facebook's round profile pictures.")
         }
+        // #670: the Friends tiles on a profile page, drawn by a render of their own.
+        try {
+            squareFriendTiles()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a profile's Friends tiles keep Facebook's round profile pictures.")
+        }
         // #633: a reel's author line has a picture of its own, sized and left out apart from posts'.
         try {
             sizeReelPictures()

@@ -301,6 +301,78 @@ class ProfilePictureSizesFixtureTest {
     }
 
     @Test
+    fun `each declared build's profile Friends tile hands every picture shape it loads to the extension`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = holding(bundle, FRIEND_TILE)
+                val enums = FixtureDex.classes(bundle, named(holders) - holders.map { it.type }.toSet()).values
+                    .filter { it.superclass == "Ljava/lang/Enum;" }
+                val context = PatchContexts.of((holders + enums).distinctBy { it.type })
+                val render = context.friendTileRender()
+                val before = render.code()
+                val loads = context.friendTileShapeLoads(render)
+
+                // Positive controls (#670): every load is the actor shape enum's round ACTOR, one enum
+                // with the Page's square beside it, and each goes into a call taking that enum (the
+                // photo builder or FDSProfilePhoto's constructor) before anything else writes its register.
+                assertTrue("$name: the tile loads no picture shape", loads.isNotEmpty())
+                val type = loads.map { it.third }.toSet().single()
+                val actor = context.classDefBy(type)
+                assertEquals("$name: the shape enum's constants", setOf("NON_ACTOR", "ACTOR"), actor.clinitStrings())
+                val round = actor.methods.single { it.name == "<clinit>" }.code().let { clinit ->
+                    val actorAt = clinit.indexOfFirst { (it as? ReferenceInstruction)?.reference.let { r -> r is StringReference && r.string == "ACTOR" } }
+                    clinit.drop(actorAt).first { it.opcode == Opcode.SPUT_OBJECT }.reference()
+                }
+                for ((at, register, _) in loads) {
+                    assertEquals("$name: the load at $at isn't ACTOR", round, before[at].reference())
+                    val use = (at + 1 until before.size).first { index ->
+                        val instruction = before[index]
+                        val reads = when (instruction) {
+                            is RegisterRangeInstruction -> register in instruction.startRegister until instruction.startRegister + instruction.registerCount
+                            is FiveRegisterInstruction -> register in listOf(instruction.registerC, instruction.registerD,
+                                instruction.registerE, instruction.registerF, instruction.registerG).take(instruction.registerCount)
+                            else -> false
+                        }
+                        reads || (instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == register)
+                    }
+                    val call = (before[use] as? ReferenceInstruction)?.reference as? MethodReference
+                    assertTrue("$name: the shape loaded at $at goes to ${before[use].opcode} at $use, not a call taking it",
+                        call != null && call.parameterTypes.any { it.toString() == type })
+                }
+                // Negative control: the section builder holds the same string and loads no shape, so it stays as it was.
+                val others = holders.flatMap { it.methods }.filter { method ->
+                    holdsString(method, FRIEND_TILE) && !(method.definingClass == render.definingClass && method.name == render.name &&
+                        method.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString))
+                }
+                assertTrue("$name: another holder loads a picture shape", others.all { context.friendTileShapeLoads(it).isEmpty() })
+
+                context.squareFriendTiles()
+
+                val after = context.patched(render)
+                assertEquals("$name: the render grew by more than the hooks", before.size + 3 * loads.size, after.size)
+                for ((nth, load) in loads.sortedBy { it.first }.withIndex()) {
+                    val (at, register, _) = load
+                    val shifted = at + 3 * nth
+                    assertEquals("$name: the load at $at moved", round, after[shifted].reference())
+                    val hook = after[shifted + 1]
+                    assertEquals("$name: the shape hook after $at", FRIEND_TILE_SHAPE, hook.reference())
+                    assertEquals("$name: the hook reads the shape", register, (hook as RegisterRangeInstruction).startRegister)
+                    assertEquals("$name: the answer", register, (after[shifted + 2] as OneRegisterInstruction).registerA)
+                    assertEquals("$name: the answer is kept", Opcode.MOVE_RESULT_OBJECT, after[shifted + 2].opcode)
+                    assertEquals("$name: the answer goes back cast", Opcode.CHECK_CAST, after[shifted + 3].opcode)
+                    assertEquals("$name: to the shape enum", type, after[shifted + 3].reference())
+                    assertEquals("$name: Facebook's code follows the hook", before[at + 1].opcode, after[shifted + 4].opcode)
+                }
+                checked += name
+            }
+        }
+        assertTrue("no fixture bundle for ${versions.joinToString()}", checked.isNotEmpty())
+    }
+
+    @Test
     fun `each declared build's reel author line hands its picture size and no-picture flag to the extension`() {
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
