@@ -39,8 +39,8 @@ import app.morphe.extension.facebook.reels.BurnInWait;
 import app.morphe.extension.shared.SettingsContextRule;
 
 /**
- * Burn-in guard's rows under Reels (#288): its list, Dim after and Stay dim when I tap, right after
- * Hide the top right buttons on opened videos, all off or at five seconds to start, each saying what
+ * Burn-in guard's rows under Reels (#288): its list, Dim after and Stay dim when I tap, after
+ * Hide the top right buttons on opened videos and the Reels tab's Text size, all off or at five seconds to start, each saying what
  * its choice does. The two lists go in a settings file as their file values and come back only as
  * ones this build offers.
  */
@@ -79,7 +79,9 @@ public class BurnInGuardSettingsTest {
             int tap = indexOfKey(rows, Settings.BURN_IN_TAP_BACK.key);
             int fade = indexOfKey(rows, Settings.BURN_IN_FADE.key);
             assertTrue("Hide the top right buttons on opened videos is missing", top >= 0);
-            assertEquals(top + 1, guard);
+            // The Reels tab's Text size row (#649) sits between them.
+            assertEquals(top + 1, indexOfKey(rows, Settings.REELS_TEXT_SIZE.key));
+            assertEquals(top + 2, guard);
             assertEquals(guard + 1, wait);
             assertEquals(wait + 1, level);
             assertEquals(level + 1, stay);
