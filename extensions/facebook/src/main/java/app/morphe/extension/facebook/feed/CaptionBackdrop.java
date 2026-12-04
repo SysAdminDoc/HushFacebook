@@ -91,6 +91,9 @@ public final class CaptionBackdrop {
     /** The member the report names once a boxed folded caption has been marked with what it shows (#490). */
     static final String FOLD = "folded reel caption width";
 
+    /** Counted each time a boxed folded caption is marked with what it shows, for the text measure to find. */
+    static final String FOLD_MARKED = "folded reel caption marked";
+
     /** The member the report names once Facebook's text measure has asked about a marked caption (#490). */
     static final String MEASURE = "folded reel caption measure";
 
@@ -191,6 +194,11 @@ public final class CaptionBackdrop {
     private static volatile boolean loggedFolded;
     private static volatile boolean loggedHug;
     private static volatile boolean loggedFold;
+    private static volatile boolean loggedMarked;
+    private static volatile boolean loggedCopy;
+
+    /** Whether a caption has been marked yet, so the text measure looks for a mark only once there can be one. */
+    private static volatile boolean anyMarked;
     private static volatile boolean loggedStory;
     private static volatile boolean loggedReel;
     private static volatile boolean loggedMedia;
@@ -328,7 +336,15 @@ public final class CaptionBackdrop {
             if (text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), NoCopySpan.class).length > 0) {
                 return text;
             }
-            return new FoldedCaption(text, maxLines, more);
+            FoldedCaption folded = new FoldedCaption(text, maxLines, more);
+            anyMarked = true;
+            HookStatus.counted(FAMILY, FOLD_MARKED);
+            if (!loggedMarked) {
+                loggedMarked = true;
+                Logger.printDebug(() -> "Full post text: a boxed folded reel caption is marked with its "
+                        + maxLines + " lines to measure");
+            }
+            return folded;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, FOLD, failure);
             return text;
@@ -352,13 +368,24 @@ public final class CaptionBackdrop {
      * the box fitted to it, run to the reel's edge past a short first line. A first line with its "more"
      * wider than every paragraph had no room for the "more", so Facebook cut the line to fit it, "#P...
      * more" for "#Prayer" (#490). Facebook's layout still stops at the reel's width.
+     * <p>
+     * The caption is found by its {@link Fold} mark, which also comes along on a copy: 588's text
+     * component runs a caption through Facebook's text processor before laying it out, and what that
+     * hands back is a new text with the caption's spans, not the marked caption itself.
      */
     public static float desiredWidth(CharSequence text, TextPaint paint) {
         float widest = Layout.getDesiredWidth(text, paint);
-        if (!(text instanceof FoldedCaption)) return widest;
+        if (!anyMarked || !(text instanceof Spanned)) return widest;
         try {
+            Fold fold = foldOf((Spanned) text);
+            if (fold == null) return widest;
             HookStatus.bound(FAMILY, MEASURE);
-            float shown = ((FoldedCaption) text).shownWidth(paint);
+            if (!(text instanceof FoldedCaption) && !loggedCopy) {
+                loggedCopy = true;
+                String kind = text.getClass().getName();
+                Logger.printDebug(() -> "Full post text: Facebook measures a copy of a folded reel caption, a " + kind);
+            }
+            float shown = fold.shownWidth(text, paint);
             // Measuring a paragraph alone can differ from measuring it in the whole text by a hair.
             if (Math.abs(shown - widest) < 0.5f) return widest;
             HookStatus.counted(FAMILY, FOLD_FITTED);
@@ -375,8 +402,9 @@ public final class CaptionBackdrop {
 
     /**
      * A folded caption's text with its line limit and the "more" Facebook ends it with (#490). A copy of
-     * the caption, spans and all, so it draws, reads and taps the same. It's equal only to another one
-     * folded the same way, so a layout Facebook keeps for the plain caption never stands in for it.
+     * the caption, spans and all, so it draws, reads and taps the same, marked over its whole text with
+     * its {@link Fold}. It's equal only to another one folded the same way, so a layout Facebook keeps
+     * for the plain caption never stands in for it.
      */
     static final class FoldedCaption extends SpannableString {
         final int lines;
@@ -386,25 +414,9 @@ public final class CaptionBackdrop {
             super(source);
             this.lines = lines;
             this.more = more;
-        }
-
-        /**
-         * The widest of the first [lines] paragraphs, the last of them with the "more" Facebook ends it
-         * with and a space to spare: as wide as a folded caption gets when no paragraph it shows wraps.
-         * One that wraps is wider than the reel, which leaves the caption as wide as the reel too.
-         */
-        float shownWidth(TextPaint paint) {
-            float earlier = 0;
-            float last = 0;
-            int start = 0;
-            for (int line = 0; line < lines && start < length(); line++) {
-                int end = TextUtils.indexOf(this, '\n', start);
-                if (end < 0) end = length();
-                earlier = Math.max(earlier, last);
-                last = Layout.getDesiredWidth(this, start, end, paint);
-                start = end + 1;
-            }
-            return Math.max(earlier, last + Layout.getDesiredWidth(more, paint) + paint.measureText(" "));
+            // A caption copied from one marked before carries that mark; this one goes by its own.
+            for (Fold earlier : getSpans(0, length(), Fold.class)) removeSpan(earlier);
+            setSpan(new Fold(lines, more), 0, length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
 
         @Override
@@ -417,6 +429,57 @@ public final class CaptionBackdrop {
         @Override
         public int hashCode() {
             return super.hashCode() * 31 + lines;
+        }
+    }
+
+    /** The {@link Fold} [text] is marked with, or null. */
+    @Nullable
+    static Fold foldOf(Spanned text) {
+        Fold[] folds = text.getSpans(0, text.length(), Fold.class);
+        return folds.length == 0 ? null : folds[0];
+    }
+
+    /**
+     * The mark over a {@link FoldedCaption}'s whole text: its line limit and the "more" Facebook ends it
+     * with (#490). A span, so it comes along on a copy Facebook makes of the caption with its spans. Two
+     * marks folding the same way are equal, so they leave the caption's own equality as it was.
+     */
+    static final class Fold {
+        final int lines;
+        final CharSequence more;
+
+        Fold(int lines, CharSequence more) {
+            this.lines = lines;
+            this.more = more;
+        }
+
+        /**
+         * The widest of [text]'s first [lines] paragraphs, the last of them with the "more" and a space to
+         * spare: as wide as a folded caption gets when no paragraph it shows wraps. One that wraps is
+         * wider than the reel, which leaves the caption as wide as the reel too.
+         */
+        float shownWidth(CharSequence text, TextPaint paint) {
+            float earlier = 0;
+            float last = 0;
+            int start = 0;
+            for (int line = 0; line < lines && start < text.length(); line++) {
+                int end = TextUtils.indexOf(text, '\n', start);
+                if (end < 0) end = text.length();
+                earlier = Math.max(earlier, last);
+                last = Layout.getDesiredWidth(text, start, end, paint);
+                start = end + 1;
+            }
+            return Math.max(earlier, last + Layout.getDesiredWidth(more, paint) + paint.measureText(" "));
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Fold && lines == ((Fold) other).lines && TextUtils.equals(more, ((Fold) other).more);
+        }
+
+        @Override
+        public int hashCode() {
+            return lines * 31 + more.toString().hashCode();
         }
     }
 

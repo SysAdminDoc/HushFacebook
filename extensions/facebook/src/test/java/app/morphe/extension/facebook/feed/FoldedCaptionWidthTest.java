@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 import android.text.Layout;
 import android.text.NoCopySpan;
 import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.style.URLSpan;
@@ -80,6 +81,37 @@ public class FoldedCaptionWidthTest {
         assertSame("a caption with an empty more was marked", CAPTION, CaptionBackdrop.foldedText(CAPTION, 1, ""));
         assertSame("a marked caption was marked again", marked, CaptionBackdrop.foldedText(marked, 1, MORE));
         assertEquals(null, CaptionBackdrop.foldedText(null, 1, MORE));
+        assertTrue("the marked caption isn't counted: " + statusLine(),
+                statusLine().contains(CaptionBackdrop.FOLD_MARKED + " 1"));
+    }
+
+    /**
+     * Pass 14's reels on the S22: every boxed folded caption was marked, and none measured to what it
+     * shows, since 588's text component runs a caption through Facebook's text processor before laying
+     * it out. What that hands the text measure is a new text with the caption's spans, not the marked
+     * caption, so the mark is a span that comes along.
+     */
+    @Test
+    public void aCopyFacebookMakesWithTheCaptionsSpansMeasuresToWhatItShows() {
+        CharSequence marked = CaptionBackdrop.foldedText(CAPTION, 1, MORE);
+        SpannableStringBuilder copy = new SpannableStringBuilder(marked);
+        float fitted = CaptionBackdrop.desiredWidth(copy, paint);
+        float shown = width("EVRRY DAY IM SHUFFLIN") + width(MORE);
+        assertTrue("the copy still measures to its hashtags: " + fitted + " of " + width(CAPTION), fitted < width(CAPTION));
+        assertTrue("the copy has no room for its first line and its more: " + fitted + " < " + shown, fitted >= shown);
+        assertTrue("more than a space to spare: " + fitted, fitted <= shown + paint.measureText(" ") + 1f);
+        assertTrue("the fitted copy isn't counted: " + statusLine(),
+                statusLine().contains(CaptionBackdrop.FOLD_FITTED + " 1"));
+
+        // A copy of the characters alone, or of the caption before it was marked, keeps Facebook's width.
+        assertEquals(width(CAPTION), CaptionBackdrop.desiredWidth(marked.toString(), paint), 0f);
+        assertEquals(width(CAPTION), CaptionBackdrop.desiredWidth(new SpannableStringBuilder(CAPTION), paint), 0f);
+
+        // A caption marked again from such a copy carries one mark, its own.
+        CharSequence remarked = CaptionBackdrop.foldedText(copy, 2, MORE);
+        CaptionBackdrop.Fold[] marks = ((Spanned) remarked).getSpans(0, remarked.length(), CaptionBackdrop.Fold.class);
+        assertEquals("a caption marked twice", 1, marks.length);
+        assertEquals("the copy kept its old line limit", 2, marks[0].lines);
     }
 
     @Test
