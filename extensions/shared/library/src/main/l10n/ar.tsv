@@ -2587,3 +2587,13 @@ What the patches you picked always do	ما تفعله التعديلات الت�
 Settings backups and bug reports	نسخ الإعدادات الاحتياطية وتقارير الأخطاء
 # context: settings home: short line under the About section saying what's in it
 Version number and licenses	رقم الإصدار والتراخيص
+# context: Appearance: subheading over the two choices for how this Hushfacebook settings screen itself looks (Sections as tiles, Descriptions behind an info button)
+Settings screen	شاشة الإعدادات
+# context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
+Sections as tiles	الأقسام كمربعات
+# context: summary under Sections as tiles
+Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	يعرض الأقسام كمربعات في عمودين بدلًا من صفوف. انقر على مربع لفتح قسمه أسفل المربعات.
+# context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
+Descriptions behind an info button	الأوصاف خلف زر المعلومات
+# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
+Shows each switch by its name alone. Tap the i next to a name to read what it does.	يعرض كل مفتاح بالاسم وحده. انقر على حرف i بجانب الاسم لقراءة وظيفته.

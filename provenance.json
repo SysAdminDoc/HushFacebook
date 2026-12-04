@@ -629,6 +629,28 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/CategoryGrid.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's category grid: the sections as tiles in two columns (three at 600 dp and wider) in one row of the list, each with its icon, title and intro, the open one outlined in the accent, and the tile's screen-reader button with its Expanded or Collapsed state. HushGram hands the grid its own section headings and opens a page or a section in place; here the grid takes Hushfacebook's sections as plain tiles (route id, title, intro, icon, open, new) from SettingsNavigation, which puts the open section's heading and rows under the tiles and folds it on a second tap, filters the tiles by the picked group chip, and keeps the switch (Settings.CATEGORY_GRID, under Appearance) through a pause."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/DescriptionInfo.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's description info button: the ring with an i drawn at the end of a switch's title, beside the new-row dot when there is one, the finger's width of give around it, and the dialog with the description a tap on it shows. Hushfacebook draws every row anew, so the put-back for a reused row is gone, a search or a greyed-out switch passes no description instead of HushGram's searching flag, the dialog goes through the settings page's own show so it takes the screen's colours and closes with it, and the switch (Settings.DESCRIPTIONS_BEHIND_INFO, under Appearance) is kept through a pause."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/SearchWords.java"
       ],
       "origin": "ported",

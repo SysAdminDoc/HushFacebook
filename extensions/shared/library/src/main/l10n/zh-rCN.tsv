@@ -3507,3 +3507,13 @@ What the patches you picked always do	所选补丁始终会做的事
 Settings backups and bug reports	设置备份和错误报告
 # context: settings home: short line under the About section saying what's in it
 Version number and licenses	版本号和许可证
+# context: Appearance: subheading over the two choices for how this Hushfacebook settings screen itself looks (Sections as tiles, Descriptions behind an info button)
+Settings screen	设置界面
+# context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
+Sections as tiles	以磁贴显示各部分
+# context: summary under Sections as tiles
+Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	将各部分显示为两列磁贴，而不是逐行显示。点一下磁贴，即可在磁贴下方打开该部分.
+# context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
+Descriptions behind an info button	说明收在信息按钮后
+# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
+Shows each switch by its name alone. Tap the i next to a name to read what it does.	每个开关只显示名称。点一下名称旁的 i 即可查看它的作用.

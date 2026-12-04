@@ -3335,6 +3335,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_settings_menu_row", TRUE);
 
     /**
+     * The settings home shows its sections as tiles in two columns, three on a wide screen
+     * ({@link CategoryGrid}), in place of a row each. A tap on a tile opens its section under the
+     * tiles. Off by default. A look of this screen and nothing in Facebook, so it's kept while paused.
+     */
+    public static final BooleanSetting CATEGORY_GRID =
+            new BooleanSetting("hushfacebook_settings_category_grid", FALSE);
+
+    /**
+     * Each switch on the settings screen shows its name alone, with its description behind a small
+     * "i" at the end of the name ({@link DescriptionInfo}). Off by default. A look of this screen and
+     * nothing in Facebook, so it's kept while paused.
+     */
+    public static final BooleanSetting DESCRIPTIONS_BEHIND_INFO =
+            new BooleanSetting("hushfacebook_settings_descriptions_behind_info", FALSE);
+
+    /**
      * A cold start, and a return after {@link #APP_LOCK_AFTER}, ask for the phone's screen lock
      * before Facebook shows ({@link app.morphe.extension.facebook.misc.AppLock}). The settings
      * entry's own switch, so every build has it ({@link PatchFamily#ENTRY_SWITCHES}). Off by default.
@@ -4724,6 +4740,8 @@ public class Settings extends BaseSettings {
         // The launcher shortcut, the logo's long press and the Menu row are ways back to the settings
         // screen, where a pause is lifted, so a pause neither brings them back nor takes them away (#146).
         Setting.keepWhenPaused(SETTINGS_SHORTCUT, SETTINGS_LOGO_PRESS, SETTINGS_MENU_ROW);
+        // Tiles and the info button change how this screen looks, never Facebook, so a pause leaves them.
+        Setting.keepWhenPaused(CATEGORY_GRID, DESCRIPTIONS_BEHIND_INFO);
         // The home screen icon is how Facebook is found, like the one Morphe drew, which a pause
         // leaves too (#467).
         Setting.keepWhenPaused(APP_ICON);

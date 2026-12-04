@@ -1,0 +1,210 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.settings;
+
+import static org.junit.Assert.*;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.os.SystemClock;
+import android.preference.Preference;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+
+import app.morphe.extension.shared.L10n;
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.PauseForTests;
+import app.morphe.extension.shared.settings.Setting;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowLooper;
+
+/**
+ * The two ways the settings page can look, both off to start: the sections as tiles, and each
+ * switch's description behind an "i" at the end of its name.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30, qualifiers = "w390dp-h844dp-night-xhdpi")
+@SuppressWarnings("deprecation")
+public class SettingsPageLookTest {
+    private static final String GRID = "hushfacebook_settings_category_grid";
+    private static final String INFO = "hushfacebook_settings_descriptions_behind_info";
+    private static final String GRID_ROW = "hushfacebook_category_grid";
+    private static final String TILE = "hushfacebook_category_tile";
+
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
+    private ActivityController<Activity> controller;
+    private SettingsDialog dialog;
+    private HushfacebookPreferenceFragment page;
+
+    @Before public void open() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
+        PauseForTests.resume();
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        dialog = SettingsL10nTest.show(controller.get());
+        page = SettingsL10nTest.pageOf(dialog);
+    }
+
+    @After public void close() {
+        controller.close();
+        for (String key : new String[]{GRID, INFO}) {
+            Setting<?> setting = Setting.getSettingFromPath(key);
+            if (setting != null) setting.resetToDefault();
+        }
+        PatchFamily.inBuildForTests = null;
+        PauseForTests.resume();
+    }
+
+    @Test public void bothLooksStartOffAndSitInAppearance() {
+        for (String key : new String[]{GRID, INFO}) {
+            Setting<?> setting = Setting.getSettingFromPath(key);
+            assertNotNull("no setting " + key, setting);
+            assertEquals(key, Boolean.FALSE, setting.defaultValue);
+            assertEquals(key, Boolean.FALSE, setting.savedValue());
+        }
+        assertFalse(contains(GRID_ROW));
+        assertTrue(contains("section_News feed"));
+        tap("section_Appearance");
+        assertTrue("the tiles switch isn't in Appearance", contains(GRID));
+        assertTrue("the info switch isn't in Appearance", contains(INFO));
+    }
+
+    @Test public void tilesShowTheSectionsAndATapOpensOneUnderThem() {
+        tap("section_Appearance");
+        tap(GRID);
+        assertEquals(Boolean.TRUE, Setting.getSettingFromPath(GRID).savedValue());
+        page.navigation.navigate("");
+        assertTrue("no tiles", contains(GRID_ROW));
+        assertFalse("the sections' rows stayed beside the tiles", contains("section_News feed"));
+        List<View> tiles = tagged(rowView(GRID_ROW), TILE);
+        assertEquals(21, tiles.size());
+
+        tapTile(L10n.t("Downloads"));
+        assertTrue(page.navigation.isExpanded("Downloads"));
+        int grid = position(GRID_ROW);
+        int quality = position(Settings.DOWNLOAD_QUALITY.key);
+        assertTrue("the section didn't open under the tiles", quality > grid);
+        // The group chips pick tiles too.
+        page.navigation.navigate("");
+        assertEquals(21, tagged(rowView(GRID_ROW), TILE).size());
+
+        // A tap on the open tile folds it.
+        tapTile(L10n.t("Downloads"));
+        tapTile(L10n.t("Downloads"));
+        assertFalse(page.navigation.isExpanded("Downloads"));
+        assertFalse(contains(Settings.DOWNLOAD_QUALITY.key));
+    }
+
+    @Test public void aDescriptionGoesBehindTheInfoMarkAndATapOnItShowsIt() {
+        tap("section_Appearance");
+        tap(INFO);
+        page.navigation.navigate("News feed");
+        String key = Settings.HIDE_FEED_REELS.key;
+        View row = laidOut(rowView(key));
+        TextView summary = row.findViewById(android.R.id.summary);
+        TextView title = row.findViewById(android.R.id.title);
+        assertEquals("the description still shows", View.GONE, summary.getVisibility());
+        assertNotNull("no info mark after the name", title.getCompoundDrawablesRelative()[2]);
+
+        touch(title, title.getWidth() - 2);
+        AlertDialog shown = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertNotNull("the info mark showed nothing", shown);
+        TextView message = shown.findViewById(android.R.id.message);
+        assertEquals(String.valueOf(page.findPreference(key).getSummary()), String.valueOf(message.getText()));
+        shown.dismiss();
+
+        // Off again, the description is back under the name.
+        page.navigation.navigate("Appearance");
+        tap(INFO);
+        page.navigation.navigate("News feed");
+        row = laidOut(rowView(key));
+        assertEquals(View.VISIBLE, row.findViewById(android.R.id.summary).getVisibility());
+    }
+
+    private void tapTile(String name) {
+        for (View tile : tagged(rowView(GRID_ROW), TILE)) {
+            TextView title = tile.findViewById(android.R.id.title);
+            if (title == null || !name.contentEquals(title.getText())) continue;
+            tile.performClick();
+            ShadowLooper.idleMainLooper();
+            return;
+        }
+        fail("no tile " + name);
+    }
+
+    private static void touch(View view, float x) {
+        long now = SystemClock.uptimeMillis();
+        float y = view.getHeight() / 2f;
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
+        view.dispatchTouchEvent(down);
+        view.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
+        ShadowLooper.idleMainLooper();
+    }
+
+    private View rowView(String key) {
+        int at = position(key);
+        assertTrue("no visible row " + key, at >= 0);
+        return list().getAdapter().getView(at, null, list());
+    }
+
+    private static View laidOut(View row) {
+        row.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, 780, row.getMeasuredHeight());
+        return row;
+    }
+
+    private static List<View> tagged(View root, String tag) {
+        List<View> found = new ArrayList<>();
+        collect(root, tag, found);
+        return found;
+    }
+
+    private static void collect(View view, String tag, List<View> into) {
+        if (tag.equals(view.getTag())) into.add(view);
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), tag, into);
+    }
+
+    private ListView list() { return dialog.getView().findViewById(android.R.id.list); }
+
+    private Preference item(int position) { return (Preference) list().getItemAtPosition(position); }
+
+    private boolean contains(String key) { return position(key) >= 0; }
+
+    private int position(String key) {
+        for (int i = 0; i < list().getCount(); i++) if (key.equals(item(i).getKey())) return i;
+        return -1;
+    }
+
+    private void tap(String key) {
+        int at = position(key);
+        assertTrue("no visible row " + key, at >= 0);
+        View row = list().getAdapter().getView(at, null, list());
+        assertTrue(list().performItemClick(row, at, list().getAdapter().getItemId(at)));
+        ShadowLooper.idleMainLooper();
+    }
+}

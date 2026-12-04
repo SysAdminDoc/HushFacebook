@@ -3512,3 +3512,13 @@ What the patches you picked always do	Seçtiğiniz yamaların her zaman yaptıkl
 Settings backups and bug reports	Ayar yedekleri ve hata raporları
 # context: settings home: short line under the About section saying what's in it
 Version number and licenses	Sürüm numarası ve lisanslar
+# context: Appearance: subheading over the two choices for how this Hushfacebook settings screen itself looks (Sections as tiles, Descriptions behind an info button)
+Settings screen	Ayarlar ekranı
+# context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
+Sections as tiles	Bölümler kutucuk olarak
+# context: summary under Sections as tiles
+Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Bölümleri satırlar yerine iki sütunlu kutucuklar olarak gösterir. Bölümünü kutucukların altında açmak için bir kutucuğa dokun.
+# context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
+Descriptions behind an info button	Açıklamalar bilgi düğmesinin arkasında
+# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
+Shows each switch by its name alone. Tap the i next to a name to read what it does.	Her anahtarı yalnızca adıyla gösterir. Ne yaptığını okumak için adın yanındaki i'ye dokun.

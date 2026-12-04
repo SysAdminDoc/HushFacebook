@@ -3398,3 +3398,13 @@ What the patches you picked always do	O que os patches que você escolheu sempre
 Settings backups and bug reports	Backups das configurações e relatórios de bugs
 # context: settings home: short line under the About section saying what's in it
 Version number and licenses	Número da versão e licenças
+# context: Appearance: subheading over the two choices for how this Hushfacebook settings screen itself looks (Sections as tiles, Descriptions behind an info button)
+Settings screen	Tela de configurações
+# context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
+Sections as tiles	Seções em blocos
+# context: summary under Sections as tiles
+Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Mostra as seções como blocos em duas colunas em vez de linhas. Toque em um bloco para abrir a seção dele abaixo dos blocos.
+# context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
+Descriptions behind an info button	Descrições atrás de um botão de informação
+# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
+Shows each switch by its name alone. Tap the i next to a name to read what it does.	Mostra cada chave só pelo nome. Toque no i ao lado de um nome para ler o que ela faz.
