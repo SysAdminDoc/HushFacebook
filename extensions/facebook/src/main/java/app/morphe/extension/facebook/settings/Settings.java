@@ -3878,7 +3878,7 @@ public class Settings extends BaseSettings {
     /**
      * In dark mode the tab bar keeps its light mode colours, so with See-through bars on it's light
      * frosted glass (#641, {@link app.morphe.extension.facebook.navigation.LightTabBar}). The Reels
-     * tab's dark tab bar stays. Asked each time Facebook picks the tab bar's colours.
+     * tab's dark tab bar stays. Asked each time Facebook builds the tab bar's colours.
      */
     public static final BooleanSetting LIGHT_TAB_BAR_IN_DARK_MODE =
             new BooleanSetting("hushfacebook_light_tab_bar_in_dark_mode", FALSE);

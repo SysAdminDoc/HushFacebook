@@ -18,9 +18,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -29,10 +29,12 @@ import java.io.File
 
 /**
  * Light tab bar in dark mode (#641) on every Facebook build the bundle declares: the tab bar colour
- * picker and where it builds the other tabs' colours, Facebook's always-light context and the
- * static that hands it back. Then the hook on the picker: the extension is asked right before the
- * constructor call, its no lands on that call, and its yes swaps the context for the light one.
- * Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ * picker and the other tabs' colours it names, Facebook's always-light context and the static that
+ * hands it back. Then the hook in the colours' (Context) constructor, which the tab bar calls itself
+ * (the picker only tells the Video tab's set apart, so a hook there never coloured the bar on the
+ * S22): the extension is asked first thing, its no lands on Facebook's first instruction, and its
+ * yes swaps the context for the light one. The picker stays as it was. Reads the fixture bundles
+ * from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class LightTabBarInDarkModeFixtureTest {
     @Before
@@ -67,12 +69,16 @@ class LightTabBarInDarkModeFixtureTest {
         }
         assertEquals("${bundle.name}: statics handing back the light context", 1, wrappers.size)
         val controller = FixtureDex.classesHolding(bundle, "fb.e2e.enable_dark_mode").single()
-        val types = setOf(pickers.single().definingClass, wrappers.single().definingClass)
+        val picker = pickers.single()
+        val build = otherTabsColours(picker)
+        assertNotNull("${bundle.name}: the picker builds the other tabs' colours", build)
+        val setType = ((picker.body()[build!!] as ReferenceInstruction).reference as MethodReference).definingClass
+        val types = setOf(picker.definingClass, wrappers.single().definingClass, setType)
         return (FixtureDex.classes(bundle, types).values + makerClasses + controller).distinctBy { it.type }
     }
 
     @Test
-    fun `each declared build has every site, and the hook lands on the colours' constructor call`() {
+    fun `each declared build has every site, and the hook goes first in the colours' constructor`() {
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in bundles(version)) {
@@ -83,13 +89,14 @@ class LightTabBarInDarkModeFixtureTest {
                 assertNotNull("$name: Light tab bar in dark mode found everything", sites)
                 sites!!
 
-                val stock = sites.picker.body()
-                val build = sites.build
-                val stockCall = stock[build] as FiveRegisterInstruction
-                assertEquals("$name: the colours are made right before", Opcode.NEW_INSTANCE, stock[build - 1].opcode)
-                assertEquals("$name: and returned right after", Opcode.RETURN_OBJECT, stock[build + 1].opcode)
-                assertEquals("$name: the other tabs' colours take the picker's context", sites.picker.implementation!!.registerCount - 3,
-                    stockCall.registerD)
+                val stockPicker = sites.picker.body()
+                val build = otherTabsColours(sites.picker)!!
+                assertEquals("$name: the picker builds the other tabs' colours with the hooked constructor",
+                    "${sites.colours.definingClass}->${sites.colours.name}(Landroid/content/Context;)V", stockPicker[build].reference())
+                assertTrue("$name: the colours' constructor takes just a context", isContextConstructor(sites.colours))
+                val stock = sites.colours.body()
+                val registers = sites.colours.implementation!!.registerCount
+                val ctx = registers - 1
                 assertTrue("$name: the light context is a static (Context)Context",
                     sites.lightContext.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;") &&
                         sites.lightContext.returnType == "Landroid/content/Context;")
@@ -97,43 +104,46 @@ class LightTabBarInDarkModeFixtureTest {
                 with(context) {
                     hookLightTabBarInDarkMode()
                 }
-                val mutable = context.mutableClassDefBy(sites.picker.definingClass).methods.single { it.sameAs(sites.picker) }
-                val picker = mutable.body()
-                assertEquals("$name: the picker gains five instructions", stock.size + 5, picker.size)
-                assertEquals("$name: Facebook's code before the hook stands", stock.subList(0, build).map { it.opcode },
-                    picker.subList(0, build).map { it.opcode })
+                val picker = context.mutableClassDefBy(sites.picker.definingClass).methods.single { it.sameAs(sites.picker) }.body()
+                assertEquals("$name: the picker stays as it was", stockPicker.map { it.opcode }, picker.map { it.opcode })
+                assertTrue("$name: the picker doesn't ask the extension",
+                    picker.none { it.reference() == "$LIGHT_TAB_BAR->lightTabBar()Z" })
 
-                assertEquals("$name: the picker asks the extension", "$LIGHT_TAB_BAR->lightTabBar()Z", picker[build].reference())
-                val answer = (picker[build + 1] as OneRegisterInstruction).registerA
-                assertEquals("$name: and keeps its answer", Opcode.MOVE_RESULT, picker[build + 1].opcode)
-                assertNotEquals("$name: the answer doesn't take the colours' register", stockCall.registerC, answer)
-                assertNotEquals("$name: nor the context's", stockCall.registerD, answer)
-                assertTrue("$name: the answer's register is a local", answer < sites.picker.implementation!!.registerCount - 3)
+                val colours = context.mutableClassDefBy(sites.colours.definingClass).methods.single { it.sameAs(sites.colours) }.body()
+                assertEquals("$name: the constructor gains five instructions", stock.size + 5, colours.size)
+                assertEquals("$name: Facebook's constructor follows the hook as it was", stock.map { it.opcode },
+                    colours.subList(5, colours.size).map { it.opcode })
 
-                val skip = picker[build + 2]
+                assertEquals("$name: the constructor asks the extension first", "$LIGHT_TAB_BAR->lightTabBar()Z", colours[0].reference())
+                val answer = (colours[1] as OneRegisterInstruction).registerA
+                assertEquals("$name: and keeps its answer", Opcode.MOVE_RESULT, colours[1].opcode)
+                assertTrue("$name: in a local, clear of this and the context", answer < registers - 2)
+
+                val skip = colours[2]
                 assertEquals("$name: a no skips the light context", Opcode.IF_EQZ, skip.opcode)
                 assertEquals("$name: on the answer", answer, (skip as OneRegisterInstruction).registerA)
-                assertEquals("$name: straight to the colours' constructor", build + 5,
-                    (skip as BuilderOffsetInstruction).target.location.index)
+                assertEquals("$name: straight to Facebook's first instruction", 5, (skip as BuilderOffsetInstruction).target.location.index)
 
-                val light = picker[build + 3]
+                val light = colours[3]
                 assertEquals("$name: a yes asks for the light context",
                     "${sites.lightContext.definingClass}->${sites.lightContext.name}(Landroid/content/Context;)Landroid/content/Context;",
                     light.reference())
-                assertEquals("$name: of the picker's context", stockCall.registerD to 1,
+                assertEquals("$name: of the constructor's context", ctx to 1,
                     (light as RegisterRangeInstruction).startRegister to light.registerCount)
-                assertEquals("$name: which takes the context's place", Opcode.MOVE_RESULT_OBJECT, picker[build + 4].opcode)
-                assertEquals("$name: in its register", stockCall.registerD, (picker[build + 4] as OneRegisterInstruction).registerA)
+                assertEquals("$name: which takes the context's place", Opcode.MOVE_RESULT_OBJECT, colours[4].opcode)
+                assertEquals("$name: in its register", ctx, (colours[4] as OneRegisterInstruction).registerA)
 
-                val call = picker[build + 5] as FiveRegisterInstruction
-                assertEquals("$name: the colours' constructor follows", stockCall.reference(), (call as Instruction).reference())
-                assertEquals("$name: with its registers", stockCall.registerC to stockCall.registerD, call.registerC to call.registerD)
-                assertEquals("$name: and the return", Opcode.RETURN_OBJECT, picker[build + 6].opcode)
+                // The hook never touches this, which Facebook's first instruction initializes.
+                assertEquals("$name: Facebook starts with the super constructor", Opcode.INVOKE_DIRECT, stock.first().opcode)
+                assertEquals("$name: on this", registers - 2, (stock.first() as FiveRegisterInstruction).registerC)
+                assertTrue("$name: the hook leaves this alone", colours.subList(0, 5).none { instruction ->
+                    (instruction as? OneRegisterInstruction)?.registerA == registers - 2 ||
+                        (instruction as? RegisterRangeInstruction)?.startRegister == registers - 2
+                })
 
                 // Facebook's own branches land where they did: none on the hook.
-                val landings = picker.mapNotNull { (it as? BuilderOffsetInstruction)?.target?.location?.index }
-                assertTrue("$name: a branch of Facebook's lands on the hook: $landings",
-                    landings.none { it in build..(build + 4) })
+                val landings = colours.mapNotNull { (it as? BuilderOffsetInstruction)?.target?.location?.index }
+                assertTrue("$name: a branch lands on the hook: $landings", landings.none { it in 0..4 })
 
                 // The switch reads Facebook's own dark mode answer.
                 val controller = context.mutableClassDefBy(with(context) { DarkModeFingerprint.method }.definingClass)

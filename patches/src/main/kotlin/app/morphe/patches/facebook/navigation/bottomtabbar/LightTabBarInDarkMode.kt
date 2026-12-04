@@ -37,11 +37,16 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * every other tab's (`LX/02Ij;`, a (Context) constructor, which reads them through the context it's
  * given). Facebook's theme resolver makes an always-light context as well (`LX/0207;->A02`, which
  * loads "fds_theme_resolver_context_with_light_mode"), behind a static (Context)Context
- * (`LX/0206;->A04`). Right before the other tabs' set is built, the extension is asked whether the
- * bar stays light, and while it says so the context goes through that static first.
+ * (`LX/0206;->A04`).
  *
- * The hook goes on the constructor call, not on the `new-instance` before it, which the picker's
- * branches land on. The extension's answer goes in a local nothing reads from there on.
+ * The picker doesn't colour the bar. The tab bar controller (`LX/01yX;->A0R`) only asks it whether
+ * the set it builds is the Video tab's, and the bar builds the other tabs' set itself: the tab bar
+ * (`LX/02JZ;`) when it's made and on each tab change, TabBarContainerLayout as it inflates, and a
+ * merged lambda. So the hook goes first in that set's (Context) constructor, which every one of them
+ * calls: the extension is asked whether the bar stays light, and while it says so the context goes
+ * through that static before the set keeps it. The picker only names the set's type. The answer goes
+ * in a local the constructor writes before it reads; the context is its last register, and `this`
+ * isn't touched before Facebook's own first instruction (the super constructor call).
  */
 
 internal const val LIGHT_TAB_BAR = "Lapp/morphe/extension/facebook/navigation/LightTabBar;"
@@ -95,15 +100,20 @@ internal fun otherTabsColours(picker: Method): Int? {
 
 /** Everything [hookLightTabBarInDarkMode] changes, found before anything changes. */
 internal class LightTabBarSites(
-    /** The tab bar colour picker. */
+    /** The tab bar colour picker, which names the other tabs' colours' type. */
     val picker: Method,
-    /** The index in [picker] of the other tabs' colours' constructor call. */
-    val build: Int,
-    /** A local of [picker]'s that nothing reads from [build] on, for the extension's answer. */
+    /** The other tabs' colours' (Context) constructor, which the hook goes first in. */
+    val colours: Method,
+    /** A local of [colours]' that nothing reads before writing it, for the extension's answer. */
     val answer: Int,
     /** The static that hands back Facebook's always-light context. */
     val lightContext: Method,
 )
+
+/** Whether [method] is an instance constructor taking just a context. */
+internal fun isContextConstructor(method: Method): Boolean =
+    method.name == "<init>" && !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+        method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT)
 
 private fun skipLightTabBar(why: String): LightTabBarSites? {
     patchLog.warning("$PATCH: $why, so Light tab bar in dark mode does nothing on this build")
@@ -116,11 +126,16 @@ internal fun BytecodePatchContext.lightTabBarSites(): LightTabBarSites? {
         ?: return skipLightTabBar("expected one tab bar colour picker taking $TAB_BAR_PICKER_PARAMETERS")
     val build = otherTabsColours(picker)
         ?: return skipLightTabBar("expected one (Context) colour set the tab bar colour picker builds and returns")
-    // The extension's answer goes in a local nothing reads from the constructor call on.
+    val setType = picker.code()[build].calledMethod()!!.definingClass
+    val colours = classDefByOrNull(setType)?.methods?.singleOrNull(::isContextConstructor)
+        ?: return skipLightTabBar("expected $setType to declare one (Context) constructor")
+    // The context is the constructor's last register; a move-result-object takes up to v255.
+    if (colours.implementation!!.registerCount - 1 > 255) return skipLightTabBar("$setType's constructor keeps its context past v255")
+    // The extension's answer goes in a local the constructor writes before it reads.
     val answer = try {
-        picker.freeLocalsAt(HOOK_NAME, build, 1, highest = 255).single()
+        colours.freeLocalsAt(HOOK_NAME, 0, 1, highest = 255).single()
     } catch (none: PatchException) {
-        return skipLightTabBar(none.message ?: "the tab bar colour picker has no local register to borrow")
+        return skipLightTabBar(none.message ?: "$setType's constructor has no local register to borrow")
     }
 
     val makers = mutableListOf<Method>()
@@ -139,7 +154,7 @@ internal fun BytecodePatchContext.lightTabBarSites(): LightTabBarSites? {
         ?: return skipLightTabBar("expected one static (Context)Context calling ${maker.definingClass}->${maker.name}, found ${wrappers.size}")
     // Last, so a build missing the rest never matches the fingerprint.
     if (DarkModeFingerprint.methodOrNull == null) return skipLightTabBar("Facebook's dark mode answer isn't in this build")
-    return LightTabBarSites(picker, build, answer, lightContext)
+    return LightTabBarSites(picker, colours, answer, lightContext)
 }
 
 /**
@@ -151,17 +166,12 @@ internal fun BytecodePatchContext.hookLightTabBarInDarkMode() {
     // The switch asks Facebook's own answer for dark mode.
     hookDarkModeAnswer()
 
-    val picker = mutableClassDefBy(sites.picker.definingClass).findMutableMethodOf(sites.picker)
-    // Found again in the picker as it is now: Light bars on the Reels tab adds its hook at the top.
-    val build = otherTabsColours(picker) ?: run {
-        skipLightTabBar("the tab bar colour picker changed under another hook")
-        return
-    }
-    val context = picker.getInstruction<FiveRegisterInstruction>(build).registerD
+    val colours = mutableClassDefBy(sites.colours.definingClass).findMutableMethodOf(sites.colours)
+    val context = colours.implementation!!.registerCount - 1
     val answer = sites.answer
     val light = sites.lightContext
-    picker.addInstructionsWithLabels(
-        build,
+    colours.addInstructionsWithLabels(
+        0,
         """
             invoke-static { }, $LIGHT_TAB_BAR->lightTabBar()Z
             move-result v$answer
@@ -169,6 +179,6 @@ internal fun BytecodePatchContext.hookLightTabBarInDarkMode() {
             invoke-static/range { v$context .. v$context }, ${light.definingClass}->${light.name}($CONTEXT)$CONTEXT
             move-result-object v$context
         """,
-        ExternalLabel("build", picker.getInstruction(build)),
+        ExternalLabel("build", colours.getInstruction(0)),
     )
 }
