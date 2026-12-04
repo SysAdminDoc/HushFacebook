@@ -316,6 +316,27 @@ public final class ProfilePictures {
         return squared(shape, "comment picture shape");
     }
 
+    /**
+     * The shape to give a friends list row's picture (#670), [type] being Facebook's shape enum: the
+     * Page's square with the switch on, or null to leave the row's own shape, which it never sets, so
+     * the picture keeps its round default.
+     */
+    @Nullable
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object friendPictureShape(@Nullable Class<?> type) {
+        try {
+            HookStatus.invoked(FamilyNames.PROFILE_PICTURES);
+            HookStatus.bound(FamilyNames.PROFILE_PICTURES, "friend picture shape");
+            if (type == null || !type.isEnum() || !Utils.settingsReady() || !Settings.SQUARE_PROFILE_PICTURES.get()) return null;
+            Object square = Enum.valueOf((Class) type, SQUARE_SHAPE);
+            HookStatus.counted(FamilyNames.PROFILE_PICTURES, PICTURE_SQUARED);
+            return square;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.PROFILE_PICTURES, "friend picture shape", failure);
+            return null;
+        }
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object squared(Object shape, String hook) {
         try {

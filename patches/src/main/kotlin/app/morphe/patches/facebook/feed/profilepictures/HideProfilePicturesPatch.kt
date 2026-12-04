@@ -84,7 +84,7 @@ val hideProfilePicturesPatch = patch(
     name = "Hide profile pictures",
     description = "Switches that take the profile picture off the top of posts, off comments and off reels, so " +
         "the name starts where the picture was, a size for each of those pictures, and switches that draw the ones " +
-        "on posts and comments, or the ones on reels, as rounded squares. Everything starts off. Find them in " +
+        "on posts, comments and the friends list, or the ones on reels, as rounded squares. Everything starts off. Find them in " +
         "Hushfacebook settings > News feed, Comments and writing, and Reels and Watch.",
 ) {
     category("Feed")
@@ -95,6 +95,12 @@ val hideProfilePicturesPatch = patch(
         requireStatusMethod("profilePictures")
         hideProfilePictures()
         sizeProfilePictures()
+        // #670: the friends list's pictures, squared with the posts' switch.
+        try {
+            squareFriendPictures()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so the friends list keeps Facebook's round profile pictures.")
+        }
         // #633: a reel's author line has a picture of its own, sized and left out apart from posts'.
         try {
             sizeReelPictures()

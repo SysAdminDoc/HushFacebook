@@ -3373,7 +3373,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	Las fotos en publicaciones se ven a %1$s dp.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	Fotos de perfil cuadradas
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Dibuja las fotos de perfil de publicaciones y comentarios como cuadrados redondeados, la forma que Facebook da a la foto de una página. Un cambio se ve en las publicaciones y comentarios que se cargan después.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	Dibuja las fotos de perfil de publicaciones, comentarios y la lista de amigos como cuadrados redondeados, la forma que Facebook da a la foto de una página. Un cambio se ve en las fotos que se cargan después.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	Tamaño de la foto en comentarios
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	La foto de perfil junto a los comentarios, en dp, de %1$s a %2$s. Facebook la dibuja en uno de sus propios tamaños, así que un tamaño intermedio pasa al más cercano, y las fotos de las respuestas cambian en proporción. Déjalo en blanco para %3$s.

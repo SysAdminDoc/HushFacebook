@@ -3373,7 +3373,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	Ảnh trên bài viết hiện ở cỡ %1$s dp.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	Ảnh đại diện vuông
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Vẽ ảnh đại diện trên bài viết và bình luận thành hình vuông bo góc, hình dạng Facebook dùng cho ảnh của Trang. Thay đổi hiện trên các bài viết và bình luận được tải sau đó.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	Vẽ ảnh đại diện trên bài viết, bình luận và danh sách bạn bè thành hình vuông bo góc, hình dạng Facebook dùng cho ảnh của Trang. Thay đổi hiện trên các ảnh được tải sau đó.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	Kích thước ảnh trên bình luận
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Ảnh đại diện cạnh bình luận, tính bằng dp, từ %1$s đến %2$s. Facebook vẽ ảnh theo một trong các kích thước riêng của nó, nên kích thước ở giữa sẽ lấy mức gần nhất, và ảnh ở câu trả lời đổi theo cùng tỷ lệ. Để trống để dùng %3$s.

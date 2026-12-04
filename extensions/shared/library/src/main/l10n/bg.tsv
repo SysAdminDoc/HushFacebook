@@ -3373,7 +3373,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	Снимките в публикациите се показват с %1$s dp.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	Квадратни профилни снимки
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	Рисува профилните снимки в публикациите и коментарите като заоблени квадрати, формата, която Facebook дава на снимката на страница. Промяната се вижда при публикациите и коментарите, заредени след нея.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	Рисува профилните снимки в публикациите, коментарите и списъка с приятели като заоблени квадрати, формата, която Facebook дава на снимката на страница. Промяната се вижда при снимките, заредени след нея.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	Размер на снимката в коментарите
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Профилната снимка до коментарите, в dp, от %1$s до %2$s. Facebook я рисува в един от своите размери, така че размер между тях отива към най-близкия, а снимките в отговорите се променят пропорционално. Оставете празно за %3$s.

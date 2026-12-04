@@ -230,6 +230,77 @@ class ProfilePictureSizesFixtureTest {
     }
 
     @Test
+    fun `each declared build's friends list row gets its photo's shape from the extension before handing it on`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = holding(bundle, FRIEND_ROW)
+                val row = holders.flatMap { it.methods }.single { it.name != "<init>" && holdsString(it, FRIEND_ROW) }
+                val made = row.code().filter { it.opcode == Opcode.NEW_INSTANCE }.map { it.reference() }.toSet()
+                val photos = FixtureDex.classes(bundle, made - holders.map { it.type }.toSet()).values
+                val builders = FixtureDex.classes(bundle, photos.mapNotNull { it.superclass }.toSet()).values
+                val fieldTypes = builders.flatMap { it.fields }.map { it.type }.filter { it.startsWith("L") }.toSet()
+                val enums = FixtureDex.classes(bundle, fieldTypes).values
+                val context = PatchContexts.of((holders + photos + builders + enums).distinctBy { it.type })
+                val before = row.code()
+                val site = context.friendPhotoSite(row)
+
+                // Positive controls (#670): the photo is the post header's builder kind, one whose shape
+                // enum has the Page's square; whatever shape the row gives it (none on 588, so it stays
+                // round), it gives before the handoff, so the extension's answer is the last word; and the
+                // handoff takes the photo from its register.
+                assertTrue("$name: the shape enum has no square", "NON_ACTOR" in context.classDefBy(site.shape.type).clinitStrings())
+                assertTrue("$name: the row sets its photo's shape after handing it on", before.indices.none { index ->
+                    index > site.at && before[index].opcode == Opcode.IPUT_OBJECT && before[index].reference() == site.shape.toString()
+                })
+                val handoff = before[site.at]
+                assertEquals("$name: the handoff", Opcode.INVOKE_STATIC, handoff.opcode)
+                val passed = (handoff as FiveRegisterInstruction).let {
+                    listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount)
+                }
+                assertTrue("$name: the handoff takes the photo", site.photo in passed)
+                val arrivals = landingsAt(before, site.at).size
+
+                context.squareFriendPictures()
+
+                val after = context.patched(row)
+                val free = (after[site.at] as OneRegisterInstruction).registerA
+                assertTrue("$name: the hook's register v$free", free <= 15 && free != site.photo)
+                assertEquals("$name: the hook names the shape enum", Opcode.CONST_CLASS, after[site.at].opcode)
+                assertEquals("$name: the shape enum's class", site.shape.type, after[site.at].reference())
+                assertEquals("$name: the shape hook", FRIEND_PICTURE_SHAPE, after[site.at + 1].reference())
+                assertEquals("$name: the hook reads the class", free, (after[site.at + 1] as FiveRegisterInstruction).registerC)
+                assertEquals("$name: the answer", free, (after[site.at + 2] as OneRegisterInstruction).registerA)
+                assertEquals("$name: a null answer skips the write", Opcode.IF_EQZ, after[site.at + 3].opcode)
+                assertEquals("$name: the skip lands past the write", site.at + 6,
+                    (after[site.at + 3] as BuilderOffsetInstruction).target.location.index)
+                assertEquals("$name: the square goes back cast", site.shape.type, after[site.at + 4].reference())
+                assertEquals("$name: the square goes into the shape field", Opcode.IPUT_OBJECT, after[site.at + 5].opcode)
+                assertEquals("$name: the shape field", site.shape.toString(), after[site.at + 5].reference())
+                assertEquals("$name: of the photo", site.photo, (after[site.at + 5] as TwoRegisterInstruction).registerB)
+                assertEquals("$name: the handoff follows the hook", handoff.reference(), after[site.at + 7].reference())
+                assertEquals("$name: a way to the handoff misses the hook", arrivals, landingsAt(after, site.at).size)
+                assertEquals("$name: something still jumps past the hook", 0, landingsAt(after, site.at + 7).size)
+                assertEquals("$name: the row grew by more than the hook", before.size + 7, after.size)
+                checked += name
+            }
+        }
+        assertTrue("no fixture bundle for ${versions.joinToString()}", checked.isNotEmpty())
+    }
+
+    /** The branches of [code] landing on [index]: from a patched method's own targets, or unpatched [code]'s offsets. */
+    private fun landingsAt(code: List<Instruction>, index: Int): List<Int> = code.indices.filter { from ->
+        val instruction = code[from]
+        when {
+            instruction is BuilderOffsetInstruction -> instruction.target.location.index == index
+            instruction.opcode in jumps -> landsOn(code, from) == index
+            else -> false
+        }
+    }
+
+    @Test
     fun `each declared build's reel author line hands its picture size and no-picture flag to the extension`() {
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()

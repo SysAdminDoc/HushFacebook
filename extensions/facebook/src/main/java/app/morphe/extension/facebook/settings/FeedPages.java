@@ -343,8 +343,8 @@ final class FeedPages {
                                 + "was. A change shows on the posts drawn after it.")));
                 feed.addPreference(HushfacebookPreferenceFragment.postPictureSizeRow(context));
                 feed.addPreference(toggle(context, Settings.SQUARE_PROFILE_PICTURES,
-                        L10n.t("Draws the profile pictures on posts and comments as rounded squares, the shape Facebook "
-                                + "gives a Page's picture. A change shows on the posts and comments drawn after it.")));
+                        L10n.t("Draws the profile pictures on posts, comments and the friends list as rounded squares, "
+                                + "the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.")));
             }
             if (build.contains(PatchFamily.META_AI_QUESTIONS)) {
                 feed.addPreference(toggle(context, Settings.HIDE_META_AI_QUESTIONS,

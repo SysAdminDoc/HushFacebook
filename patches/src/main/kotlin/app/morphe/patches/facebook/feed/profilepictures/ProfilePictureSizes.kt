@@ -462,6 +462,101 @@ internal fun BytecodePatchContext.sizeProfilePictures() {
     )
 }
 
+/*
+ * The friends list (#670). Read from 588, 2026-12-03, arm64; the obfuscated names are for reviewers,
+ * the code never writes one down.
+ *
+ * - Every row of the friends list (Menu > Friends > Your friends, and a profile's Friends tab) is one
+ *   component (LX/0X9V;, made by the all friends section LX/0F9H; and by LX/0WS3; and LX/0Y3a;). Its
+ *   name, FriendsItemTetraComponent, is held only by its constructor and its render (A1B). The render's
+ *   caller name, FriendsItemTetraComponentSpec, is no anchor: a string table (LX/0Y3V;->A03) holds it
+ *   too, and 589 keeps it only in a pooled one (LX/01B8;->A00), its row being LX/0gwI;->A18.
+ * - The render makes the post header's design system profile photo builder (LX/02s5;, a LX/06Fa;)
+ *   once and hands it to the row's cell (LX/0W9g;->A0v) on every way through. 588 never sets the
+ *   builder's shape field (the one of an enum holding the fdsShapeType), so the photo takes its round
+ *   default; 589 sets it itself before the handoff. Right before that handoff the extension, given the
+ *   shape enum's class, answers the Page's square with the switch on, which goes into the field, or
+ *   null, which leaves it as it was.
+ */
+
+/** The friends list row's component name, held by its constructor and its render alone. */
+internal const val FRIEND_ROW = "FriendsItemTetraComponent"
+
+internal const val FRIEND_PICTURE_SHAPE = "$PROFILE_PICTURES->friendPictureShape(Ljava/lang/Class;)Ljava/lang/Object;"
+
+/** Where a friends list row hands its photo builder to the cell, the builder's register and its shape field. */
+internal data class FriendPhotoSite(val at: Int, val photo: Int, val shape: FieldReference)
+
+private fun Instruction.registers(): List<Int> = when (this) {
+    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+    else -> emptyList()
+}
+
+/**
+ * Finds the one profile photo builder [row] makes (a class whose superclass holds one instance field of
+ * a shape enum) and the first call after it taking the builder's type. Throws unless that call passes the
+ * builder's register, nothing between them puts something else in it, and it's within the hook's reach.
+ */
+internal fun BytecodePatchContext.friendPhotoSite(row: Method): FriendPhotoSite {
+    val code = row.code()
+    val makes = code.indices.mapNotNull { index ->
+        if (code[index].opcode != Opcode.NEW_INSTANCE) return@mapNotNull null
+        val type = (code[index] as ReferenceInstruction).reference.toString()
+        val builder = classDefByOrNull(type)?.superclass?.let { classDefByOrNull(it) } ?: return@mapNotNull null
+        val shapes = builder.fields.filter { field ->
+            !AccessFlags.STATIC.isSet(field.accessFlags) && classDefByOrNull(field.type)?.fields?.any { it.name == SHAPE_TYPE } == true
+        }
+        shapes.singleOrNull()?.let { Triple(index, type, it as FieldReference) }
+    }
+    val (made, type, shape) = makes.singleOrNull() ?: refuse("a friends list row makes ${makes.size} profile photos, not one")
+    val photo = (code[made] as OneRegisterInstruction).registerA
+    if (photo > 15) refuse("a friends list row holds its profile photo in v$photo, out of reach of the hook")
+    val at = (made + 1 until code.size).firstOrNull { index ->
+        val reference = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+        reference != null && reference.parameterTypes.any { it.toString() == type }
+    } ?: refuse("a friends list row never hands its profile photo on")
+    if (photo !in code[at].registers()) refuse("a friends list row hands on a profile photo from another register")
+    val overwritten = (made + 1 until at).filter { index ->
+        code[index].opcode.setsRegister() && (code[index] as? OneRegisterInstruction)?.registerA == photo
+    }
+    if (overwritten.isNotEmpty()) refuse("a friends list row puts something else in its profile photo's register at $overwritten")
+    return FriendPhotoSite(at, photo, shape)
+}
+
+/** The friends list row's render: the one method holding [FRIEND_ROW] that isn't the row's constructor. */
+internal fun BytecodePatchContext.friendRow(): Method {
+    val found = classDefByStrings(FRIEND_ROW, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+        .flatMap { classDef -> classDef.methods.filter { it.name != "<init>" && holdsString(it, FRIEND_ROW) } }
+    return found.singleOrNull() ?: refuse("expected one friends list row render holding \"$FRIEND_ROW\", found ${found.size}")
+}
+
+/** Squares the friends list's pictures with the posts' switch. Finds the place first, so a build without one changes nothing. */
+internal fun BytecodePatchContext.squareFriendPictures() {
+    val row = friendRow()
+    val site = friendPhotoSite(row)
+    val free = try {
+        row.findFreeRegister(site.at, site.photo)
+    } catch (exception: IllegalArgumentException) {
+        refuse("a friends list row has no free register where it hands on its profile photo")
+    }
+    if (free > 15) refuse("a friends list row has no free register under v16 where it hands on its profile photo")
+    mutableClassDefBy(row.definingClass).findMutableMethodOf(row).addInstructionsAtControlFlowLabel(
+        site.at,
+        """
+            const-class v$free, ${site.shape.type}
+            invoke-static { v$free }, $FRIEND_PICTURE_SHAPE
+            move-result-object v$free
+            if-eqz v$free, :kept
+            check-cast v$free, ${site.shape.type}
+            iput-object v$free, v${site.photo}, ${site.shape.smali()}
+            :kept
+            nop
+        """,
+    )
+}
+
 /** Where a reel's author line reads its picture size and where it decides to leave the picture out. */
 internal data class ReelAuthorSite(
     /** The two size reads, each as its index and the register it reads into, in order. */

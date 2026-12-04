@@ -3373,7 +3373,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	รูปบนโพสต์แสดงที่ขนาด %1$s dp
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	รูปโปรไฟล์ทรงสี่เหลี่ยม
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	วาดรูปโปรไฟล์บนโพสต์และความคิดเห็นเป็นสี่เหลี่ยมขอบมน ซึ่งเป็นรูปทรงที่ Facebook ใช้กับรูปของเพจ การเปลี่ยนแปลงจะเห็นบนโพสต์และความคิดเห็นที่โหลดหลังจากนั้น
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	วาดรูปโปรไฟล์บนโพสต์ ความคิดเห็น และรายชื่อเพื่อนเป็นสี่เหลี่ยมขอบมน ซึ่งเป็นรูปทรงที่ Facebook ใช้กับรูปของเพจ การเปลี่ยนแปลงจะเห็นบนรูปที่โหลดหลังจากนั้น
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	ขนาดรูปบนความคิดเห็น
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	รูปโปรไฟล์ข้างความคิดเห็น หน่วยเป็น dp ตั้งแต่ %1$s ถึง %2$s Facebook วาดรูปด้วยขนาดของตัวเองขนาดใดขนาดหนึ่ง ขนาดที่อยู่ระหว่างกลางจึงถูกปัดไปยังขนาดที่ใกล้ที่สุด และรูปในการตอบกลับจะเปลี่ยนตามสัดส่วน เว้นว่างไว้เพื่อใช้ %3$s

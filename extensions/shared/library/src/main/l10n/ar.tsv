@@ -2448,7 +2448,7 @@ The profile picture at the top of posts, in dp, from %1$s to %2$s. Facebook draw
 Pictures on posts show at %1$s dp.	تظهر الصور في المنشورات بحجم %1$s dp.
 # context: switch title under News feed, right under Picture size on posts; draws profile pictures as rounded squares
 Square profile pictures	صور ملف شخصي مربعة
-Draws the profile pictures on posts and comments as rounded squares, the shape Facebook gives a Page's picture. A change shows on the posts and comments drawn after it.	يرسم صور الملف الشخصي في المنشورات والتعليقات كمربعات بزوايا مستديرة، وهو الشكل الذي يعطيه فيسبوك لصورة الصفحة. يظهر التغيير في المنشورات والتعليقات التي تُحمَّل بعده.
+Draws the profile pictures on posts, comments and the friends list as rounded squares, the shape Facebook gives a Page's picture. A change shows on the pictures drawn after it.	يرسم صور الملف الشخصي في المنشورات والتعليقات وقائمة الأصدقاء كمربعات بزوايا مستديرة، وهو الشكل الذي يعطيه فيسبوك لصورة الصفحة. يظهر التغيير في الصور التي تُحمَّل بعده.
 # context: number row title under Comments and writing, right under Hide profile pictures in comments; sets how big the picture beside comments is
 Picture size on comments	حجم الصورة في التعليقات
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	صورة الملف الشخصي بجانب التعليقات، بوحدة dp، من %1$s إلى %2$s. يرسمها فيسبوك بأحد أحجامه الخاصة، لذا يُقرَّب أي حجم بينها إلى الأقرب، وتتغير صور الردود بالنسبة نفسها. اتركه فارغًا لاستخدام %3$s.
