@@ -57,7 +57,8 @@ final class DescriptionInfo {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         if (title == null || summary == null || !wanted(row.getContext(), description)) return;
-        summary.setVisibility(View.GONE);
+        // A switch Meta can see keeps its red line in view, so only the description goes behind the "i".
+        if (!MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
         // As tall as the title's letters, so a larger font size grows it along with them.
         int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
         Mark mark = new Mark(title.getCurrentTextColor(), size);

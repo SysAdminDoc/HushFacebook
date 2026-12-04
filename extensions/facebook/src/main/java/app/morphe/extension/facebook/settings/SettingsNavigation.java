@@ -1150,6 +1150,9 @@ final class SettingsNavigation extends BaseAdapter {
         String sectionId = headerId(item);
         if (sectionId != null) bindHeader(row, item, sectionId);
         NewRowDots.paint(row, fresh(item), palette().accent);
+        // The red "!" and last line on a switch Meta can see, painted on the row only, so search
+        // still reads the switch's own summary.
+        MetaSees.paint(row, item, palette());
         // A switch's description behind its "i", when that look is on. A search shows it, so a row
         // found by a word of it shows that word, and so does a greyed-out switch, whose line says why.
         if (item instanceof TwoStatePreference) {

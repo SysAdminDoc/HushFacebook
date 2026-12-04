@@ -3522,3 +3522,5 @@ Shows the sections as tiles in two columns instead of rows. Tap a tile to open i
 Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
 # context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
 Shows each switch by its name alone. Tap the i next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 i를 탭하면 기능 설명을 볼 수 있습니다.
+# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
+Meta can see this. Using it can get your account suspended.	Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.

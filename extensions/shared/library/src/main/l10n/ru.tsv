@@ -3580,3 +3580,5 @@ Shows the sections as tiles in two columns instead of rows. Tap a tile to open i
 Descriptions behind an info button	Описания за кнопкой информации
 # context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
 Shows each switch by its name alone. Tap the i next to a name to read what it does.	Показывает каждый переключатель только по названию. Нажмите i рядом с названием, чтобы прочитать, что он делает.
+# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
+Meta can see this. Using it can get your account suspended.	Meta может это видеть. Из-за этого ваш аккаунт могут заблокировать.

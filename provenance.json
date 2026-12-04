@@ -651,6 +651,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/MetaSees.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's MetaSees: the red ring with an ! in the leading icon's place and the red last line painted onto a marked switch's summary as the row binds, kept when the description goes behind the i, with the switch's own summary and search text left as they were. The key list is Hushfacebook's own, read from each switch's hook: held-back seen, typing, read, analytics, sensor, screenshot, link history and search history records, the chat connection without calls, game ad requests held back or answered, larger uploads, query values changed for this account, other feeds, orders, date ranges and results tabs asked for, and reply and translation requests nobody tapped for. HushGram's extras key for a row with no setting is gone, since every marked Hushfacebook row has its own switch, and the dark looks take their own brighter red."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/SearchWords.java"
       ],
       "origin": "ported",
