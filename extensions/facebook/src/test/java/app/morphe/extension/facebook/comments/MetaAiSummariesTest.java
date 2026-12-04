@@ -96,6 +96,48 @@ public class MetaAiSummariesTest {
                 MetaAiSummaries.holds(MetaAiSummaries.SHEET_SUMMARY));
     }
 
+    /**
+     * #460: with the summary under a post held, the socket draws a comment there, which draws the
+     * reply Facebook picked for it unless that reply list reads empty. On, it reads empty every
+     * time, which takes Facebook's own branch for a comment with no reply, and each one taken away
+     * is counted.
+     */
+    @Test
+    public void onTheCommentInASummarysPlaceIsDrawnWithoutItsReply() {
+        Settings.HIDE_META_AI_SUMMARIES.save(true);
+        assertTrue("a preview comment kept the reply Facebook picked", MetaAiSummaries.hidesPreviewReply(0));
+        assertTrue("a preview comment kept the reply Facebook picked", MetaAiSummaries.hidesPreviewReply(0));
+        assertTrue("a preview comment with no reply got one", MetaAiSummaries.hidesPreviewReply(1));
+        assertEquals(FamilyNames.META_AI_SUMMARIES + ": invoked 3, 1 found, 0 missing. Counted: "
+                + MetaAiSummaries.PREVIEW_REPLY_HIDDEN + " 2", statusLine());
+    }
+
+    @Test
+    public void offPausedOrColdThePreviewReplyIsFacebooks() {
+        assertFalse("off, a preview comment lost its reply", MetaAiSummaries.hidesPreviewReply(0));
+        assertTrue("off, a preview comment with no reply got one", MetaAiSummaries.hidesPreviewReply(1));
+
+        Settings.HIDE_META_AI_SUMMARIES.save(true);
+        for (HushfacebookPause.Reason reason : new HushfacebookPause.Reason[] {
+                HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP,
+                HushfacebookPause.Reason.MARKER_FILE}) {
+            PauseForTests.pause(reason);
+            assertFalse("a Hushfacebook paused by " + reason + " hid a preview comment's reply",
+                    MetaAiSummaries.hidesPreviewReply(0));
+            assertTrue("a Hushfacebook paused by " + reason + " gave a preview comment a reply",
+                    MetaAiSummaries.hidesPreviewReply(1));
+            PauseForTests.resume();
+        }
+        SettingsContextRule.withoutContext(() -> assertFalse(
+                "a preview comment lost its reply before the settings were ready",
+                MetaAiSummaries.hidesPreviewReply(0)));
+
+        String line = statusLine();
+        assertFalse("a reply left to Facebook was counted: " + line, line != null && line.contains("Counted"));
+        assertTrue("on again after the pause, a preview comment kept its reply",
+                MetaAiSummaries.hidesPreviewReply(0));
+    }
+
     @Test
     public void theSwitchNeedsNoRestartAndTravelsWithItsFamily() {
         assertFalse("each socket asks again, so no restart is needed", Settings.HIDE_META_AI_SUMMARIES.rebootApp);

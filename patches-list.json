@@ -1396,7 +1396,7 @@
     },
     {
       "name": "Hide Meta AI comment summaries",
-      "description": "Removes Meta AI's summary of the comments from the top of the comment sheet and from under posts, so you read what people actually wrote. Starts off. Turn it on in Hushfacebook settings > Comments and writing.",
+      "description": "Removes Meta AI's summary of the comments from the top of the comment sheet and from under posts, so you read what people actually wrote. The comment shown under a post comes without the reply Facebook picks for it, as it does beside a summary. Starts off. Turn it on in Hushfacebook settings > Comments and writing.",
       "category": "Comments",
       "use": true,
       "dependencies": [

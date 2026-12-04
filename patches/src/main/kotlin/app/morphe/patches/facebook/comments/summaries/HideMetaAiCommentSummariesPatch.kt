@@ -71,6 +71,12 @@ internal const val HOLDS = "$META_AI_SUMMARIES->holds(Ljava/lang/String;)Z"
  * table's. The extension goes first in each, with the plugin's name from the table, and while the
  * switch is on a summary plugin gets a no. Every other plugin is asked as before.
  *
+ * With the summary under a post held, that socket goes on to an inline comment plugin, whose
+ * comment draws the reply Facebook picked for it where stock Facebook shows the summary alone
+ * (#460). The comment's check of whether it has a reply to show is handed to the extension too
+ * ([hideFeedPreviewReplies] has the detail), so while the switch is on it's drawn alone. A build
+ * where that check can't be found keeps the summaries hidden, with a warning.
+ *
  * In the default selection with its switch off: it only acts once the switch is turned on.
  */
 @Suppress("unused")
@@ -78,7 +84,8 @@ val hideMetaAiCommentSummariesPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Hide Meta AI comment summaries",
     description = "Removes Meta AI's summary of the comments from the top of the comment sheet and from under " +
-        "posts, so you read what people actually wrote. Starts off. Turn it on in Hushfacebook settings > " +
+        "posts, so you read what people actually wrote. The comment shown under a post comes without the reply Facebook " +
+        "picks for it, as it does beside a summary. Starts off. Turn it on in Hushfacebook settings > " +
         "Comments and writing.",
     default = true,
 ) {
@@ -97,6 +104,8 @@ val hideMetaAiCommentSummariesPatch = patch(
             mutableClassDefBy(socket.check.definingClass).methods.single { it.descriptor() == socket.check.descriptor() }
                 .holdSummaries(socket.table)
         }
+        // #460: the reply under the comment shown in a summary's place, on its own; a build without it warns and keeps the rest.
+        hideFeedPreviewReplies(PATCH)
         enableStatus("metaAiSummaries")
     }
 }

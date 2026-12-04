@@ -2003,12 +2003,13 @@
     {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/comments/MetaAiSummaries.java",
-        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/summaries/HideMetaAiCommentSummariesPatch.kt"
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/summaries/HideMetaAiCommentSummariesPatch.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/summaries/FeedPreviewReplies.kt"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook from Facebook 577, 580 and 581: the comment sheet's top content socket and the socket under a post's buttons are found by the names they give themselves, each socket's name table by the Meta AI summary plugins it names, and its per-plugin check by the plugin numbers it shares with the table. The extension answers no for the summary plugins in each check while the switch is on. No Facebook patch source in the ledger describes Meta AI's comment summaries."
+      "changes": "Written for Hushfacebook from Facebook 577, 580 and 581: the comment sheet's top content socket and the socket under a post's buttons are found by the names they give themselves, each socket's name table by the Meta AI summary plugins it names, and its per-plugin check by the plugin numbers it shares with the table. The extension answers no for the summary plugins in each check while the switch is on. No Facebook patch source in the ledger describes Meta AI's comment summaries. In Facebook 588 the comment a feed post previews in the summary's place is drawn by the component that names itself FeedBubbledContextualCommentComponent as it's built; its render reads the comment's relevant_contextual_replies nodes and asks whether the list is empty, and the extension is handed that answer right after it's read, so a yes takes Facebook's own branch for a comment with no reply to show. 588's Android 9 build reads that list in a helper only the component calls, so when the component holds no such check, the methods it calls are read one call deep."
     },
     {
       "paths": [

@@ -1195,7 +1195,9 @@ public class PausedHooksTest {
         // A comment sheet's summary and the one under a post get a no from their sockets' checks.
         probes.put(PatchFamily.META_AI_SUMMARIES, Arrays.asList(
                 () -> MetaAiSummaries.holds(MetaAiSummaries.SHEET_SUMMARY),
-                () -> MetaAiSummaries.holds(MetaAiSummaries.POST_SUMMARY)));
+                () -> MetaAiSummaries.holds(MetaAiSummaries.POST_SUMMARY),
+                // The comment shown in a summary's place comes without the reply Facebook picked for it (#460).
+                () -> MetaAiSummaries.hidesPreviewReply(0)));
         // The comment box's check answers no for its GIF and sticker buttons, a long press on Like
         // returns before the reaction picker opens, a comment starts with its replies open, an open
         // thread's replies page on as they're scrolled, a View more replies row takes a tap anywhere
