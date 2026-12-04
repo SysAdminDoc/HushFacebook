@@ -505,6 +505,35 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    public void aBottomTabBarThatStaysOnScreenLeavesTheTopBarToSlide() {
+        // #588: Tab bar at the bottom on, Stays on screen, Keep the top bar off. Facebook still named
+        // the top bar's entry for the tabs, and the top bar was held on screen instead of sliding.
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.KEEP_TAB_BAR.save(true);
+        assertFalse(Settings.KEEP_TOP_BAR.get());
+        assertEquals("the top bar was held with the tabs at the bottom", -80,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertEquals("the top bar was kept from fading with the tabs at the bottom", 1f,
+                TabBarScrollAway.topBarFade(TabBarScrollAway.TITLE_AND_TABS, 1f), 0f);
+        assertFalse("the Reels layout counted the top bar as kept", TabBarScrollAway.topBarKept(TabBarScrollAway.tabsOnTop()));
+
+        // Put the tab bar at the top as well: the bottom switch still wins.
+        Settings.TOP_TAB_BAR.save(true);
+        assertEquals("the top bar was held with both tab bar switches on", -80,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertFalse(TabBarScrollAway.topBarKept(true));
+
+        // Keep the top bar on screen still holds it.
+        Settings.KEEP_TOP_BAR.save(true);
+        assertEquals("Keep the top bar on screen let it slide", 0,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+
+        String line = statusLine();
+        assertTrue(line, line != null && line.contains("Counted: " + TabBarScrollAway.TOP_BAR_HELD + " 1"));
+        assertFalse(line, line.contains(TabBarScrollAway.TOP_BAR_UNFADED));
+    }
+
+    @Test
     public void aKeptTopBarGoesWithFacebooksOwnHideOffTheFeedAndComesBackWithIt() {
         Settings.KEEP_TOP_BAR.save(true);
         assertEquals("on the feed, the top bar slid away", 0, TabBarScrollAway.topBarOffset(TabBarScrollAway.APP_HEADER, -120));

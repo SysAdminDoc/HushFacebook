@@ -761,12 +761,21 @@ public final class TabBarScrollAway {
      * with it (#662).
      */
     static boolean topBarKept(boolean tabsOnTop) {
-        return Settings.KEEP_TOP_BAR.get() || (tabsOnTop && tabBarStays());
+        return Settings.KEEP_TOP_BAR.get() || topTabsStay(tabsOnTop);
     }
 
     /** {@link #topBarKept(boolean)} for a scroll-away entry: the top bar's, or the one the tabs at the top share with it. */
     private static boolean keptEntry(String entry) {
-        return Settings.KEEP_TOP_BAR.get() || (TITLE_AND_TABS.equals(entry) && tabBarStays());
+        return Settings.KEEP_TOP_BAR.get() || topTabsStay(TITLE_AND_TABS.equals(entry));
+    }
+
+    /**
+     * Whether Stays on screen holds the top bar for tabs at the top. Never with Tab bar at the bottom
+     * on, which wins over the other switches: Facebook can still name the top bar's entry for the
+     * tabs then, and the top bar never slid away (#588).
+     */
+    private static boolean topTabsStay(boolean tabsOnTop) {
+        return tabsOnTop && !Settings.BOTTOM_TAB_BAR.get() && tabBarStays();
     }
 
     /** Whether the main screen's Reels tab runs its reel under the top bars, as {@link #pagesTop} decides. */
