@@ -645,8 +645,8 @@ public class SettingsEntryTest {
         ShadowLooper.idleMainLooper();
         HushfacebookPreferenceFragment page = pageOver(activity.get());
         ListView list = page.getView().findViewById(android.R.id.list);
-        org.junit.Assert.assertEquals(26, list.getCount());
-        org.junit.Assert.assertEquals("section_Opening Facebook", ((Preference) list.getItemAtPosition(3)).getKey());
+        org.junit.Assert.assertEquals(32, list.getCount());
+        org.junit.Assert.assertEquals(CategoryStripTest.STRIP, ((Preference) list.getItemAtPosition(3)).getKey());
         assertFalse(page.navigation.isExpanded("Downloads"));
         assertFalse(titles(pageOver(activity.get())).contains("More settings"));
         String report = app.morphe.extension.shared.settings.preference.LogBufferManager.buildExportText();

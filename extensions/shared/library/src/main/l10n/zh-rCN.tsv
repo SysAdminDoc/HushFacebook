@@ -3473,3 +3473,11 @@ Feed picture removed.	动态背景图片已移除.
 Couldn't remove the feed picture. Try again.	无法移除动态背景图片。请重试.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	持有该图片的应用响应太慢，Hushfacebook 已停止等待。动态消息后面的图片没有更改.
+# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
+Feed and posts	动态和帖子
+# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
+People and chats	联系人和聊天
+# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
+Look and layout	外观和布局
+# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
+Privacy and Hushfacebook	隐私和 Hushfacebook

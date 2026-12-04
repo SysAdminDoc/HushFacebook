@@ -449,6 +449,21 @@ final class ScreenColors {
         row.setPaddingRelative(dp(row, 22), dp(row, 20), dp(row, 22), dp(row, 8));
     }
 
+    /** A group's name over its first section on the home page: quieter than a section title, on the page itself. */
+    void paintGroupLabel(View row) {
+        TextView title = row.findViewById(android.R.id.title);
+        if (title != null) {
+            title.setTextColor(summary);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            title.setLetterSpacing(0.02f);
+            title.setAllCaps(false);
+        }
+        row.setBackground(null);
+        row.setPaddingRelative(dp(row, 20), dp(row, 18), dp(row, 20), dp(row, 4));
+        row.setMinimumHeight(0);
+    }
+
     /**
      * The restart row, drawn as the button it is: a card on the 18 dp line with 8 dp of page above
      * and below, rounded 12 dp and outlined in the heading colour, at least 56 dp tall. It stays a

@@ -168,9 +168,18 @@ final class NewRowDots {
      * text size and can't leave the row.
      */
     static void paint(View row, boolean fresh, int accent) {
+        TextView title;
         try {
-            TextView title = row.findViewById(android.R.id.title);
-            if (title == null) return;
+            title = row.findViewById(android.R.id.title);
+        } catch (RuntimeException ignored) {
+            return;
+        }
+        if (title != null) paintTitle(title, fresh, accent);
+    }
+
+    /** {@link #paint} on a [title] of its own, such as a section's chip over the list. */
+    static void paintTitle(TextView title, boolean fresh, int accent) {
+        try {
             boolean had = TAG.equals(title.getTag());
             if (!fresh) {
                 if (had) {
@@ -180,7 +189,7 @@ final class NewRowDots {
                 }
                 return;
             }
-            float density = row.getResources().getDisplayMetrics().density;
+            float density = title.getResources().getDisplayMetrics().density;
             int size = Math.round(8 * density);
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);

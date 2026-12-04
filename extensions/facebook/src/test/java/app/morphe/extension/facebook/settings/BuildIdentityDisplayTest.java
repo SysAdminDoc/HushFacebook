@@ -82,8 +82,9 @@ public class BuildIdentityDisplayTest {
                 for (int i = 0; i < list.getChildCount(); i++) {
                     View row = list.getChildAt(i);
                     TextView title = row.findViewById(android.R.id.title);
-                    if (title != null && List.of("Opening Facebook", "News feed", "Stories", "Reels and Watch",
-                            "Playback", "Downloads").contains(title.getText().toString())
+                    // The first sections of the home page, under the chips and the first group's name.
+                    if (title != null && List.of("News feed", "Comments and writing", "Search", "Marketplace",
+                            "Meta's other products", "Stories").contains(title.getText().toString())
                             && row.getTop() >= 0 && row.getBottom() <= list.getHeight()) categories++;
                 }
                 assertTrue("only " + categories + " categories fit", categories >= 4);

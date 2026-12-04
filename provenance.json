@@ -617,6 +617,18 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/CategoryGroups.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/CategoryStrip.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's settings home: the groups its sections are sorted into, each group's name over its first section, and the row of chips over the sections with the copy that stays at the top of the list once the row scrolls off. Hushfacebook's 21 sections go into five groups of its own (Feed and posts, Videos, People and chats, Look and layout, Privacy and Hushfacebook). HushGram opens a section as a page of its own; here a section opens in place on the one list, so a section's chips swap the open section for another, a chip outside the picked group shows that group, and a jump leaves the pinned copy room. The group name's look is HushGram's paintGroupLabel, added to ScreenColors, and the chips' new-row dot is NewRowDots.paintTitle."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/misc/settings/SettingsLogo.kt"
       ],
       "origin": "ported",

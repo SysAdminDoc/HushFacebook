@@ -3478,3 +3478,11 @@ Feed picture removed.	피드 배경 사진을 삭제했어요.
 Couldn't remove the feed picture. Try again.	피드 배경 사진을 삭제하지 못했어요. 다시 시도하세요.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	사진을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 피드 배경 사진은 바뀌지 않았어요.
+# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
+Feed and posts	피드 및 게시물
+# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
+People and chats	사람 및 채팅
+# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
+Look and layout	모양 및 배치
+# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
+Privacy and Hushfacebook	개인정보 및 Hushfacebook

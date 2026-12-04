@@ -3364,3 +3364,11 @@ Feed picture removed.	Imagem do feed removida.
 Couldn't remove the feed picture. Try again.	Não foi possível remover a imagem do feed. Tente de novo.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	O app que guarda essa imagem está demorando demais, então o Hushfacebook parou de esperar. A imagem atrás do seu feed não mudou.
+# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
+Feed and posts	Feed e publicações
+# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
+People and chats	Pessoas e conversas
+# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
+Look and layout	Aparência e layout
+# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
+Privacy and Hushfacebook	Privacidade e Hushfacebook

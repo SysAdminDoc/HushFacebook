@@ -34,6 +34,8 @@ final class HeaderColumn extends LinearLayout {
     private boolean dragging;
     /** The top is all the way up, and stays up when it grows or shrinks. */
     private boolean collapsed;
+    /** Told each time the followed list moves or lays out, which the chips' pinned copy follows. */
+    @androidx.annotation.Nullable Runnable listMoved;
 
     HeaderColumn(Context context) {
         super(context);
@@ -106,6 +108,7 @@ final class HeaderColumn extends LinearLayout {
 
             @Override
             public void onScroll(AbsListView view, int first, int count, int total) {
+                if (listMoved != null) listMoved.run();
                 if (!atTop(view)) {
                     // A fling, a jump to a section or a reader moved the list on: the rows own the
                     // screen, so the top can't be halfway.

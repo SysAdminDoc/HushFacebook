@@ -61,20 +61,22 @@ public class SectionJumpTest {
         ListView list = laidOut(dialog);
 
         List<String> titles = new ArrayList<>();
-        for (int i = 0; i < page.sections().size(); i++) {
-            // Under the search box: Export settings, Import settings (#608) and Switches that are on.
-            Preference header = (Preference) list.getItemAtPosition(i + 3);
-            assertTrue(header.getKey(), header.getKey().startsWith("section_"));
-            titles.add(header.getTitle().toString());
+        // Under the search box: Export settings, Import settings (#608), Switches that are on and the
+        // group chips, then each group's name over its sections.
+        for (int i = 4; i < list.getCount(); i++) {
+            Preference header = (Preference) list.getItemAtPosition(i);
+            String key = String.valueOf(header.getKey());
+            if (key.startsWith("section_")) titles.add(header.getTitle().toString());
+            else if (titles.size() < 21) assertTrue(key, key.startsWith("hushfacebook_category_group_"));
         }
-        List<String> expected = java.util.Arrays.asList("Opening Facebook", "News feed", "Stories", "Reels and Watch",
-                "Video and audio", "Downloads", "Comments and writing", "Chats and Messenger", "Menu",
-                "Meta's other products", "Search", "Marketplace", "Notifications", "Links and sharing", "Privacy", "Updates",
-                "Tabs and navigation", "Appearance", "Built-in changes", "Pause, backup and diagnostics", "About");
+        List<String> expected = java.util.Arrays.asList("News feed", "Comments and writing", "Search", "Marketplace",
+                "Meta's other products", "Stories", "Reels and Watch", "Video and audio", "Downloads",
+                "Chats and Messenger", "Notifications", "Links and sharing", "Opening Facebook", "Tabs and navigation",
+                "Menu", "Appearance", "Privacy", "Updates", "Built-in changes", "Pause, backup and diagnostics", "About");
         assertEquals(expected, titles);
         assertEquals(21, titles.size());
-        assertEquals(SettingsNavigation.SUPPORT, ((Preference) list.getItemAtPosition(24)).getKey());
-        assertEquals(26, list.getCount());
+        assertEquals(SettingsNavigation.SUPPORT, ((Preference) list.getItemAtPosition(30)).getKey());
+        assertEquals(32, list.getCount());
         assertFalse(titles.contains("More settings"));
         assertTrue(titles.contains("Downloads"));
         assertTrue(titles.contains("Links and sharing"));
@@ -91,7 +93,7 @@ public class SectionJumpTest {
         assertTrue(page.jumpTo(downloads));
         relayout(list);
         assertTrue(page.navigation.isExpanded("Downloads"));
-        assertEquals(26 + ((android.preference.PreferenceCategory) downloads).getPreferenceCount(), list.getCount());
+        assertEquals(32 + ((android.preference.PreferenceCategory) downloads).getPreferenceCount(), list.getCount());
         int header = -1;
         for (int i = 0; i < list.getCount(); i++) {
             if ("section_Downloads".equals(((Preference) list.getItemAtPosition(i)).getKey())) header = i;
