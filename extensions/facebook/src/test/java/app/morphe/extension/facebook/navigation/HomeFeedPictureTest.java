@@ -47,9 +47,10 @@ import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
  * Home feed picture (#672): the picked picture shows behind the Home feed's list, cut from its
- * middle to the list's shape, with the posts' own backgrounds over it and the picture staying put
- * as they move. Blank, paused, settings not ready, a missing copy or another tab, and the list gets
- * the very drawable Facebook gave it back, with its padding as it was.
+ * middle to the list's shape, with the posts' cards over it, the rows' plain colors held clear and
+ * the picture staying put as they move. Blank, paused, settings not ready, a missing copy or another
+ * tab, and the list gets the very drawable Facebook gave it back, with its padding as it was, and
+ * the rows their colors.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -61,6 +62,7 @@ public class HomeFeedPictureTest {
     private static final int BLUE = 0xFF0000FF;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int WASH = 0xFF18191A;
+    private static final int CARD = 0xFF242526;
 
     @Before
     public void start() {
@@ -200,14 +202,17 @@ public class HomeFeedPictureTest {
         HomeFeedPicture.Backing backing = backingOf(feed);
         assertSame("Facebook's own is kept under it", wash, backing.getDrawable());
         assertSame("and still redraws through it", backing, wash.getCallback());
-        assertTrue("the row keeps its own", row.getBackground() instanceof ColorDrawable);
         assertSame("the bars stay Facebook's", topBar, screen.topHolder.getBackground());
         assertEquals(255, topBar.getAlpha());
         assertTrue(statusLine(), statusLine().contains(HomeFeedPicture.SHOWN));
 
-        // The row draws over the picture, the picture's red top half shows below it and its blue
-        // bottom half lower down.
-        assertEquals(WHITE, pixel(feed, 360, 100));
+        // The row's plain color, which covers the gap under its post on a phone, is held clear,
+        // so the picture's red top half shows through it and below it, and its blue bottom half
+        // lower down.
+        assertTrue("the row keeps its drawable", row.getBackground() instanceof ColorDrawable);
+        assertEquals(0, row.getBackground().getAlpha());
+        assertTrue(statusLine(), statusLine().contains(HomeFeedPicture.ROW_CLEARED));
+        assertEquals(RED, pixel(feed, 360, 100));
         assertEquals(RED, pixel(feed, 360, 600));
         assertEquals(BLUE, pixel(feed, 360, 1500));
         // The row moves up, as rows do when the feed scrolls, and the picture stays put.
@@ -218,6 +223,64 @@ public class HomeFeedPictureTest {
         // A second frame changes nothing.
         screen.bars.update();
         assertSame(backing, feed.getBackground());
+    }
+
+    /**
+     * On a phone each row of the feed is painted in the page's color and its post's card stops
+     * short of the row's bottom (#672): the card stays, the gap under it shows the picture, and the
+     * row's color comes back as Facebook had it when the picture goes.
+     */
+    @Test
+    public void aRowsPlainColorIsHeldClearUnderItsCardAndGivenBack() throws Exception {
+        picked(400, 800);
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        RecyclerView feed = screen.feed(WHITE);
+        FrameLayout post = new FrameLayout(screen.activity);
+        ColorDrawable postColor = new ColorDrawable(WASH);
+        post.setBackground(postColor);
+        View card = new View(screen.activity);
+        card.setBackground(new ColorDrawable(CARD));
+        // Rows 400 to 700, so the gap at 694 to 700 is well inside the picture's red half.
+        post.addView(card, new FrameLayout.LayoutParams(720, 294));
+        FrameLayout.LayoutParams below = new FrameLayout.LayoutParams(720, 300);
+        below.topMargin = 400;
+        feed.addView(post, below);
+        screen.layOut();
+        // Another view of Facebook's showing the same color, from the same drawable.
+        Drawable twin = postColor.getConstantState().newDrawable();
+
+        screen.bars.update();
+        assertSame("the row keeps its drawable", postColor, post.getBackground());
+        assertEquals(0, postColor.getAlpha());
+        assertEquals("the other view keeps its color", 255, twin.getAlpha());
+        assertEquals("the card stays", CARD, pixel(feed, 360, 550));
+        assertEquals("the gap under it shows the picture", RED, pixel(feed, 360, 697));
+
+        // Facebook paints the row again, or gives it a new color: held clear at the next frame.
+        postColor.setColor(WHITE);
+        screen.bars.update();
+        assertEquals(0, postColor.getAlpha());
+        ColorDrawable fresh = new ColorDrawable(WASH);
+        post.setBackground(fresh);
+        screen.bars.update();
+        assertEquals(0, fresh.getAlpha());
+
+        TranslucentBars.homeForTests = false;
+        screen.bars.update();
+        assertEquals("another tab", WASH, fresh.getColor());
+        assertEquals(WHITE, postColor.getColor());
+        assertEquals(WHITE, pixel(feed, 360, 100));
+        assertEquals(WASH, pixel(feed, 360, 697));
+
+        // Pause gives it back too, and a color Facebook painted after the last frame stays.
+        TranslucentBars.homeForTests = true;
+        screen.bars.update();
+        assertEquals(0, fresh.getAlpha());
+        fresh.setColor(CARD);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        screen.bars.update();
+        assertEquals("Facebook's newer color", CARD, fresh.getColor());
+        assertEquals(WHITE, ((ColorDrawable) feed.getChildAt(0).getBackground()).getColor());
     }
 
     @Test

@@ -8,10 +8,12 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.view.View;
@@ -23,6 +25,8 @@ import java.io.File;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.misc.HeaderPicture;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -32,9 +36,8 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
- * Home feed picture (#672): a picture of your own behind the Home feed. The posts keep their own
- * backgrounds, so it shows between and around them and below the last one, and it stays put while
- * they scroll over it.
+ * Home feed picture (#672): a picture of your own behind the Home feed. It shows between and around
+ * the posts and below the last one, and it stays put while they scroll over it.
  *
  * <p>The picture is shrunk when it's picked and kept as a PNG in Facebook's own files the way Home
  * header picture keeps its own ({@link HeaderPicture#copy(InputStream, File, HeaderPicture.Choice,
@@ -44,8 +47,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * whenever the tab bar patch is in the app: while Home shows, the biggest list on screen that
  * scrolls up and down gets a {@link Backing}, a background that draws Facebook's own and the picture
  * over it, cut from the picture's middle to the list's shape. A list's background doesn't move with
- * its rows, so the picture stays put as the feed scrolls. Blank, Pause, settings not ready, a copy
- * that's missing or won't decode, or another tab, and the list gets Facebook's own background back.
+ * its rows, so the picture stays put as the feed scrolls. Facebook also paints each row of the feed
+ * in the page's color, the gap under its post included, which hid the picture everywhere on a phone,
+ * so while the picture shows a row's plain color is held clear and given back as it was after.
+ * Blank, Pause, settings not ready, a copy that's missing or won't decode, or another tab, and the
+ * list and its rows get Facebook's own backgrounds back.
  */
 public final class HomeFeedPicture {
     /** Counted each time the feed's list gets the picture. */
@@ -54,6 +60,10 @@ public final class HomeFeedPicture {
     static final String GIVEN_BACK = "Home feed picture given back";
     /** Counted once per screen when Home shows with no list found to put the picture behind. */
     static final String NO_FEED = "Home feed picture with no feed list";
+    /** Counted each time a feed row's plain color is held clear so the picture shows under it. */
+    static final String ROW_CLEARED = "Home feed picture row color held clear";
+    /** How many of the feed's rows the one debug line about them describes. */
+    static final int ROWS_DESCRIBED = 4;
 
     /** The copy, in Facebook's files folder. */
     static final String NAME = "hushfacebook-home-feed-picture.png";
@@ -232,7 +242,13 @@ public final class HomeFeedPicture {
         private Backing ours;
         private long nextLook;
         private boolean saidNoFeed;
+        private boolean describedRows;
         private final Rect box = new Rect();
+        /**
+         * The rows' plain colors held clear while the picture shows, each with Facebook's color
+         * before and the color left on it. Rows scrolled off and kept for later are given back too.
+         */
+        private final Map<ColorDrawable, int[]> rows = new WeakHashMap<>();
 
         /**
          * One frame of Home with [picture] wanted behind the feed. The list is looked for once a
@@ -265,26 +281,87 @@ public final class HomeFeedPicture {
             }
             if (shown == null) return;
             Drawable background = shown.getBackground();
-            if (ours != null && background == ours && ours.picture == picture) return;
-            // Facebook's own, also from under a picture this screen put there before.
-            Drawable facebooks = background instanceof Backing ? ((Backing) background).getDrawable() : background;
-            ours = new Backing(picture);
-            shown.setBackground(ours);
-            // Facebook's goes under ours only now: putting ours on the view took the view's
-            // callback off it, and this gives it ours, so it still redraws and keeps its state.
-            ours.setDrawable(facebooks);
-            ours.setState(shown.getDrawableState());
-            if (!bound) {
-                bound = true;
-                HookStatus.bound(FAMILY, "home feed picture");
+            if (ours == null || background != ours || ours.picture != picture) {
+                // Facebook's own, also from under a picture this screen put there before.
+                Drawable facebooks = background instanceof Backing ? ((Backing) background).getDrawable() : background;
+                ours = new Backing(picture);
+                shown.setBackground(ours);
+                // Facebook's goes under ours only now: putting ours on the view took the view's
+                // callback off it, and this gives it ours, so it still redraws and keeps its state.
+                ours.setDrawable(facebooks);
+                ours.setState(shown.getDrawableState());
+                if (!bound) {
+                    bound = true;
+                    HookStatus.bound(FAMILY, "home feed picture");
+                }
+                HookStatus.counted(FAMILY, SHOWN);
+                Logger.printDebug(() -> "Home feed picture: put behind the feed");
             }
-            HookStatus.counted(FAMILY, SHOWN);
-            Logger.printDebug(() -> "Home feed picture: put behind the feed");
+            if (shown instanceof ViewGroup) clearRows((ViewGroup) shown);
+        }
+
+        /**
+         * Holds each row's plain color in [feed] clear, so the picture shows in the gap under its
+         * post. Runs every frame, as rows come and go while the feed scrolls, and a row Facebook
+         * paints again is held clear again. The color is made the row's own first: Facebook's
+         * drawables can share one color between views.
+         */
+        private void clearRows(ViewGroup feed) {
+            for (int i = 0; i < feed.getChildCount(); i++) {
+                Drawable drawn = feed.getChildAt(i).getBackground();
+                if (!(drawn instanceof ColorDrawable)) continue;
+                ColorDrawable plain = (ColorDrawable) drawn;
+                int[] held = rows.get(plain);
+                if (held != null && plain.getColor() == held[1]) continue;
+                if (held == null) plain.mutate();
+                int facebooks = plain.getColor();
+                if (Color.alpha(facebooks) == 0) continue;
+                plain.setAlpha(0);
+                rows.put(plain, new int[] {facebooks, plain.getColor()});
+                HookStatus.counted(FAMILY, ROW_CLEARED);
+            }
+            if (!describedRows && feed.getChildCount() > 0) {
+                describedRows = true;
+                Logger.printDebug(() -> describe(feed));
+            }
+        }
+
+        /**
+         * The first {@link #ROWS_DESCRIBED} rows of [feed] for the debug log: their kind, height
+         * and background, so a phone's log tells what draws behind the posts.
+         */
+        private String describe(ViewGroup feed) {
+            StringBuilder text = new StringBuilder("Home feed picture: the feed's rows are");
+            int count = Math.min(ROWS_DESCRIBED, feed.getChildCount());
+            for (int i = 0; i < count; i++) {
+                View row = feed.getChildAt(i);
+                Drawable drawn = row.getBackground();
+                int[] held = drawn instanceof ColorDrawable ? rows.get(drawn) : null;
+                text.append(i == 0 ? " " : ", ").append(row.getClass().getSimpleName())
+                        .append(' ').append(row.getHeight()).append("px");
+                if (held != null) text.append(" held clear from #").append(Integer.toHexString(held[0]));
+                else text.append(" on ").append(drawn == null ? "no background" : drawn.getClass().getSimpleName());
+                if (row instanceof ViewGroup) text.append(" with ").append(((ViewGroup) row).getChildCount()).append(" views");
+            }
+            return text.toString();
+        }
+
+        /** Each row's color back as Facebook had it, unless Facebook painted it again since. */
+        private void giveRowsBack() {
+            for (Map.Entry<ColorDrawable, int[]> entry : rows.entrySet()) {
+                ColorDrawable plain = entry.getKey();
+                int[] held = entry.getValue();
+                if (plain == null || plain.getColor() != held[1]) continue;
+                plain.setAlpha(255);
+                if (plain.getColor() != held[0]) plain.setColor(held[0]);
+            }
+            rows.clear();
         }
 
         /** Facebook's own background back on the feed. Costs nothing when the picture isn't there. */
         void giveBack() {
-            if (ours == null) return;
+            if (ours == null && rows.isEmpty()) return;
+            giveRowsBack();
             View shown = list.get();
             if (shown != null && takeOff(shown)) {
                 HookStatus.counted(FAMILY, GIVEN_BACK);
@@ -298,8 +375,10 @@ public final class HomeFeedPicture {
         /**
          * Facebook's own background back on [shown] if it still has ours, with the padding the list
          * has now: Facebook's drawable can carry padding of its own, which putting it back would set.
+         * The rows get their colors back either way.
          */
         private boolean takeOff(View shown) {
+            giveRowsBack();
             Backing held = ours;
             ours = null;
             if (held == null || shown.getBackground() != held) return false;
