@@ -286,17 +286,28 @@ class MaterialYouTokenFixtureTest {
             "L?;->?()V@36",
         )
         /**
-         * 589 arm64 keeps 588's 17 (2026-12-02, from this test's output), one (L?;)V read two
-         * instructions later in its method, at 113 where 588 had 111.
+         * 589's phone builds keep 588's 17 (2026-12-05, from this test's output), the constructor's
+         * read one instruction earlier, at 113, and two (L?;)V reads two earlier, at 150 and 164.
          */
-        private val SHAPES_589 = SHAPES_588.map { if (it == "L?;->?(L?;)V@111") "L?;->?(L?;)V@113" else it }
+        private val SHAPES_589 = SHAPES_588.map {
+            mapOf("L?;-><init>(Landroid/content/Context;)V@114" to "L?;-><init>(Landroid/content/Context;)V@113",
+                "L?;->?(L?;)V@152" to "L?;->?(L?;)V@150", "L?;->?(L?;)V@166" to "L?;->?(L?;)V@164")[it] ?: it
+        }
+        /** Its Android 9 build keeps 588's 17 too, its six (L?;)V reads each three instructions later. */
+        private val SHAPES_589_ANDROID_9 = SHAPES_588_ANDROID_9.map { shape ->
+            if (shape.startsWith("L?;->?(L?;)V@")) "L?;->?(L?;)V@${shape.substringAfterLast('@').toInt() + 3}" else shape
+        }
         val UNRESOLVED = mapOf(
             "585.0.0.47.54" to mapOf("arm64-v8a" to SHAPES_585, "armeabi-v7a" to SHAPES_585),
             "586.0.0.52.53" to mapOf("arm64-v8a" to SHAPES_586, "armeabi-v7a" to SHAPES_586,
                 "arm64-v8a-minapi28-storeless" to SHAPES_586_ANDROID_9),
             "588.0.0.42.55" to mapOf("arm64-v8a" to SHAPES_588, "armeabi-v7a" to SHAPES_588,
                 "arm64-v8a-minapi28-storeless" to SHAPES_588_ANDROID_9),
-            "589.0.0.103.55" to mapOf("arm64-v8a" to SHAPES_589),
+            "589.0.0.103.55" to mapOf(
+                "arm64-v8a" to SHAPES_589,
+                "armeabi-v7a" to SHAPES_589,
+                "arm64-v8a-minapi28-storeless" to SHAPES_589_ANDROID_9,
+            ),
         )
 
         /** A class name Redex made up for one build, or a merged lambda group's. */
