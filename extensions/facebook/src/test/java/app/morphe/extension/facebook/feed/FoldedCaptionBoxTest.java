@@ -147,6 +147,62 @@ public class FoldedCaptionBoxTest {
         }
     }
 
+    /**
+     * Pass 18 on the S22: the caption has padding (10 px a side there), the box covers it and the text
+     * starts that far in, so a box ending at its left edge plus the text's width left the "more"'s last
+     * letter sticking out by that much. The box covers the last letter Facebook draws and ends no more
+     * than its padding past the text, flat or soft. A first line cut short, as on the S22, nearly
+     * fills the reel, so a soft box's fade there reaches the caption's edge and only the flat box's end
+     * is checked for it; a short first line checks both.
+     */
+    @Test
+    public void aPaddedCaptionsBoxCoversItsMoreAndEndsItsPaddingPastIt() {
+        String cutShort = "NOT EVERYONE IS BUILT FOR THIS LIFE, discipline and courage on every single mission\n#USMilitary";
+        String short_ = "Morning walk\n#dogs #zoomies #bringyourdog #goodboy #dogsofinstagram";
+        for (boolean soft : new boolean[] {false, true}) {
+            paddedCaptionBox(cutShort, soft, !soft);
+            paddedCaptionBox(short_, soft, true);
+        }
+    }
+
+    private void paddedCaptionBox(String caption, boolean soft, boolean checkEnd) {
+        int padding = 28;
+        Settings.SOFT_TEXT_BOXES.save(soft);
+        Built built = build(caption, 1);
+        StaticLayout layout = facebookLayout(built.text);
+        assertTrue("the caption doesn't end in its more", layout.getText().toString().endsWith(MORE));
+        int height = layout.getHeight();
+        int width = REEL + 2 * padding + 40;
+        // Facebook's caption: the text inside the padding, drawn first so the box knows where it ends.
+        Bitmap text = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas textCanvas = new Canvas(text);
+        textCanvas.translate(padding, 0);
+        layout.draw(textCanvas);
+        int lastInk = -1;
+        for (int x = width - 1; x >= 0 && lastInk < 0; x--) {
+            for (int y = 0; y < height; y++) {
+                if (Color.alpha(text.getPixel(x, y)) > 0) {
+                    lastInk = x;
+                    break;
+                }
+            }
+        }
+        int textEnd = padding + (int) Math.ceil(textEnd(layout));
+        assertTrue("no text drawn", lastInk > padding);
+        assertTrue("the text fills the reel, nothing to check: " + textEnd, textEnd < REEL + padding - 10);
+        // The box over the whole caption, padding and all.
+        Bitmap page = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        built.box.setBounds(0, 0, REEL + 2 * padding, height);
+        built.box.draw(new Canvas(page));
+        String kind = (soft ? "soft box" : "box") + " of \"" + caption.substring(0, caption.indexOf('\n')) + "\"";
+        assertTrue("the more's last letter, at " + lastInk + ", sticks out of the " + kind, alphaAt(page, lastInk) > 0);
+        if (!checkEnd) return;
+        int past = textEnd + padding + 3 + (soft ? 3 * (int) Math.ceil(((CaptionBackdrop.SoftBox) built.box).blur) : 0);
+        assertTrue("the " + kind + " runs to the caption's edge, nothing to check: " + past, past < REEL + 2 * padding - 5);
+        assertEquals("the " + kind + " runs more than its padding past the text's end at " + textEnd,
+                0, alphaAt(page, past));
+    }
+
     /** Soft box edges fade out past the "more", not past the caption's edge. */
     @Test
     public void aSoftBoxEndsWhereItsDrawnTextDoesToo() {

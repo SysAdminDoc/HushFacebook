@@ -911,7 +911,8 @@ public final class CaptionBackdrop {
     /**
      * How wide a boxed folded caption draws: its widest line as Facebook drew it, the "more" included,
      * or -1 before it has drawn and for a caption with a line that runs right to left (#490). One for
-     * each caption, shared by every box made for it.
+     * each caption, shared by every box made for it. It also keeps how wide the layout those lines
+     * were drawn in is, which is the caption's width less its padding.
      */
     static final class Reach {
         private float[] lines = new float[4];
@@ -919,25 +920,34 @@ public final class CaptionBackdrop {
         private WeakReference<CharSequence> drawnText = new WeakReference<>(null);
         private boolean rightToLeft;
         private volatile float width = -1;
+        private volatile int room = -1;
         private WeakReference<Drawable> box = new WeakReference<>(null);
         private volatile float drawnWith = -1;
+        private volatile int drawnRoom = -1;
 
         float width() {
             return width;
         }
 
-        /** A box for this caption drew, ending where [width] said. */
-        void drew(Drawable drawn, float width) {
+        /** How wide the layout the caption's lines were drawn in is, or -1 before it has drawn. */
+        int room() {
+            return room;
+        }
+
+        /** A box for this caption drew, ending where [width] and [room] said. */
+        void drew(Drawable drawn, float width, int room) {
             if (box.get() != drawn) box = new WeakReference<>(drawn);
             drawnWith = width;
+            drawnRoom = room;
         }
 
         /**
-         * One line of the caption as Facebook draws it, [start, end) of [text], number [lineNumber]. A box
-         * that drew before this width was known is drawn again.
+         * One line of the caption as Facebook draws it, [start, end) of [text], number [lineNumber], in a
+         * layout [layoutWidth] wide. A box that drew before this width was known is drawn again.
          */
-        synchronized void line(CharSequence text, int start, int end, int lineNumber, Paint paint) {
+        synchronized void line(CharSequence text, int start, int end, int lineNumber, Paint paint, int layoutWidth) {
             if (lineNumber < 0 || start < 0 || start > end || end > text.length()) return;
+            room = layoutWidth > 0 ? layoutWidth : -1;
             if (lineNumber == 0 && drawnText.get() != text) {
                 // A new layout: what the last one drew no longer counts.
                 drawnText = new WeakReference<>(text);
@@ -961,7 +971,7 @@ public final class CaptionBackdrop {
             float now = rightToLeft || widest <= 0 ? -1 : widest;
             if (Math.abs(now - width) > 0.5f) width = now;
             Drawable shown = box.get();
-            if (shown != null && Math.abs(width - drawnWith) > 0.5f) shown.invalidateSelf();
+            if (shown != null && (Math.abs(width - drawnWith) > 0.5f || room != drawnRoom)) shown.invalidateSelf();
         }
     }
 
@@ -981,7 +991,7 @@ public final class CaptionBackdrop {
         public void drawBackground(@NonNull Canvas canvas, @NonNull Paint paint, int left, int right, int top,
                 int baseline, int bottom, @NonNull CharSequence text, int start, int end, int lineNumber) {
             try {
-                reach.line(text, start, end, lineNumber, paint);
+                reach.line(text, start, end, lineNumber, paint, right - left);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, FOLD, failure);
             }
@@ -999,18 +1009,26 @@ public final class CaptionBackdrop {
     }
 
     /**
-     * Where a folded caption's box ends: at the end of the widest line Facebook drew in it, or the
-     * caption's own edge before that's known, when the box is laid out right to left, or when the text
-     * is as wide as the caption (#490). Facebook cuts a folded caption's last line a character short of
-     * the caption's width to fit its "more", and the box ran up to a character and a half past the
-     * "more" on the S22.
+     * Where a folded caption's box ends: its padding past the end of the widest line Facebook drew in
+     * it, or the caption's own edge before that's known, when the box is laid out right to left, or when
+     * the text is as wide as the caption (#490). Facebook cuts a folded caption's last line a character
+     * short of the caption's width to fit its "more", and the box ran up to a character and a half past
+     * the "more" on the S22.
+     * <p>
+     * The box is the caption's background, so it covers the caption's padding too, and the text starts
+     * that far in from its left edge (10 px each side on the S22). Ending the box at its left edge plus
+     * the text's width left the "more"'s last letter out by that much, so the box gives up only the part
+     * of the layout the text leaves empty: what the box is wider than the layout is its padding, and the
+     * same padding stays past the "more".
      */
     static int fittedRight(Drawable box, @Nullable Reach reach, Rect bounds) {
         if (reach == null) return bounds.right;
         float width = reach.width();
-        reach.drew(box, width);
+        int room = reach.room();
+        reach.drew(box, width, room);
         if (width <= 0 || box.getLayoutDirection() != View.LAYOUT_DIRECTION_LTR) return bounds.right;
-        int right = Math.min(bounds.right, bounds.left + (int) Math.ceil(width));
+        int padding = room > 0 ? Math.max(0, bounds.width() - room) : 0;
+        int right = Math.min(bounds.right, bounds.left + padding + (int) Math.ceil(width));
         if (right < bounds.right && !loggedReach) {
             loggedReach = true;
             int spare = bounds.right - right;
