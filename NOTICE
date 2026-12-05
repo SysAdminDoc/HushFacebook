@@ -12,9 +12,9 @@ Its build, shared extension library and release checks come from Hushfeed,
 which is built on icysymmetra/tiktok-patches-for-morphe, which is built on
 Morphe, which hard forked ReVanced. The file that names the supported
 Facebook builds and the patch list generator reached tiktok-patches-for-morphe
-from De-Vanced. Four files of its settings screen, the quick setups, the
-search, the report a problem page and the return to settings after a
-restart, come from HushPinterest, which is built on Hushfeed too. Its
+from De-Vanced. Three files of its settings screen, the search, the
+report a problem page and the return to settings after a restart,
+come from HushPinterest, which is built on Hushfeed too. Its
 Facebook patches are rewritten from Andrew Liang's patches, which credit
 FroggoMorphePatches for some of their ideas and implementations, and the
 feed filter follows FroggoMorphePatches in also dropping promoted posts.
