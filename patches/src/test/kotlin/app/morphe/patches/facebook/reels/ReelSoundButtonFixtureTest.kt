@@ -52,6 +52,9 @@ import org.junit.Test
  * the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class ReelSoundButtonFixtureTest {
+    /** The Android 9 bundles whose side column is rendered by another method: 588's. 589's renders itself, as the phones' do. */
+    private val renderedApart = setOf("facebook-588.0.0.42.55-arm64-v8a-minapi28-storeless.apkm")
+
     private fun Method.code() = implementation!!.instructions.toList()
 
     private fun outsideExtension(type: String) = !type.startsWith(EXTENSION_PACKAGE)
@@ -151,7 +154,10 @@ class ReelSoundButtonFixtureTest {
             "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
             "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to Opcode.INVOKE_VIRTUAL),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
+            "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,
+        ),
     )
 
     /** The ABI a fixture named [name] is built for, the Android 9 build counting as its ABI's. */
@@ -377,7 +383,7 @@ class ReelSoundButtonFixtureTest {
         // handing it the scoped context on the Android 9 build.
         val (layoutOwner, layoutRender) = context.sidebarRender(originalRender, name)
         val rendersItself = layoutRender === originalRender
-        assertEquals("$name: whether the builder renders itself", !name.contains("-minapi"), rendersItself)
+        assertEquals("$name: whether the builder renders itself", name !in renderedApart, rendersItself)
         val layoutBefore = unpadded(layoutRender.code()).size
         val renderedBy = { context.mutableClassDefBy(layoutOwner).methods.single { isCalledBy(it, layoutRender) } }
         // 588's Android 9 build reads the flag in the builder, which its render only hands its fields to.

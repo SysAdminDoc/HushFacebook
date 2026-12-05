@@ -54,12 +54,13 @@ class ProfileReelsSortFixtureTest {
 
     /**
      * Bundles with no play count reader: Redex folded it into every getter, which each hold the key
-     * (both 588 phone builds, read 2026-11-18, its Android 9 build, and 589 arm64), so the extension is handed
+     * (both 588 phone builds, read 2026-11-18, its Android 9 build, and all three of 589's), so the extension is handed
      * the getter alone.
      */
     private val noReader = setOf(
         "facebook-588.0.0.42.55-arm64-v8a.apkm", "facebook-588.0.0.42.55-armeabi-v7a.apkm",
         "facebook-588.0.0.42.55-arm64-v8a-minapi28-storeless.apkm", "facebook-589.0.0.103.55-arm64-v8a.apkm",
+        "facebook-589.0.0.103.55-armeabi-v7a.apkm", "facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm",
     )
 
     /** Whether [getter] is `this` handed to [reader] and its answer returned, and nothing else. */

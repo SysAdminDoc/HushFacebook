@@ -500,7 +500,8 @@ internal fun isReelLockGesture(method: Method): Boolean =
 
 /**
  * The gates in [gesture]: an if-eqz jumping over a block that reads a caller context and whose last
- * call shows what it built, a virtual call taking nothing and answering nothing.
+ * call shows what it built, a virtual call taking nothing and answering nothing, or (589,
+ * `LX/06WK;->A05` calling `LX/01BB;->A1N`) a static void call taking the caller context first.
  */
 internal fun reelLockPopupGates(gesture: Method): List<Int> {
     val code = gesture.code
@@ -510,11 +511,15 @@ internal fun reelLockPopupGates(gesture: Method): List<Int> {
         if (target <= index + 1) return@filter false
         val last = code[target - 1]
         val show = (last as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
-        last.opcode == Opcode.INVOKE_VIRTUAL && show.returnType == "V" && show.parameterTypes.isEmpty() &&
-            (index until target).any { at ->
-                val read = code[at]
-                read.opcode == Opcode.SGET_OBJECT && ((read as ReferenceInstruction).reference as FieldReference).type == CALLER_CONTEXT
-            }
+        val shows = show.returnType == "V" && when (last.opcode) {
+            Opcode.INVOKE_VIRTUAL -> show.parameterTypes.isEmpty()
+            Opcode.INVOKE_STATIC -> show.parameterTypes.firstOrNull()?.toString() == CALLER_CONTEXT
+            else -> false
+        }
+        shows && (index until target).any { at ->
+            val read = code[at]
+            read.opcode == Opcode.SGET_OBJECT && ((read as ReferenceInstruction).reference as FieldReference).type == CALLER_CONTEXT
+        }
     }
 }
 

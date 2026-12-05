@@ -194,8 +194,10 @@ class ReelAnchorsFixtureTest {
                         "588.0.0.42.55 armeabi-v7a" to "LX/09w8;:56:A08 LX/09w8;:57:A0f",
                         // Its Android 9 build keeps them apart, the second flag read in a lambda's invoke as on 586's.
                         "588.0.0.42.55 arm64-v8a-minapi28-storeless" to "LX/0A0p;:85:A09 LX/0A0s;:68:invoke",
-                        // 589 keeps both in one lambda class too.
-                        "589.0.0.103.55 arm64-v8a" to "LX/06rn;:60:A0X LX/06rn;:61:A0W",
+                        // 589 keeps both in one lambda class too, its Android 9 build in one lambda's invoke.
+                        "589.0.0.103.55 arm64-v8a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
+                        "589.0.0.103.55 armeabi-v7a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
+                        "589.0.0.103.55 arm64-v8a-minapi28-storeless" to "LX/06ta;:58:invoke LX/06ta;:59:invoke",
                     )["$version $abi"]
                     assertEquals(name, pinned, follow.flags.joinToString(" ") { "${it.lambda}:${it.key}:${it.reader.name}" })
                 } else {

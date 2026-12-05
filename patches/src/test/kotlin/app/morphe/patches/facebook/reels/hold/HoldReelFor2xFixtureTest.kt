@@ -86,11 +86,11 @@ class HoldReelFor2xFixtureTest {
 
     /**
      * The builds whose speed-up reads no hold speed and sets a fixed 2x (588: LX/08n7;->A0b on
-     * arm64-v8a, LX/08rx;->A0Z on the Android 9 build; 589: LX/06d7;->A0Z on arm64-v8a).
+     * arm64-v8a, LX/08rx;->A0Z on the Android 9 build; 589 the same on all three).
      */
     private val fixedHoldSpeedBuilds = setOf(
         "588.0.0.42.55-arm64-v8a", "588.0.0.42.55-armeabi-v7a", "588.0.0.42.55-arm64-v8a-minapi28-storeless",
-        "589.0.0.103.55-arm64-v8a",
+        "589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a", "589.0.0.103.55-arm64-v8a-minapi28-storeless",
     )
 
     /**
@@ -99,6 +99,12 @@ class HoldReelFor2xFixtureTest {
      * the check back (LX/05xv;->A00); 589 drops it again and reads LX/06GO;->A01 in LX/06Du;->A0L.
      */
     private val inlinedHoldNux = setOf("589.0.0.103.55-arm64-v8a")
+
+    /**
+     * The Android 9 builds whose release listeners ask the flags themselves, as the phone builds' do,
+     * instead of handing their work to the reel lock gesture (588's `LX/0C5r;->A03`).
+     */
+    private val selfReleasingAndroid9 = setOf("589.0.0.103.55")
 
     /** Builds whose feed video hold makes its state update through a static taking the array alone (589: LX/0Ame;->A0T). */
     private val arrayFactoryHolds = setOf("589.0.0.103.55")
@@ -189,7 +195,8 @@ class HoldReelFor2xFixtureTest {
                 // (LX/0C5r;->A03), which asks the flags. The phone builds' listeners ask them themselves.
                 val handedCalls = listeners.mapNotNull { handedRelease(it, config) }
                 val android9 = name.substringAfter("-$version-").contains("-minapi")
-                assertEquals("$name: release listeners handing their work elsewhere", if (android9) listeners.size else 0, handedCalls.size)
+                val handsRelease = android9 && version !in selfReleasingAndroid9
+                assertEquals("$name: release listeners handing their work elsewhere", if (handsRelease) listeners.size else 0, handedCalls.size)
                 val handedClasses = FixtureDex.classes(bundle, handedCalls.map { it.definingClass }.toSet()).values.toList()
                 val bodies = listeners.associate { listener ->
                     val handed = handedRelease(listener, config)?.let { call ->
@@ -499,9 +506,9 @@ class HoldReelFor2xFixtureTest {
                 }
                 // The Android 9 build's listeners hand their work to the gesture itself (LX/0C5r;->A03), so it
                 // also carries their flags' hooks, ahead of the toasts, which assertAnswers checks below.
-                assertEquals("$name: the gesture is where the release listeners hand their work", android9, key(gesture) in bodyKeys)
+                assertEquals("$name: the gesture is where the release listeners hand their work", handsRelease, key(gesture) in bodyKeys)
                 val releaseAsks = gestureCode.indices.filter { gestureCode[it].call?.toString() == RELEASE }
-                if (!android9) assertEquals("$name: the gesture's release hooks", 0, releaseAsks.size)
+                if (!handsRelease) assertEquals("$name: the gesture's release hooks", 0, releaseAsks.size)
                 assertTrue("$name: the gesture's release hooks come before its popup hooks", releaseAsks.all { it < popupAsks.first() })
                 val gestureHooks = popupAsks + releaseAsks
                 assertEquals("$name: the gesture's code past its hooks", gesture.code().map { it.opcode },
