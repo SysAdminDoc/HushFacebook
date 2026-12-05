@@ -2033,8 +2033,13 @@ public class SettingsNavigationTest {
         assertTrue(contains(Settings.HIDE_FEED_REELS.key));
         findSearch(dialog.getView()).setText("Tap to play");
         layout(dialog.getView());
-        // The Reels map's autoplay line names the switch too, so it's found by its key, not its place.
-        View toggle = list().getChildAt(position(Settings.TAP_TO_PLAY.key) - list().getFirstVisiblePosition());
+        // Other rows' text holds every word too (the Reels map's autoplay line, Open feed videos on their own),
+        // so the switch is found by its key and scrolled to, not taken from its place.
+        int tapToPlay = position(Settings.TAP_TO_PLAY.key);
+        assertTrue("search lost Tap to play", tapToPlay >= 0);
+        list().setSelectionFromTop(tapToPlay, 0);
+        layout(dialog.getView());
+        View toggle = list().getChildAt(tapToPlay - list().getFirstVisiblePosition());
         assertEquals(android.widget.Switch.class.getName(), toggle.createAccessibilityNodeInfo().getClassName());
         assertTrue(toggle.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null));
         assertTrue(Settings.TAP_TO_PLAY.savedValue());
