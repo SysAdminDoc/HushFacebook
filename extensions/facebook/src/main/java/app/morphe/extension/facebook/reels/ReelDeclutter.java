@@ -101,7 +101,11 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  *       {@link #hideUpNextVideos} is asked first thing in the hand-out, and true answers an empty
  *       list, Facebook's own answer for a video with nothing lined up (#367). The player also keeps
  *       the bar's height empty under the seek bar from the first frame. {@link #skipUpNextRoom} is
- *       asked first thing where that height is stored, and true leaves none (#375).
+ *       asked first thing where that height is stored, and true leaves none (#375). Open feed videos
+ *       on their own answers true to all three as well, so a feed video it keeps to itself has no
+ *       video lined up for its end screen to play next (#681). The Shorts viewer's UP NEXT pill stays
+ *       Hide Up next's alone, since Open feed videos on their own keeps the reel it names out of
+ *       that viewer already.
  *   <li>Each tile of the feed's Reels row plays a short clip of its reel that Facebook picks, and
  *       a clip it can't use comes out as the first second, played over and over (#228).
  *       {@link #allowsPreviewClip} is handed the last check before the tile asks for its clip, and
@@ -899,7 +903,7 @@ public final class ReelDeclutter {
      * video never gets one. Never throws: false looks it up.
      */
     public static boolean skipUpNextFetch() {
-        return hidesUpNext(UP_NEXT_FETCH, "Up next: not looked up");
+        return hidesUpNext(UP_NEXT_FETCH, "Up next: not looked up", true);
     }
 
     /**
@@ -909,7 +913,7 @@ public final class ReelDeclutter {
      * throws: false hands out what was found.
      */
     public static boolean hideUpNextVideos() {
-        return hidesUpNext(UP_NEXT_VIDEOS, "Up next: no video handed out");
+        return hidesUpNext(UP_NEXT_VIDEOS, "Up next: no video handed out", true);
     }
 
     /**
@@ -918,7 +922,7 @@ public final class ReelDeclutter {
      * keeps no room, Facebook's own state for a video with no bar. Never throws: false keeps it.
      */
     public static boolean skipUpNextRoom() {
-        return hidesUpNext(UP_NEXT_ROOM, "Up next: no room kept under the seek bar");
+        return hidesUpNext(UP_NEXT_ROOM, "Up next: no room kept under the seek bar", true);
     }
 
     /**
@@ -934,7 +938,7 @@ public final class ReelDeclutter {
      */
     public static boolean hideUpNextPill(@Nullable View pill, @Nullable Integer kind, int peekKind, int nextKind) {
         boolean upNext = kind != null && (kind == peekKind || kind == nextKind);
-        if (!upNext || !hidesUpNext(UP_NEXT_PILL, "Up next: pill not shown")) {
+        if (!upNext || !hidesUpNext(UP_NEXT_PILL, "Up next: pill not shown", false)) {
             showHiddenPill(pill);
             if (upNext) CommentSheetOptions.upNextPillShown();
             return false;
@@ -968,12 +972,18 @@ public final class ReelDeclutter {
         }
     }
 
-    private static boolean hidesUpNext(String kind, String message) {
+    /**
+     * Whether the Up next [kind] goes: with Hide Up next on, or, for a [feedAlone] kind, with Open
+     * feed videos on their own on, since the UP NEXT bar and its end screen only come with a video
+     * opened from a feed (#681).
+     */
+    private static boolean hidesUpNext(String kind, String message, boolean feedAlone) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             FeedFilterCounters.sawList(UP_NEXT_ROUTE, 1);
             FeedFilterCounters.sawKind(UP_NEXT_ROUTE, kind);
-            boolean hide = Utils.settingsReady() && Settings.HIDE_UP_NEXT.get();
+            boolean hide = Utils.settingsReady()
+                    && (Settings.HIDE_UP_NEXT.get() || feedAlone && Settings.FEED_VIDEOS_ALONE.get());
             if (hide) {
                 FeedFilterCounters.removed(UP_NEXT_ROUTE, 1, kind);
                 logOnce(kind, () -> message);

@@ -81,6 +81,25 @@ public class SettingsSearchIndexTest {
                 String.valueOf(noLimit.getSummary()).contains(SwitchLabels.title(Settings.BLOCK_RETURN_REFRESH)));
     }
 
+    /**
+     * What people type for the two things #681 asked for finds them: the Reels tab some accounts call
+     * Video, and a feed video that plays one at a time with nothing after it.
+     */
+    @Test public void theReelsTabAndOneVideoAtATimeAreFoundByTheWordsPeopleUse() {
+        row = page.findPreference(Settings.HIDE_REELS_TAB.key);
+        assertNotNull(row);
+        for (String words : new String[] {"reels tab", "hide reels", "video tab"}) {
+            page.navigation.search(words);
+            assertTrue("\"" + words + "\" didn't find Hide the Reels tab", containsRow());
+        }
+        row = page.findPreference(Settings.FEED_VIDEOS_ALONE.key);
+        assertNotNull(row);
+        for (String words : new String[] {"one video at a time", "up next", "scroll"}) {
+            page.navigation.search(words);
+            assertTrue("\"" + words + "\" didn't find Open feed videos on their own", containsRow());
+        }
+    }
+
     private boolean containsRow() {
         for (int i = 0; i < page.navigation.getCount(); i++) {
             if (page.navigation.getItem(i) == row) return true;

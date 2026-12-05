@@ -1372,7 +1372,9 @@ public class Settings extends BaseSettings {
     /**
      * A video tapped in the feed opens in the full-screen player on its own, with no reels to swipe
      * to after it ({@link app.morphe.extension.facebook.reels.FeedVideoAlone}, #161). The player's
-     * reels feed is told nothing more came. The Reels tab keeps scrolling. Off until it's turned on,
+     * reels feed is told nothing more came, and the UP NEXT bar gets no video, no room under the seek
+     * bar and nothing for its end screen to play next, as with {@link #HIDE_UP_NEXT} (#681). The
+     * Reels tab keeps scrolling. Off until it's turned on,
      * since nobody has seen it on a phone yet.
      */
     public static final BooleanSetting FEED_VIDEOS_ALONE =

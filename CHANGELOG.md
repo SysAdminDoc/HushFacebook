@@ -16,6 +16,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * You need Morphe Manager 2.10.2 or newer now. The patches are built on Morphe patcher 2.8.2, and older Managers turn the bundle down, so update Manager before you repatch. Desktop patching needs morphe-desktop 2.6.3.
 * `Square profile pictures` under News feed squares the pictures on your friends list too, both Menu > Friends and the Friends tab on a profile, and the friends' tiles in a profile's Friends section. They take the same rounded square as posts and comments. (#670)
 * `Icon picture` in Hushfacebook settings takes an SVG as well as a PNG, and a PNG no longer has to be square. Your picture is fitted into the middle of the icon, the part every home screen shape shows, and a PNG is sized for each screen density so it stays sharp. If the picture can't be used, like an SVG with text or gradients in it, Facebook still gets patched with the icon you'd have without a picture, and the patch log says why. Morphe Manager opens a picture picker for it. (#592)
+* `Open feed videos on their own` under Reels and Watch also leaves out Facebook's Up next video. A video you open from the feed had nothing to swipe to, but Facebook still lined up a next one for the bar under it and for its end screen. Now nothing is lined up, and there's no Up next bar or empty space for one under the seek bar. Searching the settings for "one video at a time" or "up next" finds the switch. (#681)
 
 ### Added
 

@@ -2102,7 +2102,7 @@ On a tablet or an unfolded phone, the feed and Facebook's other lists stay in a 
 # context: switch title under Reels and Watch; on, a video tapped in the news feed opens alone in the full-screen player instead of leading into endless reels
 Open feed videos on their own	Apri i video del feed da soli
 # context: summary of that switch; the Reels tab itself still scrolls normally
-A video you tap in the feed opens full screen by itself, with no reels to swipe to after it. The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real account yet.	Un video che tocchi nel feed si apre a schermo intero da solo, senza reel a cui scorrere dopo. La scheda Reels continua a scorrere. Disattivato per impostazione predefinita, perché non è ancora stato provato su un account reale.
+A video you tap in the feed opens full screen by itself, one video at a time. There's nothing to swipe to after it, and no Up next video plays when it ends. The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real account yet.	Un video che tocchi nel feed si apre a schermo intero da solo, un video alla volta. Dopo non c'è niente a cui scorrere, e quando finisce non parte nessun video di A seguire. La scheda Reels continua a scorrere. Disattivato per impostazione predefinita, perché non è ancora stato provato su un account reale.
 # context: switch title under Reels and Watch; on, tapping Watch again when a video in the news feed ends plays it again in the feed instead of opening it in the Reels viewer
 Replay feed videos in place	Riguarda i video del feed sul posto
 # context: summary of that switch; Watch again is Facebook's own button shown when a feed video ends, so use Facebook's wording in your language if you know it

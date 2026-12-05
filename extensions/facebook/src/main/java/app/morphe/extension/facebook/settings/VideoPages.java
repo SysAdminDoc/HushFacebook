@@ -329,11 +329,12 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.HIDE_FEED_VIDEO_BUTTONS,
                     L10n.t("Takes the full-screen and picture-in-picture buttons off videos that play in the feed "
                             + "and in search results, like a live video that has ended. A change shows from the next video.")));
-            // Asked as a feed video's player asks for more, so a change shows from the next feed video.
+            // Asked as a feed video's player asks for more and as its Up next is looked up, so a change
+            // shows from the next feed video (#681).
             reels.addPreference(toggle(context, Settings.FEED_VIDEOS_ALONE,
-                    L10n.t("A video you tap in the feed opens full screen by itself, with no reels to swipe to after it. "
-                            + "The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real "
-                            + "account yet.")));
+                    L10n.t("A video you tap in the feed opens full screen by itself, one video at a time. There's "
+                            + "nothing to swipe to after it, and no Up next video plays when it ends. The Reels tab "
+                            + "keeps scrolling. Off by default, since it hasn't been tried on a real account yet.")));
             // Asked as a shared reel's viewer opens and asks for more, so a change shows from the next one (#421).
             reels.addPreference(toggle(context, Settings.SHARED_REELS_ALONE,
                     L10n.t("A reel you open from a link in another app or from a chat plays by itself, with no "

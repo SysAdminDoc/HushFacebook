@@ -96,6 +96,7 @@ public class ReelDeclutterTest {
         Settings.HIDE_FEED_VIDEO_BUTTONS.resetToDefault();
         Settings.HIDE_SHARED_REEL_FRIEND_SHEET.resetToDefault();
         Settings.SHARED_REELS_ALONE.resetToDefault();
+        Settings.FEED_VIDEOS_ALONE.resetToDefault();
         Settings.PLAY_FEED_REELS_WHOLE.resetToDefault();
         Settings.LONG_VIDEO_BUTTONS.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
@@ -578,6 +579,40 @@ public class ReelDeclutterTest {
             assertTrue(missing, missing.contains("a working '" + kind + "' hook (it threw "
                     + NullPointerException.class.getName() + ")"));
         }
+    }
+
+    /**
+     * Open feed videos on their own keeps a feed video to itself when it ends too (#681): its UP NEXT
+     * lookup, videos and room go as with Hide Up next, so the end screen has nothing to play next.
+     * The Shorts viewer's UP NEXT pill stays Hide Up next's, Open shared reels on their own lines up
+     * what it always did, and paused or before the settings are ready Facebook's Up next comes back.
+     */
+    @Test
+    public void feedVideosOnTheirOwnLineUpNothingToPlayNext() {
+        assertFalse(Settings.FEED_VIDEOS_ALONE.defaultValue);
+        Settings.SHARED_REELS_ALONE.save(true);
+        assertFalse("the shared reels switch took the lookup", ReelDeclutter.skipUpNextFetch());
+        assertFalse("the shared reels switch took the videos", ReelDeclutter.hideUpNextVideos());
+        assertFalse("the shared reels switch took the room", ReelDeclutter.skipUpNextRoom());
+        Settings.SHARED_REELS_ALONE.resetToDefault();
+        Settings.FEED_VIDEOS_ALONE.save(true);
+        assertTrue("a feed video on its own still looked up what plays next", ReelDeclutter.skipUpNextFetch());
+        assertTrue("a feed video on its own still handed its end screen a next video", ReelDeclutter.hideUpNextVideos());
+        assertTrue("a feed video on its own still kept room for Up next", ReelDeclutter.skipUpNextRoom());
+        assertFalse("the Shorts viewer's pill went with the feed switch", ReelDeclutter.hideUpNextPill(null, 1, 1, 2));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("the lookup went while paused", ReelDeclutter.skipUpNextFetch());
+        assertFalse("the videos went while paused", ReelDeclutter.hideUpNextVideos());
+        assertFalse("the room went while paused", ReelDeclutter.skipUpNextRoom());
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> {
+            assertFalse("the lookup went before the settings were ready", ReelDeclutter.skipUpNextFetch());
+            assertFalse("the videos went before the settings were ready", ReelDeclutter.hideUpNextVideos());
+        });
+        Settings.FEED_VIDEOS_ALONE.save(false);
+        assertFalse("turning the switch off didn't bring the lookup back", ReelDeclutter.skipUpNextFetch());
+        assertFalse("turning the switch off didn't bring the videos back", ReelDeclutter.hideUpNextVideos());
+        assertFalse("turning the switch off didn't bring the room back", ReelDeclutter.skipUpNextRoom());
     }
 
     /**

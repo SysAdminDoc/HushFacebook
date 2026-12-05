@@ -2102,7 +2102,7 @@ On a tablet or an unfolded phone, the feed and Facebook's other lists stay in a 
 # context: switch title under Reels and Watch; on, a video tapped in the news feed opens alone in the full-screen player instead of leading into endless reels
 Open feed videos on their own	피드 동영상 단독으로 열기
 # context: summary of that switch; the Reels tab itself still scrolls normally
-A video you tap in the feed opens full screen by itself, with no reels to swipe to after it. The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real account yet.	피드에서 탭한 동영상이 전체 화면으로 단독으로 열리고, 이후에 넘겨 볼 릴스가 없어요. 릴스 탭은 계속 스크롤돼요. 아직 실제 계정에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+A video you tap in the feed opens full screen by itself, one video at a time. There's nothing to swipe to after it, and no Up next video plays when it ends. The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real account yet.	피드에서 탭한 동영상이 전체 화면으로 단독으로 열려서 한 번에 동영상 하나만 봐요. 이후에 넘겨 볼 것이 없고, 끝나도 다음 동영상이 재생되지 않아요. 릴스 탭은 계속 스크롤돼요. 아직 실제 계정에서 테스트하지 않아서 기본적으로 꺼져 있어요.
 # context: switch title under Reels and Watch; on, tapping Watch again when a video in the news feed ends plays it again in the feed instead of opening it in the Reels viewer
 Replay feed videos in place	피드 동영상 제자리에서 다시 재생
 # context: summary of that switch; Watch again is Facebook's own button shown when a feed video ends, so use Facebook's wording in your language if you know it

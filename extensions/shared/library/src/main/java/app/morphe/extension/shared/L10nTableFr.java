@@ -409,8 +409,8 @@ final class L10nTableFr {
                 "Une vid\u00e9o lanc\u00e9e d'un toucher, ou un reel atteint en balayant dans Reels, garde le son quand vous quittez Facebook, et sa notification permet de mettre en pause. Balayer la notification ou prendre un appel arr\u00eate la lecture.");
         table.put("A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.",
                 "Une vid\u00e9o touch\u00e9e dans Enregistrements est lue dans le lecteur vid\u00e9o au lieu de Reels, o\u00f9 le balayage suivant m\u00e8ne \u00e0 un reel sugg\u00e9r\u00e9.");
-        table.put("A video you tap in the feed opens full screen by itself, with no reels to swipe to after it. The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real account yet.",
-                "Une vid\u00e9o touch\u00e9e dans le fil s'ouvre seule en plein \u00e9cran, sans reels \u00e0 faire d\u00e9filer ensuite. L'onglet Reels continue de d\u00e9filer. D\u00e9sactiv\u00e9 par d\u00e9faut, car ce n'est pas encore test\u00e9 sur un vrai compte.");
+        table.put("A video you tap in the feed opens full screen by itself, one video at a time. There's nothing to swipe to after it, and no Up next video plays when it ends. The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real account yet.",
+                "Une vid\u00e9o touch\u00e9e dans le fil s'ouvre seule en plein \u00e9cran, une vid\u00e9o \u00e0 la fois. Il n'y a rien \u00e0 faire d\u00e9filer ensuite, et aucune vid\u00e9o \u00c0 suivre ne se lance quand elle se termine. L'onglet Reels continue de d\u00e9filer. D\u00e9sactiv\u00e9 par d\u00e9faut, car ce n'est pas encore test\u00e9 sur un vrai compte.");
         table.put("AI posts",
                 "publications IA");
         table.put("AMOLED black theme",

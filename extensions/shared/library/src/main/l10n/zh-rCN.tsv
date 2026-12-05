@@ -2097,7 +2097,7 @@ On a tablet or an unfolded phone, the feed and Facebook's other lists stay in a 
 # context: switch title under Reels and Watch; on, a video tapped in the news feed opens alone in the full-screen player instead of leading into endless reels
 Open feed videos on their own	单独打开动态中的视频
 # context: summary of that switch; the Reels tab itself still scrolls normally
-A video you tap in the feed opens full screen by itself, with no reels to swipe to after it. The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real account yet.	在动态中点按的视频会单独全屏打开，之后没有可继续滑动的 Reels。Reels 标签页仍可正常滚动。默认关闭，因为尚未在真实账号上试过。
+A video you tap in the feed opens full screen by itself, one video at a time. There's nothing to swipe to after it, and no Up next video plays when it ends. The Reels tab keeps scrolling. Off by default, since it hasn't been tried on a real account yet.	在动态中点按的视频会单独全屏打开，一次只看一个视频。之后没有可继续滑动的内容，播放结束时也不会播放“接下来播放”中的视频。Reels 标签页仍可正常滚动。默认关闭，因为尚未在真实账号上试过.
 # context: switch title under Reels and Watch; on, tapping Watch again when a video in the news feed ends plays it again in the feed instead of opening it in the Reels viewer
 Replay feed videos in place	在动态中原地重播视频
 # context: summary of that switch; Watch again is Facebook's own button shown when a feed video ends, so use Facebook's wording in your language if you know it
