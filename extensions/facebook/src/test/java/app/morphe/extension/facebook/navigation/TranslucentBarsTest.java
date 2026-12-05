@@ -1106,6 +1106,30 @@ public class TranslucentBarsTest {
 
     @Test
     @Config(sdk = 34)
+    public void withNoBlurTheStripKeepsItsColorInsteadOfAReflection() {
+        // Discussion #674: at Blur strength 0 the band under the strip was still drawn turned over,
+        // a sharp mirror of the posts under the top bar, which read as a reflection over the bar.
+        // Nothing of the feed runs behind the strip, so with no blur it keeps Facebook's own color.
+        Settings.SEE_THROUGH_BLUR.save("0");
+        Settings.SEE_THROUGH_OPACITY.save("0");
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        View strip = screen.strip(75, TranslucentBarsForTests.TOP_COLOUR);
+        screen.bars.frostStrip(screen.window, screen.page, 75);
+        assertNull("no copy of the posts turned over", screen.bars.strip);
+        assertEquals("Facebook's own color", TranslucentBarsForTests.TOP_COLOUR,
+                ((ColorDrawable) strip.getBackground()).getColor());
+
+        Settings.SEE_THROUGH_BLUR.save("100");
+        screen.bars.frostStrip(screen.window, screen.page, 75);
+        assertNotNull("a blur brings the frost back", screen.bars.strip);
+        Settings.SEE_THROUGH_BLUR.save("0");
+        screen.bars.frostStrip(screen.window, screen.page, 75);
+        assertNull("and no blur takes it away again", screen.bars.strip);
+        assertEquals(TranslucentBarsForTests.TOP_COLOUR, ((ColorDrawable) strip.getBackground()).getColor());
+    }
+
+    @Test
+    @Config(sdk = 34)
     public void noFrostDrawsIntoAFrostsCopy() {
         // #507: the strip copies the page, whose overlay holds the top bar's frost, and a frost drawn
         // into another's copy would be blurred twice.

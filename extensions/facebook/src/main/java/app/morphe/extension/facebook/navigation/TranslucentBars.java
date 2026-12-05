@@ -45,6 +45,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.ToIntFunction;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -246,6 +247,10 @@ public final class TranslucentBars {
      * tab gets Facebook's own as it opens rather than up to a second later.
      */
     private static volatile long tabDueUntil;
+
+    /** How tall the status bar is over a window, in pixels, 0 with none or before Android 11. Swapped in tests. */
+    static ToIntFunction<View> statusBar = window ->
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? statusBarTop(window) : 0;
 
     /** Which tab the bars of a test take as shown: true Home, false another, null the screen's own. */
     @Nullable
@@ -1138,14 +1143,15 @@ public final class TranslucentBars {
                 details.place(TabBarScrollAway.reelsListShown(), cover);
                 if (stretchWaits && !stretchLooked) wakeAfter(window, nextStretch - now);
             }
+            int inset = statusBar.applyAsInt(window);
             if (paints) {
-                painter.strip(window, Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? statusBarTop(window) : 0, colours, this);
+                painter.strip(window, inset, colours, this);
                 painter.finish(painted, this);
             }
             if (!seeThrough) return;
             // The strip first: its fill, cleared under its frost, is seen this frame, so it isn't
             // given back and cleared again on every frame, which would draw forever (#671).
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) frostStrip(window, topHost, statusBarTop(window));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) frostStrip(window, topHost, inset);
             forgetUnseen();
             dropStaleFrost();
         }
@@ -1705,6 +1711,13 @@ public final class TranslucentBars {
                 return;
             }
             float radius = frostRadius(found.getResources().getDisplayMetrics().density);
+            if (radius <= 0f) {
+                // Nothing of the feed runs behind the strip, so its frost is the band under it turned
+                // over, which with no blur to soften it read as a mirror of the posts (discussion #674).
+                // The strip keeps its own color instead.
+                dropStrip();
+                return;
+            }
             if (frost != null) frost.radius(radius);
             if (frost == null) {
                 frost = new StripFrost(found, host, radius);
