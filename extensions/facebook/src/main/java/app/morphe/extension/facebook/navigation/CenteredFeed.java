@@ -25,6 +25,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.stories.StoriesTrayCircles;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -67,6 +68,8 @@ public final class CenteredFeed {
     static final String PAGE_SCREEN = StartTabRoute.PAGE_SCREEN;
     /** The column's width, in dp: a small tablet's, and about what Facebook's web feed keeps to. */
     static final int COLUMN_DP = 600;
+    /** Scale applied to the horizontal Reels shelf in feed (width & height equally) on tablets. */
+    private static final float REELS_SHELF_SCALE = 0.4f;
     /** How far below the window's top view a list can sit. The Home feed is about twenty down. */
     static final int MAX_DEPTH = 40;
     /** How soon after a centering Facebook setting its padding again counts as it wanting its own. */
@@ -146,14 +149,32 @@ public final class CenteredFeed {
      * list's width, so it reads the same before and after the column narrows it.
      */
     static boolean runsDown(View view) {
-        if (!TranslucentBars.isList(view)) return false;
+        if (!TranslucentBars.isList(view) || TabBarScrollAway.isReelsList(view) || hasSnapHelper(view)) return false;
         if (view.canScrollVertically(1) || view.canScrollVertically(-1)) return !TranslucentBars.pages(view, 0);
         return stacksRows(view);
     }
 
     /**
+     * Whether [view] has a fling listener that snaps pages (such as PagerSnapHelper on a Reels
+     * viewer), which keeps the whole screen even when its rows aren't the list's exact height.
+     */
+    private static boolean hasSnapHelper(View view) {
+        try {
+            Object fling = view.getClass().getMethod("getOnFlingListener").invoke(view);
+            if (fling == null) return false;
+            for (Class<?> type = fling.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+                if (type.getName().endsWith("SnapHelper")) return true;
+            }
+        } catch (Throwable ignored) {
+            // Method absent or renamed; fall back to TabBarScrollAway.isReelsList and TranslucentBars.pages.
+        }
+        return false;
+    }
+
+    /**
      * The view whose side padding keeps [list] in the column: the highest FrameLayout above it that
-     * holds nothing else with a size, stopping at the screen's content frame and below [window].
+     * holds nothing else with a size, stopping at any pager (such as the main screen's ViewPager),
+     * at the screen's content frame, and below [window].
      * Facebook sizes most rows from the width its layout gives the list, so a frame above the list
      * narrows them where the list's own padding only moves them. [list] itself when there's none.
      */
@@ -163,13 +184,26 @@ public final class CenteredFeed {
         ViewParent parent = list.getParent();
         for (int depth = 0; depth < MAX_DEPTH && parent instanceof ViewGroup && parent != window; depth++) {
             ViewGroup group = (ViewGroup) parent;
-            if (!holdsOnly(group, child)) break;
+            if (isPager(group) || !holdsOnly(group, child)) break;
             if (group instanceof FrameLayout) host = group;
             if (group.getId() == android.R.id.content) break;
             child = group;
             parent = group.getParent();
         }
         return host;
+    }
+
+    /** Whether [group] is a pager or horizontal scroller that may hold other tabs besides this list. */
+    private static boolean isPager(ViewGroup group) {
+        if (TranslucentBars.isPager(group)) return true;
+        for (Class<?> type = group.getClass(); type != null && type != ViewGroup.class; type = type.getSuperclass()) {
+            String name = type.getName();
+            if ("androidx.viewpager2.widget.ViewPager2".equals(name)
+                    || "android.widget.HorizontalScrollView".equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether [child] is the only one of [group]'s children that takes up any room. */
@@ -329,6 +363,11 @@ public final class CenteredFeed {
         final Map<View, Column> padded = new WeakHashMap<>();
         /** Each list's frame as last used, so it only moves up. Weak both ways: the frame holds the list. */
         final Map<View, WeakReference<View>> hosts = new WeakHashMap<>();
+        /** Rows whose height was reduced for a scaled horizontal Reels shelf, mapped to their unscaled height. */
+        final Map<View, Integer> scaledRows = new WeakHashMap<>();
+        /** Horizontal Reels shelves scaled down, mapped to their unscaled height. */
+        final Map<View, Integer> scaledShelves = new WeakHashMap<>();
+        private boolean scalingShelf;
         boolean stopped;
 
         Columns(View window) {
@@ -384,6 +423,9 @@ public final class CenteredFeed {
                         continue;
                     }
                     center(host, column, width, now);
+                    if (list instanceof ViewGroup && isTablet(list)) {
+                        scaleReelsShelves((ViewGroup) list);
+                    }
                 }
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "centered feed", failure);
@@ -462,11 +504,151 @@ public final class CenteredFeed {
 
         private void giveBackAll() {
             hosts.clear();
+            resetReelsShelves();
             if (padded.isEmpty()) return;
             for (Map.Entry<View, Column> entry : new ArrayList<>(padded.entrySet())) {
                 entry.getValue().giveBack(entry.getKey());
             }
             padded.clear();
+        }
+
+        private static boolean isTablet(View view) {
+            android.util.DisplayMetrics metrics = view.getResources().getDisplayMetrics();
+            return Math.min(metrics.widthPixels, metrics.heightPixels) >= 600 * metrics.density;
+        }
+
+        /**
+         * Scales any horizontal Reels shelf in [feed] on tablets to {@link #REELS_SHELF_SCALE}
+         * (maintaining proportion) and collapses the freed vertical space in its feed row.
+         */
+        private void scaleReelsShelves(ViewGroup feed) {
+            if (scalingShelf) return;
+            scalingShelf = true;
+            try {
+                for (int i = 0; i < feed.getChildCount(); i++) {
+                    View row = feed.getChildAt(i);
+                    if (row.getVisibility() == View.GONE || !(row instanceof ViewGroup)) continue;
+                    ViewGroup shelf = findHorizontalReelsList(row, 0);
+                    if (shelf != null) {
+                        applyScaledShelf(row, shelf);
+                    } else {
+                        restoreRow(row);
+                    }
+                }
+            } finally {
+                scalingShelf = false;
+            }
+        }
+
+        private void applyScaledShelf(View row, ViewGroup shelf) {
+            int shelfHeight = shelf.getHeight();
+            if (shelfHeight <= 0) return;
+            int savedShelfHeight = scaledShelves.containsKey(shelf) ? scaledShelves.get(shelf) : shelfHeight;
+            if (shelfHeight != savedShelfHeight && shelf.getScaleY() == 1f) {
+                savedShelfHeight = shelfHeight;
+            }
+            scaledShelves.put(shelf, savedShelfHeight);
+
+            int parentWidth = shelf.getParent() instanceof View ? ((View) shelf.getParent()).getWidth() : row.getWidth();
+            if (parentWidth <= 0) return;
+            int scaledWidth = Math.round(parentWidth / REELS_SHELF_SCALE);
+            shelf.setPivotX(0f);
+            shelf.setPivotY(0f);
+            shelf.setScaleX(REELS_SHELF_SCALE);
+            shelf.setScaleY(REELS_SHELF_SCALE);
+            if (shelf.getWidth() != scaledWidth || shelf.getHeight() != savedShelfHeight) {
+                int left = shelf.getLeft();
+                int top = shelf.getTop();
+                shelf.measure(
+                        View.MeasureSpec.makeMeasureSpec(scaledWidth, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(savedShelfHeight, View.MeasureSpec.EXACTLY));
+                shelf.layout(left, top, left + scaledWidth, top + savedShelfHeight);
+            }
+
+            int cut = Math.round(savedShelfHeight * (1f - REELS_SHELF_SCALE));
+            shiftSiblingsBelow(shelf, -cut);
+            int rowHeight = row.getHeight();
+            if (rowHeight > cut) {
+                Integer previous = scaledRows.get(row);
+                int fullRowHeight = previous != null ? previous : rowHeight;
+                scaledRows.put(row, fullRowHeight);
+                ViewGroup.LayoutParams params = row.getLayoutParams();
+                int targetRowHeight = Math.max(1, fullRowHeight - cut);
+                if (params != null && params.height != targetRowHeight) {
+                    params.height = targetRowHeight;
+                    row.setLayoutParams(params);
+                }
+            }
+        }
+
+        private void restoreRow(View row) {
+            Integer fullHeight = scaledRows.remove(row);
+            if (fullHeight != null) {
+                ViewGroup.LayoutParams params = row.getLayoutParams();
+                if (params != null && params.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                    params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    row.setLayoutParams(params);
+                }
+            }
+        }
+
+        private void resetReelsShelves() {
+            for (View shelf : new ArrayList<>(scaledShelves.keySet())) {
+                shelf.setScaleX(1f);
+                shelf.setScaleY(1f);
+                shiftSiblingsBelow(shelf, 0f);
+            }
+            scaledShelves.clear();
+            for (View row : new ArrayList<>(scaledRows.keySet())) {
+                ViewGroup.LayoutParams params = row.getLayoutParams();
+                if (params != null && params.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                    params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    row.setLayoutParams(params);
+                }
+            }
+            scaledRows.clear();
+        }
+
+        private static void shiftSiblingsBelow(View shelf, float translationY) {
+            ViewParent parent = shelf.getParent();
+            if (!(parent instanceof ViewGroup)) return;
+            ViewGroup group = (ViewGroup) parent;
+            int bottom = shelf.getBottom();
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View sibling = group.getChildAt(i);
+                if (sibling != shelf && sibling.getTop() >= bottom && sibling.getTranslationY() != translationY) {
+                    sibling.setTranslationY(translationY);
+                }
+            }
+        }
+
+        @Nullable
+        private static ViewGroup findHorizontalReelsList(View view, int depth) {
+            if (view.getVisibility() == View.GONE || depth > 8) return null;
+            if (depth > 0 && TranslucentBars.isList(view) && !StoriesTrayCircles.isTray(view)
+                    && (view.canScrollHorizontally(1) || view.canScrollHorizontally(-1))
+                    && hasPortraitCards((ViewGroup) view)) {
+                return (ViewGroup) view;
+            }
+            if (!(view instanceof ViewGroup)) return null;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ViewGroup found = findHorizontalReelsList(group.getChildAt(i), depth + 1);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private static boolean hasPortraitCards(ViewGroup list) {
+            int minTall = Math.round(180 * list.getResources().getDisplayMetrics().density);
+            for (int i = 0; i < list.getChildCount(); i++) {
+                View card = list.getChildAt(i);
+                if (card.getVisibility() == View.GONE) continue;
+                if (card.getWidth() > 0 && card.getHeight() >= minTall && card.getHeight() * 4 > card.getWidth() * 5) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void forget() {

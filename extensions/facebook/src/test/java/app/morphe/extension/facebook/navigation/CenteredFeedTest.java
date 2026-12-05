@@ -18,6 +18,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager.widget.ViewPager;
 
 import com.facebook.katana.activity.FbMainTabActivity;
 import com.facebook.katana.immersiveactivity.ImmersiveActivity;
@@ -473,6 +474,67 @@ public class CenteredFeedTest {
         new CenteredFeed.Screens().onActivityResumed(page);
         assertNotNull(CenteredFeed.WINDOWS.get(page.getWindow().getDecorView()));
         assertFalse(statusLine(), statusLine().contains("threw"));
+    }
+
+    @Test
+    public void hostOfStopsAtViewPagerSoOtherTabsKeepTheWholeWidth() {
+        FrameLayout outer = new FrameLayout(activity);
+        ViewPager pager = new ViewPager(activity);
+        FrameLayout tabFrame = new FrameLayout(activity);
+        RecyclerView feed = new RecyclerView(activity, true);
+        for (int i = 0; i < 4; i++) {
+            feed.addView(new View(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 300));
+        }
+        tabFrame.addView(feed, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        pager.addView(tabFrame, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        outer.addView(pager, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        window.addView(outer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        layOut();
+
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        columns.check(0);
+        assertPadding("outer frame above ViewPager", outer, 0, 0, 0, 0);
+        assertPadding("tab frame inside ViewPager", tabFrame, 200, 0, 200, 0);
+    }
+
+    @Test
+    public void aReelsListWhoseRowDiffersFromItsHeightStillKeepsTheWholeWidth() {
+        int previousId = TabBarScrollAway.listIdForTests;
+        try {
+            TabBarScrollAway.listIdForTests = 0x7f0a1234;
+            RecyclerView reels = listOf(true, 2, 1800, ViewGroup.LayoutParams.MATCH_PARENT);
+            reels.setId(0x7f0a1234);
+            layOut();
+
+            CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+            columns.check(0);
+            assertPadding("Reels list with taller rows", reels, 0, 0, 0, 0);
+        } finally {
+            TabBarScrollAway.listIdForTests = previousId;
+        }
+    }
+
+    @Test
+    public void scalesHorizontalReelsShelfInFeedProportionally() {
+        RecyclerView feed = new RecyclerView(activity, true);
+        FrameLayout shelfRow = new FrameLayout(activity);
+        RecyclerView reelsShelf = new Sideways(activity);
+        reelsShelf.addView(new View(activity), new FrameLayout.LayoutParams(220, 360));
+        reelsShelf.addView(new View(activity), new FrameLayout.LayoutParams(220, 360));
+        shelfRow.addView(reelsShelf, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 360));
+        feed.addView(shelfRow, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 400));
+        window.addView(feed, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        layOut();
+
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        columns.check(0);
+        layOut();
+        columns.check(100);
+
+        assertEquals(0.4f, reelsShelf.getScaleX(), 0.001f);
+        assertEquals(0.4f, reelsShelf.getScaleY(), 0.001f);
+        assertEquals("shelf laid out at 2.5x column width so 0.4x fills the 600dp column", 1500, reelsShelf.getWidth());
+        assertEquals("row height collapsed by 60% of shelf height", 184, shelfRow.getLayoutParams().height);
     }
 
     /** A list that scrolls sideways, like a row of cards. */

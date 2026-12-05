@@ -9,6 +9,7 @@ import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Outline;
 import android.graphics.Paint;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -19,6 +20,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.navigation.CenteredFeed;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -69,6 +71,11 @@ public final class StoriesTrayCircles {
     /** Injection point, in the row's render: the view id its list gets. Never throws. */
     public static void trayId(int id) {
         trayId = id;
+    }
+
+    /** Whether [view] is Home's Stories tray list. */
+    public static boolean isTray(@Nullable View view) {
+        return view != null && trayId != 0 && view.getId() == trayId;
     }
 
     /**
@@ -185,20 +192,34 @@ public final class StoriesTrayCircles {
         return paint;
     }
 
+    /** Minimum short-side dp to treat a device as a tablet for proportional story tile scaling. */
+    private static final int TABLET_MIN_DP = 600;
+
     /**
      * Injection point, as Facebook works out how wide a story tile is, in pixels: the chosen diameter
-     * while the switch is on, so the row holds circles of that size instead of tall cards. Never throws.
+     * while Round stories tray is on, or half Facebook's width on tablets when Center the feed on
+     * big screens is on (which halves Facebook's derived height in the same proportion). Never throws.
      */
     public static int tileWidth(@Nullable Context context, int width) {
         try {
-            if (context == null || !Utils.settingsReady() || !Settings.STORIES_TRAY_CIRCLES.get()) return width;
-            float density = context.getResources().getDisplayMetrics().density;
-            HookStatus.bound(FamilyNames.STORIES_TRAY_CIRCLES, "tile size");
-            return Math.round(diameterDp(Settings.STORIES_TRAY_SIZE.get()) * density);
+            if (context == null || !Utils.settingsReady()) return width;
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            if (Settings.STORIES_TRAY_CIRCLES.get()) {
+                HookStatus.bound(FamilyNames.STORIES_TRAY_CIRCLES, "tile size");
+                return Math.round(diameterDp(Settings.STORIES_TRAY_SIZE.get()) * metrics.density);
+            }
+            if (CenteredFeed.on() && width > 1 && isTablet(metrics)) {
+                return Math.max(1, Math.round(width * 0.5f));
+            }
+            return width;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORIES_TRAY_CIRCLES, "tile width", failure);
             return width;
         }
+    }
+
+    private static boolean isTablet(DisplayMetrics metrics) {
+        return Math.min(metrics.widthPixels, metrics.heightPixels) >= TABLET_MIN_DP * metrics.density;
     }
 
     /**
