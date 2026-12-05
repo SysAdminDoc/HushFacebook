@@ -18,6 +18,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager.widget.ViewPager;
 
 import com.facebook.katana.activity.FbMainTabActivity;
 import com.facebook.katana.immersiveactivity.ImmersiveActivity;
@@ -40,14 +41,17 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
- * Center the feed on big screens (#531): on a window 1000 dp wide, the feed keeps to a column 600
- * dp wide down the middle, with Facebook's top and bottom padding kept, and so does a list whose
- * rows all fit (Menu on a tablet). The padding goes on the frame holding the list and nothing else,
- * up to the screen's content frame, so a title bar beside it keeps the whole width; a spinner
- * showing beside the list for a moment doesn't move it. A list with no such frame pads itself, and
- * is left wide when its rows ignore the padding. A list that pages (the Reels viewer), a list that
- * scrolls sideways, cards side by side, a list narrower than the column and a list inside the feed
- * are left as they are. Facebook's own wider padding stays, Facebook setting its padding again is
+ * Center the feed on big screens (#531): on a window 1000 dp wide, the feed keeps to a column 666
+ * dp wide down the middle, two thirds of the window, with Facebook's top and bottom padding kept,
+ * and so does a list whose rows all fit (Menu on a tablet). The column is 600 dp on a window up to
+ * 900 dp wide and grows to 920 dp on a wider one (#680). The padding goes on the frame holding the
+ * list and nothing else, up to the screen's content frame or a pager, so a title bar beside it and
+ * the tabs beside it keep the whole width; a spinner showing beside the list for a moment doesn't
+ * move it. A list with no such frame pads itself, and is left wide when its rows ignore the padding.
+ * A list that pages (the Reels viewer, known by its id too), a list that scrolls sideways, cards
+ * side by side, a list narrower than the column and a list inside the feed are left as they are.
+ * Story tiles are sized for a 600 dp screen while it's on (StoriesTrayCirclesTest). Facebook's own
+ * wider padding stays, Facebook setting its padding again is
  * followed, and a list it keeps setting it on is left alone for a while. Off, paused or failing,
  * the feed gets Facebook's padding back.
  */
@@ -135,8 +139,8 @@ public class CenteredFeedTest {
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
         layOut();
-        assertPadding("the feed", feed, 200, 50, 200, 120);
-        assertEquals("its rows are the column's width", 600, feed.getChildAt(0).getWidth());
+        assertPadding("the feed", feed, 167, 50, 167, 120);
+        assertEquals("its rows are the column's width", 666, feed.getChildAt(0).getWidth());
         assertPadding("a list inside the feed", inside, 0, 0, 0, 0);
         assertPadding("a list that scrolls sideways", sideways, 0, 0, 0, 0);
         assertPadding("a list narrower than the column", narrow, 0, 0, 0, 0);
@@ -145,7 +149,7 @@ public class CenteredFeedTest {
 
         columns.check(100);
         assertTrue("set once", statusLine().contains(CenteredFeed.CENTERED + " 1"));
-        assertPadding("the feed", feed, 200, 50, 200, 120);
+        assertPadding("the feed", feed, 167, 50, 167, 120);
     }
 
     @Test
@@ -165,7 +169,7 @@ public class CenteredFeedTest {
         layOut();
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
-        assertPadding("centered", feed, 200, 50, 200, 120);
+        assertPadding("centered", feed, 167, 50, 167, 120);
 
         Settings.CENTER_FEED_ON_BIG_SCREENS.save(false);
         columns.check(100);
@@ -176,7 +180,7 @@ public class CenteredFeedTest {
 
         Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
         columns.check(300);
-        assertPadding("on again", feed, 200, 50, 200, 120);
+        assertPadding("on again", feed, 167, 50, 167, 120);
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         columns.check(400);
         assertPadding("paused", feed, 8, 50, 8, 120);
@@ -188,12 +192,12 @@ public class CenteredFeedTest {
         layOut();
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
-        assertPadding("centered", feed, 200, 0, 200, 0);
+        assertPadding("centered", feed, 167, 0, 167, 0);
 
         // Long after, Facebook pads the feed for something of its own: that's its padding now.
         feed.setPadding(16, 40, 16, 0);
         columns.check(10_000);
-        assertPadding("centered again, Facebook's top kept", feed, 200, 40, 200, 0);
+        assertPadding("centered again, Facebook's top kept", feed, 167, 40, 167, 0);
         Settings.CENTER_FEED_ON_BIG_SCREENS.save(false);
         columns.check(10_050);
         assertPadding("Facebook's new padding back", feed, 16, 40, 16, 0);
@@ -205,7 +209,7 @@ public class CenteredFeedTest {
         columns.check(10_200);
         feed.setPadding(16, 40, 16, 0);
         columns.check(10_300);
-        assertPadding("still centered after two", feed, 200, 40, 200, 0);
+        assertPadding("still centered after two", feed, 167, 40, 167, 0);
         feed.setPadding(16, 40, 16, 0);
         columns.check(10_400);
         assertPadding("left as Facebook has it", feed, 16, 40, 16, 0);
@@ -214,7 +218,7 @@ public class CenteredFeedTest {
         assertPadding("still left alone", feed, 16, 40, 16, 0);
 
         columns.check(10_400 + CenteredFeed.LEFT_ALONE_MS);
-        assertPadding("tried again after a while", feed, 200, 40, 200, 0);
+        assertPadding("tried again after a while", feed, 167, 40, 167, 0);
     }
 
     @Test
@@ -223,7 +227,7 @@ public class CenteredFeedTest {
         layOut();
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
-        assertPadding("centered", list, 200, 0, 200, 0);
+        assertPadding("centered", list, 167, 0, 167, 0);
 
         list.getChildAt(0).setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1400));
         layOut();
@@ -248,14 +252,14 @@ public class CenteredFeedTest {
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
         layOut();
-        assertPadding("Menu", menu, 200, 0, 200, 0);
-        assertEquals("its rows are the column's width", 600, menu.getChildAt(0).getWidth());
+        assertPadding("Menu", menu, 167, 0, 167, 0);
+        assertEquals("its rows are the column's width", 666, menu.getChildAt(0).getWidth());
         assertPadding("cards side by side", cards, 0, 0, 0, 0);
         assertPadding("a single page", page, 0, 0, 0, 0);
         assertPadding("a list with no rows yet", empty, 0, 0, 0, 0);
 
         columns.check(100);
-        assertPadding("still centered once its rows are the column's width", menu, 200, 0, 200, 0);
+        assertPadding("still centered once its rows are the column's width", menu, 167, 0, 167, 0);
         assertTrue(statusLine(), statusLine().contains(CenteredFeed.CENTERED + " 1"));
         assertFalse(statusLine(), statusLine().contains(CenteredFeed.GIVEN_BACK));
     }
@@ -305,16 +309,16 @@ public class CenteredFeedTest {
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
         layOut();
-        assertPadding("the frame holding Menu", holder, 200, 55, 200, 0);
+        assertPadding("the frame holding Menu", holder, 167, 55, 167, 0);
         assertPadding("Menu itself", menu, 0, 0, 0, 0);
-        assertEquals("Menu is the column's width", 600, menu.getWidth());
-        assertEquals("so are its rows", 600, menu.getChildAt(0).getWidth());
+        assertEquals("Menu is the column's width", 666, menu.getWidth());
+        assertEquals("so are its rows", 666, menu.getChildAt(0).getWidth());
         assertPadding("the screen's frame, which holds the title bar too", page, 0, 0, 0, 0);
         assertEquals("the title bar keeps the whole width", 1000, titleBar.getWidth());
 
         columns.check(100);
         layOut();
-        assertPadding("still centered", holder, 200, 55, 200, 0);
+        assertPadding("still centered", holder, 167, 55, 167, 0);
         assertTrue(statusLine(), statusLine().contains(CenteredFeed.CENTERED + " 1"));
         assertFalse(statusLine(), statusLine().contains(CenteredFeed.GIVEN_BACK));
 
@@ -342,10 +346,10 @@ public class CenteredFeedTest {
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
         layOut();
-        assertPadding("the feed's tab page", feedPage, 200, 0, 200, 0);
+        assertPadding("the feed's tab page", feedPage, 167, 0, 167, 0);
         assertPadding("the frame above the tab page", outer, 0, 0, 0, 0);
         assertPadding("the feed itself", feed, 0, 0, 0, 0);
-        assertEquals("the feed's rows are the column's width", 600, feed.getChildAt(0).getWidth());
+        assertEquals("the feed's rows are the column's width", 666, feed.getChildAt(0).getWidth());
         assertPadding("the Reels tab page", reelsPage, 0, 0, 0, 0);
         assertPadding("the Reels viewer", reels, 0, 0, 0, 0);
     }
@@ -369,19 +373,19 @@ public class CenteredFeedTest {
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
         layOut();
-        assertPadding("centered through its page", page, 200, 0, 200, 0);
+        assertPadding("centered through its page", page, 167, 0, 167, 0);
 
         // Pulled to refresh: the spinner shows beside the feed, so the climb stops at the feed.
         spinner.setVisibility(View.VISIBLE);
         layOut();
         columns.check(100);
         layOut();
-        assertPadding("the page keeps the padding", page, 200, 0, 200, 0);
+        assertPadding("the page keeps the padding", page, 167, 0, 167, 0);
         assertPadding("the feed isn't padded on top of it", feed, 0, 0, 0, 0);
         spinner.setVisibility(View.GONE);
         layOut();
         columns.check(200);
-        assertPadding("still the page's", page, 200, 0, 200, 0);
+        assertPadding("still the page's", page, 167, 0, 167, 0);
         assertTrue(statusLine(), statusLine().contains(CenteredFeed.CENTERED + " 1"));
         assertFalse(statusLine(), statusLine().contains(CenteredFeed.GIVEN_BACK));
     }
@@ -404,15 +408,15 @@ public class CenteredFeedTest {
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
         layOut();
-        assertPadding("the spinner showing: the feed pads itself", feed, 200, 0, 200, 0);
+        assertPadding("the spinner showing: the feed pads itself", feed, 167, 0, 167, 0);
 
         spinner.setVisibility(View.GONE);
         layOut();
         columns.check(100);
         layOut();
         assertPadding("the feed's padding given back", feed, 0, 0, 0, 0);
-        assertPadding("its page padded instead", page, 200, 0, 200, 0);
-        assertEquals("the feed is the column's width once", 600, feed.getWidth());
+        assertPadding("its page padded instead", page, 167, 0, 167, 0);
+        assertEquals("the feed is the column's width once", 666, feed.getWidth());
     }
 
     @Test
@@ -427,7 +431,7 @@ public class CenteredFeedTest {
 
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
-        assertPadding("tried once", list, 200, 0, 200, 0);
+        assertPadding("tried once", list, 167, 0, 167, 0);
         layOut();
         columns.check(100);
         assertPadding("its rows ran past the padding, so it's left wide", list, 0, 0, 0, 0);
@@ -446,7 +450,7 @@ public class CenteredFeedTest {
         layOut();
         CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
         columns.check(0);
-        assertPadding("centered", feed, 200, 0, 200, 0);
+        assertPadding("centered", feed, 167, 0, 167, 0);
 
         failing.fail = true;
         columns.check(100);
@@ -473,6 +477,93 @@ public class CenteredFeedTest {
         new CenteredFeed.Screens().onActivityResumed(page);
         assertNotNull(CenteredFeed.WINDOWS.get(page.getWindow().getDecorView()));
         assertFalse(statusLine(), statusLine().contains("threw"));
+    }
+
+    /** The window laid out [wide] by [tall] pixels. */
+    private void layOut(int wide, int tall) {
+        window.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(tall, View.MeasureSpec.EXACTLY));
+        window.layout(0, 0, wide, tall);
+    }
+
+    @Test
+    public void theColumnGrowsWithABigTabletsWindowAndStays600DpUpTo900() {
+        // #680 on a Xiaomi Pad 8: 600 dp left most of a big tablet blank on both sides. The column
+        // is two thirds of the window now, from 600 dp to 920 dp.
+        RecyclerView feed = listOf(true, 4, 300, ViewGroup.LayoutParams.MATCH_PARENT);
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        layOut(1500, 1000);
+        columns.check(0);
+        assertPadding("a big tablet on its side, the widest column", feed, 290, 0, 290, 0);
+        layOut(1280, 800);
+        columns.check(100);
+        assertPadding("a 1280 dp window, two thirds of it", feed, 213, 0, 213, 0);
+        layOut(900, 1400);
+        columns.check(200);
+        assertPadding("a 900 dp window keeps the 600 dp column", feed, 150, 0, 150, 0);
+        layOut(823, 380);
+        columns.check(300);
+        assertPadding("a phone on its side keeps the 600 dp column", feed, 111, 0, 111, 0);
+        layOut(1000, 1400);
+        columns.check(400);
+        assertPadding("back on the 1000 dp window", feed, 167, 0, 167, 0);
+        assertFalse(statusLine(), statusLine().contains("threw"));
+    }
+
+    @Test
+    @Config(qualifiers = "w1068dp-h1600dp-xhdpi")
+    public void theColumnIsWorkedOutInDpFromTheWindow() {
+        // A 2136 pixel window at density 2: 1068 dp, so a 712 dp column, 1424 pixels.
+        RecyclerView feed = listOf(true, 4, 300, ViewGroup.LayoutParams.MATCH_PARENT);
+        layOut(2136, 3200);
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        columns.check(0);
+        assertPadding("a 1068 dp window", feed, 356, 0, 356, 0);
+    }
+
+    @Test
+    public void theClimbStopsBelowAPagerSoATabPagesPaddingNeverNarrowsTheTabsBesideIt() {
+        // #680: a pager that has laid out one page so far holds nothing else, and the frame above
+        // it took the padding, which narrowed every tab in the pager, the Reels tab's among them.
+        FrameLayout outer = put(window, new FrameLayout(activity), ViewGroup.LayoutParams.MATCH_PARENT);
+        ViewPager pager = put(outer, new ViewPager(activity), ViewGroup.LayoutParams.MATCH_PARENT);
+        FrameLayout tabPage = put(pager, new FrameLayout(activity), ViewGroup.LayoutParams.MATCH_PARENT);
+        RecyclerView feed = listIn(tabPage, true, 4, 300);
+        layOut();
+
+        CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+        columns.check(0);
+        layOut();
+        assertPadding("the frame above the pager", outer, 0, 0, 0, 0);
+        assertPadding("the tab's own page", tabPage, 167, 0, 167, 0);
+        assertPadding("the feed itself", feed, 0, 0, 0, 0);
+        assertEquals("the feed's rows are the column's width", 666, feed.getChildAt(0).getWidth());
+    }
+
+    @Test
+    public void theReelsViewerKeepsTheWholeWidthWhenItsPagesNoLongerMatchItsHeight() {
+        // #680: pages Facebook made before a tablet turned keep their height, so the Reels viewer
+        // no longer looked like a list that pages and was narrowed to the column. It's known by
+        // its view id as well.
+        int before = TabBarScrollAway.listIdForTests;
+        try {
+            TabBarScrollAway.listIdForTests = 0x7f0a1234;
+            RecyclerView reels = listOf(true, 2, 1800, ViewGroup.LayoutParams.MATCH_PARENT);
+            reels.setId(0x7f0a1234);
+            RecyclerView feed = new RecyclerView(activity, true);
+            for (int i = 0; i < 2; i++) {
+                put(feed, new View(activity), 1800);
+            }
+            window.addView(feed, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            layOut();
+
+            CenteredFeed.Columns columns = new CenteredFeed.Columns(window);
+            columns.check(0);
+            assertPadding("the Reels viewer, its pages taller than it", reels, 0, 0, 0, 0);
+            assertPadding("a list with the same rows and another id", feed, 167, 0, 167, 0);
+        } finally {
+            TabBarScrollAway.listIdForTests = before;
+        }
     }
 
     /** A list that scrolls sideways, like a row of cards. */

@@ -23,6 +23,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.Arrays;
 
+import app.morphe.extension.facebook.navigation.CenteredFeed;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.stories.SuggestedStoriesForTests.Bucket;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -91,6 +92,72 @@ public class StoriesTrayCirclesTest {
         assertEquals(320, StoriesTrayCircles.tileWidth(context, 320));
         assertEquals(590, StoriesTrayCircles.tileHeight(320, 590));
         assertEquals(320, StoriesTrayCircles.tileWidth(null, 320));
+    }
+
+    /**
+     * #680 on a Xiaomi Pad 8: with the feed centered, Facebook still sized the tiles from the whole
+     * window's width, so they came out far bigger than the column holds well, and bigger again with
+     * the tablet on its side. They're sized for a 600 dp screen now, the same either way up.
+     */
+    @Test
+    @Config(qualifiers = "w1000dp-h1400dp-mdpi")
+    public void withTheFeedCenteredATabletsTilesAreSizedForA600DpScreen() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        CenteredFeed.watch(context);
+        Settings.STORIES_TRAY_CIRCLES.save(false);
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
+        try {
+            assertEquals("a 1000 dp window", 180, StoriesTrayCircles.tileWidth(context, 300));
+            Settings.STORIES_TRAY_CIRCLES.save(true);
+            assertEquals("Round stories tray still wins", StoriesTrayCircles.DEFAULT_DP, StoriesTrayCircles.tileWidth(context, 300));
+            Settings.STORIES_TRAY_CIRCLES.save(false);
+            Settings.CENTER_FEED_ON_BIG_SCREENS.save(false);
+            assertEquals("the feed not centered", 300, StoriesTrayCircles.tileWidth(context, 300));
+        } finally {
+            Settings.CENTER_FEED_ON_BIG_SCREENS.resetToDefault();
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1600dp-h1000dp-mdpi")
+    public void onItsSideATabletsTilesKeepTheirSize() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        CenteredFeed.watch(context);
+        Settings.STORIES_TRAY_CIRCLES.save(false);
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
+        try {
+            assertEquals("Facebook's 480 for a 1600 dp window", 180, StoriesTrayCircles.tileWidth(context, 480));
+        } finally {
+            Settings.CENTER_FEED_ON_BIG_SCREENS.resetToDefault();
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    public void aPhoneUprightKeepsFacebooksTileWithTheFeedCentered() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        CenteredFeed.watch(context);
+        Settings.STORIES_TRAY_CIRCLES.save(false);
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
+        try {
+            assertEquals(330, StoriesTrayCircles.tileWidth(context, 330));
+        } finally {
+            Settings.CENTER_FEED_ON_BIG_SCREENS.resetToDefault();
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-xxhdpi")
+    public void aPhoneOnItsSideKeepsFacebooksTileWithTheFeedCentered() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        CenteredFeed.watch(context);
+        Settings.STORIES_TRAY_CIRCLES.save(false);
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
+        try {
+            assertEquals(330, StoriesTrayCircles.tileWidth(context, 330));
+        } finally {
+            Settings.CENTER_FEED_ON_BIG_SCREENS.resetToDefault();
+        }
     }
 
     @Test

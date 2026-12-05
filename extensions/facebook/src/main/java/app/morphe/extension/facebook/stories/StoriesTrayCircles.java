@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.navigation.CenteredFeed;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -34,8 +35,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * the list that carries that id is clipped to a circle cut from the middle of the tile and scaled
  * to the diameter chosen in settings. Facebook's own tile size is asked of {@link #tileWidth} and
  * {@link #tileHeight} too, so the tiles, and the row with them, come out one circle tall. Every
- * other list is left alone, and so is the row when the switch is off. Any failure here leaves the
- * tile as Facebook drew it.
+ * other list is left alone, and so is the row when the switch is off, but for its tiles' width
+ * while the feed is centered on a tablet ({@link CenteredFeed#tileInColumn}). Any failure here
+ * leaves the tile as Facebook drew it.
  */
 public final class StoriesTrayCircles {
     /** The diameter used when the setting is blank, in dp. */
@@ -187,11 +189,15 @@ public final class StoriesTrayCircles {
 
     /**
      * Injection point, as Facebook works out how wide a story tile is, in pixels: the chosen diameter
-     * while the switch is on, so the row holds circles of that size instead of tall cards. Never throws.
+     * while the switch is on, so the row holds circles of that size instead of tall cards. With it
+     * off and the feed centered on a tablet, the width Facebook works out for a screen as wide as
+     * the column's narrowest ({@link CenteredFeed#tileInColumn}), so the tiles, and the height
+     * Facebook works out from their width, fit the column (#680). Never throws.
      */
     public static int tileWidth(@Nullable Context context, int width) {
         try {
-            if (context == null || !Utils.settingsReady() || !Settings.STORIES_TRAY_CIRCLES.get()) return width;
+            if (context == null || !Utils.settingsReady()) return width;
+            if (!Settings.STORIES_TRAY_CIRCLES.get()) return CenteredFeed.tileInColumn(context, width);
             float density = context.getResources().getDisplayMetrics().density;
             HookStatus.bound(FamilyNames.STORIES_TRAY_CIRCLES, "tile size");
             return Math.round(diameterDp(Settings.STORIES_TRAY_SIZE.get()) * density);

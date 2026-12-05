@@ -9,6 +9,7 @@ import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -48,8 +49,18 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * still run past it once it's laid out, and then it's left wide. A list's frame only moves up: a
  * pull-to-refresh spinner showing beside the list for a moment doesn't move its padding lower.
  *
+ * <p>The column is two thirds of the window, never narrower than {@link #COLUMN_DP} or wider than
+ * {@link #MAX_COLUMN_DP} ({@link #columnDp}), so a window up to 900 dp wide keeps the 600 dp column
+ * and a big tablet's feed doesn't sit in a narrow strip with most of the screen blank beside it.
+ * Story tiles Facebook sizes from the window's width are sized for a 600 dp screen instead
+ * ({@link #tileInColumn}), so they keep one size whichever way the tablet is held.
+ *
  * <p>A list that pages, as the Reels viewer does, keeps the whole screen, and so does a list that
- * scrolls sideways. A list inside a centered one is left as it is, since it's in the column already.
+ * scrolls sideways. The Reels viewer is known by its view id too ({@link TabBarScrollAway#isReelsList}),
+ * since a page Facebook made before a turn keeps its height and no longer matches the list's, and
+ * the climb to a list's frame stops at a pager, so a tab page's padding never narrows the tabs beside
+ * it. The wider column, the Reels viewer by its id and the stop at a pager follow Arnab11's pull
+ * request 680. A list inside a centered one is left as it is, since it's in the column already.
  * Facebook's own side padding stays when it's wider than the column's. Facebook setting its padding
  * again is followed, and a frame it keeps setting it on is left as Facebook has it for a while, so
  * the two never fight over its layout. The lists are looked through as each screen lays itself out,
@@ -65,8 +76,13 @@ public final class CenteredFeed {
      * groups, Pages and reels from a post. Its reels page, so they keep the whole screen.
      */
     static final String PAGE_SCREEN = StartTabRoute.PAGE_SCREEN;
-    /** The column's width, in dp: a small tablet's, and about what Facebook's web feed keeps to. */
+    /** The column's narrowest width, in dp: a small tablet's, and about what Facebook's web feed keeps to. */
     static final int COLUMN_DP = 600;
+    /**
+     * The column's widest, in dp: what Arnab11 picked for a Xiaomi Pad 8 held on its side (#680),
+     * reached on a window 1380 dp wide.
+     */
+    static final int MAX_COLUMN_DP = 920;
     /** How far below the window's top view a list can sit. The Home feed is about twenty down. */
     static final int MAX_DEPTH = 40;
     /** How soon after a centering Facebook setting its padding again counts as it wanting its own. */
@@ -114,6 +130,23 @@ public final class CenteredFeed {
         return Utils.settingsReady() && Settings.CENTER_FEED_ON_BIG_SCREENS.get();
     }
 
+    /**
+     * [width], a story tile's width Facebook worked out from the window's width in [context], as
+     * Facebook works it out for a screen {@link #COLUMN_DP} wide while lists are centered on a
+     * tablet or an unfolded phone. Sized for the whole window, the tiles came out about half as big
+     * again as the column holds well, and bigger still on a tablet on its side (#680, which halved
+     * them). [width] as it is on a phone, held either way, with the switch off, without the tab bar
+     * patch in the build, or in a window no wider than the column.
+     */
+    public static int tileInColumn(Context context, int width) {
+        if (width <= 1 || !watching || !on()) return width;
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        if (Math.min(metrics.widthPixels, metrics.heightPixels) < COLUMN_DP * metrics.density) return width;
+        int windowDp = Math.round(metrics.widthPixels / metrics.density);
+        if (windowDp <= COLUMN_DP) return width;
+        return Math.max(1, Math.round(width * (float) COLUMN_DP / windowDp));
+    }
+
     /** The columns of [window], made once and asked again at each check. */
     static Columns attach(View window) {
         synchronized (WINDOWS) {
@@ -146,14 +179,16 @@ public final class CenteredFeed {
      * list's width, so it reads the same before and after the column narrows it.
      */
     static boolean runsDown(View view) {
-        if (!TranslucentBars.isList(view)) return false;
+        if (!TranslucentBars.isList(view) || TabBarScrollAway.isReelsList(view)) return false;
         if (view.canScrollVertically(1) || view.canScrollVertically(-1)) return !TranslucentBars.pages(view, 0);
         return stacksRows(view);
     }
 
     /**
      * The view whose side padding keeps [list] in the column: the highest FrameLayout above it that
-     * holds nothing else with a size, stopping at the screen's content frame and below [window].
+     * holds nothing else with a size, stopping below a pager ({@link #isPager}), at the screen's
+     * content frame and below [window]. A pager that has laid out one page so far holds only that
+     * page, and padding a frame above it would narrow every tab, the Reels tab's among them.
      * Facebook sizes most rows from the width its layout gives the list, so a frame above the list
      * narrows them where the list's own padding only moves them. [list] itself when there's none.
      */
@@ -163,13 +198,25 @@ public final class CenteredFeed {
         ViewParent parent = list.getParent();
         for (int depth = 0; depth < MAX_DEPTH && parent instanceof ViewGroup && parent != window; depth++) {
             ViewGroup group = (ViewGroup) parent;
-            if (!holdsOnly(group, child)) break;
+            if (isPager(group) || !holdsOnly(group, child)) break;
             if (group instanceof FrameLayout) host = group;
             if (group.getId() == android.R.id.content) break;
             child = group;
             parent = group.getParent();
         }
         return host;
+    }
+
+    /** Whether [group] pages through views side by side: a ViewPager, a ViewPager2 or a sideways scroller. */
+    static boolean isPager(ViewGroup group) {
+        if (TranslucentBars.isPager(group)) return true;
+        for (Class<?> type = group.getClass(); type != null && type != ViewGroup.class; type = type.getSuperclass()) {
+            String name = type.getName();
+            if ("androidx.viewpager2.widget.ViewPager2".equals(name) || "android.widget.HorizontalScrollView".equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether [child] is the only one of [group]'s children that takes up any room. */
@@ -226,9 +273,21 @@ public final class CenteredFeed {
         return rows > 0;
     }
 
-    /** The column's width in [view]'s pixels. */
-    static int columnPixels(View view) {
-        return Math.round(COLUMN_DP * view.getResources().getDisplayMetrics().density);
+    /** The column's width in pixels for [window], the screen's top view, as wide as its window. */
+    static int columnPixels(View window) {
+        float density = window.getResources().getDisplayMetrics().density;
+        return Math.round(columnDp(Math.round(window.getWidth() / density)) * density);
+    }
+
+    /**
+     * The column's width in dp for a window [windowDp] wide: two thirds of it, from {@link #COLUMN_DP}
+     * to {@link #MAX_COLUMN_DP}. Every window up to 900 dp wide, an unfolded phone, a phone on its
+     * side or a small tablet held upright, keeps the 600 dp column it always had. A 1000 dp tablet
+     * gets 666 dp and one 1380 dp wide or more gets 920 dp, so the side margins stay about a sixth
+     * of the screen each instead of growing to most of it (#680).
+     */
+    static int columnDp(int windowDp) {
+        return Math.max(COLUMN_DP, Math.min(MAX_COLUMN_DP, windowDp * 2 / 3));
     }
 
     /** The lists in [view] and below it, to [depth] down, not looking inside a list. */
@@ -362,10 +421,10 @@ public final class CenteredFeed {
                 if (window == null) return;
                 List<View> found = new ArrayList<>();
                 listsIn(window, 0, found);
+                int width = columnPixels(window);
                 for (View list : found) {
                     View host = hostFor(list, window);
                     Column column = padded.get(host);
-                    int width = columnPixels(list);
                     if (!centers(list, host, width)) {
                         if (column != null) column.giveBack(host);
                         continue;

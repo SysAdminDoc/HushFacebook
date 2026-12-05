@@ -42,6 +42,7 @@ Hushfacebook, then More settings, About and Licenses.
   hamedhani1998's translation https://github.com/hamedhani1998/HushFacebook
   JhouHank's translation      https://github.com/JhouHank/HushFacebook
   MangaThatsFine's translation https://github.com/MangaThatsFine/HushFacebook
+  Arnab11's tablet layout     https://github.com/Arnab11/HushFacebook
   morphe-patches (Andrew's)   https://github.com/andrewliang25/morphe-patches
   morphe-patches (rushiranpise) https://github.com/rushiranpise/morphe-patches
   FroggoMorphePatches         https://github.com/SapitoSucio/FroggoMorphePatches
@@ -67,6 +68,13 @@ d1c82fe65fe6cd4e59968ad474adcd9076634343 of the repository above. The
 contributed translations are preserved. Rows whose English changed after
 the pull request were brought up to the current wording, and rows for
 strings added since were translated to match.
+
+The tablet layout of Center the feed on big screens follows Arnab11's pull
+request 680, from commit 6ffe3057a0a929c1a15647bddda2a6e979bcbef3 of the
+repository above: the wider column, story tiles sized for the column, the
+Reels viewer known by its id so it keeps the whole width, and the column
+stopping at a pager so the tabs beside it keep theirs. It was reworked so
+phones keep their layout.
 
 
 Morphe: Project Name Restriction

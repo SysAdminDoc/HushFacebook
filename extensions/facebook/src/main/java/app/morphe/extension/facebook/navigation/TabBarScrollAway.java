@@ -532,6 +532,19 @@ public final class TabBarScrollAway {
         return 0;
     }
 
+    /**
+     * Whether [view] is a Reels list: one this class found, or one with the Reels list's view id.
+     * {@link CenteredFeed} leaves it the whole screen even when its pages no longer match its
+     * height, as the pages Facebook made before a tablet turned don't (#680).
+     */
+    static boolean isReelsList(@Nullable View view) {
+        if (view == null) return false;
+        if (view == reelsList.get() || view == reelsTabList.get()) return true;
+        int id = reelsListId();
+        if (id == 0) id = listIdForTests;
+        return id != 0 && view.getId() == id;
+    }
+
     /** The Reels list last found, held weakly, so each row doesn't search the main screen again. */
     static volatile WeakReference<View> reelsList = new WeakReference<>(null);
 
