@@ -112,7 +112,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * row only holds reels, nothing a tile opens is closed as a post. Only a swipe moves along the row:
  * a reel from it that ends stays where Facebook leaves it, starting over or, with Play reels once on,
  * stopping on its last frame, since Facebook's own viewer never goes on by itself (#599, a reporter
- * on 0.26.0). Stay on a saved video when it ends is Saved's alone.
+ * on 0.26.0). Stay on a saved video when it ends is Saved's alone. Past the row's last reel, the
+ * "See more reels" card that ends the row included, a swipe up is left to Facebook's viewer, which
+ * goes on to its suggested reels ({@link #hasNext}).
  */
 public final class SavedChain {
     static final String FAMILY = FamilyNames.REEL_DECLUTTER;
@@ -179,6 +181,16 @@ public final class SavedChain {
 
     /** Widths within this many pixels count as the same. */
     static final int SAME_PX = 2;
+
+    /**
+     * A child of a feed's Reels row narrower than this share of a reel's tile is the row's end card,
+     * not a reel (#599): 588 ends the row with a "See more reels" card 478 pixels wide against 706 for
+     * a tile on the S22, while its narrower first tile is 683.
+     */
+    static final float ROW_TILE_SHARE = 0.85f;
+
+    /** The end card's description on an English phone, for one as wide as a tile (#599). Only ever compared. */
+    static final String ROW_END_LABEL = "See more reels";
 
     /** A card's tap point has to be this far inside the list's visible part, as a share of its height. */
     static final float EDGE_SHARE = 0.08f;
@@ -679,14 +691,16 @@ public final class SavedChain {
 
     /**
      * Whether the feed's Reels row may hold a tile after the chain's: one is laid out past it, or the
-     * row still scrolls on to the right (#599). Saved always may, since only Saved back in front can
-     * tell what sits below the fold, and so may a row that's gone.
+     * row still scrolls on to the right with no end card laid out past it (#599). The row's end card
+     * is no reel, so a tile with only that after it is the row's last. Saved always may, since only
+     * Saved back in front can tell what sits below the fold, and so may a row that's gone.
      */
     static boolean hasNext(Chain current) {
         Card card = current.card;
         if (!current.feed || !card.row) return true;
         ViewGroup list = card.list.get();
-        return list == null || nextTile(list, card) != null || list.canScrollHorizontally(1);
+        if (list == null || nextTile(list, card) != null) return true;
+        return list.canScrollHorizontally(1) && !endCardAfter(list, card);
     }
 
     /**
@@ -1688,7 +1702,9 @@ public final class SavedChain {
             if (back ? at != 0 : at != tiles.size() - 1) return false;
             int way = back ? -1 : 1;
             boolean whole = whole(tiles.get(at));
-            if (current.feed && card.row) return whole && !list.canScrollHorizontally(way);
+            if (current.feed && card.row) {
+                return whole && (!list.canScrollHorizontally(way) || (!back && endCardAfter(list, card)));
+            }
             if (whole && scroller(list, way) == null) return true;
             if (current.scrolls >= MAX_SCROLLS || !scroll(list, card, Math.max(1, list.getHeight() / 2) * way)) {
                 return scroller(list, way) == null;
@@ -1756,8 +1772,8 @@ public final class SavedChain {
 
     /**
      * [list]'s shown children shaped like [card], in reading order: down by top, then left to right.
-     * In a row going sideways that's every child as tall as the card, since 588 draws its feed Reels
-     * row's first tile narrower than the rest (#599); anywhere else, every child as wide.
+     * In a row going sideways that's every child as tall as the card but the row's end card, since 588
+     * draws its feed Reels row's first tile narrower than the rest (#599); anywhere else, every child as wide.
      */
     static List<View> tiles(ViewGroup list, Card card) {
         List<View> tiles = new ArrayList<>();
@@ -1765,12 +1781,35 @@ public final class SavedChain {
             View child = list.getChildAt(i);
             if (child == null || child.getVisibility() != View.VISIBLE) continue;
             int off = card.row ? child.getHeight() - card.height : child.getWidth() - card.width;
-            if (Math.abs(off) <= SAME_PX) tiles.add(child);
+            if (Math.abs(off) <= SAME_PX && !(card.row && rowEnd(child, card))) tiles.add(child);
         }
         Collections.sort(tiles, (a, b) -> a.getTop() != b.getTop()
                 ? Integer.compare(a.getTop(), b.getTop())
                 : Integer.compare(a.getLeft(), b.getLeft()));
         return tiles;
+    }
+
+    /**
+     * Whether [child] of a feed's Reels row is the row's end card rather than a reel's tile: far
+     * narrower than [card]'s tile ({@link #ROW_TILE_SHARE}), or described as {@link #ROW_END_LABEL}.
+     * 588 ends the row with a "See more reels" card as tall as its tiles, which opens Facebook's Reels
+     * tab with its first reel paused, and the chain tapped it for the next reel (#599, S22 2026-12-04).
+     */
+    static boolean rowEnd(View child, Card card) {
+        if (child.getWidth() < card.width * ROW_TILE_SHARE) return true;
+        String label = labelOf(child);
+        return label != null && ROW_END_LABEL.equalsIgnoreCase(label.trim());
+    }
+
+    /** Whether [list] lays out the Reels row's end card past [card] ({@link #rowEnd}), so no reel comes after it (#599). */
+    static boolean endCardAfter(ViewGroup list, Card card) {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View child = list.getChildAt(i);
+            if (child == null || child.getVisibility() != View.VISIBLE) continue;
+            if (Math.abs(child.getHeight() - card.height) > SAME_PX || child.getLeft() <= card.left + SAME_PX) continue;
+            if (rowEnd(child, card)) return true;
+        }
+        return false;
     }
 
     /**

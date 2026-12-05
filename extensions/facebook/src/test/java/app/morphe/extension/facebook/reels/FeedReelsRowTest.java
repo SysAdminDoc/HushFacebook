@@ -17,6 +17,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -86,7 +87,8 @@ public class FeedReelsRowTest {
             post.setContentDescription("a reel posted on its own");
             list.addView(post, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, POST_H));
             FrameLayout holder = new FrameLayout(this);
-            row = new RowRecyclerView(this, getIntent().getIntExtra("tiles", 6), getIntent().getIntExtra("gap", 0));
+            row = new RowRecyclerView(this, getIntent().getIntExtra("tiles", 6), getIntent().getIntExtra("gap", 0),
+                    getIntent().getIntExtra("endCard", 0));
             holder.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TILE_H));
             list.addView(holder, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TILE_H));
             for (int i = 0; i < 4; i++) {
@@ -162,29 +164,47 @@ public class FeedReelsRowTest {
      * A Reels row: tiles side by side that scroll left and right by moving them, keeping every touch they get.
      * With a [gap], every tile after the first starts with that much space, so the first is narrower, the
      * way 588 lays its feed's Reels row out (683 pixels, then 706 for each tile after it, #599).
+     * With an [endCard] width, the row ends in a card that wide after its tiles, as tall as them, whose
+     * button inside says "See more reels", the way 588 ends it (478 pixels on the S22, #599).
      */
     static final class RowRecyclerView extends ViewGroup {
         final List<List<Integer>> touches = new ArrayList<>();
+        final int tiles;
         final int gap;
+        final int endCard;
         int offset;
 
-        RowRecyclerView(Context context, int tiles, int gap) {
+        RowRecyclerView(Context context, int tiles, int gap, int endCard) {
             super(context);
+            this.tiles = tiles;
             this.gap = gap;
+            this.endCard = endCard;
             for (int i = 0; i < tiles; i++) {
                 FrameLayout tile = new FrameLayout(context);
                 FrameLayout.LayoutParams shown = new FrameLayout.LayoutParams(TILE_W - gap, TILE_H);
                 shown.leftMargin = i == 0 ? 0 : gap;
                 tile.addView(new View(context), shown);
                 tile.setContentDescription("View reel by author " + i);
-                List<Integer> got = new ArrayList<>();
-                touches.add(got);
-                tile.setOnTouchListener((view, event) -> got.add(event.getActionMasked()));
-                addView(tile);
+                addTile(tile);
+            }
+            if (endCard > 0) {
+                FrameLayout end = new FrameLayout(context);
+                View button = new View(context);
+                button.setContentDescription(SavedChain.ROW_END_LABEL);
+                end.addView(button, new FrameLayout.LayoutParams(endCard / 2, TILE_H, Gravity.CENTER_HORIZONTAL));
+                addTile(end);
             }
         }
 
+        private void addTile(View tile) {
+            List<Integer> got = new ArrayList<>();
+            touches.add(got);
+            tile.setOnTouchListener((view, event) -> got.add(event.getActionMasked()));
+            addView(tile);
+        }
+
         int widthOf(int index) {
+            if (index >= tiles) return endCard;
             return index == 0 ? TILE_W - gap : TILE_W;
         }
 
@@ -193,7 +213,7 @@ public class FeedReelsRowTest {
         }
 
         int contentWidth() {
-            return getChildCount() * TILE_W - gap;
+            return tiles * TILE_W - gap + endCard;
         }
 
         @Override
@@ -281,8 +301,13 @@ public class FeedReelsRowTest {
     }
 
     private void openFeed(int tiles, boolean covered, int gap) {
+        openFeed(tiles, covered, gap, 0);
+    }
+
+    private void openFeed(int tiles, boolean covered, int gap, int endCard) {
         Intent intent = new Intent(RuntimeEnvironment.getApplication(), FeedPage.class)
-                .putExtra("tiles", tiles).putExtra("covered", covered).putExtra("gap", gap);
+                .putExtra("tiles", tiles).putExtra("covered", covered).putExtra("gap", gap)
+                .putExtra("endCard", endCard);
         feedController = Robolectric.buildActivity(FeedPage.class, intent).setup();
         feed = feedController.get();
         idle(0);
@@ -580,6 +605,54 @@ public class FeedReelsRowTest {
         noTileTapped();
         assertEquals("the feed scrolled looking for more", 0, feed.list.offset);
         assertFalse("the feed was left covered", SettleCover.blackedOut(feed.getWindow().getDecorView()));
+    }
+
+    /**
+     * 588 ends the row with a "See more reels" card as tall as a tile and about two thirds as wide. It's
+     * no reel: the chain closed the last reel's viewer and tapped it, which dropped into Facebook's Reels
+     * tab with its first reel paused (#599, S22 2026-12-04). A swipe up on the reel before it goes on to
+     * Facebook's suggested reels, the way it does on a row with no end card.
+     */
+    @Test
+    public void theRowsEndCardIsNoReelSoTheLastReelGoesOnToFacebooksSuggestedReels() {
+        openFeed(3, false, 0, TILE_W * 2 / 3);
+        feed.row.scrollBy(TILE_W * 2 / 3 + 90, 0);
+        assertFalse("the row still scrolls on", feed.row.canScrollHorizontally(1));
+        press(2);
+        lastReelGoesOnToFacebook();
+    }
+
+    /**
+     * An end card as wide as a tile is known by its description, and one laid out partly past the row's
+     * edge ends the row even though the row still scrolls on to show the rest of it (#599).
+     */
+    @Test
+    public void aTileWideEndCardPartlyPastTheEdgeEndsTheRowToo() {
+        openFeed(3, false, 0, TILE_W);
+        feed.row.scrollBy(TILE_W, 0);
+        assertTrue("the row doesn't scroll on, nothing to check", feed.row.canScrollHorizontally(1));
+        press(2);
+        lastReelGoesOnToFacebook();
+    }
+
+    /** A swipe up on the reel the row's last tile opened, left to Facebook's viewer, which plays a suggested reel. */
+    private void lastReelGoesOnToFacebook() {
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+        SavedChain.Chain chain = SavedChain.chainForTests();
+        assertNotNull("the row's last tile started no chain", chain);
+        assertEquals("the chain's tile", "View reel by author 2", chain.card.label);
+        swipeUp(viewer);
+        assertFalse("a swipe up on the reel before the end card closed its viewer", viewer.isFinishing());
+        assertFalse("Facebook's pager lost the swipe", viewer.facebook.contains(MotionEvent.ACTION_CANCEL));
+        assertEquals("Facebook's pager didn't get the lift", MotionEvent.ACTION_UP,
+                (int) viewer.facebook.get(viewer.facebook.size() - 1));
+
+        SavedChain.bound(new Object());
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + 500);
+        assertFalse("the suggested reel's viewer was closed", viewer.isFinishing());
+        assertNull("the chain went on past the row's last reel", SavedChain.chainForTests());
+        noTileTapped();
+        assertFalse(statusLine(), statusLine().contains(SavedChain.ROW_NEXT));
     }
 
     /** The row's last reel still goes back one on a swipe down, and a swipe taken down but let go up stays. */
