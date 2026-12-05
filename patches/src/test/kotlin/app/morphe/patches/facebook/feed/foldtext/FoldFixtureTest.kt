@@ -61,8 +61,11 @@ import java.io.File
 class FoldFixtureTest {
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
-    /** Whether a build's post text builder joins both ways of folding at one cut. */
-    private val joinedCut = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+    /**
+     * Whether a build's post text builder joins both ways of folding at one cut. 589's 707827143 probe
+     * build did; the declared 707827137 and 707827136 cut twice, as 588 does.
+     */
+    private val joinedCut = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to false)
 
     /** Whether a build asks if a post shows whole inline, past the user session's question. */
     private val inlineQuestion = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
@@ -220,7 +223,7 @@ class FoldFixtureTest {
                 val builders = postTextBuilders(bundle, found)
                 assertEquals("$name: post text builders", 1, builders.size)
                 // 588's Android 9 build cuts in the method its builder hands the text to, once for both ways of folding.
-                // 589's builder joins both ways at its own one cut.
+                // 589's 707827143 probe build's builder joined both ways at its own one cut.
                 val (textBuilder, wrapper) = builders.single()
                 val builder = if (wrapper == null) textBuilder else
                     resolveCalled(FixtureDex.classes(bundle, setOf(wrapper.definingClass)).getValue(wrapper.definingClass), wrapper)!!

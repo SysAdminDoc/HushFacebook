@@ -138,6 +138,7 @@ private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANG
 private val DIRECT_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
 private val ZERO_BRANCHES = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
 private val INT_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+private val INT_CONSTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /** The method a static call names, or null for any other instruction. */
@@ -487,12 +488,25 @@ private fun BytecodePatchContext.delegatedMeasures(owner: ClassDef, component: S
     }.filterKeys { it != null }.mapKeys { it.key!! }
 }
 
-/** Whether [code] of [method] fills v[register] at [at] from an int field of [component], through int moves only. */
-private fun fromComponentField(method: Method, code: List<Instruction>, at: Int, register: Int, component: String): Boolean {
+/**
+ * Whether [code] of [method] fills v[register] at [at] from an int field of [component], through int
+ * moves only. When [floored], a constant may stand in for the field on the way, as 589's Android 9
+ * build (`LX/09Es;->A11`) puts 1 in place of its field `A01` where that isn't above 0.
+ */
+private fun fromComponentField(
+    method: Method,
+    code: List<Instruction>,
+    at: Int,
+    register: Int,
+    component: String,
+    floored: Boolean = false,
+): Boolean {
     var index = at
     var source = register
     repeat(8) {
-        val writer = method.writersReaching(index, source).singleOrNull()?.takeIf { it >= 0 } ?: return false
+        val writers = method.writersReaching(index, source)
+        if (writers.any { it < 0 }) return false
+        val writer = writers.filterNot { floored && code[it].opcode in INT_CONSTS }.singleOrNull() ?: return false
         val instruction = code[writer]
         when (instruction.opcode) {
             Opcode.IGET -> return ((instruction as ReferenceInstruction).reference as FieldReference).let { field ->
@@ -527,7 +541,8 @@ private val ANY_CALLS = setOf(
  *
  * 588's Android 9 build measures in the spec method the component hands its props to
  * (`LX/09TV;->A02`, called from `LX/09TU;->A16`), where the limit starts as the parameter the
- * component fills from that same field.
+ * component fills from that same field. 589's Android 9 build (`LX/09Es;->A11`) starts it as what a
+ * static int helper answers for that field, its writers at 765 and 2160 meeting at 766.
  */
 internal fun BytecodePatchContext.findCaptionFolds(): List<FoldInsert> {
     val components = sendersOf(CAPTION_TOGGLE).flatMap { toggled(it, CAPTION_TOGGLE) }.toSet()
@@ -559,11 +574,20 @@ internal fun BytecodePatchContext.findCaptionFolds(): List<FoldInsert> {
             handed != null && fromComponentField(caller, callerCode, call, handed, component)
         }
     }
+    // 589's Android 9 build (`LX/09Es;->A11`) hands the field to a static int helper (`LX/09F3;->A00`)
+    // and starts the limit as its answer, the field floored at 1 on its way there.
+    fun workedOutFromField(writer: Int): Boolean {
+        if (code[writer].opcode != Opcode.MOVE_RESULT) return false
+        val call = code.getOrNull(writer - 1)
+            ?.takeIf { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE } ?: return false
+        if (((call as ReferenceInstruction).reference as MethodReference).returnType != "I") return false
+        return arguments(call).any { fromComponentField(method, code, writer - 1, it, component, floored = true) }
+    }
     val startsFromField = writers.any { writer ->
         writer >= 0 && (code[writer].opcode == Opcode.IGET &&
             ((code[writer] as ReferenceInstruction).reference as FieldReference).let { field ->
                 field.type == "I" && field.definingClass == component
-            } || handedField(writer))
+            } || handedField(writer) || workedOutFromField(writer))
     }
     if (!startsFromField || -1 in writers) refuse("${where(method)} sets its caption's limit from $writers")
     val join = (writers.filter { it < at }.maxOrNull() ?: refuse("${where(method)} sets its caption's limit from $writers")) + 1

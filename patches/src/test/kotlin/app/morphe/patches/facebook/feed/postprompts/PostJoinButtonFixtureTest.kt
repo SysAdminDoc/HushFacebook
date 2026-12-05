@@ -103,11 +103,15 @@ class PostJoinButtonFixtureTest {
     /**
      * Where each read build's group reel author line reads its Join flag (#649), read 2026-12-03 from the
      * dex: 588 arm64 `LX/0X81;` and armeabi-v7a `LX/0X82;` at 645 in v23 (jumping to 707), 589 arm64
-     * `LX/0JEc;` at 697 in v21 (jumping to 759). Another build is held to the shape alone.
+     * `LX/0VGl;` (build 707827137, and armeabi-v7a 707827136, read 2026-12-05) at 688 in v22. Another build
+     * is held to the shape alone.
      */
     private val reelJoinGates = mapOf(
         "588.0.0.42.55" to mapOf("arm64-v8a" to "LX/0X81;->render@645/v23", "armeabi-v7a" to "LX/0X82;->render@645/v23"),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to "LX/0JEc;->render@697/v21"),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to "LX/0VGl;->render@688/v22",
+            "armeabi-v7a" to "LX/0VGl;->render@688/v22",
+        ),
     )
 
     @Test

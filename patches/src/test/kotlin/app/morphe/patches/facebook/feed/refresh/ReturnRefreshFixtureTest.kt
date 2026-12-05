@@ -9,6 +9,9 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.feed.namesString
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
@@ -24,6 +27,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -69,6 +73,8 @@ class ReturnRefreshFixtureTest {
         ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to emptyList(),
+            "armeabi-v7a" to emptyList(),
+            "arm64-v8a-minapi28-storeless" to emptyList(),
         ),
     )
 
@@ -258,8 +264,21 @@ class ReturnRefreshFixtureTest {
         // (String, String) listener first (589's merged callback also logs an analytics pair), and
         // one implementer of those reads ProfileFragment from a weak reference to reload it.
         // ProfileFragment has one static relationship getter.
-        val pictureOwners = FixtureDex.classesHolding(bundle, PICTURE_CHANGED)
-        val posts = pictureOwners.flatMap { owner -> owner.methods.filter { holdsString(it, PICTURE_CHANGED) } }
+        // 589 (arm64 707827137) outlines the name into a string table, and the background sync asks it.
+        val pictureHeld = FixtureDex.classesHolding(bundle, PICTURE_CHANGED)
+        val pictureTables = pictureHeld.filter { owner ->
+            owner.methods.any { isStringTable(it) && holdsString(it, PICTURE_CHANGED) }
+        }.associateBy { it.type }
+        val resolveTable: (MethodReference) -> Method? = { call -> pictureTables[call.definingClass]?.let { resolveStatic(it, call) } }
+        val pictureAskers = if (pictureTables.isEmpty()) emptyList() else {
+            FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it.toString() in pictureTables } }) {
+                !isStringTable(it) && !holdsString(it, PICTURE_CHANGED) && namesString(it, PICTURE_CHANGED, resolveTable)
+            }
+        }
+        val pictureOwners = (pictureHeld + FixtureDex.classes(bundle, pictureAskers.map { it.definingClass }.toSet()).values)
+            .distinctBy { it.type }
+        val posts = pictureHeld.flatMap { owner -> owner.methods.filter { !isStringTable(it) && holdsString(it, PICTURE_CHANGED) } } +
+            pictureAskers
         val candidates = pictureChangeListeners(posts)
         val candidateTypes = candidates.map { it.definingClass }.toSet()
         val profileTypes = FixtureDex.classes(bundle, setOf(PROFILE_FRAGMENT))

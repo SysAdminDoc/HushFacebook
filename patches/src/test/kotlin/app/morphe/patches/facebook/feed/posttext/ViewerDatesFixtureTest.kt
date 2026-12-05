@@ -56,14 +56,15 @@ class ViewerDatesFixtureTest {
                 "LX/02H2;->A01(LX/01Of;)LX/02H3;",
             ),
         ),
-        // 589, read 2026-12-03: `LX/09Ct;->A14` adds the date v8 at 1484 and 1728 (time in v1/v2, context
-        // copied into v3). The open story's title (`LX/0BOX;->render`) hands `LX/03fG;->A0Y` the context
-        // itself between the name and the style, and A0Y makes the value inside.
+        // 589 (build 707827137, read 2026-12-05): `LX/09DQ;->A13` adds the date v8 at 1418 and 1662 (time in
+        // v1/v2, context copied into v3). The open story's title wraps its name with `LX/07cr;->A0S`, handed
+        // a value `LX/02LR;->A00` makes from the context, as on 588. Build 707827143 of the same version
+        // handed its wrap the context itself and made the value inside.
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Found(
-                setOf("LX/09Ct;->A14@1484/v8, scratch v1, context v3", "LX/09Ct;->A14@1728/v8, scratch v1, context v3"),
-                "LX/03fG;->A0Y(LX/01Gt;LX/01Pm;LX/01TX;)LX/01Ow;",
-                "null",
+                setOf("LX/09DQ;->A13@1418/v8, scratch v1, context v3", "LX/09DQ;->A13@1662/v8, scratch v1, context v3"),
+                "LX/07cr;->A0S(LX/01Gu;LX/01TY;LX/02LV;)LX/01Ox;",
+                "LX/02LR;->A00(LX/01Pn;)LX/02LV;",
             ),
         ),
     )

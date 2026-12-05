@@ -51,12 +51,12 @@ class SubtitlePiecesFixtureTest {
                     "LX/02xl;->A0B:Ljava/lang/CharSequence;"
                 ),
         ),
-        // 589, read 2026-12-03: A01 asks the string table LX/01B8;->A00 for the impression's name
-        // (index 0x20f4), and LX/03hM;->A02 and LX/03ha;->A00 read the time from LX/03hh;->A0B.
+        // 589 (build 707827137, read 2026-12-05): A01 asks a string table for the impression's name, and
+        // two methods read the time from LX/03i8;->A0B.
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to (
-                "Lcom/facebook/feed/plugins/header/subtitle/impl/storyattribution/StoryAttributionPlugin;->A00(LX/04il;)LX/04pi;" to
-                    "LX/03hh;->A0B:Ljava/lang/CharSequence;"
+                "Lcom/facebook/feed/plugins/header/subtitle/impl/storyattribution/StoryAttributionPlugin;->A00(LX/04jX;)LX/04qj;" to
+                    "LX/03i8;->A0B:Ljava/lang/CharSequence;"
                 ),
         ),
     )

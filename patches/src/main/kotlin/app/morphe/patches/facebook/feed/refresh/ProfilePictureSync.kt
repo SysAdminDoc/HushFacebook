@@ -4,14 +4,14 @@
  */
 package app.morphe.patches.facebook.feed.refresh
 
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.requireLocals
@@ -156,8 +156,9 @@ internal fun BytecodePatchContext.keepProfilesOnPictureSync() {
     val getter = getters.singleOrNull() ?: throw PatchException(
         "$WHAT: expected one static ProfileFragment(ProfileFragment) answering $RELATIONSHIP_TYPE, found ${getters.size}",
     )
-    val broadcasters = classDefByStrings(PICTURE_CHANGED, StringComparisonType.EQUALS)
-        .flatMap { classDef -> classDef.methods.filter { holdsString(it, PICTURE_CHANGED) } }
+    // 589 (arm64 707827137) outlines the name into a string table (`LX/0RYr;->A00`), which the
+    // background sync (`LX/0ZqL;->run`) asks for it.
+    val broadcasters = methodsNaming(PICTURE_CHANGED) { !isStringTable(it) }
     val candidates = pictureChangeListeners(broadcasters)
     val candidateTypes = candidates.map { it.definingClass }.toSet()
     val screenTypes = profile.interfaces.toSet()

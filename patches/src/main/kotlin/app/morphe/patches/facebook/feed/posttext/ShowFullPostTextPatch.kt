@@ -1277,8 +1277,9 @@ internal fun BytecodePatchContext.fitFoldedCaptions(fold: FoldFit) {
 /**
  * Finds Litho's alignSelf for [styleType] styles: the one static method taking a style and a YogaAlign
  * and giving a style back (588 `LX/02go;->A05`). YogaAlign is the enum naming FLEX_START, STRETCH and
- * BASELINE (588 `LX/02mn;`); YogaJustify and the other Yoga enums lack one of them. Refuses when
- * [host] can't call it or read FLEX_START.
+ * BASELINE (588 `LX/02mn;`); YogaJustify and the other Yoga enums lack one of them. A method of
+ * that shape calling another is a wrapper and doesn't count. Refuses when [host] can't call it or
+ * read FLEX_START.
  */
 internal fun BytecodePatchContext.findAlignSelf(styleType: String, host: String): AlignSelf {
     val shaped = mutableListOf<Method>()
@@ -1294,7 +1295,16 @@ internal fun BytecodePatchContext.findAlignSelf(styleType: String, host: String)
     fun constantsOf(type: String) = names.getOrPut(type) {
         classDefByOrNull(type)?.takeIf { it.superclass == "Ljava/lang/Enum;" }?.let(::enumConstantFields).orEmpty()
     }
-    val aligners = shaped.filter { constantsOf(it.parameterTypes[1].toString()).values.containsAll(YOGA_ALIGN_NAMES) }
+    val shapedAligners = shaped.filter { constantsOf(it.parameterTypes[1].toString()).values.containsAll(YOGA_ALIGN_NAMES) }
+    // 589's Android 9 build outlines alignSelf with a second style call into one of the same shape
+    // (`LX/0XSV;->A0m` calls `LX/02gE;->A05`, then `A08`); a method calling another one is that wrapper.
+    val wrapped = shapedAligners.map(::descriptor).toSet()
+    val aligners = shapedAligners.filterNot { wrapper ->
+        wrapper.implementation?.instructions?.any { instruction ->
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            call != null && call.toString() != descriptor(wrapper) && call.toString() in wrapped
+        } == true
+    }
     val method = aligners.singleOrNull()
         ?: refuse("expected one static method adding a YogaAlign to a $styleType, found ${aligners.size}")
     val align = method.parameterTypes[1].toString()

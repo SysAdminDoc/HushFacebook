@@ -220,10 +220,12 @@ internal fun readsBothTitles(method: Method, titles: String): Boolean =
 
 /**
  * Where [render] hands the header's rows on: right after the one static call answering a List whose
- * answer goes straight to a column, a call taking it as its List right before a closing boolean.
- * 588's column is a static (LX/0QQN;->A0q(LX/01SY;List;Z), right after the list); 589 inlines it
- * as the column's constructor (LX/02lO;-><init>(...List;Z)V, a few moves on). The rows are in the
- * register the List comes back in. Null unless there is exactly one.
+ * answer goes straight to a column, a call taking it as its List right before a closing boolean, or
+ * as its last parameter. 588's column is a static (LX/0QQN;->A0q(LX/01SY;List;Z), right after the
+ * list), and so is 589's (the Android 9 build's `LX/0XSR;->A0k(LX/01UJ;List;)LX/02mA;` takes no
+ * boolean); the 707827143 probe build inlined it as the column's constructor
+ * (LX/02lO;-><init>(...List;Z)V, a few moves on). The rows are in the register the List comes back
+ * in. Null unless there is exactly one.
  */
 internal fun preferenceRowsAt(render: Method): Int? {
     val code = render.implementation?.instructions?.toList() ?: return null
@@ -243,7 +245,7 @@ private val INVOKES = setOf(
 
 /**
  * Whether the first call from [from] on that reads [list] takes it as its List right before a closing
- * boolean, with nothing writing [list] before it.
+ * boolean or as its last parameter, with nothing writing [list] before it.
  */
 private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boolean {
     for (at in from until code.size) {
@@ -258,10 +260,14 @@ private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boole
             }
             if (list !in registers) continue
             val parameters = call.parameterTypes.map { it.toString() }
-            if (parameters.size < 2 || parameters.last() != "Z" || parameters[parameters.size - 2] != LIST) return false
+            val listAt = when {
+                parameters.size >= 2 && parameters.last() == "Z" && parameters[parameters.size - 2] == LIST -> parameters.size - 2
+                parameters.size >= 2 && parameters.last() == LIST -> parameters.size - 1
+                else -> return false
+            }
             val static = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
             // The List's register: after the instance, if any, and every parameter before it (a long or double takes two).
-            val offset = (if (static) 0 else 1) + parameters.dropLast(2).map { if (it == "J" || it == "D") 2 else 1 }.sum()
+            val offset = (if (static) 0 else 1) + parameters.take(listAt).map { if (it == "J" || it == "D") 2 else 1 }.sum()
             return registers.getOrNull(offset) == list
         }
         if (instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == list) return false

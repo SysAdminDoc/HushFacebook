@@ -93,18 +93,18 @@ class NameBoxesFixtureTest {
                 "LX/0X81;->render@642/v97", setOf("LX/08yM;->A1B@1220/v2", "LX/08yM;->A1B@1225/v2"),
             ),
         ),
-        // 589, read 2026-12-03: both headers take their name block's list from the outlined `new ArrayList()`
-        // (`LX/0000;->A0v`): the reel header's `LX/09Dm;->render` into v10 at 453 (column at 479, style v27),
-        // the feed header's `LX/03fi;->A05` into v2 at 59 (column at 81, style v11). The author line
-        // (`LX/09Cp;->A18`) cuts the name with `LX/06av;->A02` at 1142 and 1147, the limit in v2 (#649).
+        // 589 (build 707827137, read 2026-12-05): both headers take their name block's list from the outlined
+        // `new ArrayList()` (`LX/0000;->A0v`): the reel header's `LX/09EJ;->render` into v10 at 454 (column at
+        // 480, style v27), the feed header's `LX/03g9;->A05` into v2 at 59 (column at 81, style v11). The author
+        // line (`LX/09DM;->A18`) cuts the name at 1146 and 1151, the limit in v2 (#649).
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Hosts(
-                "LX/03pQ;", 2, setOf("LX/0BOX;", "LX/0BOa;"), 3, "LX/09Dm;", "LX/03C6;", setOf("LX/09Dn;", "LX/034I;"),
-                setOf("A09/p1", "A0B/p2"), setOf("A09/v11", "A0B/v8"), "LX/09Dm;->A02:LX/0381;",
-                "LX/03fi;->A04/p2/p1", setOf("LX/03fi;->A04@57/v0", "LX/04PP;->invoke@99/v3"),
-                setOf("LX/03fi;->A04@73/v10", "LX/04PP;->invoke@114/v0"), "LX/03fi;->A03:LX/0381;",
-                setOf("LX/09Dm;->render@479/v27, list LX/09Dm;->render@453/v10", "LX/03fi;->A05@81/v11, list LX/03fi;->A05@59/v2"),
-                "LX/0JEc;->render@694/v96", setOf("LX/09Cp;->A18@1142/v2", "LX/09Cp;->A18@1147/v2"),
+                "LX/03pr;", 2, setOf("LX/0BOj;", "LX/0BOm;"), 3, "LX/09EJ;", "LX/03By;", setOf("LX/09EK;", "LX/034J;"),
+                setOf("A08/p1", "A0A/p2"), setOf("A08/v11", "A0A/v8"), "LX/09EJ;->A02:LX/0382;",
+                "LX/03g9;->A04/p2/p1", setOf("LX/03g9;->A04@57/v0", "LX/04Pn;->invoke@70/v3"),
+                setOf("LX/03g9;->A04@73/v10", "LX/04Pn;->invoke@85/v0"), "LX/03g9;->A03:LX/0382;",
+                setOf("LX/09EJ;->render@480/v27, list LX/09EJ;->render@454/v10", "LX/03g9;->A05@81/v11, list LX/03g9;->A05@59/v2"),
+                "LX/0VGl;->render@685/v97", setOf("LX/09DM;->A18@1146/v2", "LX/09DM;->A18@1151/v2"),
             ),
         ),
     )

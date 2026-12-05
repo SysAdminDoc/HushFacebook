@@ -48,7 +48,11 @@ class HideFeedsHeaderFixtureTest {
             "armeabi-v7a" to Triple("LX/01yH;", "LX/0XyV;", 5 to 10),
             "arm64-v8a-minapi28-storeless" to Triple("LX/01z9;", "LX/0jXj;", 5 to 10),
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to Triple("LX/0290;", "LX/0Jr4;", 6 to 11)),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to Triple("LX/0290;", "LX/0Jr4;", 6 to 11),
+            "armeabi-v7a" to Triple("LX/0290;", "LX/0Jr4;", 6 to 11),
+            "arm64-v8a-minapi28-storeless" to Triple("LX/01z9;", "LX/0jXj;", 5 to 10),
+        ),
     )
 
     /** Each declared build's container controller and the runnable it posts with whether the filters show, by ABI. */
@@ -58,12 +62,17 @@ class HideFeedsHeaderFixtureTest {
             "armeabi-v7a" to ("LX/0YQE;" to "LX/0YcF;"),
             "arm64-v8a-minapi28-storeless" to ("LX/0k4h;" to "LX/0kGt;"),
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to ("LX/0KA1;" to "LX/0KHW;")),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to ("LX/0ZaX;" to "LX/0Zmu;"),
+            "armeabi-v7a" to ("LX/0ZaX;" to "LX/0Zmu;"),
+            "arm64-v8a-minapi28-storeless" to ("LX/0sUN;" to "LX/0sjq;"),
+        ),
     )
 
     /**
      * Where each declared build's runnable reads whether the filters show, and the register it lands
-     * in, by ABI. 586 read it at 9; 587's and 588's run() read it at 4 on both phone ABIs (read 2026-11-18).
+     * in, by ABI. 586 read it at 9; 587's and 588's run() read it at 4 on both phone ABIs (read 2026-11-18),
+     * and 589's three builds all read it at 4 (read 2026-12-05).
      */
     private val roomReadAt = mapOf(
         "588.0.0.42.55" to mapOf(
@@ -71,7 +80,11 @@ class HideFeedsHeaderFixtureTest {
             "armeabi-v7a" to (4 to 0),
             "arm64-v8a-minapi28-storeless" to (9 to 0),
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to (4 to 0)),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to (4 to 0),
+            "armeabi-v7a" to (4 to 0),
+            "arm64-v8a-minapi28-storeless" to (4 to 0),
+        ),
     )
 
     private val frameInit = "Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V"
