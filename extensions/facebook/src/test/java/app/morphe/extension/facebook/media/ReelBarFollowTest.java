@@ -13,10 +13,13 @@ import android.app.Activity;
 import android.graphics.Insets;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import com.facebook.litho.LithoView;
 import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
@@ -32,6 +35,7 @@ import org.robolectric.annotation.Config;
 
 import java.time.Duration;
 
+import app.morphe.extension.facebook.navigation.ReelDetailsLift;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -58,6 +62,7 @@ public class ReelBarFollowTest {
     private FrameLayout host;
     private FrameLayout plugin;
     private FrameLayout label;
+    private FrameLayout line;
     private FrameLayout screen;
     private TabBarContainerLayout tabBar;
 
@@ -82,7 +87,7 @@ public class ReelBarFollowTest {
         place(host, plugin, 0, 0, 1080, 1080);
         label = new FrameLayout(activity);
         place(plugin, label, 0, 918, 291, 1080);
-        FrameLayout line = new FrameLayout(activity);
+        line = new FrameLayout(activity);
         place(plugin, line, 0, 984, 1080, 1080);
         screen = new FrameLayout(activity);
         place(screen, viewer, 0, 0, 1080, PAGE_HEIGHT);
@@ -94,6 +99,8 @@ public class ReelBarFollowTest {
     public void tearDown() {
         PauseForTests.resume();
         Settings.KEEP_PROGRESS_BAR.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        ProgressBar.forgetHandOversForTests();
         ReelBarFollow.resetForTests();
         HookStatus.clear();
     }
@@ -118,7 +125,7 @@ public class ReelBarFollowTest {
         frame();
         drag(-1200);
 
-        ReelBarFollow.handedOver(label);
+        ReelBarFollow.handedOver(label, false);
         frame();
         assertEquals("the bar waits at the incoming page, off the screen", (float) PAGE_HEIGHT - 1200, host.getTranslationY(), 0f);
 
@@ -131,11 +138,11 @@ public class ReelBarFollowTest {
         ReelBarFollow.updated(label);
         frame();
         drag(-1200);
-        ReelBarFollow.handedOver(label);
+        ReelBarFollow.handedOver(label, false);
         frame();
 
         drag(500);
-        ReelBarFollow.handedOver(label);
+        ReelBarFollow.handedOver(label, false);
         frame();
 
         assertEquals("on the first reel again", -700f, host.getTranslationY(), 0f);
@@ -489,6 +496,81 @@ public class ReelBarFollowTest {
         frame();
 
         assertEquals(0f, host.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aReelFacebookGaveNoBarHasItsFooterLiftedClearOfTheKeptTime() {
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        View caption = footerIn(coming);
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-1200);
+
+        // An ad: the bar info builder answers no bar for it just before the scrubber takes it (#73).
+        ProgressBar.hasBar(false, 17_000);
+        ProgressBar.nextReel(label, line);
+        frame();
+        assertTrue("mid-drag the ad's footer ends above the time",
+                bottomOnScreen(caption) <= topOnScreen(label));
+
+        drag(-(PAGE_HEIGHT - 1200));
+        assertEquals("settled, the bar is where Facebook puts it", 0f, host.getTranslationY(), 0f);
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        assertEquals("and the ad's footer ends a gap above the time", topOnScreen(label) - gap, bottomOnScreen(caption));
+        assertTrue(HookStatus.report().toString().contains(ReelDetailsLift.ROOMED + " 1"));
+
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        frame();
+        assertEquals("with the bar not kept the footer goes back", 0f, ((View) caption.getParent()).getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aReelWithABarOfItsOwnKeepsItsFooterWhereFacebookPutsIt() {
+        View caption = footerIn(coming);
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-1200);
+
+        ProgressBar.hasBar(true, 17_000);
+        ProgressBar.nextReel(label, line);
+        drag(-(PAGE_HEIGHT - 1200));
+
+        assertEquals(0f, ((View) caption.getParent()).getTranslationY(), 0f);
+    }
+
+    /**
+     * A reel's name and buttons in [page], laid out as 588's on the S22: a host holding the tap
+     * layers, the details and the video. Answers the caption, which runs to the page's bottom as an
+     * ad's does.
+     */
+    private View footerIn(LithoView page) {
+        FrameLayout row = new FrameLayout(activity);
+        place(page, row, 0, 0, 1080, PAGE_HEIGHT);
+        FrameLayout taps = new FrameLayout(activity);
+        taps.setClickable(true);
+        place(row, taps, 0, 0, 1080, PAGE_HEIGHT);
+        FrameLayout details = new FrameLayout(activity);
+        place(row, details, 0, 0, 1080, PAGE_HEIGHT);
+        TextView caption = new TextView(activity);
+        caption.setText("Get a quote in minutes");
+        place(details, caption, 40, PAGE_HEIGHT - 60, 700, PAGE_HEIGHT);
+        Button share = new Button(activity);
+        place(details, share, 960, PAGE_HEIGHT - 140, 1056, PAGE_HEIGHT - 44);
+        FrameLayout video = new FrameLayout(activity);
+        place(row, video, 0, 0, 1080, PAGE_HEIGHT);
+        place(video, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT);
+        layOut();
+        return caption;
+    }
+
+    private static int topOnScreen(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[1];
+    }
+
+    private static int bottomOnScreen(View view) {
+        return topOnScreen(view) + view.getHeight();
     }
 
     /** How far the line, at 2018, rises for its thumb to show above [limit]. */

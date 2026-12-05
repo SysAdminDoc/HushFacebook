@@ -27,6 +27,8 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Before;
@@ -474,5 +476,144 @@ public class ReelDetailsLiftTest {
         assertFalse("the video, though it has a small button too", ReelDetailsLift.lifts(reels.shown.video, branch));
         reels.shown.details.setVisibility(View.GONE);
         assertFalse("details Facebook hides, as Clean mode does", ReelDetailsLift.lifts(reels.shown.details, branch));
+    }
+
+    /**
+     * An ad's footer the way the S22 showed GEICO's under the kept bar: its caption, the Ad chip and
+     * the call to action run down to the reel's bottom, where a reel with a bar leaves the
+     * scrubber's room, so the time and the bar drew over them.
+     */
+    private static final class AdFooter {
+        final TextView caption;
+        final TextView chip;
+        final Button action;
+
+        AdFooter(Reel reel) {
+            caption = new TextView(reel.details.getContext());
+            caption.setText("Get a quote in minutes");
+            reel.details.addView(caption, bottomStart(500, 50, 130));
+            chip = new TextView(reel.details.getContext());
+            chip.setText("Ad");
+            chip.setClickable(true);
+            reel.details.addView(chip, bottomStart(60, 40, 80));
+            action = new Button(reel.details.getContext());
+            action.setText("Learn more");
+            reel.details.addView(action, bottomStart(600, 64, 0));
+        }
+
+        private static FrameLayout.LayoutParams bottomStart(int width, int height, int above) {
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(width, height, Gravity.BOTTOM | Gravity.START);
+            at.bottomMargin = above;
+            return at;
+        }
+    }
+
+    /** A Litho host that lists the text it draws, as 588's ComponentHost does. */
+    public static final class TextHost extends FrameLayout {
+        final List<Object> text = new ArrayList<>();
+
+        public TextHost(android.content.Context context) {
+            super(context);
+        }
+
+        public List<Object> getTextContent() {
+            return text;
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1800dp")
+    public void anAdsFooterRisesClearOfTheKeptBarsTime() {
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        Reels reels = new Reels(screen, 1600);
+        AdFooter ad = new AdFooter(reels.shown);
+        screen.layOut();
+        int footerEnd = bottomOnScreen(ad.action);
+        assertEquals("the ad's footer runs to the reel's bottom", bottomOnScreen(reels.shown.row), footerEnd);
+        // The S22's scrubber: the time from 918 and the bar to 1080 of its host, 162 tall in all, with
+        // the reel's bottom 137 under the time's top.
+        int timeTop = footerEnd - 137;
+        int gap = Math.round(ReelDetailsLift.ROOM_GAP_DP * screen.activity.getResources().getDisplayMetrics().density);
+        ReelDetailsLift room = ReelDetailsLift.footerRoom();
+
+        room.room(reels.shown.row, timeTop, 162);
+        assertEquals("the call to action ends a gap above the time", timeTop - gap, bottomOnScreen(ad.action));
+        assertTrue("the Ad chip clears the time", bottomOnScreen(ad.chip) <= timeTop);
+        assertTrue("the caption clears the time", bottomOnScreen(ad.caption) <= timeTop);
+        assertEquals("the buttons down the side come up with it", timeTop - gap, bottomOnScreen(reels.shown.like));
+        assertEquals("the video stays the whole reel", 0f, reels.shown.video.getTranslationY(), 0f);
+        assertEquals("the taps stay the whole reel", 0f, reels.shown.taps.getTranslationY(), 0f);
+        assertEquals("a reel the scrubber isn't on stays", 0f, reels.next.details.getTranslationY(), 0f);
+        assertTrue(HookStatus.report().toString().contains(ReelDetailsLift.ROOMED + " 1"));
+
+        room.room(reels.shown.row, timeTop, 162);
+        assertEquals("one frame's lift, not two", timeTop - gap, bottomOnScreen(ad.action));
+
+        reels.shown.scroll(-700);
+        reels.next.scroll(-700);
+        room.room(null, timeTop, 162);
+        assertEquals("handed to a reel with a bar, the ad keeps its lift while it shows",
+                -(137f + gap), reels.shown.details.getTranslationY(), 0f);
+
+        reels.shown.scroll(-900);
+        reels.next.scroll(-900);
+        room.room(null, timeTop, 162);
+        assertEquals("and gets it back once it's gone", 0f, reels.shown.details.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1800dp")
+    public void aFooterClearOfTheTimeStaysAndNoLiftPassesTheBarsHeight() {
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        Reels reels = new Reels(screen, 1600);
+        new AdFooter(reels.shown);
+        screen.layOut();
+        int end = bottomOnScreen(reels.shown.row);
+        int gap = Math.round(ReelDetailsLift.ROOM_GAP_DP * screen.activity.getResources().getDisplayMetrics().density);
+        ReelDetailsLift room = ReelDetailsLift.footerRoom();
+
+        room.room(reels.shown.row, end + gap, 162);
+        assertEquals("room enough already", 0f, reels.shown.details.getTranslationY(), 0f);
+
+        room.room(reels.shown.row, end - 600, 162);
+        assertEquals("no more than the time and the bar", -(162f + gap), reels.shown.details.getTranslationY(), 0f);
+
+        room.giveBack();
+        assertEquals(0f, reels.shown.details.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h1800dp")
+    public void theFootersLiftGoesOnTopOfTheLiftAboveTheTabBar() {
+        Settings.TRANSLUCENT_BARS.save(true);
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        Reels reels = new Reels(screen, 1600);
+        screen.bars.update();
+        assertEquals(-160f, reels.shown.details.getTranslationY(), 0f);
+        int end = bottomOnScreen(reels.shown.like);
+        int gap = Math.round(ReelDetailsLift.ROOM_GAP_DP * screen.activity.getResources().getDisplayMetrics().density);
+        ReelDetailsLift room = ReelDetailsLift.footerRoom();
+
+        room.room(reels.shown.row, end - 100, 162);
+        screen.bars.update();
+        room.room(reels.shown.row, end - 100, 162);
+        assertEquals(-160f - 100 - gap, reels.shown.details.getTranslationY(), 0f);
+
+        room.giveBack();
+        assertEquals("the lift above the tab bar stays", -160f, reels.shown.details.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aLithoHostThatListsTextDrawsText() {
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        TextHost host = new TextHost(screen.activity);
+        assertFalse("nothing listed", ReelDetailsLift.drawsText(host));
+        host.text.add("Sponsored");
+        assertTrue(ReelDetailsLift.drawsText(host));
+        TextView empty = new TextView(screen.activity);
+        assertFalse(ReelDetailsLift.drawsText(empty));
+        empty.setText("Ad");
+        assertTrue(ReelDetailsLift.drawsText(empty));
+        assertFalse("a plain host", ReelDetailsLift.drawsText(new FrameLayout(screen.activity)));
     }
 }

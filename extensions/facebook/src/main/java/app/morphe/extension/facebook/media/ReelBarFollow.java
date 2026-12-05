@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.navigation.ReelDetailsLift;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -60,6 +61,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * See-through bars and Rounded tab bar stretch the reel under
  * the tabs, which takes Facebook's own scrubber, shown while a reel is paused, behind them too, so
  * with either one on the lift runs with Keep the progress bar off as well (#412), without the follow.
+ *
+ * <p>Facebook gives an ad no bar (#73) and lays its footer out without the room a reel with a bar
+ * keeps over the scrubber, so the kept bar and its time drew over the ad's caption and its Ad chip.
+ * While the bar is kept and Facebook handed the scrubber a reel it gave no bar, that reel's footer
+ * is lifted clear of the time and the bar each frame ({@link ReelDetailsLift#room}).
  */
 final class ReelBarFollow {
     private static final String FAMILY = FamilyNames.PROGRESS_BAR;
@@ -83,6 +89,8 @@ final class ReelBarFollow {
     private static final Map<View, Follow> follows = new WeakHashMap<>();
     /** Labels with no list of reels beside them, as under a feed video, so an update doesn't look again. */
     private static final Set<View> noReels = Collections.newSetFromMap(new WeakHashMap<>());
+    /** Labels whose scrubber Facebook last handed a reel it gave no bar of its own, an ad mostly. */
+    private static final Set<View> noBar = Collections.newSetFromMap(new WeakHashMap<>());
     /** What a test's window reports, as Robolectric's has no navigation bar. */
     @Nullable
     static WindowInsets insetsForTests;
@@ -108,9 +116,17 @@ final class ReelBarFollow {
         }
     }
 
-    /** Facebook gave the scrubber to another reel, so the bar belongs to the other page now. */
-    static void handedOver(@Nullable View label) {
+    /**
+     * Facebook gave the scrubber to another reel, so the bar belongs to the other page now.
+     * [barless] when Facebook gave that reel no bar of its own.
+     */
+    static void handedOver(@Nullable View label, boolean barless) {
         if (label == null) return;
+        if (barless) {
+            noBar.add(label);
+        } else {
+            noBar.remove(label);
+        }
         Follow follow = follows.get(label);
         if (follow != null) follow.handed = true;
     }
@@ -118,6 +134,7 @@ final class ReelBarFollow {
     static void resetForTests() {
         follows.clear();
         noReels.clear();
+        noBar.clear();
         insetsForTests = null;
     }
 
@@ -305,6 +322,8 @@ final class ReelBarFollow {
         private boolean stopped;
         /** Whether the debug log has heard this follow's first lift. */
         private boolean told;
+        /** The footer of a reel Facebook gave no bar, lifted clear of the kept bar. */
+        private final ReelDetailsLift footer = ReelDetailsLift.footerRoom();
 
         Follow(View label, View mover, ViewGroup pager) {
             heldLabel = new WeakReference<>(label);
@@ -349,9 +368,37 @@ final class ReelBarFollow {
             lastFollow = follow;
             lastLift = lift;
             int offset = follow - lift;
-            if (offset == applied) return;
-            mover.setTranslationY(mover.getTranslationY() - applied + offset);
-            applied = offset;
+            if (offset != applied) {
+                mover.setTranslationY(mover.getTranslationY() - applied + offset);
+                applied = offset;
+            }
+            makeRoom(label);
+        }
+
+        /**
+         * Lifts the footer of the page the bar belongs to clear of the kept bar and its time, when
+         * Facebook gave that reel no bar of its own. With the bar not kept every footer goes back.
+         */
+        private void makeRoom(View label) {
+            if (!keeps()) {
+                footer.giveBack();
+                return;
+            }
+            View page = noBar.contains(label) && heldPage != null ? heldPage.get() : null;
+            View bar = page == null ? null : barBeside(label);
+            if (page == null || bar == null || !bar.isShown()) {
+                footer.room(null, 0, 0);
+                return;
+            }
+            int[] at = new int[2];
+            bar.getLocationInWindow(at);
+            int top = at[1];
+            int bottom = at[1] + bar.getHeight();
+            if (ProgressBar.showsTime()) {
+                label.getLocationInWindow(at);
+                top = Math.min(top, at[1]);
+            }
+            footer.room(page, top, bottom - top);
         }
 
         /**
@@ -441,6 +488,7 @@ final class ReelBarFollow {
             stopped = true;
             if (mover != null && applied != 0) mover.setTranslationY(mover.getTranslationY() - applied);
             applied = 0;
+            footer.giveBack();
             if (tree.isAlive()) tree.removeOnPreDrawListener(this);
             View label = heldLabel.get();
             if (label != null) follows.remove(label);

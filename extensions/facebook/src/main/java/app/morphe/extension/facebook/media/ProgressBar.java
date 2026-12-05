@@ -588,17 +588,27 @@ public final class ProgressBar {
      * The bar info Facebook's builder made last: the reel's length, when, and on which thread. As the
      * scrubber takes another reel, the builder runs for that reel about a millisecond before {@link
      * #nextReel} (seen on the S22 on every swipe, #120), so nextReel can show the reel's length right
-     * away instead of hiding the time until the reel plays.
+     * away instead of hiding the time until the reel plays. Whether Facebook gave the reel a bar of
+     * its own goes along, so a reel it gave none, an ad mostly, gets its footer clear of the kept bar.
      */
     private static final class BarInfo {
         final int lengthMs;
+        final boolean facebook;
         final long at;
         final Thread thread;
 
-        BarInfo(int lengthMs, long at, Thread thread) {
+        BarInfo(int lengthMs, boolean facebook, long at, Thread thread) {
             this.lengthMs = lengthMs;
+            this.facebook = facebook;
             this.at = at;
             this.thread = thread;
+        }
+
+        /** Whether this was built on this thread at most {@link #BAR_INFO_FRESH_MS} ago, so it's the next reel's. */
+        boolean fresh() {
+            if (thread != Thread.currentThread()) return false;
+            long age = SystemClock.uptimeMillis() - at;
+            return age >= 0 && age <= BAR_INFO_FRESH_MS;
         }
     }
 
@@ -700,12 +710,14 @@ public final class ProgressBar {
      * reel's bar info was just built ({@link #startsTime}), and otherwise goes invisible until {@link
      * #refreshesTime} puts it back with the reel's own time, which waits for the reel to play (0.7 s
      * on the S22, a second or more on a slow connection, #120). Otherwise Facebook's code runs as it
-     * would.
+     * would. {@link ReelBarFollow} hears of the hand-over first, with whether that bar info said
+     * Facebook gave the reel no bar of its own, as it does an ad.
      */
     public static void nextReel(@Nullable ViewGroup label, @Nullable View bar) {
         try {
             HookStatus.invoked(FAMILY);
-            ReelBarFollow.handedOver(label);
+            BarInfo info = lastBarInfo;
+            ReelBarFollow.handedOver(label, info != null && !info.facebook && info.fresh());
             if (!Utils.settingsReady() || !(Settings.KEEP_PROGRESS_BAR.get() || Settings.TAP_TO_PLAY.get())) return;
             HookStatus.bound(FAMILY, "reel bar start over");
             if (bar instanceof android.widget.ProgressBar && ((android.widget.ProgressBar) bar).getProgress() != 0) {
@@ -740,9 +752,7 @@ public final class ProgressBar {
     @Nullable
     private static String startsTime(ViewGroup label, @Nullable View bar) {
         BarInfo info = lastBarInfo;
-        if (info == null || info.thread != Thread.currentThread()) return null;
-        long age = SystemClock.uptimeMillis() - info.at;
-        if (age < 0 || age > BAR_INFO_FRESH_MS) return null;
+        if (info == null || !info.fresh()) return null;
         HandOver over = handOvers.get(label);
         if (over != null && over.hidden) return null;
         int count = label.getChildCount();
@@ -1738,7 +1748,7 @@ public final class ProgressBar {
     public static boolean hasBar(boolean facebook, int lengthMs) {
         if (lengthMs > 0) {
             try {
-                lastBarInfo = new BarInfo(lengthMs, SystemClock.uptimeMillis(), Thread.currentThread());
+                lastBarInfo = new BarInfo(lengthMs, facebook, SystemClock.uptimeMillis(), Thread.currentThread());
                 barLengthMs = lengthMs;
                 if (lengthMs != lastLoggedLengthMs && Utils.settingsReady()) {
                     lastLoggedLengthMs = lengthMs;
@@ -2194,7 +2204,7 @@ public final class ProgressBar {
     }
 
     /** Whether the reel's time label stays up: the bar is kept and the time switch is on. */
-    private static boolean showsTime() {
+    static boolean showsTime() {
         return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && Settings.KEEP_PROGRESS_BAR_TIME.get();
     }
 

@@ -10,18 +10,24 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.shared.Logger;
@@ -68,10 +74,26 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * part last read clear could keep no strip and the hard edge stayed. A read that comes back
  * clear or changed asks the part for one more frame {@link #REREAD_MS} later, for
  * {@link #SETTLE_MS} after the part was first held or last moved on screen.
+ *
+ * <p>One made by {@link #footerRoom} moves the same parts for the kept reel bar instead ({@link
+ * #room}). Facebook gives an ad no bar (#73) and lays its footer out without the room a reel with a
+ * bar keeps for it, so with Keep the progress bar on the kept bar and its time drew over the ad's
+ * caption and its Ad chip (GEICO, Honda and Ford ads on the S22, time at 918 to 1080 of a 1080-tall
+ * scrubber host). Its moves are its own owner's in {@link ViewLift}, on top of the lift above the
+ * tab bar, and the strip it uncovers is painted under that one's.
  */
-final class ReelDetailsLift {
+public final class ReelDetailsLift {
     /** Counted each time a reel's details are lifted above the tab bar. */
     static final String LIFTED = "Reel details lifted above the tab bar";
+
+    /** Counted each time the footer of a reel Facebook gave no bar is lifted clear of the kept bar. */
+    public static final String ROOMED = "reel footer lifted clear of the kept bar on a reel with no bar";
+
+    /** How far above the kept bar's time the footer of a reel with no bar ends. */
+    static final float ROOM_GAP_DP = 4f;
+
+    /** How deep under a part the lowest thing it draws is looked for. */
+    static final int CONTENT_DEPTH = 12;
 
     /** How many single-child levels down a row its first branch may be. Two on 588. */
     static final int BRANCH_DEPTH = 6;
@@ -123,6 +145,35 @@ final class ReelDetailsLift {
 
     /** Where a part is in the window, reused from part to part. */
     private final int[] spot = new int[2];
+
+    /** What of a part shows on the screen, reused from part to part. */
+    private final Rect shown = new Rect();
+
+    /** The owner of these moves in {@link ViewLift}, or null for the lift above the tab bar. */
+    @Nullable
+    private final Object owner;
+
+    /** The page {@link #room} last logged, so the debug log hears of each one once. */
+    @Nullable
+    private WeakReference<View> toldPage;
+
+    private static final Object NO_METHOD = new Object();
+
+    /** Each view class's getTextContent, Litho's list of the text a host draws, or {@link #NO_METHOD}. */
+    private static final Map<Class<?>, Object> TEXT_CONTENT = new ConcurrentHashMap<>();
+
+    ReelDetailsLift() {
+        this(null);
+    }
+
+    private ReelDetailsLift(@Nullable Object owner) {
+        this.owner = owner;
+    }
+
+    /** A lift of its own for {@link #room}, kept apart from the lift above the tab bar. */
+    public static ReelDetailsLift footerRoom() {
+        return new ReelDetailsLift(new Object());
+    }
 
     /**
      * One frame: the details of each reel in [list], the Reels list, moved up by as much as their
@@ -194,8 +245,131 @@ final class ReelDetailsLift {
         }
     }
 
+    /**
+     * One frame of the room the kept bar needs over a reel Facebook gave no bar of its own. [page] is
+     * the reel the scrubber is on, or null when that reel has a bar of its own; [top] is the window
+     * top of the kept bar's time, or of the bar with the time off; [most] is how tall the two are
+     * together. The page's details rise until the lowest thing they draw, a button or text, ends
+     * {@link #ROOM_GAP_DP} above [top], by no more than [most] and that gap. A page the scrubber has
+     * left keeps its lift while any of it shows, so its footer doesn't drop back mid-swipe, and gets
+     * it back once it's gone.
+     */
+    public void room(@Nullable View page, int top, int most) {
+        wanted.clear();
+        int lowest = Integer.MIN_VALUE;
+        int lift = 0;
+        if (page != null && page.isShown() && most > 0) {
+            ViewGroup branch = branchOf(page);
+            if (branch != null) {
+                long quarter = (long) branch.getWidth() * branch.getHeight() / 4;
+                for (int k = 0; k < branch.getChildCount(); k++) {
+                    View part = branch.getChildAt(k);
+                    if (!lifts(part, branch)) continue;
+                    wanted.put(part, 0);
+                    int bottom = lowestContent(part, quarter, CONTENT_DEPTH);
+                    // Where it ends without this lift, so the lift doesn't feed on itself.
+                    if (bottom != Integer.MIN_VALUE) lowest = Math.max(lowest, bottom + Math.round(ViewLift.liftBy(part, owner)));
+                }
+                int gap = Math.round(ROOM_GAP_DP * page.getResources().getDisplayMetrics().density);
+                if (lowest != Integer.MIN_VALUE) lift = Math.max(0, Math.min(most + gap, lowest + gap - top));
+            }
+        }
+        if (lift == 0) wanted.clear();
+        for (Map.Entry<View, Integer> entry : wanted.entrySet()) entry.setValue(lift);
+        if (page != null && (toldPage == null || toldPage.get() != page)) {
+            toldPage = new WeakReference<>(page);
+            int end = lowest;
+            int lifted = lift;
+            Logger.printDebug(() -> "Reel bar: a reel with no bar of its own, its footer ending at " + end
+                    + " and the kept bar's time from " + top + ", lifted " + lifted + " px");
+        }
+        Iterator<Map.Entry<View, int[]>> each = held.entrySet().iterator();
+        while (each.hasNext()) {
+            Map.Entry<View, int[]> entry = each.next();
+            View part = entry.getKey();
+            if (part == null || wanted.containsKey(part)) continue;
+            if (part.isAttachedToWindow() && !inside(part, page) && part.isShown() && part.getGlobalVisibleRect(shown)) {
+                move(part, entry.getValue(), entry.getValue()[0]);
+                fill(part, entry.getValue()[0]);
+                continue;
+            }
+            move(part, entry.getValue(), 0);
+            unfill(part);
+            each.remove();
+        }
+        boolean fresh = false;
+        for (Map.Entry<View, Integer> entry : wanted.entrySet()) {
+            int[] applied = held.get(entry.getKey());
+            if (applied == null) {
+                applied = new int[1];
+                held.put(entry.getKey(), applied);
+                fresh = true;
+            }
+            move(entry.getKey(), applied, entry.getValue());
+            fill(entry.getKey(), entry.getValue());
+        }
+        wanted.clear();
+        if (fresh) HookStatus.counted(FamilyNames.PROGRESS_BAR, ROOMED);
+    }
+
+    /** Whether [part] is in [page], within the levels {@link #branchOf} goes down. */
+    private static boolean inside(View part, @Nullable View page) {
+        if (page == null) return false;
+        View up = part;
+        for (int level = 0; level <= BRANCH_DEPTH + 1 && up != null; level++) {
+            if (up == page) return true;
+            ViewParent above = up.getParent();
+            up = above instanceof View ? (View) above : null;
+        }
+        return false;
+    }
+
+    /**
+     * The lowest window bottom of what [view] draws within [depth] levels: every shown view in it
+     * smaller than [area] that takes a tap or draws text. MIN_VALUE when there's none.
+     */
+    private int lowestContent(View view, long area, int depth) {
+        if (view.getVisibility() != View.VISIBLE || view.getWidth() <= 0 || view.getHeight() <= 0) return Integer.MIN_VALUE;
+        int lowest = Integer.MIN_VALUE;
+        if ((long) view.getWidth() * view.getHeight() < area && (view.isClickable() || drawsText(view))) {
+            view.getLocationInWindow(spot);
+            lowest = spot[1] + view.getHeight();
+        }
+        if (depth > 0 && view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                lowest = Math.max(lowest, lowestContent(group.getChildAt(i), area, depth - 1));
+            }
+        }
+        return lowest;
+    }
+
+    /** Whether [view] draws text of its own: a TextView's, or a Litho host's that lists some. */
+    static boolean drawsText(View view) {
+        if (view instanceof TextView) return !TextUtils.isEmpty(((TextView) view).getText());
+        if (!(view instanceof ViewGroup)) return false;
+        Class<?> type = view.getClass();
+        Object method = TEXT_CONTENT.get(type);
+        if (method == null) {
+            try {
+                Method found = type.getMethod("getTextContent");
+                method = List.class.isAssignableFrom(found.getReturnType()) ? found : NO_METHOD;
+            } catch (NoSuchMethodException | SecurityException none) {
+                method = NO_METHOD;
+            }
+            TEXT_CONTENT.put(type, method);
+        }
+        if (method == NO_METHOD) return false;
+        try {
+            Object content = ((Method) method).invoke(view);
+            return content instanceof List && !((List<?>) content).isEmpty();
+        } catch (ReflectiveOperationException | RuntimeException unreadable) {
+            return false;
+        }
+    }
+
     /** Every part back where Facebook has it. */
-    void giveBack() {
+    public void giveBack() {
         if (held.isEmpty()) return;
         for (Map.Entry<View, int[]> entry : held.entrySet()) {
             if (entry.getKey() == null) continue;
@@ -207,7 +381,8 @@ final class ReelDetailsLift {
 
     /**
      * Paints the strip [part]'s lift of [lift] uncovers, from the part's bottom as it's drawn now
-     * down to where Facebook had it, in the colour of the part's own bottom edge.
+     * down to where Facebook had it, in the colour of the part's own bottom edge. A {@link
+     * #footerRoom} strip starts below the lift above the tab bar's, where that one ends.
      */
     private void fill(View part, int lift) {
         Fill fill = fills.get(part);
@@ -240,6 +415,7 @@ final class ReelDetailsLift {
         int shown = faded(fill.edge, part.getAlpha());
         if (fill.paint.getColor() != shown) fill.paint.setColor(shown);
         int top = part.getBottom() + Math.round(part.getTranslationY());
+        if (owner != null) top += Math.max(0, Math.round(ViewLift.liftOf(part)) - lift);
         Rect at = fill.paint.getBounds();
         if (at.left != part.getLeft() || at.top != top || at.right != part.getRight() || at.bottom != top + lift) {
             fill.paint.setBounds(part.getLeft(), top, part.getRight(), top + lift);
@@ -331,8 +507,12 @@ final class ReelDetailsLift {
     }
 
     /** Moves [part] up by [lift] in all, on top of whatever Facebook's own move is. */
-    private static void move(View part, int[] applied, int lift) {
-        ViewLift.move(part, lift);
+    private void move(View part, int[] applied, int lift) {
+        if (owner == null) {
+            ViewLift.move(part, lift);
+        } else {
+            ViewLift.shift(part, owner, 0f, -lift);
+        }
         applied[0] = lift;
     }
 }

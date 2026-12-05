@@ -97,6 +97,16 @@ public final class ViewLift {
         }
     }
 
+    /** How far [owner] has [view] moved up now, 0 when Facebook has moved it since or [owner] hasn't. */
+    static float liftBy(View view, Object owner) {
+        synchronized (MOVED) {
+            Moves moves = MOVED.get(view);
+            if (moves == null || view.getTranslationY() != moves.leftY) return 0f;
+            float[] by = moves.by.get(owner);
+            return by == null ? 0f : -by[1];
+        }
+    }
+
     /** Called by Litho's position walk in place of {@code View.getY()}: where [view] is without the moves. */
     public static float lithoY(View view) {
         float y = view.getY();
