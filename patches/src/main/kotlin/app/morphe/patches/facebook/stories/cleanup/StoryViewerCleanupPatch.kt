@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.feed.addressed
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.switchTarget
+import app.morphe.patches.facebook.feed.tableStringAt
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -340,17 +341,19 @@ internal fun plainSubtitleField(component: ClassDef): Field? {
 
 /**
  * The flags [component]'s render tests before it shows each of [STORY_LABELS], in that order: the
- * last boolean of its own it reads in the few instructions before loading the label. Null unless
- * every label has one and they're all different.
+ * last boolean of its own it reads in the few instructions before loading the label, itself or from
+ * a string table [resolve] finds (589 asks `LX/03fg;->A00` for "SUGGESTED"). Null unless every
+ * label has one and they're all different.
  */
-internal fun labelFlags(component: ClassDef): List<FieldReference>? {
+internal fun labelFlags(component: ClassDef, resolve: (MethodReference) -> Method? = { null }): List<FieldReference>? {
     val code = renderOf(component)?.implementation?.instructions?.toList() ?: return null
     val flags = STORY_LABELS.map { label ->
-        val at = code.indexOfFirst {
-            (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
-                ((it as ReferenceInstruction).reference as StringReference).string == label
-        }
-        if (at < 0) return null
+        val at = code.indices.firstOrNull { index ->
+            val instruction = code[index]
+            (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
+                ((instruction as ReferenceInstruction).reference as StringReference).string == label ||
+                tableStringAt(code, index, resolve) == label
+        } ?: return null
         code.subList(maxOf(0, at - LABEL_REACH), at).lastOrNull {
             it.opcode == Opcode.IGET_BOOLEAN && ((it as ReferenceInstruction).reference as FieldReference).definingClass == component.type
         }?.let { (it as ReferenceInstruction).reference as FieldReference } ?: return null
@@ -399,7 +402,7 @@ internal fun BytecodePatchContext.cleanUpStoryViewer() {
     val (rotating, rotatingRender) = component(ROTATING_CREDIT_LINE)
     val plain = plainSubtitleField(rotating)
         ?: refuse("$ROTATING_CREDIT_LINE keeps no plain subtitle from its first argument in a field of render's type")
-    val flags = labelFlags(rotating)
+    val flags = labelFlags(rotating) { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
         ?: refuse("$ROTATING_CREDIT_LINE tests no flag of its own before each of its labels $STORY_LABELS")
     // p0 sits past v15 in a render this size, where iget can't reach, so it's moved down first.
     val unmarked = flags.joinToString("\n") {

@@ -153,7 +153,8 @@ class HideStoryRingsFixtureTest {
                     val sites = code.indices.filter { code[it].opcode == Opcode.INVOKE_DIRECT_RANGE && code[it].reference() == photoSignature }
                     assertEquals("$name: ${classDef.type} lost or gained a profile photo",
                         before.count { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.reference() == photoSignature }, sites.size)
-                    assertEquals("$name: ${classDef.type} grew by more than the hooks", before.size + 3 * sites.size, code.size)
+                    assertEquals("$name: ${classDef.type} grew by more than the hooks",
+                        before.count { it.opcode != Opcode.NOP } + 3 * sites.size, code.count { it.opcode != Opcode.NOP })
                     for (at in sites) {
                         val ringRegister = (code[at] as RegisterRangeInstruction).startRegister + offset
                         assertEquals("$name: ${classDef.type} builds a photo without asking about its ring",

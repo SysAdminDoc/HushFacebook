@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -47,9 +48,9 @@ import org.junit.Test
 class StoryViewerCleanupFixtureTest {
     private val versions = Fixtures.versions()
 
-    // Whether a build clears the Up next flag in a merged lambda the card's render makes (589's
-    // LX/0cSx;, case 14) rather than in a static of the card.
-    private val upNextInLambda = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+    // Whether a build clears the Up next flag in a merged lambda the card's render makes (589's early
+    // 707827143 build, LX/0cSx;, case 14) rather than in a static of the card, as the declared builds do.
+    private val upNextInLambda = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to false)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
@@ -123,7 +124,10 @@ class StoryViewerCleanupFixtureTest {
                     listOf(creditLine, rotating, suggestions).map { it.superclass }.distinct().size)
                 val plain = plainSubtitleField(rotating)
                 assertNotNull("$name: the turning credit line keeps no plain subtitle from its first argument", plain)
-                val flags = labelFlags(rotating)
+                // 589 asks a string table for one label, so the render's tables go along.
+                val tables = FixtureDex.classes(bundle, renderOf(rotating)!!.code().filter(::isStringTableCall)
+                    .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }.toSet())
+                val flags = labelFlags(rotating) { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
                 assertNotNull("$name: the turning credit line tests no flag before each of its labels", flags)
                 assertTrue("$name: a label flag isn't a boolean the turning credit line declares", flags!!.all { flag ->
                     rotating.fields.any { it.name == flag.name && it.type == "Z" && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -132,7 +136,7 @@ class StoryViewerCleanupFixtureTest {
                     plainSubtitleField(creditLine) == null)
 
                 val originals = listOf(creditLine, rotating, suggestions).associate { it.type to renderOf(it)!!.code() }
-                val context = PatchContexts.of(listOf(creditLine, rotating, suggestions))
+                val context = PatchContexts.of(listOf(creditLine, rotating, suggestions) + tables.values)
                 context.cleanUpStoryViewer()
                 fun patched(classDef: ClassDef) = context.mutableClassDefBy(classDef.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1

@@ -81,7 +81,9 @@ internal fun isTileShown(method: Method): Boolean =
  * skips the placeholder path when it isn't, and the first MobileConfig boolean read after it, which
  * 588 makes through a static helper taking the config as an Object.
  * Then the placeholder tile: the class calling the handler's interface method with
- * [PLACEHOLDER_BUCKET], and its other method holding the string, which hands it on as a String.
+ * [PLACEHOLDER_BUCKET], and its other method holding the string, which hands it on as a String, or
+ * with none, its method named as the one holding the string in a story tile answering the same
+ * interface.
  */
 internal fun BytecodePatchContext.trayPagingAnchors(): TrayPagingAnchors {
     val holders = classDefByStrings(PLACEHOLDER_BUCKET, StringComparisonType.EQUALS)
@@ -113,11 +115,20 @@ internal fun BytecodePatchContext.trayPagingAnchors(): TrayPagingAnchors {
             trayBody(method).any { it.methodRef()?.let { call -> call.definingClass == tileInterface && call.name == shown.name } == true }
         }
     }.singleOrPatchException("$PATCH: the placeholder tile calling $tileInterface->${shown.name}")
-    val hidden = tile.methods.filter { method ->
-        val calls = trayBody(method).mapNotNull { it.methodRef() }
-        trayBody(method).any { it.stringReference() == PLACEHOLDER_BUCKET } &&
-            calls.none { it.definingClass == tileInterface } &&
-            calls.any { it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;") && it.returnType == "V" }
+    fun leaves(method: Method) = trayBody(method).any { it.stringReference() == PLACEHOLDER_BUCKET } &&
+        trayBody(method).mapNotNull { it.methodRef() }.none { it.definingClass == tileInterface }
+    val own = tile.methods.filter { method ->
+        leaves(method) && trayBody(method).mapNotNull { it.methodRef() }
+            .any { it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;") && it.returnType == "V" }
+    }
+    // 589's Android 9 build folds the id into the placeholder tile's leaving method (`LX/04Lg;->Kga`
+    // calls `LX/02J5;->A03()V` with no string left), and only the story tile beside it, answering the
+    // same tile interface, keeps the string in its own method of that name (`LX/03sm;->Kga`).
+    val hidden = own.ifEmpty {
+        val siblings = holders.filter { it.type != tile.type && it.type != handler.type && it.interfaces.any(tile.interfaces::contains) }
+        val names = siblings.flatMap { sibling -> sibling.methods.filter(::leaves) }
+            .map { it.name to it.parameterTypes.map { p -> p.toString() } }.toSet()
+        tile.methods.filter { it.implementation != null && (it.name to it.parameterTypes.map { p -> p.toString() }) in names }
     }.singleOrPatchException("$PATCH: ${tile.type}'s method for a placeholder leaving view")
 
     return TrayPagingAnchors(handler.type, shown, read + 1, hidden)

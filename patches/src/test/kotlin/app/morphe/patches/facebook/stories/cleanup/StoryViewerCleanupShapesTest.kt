@@ -14,9 +14,22 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21s
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31t
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutablePackedSwitchPayload
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableSwitchElement
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -235,5 +248,49 @@ class StoryViewerCleanupShapesTest {
         assertEquals(listOf(2, 0), (code[4] as RegisterRangeInstruction).let { listOf(it.registerCount, it.startRegister) })
         assertEquals(emptyList<Int>(), cubeTurns(method))
         assertEquals("$view->setRotationX(F)V", (code[5] as ReferenceInstruction).reference.toString())
+    }
+
+    private val rotating = "Lfixture/Rotating;"
+
+    /** A string table answering "SUGGESTED" for 0x1b2. */
+    private val table = ImmutableMethod(
+        "Lfixture/Table;", "A00", listOf(ImmutableMethodParameter("I", null, null)), "Ljava/lang/String;",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+        ImmutableMethodImplementation(2, listOf(
+            ImmutableInstruction31t(Opcode.PACKED_SWITCH, 1, 8),
+            ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference("SUGGESTED")),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            ImmutablePackedSwitchPayload(listOf(ImmutableSwitchElement(0x1b2, 5))),
+        ), null, null),
+    )
+
+    /** 589's turning credit line: a flag, "TRENDING", another flag, then "SUGGESTED" asked of [table]. */
+    private val rotatingLine = ImmutableClassDef(
+        rotating, AccessFlags.PUBLIC.value, "Lfixture/Component;", null, null, null, emptyList<ImmutableField>(),
+        listOf(ImmutableMethod(
+            rotating, "render", listOf(ImmutableMethodParameter("Lfixture/Scope;", null, null)), "Lfixture/Component;",
+            AccessFlags.PUBLIC.value, null, null,
+            ImmutableMethodImplementation(4, listOf(
+                ImmutableInstruction22c(Opcode.IGET_BOOLEAN, 0, 2, ImmutableFieldReference(rotating, "A08", "Z")),
+                ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("TRENDING")),
+                ImmutableInstruction22c(Opcode.IGET_BOOLEAN, 0, 2, ImmutableFieldReference(rotating, "A07", "Z")),
+                ImmutableInstruction21s(Opcode.CONST_16, 1, 0x1b2),
+                ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 1, 0, 0, 0, 0,
+                    ImmutableMethodReference("Lfixture/Table;", "A00", listOf("I"), "Ljava/lang/String;")),
+                ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+                ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            ), null, null),
+        )),
+    )
+
+    @Test
+    fun `a label asked of a string table is found through the table`() {
+        val flags = labelFlags(rotatingLine) { call -> table.takeIf { call.definingClass == it.definingClass && call.name == it.name } }
+
+        assertEquals(listOf("A08", "A07"), flags?.map { it.name })
+        assertNull("without its table the label isn't there", labelFlags(rotatingLine))
     }
 }

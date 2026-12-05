@@ -62,7 +62,11 @@ class StoryEyeFixtureTest {
     private val listenerLaidOutFirst = mapOf(
         "588.0.0.42.55" to
             mapOf("arm64-v8a" to true, "armeabi-v7a" to true, "arm64-v8a-minapi28-storeless" to true),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to true),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to true,
+            "armeabi-v7a" to true,
+            "arm64-v8a-minapi28-storeless" to true,
+        ),
     )
 
     @Test

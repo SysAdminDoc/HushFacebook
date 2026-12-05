@@ -41,7 +41,12 @@ class TrayPagingFixtureTest {
             "armeabi-v7a" to listOf("LX/02uq;", "JTD", "LX/04jS;->KF3"),
             "arm64-v8a-minapi28-storeless" to listOf("LX/02vm;", "JU0", "LX/04oc;->KFe"),
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to listOf("LX/02mg;", "JuN", "LX/04Jg;->KhI")),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to listOf("LX/02mh;", "Jtf", "LX/04K7;->KgF"),
+            "armeabi-v7a" to listOf("LX/02mh;", "Jtf", "LX/04K7;->KgF"),
+            // The leaving method keeps no string here: the story tile LX/03sm; names it.
+            "arm64-v8a-minapi28-storeless" to listOf("LX/02nS;", "Jty", "LX/04Lg;->Kga"),
+        ),
     )
 
     /** The placeholder-load flag the handler reads, per build (587's was 0x101029600042008, 586's 0x101029900041fab). */
