@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.ads.sponsoredsearch
 
 import app.morphe.patches.facebook.feed.treeFieldKey
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -261,9 +262,9 @@ private fun isConstructorCall(call: MethodReference?, page: String) = call != nu
 
 /**
  * The declared parameters of [page]'s constructor [pageConstructor] that a builder among [builders]
- * fills with what [converter] answers: the module list. The last write of the argument's register
- * before the constructor call is followed back through moves to a `move-result-object`, and the
- * call right before that must be the converter. A build where no builder shows it, or where two
+ * fills with what [converter] answers: the module list. Every write of the argument's register that
+ * reaches the constructor call is followed back through moves to a `move-result-object`, and the
+ * call right before each must be the converter ([writtenBy]). A build where no builder shows it, or where two
  * parameters are filled that way, has no one module list to filter.
  */
 internal fun moduleListParameters(builders: List<Method>, pageConstructor: Method, converter: Method): Set<Int> {
@@ -281,7 +282,7 @@ internal fun moduleListParameters(builders: List<Method>, pageConstructor: Metho
             // objects this constructor takes (a wide one would take two, and it has none to reach).
             var register = 1
             for ((parameter, type) in parameters.withIndex()) {
-                if (type == IMMUTABLE_LIST && registers.getOrNull(register)?.let { writtenBy(body, index, it, converter) } == true) {
+                if (type == IMMUTABLE_LIST && registers.getOrNull(register)?.let { writtenBy(builder, index, it, converter) } == true) {
                     found += parameter
                 }
                 register += if (type == "J" || type == "D") 2 else 1
@@ -292,28 +293,37 @@ internal fun moduleListParameters(builders: List<Method>, pageConstructor: Metho
 }
 
 /**
- * Whether the value in [register] at instruction [before] of [body] is what [converter] answered,
- * by the instructions before it in order: moves are followed back to their source, a
- * `move-result-object` must follow a call to [converter], and any other write says no.
+ * Whether the value in [register] at instruction [before] of [method] is what [converter] answered,
+ * on every way there: each write that can reach it is followed back, a move to its source and a
+ * `move-result-object` to the call right before, which must be [converter]. Any other write, or
+ * none at all (the method's start), says no. The list's register can be written on two branches
+ * that join before the page is built (589 `LX/0CyN;`'s builders), so the last write in the
+ * instructions' order isn't always the one that reaches it. A move already followed is looped back
+ * into, and adds nothing.
  */
-internal fun writtenBy(body: List<Instruction>, before: Int, register: Int, converter: Method): Boolean {
-    var wanted = register
-    for (index in before - 1 downTo 0) {
-        val instruction = body[index]
+internal fun writtenBy(
+    method: Method,
+    before: Int,
+    register: Int,
+    converter: Method,
+    seen: MutableSet<Pair<Int, Int>> = mutableSetOf(),
+): Boolean {
+    if (!seen.add(before to register)) return true
+    val body = method.body()
+    val writers = method.writersReaching(before, register)
+    if (writers.isEmpty()) return false
+    return writers.all { writer ->
+        if (writer < 0) return@all false
+        val instruction = body[writer]
         when (instruction.opcode) {
-            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 -> {
-                val move = instruction as TwoRegisterInstruction
-                if (move.registerA == wanted) wanted = move.registerB
-            }
-            Opcode.MOVE_RESULT_OBJECT -> if ((instruction as OneRegisterInstruction).registerA == wanted) {
-                val call = body.getOrNull(index - 1)?.methodReference() ?: return false
-                return call.definingClass == converter.definingClass && call.name == converter.name &&
+            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 ->
+                writtenBy(method, writer, (instruction as TwoRegisterInstruction).registerB, converter, seen)
+            Opcode.MOVE_RESULT_OBJECT -> {
+                val call = body.getOrNull(writer - 1)?.methodReference()
+                call != null && call.definingClass == converter.definingClass && call.name == converter.name &&
                     call.returnType == converter.returnType && call.parameterTypes.map { it.toString() } == converter.parameters()
             }
-            else -> if (instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == wanted) {
-                return false
-            }
+            else -> false
         }
     }
-    return false
 }

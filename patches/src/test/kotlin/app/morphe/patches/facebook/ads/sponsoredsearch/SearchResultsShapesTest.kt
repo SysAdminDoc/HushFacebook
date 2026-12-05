@@ -243,14 +243,49 @@ class SearchResultsShapesTest {
 
     @Test
     fun `a register written after the converter's answer isn't its answer any more`() {
-        val body = method("Lfixture/Builder;", "A01", listOf(list), page, 4, """
+        val builder = method("Lfixture/Builder;", "A01", listOf(list), page, 4, """
             invoke-static { p0 }, $module->A01($list)$list
             move-result-object v1
             const/4 v1, 0x0
             return-object v1
-        """, static = true).implementation!!.instructions.toList()
-        assertFalse(writtenBy(body, 3, 1, converter()))
-        assertTrue(writtenBy(body, 2, 1, converter()))
+        """, static = true)
+        assertFalse(writtenBy(builder, 3, 1, converter()))
+        assertTrue(writtenBy(builder, 2, 1, converter()))
+    }
+
+    @Test
+    fun `the converter's answer is followed along the branch that reaches the build`() {
+        // 589's builders write the list's register on a branch the build is never reached from, after
+        // the converter's answer in the instructions' order.
+        val builder = method("Lfixture/Builder;", "A01", listOf(list), page, 4, """
+            if-eqz p0, :elsewhere
+            invoke-static { p0 }, $module->A01($list)$list
+            move-result-object v1
+            goto :build
+            :elsewhere
+            move-object v1, p0
+            return-object v1
+            :build
+            return-object v1
+        """, static = true)
+        assertTrue(writtenBy(builder, 6, 1, converter()))
+        assertFalse(writtenBy(builder, 5, 1, converter()))
+    }
+
+    @Test
+    fun `a list joined from the converter and from elsewhere isn't the converter's answer`() {
+        val builder = method("Lfixture/Builder;", "A01", listOf(list), page, 4, """
+            if-eqz p0, :other
+            invoke-static { p0 }, $module->A01($list)$list
+            move-result-object v1
+            goto :build
+            :other
+            const/4 v1, 0x0
+            :build
+            return-object v1
+        """, static = true)
+        assertFalse(writtenBy(builder, 5, 1, converter()))
+        assertTrue(writtenBy(builder, 3, 1, converter()))
     }
 
     private fun MutableMethod.body(): List<Instruction> = implementation!!.instructions.toList()

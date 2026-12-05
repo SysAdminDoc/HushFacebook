@@ -50,7 +50,11 @@ class ReelItemStoryFixtureTest {
             "armeabi-v7a" to ("LX/0AE4;" to "Dxo"),
             "arm64-v8a-minapi28-storeless" to ("LX/0Ub7;" to "DyA"),
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to ("LX/07FC;" to "E9J")),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to ("LX/0Wvk;" to "E9D"),
+            "armeabi-v7a" to ("LX/0Wvk;" to "E9D"),
+            "arm64-v8a-minapi28-storeless" to ("LX/07HM;" to "E9R"),
+        ),
     )
 
     private val Instruction.methodReference get() = (this as? ReferenceInstruction)?.reference as? MethodReference

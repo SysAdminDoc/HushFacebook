@@ -44,7 +44,11 @@ class ProfilePostsFixtureTest {
             "armeabi-v7a" to (37 to null),
             "arm64-v8a-minapi28-storeless" to (39 to null),
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to (37 to null)),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to (37 to null),
+            "armeabi-v7a" to (37 to null),
+            "arm64-v8a-minapi28-storeless" to (39 to null),
+        ),
     )
 
     private fun locals(method: Method): Int = method.implementation!!.registerCount - 1 - method.parameterTypes.size
