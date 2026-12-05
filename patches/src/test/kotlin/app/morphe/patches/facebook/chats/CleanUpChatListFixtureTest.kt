@@ -100,7 +100,11 @@ class CleanUpChatListFixtureTest {
             "armeabi-v7a" to 3,
             "arm64-v8a-minapi28-storeless" to 3,
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to 2),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to 2,
+            "armeabi-v7a" to 2,
+            "arm64-v8a-minapi28-storeless" to 2,
+        ),
     )
 
     private fun patched(context: BytecodePatchContext, method: Method): Method =
