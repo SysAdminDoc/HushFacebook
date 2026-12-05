@@ -162,11 +162,18 @@ class KeepProgressBarFixtureTest {
 
     /**
      * Whether each build merges the newer player's controls hide into a method of another class
-     * than the extension's (589 `LX/0UBv;->invoke` posting on `LX/0UAX;`'s Handler, 588 the
-     * extension's own `LX/0QX5;->A0K`), and how many posts with a delay that method makes.
+     * than the extension's (589's early 707827143 build, `LX/0UBv;->invoke` posting on `LX/0UAX;`'s
+     * Handler; 588 and the declared 589 builds keep it in the extension's own `A0K`, 588 arm64
+     * `LX/0QX5;`, 589 arm64 `LX/0UG3;`), and how many posts with a delay that method makes.
      */
     /** Whether the passive look sets the bar's max height in a static helper (589 `LX/0A4b;->A0P`) rather than itself. */
     private val maxHeightInHelper = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+
+    /**
+     * The bundles whose passive look fades the time label out rather than making it INVISIBLE: 589's
+     * Android 9 build, where `LX/0A6Z;->A05` hands it to `LX/09Wz;->A00(View, LX/08nS;, Function0, F)`.
+     */
+    private val labelFades = setOf("facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm")
 
     /**
      * The static helpers [look] calls on [scrubber], or, as on 589, on the class extending it that
@@ -182,8 +189,8 @@ class KeepProgressBarFixtureTest {
         }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}" }
     }
 
-    private val hideMerged = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
-    private val postsInHide = mapOf("588.0.0.42.55" to 1, "589.0.0.103.55" to 4)
+    private val hideMerged = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to false)
+    private val postsInHide = mapOf("588.0.0.42.55" to 1, "589.0.0.103.55" to 1)
 
     /** The classes of [bundle] with code using [type], read as the patch's reference index would. */
     private fun referencing(bundle: File, type: String): List<ClassDef> {
@@ -506,8 +513,17 @@ class KeepProgressBarFixtureTest {
         val read = code.indexOfFirst { it.reference() == looks.labelField }
         assertTrue("$name: the passive look doesn't read ${looks.labelField}", read > 0)
         assertEquals("$name: the views holder is read first", looks.viewsField, code[read - 1].reference())
-        assertTrue("$name: the passive look doesn't make the label invisible",
-            code.drop(read).take(8).any { (it as? WideLiteralInstruction)?.wideLiteral == 4L })
+        if (name in labelFades) {
+            assertTrue("$name: the passive look doesn't fade the label", code.drop(read).take(16).any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->
+                    instruction.opcode == Opcode.INVOKE_STATIC && call.returnType == "Landroid/animation/ValueAnimator;" &&
+                        call.parameterTypes.firstOrNull()?.toString() == "Landroid/view/View;"
+                } == true
+            })
+        } else {
+            assertTrue("$name: the passive look doesn't make the label invisible",
+                code.drop(read).take(8).any { (it as? WideLiteralInstruction)?.wideLiteral == 4L })
+        }
         // The active look reads the same label field to show it, itself or from 588 in a static helper of the scrubber.
         val scrubber = holders.single { it.type == looks.type }
         val helpers = lookHelpers(bundle, scrubber, looks.active)

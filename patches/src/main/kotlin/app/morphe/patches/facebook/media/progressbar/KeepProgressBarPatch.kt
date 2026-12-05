@@ -1214,7 +1214,8 @@ internal fun shortStops(handOver: ReelHandOver): ShortStops {
  * for a scrubber holder ([noHolder], of [holder]), the reel's own or its default one, which returns at
  * that same `return-void` when there's neither. 589's registry (`LX/09YJ;->A03`) has no hide flag
  * ([hasFlag] false): [test] is then its test of the reel's key, the first thing it does, and [flag]
- * a free local the hook sets to no.
+ * a free local the hook sets to no. When that key sits past v15 (589's Android 9 build, `LX/09aJ;->A03`
+ * keeps it in v23), [keyCopy] is a second free local the hook copies it into for the ask.
  */
 internal class RegistryReturns(
     val method: Method,
@@ -1226,6 +1227,7 @@ internal class RegistryReturns(
     /** The registry's field with the default holder. */
     val defaultHolder: String,
     val hasFlag: Boolean = true,
+    val keyCopy: Int? = null,
 )
 
 /** Whether [instruction] calls [method]. */
@@ -1312,8 +1314,9 @@ internal fun registryReturns(handOver: ReelHandOver, callers: () -> List<ClassDe
  * no boolean): ahead of the hand-over, an `if-eqz` of the reel's key, the method's one Integer
  * parameter, whose no side reads the default holder off a field of the method's class right before
  * the test for a holder, which goes to a `return-void` when there's none. The ask's hook goes in at
- * the key's test with a free local set to no for the flag. Null unless there's one such test, and
- * nothing but the instruction before jumps onto either test.
+ * the key's test with a free local set to no for the flag, and a key past v15 gets a second free
+ * local to be copied into. Null unless there's one such test, and nothing but the instruction before
+ * jumps onto either test.
  */
 private fun unflaggedRegistry(handOver: ReelHandOver): RegistryReturns? {
     val method = handOver.method
@@ -1342,10 +1345,12 @@ private fun unflaggedRegistry(handOver: ReelHandOver): RegistryReturns? {
     if (code.indices.any { it != test - 1 && test in flow.normal[it] }) refuse("$where has a jump onto its test of the reel's key")
     if (code.indices.any { it != noHolder - 1 && noHolder in flow.normal[it] }) refuse("$where has a jump onto its test for a scrubber holder")
     val holder = (code[noHolder] as OneRegisterInstruction).registerA
-    if (maxOf(key, holder) > 15) refuse("$where keeps the reel's key or the holder past v15")
-    val flag = method.freeLocalsAt(PATCH, test, 1).single()
+    // The holder is only tested (if-nez takes v255); the key goes into the ask's invoke, which takes v15.
+    if (holder > 255) refuse("$where keeps the holder past v255")
+    val free = method.freeLocalsAt(PATCH, test, if (key > 15) 2 else 1)
     return RegistryReturns(
-        method, test, flag, key, noHolder, holder, (code[noHolder - 1] as ReferenceInstruction).reference.toString(), hasFlag = false,
+        method, test, free[0], key, noHolder, holder, (code[noHolder - 1] as ReferenceInstruction).reference.toString(), hasFlag = false,
+        keyCopy = free.getOrNull(1),
     )
 }
 
@@ -2813,11 +2818,13 @@ internal fun MutableMethod.keepsAsk(returns: RegistryReturns) {
  * ([RegistryReturns.test]): hand the extension the flag and the reel's key, both still in their
  * registers, so each call the registry gets is seen ahead of both early returns. Nothing is
  * borrowed, and only the read reaches the test. A registry with no flag (589) is asked at its test
- * of the key, with a free local set to no.
+ * of the key, with a free local set to no, and a key past v15 is copied into
+ * [RegistryReturns.keyCopy] first.
  */
 internal fun MutableMethod.notesRegistryAsk(returns: RegistryReturns) {
     val no = if (returns.hasFlag) "" else "const/4 v${returns.flag}, 0x0\n"
-    addInstructions(returns.test, "${no}invoke-static { v${returns.flag}, v${returns.key} }, $REGISTRY_ASKS")
+    val copy = returns.keyCopy?.let { "move-object/from16 v$it, v${returns.key}\n" } ?: ""
+    addInstructions(returns.test, "$no${copy}invoke-static { v${returns.flag}, v${returns.keyCopy ?: returns.key} }, $REGISTRY_ASKS")
 }
 
 /**
@@ -3392,11 +3399,19 @@ internal fun heldHandOver(base: ClassDef, load: ScrubberLoad, returns: RegistryR
     }
     val first = returns.method.implementation!!.registerCount - HAND_OVER_PARAMETERS
     fun unchanged(at: Int, register: Int) = returns.method.writersReaching(at, register) == listOf(-1)
+    // 589's Android 9 build (`LX/09aJ;->A03`) copies a parameter past v15 into a low register to store it.
+    fun holds(at: Int, value: Int, register: Int): Boolean {
+        if (value == register) return unchanged(at, register)
+        val writers = returns.method.writersReaching(at, value)
+        return writers.isNotEmpty() && writers.all { writer ->
+            writer >= 0 && registryCode[writer].opcode in OBJECT_MOVES &&
+                (registryCode[writer] as TwoRegisterInstruction).registerB == register && unchanged(writer, register)
+        }
+    }
     fun stored(argument: Int, what: String): String {
         val register = first + argument
         val fields = registryCode.indices.filter { at ->
-            registryCode[at].opcode == Opcode.IPUT_OBJECT && (registryCode[at] as TwoRegisterInstruction).registerA == register &&
-                unchanged(at, register)
+            registryCode[at].opcode == Opcode.IPUT_OBJECT && holds(at, (registryCode[at] as TwoRegisterInstruction).registerA, register)
         }.mapNotNull { registryCode[it].reference() }
             .filter { it.substringBefore("->") in owners && it.substringAfter(":") == types[argument] }.distinct()
         val field = fields.singleOrNull()
@@ -3413,9 +3428,14 @@ internal fun heldHandOver(base: ClassDef, load: ScrubberLoad, returns: RegistryR
         }
         val result = returns.method.writersReaching(at, (registryCode[at] as TwoRegisterInstruction).registerA).singleOrNull()
         val box = result?.let { registryCode.getOrNull(it - 1) }
-        result != null && registryCode[result].opcode == Opcode.MOVE_RESULT_OBJECT && box != null && box.opcode == Opcode.INVOKE_STATIC &&
-            box.reference() == "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;" &&
-            (box as FiveRegisterInstruction).registerC == index && unchanged(result - 1, index)
+        // 589's Android 9 build (`LX/09aJ;->A03`) boxes it with a range call, its index past v15.
+        val boxesIndex = when (box) {
+            is FiveRegisterInstruction -> box.opcode == Opcode.INVOKE_STATIC && box.registerC == index
+            is RegisterRangeInstruction -> box.opcode == Opcode.INVOKE_STATIC_RANGE && box.startRegister == index && box.registerCount == 1
+            else -> false
+        }
+        result != null && registryCode[result].opcode == Opcode.MOVE_RESULT_OBJECT && boxesIndex &&
+            box?.reference() == "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;" && unchanged(result - 1, index)
     }.mapNotNull { registryCode[it].reference() }.distinct()
     val boxed = boxes.singleOrNull()
         ?: refuse("${registryType}->${returns.method.name} stores its reel's index boxed in ${boxes.size} field(s) of the scrubber, expected one")

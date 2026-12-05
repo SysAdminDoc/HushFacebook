@@ -86,6 +86,10 @@ class KeepProgressBarReelsFixtureTest {
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
+    /** [instruction]'s opcode, with a goto an insert pushed out of reach (589 `LX/09Yr;->A03`) read as the goto it was. */
+    private fun kind(instruction: Instruction): Opcode =
+        if (instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) Opcode.GOTO else instruction.opcode
+
     private fun Method.sameAs(other: Method) = name == other.name && returnType == other.returnType &&
         parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
 
@@ -1197,6 +1201,12 @@ class KeepProgressBarReelsFixtureTest {
             val locals = registry.implementation!!.registerCount - parameters.size - 1
             assertTrue("$where: the flag's register is a low local", returns.flag < minOf(locals, 16))
             assertTrue("$where: that nothing reads on", returns.flag !in RegisterLiveness.of(registry).liveInto(returns.test))
+            // 589's Android 9 build keeps the key in v23, past what the ask's invoke can name.
+            assertEquals("$where: a copy of the key only past v15", returns.key > 15, returns.keyCopy != null)
+            returns.keyCopy?.let { copy ->
+                assertTrue("$where: the copy is another low local", copy < minOf(locals, 16) && copy != returns.flag)
+                assertTrue("$where: that nothing reads on either", copy !in RegisterLiveness.of(registry).liveInto(returns.test))
+            }
         }
 
         val context = PatchContexts.of(listOf(owner))
@@ -1205,8 +1215,8 @@ class KeepProgressBarReelsFixtureTest {
         method.notesRegistryAsk(returns)
         val patched = method.code()
         val test = returns.test
-        // With no flag the hook sets the flag's register to no first.
-        val set = if (flagged) 0 else 1
+        // With no flag the hook sets the flag's register to no first, and copies a key past v15 down.
+        val set = (if (flagged) 0 else 1) + (if (returns.keyCopy != null) 1 else 0)
         val none = returns.noHolder + 1 + set
         assertEquals("$where gains its instructions", original.size + 4 + set, patched.size)
         if (!flagged) {
@@ -1214,9 +1224,15 @@ class KeepProgressBarReelsFixtureTest {
             assertEquals("$where: in the flag's register", returns.flag, (patched[test] as OneRegisterInstruction).registerA)
             assertEquals("$where: as no", 0L, (patched[test] as NarrowLiteralInstruction).wideLiteral)
         }
+        returns.keyCopy?.let { copy ->
+            val move = patched[test + 1]
+            assertEquals("$where: the key is copied down", Opcode.MOVE_OBJECT_FROM16, move.opcode)
+            assertEquals("$where: from its register into the copy", listOf(copy, returns.key),
+                listOf((move as TwoRegisterInstruction).registerA, move.registerB))
+        }
         assertEquals("$where: the extension is asked at the flag's test", REGISTRY_ASKS, patched[test + set].reference())
         val ask = patched[test + set] as FiveRegisterInstruction
-        assertEquals("$where: with the flag and the reel's key", listOf(2, returns.flag, returns.key),
+        assertEquals("$where: with the flag and the reel's key", listOf(2, returns.flag, returns.keyCopy ?: returns.key),
             listOf(ask.registerCount, ask.registerC, ask.registerD))
         assertEquals("$where: Facebook's test of the flag or the key comes right after", Opcode.IF_EQZ, patched[test + set + 1].opcode)
         assertEquals("$where: on its register", if (flagged) returns.flag else returns.key,
@@ -1247,8 +1263,8 @@ class KeepProgressBarReelsFixtureTest {
             assertEquals("$where: no holder no longer returns", Opcode.RETURN_VOID,
                 patched[flow.normal[none + 3].single { it != none + 4 }].opcode)
         }
-        assertEquals("$where: Facebook's code changed", original.map { it.opcode },
-            patched.indices.filterNot { it in setOf(test, test + set, none, none + 1, none + 2) }.map { patched[it].opcode })
+        assertEquals("$where: Facebook's code changed", original.map(::kind),
+            patched.indices.filterNot { it in test..test + set || it in none..none + 2 }.map { kind(patched[it]) })
         extensionHas(where, REGISTRY_ASKS)
         extensionHas(where, NO_SCRUBBER)
         extensionHas(where, MISSES_HAND_OVER)
@@ -1300,8 +1316,8 @@ class KeepProgressBarReelsFixtureTest {
             }
         }
         assertEquals("$where: the trace's close", original[handOver.end - 1].reference(), patched[close].reference())
-        assertEquals("$where: Facebook's code changed", original.map { it.opcode },
-            patched.indices.filterNot { it == noId || it == noPlayer }.map { patched[it].opcode })
+        assertEquals("$where: Facebook's code changed", original.map(::kind),
+            patched.indices.filterNot { it == noId || it == noPlayer }.map { kind(patched[it]) })
 
         val (returns, registryOwner) = registry(bundle, handOver)
         val registry = returns.method
@@ -1318,8 +1334,8 @@ class KeepProgressBarReelsFixtureTest {
         val registers = registry.implementation!!.registerCount
         assertEquals("$registryWhere: with all its arguments, the instance first", listOf(HAND_OVER_PARAMETERS + 1, registers - HAND_OVER_PARAMETERS - 1),
             listOf(kept.registerCount, kept.startRegister))
-        // With no hide flag (589) the flag's register is set to no in between.
-        val set = if (returns.hasFlag) 0 else 1
+        // With no hide flag (589) the flag's register is set to no in between, and a key past v15 copied down.
+        val set = (if (returns.hasFlag) 0 else 1) + (if (returns.keyCopy != null) 1 else 0)
         assertEquals("$registryWhere: then it's told of the ask", REGISTRY_ASKS, asked[test + 1 + set].reference())
         assertEquals("$registryWhere: then Facebook's test of the flag or the key", Opcode.IF_EQZ, asked[test + 2 + set].opcode)
         assertEquals("$registryWhere: something jumps onto the kept call", setOf(test - 1),

@@ -77,10 +77,10 @@ class KeepReelSpeedFixtureTest {
 
     /**
      * The builds whose gear sheet's meet, the labels' length on the flag-on path, jumps past the
-     * flag-off path's own length to the walk (589: LX/0Jsf;->A01). The flag-off one makes its speeds
-     * after its length, so it isn't a meet.
+     * flag-off path's own length to the walk (589's early 707827143 build: LX/0Jsf;->A01; no declared
+     * build). The flag-off one makes its speeds after its length, so it isn't a meet.
      */
-    private val splitWalkBuilds = setOf("589.0.0.103.55")
+    private val splitWalkBuilds = emptySet<String>()
 
     private fun declaredBundles(): Map<String, List<File>> {
         val versions = Fixtures.versions()
