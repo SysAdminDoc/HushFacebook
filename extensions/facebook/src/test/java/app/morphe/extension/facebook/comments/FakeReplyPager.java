@@ -13,12 +13,15 @@ public final class FakeReplyPager {
     public static final class Loader {
         public final Object $paginableList;
         public final int $depth;
+        /** True on a View hidden comments pager, as 588's loader captures it (#678). */
+        public final boolean $isFoldedPager;
         public final Object $modelAdapter = new Object();
         public int runs;
 
-        Loader(Object page, int depth) {
+        Loader(Object page, int depth, boolean folded) {
             $paginableList = page;
             $depth = depth;
+            $isFoldedPager = folded;
         }
 
         public Object invoke() {
@@ -29,16 +32,19 @@ public final class FakeReplyPager {
 
     /**
      * Stands in for the pager's other lambda (588 {@code LX/0Vm6}), which logs that the pager was
-     * seen: it names the list and depth as the loader does, but has no model adapter to load through.
+     * seen: it names the list, depth and fold as the loader does, but has no model adapter to load
+     * through.
      */
     public static final class SeenLogger {
         public final Object $paginableList;
         public final int $depth;
+        public final boolean $isFoldedPager;
         public int runs;
 
-        SeenLogger(Object page, int depth) {
+        SeenLogger(Object page, int depth, boolean folded) {
             $paginableList = page;
             $depth = depth;
+            $isFoldedPager = folded;
         }
 
         public Object invoke() {
@@ -65,8 +71,16 @@ public final class FakeReplyPager {
 
     /** A pager over {@code page} of a thread at {@code depth}. */
     public FakeReplyPager(Object page, int depth) {
-        seen = new SeenLogger(page, depth);
-        loader = new Loader(page, depth);
+        this(page, depth, false);
+    }
+
+    /**
+     * A pager over {@code page} of a thread at {@code depth}, {@code folded} when it's the View
+     * hidden comments row (or View more hidden comments) rather than a plain View more pager.
+     */
+    public FakeReplyPager(Object page, int depth, boolean folded) {
+        seen = new SeenLogger(page, depth, folded);
+        loader = new Loader(page, depth, folded);
     }
 
     /**

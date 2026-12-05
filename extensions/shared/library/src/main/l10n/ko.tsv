@@ -533,6 +533,10 @@ Comments show their replies right away, so there's no View replies to tap.	댓�
 Load whole reply threads	답글 전체 불러오기
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	펼친 답글이 스크롤할 때 계속 불러와져서 "답글 더 보기"를 탭할 필요가 없어요.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	숨겨진 댓글 표시
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Facebook이 "숨겨진 댓글 보기" 뒤에 숨겨 둔 댓글이 그 줄까지 스크롤하면 탭한 것처럼 저절로 불러와져요. 숨겨진 답글도요.
 Hide replies button	답글 숨기기 버튼
 An open reply thread gets a Hide replies button, so you can close it again after reading.	펼친 답글에 "답글 숨기기" 버튼이 생겨서 다 읽은 뒤 다시 닫을 수 있어요.
 Hide replies	답글 숨기기

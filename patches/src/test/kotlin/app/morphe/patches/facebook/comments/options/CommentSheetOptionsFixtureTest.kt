@@ -1388,6 +1388,10 @@ class CommentSheetOptionsFixtureTest {
             assertTrue("${bundle.name}: the loader runs as a no-argument invoke", loaders.single().methods.any {
                 it.name == "invoke" && it.parameterTypes.isEmpty()
             })
+            // Show hidden comments (#678) tells the View hidden comments row from the other pagers by this capture.
+            assertTrue("${bundle.name}: the loader marks a View hidden comments row as folded", loaders.single().fields.any {
+                it.name == "\$isFoldedPager" && it.type == "Z"
+            })
 
             val context = PatchContexts.of(listOf(pager))
             val method = context.mutableClassDefBy(pager.type).methods.single { it.descriptor() == render.descriptor() }

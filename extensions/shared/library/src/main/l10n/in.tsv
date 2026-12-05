@@ -533,6 +533,10 @@ Comments show their replies right away, so there's no View replies to tap.	Komen
 Load whole reply threads	Muat utas balasan lengkap
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Utas balasan yang terbuka terus dimuat saat kamu menggulir, tanpa perlu mengetuk untuk melihat balasan lainnya.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	Tampilkan komentar tersembunyi
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Komentar yang disembunyikan Facebook di balik Lihat komentar tersembunyi dimuat sendiri saat kamu menggulir ke baris itu, sama seperti mengetuknya. Balasan tersembunyi juga.
 Hide replies button	Tombol Sembunyikan balasan
 An open reply thread gets a Hide replies button, so you can close it again after reading.	Utas balasan yang terbuka mendapat tombol Sembunyikan balasan, jadi kamu bisa menutupnya lagi setelah membaca.
 Hide replies	Sembunyikan balasan

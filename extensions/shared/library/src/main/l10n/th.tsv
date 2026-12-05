@@ -533,6 +533,10 @@ Comments show their replies right away, so there's no View replies to tap.	ค�
 Load whole reply threads	โหลดเธรดการตอบกลับทั้งหมด
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	เธรดการตอบกลับที่เปิดอยู่จะโหลดอย่างต่อเนื่องเมื่อคุณเลื่อนดู จึงไม่ต้องแตะ "ดูการตอบกลับเพิ่มเติม"
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	แสดงความคิดเห็นที่ซ่อนอยู่
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	ความคิดเห็นที่ Facebook ซ่อนไว้หลัง "ดูความคิดเห็นที่ซ่อนอยู่" จะโหลดเองเมื่อคุณเลื่อนมาถึงแถวนั้น เหมือนกับการแตะ รวมถึงการตอบกลับที่ซ่อนอยู่ด้วย
 Hide replies button	ปุ่มซ่อนการตอบกลับ
 An open reply thread gets a Hide replies button, so you can close it again after reading.	เธรดการตอบกลับที่เปิดอยู่จะมีปุ่มซ่อนการตอบกลับ เพื่อให้คุณสามารถปิดได้หลังจากอ่านเสร็จ
 Hide replies	ซ่อนการตอบกลับ

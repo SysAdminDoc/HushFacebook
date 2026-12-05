@@ -249,6 +249,10 @@ An emoji drawn right after the Facebook logo at the top of Home, in its own colo
 An open reel caption sits on a dark box, like subtitles, so it's easy to read over a bright video. A change shows from the next reel.	وصف ريل مفتوح يجلس على صندوق داكن، كالترجمة النصية، ليكون سهل القراءة فوق فيديو ساطع. يظهر التغيير من الريل التالي.
 An open reply thread gets a Hide replies button, so you can close it again after reading.	موضوع رد مفتوح يحصل على زر إخفاء الردود، حتى تغلقه مرة أخرى بعد القراءة.
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	موضوع رد مفتوح يبقى يحمّل أثناء التمرير، فلا يوجد عرض ردود أخرى تضغط عليه.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	إظهار التعليقات المخفية
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	التعليقات التي يخفيها فيسبوك خلف عرض التعليقات المخفية تُحمَّل وحدها عند التمرير إلى ذلك الصف، كما لو ضغطت عليه. والردود المخفية أيضًا.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	أندرويد 11 لا يقول أي الروابط تفتح هنا. اضغط لفتح إعدادات هذا التطبيق، ثم الفتح افتراضيًا.
 Android asks which app each time.	أندرويد يسأل عن التطبيق في كل مرة.
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	لا يستطيع أندرويد التحقق من فيسبوك معدّل لروابط فيسبوك. تحديد العناوين بنفسك يرسل تلك الروابط هنا. إعدادات الروابط الأخرى تبقى.

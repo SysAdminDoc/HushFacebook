@@ -185,6 +185,9 @@ public final class CommentSheetOptions {
     /** Counted each time a reply thread's next page is loaded without a tap on View more replies. */
     static final String THREAD_LOADS_IN_FULL = "Reply page loaded without a tap";
 
+    /** Counted each time comments behind View hidden comments are loaded without a tap on it. */
+    static final String HIDDEN_LOADED = "Hidden comments loaded without a tap";
+
     /** Counted each time a View more replies row is built to take a tap anywhere on it. */
     static final String WHOLE_ROW_TAPS = "View more replies row takes a tap anywhere";
 
@@ -1434,6 +1437,12 @@ public final class CommentSheetOptions {
      * again before the page arrives, and never for a pager under a post's own comments, which
      * stays a tap away. Off, paused or cold, the pager is left to Facebook.
      *
+     * <p>Facebook draws its View hidden comments row with the same pager, its loader marked folded
+     * (588 {@code LX/0VmA}'s {@code $isFoldedPager}), and a tap on it loads the hidden comments
+     * through that loader like any other page. While Show hidden comments is on, a folded pager's
+     * loader runs the same way, under a post's own comments too, so the hidden comments come in
+     * as the row is reached (#678). View more comments and the All comments button stay a tap away.
+     *
      * <p>Up to 0.24.0 this switch made the list page on by itself instead, but on Facebook 588 a
      * reply list told to do that drops the pager and never loads its next page, so a long thread
      * stopped after its first page with nothing to tap (#536).
@@ -1442,10 +1451,12 @@ public final class CommentSheetOptions {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, REPLY_PAGERS);
-            if (pager == null || !Utils.settingsReady() || !Settings.LOAD_WHOLE_REPLY_THREADS.get()) return;
-            Runnable nextPage = nextPage(pager);
+            if (pager == null || !Utils.settingsReady()) return;
+            boolean wholeThreads = Settings.LOAD_WHOLE_REPLY_THREADS.get();
+            boolean hiddenComments = Settings.SHOW_HIDDEN_COMMENTS.get();
+            if (!wholeThreads && !hiddenComments) return;
+            Runnable nextPage = nextPage(pager, wholeThreads, hiddenComments);
             if (nextPage == null) return;
-            HookStatus.counted(FAMILY, THREAD_LOADS_IN_FULL);
             Utils.runOnMainThread(nextPage);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reply pager", failure);
@@ -1462,11 +1473,13 @@ public final class CommentSheetOptions {
      * through in {@code $modelAdapter}, with an {@code invoke()} that loads one page. The pager's
      * other lambda, which logs that it was seen (588 {@code LX/0Vm6}), names the list and depth
      * too but loads nothing, so it has no model adapter. Depth 0 is a post's own comments, which are left to
-     * the pager. Null too once that list's page was asked for, so a pager laid out again before
-     * its page arrives asks nothing more.
+     * the pager unless it's folded ({@code $isFoldedPager}, View hidden comments) and
+     * {@code hiddenComments} is on; a reply thread's pager runs while {@code wholeThreads} or,
+     * folded, {@code hiddenComments} is on. Null too once that list's page was asked for, so a
+     * pager laid out again before its page arrives asks nothing more. A page it answers is counted.
      */
     @Nullable
-    static Runnable nextPage(Object pager) throws ReflectiveOperationException {
+    static Runnable nextPage(Object pager, boolean wholeThreads, boolean hiddenComments) throws ReflectiveOperationException {
         for (Class<?> type = pager.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {
                 if (field.getType().isPrimitive() || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
@@ -1478,11 +1491,16 @@ public final class CommentSheetOptions {
                 if (list == null || depth == null || depth.getType() != int.class) continue;
                 if (capture(loader.getClass(), "$modelAdapter") == null) continue;
                 java.lang.reflect.Method invoke = loader.getClass().getMethod("invoke");
-                if (depth.getInt(loader) < 1) return null;
+                java.lang.reflect.Field foldedCapture = capture(loader.getClass(), "$isFoldedPager");
+                boolean folded = foldedCapture != null && foldedCapture.getType() == boolean.class
+                        && foldedCapture.getBoolean(loader);
+                boolean hidden = hiddenComments && folded;
+                if (!hidden && !(wholeThreads && depth.getInt(loader) >= 1)) return null;
                 Object page = list.get(loader);
                 synchronized (pagesAsked) {
                     if (!pagesAsked.add(page == null ? loader : page)) return null;
                 }
+                HookStatus.counted(FAMILY, hidden ? HIDDEN_LOADED : THREAD_LOADS_IN_FULL);
                 return () -> {
                     try {
                         invoke.invoke(loader);

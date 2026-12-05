@@ -357,6 +357,11 @@ internal const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment
  * While the switch is on it runs the pager's loader once per page, the way a tap would, so the rest
  * of a thread follows as it's scrolled, a page at a time and only as far as the reader goes.
  *
+ * Show hidden comments (#678) adds no bytecode: the View hidden comments row, and View more hidden
+ * comments after it, are the same pager with its loader's `$isFoldedPager` capture true (588
+ * `LX/0VmA`), and a tap on that row runs the same loader. The extension runs a folded pager's loader
+ * once per page at any depth while the switch is on, so Facebook sends only what the tap would.
+ *
  * Tap anywhere on View more replies (#219): the row's render names [VIEW_MORE_REPLIES] (584
  * `LX/BbN;->render`). It reads one server-set boolean (584 `LX/4EB;->A09` into v16) and builds its
  * tap target with one static call on either side of a check of it (584 `LX/2C8;->A01`). True, the
@@ -424,7 +429,7 @@ val commentSheetOptionsPatch = patch(
     description = "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose " +
         "finger stopped the scrolling feed, hide the GIF and " +
         "sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, load a whole reply thread as you " +
-        "scroll, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
+        "scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
         "Hushfacebook settings > Comments and writing.",
 ) {
     category("Comments")

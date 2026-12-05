@@ -533,6 +533,10 @@ Comments show their replies right away, so there's no View replies to tap.	Bình
 Load whole reply threads	Tải toàn bộ chuỗi phản hồi
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Chuỗi phản hồi đang mở tiếp tục tải khi bạn cuộn, nên không cần nhấn Xem thêm phản hồi.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	Hiện bình luận bị ẩn
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Bình luận Facebook giấu sau Xem bình luận bị ẩn sẽ tự tải khi bạn cuộn tới hàng đó, giống như khi nhấn vào. Cả phản hồi bị ẩn nữa.
 Hide replies button	Nút Ẩn phản hồi
 An open reply thread gets a Hide replies button, so you can close it again after reading.	Chuỗi phản hồi đang mở sẽ có nút Ẩn phản hồi để bạn đóng lại sau khi đọc.
 Hide replies	Ẩn phản hồi

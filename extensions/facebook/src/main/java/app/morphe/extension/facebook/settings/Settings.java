@@ -2034,6 +2034,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_load_whole_reply_threads", FALSE);
 
     /**
+     * The comments Facebook folds behind a View hidden comments row load as the row comes into
+     * view, the way a tap on it loads them, and hidden replies too
+     * ({@link app.morphe.extension.facebook.comments.CommentSheetOptions}, #678). Off by default. A
+     * change shows on the next comments drawn.
+     */
+    public static final BooleanSetting SHOW_HIDDEN_COMMENTS =
+            new BooleanSetting("hushfacebook_show_hidden_comments", FALSE);
+
+    /**
      * A reply thread a tap opened gets a Hide replies row over it, with its arrow up, that closes it
      * again ({@link app.morphe.extension.facebook.comments.CommentSheetOptions}, #325). Off by
      * default. A change shows on the next comments drawn.

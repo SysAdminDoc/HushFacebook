@@ -494,6 +494,10 @@ Comments show their replies right away, so there's no View replies to tap.	Os co
 Load whole reply threads	Carregar respostas por completo
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Uma conversa aberta continua carregando as respostas enquanto você rola, sem precisar tocar para ver mais.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	Mostrar comentários ocultos
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Os comentários que o Facebook esconde atrás de Ver comentários ocultos carregam sozinhos quando você rola até essa linha, como se tivesse tocado nela. As respostas ocultas também.
 Hide replies button	Botão Ocultar respostas
 An open reply thread gets a Hide replies button, so you can close it again after reading.	Uma conversa de respostas aberta ganha um botão Ocultar respostas, para você fechá-la depois de ler.
 Hide replies	Ocultar respostas

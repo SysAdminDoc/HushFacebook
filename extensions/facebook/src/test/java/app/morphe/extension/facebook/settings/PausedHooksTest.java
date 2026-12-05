@@ -1212,6 +1212,8 @@ public class PausedHooksTest {
                 CommentSheetOptions::skipReactionPicker,
                 () -> CommentSheetOptions.openReplyThreads(false),
                 () -> new FakeReplyPager(1).layOut() > 0,
+                // View hidden comments under a post loads as it's laid out (#678).
+                () -> new FakeReplyPager(new Object(), 0, true).layOut() > 0,
                 () -> CommentSheetOptions.drawsHideRepliesRow(true, false, null, null),
                 () -> !CommentSheetOptions.viewMoreRepliesTextOnly(true),
                 () -> CommentSheetOptions.holdsBottomContent(CommentSheetOptions.RELATED_GROUPS),

@@ -83,9 +83,10 @@ final class MetaSees {
             Settings.SEARCH_DATE_RANGE,
             Settings.SEARCH_POSTS_TAB,
             Settings.SEARCH_VIDEOS_TAB,
-            // Requests nobody tapped for: replies and translations.
+            // Requests nobody tapped for: replies, hidden comments and translations.
             Settings.OPEN_REPLY_THREADS,
             Settings.LOAD_WHOLE_REPLY_THREADS,
+            Settings.SHOW_HIDDEN_COMMENTS,
             Settings.TRANSLATE_EVERY_COMMENT);
 
     /** The red on the dark looks: Material's error tone 60, which reads on the black and charcoal pages. */

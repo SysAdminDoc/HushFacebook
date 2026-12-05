@@ -533,6 +533,10 @@ Comments show their replies right away, so there's no View replies to tap.	I com
 Load whole reply threads	Carica le discussioni di risposte complete
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Una discussione di risposte aperta continua a caricarsi mentre scorri, quindi non c'è Visualizza altre risposte da toccare.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	Mostra commenti nascosti
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	I commenti che Facebook nasconde dietro Visualizza commenti nascosti si caricano da soli quando scorri fino a quella riga, come se la toccassi. Anche le risposte nascoste.
 Hide replies button	Pulsante Nascondi risposte
 An open reply thread gets a Hide replies button, so you can close it again after reading.	Una discussione di risposte aperta riceve un pulsante Nascondi risposte, così puoi richiuderla dopo averla letta.
 Hide replies	Nascondi risposte

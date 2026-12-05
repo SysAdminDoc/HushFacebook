@@ -7,6 +7,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Added
 
 * `Likes and reactions shortcut` under Menu takes you straight to the posts and comments you've liked or reacted to, the page Facebook keeps in your Activity log. It adds Likes and reactions to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row at the end of Settings and privacy in Facebook's Menu, next to Watch history. It starts off. (#677)
+* `Show hidden comments` under Comments and writing loads the comments Facebook tucks behind a View hidden comments row once you scroll to it, the same as tapping the row, and hidden replies inside a thread too. Facebook gets the same request a tap sends, but it's one you didn't tap for, so the switch has the red "!". It starts off. (#678)
 
 ### Fixed
 
