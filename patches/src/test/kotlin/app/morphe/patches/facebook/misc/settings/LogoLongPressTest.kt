@@ -342,10 +342,10 @@ class LogoLongPressTest {
      * it in a static `A0K`, with the touch listener at 153 and the hide at 158, and a new gated path
      * ahead of them wraps the logo in a LinearLayout with a touch listener of its own, which the
      * call at 153 replaces on the logo. 588's Android 9 build keeps 587's static `A0I`, with the
-     * touch listener at 158 and the hide at 163. 589's arm64 build keeps the static `A0I`, with the
-     * touch listener at 148 and the hide back ahead of the tap at 139, where the path with no tap
-     * jumps past the description, as 583's did. Last, where the title bar's constructor that builds
-     * it returns.
+     * touch listener at 158 and the hide at 163. 589's two keep the static `A0I` with the touch
+     * listener at 147 and the hide below the description at 152, where a goto ahead of the tap lands
+     * and the path with the tap jumps over, as 587's did; its Android 9 build makes it `A0H` with the
+     * same indexes and registers. Last, where the title bar's constructor that builds it returns.
      */
     private val pins = mapOf(
         "588.0.0.42.55" to mapOf(
@@ -353,7 +353,11 @@ class LogoLongPressTest {
             "armeabi-v7a" to Pin(153, listOf(6, 2), 158, listOf(6, 7), listOf(120)),
             "arm64-v8a-minapi28-storeless" to Pin(158, listOf(4, 2), 163, listOf(4, 5), listOf(120)),
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to Pin(148, listOf(6, 4), 139, listOf(6, 7), listOf(119))),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to Pin(147, listOf(6, 4), 152, listOf(6, 7), listOf(118)),
+            "armeabi-v7a" to Pin(147, listOf(6, 4), 152, listOf(6, 7), listOf(118)),
+            "arm64-v8a-minapi28-storeless" to Pin(147, listOf(6, 4), 152, listOf(6, 7), listOf(119)),
+        ),
     )
 
     private val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
