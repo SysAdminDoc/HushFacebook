@@ -80,12 +80,17 @@ class VideoCommentBandFixtureTest {
      * How many times each declared build's root writes its config's register besides the load, read
      * 2026-11-18: once on both 588 roots (arm64 LX/0Alc;->render 1387, armv7 LX/0Alf;->render 1386,
      * `move-object v13, v0` for a builder argument on the way to a return), and once on the Android 9+
-     * build's (LX/0AtF;->render 1085, `move-object v13, v1`, read 2026-11-19).
+     * build's (LX/0AtF;->render 1085, `move-object v13, v1`, read 2026-11-19). 589 writes it three
+     * more times on both phone roots and none on its Android 9 build's (read 2026-12-05 from this test).
      */
     private val configOverwrites = mapOf(
         "588.0.0.42.55" to
             mapOf("arm64-v8a" to 1, "armeabi-v7a" to 1, "arm64-v8a-minapi28-storeless" to 1),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to 1),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to 3,
+            "armeabi-v7a" to 3,
+            "arm64-v8a-minapi28-storeless" to 0,
+        ),
     )
 
     /** How [method] is named in a call of it. */

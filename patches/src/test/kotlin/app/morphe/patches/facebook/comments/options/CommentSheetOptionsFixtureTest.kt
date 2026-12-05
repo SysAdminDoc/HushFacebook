@@ -95,15 +95,22 @@ private val EXPAND_NUMBERS = mapOf("588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
 
 /**
  * The builds whose reply sender calls a factory taking the Object[] alone, which sets the number
- * itself (589 arm64 `LX/0Amd;->A0Z` makes `LX/03hE;` with 2).
+ * itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as 589's 707827143 probe build
+ * did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the number over.
  */
-private val EXPAND_INLINED = setOf("589.0.0.103.55")
+private val EXPAND_INLINED = setOf("589.0.0.103.55-arm64-v8a-minapi28")
 
-/** The builds whose comment draw makes the reply sender with a static factory (589 arm64 `LX/07cI;->A0y`). */
-private val SENDER_FACTORIES = setOf("589.0.0.103.55")
+/**
+ * The builds whose comment draw makes the reply sender with a static factory. None of the declared
+ * bundles does; 589's 707827143 probe build did (arm64 `LX/07cI;->A0y`).
+ */
+private val SENDER_FACTORIES = emptySet<String>()
 
-/** The builds whose View replies row loads its arrow in a helper the render calls (589 arm64 `LX/0Cei;->A08`). */
-private val ARROW_HELPERS = setOf("589.0.0.103.55")
+/**
+ * The bundles whose View replies row loads its arrow in a helper the render calls (589 arm64 `LX/0Cei;->A08`).
+ * 589's Android 9 build loads it in the render itself, as 588 does, so this names the phone bundles' files.
+ */
+private val ARROW_HELPERS = setOf("facebook-589.0.0.103.55-arm64-v8a.apkm", "facebook-589.0.0.103.55-armeabi-v7a.apkm")
 
 /** What only the instruction right after a call may be, so nothing goes in front of one. */
 private val RESULT_MOVES = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT)
@@ -1044,7 +1051,7 @@ class CommentSheetOptionsFixtureTest {
             hideRepliesParts(updates.single(), flag, draw, emptyList(), row, classes))
         val parts = findHideRepliesParts(updates.single(), flag, draw, collapsedHolders, row, classes)
         // 589 loads the row's arrow in a helper of the row (arm64 `LX/0Cei;->A08`), a sixth place.
-        val arrowHelper = ARROW_HELPERS.any { name.contains("-$it-") }
+        val arrowHelper = name in ARROW_HELPERS
         assertEquals("$name: the places", if (arrowHelper) 6 else 5, parts.size)
         val (state, sender, section, list, words) = parts.let { listOf(it[0], it[1], it[2], it[3], it[4]) }
         val rest = PatchContexts.of(classes(setOf(state.method.definingClass, sender.method.definingClass, list.method.definingClass)).values.toList())
@@ -1066,7 +1073,25 @@ class CommentSheetOptionsFixtureTest {
         // The sender takes expand's arm for the number, then sends the number in place of expand's.
         val senderWhere = "$name: ${sender.method.descriptor()}"
         val inlined = EXPAND_INLINED.any { name.contains("-$it-") }
-        val (toArm, toUpdate) = added(senderWhere, restMethod(sender.method), sender, listOf(3, if (inlined) 6 else 4))
+        // 589's Android 9 sender (`LX/0bXx;->invoke`) copies the lambda down first, then keeps what
+        // the factory makes in that copy, so past the build the kind is read off the parameter.
+        val stockSender = sender.method.implementation!!.instructions.toList()
+        val lambdaCopy = stockSender.first().takeIf { it.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) }
+            as TwoRegisterInstruction?
+        val copyOverwritten = lambdaCopy != null && stockSender.indices.any { at ->
+            stockSender[at].opcode == Opcode.MOVE_RESULT_OBJECT && (stockSender[at] as OneRegisterInstruction).registerA == lambdaCopy.registerA &&
+                ((stockSender.getOrNull(at - 1) as? ReferenceInstruction)?.reference as? MethodReference)
+                    ?.parameterTypes?.map { it.toString() } == listOf("[Ljava/lang/Object;")
+        }
+        val (toArm, block) = added(senderWhere, restMethod(sender.method), sender,
+            listOf(3, (if (inlined) 6 else 4) + (if (copyOverwritten) 1 else 0)))
+        val toUpdate = if (!copyOverwritten) block else {
+            assertEquals("$senderWhere: copies the lambda from the parameter again", Opcode.MOVE_OBJECT_FROM16, block[0].opcode)
+            val copied = block[0] as TwoRegisterInstruction
+            assertEquals("$senderWhere: from the parameter the sender copied it from", lambdaCopy!!.registerB, copied.registerB)
+            assertEquals("$senderWhere: and reads the kind off it", copied.registerA, (block[1] as TwoRegisterInstruction).registerB)
+            block.drop(1)
+        }
         assertEquals("$senderWhere: the switch's shape", listOf(Opcode.CONST_16, Opcode.IF_NE, Opcode.CONST_16), toArm.map { it.opcode })
         assertEquals("$senderWhere: looks for the number", HIDE_REPLIES, toArm[0].literal())
         // The arm taken is the stock switch's arm that reaches "expand replies" before another arm
@@ -1102,7 +1127,10 @@ class CommentSheetOptionsFixtureTest {
         // Up to 586 the sender reads the number into its switch first thing. 587's sender is a
         // static (lambda, int) method switching on the int, which the lambda's invoke reads from
         // the field and hands over.
-        val opening = sender.method.implementation!!.instructions.first()
+        // 589's Android 9 sender (`LX/0bXx;->invoke`) copies the lambda down first and reads off the copy.
+        val opening = sender.method.implementation!!.instructions.take(2).let { (first, second) ->
+            if (first.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)) second else first
+        }
         val switchKind = if (opening.opcode == Opcode.IGET) opening.reference() else {
             val lambdaType = sender.method.definingClass
             val invoke = classes(setOf(lambdaType)).getValue(lambdaType).methods.single { it.name == "invoke" && it.implementation != null }
@@ -1120,7 +1148,7 @@ class CommentSheetOptionsFixtureTest {
         } else {
             // The factory took the Object[] alone, so the update is made again just past it, the way
             // the factory makes it, over the register Facebook keeps it in.
-            val starts = built.indexOf(toUpdate[0])
+            val starts = built.indexOf(block[0])
             val stockBuild = built[starts - 2]
             val factory = (stockBuild as ReferenceInstruction).reference as MethodReference
             assertEquals("$senderWhere: right past a call to a factory of an Object[] alone",

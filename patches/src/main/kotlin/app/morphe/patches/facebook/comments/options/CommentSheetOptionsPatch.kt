@@ -1723,15 +1723,20 @@ private fun hideInState(update: Method, flag: FieldReference): Insertion {
     )
 }
 
-/** The sender lambda's kind: the int field the sender switches on, and the register holding the lambda there. */
-internal class SenderKind(val field: FieldReference, val self: Int)
+/**
+ * The sender lambda's kind: the int field the sender switches on, the register holding the lambda
+ * there, and the instruction where it's read ([readAt]), from which on that register holds the lambda.
+ * Where the sender copied the lambda down first, [origin] is the parameter register it came from.
+ */
+internal class SenderKind(val field: FieldReference, val self: Int, val readAt: Int = 0, val origin: Int? = null)
 
 /**
  * The field [sender] switches on first thing, and where the lambda is. Up to 586 the sender is the
- * lambda's own invoke, reading the field into the switch's register first thing. 587 (arm64
- * `LX/0HDG;->A0C`) is a static (lambda, int) method of the lambda switching on the int first
- * thing; the lambda's invoke reads its one int field and hands it over for every number its own
- * switch leaves out, Hide replies' among them. [lambda] is the sender's class.
+ * lambda's own invoke, reading the field into the switch's register first thing. 589's Android 9
+ * build (`LX/0bXx;->invoke`, 26 registers) copies the lambda into a low local first and reads the
+ * field off the copy. 587 (arm64 `LX/0HDG;->A0C`) is a static (lambda, int) method of the lambda
+ * switching on the int first thing; the lambda's invoke reads its one int field and hands it over
+ * for every number its own switch leaves out, Hide replies' among them. [lambda] is the sender's class.
  */
 internal fun senderKind(sender: Method, lambda: () -> ClassDef): SenderKind {
     val where = sender.descriptor()
@@ -1742,6 +1747,16 @@ internal fun senderKind(sender: Method, lambda: () -> ClassDef): SenderKind {
     val read = code[0].takeIf { it.opcode == Opcode.IGET }
     if (read != null && switch == 1 && (read as TwoRegisterInstruction).registerA == on) {
         return SenderKind(read.field()!!, read.registerB)
+    }
+    if (!AccessFlags.STATIC.isSet(sender.accessFlags) && switch == 2) {
+        val words = sender.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+        val self = sender.implementation!!.registerCount - words - 1
+        val copy = code[0].takeIf { it.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) }
+            as? TwoRegisterInstruction
+        val copied = code[1].takeIf { it.opcode == Opcode.IGET } as? TwoRegisterInstruction
+        if (copy != null && copy.registerB == self && copied != null && copied.registerB == copy.registerA && copied.registerA == on) {
+            return SenderKind(code[1].field()!!, copy.registerA, readAt = 1, origin = self)
+        }
     }
     val parameters = sender.parameterTypes.map { it.toString() }
     if (!AccessFlags.STATIC.isSet(sender.accessFlags) || parameters != listOf(sender.definingClass, "I") || switch != 0 ||
@@ -1803,7 +1818,14 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
     }
     val taken = setOf(number, made, self)
     if (!ranIntoOnlyFromBefore(sender, at)) refuse("$where has a jump to where it builds its update")
-    sender.requireSameValue(at, 0, self)
+    // 589's Android 9 sender (`LX/0bXx;->invoke`) keeps the update its factory makes in the low copy
+    // of the lambda, so past the build the kind is read off the parameter the copy was made from.
+    val origin = senderKind.origin
+    val lambdaFrom = when {
+        sender.writersReaching(at, self).toSet() == sender.writersReaching(senderKind.readAt, self).toSet() -> null
+        origin != null && sender.writersReaching(at, origin) == listOf(-1) -> origin
+        else -> refuse("$where: v$self holds something else at instruction $at than at ${senderKind.readAt}")
+    }
 
     val (wanted) = lowFreeRegisters(sender, switch, 1, setOf(on))
     // 585's Android 9 build sends from a merged lambda (`LX/0D8q;->invoke`) with one low register
@@ -1837,6 +1859,10 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
             add-int/lit16 v$read, v$read, -$HIDE_REPLIES
             if-nez v$read, :keep
         """
+    val readKind = if (lambdaFrom == null) "iget v$read, v$self, ${kind.smali()}" else """
+                move-object/from16 v$read, v$lambdaFrom
+                iget v$read, v$read, ${kind.smali()}
+            """
     return key to listOf(
         Insertion(
             switch,
@@ -1849,7 +1875,7 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
         Insertion(
             at,
             """
-                iget v$read, v$self, ${kind.smali()}
+                $readKind
                 $compare
                 $send
             """,
