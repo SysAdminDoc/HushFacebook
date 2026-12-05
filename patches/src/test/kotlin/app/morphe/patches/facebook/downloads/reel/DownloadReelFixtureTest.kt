@@ -69,10 +69,13 @@ class DownloadReelFixtureTest {
         "588.0.0.42.55 armeabi-v7a" to "before=39 scratch=2 sources=[71, 1, 33, 11, 23, 21] layout=240 v8",
         // 588's Android 9 build reads the player from its copy (v31) and the layout flag in the builder.
         "588.0.0.42.55 arm64-v8a-minapi28-storeless" to "before=43 scratch=1 sources=[68, 10, 31, 14, 23, 21] layout=193 v7",
-        // 589's render (LX/09Mw;->A18, read 2026-12-02): the loop exits at 510 into the run to the
-        // assembly call at 550, v2 to v7 are written at 513 to 518 before anything reads them, the
-        // player comes from its field copy (v31) and the layout flag meets at 227 in v6.
-        "589.0.0.103.55 arm64-v8a" to "before=40 scratch=2 sources=[100, 8, 31, 12, 23, 21] layout=227 v6",
+        // 589's render (read 2026-12-02 on build 707827143, 2026-12-05 on 707827137 and 707827136): the
+        // loop exits into the run to the assembly call 40 instructions on, v2 to v7 are written before
+        // anything reads them, the player comes from its field copy and the layout flag meets at 228 in v6.
+        "589.0.0.103.55 arm64-v8a" to "before=40 scratch=2 sources=[102, 8, 33, 12, 23, 21] layout=228 v6",
+        "589.0.0.103.55 armeabi-v7a" to "before=40 scratch=2 sources=[102, 8, 33, 12, 23, 21] layout=228 v6",
+        // 589's Android 9 build (707827135, read 2026-12-05) gives the block its six scratch registers from v31.
+        "589.0.0.103.55 arm64-v8a-minapi28-storeless" to "before=37 scratch=31 sources=[99, 5, 30, 12, 23, 21] layout=229 v7",
     )
 
     /** How many values the More sheet's builder hands its row helper first thing: 589's lookup takes the user session too. */
