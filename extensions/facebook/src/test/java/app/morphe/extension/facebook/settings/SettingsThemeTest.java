@@ -1,0 +1,498 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.settings;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.preference.Preference;
+import android.preference.PreferenceGroup;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.ListView;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.PauseForTests;
+import app.morphe.extension.shared.settings.Setting;
+import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
+import app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart;
+
+/**
+ * The settings' shared Hush look: the logo beside the name, the notice under it with Got it,
+ * categories in five groups on cards with colored tiles, a page of its own per category with its
+ * icon beside its name, Reset to defaults with Undo, pill switches and the green button that
+ * applies changes waiting on a restart.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30, qualifiers = "w390dp-h844dp-night-xhdpi")
+// Legacy graphics report every typeface as regular, so a bold one needs the native mode.
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@SuppressWarnings("deprecation")
+public class SettingsThemeTest {
+    private static final String NOTICE = "hushfacebook_risk_notice";
+    private static final String GOT_IT = "hushfacebook_risk_notice_got_it";
+    private static final String DISMISSED = "hushfacebook_risk_notice_dismissed";
+    private static final String HERO_TILE = "hushfacebook_page_hero_tile";
+    private static final String HERO_TITLE = "hushfacebook_page_hero_title";
+    private static final String RESTART_BAR = "hushfacebook_restart_bar";
+    private static final String UNDO_BAR = "hushfacebook_undo_bar";
+    private static final String RESET = "action_reset_page";
+    private static final String SUSPENDED = "hushfacebook_account_suspended";
+    private static final String SUSPENDED_HELP = "action_suspended_help";
+    private static final String LIST_TOGGLE = "action_view_list";
+    private static final String GRID_TOGGLE = "action_view_grid";
+    private static final String OWN_PAGE = "hushfacebook_settings_category_own_page";
+
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
+    private ActivityController<Activity> controller;
+    private SettingsDialog dialog;
+    private HushfacebookPreferenceFragment page;
+
+    @Before public void open() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
+        PauseForTests.resume();
+        // A setting keeps its value for the whole sandbox, and an earlier class may have turned
+        // either look off: this class tests them as they come.
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
+        Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        dialog = SettingsL10nTest.show(controller.get());
+        page = SettingsL10nTest.pageOf(dialog);
+    }
+
+    @After public void close() {
+        controller.close();
+        PatchFamily.inBuildForTests = null;
+        AbstractPreferenceFragment.restartPending.clear();
+        ReopenSettingsAfterRestart.setRestarterForTests(null);
+        PauseForTests.resume();
+    }
+
+    @Test public void theLogoSitsBesideTheNameOnOneRow() {
+        layout();
+        View logo = root().findViewWithTag(SettingsHeader.ICON);
+        TextView name = root().findViewWithTag(SettingsHeader.NAME);
+        TextView version = root().findViewWithTag(SettingsHeader.VERSION);
+        assertEquals(dp(44), logo.getWidth());
+        assertEquals(dp(44), logo.getHeight());
+        Rect logoAt = inRoot(logo);
+        Rect nameAt = inRoot(name);
+        Rect versionAt = inRoot(version);
+        assertTrue("the name isn't beside the logo", nameAt.top < logoAt.bottom && nameAt.bottom > logoAt.top);
+        assertEquals("the gap between the logo and the name", dp(12), nameAt.left - logoAt.right);
+        assertTrue("the version isn't under the name", versionAt.top >= nameAt.bottom && versionAt.left == nameAt.left);
+        assertEquals(sp(22), name.getTextSize(), 0.5f);
+        assertTrue(name.getTypeface() != null && name.getTypeface().isBold());
+        assertEquals(1, name.getMaxLines());
+        assertEquals(android.text.TextUtils.TruncateAt.END, name.getEllipsize());
+        assertEquals("the logo doesn't line up with the cards' text", dp(32), logoAt.left - root().getPaddingLeft());
+    }
+
+    @Test public void theNoticeSaysWhatWeKnowAndGotItTakesItAwayForGood() {
+        layout();
+        View notice = root().findViewWithTag(NOTICE);
+        assertNotNull("no risk notice on the main page", notice);
+        assertEquals(View.VISIBLE, notice.getVisibility());
+        List<String> words = texts(notice);
+        assertTrue(words.toString(), words.contains("About your account"));
+        assertTrue(words.toString(), words.contains("Facebook doesn't allow changed versions of its app. So far we haven't "
+                + "seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! "
+                + "change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather "
+                + "keep that private."));
+        for (String word : words) assertFalse("the notice claims a ban: " + word, word.contains("could get banned"));
+        View search = (View) findSearch(root()).getParent();
+        assertTrue("the notice isn't between the header and Search",
+                inRoot(notice).top >= inRoot(root().findViewWithTag(SettingsHeader.ICON)).bottom
+                        && inRoot(notice).bottom <= inRoot(search).top);
+
+        TextView gotIt = root().findViewWithTag(GOT_IT);
+        assertEquals("Got it", gotIt.getText().toString());
+        assertEquals(sp(15), gotIt.getTextSize(), 0.5f);
+        assertTrue(gotIt.getMinHeight() >= dp(48));
+        assertEquals(Button.class.getName(), String.valueOf(gotIt.createAccessibilityNodeInfo().getClassName()));
+        assertTrue(gotIt.performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.GONE, notice.getVisibility());
+        assertTrue(controller.get().getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE)
+                .getBoolean(DISMISSED, false));
+
+        reopen();
+        View again = root().findViewWithTag(NOTICE);
+        assertTrue("the notice came back", again == null || again.getVisibility() != View.VISIBLE);
+    }
+
+    @Test public void theCategoriesSitInFiveGroupsOnCardsWithColoredTiles() {
+        List<String> groups = new ArrayList<>();
+        for (Preference row : rows()) {
+            if (row instanceof CategoryGroups.Label) groups.add(String.valueOf(row.getTitle()));
+            assertFalse("chips on the main page", row instanceof CategoryStrip);
+        }
+        assertEquals(Arrays.asList("Privacy", "Content", "Media and storage", "Look", "App"), groups);
+        int privacy = position("hushfacebook_category_group_0");
+        assertEquals("the privacy category isn't first", "section_Privacy", rows().get(privacy + 1).getKey());
+
+        View feed = rowView("section_News feed");
+        ImageView icon = feed.findViewById(android.R.id.icon);
+        assertEquals(dp(30), icon.getLayoutParams().width);
+        assertTrue(icon.getBackground() instanceof GradientDrawable);
+        assertEquals(0xFF44B4E8, ((GradientDrawable) icon.getBackground()).getColor().getDefaultColor());
+        assertEquals(dp(6), icon.getPaddingLeft());
+        GradientDrawable card = card(rowView("section_Privacy"));
+        assertEquals("the card's corners", dp(14), card.getCornerRadii()[0], 0.5f);
+    }
+
+    @Test public void theMainPageEndsWithReportTheViewsBackupSuspendedAndSupport() {
+        List<String> keys = new ArrayList<>();
+        for (Preference row : rows()) keys.add(row.getKey());
+        int report = keys.indexOf(SettingsNavigation.REPORT);
+        int list = keys.indexOf(LIST_TOGGLE);
+        int grid = keys.indexOf(GRID_TOGGLE);
+        int export = keys.indexOf(SettingsBackupPreference.keyFor(SettingsBackupPreference.EXPORT));
+        int importing = keys.indexOf(SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT));
+        int suspended = keys.indexOf(SUSPENDED);
+        int support = keys.indexOf(HushfacebookPages.SUPPORT);
+        assertTrue(keys.toString(), report > position("section_About") && report < list && list < grid
+                && grid < export && export < importing && importing < suspended && suspended < support);
+        Preference supportRow = rows().get(support);
+        assertEquals("Support Hushfacebook", String.valueOf(supportRow.getTitle()));
+        assertNull("Support has a line under it", supportRow.getSummary());
+        assertEquals(0xFFFF4064, tileColor(rowView(HushfacebookPages.SUPPORT)));
+        assertEquals(0xFFFF9E17, tileColor(rowView(SettingsNavigation.REPORT)));
+        assertEquals(0xFF98989C, tileColor(rowView(LIST_TOGGLE)));
+        assertEquals(0xFFFF4C42, tileColor(rowView(SUSPENDED)));
+
+        tap(SUSPENDED);
+        int help = position(SUSPENDED_HELP);
+        assertTrue("If your account gets suspended didn't open in place", help > position(SUSPENDED));
+        assertEquals(app.morphe.extension.shared.L10n.isolate("facebook.com/help/103873106370583"),
+                String.valueOf(rows().get(help).getSummary()));
+        tap(SUSPENDED);
+        assertEquals(-1, position(SUSPENDED_HELP));
+    }
+
+    @Test public void quickSetupsAreGone() {
+        for (String name : new String[]{"app.morphe.extension.facebook.settings.QuickSetupKeys",
+                "app.morphe.extension.shared.settings.preference.QuickSetups"}) {
+            try {
+                Class.forName(name);
+                fail(name + " is still built");
+            } catch (ClassNotFoundException expected) {
+                // Gone.
+            }
+        }
+        assertFalse(titlesIn(page.getPreferenceScreen()).contains("Quick setups"));
+    }
+
+    @Test public void aCategoryOpensOnAPageOfItsOwn() {
+        Setting<?> ownPage = Setting.getSettingFromPath(OWN_PAGE);
+        assertNotNull("no Categories on their own page switch", ownPage);
+        assertEquals(Boolean.TRUE, ownPage.defaultValue);
+        tap("section_Downloads");
+        layout();
+        for (Preference row : rows()) {
+            assertFalse("another category's row on the page: " + row.getKey(),
+                    row.getKey() != null && row.getKey().startsWith("section_"));
+        }
+        View hero = null;
+        boolean chipsFirst = false;
+        ListView list = list();
+        for (int i = 0; i < list.getCount(); i++) {
+            if (rows().get(i) instanceof CategoryStrip && hero == null) chipsFirst = true;
+            View row = list.getAdapter().getView(i, null, list);
+            // The list tags each row with its item, so the hero row is the one holding its name.
+            View name = row.findViewWithTag(HERO_TITLE);
+            if (name != null) {
+                hero = (View) name.getParent();
+                break;
+            }
+        }
+        assertNotNull("no icon and name at the top of the page", hero);
+        assertTrue("the chips aren't over the page", chipsFirst);
+        TextView title = hero.findViewWithTag(HERO_TITLE);
+        assertEquals("Downloads", title.getText().toString());
+        assertEquals(sp(22), title.getTextSize(), 0.5f);
+        assertEquals(1, title.getMaxLines());
+        assertTrue(title.isAccessibilityHeading());
+        View tile = hero.findViewWithTag(HERO_TILE);
+        assertEquals(dp(44), tile.getLayoutParams().width);
+        assertEquals(Gravity.CENTER, ((android.widget.LinearLayout) hero).getGravity() & Gravity.CENTER);
+        assertEquals(RESET, rows().get(rows().size() - 1).getKey());
+
+        View notice = root().findViewWithTag(NOTICE);
+        assertTrue(notice == null || notice.getVisibility() != View.VISIBLE);
+        assertEquals(View.VISIBLE, ((View) findSearch(root()).getParent()).getVisibility());
+        ViewGroup bar = (ViewGroup) root().getChildAt(0);
+        for (int i = 1; i < bar.getChildCount(); i++) {
+            assertTrue("the bar shows more than Back", bar.getChildAt(i).getVisibility() != View.VISIBLE
+                    || bar.getChildAt(i) instanceof ViewGroup && !anyShown((ViewGroup) bar.getChildAt(i)));
+        }
+
+        assertTrue(SettingsL10nTest.backOf(dialog).performClick());
+        ShadowLooper.idleMainLooper();
+        assertTrue("Back didn't come home", position("section_Downloads") >= 0);
+    }
+
+    @Test public void resetToDefaultsPutsThePageBackAndUndoReturnsIt() {
+        Settings.HIDE_SPONSORED_POSTS.save(false);
+        page.navigation.navigate("News feed");
+        assertEquals("Reset to defaults", String.valueOf(rows().get(position(RESET)).getTitle()));
+        tap(RESET);
+        assertTrue(Settings.HIDE_SPONSORED_POSTS.get());
+        View undoBar = root().findViewWithTag(UNDO_BAR);
+        assertNotNull(undoBar);
+        assertEquals(View.VISIBLE, undoBar.getVisibility());
+        View undo = withText(undoBar, "Undo");
+        assertNotNull(undo);
+        assertTrue(undo.performClick());
+        ShadowLooper.idleMainLooper();
+        assertFalse(Settings.HIDE_SPONSORED_POSTS.get());
+        assertEquals(View.GONE, undoBar.getVisibility());
+    }
+
+    @Test public void aWaitingChangeShowsTheGreenButtonUnderThePage() {
+        List<Context> restarted = new ArrayList<>();
+        ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
+        AbstractPreferenceFragment.restartPending.add(Settings.MARKETPLACE_ONLY.key);
+        page.navigation.navigate("Downloads");
+        layout();
+        assertEquals("the old restart row is still in the list", -1, position("action_restart_to_apply"));
+        TextView bar = root().findViewWithTag(RESTART_BAR);
+        assertNotNull(bar);
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        assertEquals("Tap to apply changes", bar.getText().toString());
+        assertEquals(Gravity.CENTER, bar.getGravity() & Gravity.CENTER);
+        assertTrue(bar.getTypeface().isBold());
+        assertEquals(sp(15), bar.getTextSize(), 0.5f);
+        assertEquals(0xFFFFFFFF, bar.getCurrentTextColor());
+        assertTrue(bar.getMinHeight() >= dp(56));
+        Drawable surface = ((RippleDrawable) bar.getBackground()).getDrawable(0);
+        assertEquals(0xFF2E7D32, ((GradientDrawable) surface).getColor().getDefaultColor());
+        assertEquals(dp(14), ((GradientDrawable) surface).getCornerRadius(), 0.5f);
+        assertEquals(Button.class.getName(), String.valueOf(bar.createAccessibilityNodeInfo().getClassName()));
+        Drawable[] ends = bar.getCompoundDrawablesRelative();
+        assertEquals("the chevron isn't as wide as the tile", ends[0].getBounds().width(), ends[2].getBounds().width());
+
+        assertTrue(bar.performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(1, restarted.size());
+        String state = ReopenSettingsAfterRestart.takeFresh(Setting.preferences.preferences,
+                android.os.SystemClock.elapsedRealtime());
+        assertNotNull(state);
+        AbstractPreferenceFragment.restartPending.clear();
+        dialog.dismissAllowingStateLoss();
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        dialog = SettingsDialog.onPage(state);
+        dialog.show(controller.get().getFragmentManager(), "hushfacebook_settings");
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        page = SettingsL10nTest.pageOf(dialog);
+        assertTrue("the restart didn't land on Downloads", page.navigation.isExpanded("Downloads"));
+        assertEquals(-1, position("section_Downloads"));
+        TextView gone = root().findViewWithTag(RESTART_BAR);
+        assertEquals("the button stayed with nothing waiting", View.GONE, gone.getVisibility());
+    }
+
+    @Test public void switchesArePillsAndDescriptionsSitBehindTheQuestionMark() {
+        assertEquals(Boolean.TRUE, Settings.DESCRIPTIONS_BEHIND_INFO.defaultValue);
+        page.navigation.navigate("News feed");
+        View row = rowView(Settings.HIDE_SPONSORED_POSTS.key);
+        Switch toggle = row.findViewById(android.R.id.switch_widget);
+        assertEquals(dp(52), toggle.getSwitchMinWidth());
+        assertEquals(dp(52), toggle.getTrackDrawable().getIntrinsicWidth());
+        assertEquals(dp(32), toggle.getTrackDrawable().getIntrinsicHeight());
+        int[] on = {android.R.attr.state_enabled, android.R.attr.state_checked};
+        assertEquals(0xFF2E9E4C, toggle.getTrackTintList().getColorForState(on, 0));
+        assertEquals(0xFFFFFFFF, toggle.getThumbTintList().getColorForState(on, 0));
+        TextView title = row.findViewById(android.R.id.title);
+        assertNotNull("no ? beside the switch", title.getCompoundDrawablesRelative()[2]);
+        assertEquals("the description still shows", View.GONE, row.findViewById(android.R.id.summary).getVisibility());
+    }
+
+    @Test public void thePinnedChipsEndInAHairline() {
+        page.navigation.navigate("Downloads");
+        View pinned = ((ViewGroup) list().getParent()).findViewWithTag(CategoryStrip.PINNED_TAG);
+        assertNotNull(pinned);
+        assertTrue(pinned.getBackground() instanceof LayerDrawable);
+        LayerDrawable layers = (LayerDrawable) pinned.getBackground();
+        assertEquals(2, layers.getNumberOfLayers());
+    }
+
+    @Test public void withOwnPagesOffASectionOpensInPlace() {
+        Setting<?> ownPage = Setting.getSettingFromPath(OWN_PAGE);
+        assertNotNull(ownPage);
+        ((app.morphe.extension.shared.settings.BooleanSetting) ownPage).save(false);
+        reopen();
+        tap("section_Downloads");
+        assertTrue(position("section_Downloads") >= 0);
+        assertTrue(page.navigation.isExpanded("Downloads"));
+        assertTrue(position("section_News feed") >= 0);
+    }
+
+    private void reopen() {
+        dialog.dismissAllowingStateLoss();
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        dialog = SettingsL10nTest.show(controller.get());
+        page = SettingsL10nTest.pageOf(dialog);
+        layout();
+    }
+
+    private ViewGroup root() { return (ViewGroup) dialog.getView(); }
+
+    private ListView list() { return dialog.getView().findViewById(android.R.id.list); }
+
+    private void layout() {
+        View root = root();
+        for (int pass = 0; pass < 2; pass++) {
+            root.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1688, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, 780, 1688);
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    private List<Preference> rows() {
+        List<Preference> rows = new ArrayList<>();
+        for (int i = 0; i < list().getCount(); i++) rows.add((Preference) list().getItemAtPosition(i));
+        return rows;
+    }
+
+    private int position(String key) {
+        List<Preference> rows = rows();
+        for (int i = 0; i < rows.size(); i++) if (key.equals(rows.get(i).getKey())) return i;
+        return -1;
+    }
+
+    private View rowView(String key) {
+        int at = position(key);
+        assertTrue("no row " + key, at >= 0);
+        return list().getAdapter().getView(at, null, list());
+    }
+
+    private void tap(String key) {
+        int at = position(key);
+        assertTrue("no row " + key, at >= 0);
+        View row = list().getAdapter().getView(at, null, list());
+        assertTrue(list().performItemClick(row, at, list().getAdapter().getItemId(at)));
+        ShadowLooper.idleMainLooper();
+    }
+
+    private static int tileColor(View row) {
+        ImageView icon = row.findViewById(android.R.id.icon);
+        assertTrue("no tile behind the icon", icon.getBackground() instanceof GradientDrawable);
+        return ((GradientDrawable) icon.getBackground()).getColor().getDefaultColor();
+    }
+
+    private static GradientDrawable card(View row) {
+        Drawable background = row.getBackground();
+        if (background instanceof RippleDrawable) background = ((RippleDrawable) background).getDrawable(0);
+        assertTrue(String.valueOf(background), background instanceof InsetDrawable);
+        return (GradientDrawable) ((InsetDrawable) background).getDrawable();
+    }
+
+    private Rect inRoot(View view) {
+        Rect rect = new Rect(0, 0, view.getWidth(), view.getHeight());
+        root().offsetDescendantRectToMyCoords(view, rect);
+        return rect;
+    }
+
+    private static List<String> texts(View view) {
+        List<String> found = new ArrayList<>();
+        if (view instanceof TextView) found.add(((TextView) view).getText().toString());
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) found.addAll(texts(group.getChildAt(i)));
+        }
+        return found;
+    }
+
+    private static View withText(View view, String text) {
+        if (view instanceof TextView && text.contentEquals(((TextView) view).getText())) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = withText(group.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static boolean anyShown(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) if (group.getChildAt(i).getVisibility() == View.VISIBLE) return true;
+        return false;
+    }
+
+    private static List<String> titlesIn(PreferenceGroup group) {
+        List<String> titles = new ArrayList<>();
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference row = group.getPreference(i);
+            titles.add(String.valueOf(row.getTitle()));
+            if (row instanceof PreferenceGroup) titles.addAll(titlesIn((PreferenceGroup) row));
+        }
+        return titles;
+    }
+
+    private static EditText findSearch(View view) {
+        if (view instanceof EditText) return (EditText) view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                EditText found = findSearch(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private int dp(int value) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
+                controller.get().getResources().getDisplayMetrics()));
+    }
+
+    private float sp(int value) {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value,
+                controller.get().getResources().getDisplayMetrics());
+    }
+}

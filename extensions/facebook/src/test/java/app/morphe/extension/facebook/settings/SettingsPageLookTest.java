@@ -41,8 +41,8 @@ import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 /**
- * The two ways the settings page can look, both off to start: the sections as tiles, and each
- * switch's description behind an "i" at the end of its name.
+ * The two ways the settings page can look: the sections as tiles, off to start, and each switch's
+ * description behind a "?" at the end of its name, on to start as HushGram's are.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, qualifiers = "w390dp-h844dp-night-xhdpi")
@@ -62,6 +62,10 @@ public class SettingsPageLookTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // Both looks as they come, whatever an earlier class in this sandbox left, with sections
+        // opening in place so the tiles keep the section they open under them.
+        for (String key : new String[]{GRID, INFO}) Setting.getSettingFromPath(key).resetToDefault();
+        Settings.CATEGORY_OWN_PAGE.save(false);
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
         dialog = SettingsL10nTest.show(controller.get());
         page = SettingsL10nTest.pageOf(dialog);
@@ -74,15 +78,17 @@ public class SettingsPageLookTest {
             if (setting != null) setting.resetToDefault();
         }
         PatchFamily.inBuildForTests = null;
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
         PauseForTests.resume();
     }
 
-    @Test public void bothLooksStartOffAndSitInAppearance() {
+    @Test public void theTilesStartOffTheDescriptionsStartBehindTheMarkAndBothSitInAppearance() {
         for (String key : new String[]{GRID, INFO}) {
             Setting<?> setting = Setting.getSettingFromPath(key);
             assertNotNull("no setting " + key, setting);
-            assertEquals(key, Boolean.FALSE, setting.defaultValue);
-            assertEquals(key, Boolean.FALSE, setting.savedValue());
+            Boolean comes = key.equals(INFO);
+            assertEquals(key, comes, setting.defaultValue);
+            assertEquals(key, comes, setting.savedValue());
         }
         assertFalse(contains(GRID_ROW));
         assertTrue(contains("section_News feed"));
@@ -118,8 +124,6 @@ public class SettingsPageLookTest {
     }
 
     @Test public void aDescriptionGoesBehindTheInfoMarkAndATapOnItShowsIt() {
-        tap("section_Appearance");
-        tap(INFO);
         page.navigation.navigate("News feed");
         String key = Settings.HIDE_FEED_REELS.key;
         View row = laidOut(rowView(key));
@@ -135,9 +139,10 @@ public class SettingsPageLookTest {
         assertEquals(String.valueOf(page.findPreference(key).getSummary()), String.valueOf(message.getText()));
         shown.dismiss();
 
-        // Off again, the description is back under the name.
+        // Off, the description is back under the name.
         page.navigation.navigate("Appearance");
         tap(INFO);
+        assertEquals(Boolean.FALSE, Setting.getSettingFromPath(INFO).savedValue());
         page.navigation.navigate("News feed");
         row = laidOut(rowView(key));
         assertEquals(View.VISIBLE, row.findViewById(android.R.id.summary).getVisibility());

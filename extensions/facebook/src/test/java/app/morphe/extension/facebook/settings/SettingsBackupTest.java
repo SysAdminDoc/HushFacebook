@@ -203,8 +203,7 @@ public class SettingsBackupTest {
                 BaseSettings.DEBUG_LOG_FILTERS, BaseSettings.DEBUG_STACKTRACE, BaseSettings.DEBUG_TOAST_ON_ERROR,
                 BaseSettings.CAPTURE_JAVA_CRASHES, BaseSettings.MORPHE_LANGUAGE, BaseSettings.SHOW_MENU_ICONS,
                 BaseSettings.FIRST_TIME_APP_LAUNCHED, BaseSettings.EXPERIMENTAL_APP_CONFIRMED,
-                BaseSettings.CHECK_ENVIRONMENT_WARNINGS_ISSUED, BaseSettings.HIDE_QUICK_SETUPS,
-                BaseSettings.SETTINGS_LANGUAGE);
+                BaseSettings.CHECK_ENVIRONMENT_WARNINGS_ISSUED, BaseSettings.SETTINGS_LANGUAGE);
     }
 
     private static final String EXPORT_ROW = "action_export_settings";
@@ -4328,59 +4327,94 @@ public class SettingsBackupTest {
     }
 
     /**
-     * An export asked for just before a Quick setup, whose worker gets to run only once the setup
-     * is halfway down its rows. A worker reading the switches at that moment finds some of the
-     * setup's switches on and the rest still off, a mix nobody chose, and that's where exports used
-     * to read them. The file holds every switch as it was when the export was asked for, and an
-     * export asked for after the setup holds all of it.
+     * An export asked for just before Reset to defaults, whose worker gets to run as the reset's
+     * first switch is announced. The reset saves the page's switches in one batch, so a worker
+     * reading then finds every one of them back and never a mix nobody chose. The file holds every
+     * switch as it was when the export was asked for, and an export asked for after the reset holds
+     * all of it.
      */
     @Test
-    public void anExportOverlappingAQuickSetupHoldsTheChoicesFromBeforeIt() throws Exception {
-        for (BooleanSetting setting : QuickSetupKeys.QUIET) setting.save(false);
+    public void anExportOverlappingAResetToDefaultsHoldsTheChoicesFromBeforeIt() throws Exception {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();
-            HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            SettingsDialog dialog = SettingsL10nTest.show(activity);
+            HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(dialog);
             List<BooleanSetting> flipped = new ArrayList<>();
-            for (BooleanSetting setting : QuickSetupKeys.QUIET) {
-                Preference row = page.findPreference(setting.key);
-                if (row instanceof TwoStatePreference && !((TwoStatePreference) row).isChecked()) flipped.add(setting);
+            for (Preference section : page.sections()) {
+                if ("News feed".contentEquals(section.getTitle())) {
+                    switchesOnByDefault((android.preference.PreferenceGroup) section, flipped);
+                }
             }
-            assertTrue("Quiet flips too few rows here to stop between two of them", flipped.size() >= 3);
-            String middle = flipped.get(flipped.size() / 2).key;
+            assertTrue("News feed has too few switches on by default to reset", flipped.size() >= 3);
+            for (BooleanSetting setting : flipped) setting.save(false);
+            page.refreshSwitches();
+            page.navigation.navigate("News feed");
+            ShadowLooper.idleMainLooper();
+            Set<String> keys = new HashSet<>();
+            for (BooleanSetting setting : flipped) keys.add(setting.key);
             String before = SettingsBackup.create();
-            Uri uri = SettingsFileProvider.put(AUTHORITY, "during-setup.json", new byte[0]);
+            Uri uri = SettingsFileProvider.put(AUTHORITY, "during-reset.json", new byte[0]);
             ShadowActivity.IntentForResult picker = tap(activity, page, EXPORT_ROW);
 
             String[] midway = new String[1];
             try (WorkerPoolForTests held = WorkerPoolForTests.hold()) {
-                // Each row's write is announced on this thread as it lands, with the setup still going.
-                SharedPreferences.OnSharedPreferenceChangeListener betweenRows = (changed, key) -> {
-                    if (midway[0] == null && middle.equals(key)) midway[0] = letTheExportRunAndRead(held);
+                // Each switch's write is announced on this thread, the first one with the reset still going.
+                SharedPreferences.OnSharedPreferenceChangeListener landed = (changed, key) -> {
+                    if (midway[0] == null && keys.contains(key)) midway[0] = letTheExportRunAndRead(held);
                 };
-                Setting.preferences.preferences.registerOnSharedPreferenceChangeListener(betweenRows);
+                Setting.preferences.preferences.registerOnSharedPreferenceChangeListener(landed);
                 try {
                     shadowOf(answering).receiveResult(picker.intent, Activity.RESULT_OK, new Intent().setData(uri));
-                    page.applyQuickSetup(QuickSetupKeys.quiet());
+                    tapListRow(dialog, SettingsNavigation.RESET);
                 } finally {
-                    Setting.preferences.preferences.unregisterOnSharedPreferenceChangeListener(betweenRows);
+                    Setting.preferences.preferences.unregisterOnSharedPreferenceChangeListener(landed);
                 }
             }
             settle();
             String after = SettingsBackup.create();
 
-            assertNotNull("the export's worker never ran inside the Quick setup", midway[0]);
+            assertNotNull("the export's worker never ran inside the reset", midway[0]);
             assertEquals(0, switchesOn(before, flipped));
             assertEquals(flipped.size(), switchesOn(after, flipped));
-            int mixed = switchesOn(midway[0], flipped);
-            assertTrue("a worker reading halfway through found " + mixed + " of " + flipped.size()
-                    + " switches on, which is no mix", mixed > 0 && mixed < flipped.size());
-            assertEquals("the file holds part of a Quick setup", before,
+            assertEquals("a worker reading during the reset found it halfway", flipped.size(),
+                    switchesOn(midway[0], flipped));
+            assertEquals("the file holds part of a reset", before,
                     new String(SettingsFileProvider.get(uri), StandardCharsets.UTF_8));
 
-            Uri later = SettingsFileProvider.put(AUTHORITY, "after-setup.json", new byte[0]);
+            Uri later = SettingsFileProvider.put(AUTHORITY, "after-reset.json", new byte[0]);
             export(activity, page, later);
             assertEquals(after, new String(SettingsFileProvider.get(later), StandardCharsets.UTF_8));
         }
+    }
+
+    /** The switches in [group] that are on until changed, which a backup carries. */
+    private static void switchesOnByDefault(android.preference.PreferenceGroup group, List<BooleanSetting> into) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference row = group.getPreference(i);
+            if (row instanceof android.preference.PreferenceScreen) continue;
+            if (row instanceof android.preference.PreferenceGroup) {
+                switchesOnByDefault((android.preference.PreferenceGroup) row, into);
+                continue;
+            }
+            Setting<?> setting = row.hasKey() ? Setting.getSettingFromPath(row.getKey()) : null;
+            if (row instanceof TwoStatePreference && setting instanceof BooleanSetting
+                    && Boolean.TRUE.equals(setting.defaultValue) && SettingsBackup.ALLOWLIST.contains(setting)) {
+                into.add((BooleanSetting) setting);
+            }
+        }
+    }
+
+    /** Taps the row [key] on the settings screen's list. */
+    private static void tapListRow(SettingsDialog dialog, String key) {
+        ListView list = dialog.getView().findViewById(android.R.id.list);
+        for (int at = 0; at < list.getCount(); at++) {
+            if (!key.equals(((Preference) list.getItemAtPosition(at)).getKey())) continue;
+            android.view.View row = list.getAdapter().getView(at, null, list);
+            assertTrue(list.performItemClick(row, at, list.getAdapter().getItemId(at)));
+            ShadowLooper.idleMainLooper();
+            return;
+        }
+        fail("no row " + key);
     }
 
     /**
@@ -4546,7 +4580,7 @@ public class SettingsBackupTest {
             assertEquals(1, ReopenSettingsAfterRestart.changesWaiting(activity));
             assertTrue(AbstractPreferenceFragment.restartPending.contains(Settings.USE_SYSTEM_FONT.key));
             page.navigation.search("system font");
-            assertTrue("the imported change has no visible restart action", visibleKey(page, SettingsNavigation.RESTART));
+            assertTrue("the imported change has no visible restart action", restartButtonShown(page));
         }
     }
 
@@ -4568,7 +4602,7 @@ public class SettingsBackupTest {
                     ReopenSettingsAfterRestart.changesWaiting(activity));
             assertFalse(AbstractPreferenceFragment.restartPending.contains(Settings.USE_SYSTEM_FONT.key));
             page.navigation.search("system font");
-            assertFalse(visibleKey(page, SettingsNavigation.RESTART));
+            assertFalse(restartButtonShown(page));
         }
     }
 
@@ -4637,12 +4671,11 @@ public class SettingsBackupTest {
         }
     }
 
-    private static boolean visibleKey(HushfacebookPreferenceFragment page, String key) {
-        ListView list = page.getView().findViewById(android.R.id.list);
-        for (int index = 0; index < list.getCount(); index++) {
-            if (key.equals(((Preference) list.getItemAtPosition(index)).getKey())) return true;
-        }
-        return false;
+    /** Whether the green Tap to apply changes button shows under the page. */
+    private static boolean restartButtonShown(HushfacebookPreferenceFragment page) {
+        android.view.View bar = page.getParentFragment().getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        assertNotNull("no green button under the page", bar);
+        return bar.getVisibility() == android.view.View.VISIBLE;
     }
 
     /** A file that moves only the folder says where saves will go, before and after. */

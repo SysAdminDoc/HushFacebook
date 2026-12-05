@@ -65,12 +65,15 @@ public class NewRowDotsTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // A section opens in place under its home row and collapses there.
+        Settings.CATEGORY_OWN_PAGE.save(false);
     }
 
     @After
     public void restore() {
         if (controller != null) controller.close();
         PatchFamily.inBuildForTests = null;
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
         ScreenColors.shown = null;
         RuntimeEnvironment.setFontScale(1f);
         NewRowDots.nowForTests = 0;
@@ -319,6 +322,8 @@ public class NewRowDotsTest {
             Drawable dot = sides[2];
             assertNotNull("the dot is not after the title", dot);
             assertNull(sides[0]);
+            // A switch's description sits behind a "?" after the dot, and the two share the title's end.
+            if (dot instanceof DescriptionInfo.Beside) dot = ((DescriptionInfo.Beside) dot).first;
             int size = Math.round(8 * controller.get().getResources().getDisplayMetrics().density);
             assertEquals(size, dot.getBounds().width());
             assertEquals(size, dot.getBounds().height());

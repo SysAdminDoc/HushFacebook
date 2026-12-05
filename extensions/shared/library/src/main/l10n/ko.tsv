@@ -1792,10 +1792,6 @@ The saved copy of %1$s is missing. Choose the file again.	저장된 %1$s 사본�
 The video wasn't saved. Try again.	동영상이 저장되지 않았어요. 다시 시도하세요.
 This list needs more room than it has. Shorten it, then save again.	이 목록에 필요한 공간이 부족해요. 목록을 줄인 다음 다시 저장하세요.
 Your settings already match that file, so nothing will change.	설정이 이미 파일과 같아서 바뀌는 것이 없어요.
-# context: title of the row that restarts Facebook, shown while one change waits for a restart
-Restart Facebook to apply this change	이 변경 사항을 적용하려면 Facebook 다시 시작
-# context: the same row with two or more changes waiting
-Restart Facebook to apply %1$d changes	변경 사항 %1$d개를 적용하려면 Facebook 다시 시작
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook이 종료된 후 이 페이지에서 다시 열려요.
 # context: title of the row just above Support at the end of the settings home page; a tap restarts Facebook at any time
@@ -1803,23 +1799,6 @@ Restart Facebook	Facebook 다시 시작
 # context: row near the end of the settings home page; opens a new bug report on GitHub
 Report a problem	문제 신고하기
 Opens a GitHub report with your versions and settings filled in. Add what happened.	버전과 설정이 미리 채워진 GitHub 신고를 엽니다. 무슨 일이 있었는지 적어 주세요.
-# context: row near the top of the settings home page; a list of ready-made sets of switches
-Quick setups	빠른 설정
-# context: toast after a long press hides the Quick setups row from the settings home page; the page name is the one holding the row that brings it back
-# context: row on the Pause, backup and diagnostics page; shows or hides the Quick setups row on the settings home page
-# context: name of a Quick setups choice that hides ads and nags; an adjective, as in a quiet feed
-Quiet	조용한 피드
-Hides ads, suggestions, promos and prompts, and stops nagging notifications.	광고, 추천, 홍보, 안내를 숨기고 성가신 알림을 멈춰요.
-# context: what the Privacy choice of Quick setups turns on; camera roll scans are Hold back camera roll processing
-Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots.	사용 보고와 카메라 롤 스캔을 보류하고, 링크 추적을 제거하며, 입력 중 표시와 스크린샷 감지를 숨겨요.
-# context: name of the Quick setups choice that puts the switches back as they were after install
-Back to defaults	기본값으로 되돌리기
-# context: Lock Facebook is the name of the app lock switch, left as it is
-Puts every feature switch but Lock Facebook back the way it started.	"Facebook 잠금"을 제외한 모든 기능 스위치를 처음 상태로 되돌려요.
-# context: toast after a Quick setups choice changed one switch
-Changed %1$d setting	설정 %1$d개 변경됨
-# context: the same toast for none, or for two or more
-Changed %1$d settings	설정 %1$d개 변경됨
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.
 # context: toast and Last save row: the server answered a save with an error, not the file
@@ -2281,8 +2260,6 @@ Inline feed video controls	피드 동영상 재생 컨트롤
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	피드 동영상에 재생/일시 정지 버튼을 추가해요. 전체 화면으로 열려면 동영상 자체를 탭하세요. 광고는 자체 컨트롤을 유지해요. "탭하여 재생"도 켜져 있으면 버튼이 표시될 수 있도록 Facebook 자체 "자동 재생" 설정은 설정한 그대로 유지되고, 동영상은 여전히 탭할 때까지 기다려요.
 Play feed video	피드 동영상 재생
 Pause feed video	피드 동영상 일시 정지
-Support	지원
-Reports, restart and app information	신고, 다시 시작, 앱 정보
 Your start tab and launch settings	시작 탭 및 실행 설정
 Saving, playback and anonymous viewing	저장, 재생, 몰래보기
 Sorting, replies and reactions	정렬, 답글, 감정 표현
@@ -2309,8 +2286,6 @@ Screen and motion	화면 및 모션
 App icon and header	앱 아이콘 및 상단
 Backup and restore	백업 및 복원
 Troubleshooting	문제 해결
-Help and restart	도움말 및 다시 시작
-Support the project	프로젝트 후원
 Video and audio	동영상 및 오디오
 Comments and writing	댓글 및 글쓰기
 Tabs and navigation	탭 및 탐색
@@ -3480,14 +3455,6 @@ Feed picture removed.	피드 배경 사진을 삭제했어요.
 Couldn't remove the feed picture. Try again.	피드 배경 사진을 삭제하지 못했어요. 다시 시도하세요.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	사진을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 피드 배경 사진은 바뀌지 않았어요.
-# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
-Feed and posts	피드 및 게시물
-# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
-People and chats	사람 및 채팅
-# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
-Look and layout	모양 및 배치
-# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
-Privacy and Hushfacebook	개인정보 및 Hushfacebook
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger 및 더 깔끔한 채팅 목록
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3518,11 +3485,61 @@ Version number and licenses	버전 번호 및 라이선스
 Settings screen	설정 화면
 # context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
 Sections as tiles	섹션을 타일로 보기
-# context: summary under Sections as tiles
-Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	섹션을 행 대신 두 열의 타일로 표시합니다. 타일을 탭하면 타일 아래에 해당 섹션이 열립니다.
 # context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
 Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
-# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 i를 탭하면 기능 설명을 볼 수 있습니다.
-# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
-Meta can see this. Using it can get your account suspended.	Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.
+# context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
+About your account	계정 안내
+# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
+Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook은 수정된 버전의 앱을 허용하지 않아요. 지금까지 이 패치를 사용해서 Facebook 계정이 정지됐다는 신고는 보지 못했어요. 빨간색 !가 붙은 스위치는 앱이 Meta에 알리는 내용을 바꾸기 때문에, 켜져 있으면 Meta가 알 수 있어요. 알리고 싶지 않다면 꺼 두세요.
+# context: button that closes the notice under the settings header for good
+Got it	확인
+# context: red last line under a switch that changes what Facebook tells Meta
+Meta can see this.	Meta가 알 수 있습니다.
+# context: group name on the settings main page, over the feed, comments, stories and chats sections
+Content	콘텐츠
+# context: group name on the settings main page, over the playback and downloads sections
+Media and storage	미디어 및 저장공간
+# context: group name on the settings main page, over the opening, tabs, menu and appearance sections
+Look	모양
+# context: group name on the settings main page, over the updates, backup and about sections
+App	앱
+# context: button at the end of a settings category page that puts its switches back the way they came
+Reset to defaults	기본값으로 재설정
+# context: message in the bar with Undo after Reset to defaults
+This page is back to its defaults.	이 페이지를 기본값으로 되돌렸어요.
+# context: toast when Reset to defaults finds nothing to change
+This page is already at its defaults.	이 페이지는 이미 기본값이에요.
+# context: toast after Undo put the reset settings back
+Settings restored.	설정을 복원했어요.
+# context: toast after Undo when some settings were changed again since the reset and were kept
+Restored. Your newer changes stay.	복원했어요. 더 최근에 바꾼 설정은 그대로예요.
+# context: toast when saving the reset failed partway; the screen shows the saved values
+Couldn't finish that change. Showing what's saved.	변경을 완료하지 못했어요. 저장된 값을 보여 드려요.
+# context: row near the bottom of the settings main page that shows the sections as tiles
+Show categories as a grid	카테고리를 격자로 보기
+# context: the same row while tiles are on; shows the sections as rows again
+Show categories as rows	카테고리를 목록으로 보기
+# context: row near the bottom of the settings main page that opens help about a suspended Facebook account
+If your account gets suspended	계정이 정지되었다면
+# context: summary under If your account gets suspended
+What to do and how to appeal	해야 할 일과 이의 제기 방법
+# context: first step of the suspended account help; the suspension screen is the one Facebook shows a suspended account
+Open Facebook or facebook.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Facebook 앱이나 facebook.com을 열고 로그인한 다음 정지 화면의 안내를 따르세요. 이의 제기 기한도 거기에 나와 있어요.
+# context: second step of the suspended account help; ID is an identity document
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	동영상 셀피나 신분증 사진을 요청할 수 있어요. Meta의 일반적인 확인 절차예요.
+# context: third step of the suspended account help
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	기다리는 동안 새 계정을 만들지 말고, 돈을 받고 계정을 되찾아 주겠다는 사람은 무시하세요.
+# context: last step of the suspended account help; a red ! marks the switches Meta can see
+Once you're back in, you can turn off the switches marked with a red ! if you'd rather Meta didn't see them.	다시 로그인한 뒤에는 Meta가 보지 않기를 원하면 빨간색 !가 붙은 스위치를 끌 수 있어요.
+# context: row under the suspended account help that opens Facebook's help page in a browser
+Open Facebook's help page	Facebook 고객 센터 열기
+# context: green button at the bottom of settings that restarts Facebook so the waiting changes take effect
+Tap to apply changes	탭하여 변경 사항 적용
+# context: switch under Appearance; each settings section opens on a page of its own
+Categories on their own page	카테고리를 별도 페이지로
+# context: summary of Categories on their own page
+Opens each section on a page of its own. Off, a section opens under its row.	각 섹션을 별도 페이지에서 열어요. 끄면 섹션이 해당 행 아래에 열려요.
+# context: summary of the switch under Appearance that shows the sections as tiles
+Shows the sections as tiles in two columns instead of rows.	섹션을 행 대신 두 열의 타일로 표시합니다.
+# context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 ?를 탭하면 기능 설명을 볼 수 있습니다.

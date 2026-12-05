@@ -65,10 +65,11 @@ public class SettingsOverviewMarksTest {
         assertSame(glyph(SettingsIcons.SWITCHES), markOf(row(FavoriteSwitchesScreen.ROW)));
     }
 
-    @Test public void supportIsntASecondAbout() {
-        Bitmap support = markOf(row(SettingsNavigation.SUPPORT));
-        assertSame(glyph(SettingsIcons.HELP), support);
-        assertNotSame("Support and About wear the same mark", markOf(row("section_About")), support);
+    @Test public void suspendedHelpIsntASecondAbout() {
+        Bitmap suspended = markOf(row(SettingsNavigation.SUSPENDED));
+        assertSame(glyph(SettingsIcons.HELP), suspended);
+        assertNotSame("If your account gets suspended and About wear the same mark",
+                markOf(row("section_About")), suspended);
     }
 
     @Test public void everyRowThatOpensSomethingHasAMark() {

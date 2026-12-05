@@ -70,6 +70,8 @@ public class SettingsNavigationAuditTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // A section revealed in place, as it opens with own pages off; anOwnPage... turns them on.
+        Settings.CATEGORY_OWN_PAGE.save(false);
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
         dialog = SettingsL10nTest.show(controller.get());
         page = SettingsL10nTest.pageOf(dialog);
@@ -91,6 +93,7 @@ public class SettingsNavigationAuditTest {
         } finally {
             if (controller != null) controller.close();
             PatchFamily.inBuildForTests = null;
+            Settings.CATEGORY_OWN_PAGE.resetToDefault();
             PauseForTests.resume();
             ShadowChoreographer.setPaused(framesWerePaused);
             if (createdFolder) {
@@ -122,18 +125,34 @@ public class SettingsNavigationAuditTest {
 
     @Test public void newerNavigationReplacesThePendingTargetAndFoldsTheEarlierSection() throws Exception {
         page.navigation.navigate("About");
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
+        page.navigation.navigate("Privacy");
         ShadowLooper.idleMainLooper();
         assertNoAcknowledgment();
         layoutOnly();
-        assertTrue(headerVisible(SettingsNavigation.SUPPORT));
+        assertTrue(headerVisible("section_Privacy"));
         drawFrame();
 
-        assertEquals(3, supportChildren());
-        JSONObject recorded = readAcknowledgment(SettingsNavigation.SUPPORT, supportChildren());
+        assertFalse(page.navigation.isExpanded("About"));
+        JSONObject recorded = readAcknowledgment("Privacy", category("Privacy").getPreferenceCount());
         JSONArray expanded = recorded.getJSONArray("expandedSections");
         assertEquals(1, expanded.length());
-        assertTrue(contains(expanded, SettingsNavigation.SUPPORT));
+        assertTrue(contains(expanded, "Privacy"));
+    }
+
+    @Test public void anOwnPageIsAcknowledgedOnceItsTopIsDrawn() throws Exception {
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        try {
+            page.navigation.navigate("About");
+            ShadowLooper.idleMainLooper();
+            assertNoAcknowledgment();
+            layoutOnly();
+            drawFrame();
+            JSONObject recorded = readAcknowledgment("About", category("About").getPreferenceCount());
+            assertEquals("About", recorded.getString("title"));
+            assertEquals(1, recorded.getJSONArray("expandedSections").length());
+        } finally {
+            Settings.CATEGORY_OWN_PAGE.save(false);
+        }
     }
 
     @Test public void searchBeforeTheDrawDiscardsThePendingCategoryAcknowledgment() throws Exception {
@@ -153,16 +172,16 @@ public class SettingsNavigationAuditTest {
         readAcknowledgment("About", category("About").getPreferenceCount());
     }
 
-    @Test public void restoringSupportWithOneSearchResultDoesNotClaimTheWholeSection() {
-        restoreSupportSearch("Report a problem", 1);
+    @Test public void restoringASectionWithOneSearchResultDoesNotClaimTheWholeSection() {
+        restoreSectionSearch("Report a problem", 1);
     }
 
-    @Test public void restoringSupportWithNoSearchResultsDoesNotInventVisibleChildren() {
-        restoreSupportSearch("noSuchSetting987654", 0);
+    @Test public void restoringASectionWithNoSearchResultsDoesNotInventVisibleChildren() {
+        restoreSectionSearch("noSuchSetting987654", 0);
     }
 
-    private void restoreSupportSearch(String query, int matchingChildren) {
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
+    private void restoreSectionSearch(String query, int matchingChildren) {
+        page.navigation.navigate("About");
         search().setText(query);
         // Restore real FragmentManager state without recreate() forcing focus onto the host's
         // unattached window while the restored dialog owns the attached window.
@@ -174,8 +193,8 @@ public class SettingsNavigationAuditTest {
         page.navigation = new SettingsNavigation(page, dialog, saved);
         ShadowLooper.idleMainLooper();
         assertEquals(query, search().getText().toString());
-        assertTrue(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
-        assertEquals(matchingChildren, supportChildren());
+        assertTrue(page.navigation.isExpanded("About"));
+        assertEquals(matchingChildren, bottomRows());
         layoutOnly();
         drawFrame();
         assertNoAcknowledgment();
@@ -231,7 +250,8 @@ public class SettingsNavigationAuditTest {
         throw new AssertionError("missing category " + title);
     }
 
-    private int supportChildren() {
+    /** The rows at the end of the main page that a search can list: Report a problem, Restart Facebook and Support Hushfacebook. */
+    private int bottomRows() {
         int count = 0;
         for (int row = 0; row < list().getCount(); row++) {
             String key = ((Preference) list().getItemAtPosition(row)).getKey();

@@ -379,40 +379,38 @@ public class SettingsL10nTest {
             collect(page.getPreferenceScreen(), rows, shown);
             shown.add(String.valueOf(backOf(dialog).getContentDescription()));
 
-            // The rows only the navigation draws: Quick setups, Browse settings, the section links,
-            // Report a problem and Support, then the restart row with one change and two waiting.
+            // The rows only the navigation draws: the section links and the rows that end the main
+            // page, then the green button under the page while a change waits.
             addListed(dialog, shown);
             app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending
                     .add(Settings.HOLD_ANALYTICS_UPLOADS.key);
             page.navigation.restartChanged();
             addListed(dialog, shown);
-            app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending
-                    .add(Settings.BOTTOM_TAB_BAR.key);
-            page.navigation.restartChanged();
-            addListed(dialog, shown);
+            addViewTexts(dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR), shown);
             app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
             page.navigation.restartChanged();
 
-            // Quick setups: each choice is its name and, on the next line, what it does. Then the
-            // toast after a choice, for one change and for none.
-            page.showQuickSetups();
+            // The notice under the header, and the steps under If your account gets suspended.
+            addViewTexts(dialog.getView().findViewWithTag(RiskNotice.TAG), shown);
+            tapListed(dialog, SettingsNavigation.SUSPENDED);
+            addListed(dialog, shown);
+
+            // A section's own page ending in Reset to defaults, the bar with Undo the reset brings,
+            // the toast after Undo, and the toast when the page is already at its defaults.
+            Settings.HIDE_SPONSORED_POSTS.save(!Settings.HIDE_SPONSORED_POSTS.defaultValue);
+            page.refreshSwitches();
+            page.navigation.navigate("News feed");
+            addListed(dialog, shown);
+            tapListed(dialog, SettingsNavigation.RESET);
+            android.view.ViewGroup undoBar = dialog.getView().findViewWithTag(SettingsDialog.UNDO_BAR);
+            addViewTexts(undoBar, shown);
+            assertTrue(undoBar.getChildAt(1).performClick());
             ShadowLooper.idleMainLooper();
-            AlertDialog setups = (AlertDialog) ShadowAlertDialog.getLatestDialog();
-            assertNotNull("Quick setups opened no dialog", setups);
-            shown.add(String.valueOf(org.robolectric.Shadows.shadowOf(setups).getTitle()));
-            android.widget.ListAdapter cards = setups.getListView().getAdapter();
-            for (int i = 0; i < cards.getCount(); i++) shown.addAll(Arrays.asList(String.valueOf(cards.getItem(i)).split("\n")));
-            String setupsCancel = String.valueOf(setups.getButton(AlertDialog.BUTTON_NEGATIVE).getText());
-            assertEquals(L10n.t("Cancel"), setupsCancel);
-            shown.add(setupsCancel);
-            setups.dismiss();
-            page.applyQuickSetup(java.util.Collections.singletonMap(Settings.HIDE_FEED_MEMORIES,
-                    !Settings.HIDE_FEED_MEMORIES.savedValue()));
             addToast(shown);
-            page.applyQuickSetup(java.util.Collections.singletonMap(Settings.HIDE_FEED_MEMORIES,
-                    Settings.HIDE_FEED_MEMORIES.defaultValue));
-            page.applyQuickSetup(java.util.Collections.emptyMap());
+            tapListed(dialog, SettingsNavigation.RESET);
+            tapListed(dialog, SettingsNavigation.RESET);
             addToast(shown);
+            page.navigation.navigate("");
 
             // The export row's dialog.
             Preference export = find(rows, "action_export_diagnostic_report");
@@ -682,6 +680,32 @@ public class SettingsL10nTest {
             CharSequence summary = ((Preference) item).getSummary();
             if (summary != null) shown.add(String.valueOf(summary));
         }
+    }
+
+    /** The text of every TextView in [view], which must be on the screen. */
+    private static void addViewTexts(android.view.View view, Set<String> shown) {
+        assertNotNull("a part of the screen is missing", view);
+        if (view instanceof android.widget.TextView) {
+            CharSequence text = ((android.widget.TextView) view).getText();
+            if (text != null && text.length() > 0) shown.add(String.valueOf(text));
+        }
+        if (!(view instanceof android.view.ViewGroup)) return;
+        android.view.ViewGroup group = (android.view.ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) addViewTexts(group.getChildAt(i), shown);
+    }
+
+    /** Taps the row [key] on the screen's list. */
+    private static void tapListed(SettingsDialog dialog, String key) {
+        android.widget.ListView list = dialog.getView().findViewById(android.R.id.list);
+        for (int at = 0; at < list.getCount(); at++) {
+            Object item = list.getItemAtPosition(at);
+            if (!(item instanceof Preference) || !key.equals(((Preference) item).getKey())) continue;
+            android.view.View row = list.getAdapter().getView(at, null, list);
+            assertTrue(list.performItemClick(row, at, list.getAdapter().getItemId(at)));
+            ShadowLooper.idleMainLooper();
+            return;
+        }
+        throw new AssertionError("no row " + key);
     }
 
     private static void addToast(Set<String> shown) {

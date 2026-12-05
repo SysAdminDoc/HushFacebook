@@ -74,6 +74,8 @@ public class SettingsNavigationTest {
     private ActivityController<Activity> controller;
     private SettingsDialog dialog;
     private HushfacebookPreferenceFragment page;
+    /** The main page's rows with nothing open or waiting. */
+    private int home;
 
     @Before public void open() {
         // Retained outcomes belong to one process. Give each capture a fresh launch.
@@ -86,26 +88,30 @@ public class SettingsNavigationTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // Sections opening in place under their headers, as they do with own pages off.
+        Settings.CATEGORY_OWN_PAGE.save(false);
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
         dialog = SettingsL10nTest.show(controller.get());
         page = page(dialog);
+        home = list().getCount();
     }
 
     @After public void close() {
         controller.close();
         PatchFamily.inBuildForTests = null;
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
         Settings.TAP_TO_PLAY.resetToDefault();
         Settings.DOWNLOAD_COMPATIBLE.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
-        BaseSettings.HIDE_QUICK_SETUPS.resetToDefault();
         app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart.setRestarterForTests(null);
         PauseForTests.resume();
     }
 
     @Test public void homeAndEveryCategoryAreReachableWithoutRemovingTheModel() {
         assertNotNull(page.navigation);
-        // Every category, Support and compact build details stay on the main list.
-        assertEquals(32, list().getCount());
+        // The chips, five group names, every category, the nine rows that end the page and compact
+        // build details stay on the main list.
+        assertEquals(37, home);
         assertEquals(21, page.sections().size());
         int total = page.getPreferenceScreen().getRootAdapter().getCount();
         Map<String, Object> before = savedValues();
@@ -118,7 +124,7 @@ public class SettingsNavigationTest {
             assertFalse(page.navigation.isExpanded(id));
             tap(key);
             assertTrue(page.navigation.isExpanded(id));
-            assertEquals(32 + ((PreferenceCategory) section).getPreferenceCount(), list().getCount());
+            assertEquals(home + ((PreferenceCategory) section).getPreferenceCount(), list().getCount());
             int header = position(key);
             for (int child = 0; child < ((PreferenceCategory) section).getPreferenceCount(); child++) {
                 assertTrue("the visible row is a copy in " + id,
@@ -129,7 +135,7 @@ public class SettingsNavigationTest {
             assertMainToolbar();
             tap(key);
             assertFalse(page.navigation.isExpanded(id));
-            assertEquals(32, list().getCount());
+            assertEquals(home, list().getCount());
         }
         assertEquals(before, savedValues());
         assertFalse(page.navigation.back());
@@ -155,7 +161,7 @@ public class SettingsNavigationTest {
         layout(dialog.getView(), 1200);
         assertTrue("Back closed the settings with a section open", shown.isShowing());
         assertFalse(page.navigation.isExpanded("News feed"));
-        assertEquals(32, list().getCount());
+        assertEquals(home, list().getCount());
         header = position("section_News feed");
         assertEquals(top, list().getChildAt(header - list().getFirstVisiblePosition()).getTop());
 
@@ -176,15 +182,20 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Switches that are on (#353) was in the model under the jump row, but the main list only drew
-     * the sections, so on a phone nothing led to it. It's first on the main list and search finds it.
+     * Switches that are on (#353) and Export and Import settings (#608) are in the rows that end the
+     * main page, in HushGram's order, with only the build details under Support Hushfacebook, and
+     * search finds them. The chips lead the page.
      */
-    /** Export and Import settings lead the main list under the search box (#608), then Switches that are on and the group chips. */
-    @Test public void exportImportAndTheSwitchesThatAreOnRowLeadTheMainListAndSearchFindsThem() {
-        assertEquals("action_export_settings", ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals("action_import_settings", ((Preference) list().getItemAtPosition(1)).getKey());
-        assertEquals(FavoriteSwitchesScreen.ROW, ((Preference) list().getItemAtPosition(2)).getKey());
-        assertEquals(CategoryStripTest.STRIP, ((Preference) list().getItemAtPosition(3)).getKey());
+    @Test public void theRowsThatEndTheMainPageHoldExportImportAndTheSwitchesThatAreOnRow() {
+        assertEquals(CategoryStripTest.STRIP, ((Preference) list().getItemAtPosition(0)).getKey());
+        int report = position(SettingsNavigation.REPORT);
+        assertTrue(report > position("section_About"));
+        List<String> bottom = new ArrayList<>();
+        for (int i = report; i < home - 1; i++) bottom.add(((Preference) list().getItemAtPosition(i)).getKey());
+        assertEquals(Arrays.asList(SettingsNavigation.REPORT, SettingsNavigation.RESTART_NOW,
+                SettingsNavigation.LIST_TOGGLE, SettingsNavigation.GRID_TOGGLE, FavoriteSwitchesScreen.ROW,
+                "action_export_settings", "action_import_settings", SettingsNavigation.SUSPENDED,
+                HushfacebookPages.SUPPORT), bottom);
         for (String key : new String[]{"action_export_settings", "action_import_settings"}) {
             assertFalse(key + " still sits in a section's card",
                     page.findPreference(key).getParent() instanceof android.preference.PreferenceCategory);
@@ -204,7 +215,7 @@ public class SettingsNavigationTest {
         assertEquals("action_export_settings", ((Preference) list().getItemAtPosition(0)).getKey());
         search.setText("");
         ShadowLooper.idleMainLooper();
-        assertEquals(32, list().getCount());
+        assertEquals(home, list().getCount());
     }
 
     /**
@@ -260,7 +271,7 @@ public class SettingsNavigationTest {
             HushfacebookPreferenceFragment.restartPending.add(Settings.MARKETPLACE_ONLY.key);
             page.onRestartPendingChanged();
             assertEquals("the first restart change waited", 1, rebuilds[0]);
-            assertTrue(contains(SettingsNavigation.RESTART));
+            assertTrue(restartShown());
             for (int i = 0; i < 10; i++) page.onRestartPendingChanged();
             assertEquals("the list rebuilt per restart change", 1, rebuilds[0]);
             ShadowLooper.idleMainLooper();
@@ -273,20 +284,16 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** Support expands its report, restart and project actions beneath its main-list header. */
-    @Test public void supportKeepsReportsRestartAndTheProjectLinkReachable() {
+    /** Support Hushfacebook is the last row of the main page, over the build details, and opens the project link. */
+    @Test public void supportHushfacebookEndsTheMainPageAndOpensTheProjectLink() {
         Map<String, Object> before = savedValues();
-        assertFalse(contains(SettingsNavigation.REPORT));
-        assertFalse(contains(SettingsNavigation.RESTART_NOW));
-        tap(SettingsNavigation.SUPPORT);
-        assertTrue(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
+        assertTrue(contains(SettingsNavigation.REPORT));
+        assertTrue(contains(SettingsNavigation.RESTART_NOW));
         int count = list().getCount();
         Preference row = (Preference) list().getItemAtPosition(count - 2);
         assertEquals(HushfacebookPages.SUPPORT, row.getKey());
         assertEquals("Support Hushfacebook", String.valueOf(row.getTitle()));
         assertNull(row.getSummary());
-        assertTrue(contains(SettingsNavigation.REPORT));
-        assertTrue(contains(SettingsNavigation.RESTART_NOW));
         tap(HushfacebookPages.SUPPORT);
         Intent started = shadowOf(controller.get()).getNextStartedActivity();
         assertNotNull("nothing opened", started);
@@ -295,16 +302,14 @@ public class SettingsNavigationTest {
         assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE));
         assertTrue((started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
         assertNull(started.getComponent());
-        assertEquals("the tap left Support", count, list().getCount());
+        assertEquals("the tap changed the page", count, list().getCount());
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         tap(HushfacebookPages.SUPPORT);
         assertEquals("No app on this phone can open the link. The address is " + L10n.isolate("ko-fi.com/X8K126YVER") + ".",
                 ShadowToast.getTextOfLatestToast());
         assertFalse(controller.get().isFinishing());
         assertEquals(before, savedValues());
-        tap(SettingsNavigation.SUPPORT);
-        assertFalse(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
-        assertEquals(32, list().getCount());
+        assertEquals(home, list().getCount());
     }
 
     @Test public void categoryClickChangesOnlyTheSettingWhoseRowWasTapped() {
@@ -328,27 +333,28 @@ public class SettingsNavigationTest {
         assertTrue(page.navigation.isExpanded("Downloads"));
         assertFalse(contains(Settings.TAP_TO_PLAY.key));
         assertTrue(contains(Settings.DOWNLOAD_COMPATIBLE.key));
-        assertEquals(32 + categoryCount("Downloads"), list().getCount());
+        assertEquals(home + categoryCount("Downloads"), list().getCount());
         tap("section_Downloads");
         assertFalse(page.navigation.isExpanded("Downloads"));
-        assertEquals(32, list().getCount());
+        assertEquals(home, list().getCount());
         tap("section_Downloads");
         assertTrue(page.navigation.open(page.findPreference(Settings.DOWNLOAD_COMPATIBLE.key)));
         assertTrue("revealing an open section collapsed it", page.navigation.isExpanded("Downloads"));
         assertTrue(page.navigation.open(page.findPreference(Settings.TAP_TO_PLAY.key)));
         assertTrue(page.navigation.isExpanded("Playback"));
         assertFalse("a jump to a setting left the section open before it", page.navigation.isExpanded("Downloads"));
-        assertEquals(32 + categoryCount("Playback"), list().getCount());
+        assertEquals(home + categoryCount("Playback"), list().getCount());
         assertEquals(before, savedValues());
         assertMainToolbar();
     }
 
-    @Test public void overviewPauseAndUndoUpdateTheSavedSwitchAndRestartNotice() {
+    /** Pause is on its page, and the bar holds only Back; the card that comes up has Undo. */
+    @Test public void pauseFromItsPageThenTheCardsUndoUpdateTheSavedSwitchAndRestartNotice() {
         layout(dialog.getView());
-        android.widget.Button action = statusAction();
-        assertEquals("Pause", action.getText().toString());
-        assertTrue(action.getMinimumWidth() <= Math.round(48 * action.getResources().getDisplayMetrics().density));
-        action.performClick();
+        assertFalse("a card with nothing to say", list().getItemAtPosition(0) == page.getPreferenceScreen().getPreference(0));
+        assertNull("Pause is back in the bar", firstButton(((android.view.ViewGroup) dialog.getView()).getChildAt(0)));
+        page.navigation.navigate("Pause, backup and diagnostics");
+        tap(BaseSettings.PAUSED.key);
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
         assertTrue(BaseSettings.PAUSED.savedValue());
@@ -360,13 +366,16 @@ public class SettingsNavigationTest {
         TextView line = card.findViewById(android.R.id.summary);
         assertEquals("Hushfacebook is on", title.getText().toString());
         assertTrue(line.getText().toString(), line.getText().toString().contains("pauses when Facebook restarts"));
-        action = statusAction();
+        android.widget.Button action = statusAction();
         assertEquals("Undo", action.getText().toString());
+        assertTrue(action.getMinimumHeight() >= Math.round(48 * action.getResources().getDisplayMetrics().density));
         action.performClick();
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
         assertFalse(BaseSettings.PAUSED.savedValue());
-        assertEquals("Pause", statusAction().getText().toString());
+        assertFalse(((SwitchPreference) page.findPreference(BaseSettings.PAUSED.key)).isChecked());
+        assertFalse("the card stays with nothing to say",
+                list().getItemAtPosition(0) == page.getPreferenceScreen().getPreference(0));
         assertFalse(Settings.DOWNLOAD_COMPATIBLE.savedValue());
     }
 
@@ -481,7 +490,7 @@ public class SettingsNavigationTest {
 
     /**
      * The global pause status stays above expanded sections, and switches keep their saved
-     * choices. Toolbar Resume and Undo preserve the visible control when the restart row changes.
+     * choices. The card's Resume and Undo preserve the visible control when the restart row changes.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w390dp-h600dp-night-xhdpi")
@@ -546,7 +555,7 @@ public class SettingsNavigationTest {
             page.navigation.navigate("");
             page.navigation.navigate(quiet);
             assertTrue(page.navigation.isExpanded(quiet));
-            assertEquals(quiet, 33 + categoryCount(quiet), list().getCount());
+            assertEquals(quiet, home + 1 + categoryCount(quiet), list().getCount());
             assertEquals(1, java.util.Collections.frequency(titles(), "Hushfacebook is paused"));
             assertTrue(page.navigation.back());
             assertFalse(page.navigation.isExpanded(quiet));
@@ -556,89 +565,88 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Pause switched on from its section is owed a restart. The restart row sits below the global
-     * status, and Undo removes both without collapsing the section. Other changes count together.
+     * Pause switched on from its section is owed a restart. The green button comes up under the
+     * page, the status stays first, and Undo takes the button away without collapsing the section.
+     * While anything waits, the button stands in for the Restart Facebook row.
      */
-    @Test public void aPauseOrAChangeWaitingOnARestartBringsUpTheRestartRow() {
+    @Test public void aPauseOrAChangeWaitingOnARestartBringsUpTheGreenButton() {
+        assertFalse(restartShown());
         page.navigation.navigate("Pause, backup and diagnostics");
         tap(BaseSettings.PAUSED.key);
         layout(dialog.getView());
         Preference line = (Preference) list().getItemAtPosition(0);
         assertTrue(String.valueOf(line.getSummary()).contains("pauses when Facebook restarts"));
-        Preference restart = (Preference) list().getItemAtPosition(1);
-        assertEquals(SettingsNavigation.RESTART, restart.getKey());
-        assertEquals("Restart Facebook to apply this change", String.valueOf(restart.getTitle()));
-        assertEquals("Facebook closes and reopens on this page.", String.valueOf(restart.getSummary()));
-        assertTrue("the restart row can't be tapped", list().getAdapter().isEnabled(1));
-        assertNull("a restart saved message went to a toast instead of the row", ShadowToast.getLatestToast());
+        assertTrue(restartShown());
+        assertEquals("Tap to apply changes", ((TextView) restartBar()).getText().toString());
+        assertTrue("the green button can't be tapped", restartBar().isClickable());
+        assertFalse("two restarts on one page", contains(SettingsNavigation.RESTART_NOW));
+        assertNull("a restart saved message went to a toast instead of the button", ShadowToast.getLatestToast());
         statusAction().performClick();
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
         assertFalse(BaseSettings.PAUSED.savedValue());
         assertTrue(page.navigation.isExpanded("Pause, backup and diagnostics"));
         assertTrue(contains(BaseSettings.PAUSED.key));
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
 
         page.navigation.navigate("");
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.MARKETPLACE_ONLY.key);
         page.navigation.navigate("Opening Facebook");
-        // Revealing a section keeps its header in view while the restart remains above the list.
+        // Revealing a section keeps its header in view while the button stays under the list.
         layout(dialog.getView(), 1200);
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
+        assertTrue(restartShown());
         assertVisible("section_Opening Facebook");
-        assertEquals(categoryCount("Opening Facebook") + 33, list().getCount());
+        assertEquals(categoryCount("Opening Facebook") + home - 1, list().getCount());
         page.navigation.navigate("");
         page.navigation.navigate("Playback");
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals(categoryCount("Playback") + 33, list().getCount());
+        assertTrue(restartShown());
+        assertEquals(categoryCount("Playback") + home - 1, list().getCount());
         page.navigation.navigate("");
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals(33, list().getCount());
+        assertTrue(restartShown());
+        assertEquals(home - 1, list().getCount());
 
-        // Two changes are counted, and the row goes once neither is owed.
+        // Two changes keep it up, and it goes once neither is owed.
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.BOTTOM_TAB_BAR.key);
         page.navigation.restartChanged();
         ShadowLooper.idleMainLooper();
-        assertEquals("Restart Facebook to apply 2 changes",
-                String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
+        assertTrue(restartShown());
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
         page.navigation.restartChanged();
         ShadowLooper.idleMainLooper();
-        assertFalse(contains(SettingsNavigation.RESTART));
-        assertEquals(32, list().getCount());
+        assertFalse(restartShown());
+        assertTrue(contains(SettingsNavigation.RESTART_NOW));
+        assertEquals(home, list().getCount());
     }
 
     /**
      * See-through bars shows right away, except on a kept tab bar, whose layout was built as the
-     * main screen started (#250): that flip brings up the restart row, and flipping it back takes
-     * the row away again, since the bar is back to the layout it was built with.
+     * main screen started (#250): that flip brings up the green button, and flipping it back takes
+     * the button away again, since the bar is back to the layout it was built with.
      */
-    @Test public void seeThroughOnAKeptTabBarBringsUpTheRestartRowUntilItIsPutBack() {
+    @Test public void seeThroughOnAKeptTabBarBringsUpTheGreenButtonUntilItIsPutBack() {
         app.morphe.extension.facebook.navigation.TabBarScrollAway.forgetBuilt();
         try {
             Settings.KEEP_TAB_BAR.save(true);
             // The main screen started with the bar kept and not see-through.
             assertTrue(app.morphe.extension.facebook.navigation.TabBarScrollAway.staysPut());
             page.navigation.navigate("Appearance");
-            assertFalse(contains(SettingsNavigation.RESTART));
+            assertFalse(restartShown());
 
             tap(Settings.TRANSLUCENT_BARS.key);
             assertTrue(Settings.TRANSLUCENT_BARS.savedValue());
             assertTrue(app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
                     .restartPending.contains(Settings.TRANSLUCENT_BARS.key));
             layout(dialog.getView());
-            Preference restart = (Preference) list().getItemAtPosition(0);
-            assertEquals(SettingsNavigation.RESTART, restart.getKey());
-            assertEquals("Restart Facebook to apply this change", String.valueOf(restart.getTitle()));
-            assertNull("the see-through change went to a toast instead of the row", ShadowToast.getLatestToast());
+            assertTrue(restartShown());
+            assertNull("the see-through change went to a toast instead of the button", ShadowToast.getLatestToast());
 
             tap(Settings.TRANSLUCENT_BARS.key);
             assertFalse(Settings.TRANSLUCENT_BARS.savedValue());
             assertFalse(app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
                     .restartPending.contains(Settings.TRANSLUCENT_BARS.key));
-            assertFalse(contains(SettingsNavigation.RESTART));
+            assertFalse(restartShown());
         } finally {
             app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
             app.morphe.extension.facebook.navigation.TabBarScrollAway.forgetBuilt();
@@ -690,20 +698,18 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** A switch that needs a restart brings the row up the moment it's flipped, and flipping it back takes it away. */
-    @Test public void flippingARestartGatedSwitchShowsTheRowAtOnce() {
+    /** A switch that needs a restart brings the green button up the moment it's flipped, and flipping it back takes it away. */
+    @Test public void flippingARestartGatedSwitchShowsTheGreenButtonAtOnce() {
         try {
             page.navigation.navigate("Privacy");
-            assertFalse(contains(SettingsNavigation.RESTART));
+            assertFalse(restartShown());
             tap(Settings.HOLD_ANALYTICS_UPLOADS.key);
             assertTrue(Settings.HOLD_ANALYTICS_UPLOADS.savedValue());
-            assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-            assertEquals("Restart Facebook to apply this change",
-                    String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
+            assertTrue(restartShown());
             assertNull("the restart was said in a toast with nothing to tap", ShadowToast.getLatestToast());
             tap(Settings.HOLD_ANALYTICS_UPLOADS.key);
             assertFalse(Settings.HOLD_ANALYTICS_UPLOADS.savedValue());
-            assertFalse(contains(SettingsNavigation.RESTART));
+            assertFalse(restartShown());
         } finally {
             Settings.HOLD_ANALYTICS_UPLOADS.resetToDefault();
         }
@@ -711,77 +717,66 @@ public class SettingsNavigationTest {
 
     /**
      * The font, emoji, text size and accent rows all tell the person to restart Facebook, so a
-     * change to any of them brings the row up rather than leaving the restart to them.
+     * change to any of them brings the green button up rather than leaving the restart to them.
      */
-    @Test public void appearanceChoicesThatSayRestartBringUpTheRow() {
+    @Test public void appearanceChoicesThatSayRestartBringUpTheGreenButton() {
         assertTrue(Settings.USE_SYSTEM_FONT.rebootApp);
         assertTrue(Settings.USE_SYSTEM_EMOJI.rebootApp);
         assertTrue(Settings.TEXT_SIZE.rebootApp);
         assertTrue(Settings.ACCENT_COLOR.rebootApp);
         try {
             page.navigation.navigate("Appearance");
-            assertFalse(contains(SettingsNavigation.RESTART));
+            assertFalse(restartShown());
             tap(Settings.USE_SYSTEM_FONT.key);
             assertTrue(Settings.USE_SYSTEM_FONT.savedValue());
-            assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
+            assertTrue(restartShown());
         } finally {
             Settings.USE_SYSTEM_FONT.resetToDefault();
         }
     }
 
     /**
-     * Support offers a manual restart when nothing is waiting. Pending changes replace it with
-     * the counting restart row, and a manual restart restores the expanded Support section.
+     * Restart Facebook sits under Report a problem while nothing waits. A pending change puts the
+     * green button in its place, and a restart from the row brings back the open section.
      */
-    @Test public void supportHasItsOwnRestartRowUntilAChangeWaits() {
+    @Test public void restartFacebookSitsUnderReportAProblemUntilAChangeWaits() {
         List<Context> restarted = new ArrayList<>();
         app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
         int own = position(SettingsNavigation.RESTART_NOW);
-        // Help and restart heads Report a problem and Restart Facebook, and Support the project heads the donation row.
-        assertEquals(list().getCount() - 4, own);
-        assertEquals("Help and restart", String.valueOf(((Preference) list().getItemAtPosition(own - 2)).getTitle()));
         assertEquals(SettingsNavigation.REPORT, ((Preference) list().getItemAtPosition(own - 1)).getKey());
-        assertEquals("Support the project", String.valueOf(((Preference) list().getItemAtPosition(own + 1)).getTitle()));
         Preference row = (Preference) list().getItemAtPosition(own);
         assertEquals("Restart Facebook", String.valueOf(row.getTitle()));
         assertEquals("Facebook closes and reopens on this page.", String.valueOf(row.getSummary()));
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
 
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
                 Settings.HOLD_ANALYTICS_UPLOADS.key);
         page.navigation.restartChanged();
         ShadowLooper.idleMainLooper();
-        assertFalse("two restart rows on one page", contains(SettingsNavigation.RESTART_NOW));
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
+        assertFalse("two restarts on one page", contains(SettingsNavigation.RESTART_NOW));
+        assertTrue(restartShown());
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
         page.navigation.restartChanged();
         ShadowLooper.idleMainLooper();
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
         assertEquals(own, position(SettingsNavigation.RESTART_NOW));
 
-        // Opening another section folds Support, and its actions go with it (#368).
-        page.navigation.navigate("Privacy");
-        assertFalse(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
-        assertFalse(contains(SettingsNavigation.RESTART_NOW));
-        page.navigation.navigate("");
-
         Map<String, Object> before = savedValues();
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
+        page.navigation.navigate("Privacy");
         tap(SettingsNavigation.RESTART_NOW);
         assertEquals(1, restarted.size());
         assertEquals(before, savedValues());
         reopenFromRestart();
-        assertTrue(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
+        assertTrue(page.navigation.isExpanded("Privacy"));
         assertTrue(contains(SettingsNavigation.RESTART_NOW));
         assertTrue(contains(SettingsNavigation.REPORT));
         assertMainToolbar();
     }
 
-    /** Restart restores the expanded sections and the visible row even when the restart notice goes. */
+    /** The green button's restart restores the expanded sections and the visible row, and the button goes. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w390dp-h600dp-night-xhdpi")
-    public void theRestartRowRestoresExpandedSectionsAndTheVisibleAnchor() {
+    public void theGreenButtonRestoresExpandedSectionsAndTheVisibleAnchor() {
         List<Context> restarted = new ArrayList<>();
         app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
@@ -794,7 +789,7 @@ public class SettingsNavigationTest {
         String first = ((Preference) list().getItemAtPosition(list().getFirstVisiblePosition())).getKey();
         int offset = list().getChildAt(0).getTop();
         Map<String, Object> before = savedValues();
-        tap(SettingsNavigation.RESTART);
+        tapRestart();
         assertEquals(1, restarted.size());
         assertEquals(before, savedValues());
         reopenFromRestart();
@@ -803,7 +798,7 @@ public class SettingsNavigationTest {
         assertTrue(page.navigation.isExpanded("Privacy"));
         assertEquals(first, ((Preference) list().getItemAtPosition(list().getFirstVisiblePosition())).getKey());
         assertEquals(offset, list().getChildAt(0).getTop());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertFalse(restartShown());
         assertEquals(before, savedValues());
         assertMainToolbar();
     }
@@ -817,7 +812,7 @@ public class SettingsNavigationTest {
                 Settings.HOLD_ANALYTICS_UPLOADS.key);
         findSearch(dialog.getView()).setText("other apps");
         Map<String, Object> before = savedValues();
-        tap(SettingsNavigation.RESTART);
+        tapRestart();
         assertEquals(1, restarted.size());
         reopenFromRestart();
         assertEquals("other apps", findSearch(dialog.getView()).getText().toString());
@@ -836,83 +831,28 @@ public class SettingsNavigationTest {
         reopenOn("Links");
         assertTrue(contains(Settings.OPEN_LINKS_EXTERNALLY.key));
         assertTrue(page.navigation.isExpanded("Links"));
-        assertEquals(32 + categoryCount("Links"), list().getCount());
+        assertEquals(home + categoryCount("Links"), list().getCount());
         assertMainToolbar();
         assertTrue(page.navigation.back());
         assertFalse(page.navigation.isExpanded("Links"));
         assertFalse(page.navigation.back());
         for (String legacy : new String[]{"more", "No such page"}) {
             reopenOn(legacy);
-            assertEquals(32, list().getCount());
+            assertEquals(home, list().getCount());
             assertFalse(page.navigation.isExpanded("Links"));
             assertFalse(titles().contains("More settings"));
             assertMainToolbar();
         }
     }
 
-    /** Each Quick setups choice changes its switches through their rows and says how many changed. */
-    @Test public void quickSetupsChangeTheirSwitchesAndSayHowMany() {
-        page.showQuickSetups();
-        AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNotNull("Quick setups opened no dialog", choices);
-        android.widget.ListAdapter cards = choices.getListView().getAdapter();
-        assertEquals(3, cards.getCount());
-        assertTrue(String.valueOf(cards.getItem(0)).startsWith("Quiet\n"));
-        assertTrue(String.valueOf(cards.getItem(1)).startsWith("Privacy\n"));
-        assertTrue(String.valueOf(cards.getItem(2)).startsWith("Back to defaults\n"));
-        try {
-            int quiet = offOnScreen(QuickSetupKeys.QUIET);
-            assertTrue("Quiet would change nothing on a fresh install", quiet > 0);
-            choices.getListView().performItemClick(null, 0, 0);
-            ShadowLooper.idleMainLooper();
-            for (BooleanSetting setting : QuickSetupKeys.QUIET) {
-                if (page.findPreference(setting.key) != null) assertTrue(setting.key, setting.savedValue());
-            }
-            assertEquals("Changed " + quiet + " settings", ShadowToast.getTextOfLatestToast());
-            assertFalse("Quiet has no switch that waits for a restart", contains(SettingsNavigation.RESTART));
-
-            // Privacy holds back analytics and camera roll processing, which wait for a restart.
-            int privacy = offOnScreen(QuickSetupKeys.PRIVACY);
-            assertEquals(privacy, page.applyQuickSetup(QuickSetupKeys.privacy()));
-            assertEquals("Changed " + privacy + " settings", ShadowToast.getTextOfLatestToast());
-            ShadowLooper.idleMainLooper();
-            assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-            assertEquals("Restart Facebook to apply 2 changes",
-                    String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
-
-            assertEquals(0, page.applyQuickSetup(QuickSetupKeys.quiet()));
-            assertEquals("Changed 0 settings", ShadowToast.getTextOfLatestToast());
-            assertEquals(quiet + privacy, page.applyQuickSetup(QuickSetupKeys.defaults()));
-            for (BooleanSetting setting : QuickSetupKeys.DEFAULTS) {
-                assertEquals(setting.key, setting.defaultValue, setting.savedValue());
-            }
-            ShadowLooper.idleMainLooper();
-            assertFalse("putting the switches back left the restart owed", contains(SettingsNavigation.RESTART));
-        } finally {
-            for (BooleanSetting setting : QuickSetupKeys.DEFAULTS) setting.resetToDefault();
-        }
-    }
-
-    /** A long press on the Quick setups row takes it off the home page and says where it comes back. */
+    /** Quick setups are gone (Reset to defaults on each page took their place), and no long press hides a row. */
     @Test public void homeHasNoQuickSetupsOrHiddenLongPressAction() {
         Map<String, Object> before = savedValues();
         assertFalse(contains("action_quick_setups"));
+        assertNull(page.findPreference("action_quick_setups_home"));
         assertNull(list().getOnItemLongClickListener());
         assertEquals(before, savedValues());
-        assertFalse(contains(SettingsNavigation.RESTART));
-    }
-
-    /** The row on Pause, backup and diagnostics shows the state and a tap flips it, home page included. */
-    @Test public void legacyQuickSetupsFlagsCannotRestoreRemovedHomeBlocks() {
-        for (boolean oldHidden : new boolean[]{false, true}) {
-            BaseSettings.HIDE_QUICK_SETUPS.save(oldHidden);
-            recreate();
-            assertFalse(contains("action_quick_setups"));
-            assertFalse(titles().contains("Hushfacebook is on"));
-        assertEquals(32, list().getCount());
-            assertNull(page.findPreference("action_quick_setups_home"));
-            assertEquals(oldHidden, BaseSettings.HIDE_QUICK_SETUPS.savedValue());
-        }
+        assertFalse(restartShown());
     }
 
     /** The restore row shows up in the settings search. */
@@ -934,21 +874,9 @@ public class SettingsNavigationTest {
         return false;
     }
 
-    /** How many of [settings] have a switch on this screen that's off now. */
-    private int offOnScreen(List<BooleanSetting> settings) {
-        int off = 0;
-        for (BooleanSetting setting : settings) {
-            Preference row = page.findPreference(setting.key);
-            if (row instanceof android.preference.TwoStatePreference
-                    && !((android.preference.TwoStatePreference) row).isChecked()) off++;
-        }
-        return off;
-    }
-
     /** Report a problem opens GitHub's bug form in a browser with the versions and switches filled in. */
     @Test public void reportAProblemOpensAFilledInGitHubForm() throws Exception {
         Map<String, Object> before = savedValues();
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
         tap(SettingsNavigation.REPORT);
         Intent started = shadowOf(controller.get()).getNextStartedActivity();
         assertNotNull("nothing opened", started);
@@ -972,7 +900,6 @@ public class SettingsNavigationTest {
         assertEquals(before, savedValues());
 
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
         tap(SettingsNavigation.REPORT);
         assertEquals("No app on this phone can open the link. The address is "
                 + L10n.isolate("github.com/SysAdminDoc/Hushfacebook") + ".", ShadowToast.getTextOfLatestToast());
@@ -1047,24 +974,34 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * At twice the text size the button beside the status text left the name too little room and
-     * "Hushfacebook" broke inside the word. The button now precedes long recovery advice too.
+     * At twice the text size a button beside the card's text left the name too little room and
+     * "Hushfacebook" broke inside the word. The button goes under the card's title instead, ahead
+     * of long recovery advice, and stays whole.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void toolbarPauseRemainsVisibleAtLargeText() {
+    public void theCardsResumeStaysWholeAtLargeText() {
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         org.robolectric.RuntimeEnvironment.setFontScale(2f);
         try {
             recreate();
             layout(dialog.getView());
+            // At twice the size the header and notice fill the first screen; a first scroll slides
+            // them up under the bar, and then the card is in view.
+            ((HeaderColumn) dialog.getView()).collapse();
+            layout(dialog.getView());
             android.widget.Button action = statusAction();
-            TextView title = findHeading(dialog.getView());
-            assertEquals("Pause", action.getText().toString());
-            assertTrue(action.getParent() == title.getParent());
+            View card = list().getChildAt(0);
+            TextView title = card.findViewById(android.R.id.title);
+            assertEquals("Resume", action.getText().toString());
+            assertEquals("hushfacebook_status_action", action.getTag());
+            assertTrue("the button isn't with the card's text", action.getParent() == title.getParent());
+            assertTrue("the button isn't under the card's title", action.getTop() >= title.getBottom());
             android.graphics.Rect shown = new android.graphics.Rect();
             assertTrue(action.getGlobalVisibleRect(shown));
             assertEquals(action.getHeight(), shown.height());
             assertEquals(action.getWidth(), shown.width());
-            assertFalse(titles().contains("Hushfacebook is on"));
+            assertUncutText(card);
         } finally {
             org.robolectric.RuntimeEnvironment.setFontScale(1f);
         }
@@ -1082,9 +1019,18 @@ public class SettingsNavigationTest {
         return null;
     }
 
+    /**
+     * Resume or Undo on the status card, the first row while Hushfacebook is paused or pauses at
+     * the next start. The bar holds only Back, so the card is where they are. The laid-out card
+     * when it's on screen, otherwise one bound the same way.
+     */
     private android.widget.Button statusAction() {
-        android.widget.Button action = dialog.getView().findViewWithTag("hushfacebook_toolbar_pause");
-        assertNotNull(action);
+        assertTrue("the status card isn't first",
+                page.getPreferenceScreen().getPreference(0) == list().getItemAtPosition(0));
+        View card = list().getFirstVisiblePosition() == 0 && list().getChildCount() > 0
+                ? list().getChildAt(0) : list().getAdapter().getView(0, null, list());
+        android.widget.Button action = firstButton(card);
+        assertNotNull("no Resume or Undo on the status card", action);
         return action;
     }
 
@@ -1122,23 +1068,19 @@ public class SettingsNavigationTest {
         assertEquals("No matching settings", ((Preference) list().getItemAtPosition(0)).getTitle());
         assertTrue(page.navigation.back());
         assertEquals("", search.getText().toString());
-        assertEquals(32, list().getCount());
+        assertEquals(home, list().getCount());
     }
 
-    @Test public void searchFindsSupportActionsWhileSupportIsCollapsed() {
+    @Test public void searchFindsReportAProblemAndRestartFacebook() {
         EditText search = findSearch(dialog.getView());
         search.setText("Report a problem");
         assertTrue(contains(SettingsNavigation.REPORT));
-        assertFalse(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
         assertTrue(list().getAdapter().isEnabled(position(SettingsNavigation.REPORT)));
         search.setText("Restart Facebook");
         assertTrue(contains(SettingsNavigation.RESTART_NOW));
         assertTrue(list().getAdapter().isEnabled(position(SettingsNavigation.RESTART_NOW)));
-        assertFalse(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
         assertTrue(page.navigation.back());
-        assertFalse(contains(SettingsNavigation.REPORT));
-        assertFalse(contains(SettingsNavigation.RESTART_NOW));
-        assertEquals(32, list().getCount());
+        assertEquals(home, list().getCount());
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -1220,7 +1162,7 @@ public class SettingsNavigationTest {
             assertTrue(clear.isClickable());
             assertTrue(clear.performClick());
             assertEquals("", search.getText().toString());
-            assertEquals(32, list().getCount());
+            assertEquals(home, list().getCount());
             android.app.Dialog shown = dialog.getDialog();
             assertTrue(back.performClick());
             assertFalse(shown.isShowing());
@@ -1424,7 +1366,7 @@ public class SettingsNavigationTest {
         page = page(dialog);
         Map<String, Object> before = savedValues();
 
-        assertEquals(33, list().getCount());
+        assertEquals(home + 1, list().getCount());
         assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
         Preference row = (Preference) list().getItemAtPosition(0);
         assertEquals("1 default patch isn't in this build", String.valueOf(row.getTitle()));
@@ -1458,7 +1400,7 @@ public class SettingsNavigationTest {
         dialog = SettingsL10nTest.show(controller.get());
         page = page(dialog);
 
-        assertEquals(33, list().getCount());
+        assertEquals(home + 1, list().getCount());
         assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
         assertFalse(contains(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
         Preference row = (Preference) list().getItemAtPosition(0);
@@ -1479,7 +1421,7 @@ public class SettingsNavigationTest {
         dialog = SettingsL10nTest.show(controller.get());
         page = page(dialog);
 
-        assertEquals(34, list().getCount());
+        assertEquals(home + 2, list().getCount());
         assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
         assertEquals(1, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
         Preference defaults = (Preference) list().getItemAtPosition(1);
@@ -1500,7 +1442,7 @@ public class SettingsNavigationTest {
         dialog = SettingsL10nTest.show(controller.get());
         page = page(dialog);
 
-        assertEquals(32, list().getCount());
+        assertEquals(home, list().getCount());
         assertFalse(contains(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
         assertFalse(contains(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
     }
@@ -1535,12 +1477,12 @@ public class SettingsNavigationTest {
         dialog = SettingsL10nTest.show(controller.get());
         page = page(dialog);
 
-        // Paused with the switch off, the next start turns Hushfacebook back on: the restart row
-        // comes first under the card, and the warning stays right under it.
-        assertEquals(1, position(SettingsNavigation.RESTART));
-        assertEquals(2, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
+        // Paused with the switch off, the next start turns Hushfacebook back on: the green button
+        // comes up under the page, and the warning stays right under the card.
+        assertTrue(restartShown());
+        assertEquals(1, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
         assertEquals("Profiles, photos and posts won't open",
-                String.valueOf(((Preference) list().getItemAtPosition(2)).getTitle()));
+                String.valueOf(((Preference) list().getItemAtPosition(1)).getTitle()));
     }
 
     public static class CloneActivity extends Activity {
@@ -2002,7 +1944,11 @@ public class SettingsNavigationTest {
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w390dp-h600dp-night-xhdpi")
-    public void pauseAndUndoKeepTheScrolledFeedControlInPlace() {
+    public void resumeAndUndoKeepTheScrolledFeedControlInPlace() {
+        // Resume and Undo are on the status card, which shows while paused.
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        recreate();
         forceTouchMode(true);
         try {
             page.navigation.navigate("News feed");
@@ -2013,21 +1959,21 @@ public class SettingsNavigationTest {
             Preference anchor = (Preference) list().getItemAtPosition(list().getFirstVisiblePosition());
             assertTrue(anchor == page.findPreference(Settings.HIDE_FEED_REELS.key));
             int offset = list().getChildAt(0).getTop();
-            assertFalse(BaseSettings.PAUSED.savedValue());
-            assertEquals("Pause", statusAction().getText().toString());
+            assertTrue(BaseSettings.PAUSED.savedValue());
+            assertEquals("Resume", statusAction().getText().toString());
             statusAction().performClick();
             ShadowLooper.idleMainLooper();
             layout(dialog.getView(), 1200);
-            assertTrue(BaseSettings.PAUSED.savedValue());
+            assertFalse(BaseSettings.PAUSED.savedValue());
             assertTrue(page.navigation.isExpanded("News feed"));
-            assertTrue("Pause changed the visible control",
+            assertTrue("Resume changed the visible control",
                     anchor == list().getItemAtPosition(list().getFirstVisiblePosition()));
-            assertEquals("Pause moved the visible control", offset, list().getChildAt(0).getTop());
+            assertEquals("Resume moved the visible control", offset, list().getChildAt(0).getTop());
             assertEquals("Undo", statusAction().getText().toString());
             statusAction().performClick();
             ShadowLooper.idleMainLooper();
             layout(dialog.getView(), 1200);
-            assertFalse(BaseSettings.PAUSED.savedValue());
+            assertTrue(BaseSettings.PAUSED.savedValue());
             assertTrue("Undo changed the visible control",
                     anchor == list().getItemAtPosition(list().getFirstVisiblePosition()));
             assertEquals("Undo moved the visible control", offset, list().getChildAt(0).getTop());
@@ -2175,8 +2121,8 @@ public class SettingsNavigationTest {
             assertUncutText(dialog.getView());
         }
         page.navigation.navigate("");
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
-        capture(prefix + "support");
+        list().setSelection(list().getCount() - 1);
+        capture(prefix + "bottom");
         assertMainToolbar();
         page.navigation.navigate("");
         page.navigation.navigate("Playback");
@@ -2561,6 +2507,23 @@ public class SettingsNavigationTest {
     private void assertMainToolbar() {
         assertEquals("Hushfacebook", findHeading(dialog.getView()).getText().toString());
         assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+    }
+
+    /** The green Tap to apply changes button under the page. */
+    private View restartBar() {
+        View bar = dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        assertNotNull("no green button under the page", bar);
+        return bar;
+    }
+
+    private boolean restartShown() {
+        return restartBar().getVisibility() == View.VISIBLE;
+    }
+
+    private void tapRestart() {
+        assertTrue("nothing waits on a restart", restartShown());
+        assertTrue(restartBar().performClick());
+        ShadowLooper.idleMainLooper();
     }
 
     private void forceTouchMode(boolean touch) {

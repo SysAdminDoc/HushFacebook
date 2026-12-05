@@ -79,6 +79,17 @@ public class MarketplaceSettingsTest {
         ScreenColors.shown = null;
     }
 
+    private static void tapKey(ListView list, String key) {
+        for (int at = 0; at < list.getCount(); at++) {
+            if (!key.equals(((Preference) list.getItemAtPosition(at)).getKey())) continue;
+            View row = list.getAdapter().getView(at, null, list);
+            assertTrue(list.performItemClick(row, at, list.getAdapter().getItemId(at)));
+            ShadowLooper.idleMainLooper();
+            return;
+        }
+        fail("no row " + key);
+    }
+
     private static HushfacebookPreferenceFragment open(Activity activity) {
         HushfacebookPreferenceFragment page = new HushfacebookPreferenceFragment();
         activity.getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
@@ -235,16 +246,19 @@ public class MarketplaceSettingsTest {
     }
 
     @Test
-    public void backToDefaultsPutsEachTabBarChoiceBackAndOwesARestart() throws Exception {
+    public void resetToDefaultsPutsEachTabBarChoiceBackAndOwesARestart() throws Exception {
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.BOTTOM_TAB_BAR);
         Setting.saveAll(Map.of(Settings.BOTTOM_TAB_BAR, false, Settings.TOP_TAB_BAR, true,
                 Settings.TAB_BAR_SCROLL_AWAY, false, Settings.KEEP_TAB_BAR, true));
         HushfacebookPreferenceFragment.restartPending.clear();
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
-            HushfacebookPreferenceFragment page = open(controller.get());
-            // The pairs have no switch rows, so Back to defaults reaches them through their choice rows.
-            assertTrue(page.applyQuickSetup(QuickSetupKeys.defaults()) >= 2);
+            SettingsDialog dialog = SettingsL10nTest.show(controller.get());
+            HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(dialog);
+            page.navigation.navigate("Tabs and navigation");
             ShadowLooper.idleMainLooper();
+            // The pairs have no switch rows, so Reset to defaults reaches them through their choice rows.
+            ListView list = dialog.getView().findViewById(android.R.id.list);
+            tapKey(list, SettingsNavigation.RESET);
             for (BooleanSetting setting : new BooleanSetting[]{Settings.BOTTOM_TAB_BAR, Settings.TOP_TAB_BAR,
                     Settings.TAB_BAR_SCROLL_AWAY, Settings.KEEP_TAB_BAR}) {
                 assertEquals(setting.key, setting.defaultValue, setting.savedValue());
@@ -255,8 +269,9 @@ public class MarketplaceSettingsTest {
                     page.findPreference(TabBarChoices.SCROLLING_ROW).getSummary());
             assertTrue(HushfacebookPreferenceFragment.restartPending.contains(Settings.TOP_TAB_BAR.key));
             assertTrue(HushfacebookPreferenceFragment.restartPending.contains(Settings.KEEP_TAB_BAR.key));
-            // Already back where they started, so a second run changes nothing.
-            assertEquals(0, TabBarChoices.apply(page, QuickSetupKeys.defaults()));
+            // Already back where they started, so a second tap changes nothing and says so.
+            tapKey(list, SettingsNavigation.RESET);
+            assertEquals("This page is already at its defaults.", ShadowToast.getTextOfLatestToast());
         } finally {
             HushfacebookPreferenceFragment.restartPending.clear();
             Settings.BOTTOM_TAB_BAR.resetToDefault();

@@ -1792,10 +1792,6 @@ The saved copy of %1$s is missing. Choose the file again.	%1$s dosyasının kay�
 The video wasn't saved. Try again.	Video kaydedilmedi. Tekrar dene.
 This list needs more room than it has. Shorten it, then save again.	Bu liste ayrılan alana sığmıyor. Kısaltıp tekrar kaydet.
 Your settings already match that file, so nothing will change.	Ayarların zaten bu dosyayla aynı, bu yüzden hiçbir şey değişmeyecek.
-# context: title of the row that restarts Facebook, shown while one change waits for a restart
-Restart Facebook to apply this change	Bu değişikliği uygulamak için Facebook'u yeniden başlatın
-# context: the same row with two or more changes waiting
-Restart Facebook to apply %1$d changes	%1$d değişikliği uygulamak için Facebook'u yeniden başlatın
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook kapanır ve bu sayfada yeniden açılır.
 # context: title of the row just above Support at the end of the settings home page; a tap restarts Facebook at any time
@@ -1803,23 +1799,6 @@ Restart Facebook	Facebook'u yeniden başlat
 # context: row near the end of the settings home page; opens a new bug report on GitHub
 Report a problem	Sorun bildir
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümleriniz ve ayarlarınız doldurulmuş bir GitHub raporu açar. Ne olduğunu ekleyin.
-# context: row near the top of the settings home page; a list of ready-made sets of switches
-Quick setups	Hızlı kurulumlar
-# context: toast after a long press hides the Quick setups row from the settings home page; the page name is the one holding the row that brings it back
-# context: row on the Pause, backup and diagnostics page; shows or hides the Quick setups row on the settings home page
-# context: name of a Quick setups choice that hides ads and nags; an adjective, as in a quiet feed
-Quiet	Sakin
-Hides ads, suggestions, promos and prompts, and stops nagging notifications.	Reklamları, önerileri, tanıtımları ve yönlendirmeleri gizler, rahatsız eden bildirimleri durdurur.
-# context: what the Privacy choice of Quick setups turns on; camera roll scans are Hold back camera roll processing
-Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots.	Kullanım raporlarını ve film rulosu taramalarını bekletir, bağlantı izlemeyi kaldırır, yazmanızı ve ekran görüntülerinizi gizler.
-# context: name of the Quick setups choice that puts the switches back as they were after install
-Back to defaults	Varsayılanlara dön
-# context: Lock Facebook is the name of the app lock switch, left as it is
-Puts every feature switch but Lock Facebook back the way it started.	Facebook'u kilitle dışındaki her özellik anahtarını başlangıçtaki hâline döndürür.
-# context: toast after a Quick setups choice changed one switch
-Changed %1$d setting	%1$d ayar değiştirildi
-# context: the same toast for none, or for two or more
-Changed %1$d settings	%1$d ayar değiştirildi
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	Bağlantı başarısız oldu. İnternetini kontrol edip tekrar dene.
 # context: toast and Last save row: the server answered a save with an error, not the file
@@ -2281,8 +2260,6 @@ Inline feed video controls	Akış videosu denetimleri
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Akış videolarına oynat/duraklat düğmesi ekler. Tam ekran açmak için videonun kendisine dokunun. Reklamlar kendi denetimlerini korur. “Oynatmak için dokun” da açıksa Facebook'un kendi otomatik oynatma ayarı seçtiğiniz gibi kalır, böylece düğme görünebilir. Videolar yine de dokunmanızı bekler.
 Play feed video	Akış videosunu oynat
 Pause feed video	Akış videosunu duraklat
-Support	Destek
-Reports, restart and app information	Raporlar, yeniden başlatma ve uygulama bilgileri
 Your start tab and launch settings	Başlangıç sekmesi ve açılış ayarları
 Saving, playback and anonymous viewing	Kaydetme, oynatma ve anonim görüntüleme
 Sorting, replies and reactions	Sıralama, yanıtlar ve ifadeler
@@ -2309,8 +2286,6 @@ Screen and motion	Ekran ve hareket
 App icon and header	Uygulama simgesi ve başlık
 Backup and restore	Yedekleme ve geri yükleme
 Troubleshooting	Sorun giderme
-Help and restart	Yardım ve yeniden başlatma
-Support the project	Projeyi destekle
 Video and audio	Video ve ses
 Comments and writing	Yorumlar ve yazma
 Tabs and navigation	Sekmeler ve gezinme
@@ -3480,14 +3455,6 @@ Feed picture removed.	Akış resmi kaldırıldı.
 Couldn't remove the feed picture. Try again.	Akış resmi kaldırılamadı. Tekrar dene.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	O resmi tutan uygulama çok uzun sürüyor, bu yüzden Hushfacebook beklemeyi bıraktı. Akışın arkasındaki resim değişmedi.
-# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
-Feed and posts	Akış ve gönderiler
-# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
-People and chats	Kişiler ve sohbetler
-# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
-Look and layout	Görünüm ve düzen
-# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
-Privacy and Hushfacebook	Gizlilik ve Hushfacebook
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger ve daha sade bir sohbet listesi
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3518,11 +3485,61 @@ Version number and licenses	Sürüm numarası ve lisanslar
 Settings screen	Ayarlar ekranı
 # context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
 Sections as tiles	Bölümler kutucuk olarak
-# context: summary under Sections as tiles
-Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Bölümleri satırlar yerine iki sütunlu kutucuklar olarak gösterir. Bölümünü kutucukların altında açmak için bir kutucuğa dokun.
 # context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
 Descriptions behind an info button	Açıklamalar bilgi düğmesinin arkasında
-# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Her anahtarı yalnızca adıyla gösterir. Ne yaptığını okumak için adın yanındaki i'ye dokun.
-# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
-Meta can see this. Using it can get your account suspended.	Meta bunu görebilir. Kullanmak hesabının askıya alınmasına yol açabilir.
+# context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
+About your account	Hesabın hakkında
+# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
+Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook, uygulamasının değiştirilmiş sürümlerine izin vermez. Şimdiye kadar bu yamaları kullandığı için yasaklanan bir Facebook hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar uygulamanın Meta'ya söylediklerini değiştirir, bu yüzden Meta açık olduklarını görebilir. Bunu gizli tutmayı tercih ediyorsan kapalı bırak.
+# context: button that closes the notice under the settings header for good
+Got it	Anladım
+# context: red last line under a switch that changes what Facebook tells Meta
+Meta can see this.	Meta bunu görebilir.
+# context: group name on the settings main page, over the feed, comments, stories and chats sections
+Content	İçerik
+# context: group name on the settings main page, over the playback and downloads sections
+Media and storage	Medya ve depolama
+# context: group name on the settings main page, over the opening, tabs, menu and appearance sections
+Look	Görünüm
+# context: group name on the settings main page, over the updates, backup and about sections
+App	Uygulama
+# context: button at the end of a settings category page that puts its switches back the way they came
+Reset to defaults	Varsayılanlara sıfırla
+# context: message in the bar with Undo after Reset to defaults
+This page is back to its defaults.	Bu sayfa varsayılanlarına döndü.
+# context: toast when Reset to defaults finds nothing to change
+This page is already at its defaults.	Bu sayfa zaten varsayılanlarında.
+# context: toast after Undo put the reset settings back
+Settings restored.	Ayarlar geri yüklendi.
+# context: toast after Undo when some settings were changed again since the reset and were kept
+Restored. Your newer changes stay.	Geri yüklendi. Daha yeni değişikliklerin kalıyor.
+# context: toast when saving the reset failed partway; the screen shows the saved values
+Couldn't finish that change. Showing what's saved.	Değişiklik tamamlanamadı. Kayıtlı değer gösteriliyor.
+# context: row near the bottom of the settings main page that shows the sections as tiles
+Show categories as a grid	Kategorileri ızgara olarak göster
+# context: the same row while tiles are on; shows the sections as rows again
+Show categories as rows	Kategorileri satır olarak göster
+# context: row near the bottom of the settings main page that opens help about a suspended Facebook account
+If your account gets suspended	Hesabın askıya alınırsa
+# context: summary under If your account gets suspended
+What to do and how to appeal	Ne yapmalı ve nasıl itiraz edilir
+# context: first step of the suspended account help; the suspension screen is the one Facebook shows a suspended account
+Open Facebook or facebook.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Facebook'u veya facebook.com'u aç, giriş yap ve askıya alma ekranındaki adımları izle. İtiraz için ne kadar süren olduğunu orada görürsün.
+# context: second step of the suspended account help; ID is an identity document
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Video selfie veya kimliğinin fotoğrafı istenebilir. Bu, Meta'nın olağan kontrolüdür.
+# context: third step of the suspended account help
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Beklerken yeni hesap açma ve hesabını para karşılığında geri getirmeyi teklif eden herkesi görmezden gel.
+# context: last step of the suspended account help; a red ! marks the switches Meta can see
+Once you're back in, you can turn off the switches marked with a red ! if you'd rather Meta didn't see them.	Tekrar girdiğinde, Meta'nın görmesini istemiyorsan kırmızı ! işaretli anahtarları kapatabilirsin.
+# context: row under the suspended account help that opens Facebook's help page in a browser
+Open Facebook's help page	Facebook yardım sayfasını aç
+# context: green button at the bottom of settings that restarts Facebook so the waiting changes take effect
+Tap to apply changes	Değişiklikleri uygulamak için dokun
+# context: switch under Appearance; each settings section opens on a page of its own
+Categories on their own page	Kategoriler kendi sayfasında
+# context: summary of Categories on their own page
+Opens each section on a page of its own. Off, a section opens under its row.	Her bölümü kendi sayfasında açar. Kapalıyken bölüm kendi satırının altında açılır.
+# context: summary of the switch under Appearance that shows the sections as tiles
+Shows the sections as tiles in two columns instead of rows.	Bölümleri satırlar yerine iki sütunlu kutucuklar olarak gösterir.
+# context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Her anahtarı yalnızca adıyla gösterir. Ne yaptığını okumak için adın yanındaki ? işaretine dokun.

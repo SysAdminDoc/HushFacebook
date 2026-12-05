@@ -288,9 +288,8 @@ public class FontFilePreferenceTest {
             assertTrue(AbstractPreferenceFragment.restartPending.contains(FontFilePreference.CHOOSE_KEY));
             page.navigation.navigate("Appearance");
             ShadowLooper.idleMainLooper();
-            android.widget.ListView list = dialog.getView().findViewById(android.R.id.list);
-            assertEquals("Restart Facebook to apply this change",
-                    String.valueOf(((Preference) list.getItemAtPosition(0)).getTitle()));
+            assertEquals("the green button is off", android.view.View.VISIBLE,
+                    dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR).getVisibility());
 
             dialog.dismissAllowingStateLoss();
             ShadowLooper.idleMainLooper();
@@ -298,9 +297,8 @@ public class FontFilePreferenceTest {
             page = SettingsL10nTest.pageOf(dialog);
             page.navigation.navigate("Appearance");
             ShadowLooper.idleMainLooper();
-            list = dialog.getView().findViewById(android.R.id.list);
-            assertEquals("Restart Facebook to apply this change",
-                    String.valueOf(((Preference) list.getItemAtPosition(0)).getTitle()));
+            assertEquals("the green button is off after reopening", android.view.View.VISIBLE,
+                    dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR).getVisibility());
         }
     }
 

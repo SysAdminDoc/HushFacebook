@@ -403,6 +403,7 @@ public class PausedHooksTest {
         probes.put(Settings.SETTINGS_MENU_ROW, app.morphe.extension.facebook.menu.MenuSettingsRowTest::aListGetsTheRow);
         // The settings home draws its sections as tiles, and a switch's description goes behind its "i".
         probes.put(Settings.CATEGORY_GRID, CategoryGrid::wanted);
+        probes.put(Settings.CATEGORY_OWN_PAGE, SettingsNavigation::ownPages);
         probes.put(Settings.DESCRIPTIONS_BEHIND_INFO, DescriptionInfo::chosen);
         // A cold start on a phone with a screen lock covers Facebook and asks for it.
         probes.put(Settings.APP_LOCK, AppLockForTests::aStartLocks);
@@ -449,7 +450,7 @@ public class PausedHooksTest {
      */
     private static Set<BooleanSetting> kept() {
         return new HashSet<>(Arrays.asList(Settings.APP_LOCK, Settings.SETTINGS_SHORTCUT, Settings.SETTINGS_LOGO_PRESS,
-                Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.DESCRIPTIONS_BEHIND_INFO));
+                Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO));
     }
 
     /** The probes whose switch is in [kept] when [keep], and the others otherwise. */

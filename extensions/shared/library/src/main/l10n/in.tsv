@@ -1792,10 +1792,6 @@ The saved copy of %1$s is missing. Choose the file again.	Salinan tersimpan dari
 The video wasn't saved. Try again.	Video tidak tersimpan. Coba lagi.
 This list needs more room than it has. Shorten it, then save again.	Daftar ini membutuhkan lebih banyak ruang dari yang tersedia. Persingkat, lalu simpan lagi.
 Your settings already match that file, so nothing will change.	Pengaturan Anda sudah sesuai dengan file itu, jadi tidak ada yang akan berubah.
-# context: title of the row that restarts Facebook, shown while one change waits for a restart
-Restart Facebook to apply this change	Mulai ulang Facebook untuk menerapkan perubahan ini
-# context: the same row with two or more changes waiting
-Restart Facebook to apply %1$d changes	Mulai ulang Facebook untuk menerapkan %1$d perubahan
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook ditutup lalu dibuka lagi di halaman ini.
 # context: title of the row just above Support at the end of the settings home page; a tap restarts Facebook at any time
@@ -1803,23 +1799,6 @@ Restart Facebook	Mulai ulang Facebook
 # context: row near the end of the settings home page; opens a new bug report on GitHub
 Report a problem	Laporkan masalah
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Membuka laporan GitHub dengan versi dan pengaturan Anda yang sudah terisi. Tambahkan apa yang terjadi.
-# context: row near the top of the settings home page; a list of ready-made sets of switches
-Quick setups	Pengaturan cepat
-# context: toast after a long press hides the Quick setups row from the settings home page; the page name is the one holding the row that brings it back
-# context: row on the Pause, backup and diagnostics page; shows or hides the Quick setups row on the settings home page
-# context: name of a Quick setups choice that hides ads and nags; an adjective, as in a quiet feed
-Quiet	Tenang
-Hides ads, suggestions, promos and prompts, and stops nagging notifications.	Menyembunyikan iklan, saran, promosi, dan ajakan, serta menghentikan notifikasi yang mengganggu.
-# context: what the Privacy choice of Quick setups turns on; camera roll scans are Hold back camera roll processing
-Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots.	Menahan laporan penggunaan dan pemindaian rol kamera, menghapus pelacakan tautan, serta menyembunyikan status mengetik dan tangkapan layar Anda.
-# context: name of the Quick setups choice that puts the switches back as they were after install
-Back to defaults	Kembali ke bawaan
-# context: Lock Facebook is the name of the app lock switch, left as it is
-Puts every feature switch but Lock Facebook back the way it started.	Mengembalikan setiap sakelar fitur kecuali Kunci Facebook seperti semula.
-# context: toast after a Quick setups choice changed one switch
-Changed %1$d setting	%1$d pengaturan diubah
-# context: the same toast for none, or for two or more
-Changed %1$d settings	%1$d pengaturan diubah
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	Koneksi gagal. Periksa internetmu lalu coba lagi.
 # context: toast and Last save row: the server answered a save with an error, not the file
@@ -2281,8 +2260,6 @@ Inline feed video controls	Kontrol video di beranda
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Menambahkan tombol putar/jeda pada video di beranda. Ketuk video untuk membukanya dalam layar penuh. Iklan tetap memakai kontrolnya sendiri. Jika “Ketuk untuk memutar” juga aktif, pengaturan putar otomatis Facebook tetap seperti yang kamu pilih agar tombol ini bisa muncul, dan video tetap menunggu ketukanmu.
 Play feed video	Putar video beranda
 Pause feed video	Jeda video beranda
-Support	Bantuan
-Reports, restart and app information	Laporan, mulai ulang, dan informasi aplikasi
 Your start tab and launch settings	Tab awal dan pengaturan saat dibuka
 Saving, playback and anonymous viewing	Menyimpan, memutar, dan menonton secara anonim
 Sorting, replies and reactions	Urutan, balasan, dan reaksi
@@ -2309,8 +2286,6 @@ Screen and motion	Layar dan gerakan
 App icon and header	Ikon aplikasi dan header
 Backup and restore	Cadangkan dan pulihkan
 Troubleshooting	Pemecahan masalah
-Help and restart	Bantuan dan mulai ulang
-Support the project	Dukung proyek ini
 Video and audio	Video dan audio
 Comments and writing	Komentar dan menulis
 Tabs and navigation	Tab dan navigasi
@@ -3480,14 +3455,6 @@ Feed picture removed.	Gambar Kabar Beranda dihapus.
 Couldn't remove the feed picture. Try again.	Gambar Kabar Beranda tidak dapat dihapus. Coba lagi.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Aplikasi yang menyimpan gambar itu terlalu lama, jadi Hushfacebook berhenti menunggu. Gambar di belakang Kabar Beranda tidak berubah.
-# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
-Feed and posts	Feed dan postingan
-# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
-People and chats	Orang dan chat
-# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
-Look and layout	Tampilan dan tata letak
-# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
-Privacy and Hushfacebook	Privasi dan Hushfacebook
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger dan daftar chat yang lebih rapi
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3518,11 +3485,61 @@ Version number and licenses	Nomor versi dan lisensi
 Settings screen	Layar pengaturan
 # context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
 Sections as tiles	Bagian sebagai ubin
-# context: summary under Sections as tiles
-Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Menampilkan bagian sebagai ubin dalam dua kolom, bukan baris. Ketuk ubin untuk membuka bagiannya di bawah ubin.
 # context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
 Descriptions behind an info button	Deskripsi di balik tombol info
-# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Menampilkan setiap sakelar dengan namanya saja. Ketuk i di samping nama untuk membaca fungsinya.
-# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
-Meta can see this. Using it can get your account suspended.	Meta dapat melihat ini. Menggunakannya dapat membuat akun Anda ditangguhkan.
+# context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
+About your account	Tentang akun Anda
+# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
+Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook tidak mengizinkan versi aplikasinya yang diubah. Sejauh ini kami belum melihat laporan akun Facebook diblokir karena menggunakan patch ini. Sakelar dengan tanda ! merah mengubah apa yang dikirim aplikasi ke Meta, jadi Meta dapat melihat saat sakelar itu aktif. Biarkan nonaktif jika Anda lebih suka hal itu tetap pribadi.
+# context: button that closes the notice under the settings header for good
+Got it	Mengerti
+# context: red last line under a switch that changes what Facebook tells Meta
+Meta can see this.	Meta dapat melihat ini.
+# context: group name on the settings main page, over the feed, comments, stories and chats sections
+Content	Konten
+# context: group name on the settings main page, over the playback and downloads sections
+Media and storage	Media dan penyimpanan
+# context: group name on the settings main page, over the opening, tabs, menu and appearance sections
+Look	Tampilan
+# context: group name on the settings main page, over the updates, backup and about sections
+App	Aplikasi
+# context: button at the end of a settings category page that puts its switches back the way they came
+Reset to defaults	Setel ulang ke bawaan
+# context: message in the bar with Undo after Reset to defaults
+This page is back to its defaults.	Halaman ini kembali ke setelan bawaan.
+# context: toast when Reset to defaults finds nothing to change
+This page is already at its defaults.	Halaman ini sudah memakai setelan bawaan.
+# context: toast after Undo put the reset settings back
+Settings restored.	Pengaturan dipulihkan.
+# context: toast after Undo when some settings were changed again since the reset and were kept
+Restored. Your newer changes stay.	Dipulihkan. Perubahan terbaru Anda tetap ada.
+# context: toast when saving the reset failed partway; the screen shows the saved values
+Couldn't finish that change. Showing what's saved.	Perubahan gagal selesai. Menampilkan yang tersimpan.
+# context: row near the bottom of the settings main page that shows the sections as tiles
+Show categories as a grid	Tampilkan kategori sebagai kisi
+# context: the same row while tiles are on; shows the sections as rows again
+Show categories as rows	Tampilkan kategori sebagai baris
+# context: row near the bottom of the settings main page that opens help about a suspended Facebook account
+If your account gets suspended	Jika akun Anda ditangguhkan
+# context: summary under If your account gets suspended
+What to do and how to appeal	Apa yang harus dilakukan dan cara mengajukan banding
+# context: first step of the suspended account help; the suspension screen is the one Facebook shows a suspended account
+Open Facebook or facebook.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Buka Facebook atau facebook.com, masuk, lalu ikuti langkah di layar penangguhan. Di sana tertulis berapa lama waktu Anda untuk mengajukan banding.
+# context: second step of the suspended account help; ID is an identity document
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Anda mungkin diminta video selfie atau foto kartu identitas. Itu pemeriksaan biasa dari Meta.
+# context: third step of the suspended account help
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Jangan membuat akun baru selama menunggu, dan abaikan siapa pun yang menawarkan untuk mengembalikan akun Anda dengan bayaran.
+# context: last step of the suspended account help; a red ! marks the switches Meta can see
+Once you're back in, you can turn off the switches marked with a red ! if you'd rather Meta didn't see them.	Setelah bisa masuk lagi, Anda dapat menonaktifkan sakelar bertanda ! merah jika tidak ingin Meta melihatnya.
+# context: row under the suspended account help that opens Facebook's help page in a browser
+Open Facebook's help page	Buka halaman bantuan Facebook
+# context: green button at the bottom of settings that restarts Facebook so the waiting changes take effect
+Tap to apply changes	Ketuk untuk menerapkan perubahan
+# context: switch under Appearance; each settings section opens on a page of its own
+Categories on their own page	Kategori di halamannya sendiri
+# context: summary of Categories on their own page
+Opens each section on a page of its own. Off, a section opens under its row.	Membuka setiap bagian di halamannya sendiri. Jika nonaktif, bagian terbuka di bawah barisnya.
+# context: summary of the switch under Appearance that shows the sections as tiles
+Shows the sections as tiles in two columns instead of rows.	Menampilkan bagian sebagai ubin dalam dua kolom, bukan baris.
+# context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Menampilkan setiap sakelar dengan namanya saja. Ketuk ? di samping nama untuk membaca fungsinya.

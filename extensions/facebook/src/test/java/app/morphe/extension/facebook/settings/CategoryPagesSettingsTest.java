@@ -43,9 +43,10 @@ import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
- * The toggle under the search: the main page opens on a button per section, and the toggle shows
- * every section's rows on one list under their headings instead, keeps that choice for the next
- * time the screen opens, and stays while a search is typed.
+ * The list view: the main page opens on a button per section, and Show all settings as a list near
+ * its bottom shows every section's rows on one list under their headings instead, keeps that
+ * choice for the next time the screen opens, and puts the toggle back under the search, where it
+ * stays while a search is typed.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, qualifiers = "w390dp-h844dp-night-xhdpi")
@@ -71,7 +72,16 @@ public class CategoryPagesSettingsTest {
         PauseForTests.resume();
     }
 
-    @Test public void theToggleSitsUnderTheSearchAndOffersTheListFirst() {
+    @Test public void theMainPageOffersTheListNearItsBottomAndTheListOffersItBackUnderTheSearch() {
+        layout();
+        assertEquals("the toggle under the search shows on the main page", View.GONE, toggle().getVisibility());
+        int row = position(SettingsNavigation.LIST_TOGGLE);
+        assertTrue("no Show all settings as a list row", row > position(SettingsNavigation.REPORT));
+        assertEquals("Show all settings as a list", String.valueOf(item(row).getTitle()));
+        assertTrue("the main page lost its section buttons", position("section_News feed") >= 0);
+        assertFalse(page.navigation.listMode());
+
+        openList();
         layout();
         LinearLayout toggle = toggle();
         ViewGroup root = (ViewGroup) dialog.getView();
@@ -80,8 +90,8 @@ public class CategoryPagesSettingsTest {
         assertTrue("the toggle isn't between the search and the list",
                 root.indexOfChild(searchBox) < root.indexOfChild(toggle)
                         && root.indexOfChild(toggle) < root.getChildCount() - 1);
-        assertEquals("Show all settings as a list", label().getText().toString());
-        assertFalse(page.navigation.listMode());
+        assertEquals("Show settings by category", label().getText().toString());
+        assertEquals("the list view still offers itself", -1, position(SettingsNavigation.LIST_TOGGLE));
         assertTrue("the toggle is under 48 dp", toggle.getHeight() >= dp(48));
         assertEquals("the toggle doesn't run edge to edge", root.getWidth() - root.getPaddingLeft() - root.getPaddingRight(),
                 toggle.getWidth());
@@ -91,18 +101,15 @@ public class CategoryPagesSettingsTest {
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon().getImportantForAccessibility());
         assertTrue("the toggle has no icon", icon().getDrawable() != null);
         assertEquals(sp(15), label().getTextSize(), 0.01f);
-        assertTrue("the main page lost its section buttons", position("section_News feed") >= 0);
     }
 
     @Test public void theListViewShowsEverySectionsRowsUnderItsHeading() {
-        toggle().performClick();
-        ShadowLooper.idleMainLooper();
+        openList();
         assertTrue(page.navigation.listMode());
         assertEquals("Show settings by category", label().getText().toString());
         for (int i = 0; i < list().getCount(); i++) {
             String key = item(i).getKey();
-            assertFalse("a section button stayed in the list view: " + key,
-                    key != null && (key.startsWith("section_") || key.equals(SettingsNavigation.SUPPORT)));
+            assertFalse("a section button stayed in the list view: " + key, key != null && key.startsWith("section_"));
         }
         for (Preference section : page.sections()) {
             PreferenceCategory category = (PreferenceCategory) section;
@@ -121,8 +128,8 @@ public class CategoryPagesSettingsTest {
     }
 
     @Test public void theChoiceOutlivesTheScreenAndTurnsBack() {
-        toggle().performClick();
-        ShadowLooper.idleMainLooper();
+        int home = list().getCount();
+        openList();
         Context context = controller.get();
         assertTrue(context.getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE)
                 .getBoolean(SettingsNavigation.LIST_VIEW, false));
@@ -138,24 +145,24 @@ public class CategoryPagesSettingsTest {
         toggle().performClick();
         ShadowLooper.idleMainLooper();
         assertFalse(page.navigation.listMode());
-        assertEquals("Show all settings as a list", label().getText().toString());
+        assertEquals(View.GONE, toggle().getVisibility());
+        assertTrue(position(SettingsNavigation.LIST_TOGGLE) >= 0);
         assertTrue(position("section_News feed") >= 0);
         assertFalse(context.getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE)
                 .getBoolean(SettingsNavigation.LIST_VIEW, true));
-        // Every category, Support and the build details: the main page it always had.
-        assertEquals(32, list().getCount());
+        // Every category, the rows that end it and the build details: the main page it always had.
+        assertEquals(home, list().getCount());
     }
 
     @Test public void aDeviceWalkOpensByCategoryAndLeavesTheListChoiceAlone() {
-        toggle().performClick();
-        ShadowLooper.idleMainLooper();
+        openList();
         Context context = controller.get();
         File folder = new File(RuntimeEnvironment.getApplication().getExternalFilesDir(null), AuditMode.FOLDER);
         assertTrue("the walk fixture needs its own audit folder", folder.mkdirs());
         try {
             reopen();
             assertFalse("a walk opened in the list view", page.navigation.listMode());
-            assertEquals("Show all settings as a list", label().getText().toString());
+            assertTrue("a walk can't reach the list view", position(SettingsNavigation.LIST_TOGGLE) >= 0);
             assertTrue("a walk lost the section buttons", position("section_News feed") >= 0);
             assertTrue("a walk forgot the list view", context.getSharedPreferences(SettingsNavigation.VIEW_STORE,
                     Context.MODE_PRIVATE).getBoolean(SettingsNavigation.LIST_VIEW, false));
@@ -180,11 +187,11 @@ public class CategoryPagesSettingsTest {
     @Test public void theToggleStaysWhileSearchingAndTheSearchIsTheSameInEitherView() {
         search().setText("download");
         ShadowLooper.idleMainLooper();
-        assertEquals(View.VISIBLE, toggle().getVisibility());
         int found = list().getCount();
         assertTrue(found > 1);
-        toggle().performClick();
+        page.navigation.showAsList(true);
         ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, toggle().getVisibility());
         assertEquals("download", search().getText().toString());
         assertEquals(found, list().getCount());
         search().setText("");
@@ -194,8 +201,7 @@ public class CategoryPagesSettingsTest {
     }
 
     @Test public void aJumpInTheListViewLandsOnTheSectionsHeading() {
-        toggle().performClick();
-        ShadowLooper.idleMainLooper();
+        openList();
         Preference downloads = null;
         for (Preference section : page.sections()) {
             if ("Downloads".contentEquals(section.getTitle())) downloads = section;
@@ -204,6 +210,15 @@ public class CategoryPagesSettingsTest {
         page.navigation.navigate("Downloads");
         layout();
         assertSame(downloads, item(list().getFirstVisiblePosition()));
+    }
+
+    /** Taps Show all settings as a list, near the bottom of the main page. */
+    private void openList() {
+        int at = position(SettingsNavigation.LIST_TOGGLE);
+        assertTrue("no Show all settings as a list row", at >= 0);
+        View row = list().getAdapter().getView(at, null, list());
+        assertTrue(list().performItemClick(row, at, list().getAdapter().getItemId(at)));
+        ShadowLooper.idleMainLooper();
     }
 
     private LinearLayout toggle() {

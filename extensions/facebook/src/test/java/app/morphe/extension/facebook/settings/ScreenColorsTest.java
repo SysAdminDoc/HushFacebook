@@ -135,7 +135,8 @@ public class ScreenColorsTest {
 
     static Map<String, int[]> controls(ScreenColors c) {
         Map<String, int[]> parts = new LinkedHashMap<>();
-        parts.put("switch on, against its card", new int[]{c.accent, c.card});
+        parts.put("switch on, against its card", new int[]{c.switchOn(), c.card});
+        parts.put("switch on's knob, against its track", new int[]{c.onThumb(), c.switchOn()});
         parts.put("switch off, against its card", new int[]{c.switchOff, c.card});
         // The thumb shows where the switch is, so it needs 3:1 against the track it sits on.
         parts.put("switch off's thumb, against its track", new int[]{c.offThumb(), c.switchOff});
@@ -325,7 +326,9 @@ public class ScreenColorsTest {
         assertEquals(over(0x19F2F4F6, black.card), black.outline);
         assertTrue(contrast(Color.WHITE, black.accent) < TEXT);
         assertEquals(Color.BLACK, black.onAccent);
-        assertEquals(Color.BLACK, black.offThumb());
+        // The switch's off knob is a lighter grey on its grey track (HushGram's pill), 3:1 or better.
+        assertEquals(0xFFE3E5E8, black.offThumb());
+        assertTrue(contrast(black.offThumb(), black.switchOff) >= 3);
     }
 
     /** Rows space in Astryx's 4 dp steps, dialogs round at its container radius and buttons at its element radius. */
@@ -523,13 +526,19 @@ public class ScreenColorsTest {
                 }
                 View widget = row.findViewById(android.R.id.switch_widget);
                 if (widget instanceof Switch) {
+                    // HushGram's pill: a white knob on the green track in every look, and a lighter
+                    // grey knob on the grey track when off.
                     assertNotNull(((Switch) widget).getThumbTintList());
-                    assertEquals(colors.onAccent, ((Switch) widget).getThumbTintList()
+                    assertEquals(Color.WHITE, ((Switch) widget).getThumbTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(colors.accent, ((Switch) widget).getTrackTintList()
+                    assertEquals(ScreenColors.SWITCH_ON, ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(ScreenColors.half(colors.accent), ((Switch) widget).getTrackTintList()
+                    assertEquals(ScreenColors.half(ScreenColors.SWITCH_ON), ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_checked}, 0));
+                    assertEquals(colors.offThumb(), ((Switch) widget).getThumbTintList()
+                            .getColorForState(new int[]{android.R.attr.state_enabled}, 0));
+                    assertEquals(colors.switchOff, ((Switch) widget).getTrackTintList()
+                            .getColorForState(new int[]{android.R.attr.state_enabled}, 0));
                     switches++;
                 }
             }

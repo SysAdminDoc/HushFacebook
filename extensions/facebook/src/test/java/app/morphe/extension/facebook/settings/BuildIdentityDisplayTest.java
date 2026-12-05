@@ -89,8 +89,9 @@ public class BuildIdentityDisplayTest {
                 }
                 assertTrue("only " + categories + " categories fit", categories >= 4);
                 capture(root, "identity-overview-1080" + (paused ? "-paused" : "-active"));
+                // Every group's categories make the page longer than the screen: the details end it.
                 list.setSelection(list.getCount() - 1);
-                ShadowLooper.idleMainLooper();
+                layOut(root, 1080, 2340);
                 TextView summary = root.findViewWithTag(SettingsDialog.BUILD_DETAILS);
                 assertNotNull("build details are missing from the end of the main list", summary);
                 assertTrue(summary.getText().toString(), summary.getText().toString().contains("0.7.1"));
@@ -150,15 +151,40 @@ public class BuildIdentityDisplayTest {
                     float density = root.getResources().getDisplayMetrics().density;
                     int width = Math.round(configuration.screenWidthDp * density);
                     int height = Math.round(configuration.screenHeightDp * density);
-                    root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-                    root.layout(0, 0, width, height);
-                    ShadowLooper.idleMainLooper();
+                    layOut(root, width, height);
                     ListView list = root.findViewById(android.R.id.list);
-                    list.setSelection(list.getCount() - 1);
-                ShadowLooper.idleMainLooper();
-                TextView summary = root.findViewWithTag(SettingsDialog.BUILD_DETAILS);
-                assertNotNull(summary);
+                    String label = savedPause != (reason != HushfacebookPause.Reason.NONE) ? "Undo"
+                            : savedPause ? "Resume" : "Pause";
+                    Preference status = SettingsL10nTest.pageOf(dialog).getPreferenceScreen().getPreference(0);
+                    if (label.equals("Pause")) {
+                        // Nothing to resume or undo: no card, and Pause stays on its own page, out of the bar.
+                        assertFalse("a card with nothing to say", list.getItemAtPosition(0) == status);
+                        assertNull("Pause is back in the bar", firstButton(((android.view.ViewGroup) root).getChildAt(0)));
+                    } else {
+                        // Resume or Undo is on the card that opens the list. With the header slid up
+                        // under the bar, as a first scroll leaves it, the whole button is in view.
+                        assertTrue("the status card isn't first", list.getItemAtPosition(0) == status);
+                        ((HeaderColumn) root).collapse();
+                        layOut(root, width, height);
+                        android.widget.Button action = firstButton(list.getChildAt(0));
+                        assertNotNull(action);
+                        assertEquals(L10n.t(label), action.getText().toString());
+                        assertTrue(action.isEnabled() && action.isFocusable() && action.isClickable());
+                        View frame = (View) action.getParent();
+                        assertTrue(label + " is " + action.getWidth() + "x" + action.getHeight() + " px in a frame of "
+                                + frame.getWidth() + "x" + frame.getHeight() + " px",
+                                action.getWidth() >= 48 * density && action.getHeight() >= 48 * density);
+                        assertEquals(action.getText().length(), action.getLayout().getLineEnd(action.getLineCount() - 1));
+                        android.graphics.Rect bounds = new android.graphics.Rect();
+                        assertTrue("action must remain visible", action.getLocalVisibleRect(bounds));
+                        assertEquals(action.getWidth(), bounds.width());
+                        assertEquals(action.getHeight(), bounds.height());
+                    }
+                    scrollToEnd(root, list, width, height);
+                    TextView summary = root.findViewWithTag(SettingsDialog.BUILD_DETAILS);
+                    assertNotNull(label + ": build details are missing from the end of the main list (rows "
+                            + list.getCount() + ", last shown " + list.getLastVisiblePosition() + ", "
+                            + list.getChildCount() + " drawn in " + list.getHeight() + " px)", summary);
                     String text = summary.getText().toString();
                     String identity = L10n.f("Build %1$s (modified)", L10n.isolate("11111111"));
                     assertTrue(reason + "/" + savedPause + ": " + text, text.contains(identity));
@@ -170,23 +196,33 @@ public class BuildIdentityDisplayTest {
                     assertEquals("the compact detail isn't cut off", text.length(),
                             layout.getLineEnd(layout.getLineCount() - 1));
                     for (int line = 0; line < layout.getLineCount(); line++) assertEquals(0, layout.getEllipsisCount(line));
-                    android.widget.Button action = firstButton(root);
-                    assertNotNull(action);
-                    String label = savedPause != (reason != HushfacebookPause.Reason.NONE) ? "Undo"
-                            : savedPause ? "Resume" : "Pause";
-                    assertEquals(L10n.t(label), action.getText().toString());
-                    assertTrue(action.isEnabled() && action.isFocusable() && action.isClickable());
-                    assertTrue(action.getWidth() >= 48 * density && action.getHeight() >= 48 * density);
-                    assertEquals(action.getText().length(), action.getLayout().getLineEnd(action.getLineCount() - 1));
-                    android.graphics.Rect bounds = new android.graphics.Rect();
-                    assertTrue("action must remain visible", action.getLocalVisibleRect(bounds));
-                    assertEquals(action.getWidth(), bounds.width());
-                    assertEquals(action.getHeight(), bounds.height());
                     if (reason != HushfacebookPause.Reason.CRASH_LOOP && savedPause == (reason != HushfacebookPause.Reason.NONE)) {
                         capture(root, captureName + (savedPause ? "-paused" : "-active"));
                     }
                 }
             }
+        }
+    }
+
+    /** Measures and lays out [root] at [width] x [height], twice, as a frame does after a change. */
+    private static void layOut(View root, int width, int height) {
+        for (int pass = 0; pass < 2; pass++) {
+            ShadowLooper.idleMainLooper();
+            root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, width, height);
+        }
+        ShadowLooper.idleMainLooper();
+    }
+
+    /**
+     * Scrolls [list] down half a screen at a time, as swipes would, until its last row is drawn.
+     * In these runs a jump with setSelection left the build details undrawn.
+     */
+    private static void scrollToEnd(View root, ListView list, int width, int height) {
+        for (int step = 0; step < 60 && list.getLastVisiblePosition() < list.getCount() - 1; step++) {
+            list.scrollListBy(Math.max(1, list.getHeight() / 2));
+            layOut(root, width, height);
         }
     }
 

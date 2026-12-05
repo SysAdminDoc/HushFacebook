@@ -1792,10 +1792,6 @@ The saved copy of %1$s is missing. Choose the file again.	Bản sao đã lưu c�
 The video wasn't saved. Try again.	Video chưa được lưu. Hãy thử lại.
 This list needs more room than it has. Shorten it, then save again.	Danh sách này cần nhiều dung lượng hơn mức hiện có. Hãy rút ngắn rồi lưu lại.
 Your settings already match that file, so nothing will change.	Cài đặt của bạn đã khớp với tệp đó nên sẽ không có gì thay đổi.
-# context: title of the row that restarts Facebook, shown while one change waits for a restart
-Restart Facebook to apply this change	Khởi động lại Facebook để áp dụng thay đổi này
-# context: the same row with two or more changes waiting
-Restart Facebook to apply %1$d changes	Khởi động lại Facebook để áp dụng %1$d thay đổi
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook sẽ đóng và mở lại ở trang này.
 # context: title of the row just above Support at the end of the settings home page; a tap restarts Facebook at any time
@@ -1803,23 +1799,6 @@ Restart Facebook	Khởi động lại Facebook
 # context: row near the end of the settings home page; opens a new bug report on GitHub
 Report a problem	Báo cáo sự cố
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Mở một báo cáo trên GitHub đã điền sẵn phiên bản và cài đặt của bạn. Hãy thêm mô tả chuyện đã xảy ra.
-# context: row near the top of the settings home page; a list of ready-made sets of switches
-Quick setups	Thiết lập nhanh
-# context: toast after a long press hides the Quick setups row from the settings home page; the page name is the one holding the row that brings it back
-# context: row on the Pause, backup and diagnostics page; shows or hides the Quick setups row on the settings home page
-# context: name of a Quick setups choice that hides ads and nags; an adjective, as in a quiet feed
-Quiet	Yên tĩnh
-Hides ads, suggestions, promos and prompts, and stops nagging notifications.	Ẩn quảng cáo, gợi ý, quảng bá và lời nhắc, đồng thời dừng thông báo làm phiền.
-# context: what the Privacy choice of Quick setups turns on; camera roll scans are Hold back camera roll processing
-Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots.	Chặn báo cáo sử dụng và quét cuộn camera, xóa theo dõi liên kết, đồng thời ẩn trạng thái đang nhập và ảnh chụp màn hình của bạn.
-# context: name of the Quick setups choice that puts the switches back as they were after install
-Back to defaults	Về mặc định
-# context: Lock Facebook is the name of the app lock switch, left as it is
-Puts every feature switch but Lock Facebook back the way it started.	Đưa mọi công tắc tính năng, trừ Khóa Facebook, về trạng thái ban đầu.
-# context: toast after a Quick setups choice changed one switch
-Changed %1$d setting	Đã thay đổi %1$d cài đặt
-# context: the same toast for none, or for two or more
-Changed %1$d settings	Đã thay đổi %1$d cài đặt
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	Kết nối thất bại. Hãy kiểm tra Internet rồi thử lại.
 # context: toast and Last save row: the server answered a save with an error, not the file
@@ -2281,8 +2260,6 @@ Inline feed video controls	Nút điều khiển video trong bảng tin
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Thêm nút phát/tạm dừng vào video trong bảng tin. Chạm vào video để mở toàn màn hình. Quảng cáo giữ nguyên các nút điều khiển. Khi Nhấn để phát cũng bật, cài đặt tự động phát của Facebook giữ nguyên như bạn đã chọn để nút này có thể hiện, và video vẫn chờ bạn nhấn.
 Play feed video	Phát video trong bảng tin
 Pause feed video	Tạm dừng video trong bảng tin
-Support	Hỗ trợ
-Reports, restart and app information	Báo cáo, khởi động lại và thông tin ứng dụng
 Your start tab and launch settings	Tab khởi đầu và cài đặt khi mở ứng dụng
 Saving, playback and anonymous viewing	Lưu, phát và xem ẩn danh
 Sorting, replies and reactions	Sắp xếp, trả lời và cảm xúc
@@ -2309,8 +2286,6 @@ Screen and motion	Màn hình và chuyển động
 App icon and header	Biểu tượng ứng dụng và tiêu đề
 Backup and restore	Sao lưu và khôi phục
 Troubleshooting	Khắc phục sự cố
-Help and restart	Trợ giúp và khởi động lại
-Support the project	Ủng hộ dự án
 Video and audio	Video và âm thanh
 Comments and writing	Bình luận và viết
 Tabs and navigation	Tab và điều hướng
@@ -3480,14 +3455,6 @@ Feed picture removed.	Đã xóa ảnh nền bảng tin.
 Couldn't remove the feed picture. Try again.	Không thể xóa ảnh nền bảng tin. Hãy thử lại.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Ứng dụng chứa ảnh đó phản hồi quá lâu nên Hushfacebook đã ngừng chờ. Ảnh phía sau bảng tin không thay đổi.
-# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
-Feed and posts	Bảng tin và bài viết
-# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
-People and chats	Mọi người và đoạn chat
-# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
-Look and layout	Giao diện và bố cục
-# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
-Privacy and Hushfacebook	Quyền riêng tư và Hushfacebook
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger và danh sách chat gọn gàng hơn
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3518,11 +3485,61 @@ Version number and licenses	Số phiên bản và giấy phép
 Settings screen	Màn hình cài đặt
 # context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
 Sections as tiles	Các mục dạng ô
-# context: summary under Sections as tiles
-Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Hiện các mục dạng ô trong hai cột thay vì từng hàng. Nhấn vào một ô để mở mục đó bên dưới các ô.
 # context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
 Descriptions behind an info button	Mô tả sau nút thông tin
-# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn chữ i cạnh tên để đọc công dụng.
-# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
-Meta can see this. Using it can get your account suspended.	Meta có thể thấy điều này. Dùng nó có thể khiến tài khoản của bạn bị đình chỉ.
+# context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
+About your account	Về tài khoản của bạn
+# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
+Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook không cho phép các phiên bản đã chỉnh sửa của ứng dụng. Đến nay chúng tôi chưa thấy báo cáo nào về tài khoản Facebook bị cấm vì dùng các bản vá này. Công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng báo cho Meta, nên Meta có thể thấy khi chúng được bật. Hãy để tắt nếu bạn muốn giữ riêng tư.
+# context: button that closes the notice under the settings header for good
+Got it	Đã hiểu
+# context: red last line under a switch that changes what Facebook tells Meta
+Meta can see this.	Meta có thể thấy điều này.
+# context: group name on the settings main page, over the feed, comments, stories and chats sections
+Content	Nội dung
+# context: group name on the settings main page, over the playback and downloads sections
+Media and storage	Phương tiện và bộ nhớ
+# context: group name on the settings main page, over the opening, tabs, menu and appearance sections
+Look	Giao diện
+# context: group name on the settings main page, over the updates, backup and about sections
+App	Ứng dụng
+# context: button at the end of a settings category page that puts its switches back the way they came
+Reset to defaults	Đặt lại mặc định
+# context: message in the bar with Undo after Reset to defaults
+This page is back to its defaults.	Trang này đã trở về mặc định.
+# context: toast when Reset to defaults finds nothing to change
+This page is already at its defaults.	Trang này đã ở mặc định rồi.
+# context: toast after Undo put the reset settings back
+Settings restored.	Đã khôi phục cài đặt.
+# context: toast after Undo when some settings were changed again since the reset and were kept
+Restored. Your newer changes stay.	Đã khôi phục. Các thay đổi mới hơn của bạn vẫn được giữ.
+# context: toast when saving the reset failed partway; the screen shows the saved values
+Couldn't finish that change. Showing what's saved.	Cài đặt chưa cập nhật xong. Giá trị đã lưu đang hiện.
+# context: row near the bottom of the settings main page that shows the sections as tiles
+Show categories as a grid	Hiện danh mục dạng lưới
+# context: the same row while tiles are on; shows the sections as rows again
+Show categories as rows	Hiện danh mục dạng hàng
+# context: row near the bottom of the settings main page that opens help about a suspended Facebook account
+If your account gets suspended	Nếu tài khoản của bạn bị đình chỉ
+# context: summary under If your account gets suspended
+What to do and how to appeal	Cần làm gì và cách kháng nghị
+# context: first step of the suspended account help; the suspension screen is the one Facebook shows a suspended account
+Open Facebook or facebook.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Mở Facebook hoặc facebook.com, đăng nhập và làm theo các bước trên màn hình đình chỉ. Màn hình đó cho biết bạn có bao lâu để kháng nghị.
+# context: second step of the suspended account help; ID is an identity document
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Có thể bạn sẽ được yêu cầu quay video selfie hoặc chụp giấy tờ tùy thân. Đó là bước kiểm tra bình thường của Meta.
+# context: third step of the suspended account help
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Đừng tạo tài khoản mới trong lúc chờ, và bỏ qua bất kỳ ai đề nghị lấy lại tài khoản cho bạn để đổi lấy tiền.
+# context: last step of the suspended account help; a red ! marks the switches Meta can see
+Once you're back in, you can turn off the switches marked with a red ! if you'd rather Meta didn't see them.	Khi đã vào lại được, bạn có thể tắt các công tắc có dấu ! màu đỏ nếu không muốn Meta thấy chúng.
+# context: row under the suspended account help that opens Facebook's help page in a browser
+Open Facebook's help page	Mở trang trợ giúp của Facebook
+# context: green button at the bottom of settings that restarts Facebook so the waiting changes take effect
+Tap to apply changes	Nhấn để áp dụng thay đổi
+# context: switch under Appearance; each settings section opens on a page of its own
+Categories on their own page	Danh mục trên trang riêng
+# context: summary of Categories on their own page
+Opens each section on a page of its own. Off, a section opens under its row.	Mở mỗi mục trên một trang riêng. Khi tắt, mục sẽ mở ngay dưới hàng của nó.
+# context: summary of the switch under Appearance that shows the sections as tiles
+Shows the sections as tiles in two columns instead of rows.	Hiện các mục dạng ô trong hai cột thay vì từng hàng.
+# context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn dấu ? cạnh tên để đọc công dụng.

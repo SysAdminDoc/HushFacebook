@@ -56,6 +56,8 @@ public class ReelQueuePageTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // Downloads opens in place under its heading on the main list here.
+        Settings.CATEGORY_OWN_PAGE.save(false);
         ReelQueueForTests.reset();
         ReelQueueForTests.holdEveryTurn();
     }
@@ -64,6 +66,7 @@ public class ReelQueuePageTest {
         ReelQueueForTests.reset();
         if (controller != null) controller.close();
         PatchFamily.inBuildForTests = null;
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
         PauseForTests.resume();
     }
 

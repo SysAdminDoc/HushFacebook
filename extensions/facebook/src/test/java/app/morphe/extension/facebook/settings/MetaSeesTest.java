@@ -40,7 +40,7 @@ import org.robolectric.shadows.ShadowLooper;
 @Config(sdk = 30, qualifiers = "w390dp-h844dp-night-xhdpi")
 @SuppressWarnings("deprecation")
 public class MetaSeesTest {
-    private static final String LINE = "Meta can see this. Using it can get your account suspended.";
+    private static final String LINE = "Meta can see this.";
     /** Material's error tone 60, the red the dark looks use. */
     private static final int DARK_RED = 0xFFFF5449;
 
@@ -65,6 +65,16 @@ public class MetaSeesTest {
     }
 
     @Test public void aSwitchMetaCanSeeLeadsWithTheRedMarkAndEndsWithTheRedLine() {
+        // With the description under the name, so the red line follows it.
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(false);
+        try {
+            redMarkAndLine();
+        } finally {
+            Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+        }
+    }
+
+    private void redMarkAndLine() {
         page.navigation.navigate("Stories");
         String key = Settings.VIEW_STORIES_ANONYMOUSLY.key;
         CharSequence own = page.findPreference(key).getSummary();
@@ -113,7 +123,7 @@ public class MetaSeesTest {
             TextView title = row.findViewById(android.R.id.title);
             assertNotNull("no info mark after the name", title.getCompoundDrawablesRelative()[2]);
         } finally {
-            Settings.DESCRIPTIONS_BEHIND_INFO.save(false);
+            Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
         }
     }
 

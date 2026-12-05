@@ -47,6 +47,8 @@ public class SettingsEntryTest {
 
     @Before public void watch() {
         RuntimeEnvironment.getApplication().registerActivityLifecycleCallbacks(watcher);
+        // Each section on a page of its own, as a new install has it.
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
     }
 
     @After public void stopWatching() {
@@ -592,7 +594,8 @@ public class SettingsEntryTest {
         ShadowLooper.idleMainLooper();
         List<String> titles = titles(pageOver(activity.get()));
         assertTrue(titles.toString(), titles.contains("Save videos other apps can open"));
-        assertTrue(titles.toString(), titles.contains("Opening Facebook"));
+        // On the Downloads page of its own, which holds that section's rows alone.
+        assertFalse(titles.toString(), titles.contains("Opening Facebook"));
         assertTrue(pageOver(activity.get()).navigation.isExpanded("Downloads"));
         assertNull("the request was kept for the next screen", SettingsEntry.takeRequestedSetting());
     }
@@ -645,8 +648,12 @@ public class SettingsEntryTest {
         ShadowLooper.idleMainLooper();
         HushfacebookPreferenceFragment page = pageOver(activity.get());
         ListView list = page.getView().findViewById(android.R.id.list);
-        org.junit.Assert.assertEquals(32, list.getCount());
-        org.junit.Assert.assertEquals(CategoryStripTest.STRIP, ((Preference) list.getItemAtPosition(3)).getKey());
+        // Each section opens on a page of its own, so the overview shows every group without the
+        // chips: five group names, every category, the nine rows that end the page and build details.
+        org.junit.Assert.assertEquals(36, list.getCount());
+        for (int i = 0; i < list.getCount(); i++) {
+            org.junit.Assert.assertNotEquals(CategoryStripTest.STRIP, ((Preference) list.getItemAtPosition(i)).getKey());
+        }
         assertFalse(page.navigation.isExpanded("Downloads"));
         assertFalse(titles(pageOver(activity.get())).contains("More settings"));
         String report = app.morphe.extension.shared.settings.preference.LogBufferManager.buildExportText();

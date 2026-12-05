@@ -1792,10 +1792,6 @@ The saved copy of %1$s is missing. Choose the file again.	สำเนาที�
 The video wasn't saved. Try again.	ไม่ได้บันทึกวิดีโอ ลองอีกครั้ง
 This list needs more room than it has. Shorten it, then save again.	รายการนี้ต้องการพื้นที่มากกว่าที่มีอยู่ ย่นรายการให้สั้นลงแล้วบันทึกอีกครั้ง
 Your settings already match that file, so nothing will change.	การตั้งค่าของคุณตรงกับไฟล์นั้นอยู่แล้ว จึงไม่มีสิ่งใดเปลี่ยนแปลง
-# context: title of the row that restarts Facebook, shown while one change waits for a restart
-Restart Facebook to apply this change	รีสตาร์ท Facebook เพื่อใช้การเปลี่ยนแปลงนี้
-# context: the same row with two or more changes waiting
-Restart Facebook to apply %1$d changes	รีสตาร์ท Facebook เพื่อใช้การเปลี่ยนแปลง %1$d รายการ
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook จะปิดและเปิดขึ้นมาใหม่ในหน้านี้
 # context: title of the row just above Support at the end of the settings home page; a tap restarts Facebook at any time
@@ -1803,23 +1799,6 @@ Restart Facebook	รีสตาร์ท Facebook
 # context: row near the end of the settings home page; opens a new bug report on GitHub
 Report a problem	รายงานปัญหา
 Opens a GitHub report with your versions and settings filled in. Add what happened.	เปิดการรายงานปัญหาบน GitHub พร้อมกรอกเวอร์ชันและการตั้งค่าของคุณไว้ล่วงหน้า เพิ่มเติมสิ่งที่เกิดขึ้น
-# context: row near the top of the settings home page; a list of ready-made sets of switches
-Quick setups	การตั้งค่าด่วน
-# context: toast after a long press hides the Quick setups row from the settings home page; the page name is the one holding the row that brings it back
-# context: row on the Pause, backup and diagnostics page; shows or hides the Quick setups row on the settings home page
-# context: name of a Quick setups choice that hides ads and nags; an adjective, as in a quiet feed
-Quiet	เงียบ
-Hides ads, suggestions, promos and prompts, and stops nagging notifications.	ซ่อนโฆษณา คำแนะนำ โปรโมชัน และข้อความเตือน รวมถึงหยุดการแจ้งเตือนที่กวนใจ
-# context: what the Privacy choice of Quick setups turns on; camera roll scans are Hold back camera roll processing
-Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots.	ระงับรายงานการใช้งานและการสแกนม้วนฟิล์ม ลบการติดตามลิงก์ รวมถึงซ่อนการพิมพ์และภาพถ่ายหน้าจอของคุณ
-# context: name of the Quick setups choice that puts the switches back as they were after install
-Back to defaults	กลับเป็นค่าเริ่มต้น
-# context: Lock Facebook is the name of the app lock switch, left as it is
-Puts every feature switch but Lock Facebook back the way it started.	รีเซ็ตสวิตช์ฟีเจอร์ทุกตัวกลับเป็นค่าเริ่มต้น ยกเว้น "ล็อก Facebook"
-# context: toast after a Quick setups choice changed one switch
-Changed %1$d setting	เปลี่ยนการตั้งค่า %1$d รายการแล้ว
-# context: the same toast for none, or for two or more
-Changed %1$d settings	เปลี่ยนการตั้งค่า %1$d รายการแล้ว
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	การเชื่อมต่อล้มเหลว ตรวจสอบอินเทอร์เน็ตของคุณแล้วลองอีกครั้ง
 # context: toast and Last save row: the server answered a save with an error, not the file
@@ -2281,8 +2260,6 @@ Inline feed video controls	การควบคุมวิดีโอใน�
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	เพิ่มปุ่มเล่น/หยุดชั่วคราวให้กับวิดีโอในฟีด แตะที่ตัววิดีโอเพื่อเปิดแบบเต็มหน้าจอ โฆษณาจะยังคงใช้การควบคุมของตัวเอง หากเปิด "แตะเพื่อเล่น" ด้วย การตั้งค่า "เล่นอัตโนมัติ" ของ Facebook จะยังคงอยู่ตามที่คุณตั้งค่าไว้เพื่อให้ปุ่มแสดงขึ้นมาได้ และวิดีโอจะยังคงรอให้คุณแตะก่อนเล่น
 Play feed video	เล่นวิดีโอในฟีด
 Pause feed video	หยุดวิดีโอในฟีดชั่วคราว
-Support	ความช่วยเหลือ
-Reports, restart and app information	รายงาน, การรีสตาร์ท และข้อมูลแอป
 Your start tab and launch settings	แท็บเริ่มต้นและการตั้งค่าการเปิดใช้งาน
 Saving, playback and anonymous viewing	การบันทึก การเล่น และการรับชมแบบไม่ระบุตัวตน
 Sorting, replies and reactions	การจัดเรียง การตอบกลับ และความรู้สึก
@@ -2309,8 +2286,6 @@ Screen and motion	หน้าจอและการเคลื่อนไ�
 App icon and header	ไอคอนแอปและส่วนหัว
 Backup and restore	การสำรองข้อมูลและการกู้คืน
 Troubleshooting	การแก้ไขปัญหา
-Help and restart	ความช่วยเหลือและการรีสตาร์ท
-Support the project	สนับสนุนโครงการ
 Video and audio	วิดีโอและเสียง
 Comments and writing	ความคิดเห็นและการเขียน
 Tabs and navigation	แท็บและการนำทาง
@@ -3480,14 +3455,6 @@ Feed picture removed.	ลบรูปภาพด้านหลังฟีด�
 Couldn't remove the feed picture. Try again.	ไม่สามารถลบรูปภาพด้านหลังฟีดได้ ลองอีกครั้ง
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	แอปที่มีรูปภาพนั้นใช้เวลานานเกินไป Hushfacebook จึงหยุดรอ รูปภาพด้านหลังฟีดจึงไม่มีการเปลี่ยนแปลง
-# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
-Feed and posts	ฟีดและโพสต์
-# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
-People and chats	ผู้คนและแชท
-# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
-Look and layout	รูปลักษณ์และเลย์เอาต์
-# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
-Privacy and Hushfacebook	ความเป็นส่วนตัวและ Hushfacebook
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger และรายการแชทที่สะอาดขึ้น
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3518,11 +3485,61 @@ Version number and licenses	หมายเลขเวอร์ชันแล�
 Settings screen	หน้าจอการตั้งค่า
 # context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
 Sections as tiles	แสดงส่วนต่างๆ เป็นไทล์
-# context: summary under Sections as tiles
-Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	แสดงส่วนต่างๆ เป็นไทล์สองคอลัมน์แทนแถว แตะไทล์เพื่อเปิดส่วนนั้นใต้ไทล์
 # context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
 Descriptions behind an info button	ซ่อนคำอธิบายไว้หลังปุ่มข้อมูล
-# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	แสดงสวิตช์แต่ละตัวด้วยชื่อเพียงอย่างเดียว แตะไอคอน i ข้างชื่อเพื่ออ่านรายละเอียดการทำงาน
-# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
-Meta can see this. Using it can get your account suspended.	Meta มองเห็นสิ่งนี้ได้ การใช้งานอาจทำให้บัญชีของคุณถูกระงับ
+# context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
+About your account	เกี่ยวกับบัญชีของคุณ
+# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
+Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook ไม่อนุญาตให้ใช้แอปเวอร์ชันที่ดัดแปลง จนถึงตอนนี้เรายังไม่เห็นรายงานว่ามีบัญชี Facebook ถูกแบนเพราะใช้แพตช์เหล่านี้ สวิตช์ที่มีเครื่องหมาย ! สีแดงจะเปลี่ยนสิ่งที่แอปแจ้งให้ Meta ทราบ Meta จึงเห็นได้เมื่อเปิดอยู่ ปิดไว้หากคุณต้องการเก็บเรื่องนี้เป็นส่วนตัว
+# context: button that closes the notice under the settings header for good
+Got it	เข้าใจแล้ว
+# context: red last line under a switch that changes what Facebook tells Meta
+Meta can see this.	Meta มองเห็นสิ่งนี้ได้
+# context: group name on the settings main page, over the feed, comments, stories and chats sections
+Content	เนื้อหา
+# context: group name on the settings main page, over the playback and downloads sections
+Media and storage	สื่อและพื้นที่เก็บข้อมูล
+# context: group name on the settings main page, over the opening, tabs, menu and appearance sections
+Look	รูปลักษณ์
+# context: group name on the settings main page, over the updates, backup and about sections
+App	แอป
+# context: button at the end of a settings category page that puts its switches back the way they came
+Reset to defaults	รีเซ็ตเป็นค่าเริ่มต้น
+# context: message in the bar with Undo after Reset to defaults
+This page is back to its defaults.	หน้านี้กลับเป็นค่าเริ่มต้นแล้ว
+# context: toast when Reset to defaults finds nothing to change
+This page is already at its defaults.	หน้านี้เป็นค่าเริ่มต้นอยู่แล้ว
+# context: toast after Undo put the reset settings back
+Settings restored.	กู้คืนการตั้งค่าแล้ว
+# context: toast after Undo when some settings were changed again since the reset and were kept
+Restored. Your newer changes stay.	กู้คืนแล้ว การเปลี่ยนแปลงที่ใหม่กว่ายังคงอยู่
+# context: toast when saving the reset failed partway; the screen shows the saved values
+Couldn't finish that change. Showing what's saved.	ไม่สามารถทำการเปลี่ยนแปลงนั้นให้เสร็จได้ กำลังแสดงค่าที่บันทึกไว้
+# context: row near the bottom of the settings main page that shows the sections as tiles
+Show categories as a grid	แสดงหมวดหมู่เป็นตาราง
+# context: the same row while tiles are on; shows the sections as rows again
+Show categories as rows	แสดงหมวดหมู่เป็นแถว
+# context: row near the bottom of the settings main page that opens help about a suspended Facebook account
+If your account gets suspended	หากบัญชีของคุณถูกระงับ
+# context: summary under If your account gets suspended
+What to do and how to appeal	สิ่งที่ควรทำและวิธียื่นอุทธรณ์
+# context: first step of the suspended account help; the suspension screen is the one Facebook shows a suspended account
+Open Facebook or facebook.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	เปิด Facebook หรือ facebook.com ลงชื่อเข้าใช้ แล้วทำตามขั้นตอนในหน้าจอการระงับ หน้าจอนั้นจะบอกว่าคุณมีเวลายื่นอุทธรณ์นานเท่าใด
+# context: second step of the suspended account help; ID is an identity document
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	ระบบอาจขอวิดีโอเซลฟี่หรือรูปถ่ายบัตรประจำตัว นี่คือการตรวจสอบตามปกติของ Meta
+# context: third step of the suspended account help
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	อย่าสร้างบัญชีใหม่ระหว่างรอ และอย่าสนใจใครก็ตามที่เสนอจะกู้บัญชีให้โดยเรียกเงิน
+# context: last step of the suspended account help; a red ! marks the switches Meta can see
+Once you're back in, you can turn off the switches marked with a red ! if you'd rather Meta didn't see them.	เมื่อกลับเข้าใช้งานได้แล้ว คุณปิดสวิตช์ที่มีเครื่องหมาย ! สีแดงได้หากไม่ต้องการให้ Meta เห็น
+# context: row under the suspended account help that opens Facebook's help page in a browser
+Open Facebook's help page	เปิดหน้าความช่วยเหลือของ Facebook
+# context: green button at the bottom of settings that restarts Facebook so the waiting changes take effect
+Tap to apply changes	แตะเพื่อใช้การเปลี่ยนแปลง
+# context: switch under Appearance; each settings section opens on a page of its own
+Categories on their own page	แสดงหมวดหมู่ในหน้าของตัวเอง
+# context: summary of Categories on their own page
+Opens each section on a page of its own. Off, a section opens under its row.	เปิดแต่ละส่วนในหน้าของตัวเอง หากปิดไว้ ส่วนนั้นจะเปิดใต้แถวของมัน
+# context: summary of the switch under Appearance that shows the sections as tiles
+Shows the sections as tiles in two columns instead of rows.	แสดงส่วนต่างๆ เป็นไทล์สองคอลัมน์แทนแถว
+# context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	แสดงสวิตช์แต่ละตัวด้วยชื่อเพียงอย่างเดียว แตะเครื่องหมาย ? ข้างชื่อเพื่ออ่านรายละเอียดการทำงาน

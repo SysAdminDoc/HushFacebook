@@ -49,8 +49,7 @@ public class CategoryStripTest {
     private static final String CHIP = "hushfacebook_category_chip";
     private static final String PINNED = "hushfacebook_category_strip_pinned";
     private static final String LABEL = "hushfacebook_category_group_";
-    private static final List<String> GROUPS = Arrays.asList("Feed and posts", "Videos", "People and chats",
-            "Look and layout", "Privacy and Hushfacebook");
+    private static final List<String> GROUPS = Arrays.asList("Privacy", "Content", "Media and storage", "Look", "App");
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
     private ActivityController<Activity> controller;
@@ -61,6 +60,8 @@ public class CategoryStripTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // The main page's chips belong to sections opening in place; with own pages they move to a section's page.
+        Settings.CATEGORY_OWN_PAGE.save(false);
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
         dialog = SettingsL10nTest.show(controller.get());
         page = SettingsL10nTest.pageOf(dialog);
@@ -69,6 +70,7 @@ public class CategoryStripTest {
     @After public void close() {
         controller.close();
         PatchFamily.inBuildForTests = null;
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
         PauseForTests.resume();
     }
 
@@ -85,9 +87,9 @@ public class CategoryStripTest {
             assertEquals(GROUPS.get(group), String.valueOf(item(at).getTitle()));
             assertTrue("group " + group + "'s name isn't over a section", item(at + 1).getKey().startsWith("section_"));
         }
-        // The chips sit over the sections, under the rows the home page leads with.
-        assertTrue(position(STRIP) > position(FavoriteSwitchesScreen.ROW));
+        // The chips sit over the sections, and Switches that are on joined the rows that end the page.
         assertEquals(LABEL + 0, item(position(STRIP) + 1).getKey());
+        assertTrue(position(FavoriteSwitchesScreen.ROW) > position("section_About"));
 
         Map<String, String> owner = new HashMap<>();
         for (String group : GROUPS) {
@@ -99,17 +101,16 @@ public class CategoryStripTest {
             for (int each = 0; each < GROUPS.size(); each++) {
                 assertFalse("a picked group still shows the groups' names", contains(LABEL + each));
             }
-            // Support closes the last group, and only that one.
-            assertEquals(group, group.equals("Privacy and Hushfacebook"), contains(SettingsNavigation.SUPPORT));
+            // The rows that end the page close the last group, and only that one.
+            assertEquals(group, group.equals("App"), contains(HushfacebookPages.SUPPORT));
         }
         assertEquals(new HashSet<>(all), owner.keySet());
 
-        tapChip("Videos");
-        assertEquals(Arrays.asList("section_Stories", "section_Reels and Watch", "section_Playback", "section_Downloads"),
-                sectionKeys());
+        tapChip("Media and storage");
+        assertEquals(Arrays.asList("section_Playback", "section_Downloads"), sectionKeys());
         tapChip("All");
         assertEquals(all, sectionKeys());
-        assertTrue(contains(SettingsNavigation.SUPPORT));
+        assertTrue(contains(HushfacebookPages.SUPPORT));
     }
 
     @Test public void anOpenSectionsChipsSwapItForAnother() {
@@ -128,14 +129,14 @@ public class CategoryStripTest {
         // Folded again, the chips are the groups. A section's chip outside the picked group shows its group.
         page.navigation.navigate("");
         assertEquals("All", selected(stripView()));
-        tapChip("Videos");
+        tapChip("Content");
         tap("section_Stories");
         tapChip("Privacy");
         assertTrue(page.navigation.isExpanded("Privacy"));
         assertTrue(contains("section_Privacy"));
         assertFalse(contains("section_Stories"));
         page.navigation.navigate("");
-        assertEquals("Privacy and Hushfacebook", selected(stripView()));
+        assertEquals("Privacy", selected(stripView()));
     }
 
     @Test public void theChipsCopyStaysOverTheListOnceTheStripScrollsOff() {
@@ -152,8 +153,11 @@ public class CategoryStripTest {
         assertEquals("the copy didn't come with the strip off the top", View.VISIBLE, pinned.getVisibility());
         assertEquals("News feed", selected(pinned));
 
-        list().setSelectionFromTop(0, 0);
+        // Scrolled back, the way a finger does. Outside touch mode a selection skips the strip, which
+        // isn't selectable, and would leave it just off the top.
+        for (int step = 0; step < 50 && list().canScrollList(-1); step++) list().scrollListBy(-1000);
         layout(dialog.getView(), 1200);
+        assertEquals(0, list().getFirstVisiblePosition());
         assertEquals(View.INVISIBLE, pinned.getVisibility());
 
         // A jump leaves the copy room, so the section it went to isn't under it.

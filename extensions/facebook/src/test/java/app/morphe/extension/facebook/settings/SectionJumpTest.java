@@ -45,12 +45,15 @@ public class SectionJumpTest {
     @Before
     public void everyPatchIn() {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        // These are about a section opening in place, which is how it opens with own pages off.
+        Settings.CATEGORY_OWN_PAGE.save(false);
     }
 
     @After
     public void restore() {
         if (controller != null) controller.close();
         PatchFamily.inBuildForTests = null;
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
         ScreenColors.shown = null;
     }
 
@@ -61,22 +64,28 @@ public class SectionJumpTest {
         ListView list = laidOut(dialog);
 
         List<String> titles = new ArrayList<>();
-        // Under the search box: Export settings, Import settings (#608), Switches that are on and the
-        // group chips, then each group's name over its sections.
-        for (int i = 4; i < list.getCount(); i++) {
+        // Under the search box: the group chips, then each group's name over its sections.
+        int first = -1;
+        for (int i = 0; i < list.getCount() && first < 0; i++) {
+            String key = String.valueOf(((Preference) list.getItemAtPosition(i)).getKey());
+            if (key.startsWith("hushfacebook_category_group_")) first = i;
+        }
+        assertTrue("no group names on the main page", first >= 0);
+        for (int i = first; i < list.getCount(); i++) {
             Preference header = (Preference) list.getItemAtPosition(i);
             String key = String.valueOf(header.getKey());
             if (key.startsWith("section_")) titles.add(header.getTitle().toString());
             else if (titles.size() < 21) assertTrue(key, key.startsWith("hushfacebook_category_group_"));
         }
-        List<String> expected = java.util.Arrays.asList("News feed", "Comments and writing", "Search", "Marketplace",
-                "Meta's other products", "Stories", "Reels and Watch", "Video and audio", "Downloads",
-                "Chats and Messenger", "Notifications", "Links and sharing", "Opening Facebook", "Tabs and navigation",
-                "Menu", "Appearance", "Privacy", "Updates", "Built-in changes", "Pause, backup and diagnostics", "About");
+        List<String> expected = java.util.Arrays.asList("Privacy", "News feed", "Comments and writing", "Search",
+                "Marketplace", "Meta's other products", "Stories", "Reels and Watch", "Chats and Messenger",
+                "Notifications", "Links and sharing", "Video and audio", "Downloads", "Opening Facebook",
+                "Tabs and navigation", "Menu", "Appearance", "Updates", "Built-in changes",
+                "Pause, backup and diagnostics", "About");
         assertEquals(expected, titles);
         assertEquals(21, titles.size());
-        assertEquals(SettingsNavigation.SUPPORT, ((Preference) list.getItemAtPosition(30)).getKey());
-        assertEquals(32, list.getCount());
+        // Support Hushfacebook closes the page, over the build details.
+        assertEquals(HushfacebookPages.SUPPORT, ((Preference) list.getItemAtPosition(list.getCount() - 2)).getKey());
         assertFalse(titles.contains("More settings"));
         assertTrue(titles.contains("Downloads"));
         assertTrue(titles.contains("Links and sharing"));
@@ -88,12 +97,13 @@ public class SectionJumpTest {
         HushfacebookPreferenceFragment page = page(dialog);
         ListView list = laidOut(dialog);
         assertEquals(0, list.getFirstVisiblePosition());
+        int home = list.getCount();
 
         Preference downloads = sectionTitled(page, "Downloads");
         assertTrue(page.jumpTo(downloads));
         relayout(list);
         assertTrue(page.navigation.isExpanded("Downloads"));
-        assertEquals(32 + ((android.preference.PreferenceCategory) downloads).getPreferenceCount(), list.getCount());
+        assertEquals(home + ((android.preference.PreferenceCategory) downloads).getPreferenceCount(), list.getCount());
         int header = -1;
         for (int i = 0; i < list.getCount(); i++) {
             if ("section_Downloads".equals(((Preference) list.getItemAtPosition(i)).getKey())) header = i;

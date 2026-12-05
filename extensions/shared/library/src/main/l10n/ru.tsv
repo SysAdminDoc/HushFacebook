@@ -1830,12 +1830,6 @@ The saved copy of %1$s is missing. Choose the file again.	Сохраненная
 The video wasn't saved. Try again.	Видео не сохранено. Повторите попытку.
 This list needs more room than it has. Shorten it, then save again.	Для этого списка требуется больше места. Сократите его и сохраните снова.
 Your settings already match that file, so nothing will change.	Ваши настройки уже совпадают с этим файлом, поэтому ничего не изменится.
-# context: title of the row that restarts Facebook, shown while one change waits for a restart
-Restart Facebook to apply this change	Перезапустите Facebook, чтобы применить это изменение
-# context: the same row with two or more changes waiting
-Restart Facebook to apply %1$d changes	Перезапустите Facebook, чтобы применить изменения: %1$d
-Restart Facebook to apply %1$d changes|few	Перезапустите Facebook, чтобы применить %1$d изменения.
-Restart Facebook to apply %1$d changes|many	Перезапустите Facebook, чтобы применить %1$d изменений.
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook закроется и снова откроется на этой странице.
 # context: title of the row just above Support at the end of the settings home page; a tap restarts Facebook at any time
@@ -1843,25 +1837,6 @@ Restart Facebook	Перезапустить Facebook
 # context: row near the end of the settings home page; opens a new bug report on GitHub
 Report a problem	Сообщить о проблеме
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Открывает форму сообщения об ошибке на GitHub с уже заполненными версиями и настройками. Опишите, что произошло.
-# context: row near the top of the settings home page; a list of ready-made sets of switches
-Quick setups	Быстрые настройки
-# context: toast after a long press hides the Quick setups row from the settings home page; the page name is the one holding the row that brings it back
-# context: row on the Pause, backup and diagnostics page; shows or hides the Quick setups row on the settings home page
-# context: name of a Quick setups choice that hides ads and nags; an adjective, as in a quiet feed
-Quiet	Без лишнего
-Hides ads, suggestions, promos and prompts, and stops nagging notifications.	Скрывает рекламу, рекомендации, рекламные материалы и подсказки, а также отключает назойливые уведомления.
-# context: what the Privacy choice of Quick setups turns on; camera roll scans are Hold back camera roll processing
-Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots.	Ограничивает отправку отчетов об использовании и сканирование галереи, удаляет отслеживание ссылок и скрывает индикаторы набора текста и снимков экрана.
-# context: name of the Quick setups choice that puts the switches back as they were after install
-Back to defaults	Вернуть значения по умолчанию
-# context: Lock Facebook is the name of the app lock switch, left as it is
-Puts every feature switch but Lock Facebook back the way it started.	Возвращает все переключатели функций, кроме «Блокировать Facebook», к исходным значениям.
-# context: toast after a Quick setups choice changed one switch
-Changed %1$d setting	Изменена настройка: %1$d
-# context: the same toast for none, or for two or more
-Changed %1$d settings	Изменено настроек: %1$d
-Changed %1$d settings|few	Изменено %1$d настройки.
-Changed %1$d settings|many	Изменено %1$d настроек.
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	Не удалось подключиться. Проверьте интернет-соединение и повторите попытку.
 # context: toast and Last save row: the server answered a save with an error, not the file
@@ -2327,8 +2302,6 @@ Inline feed video controls	Встроенные элементы управле�
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Добавляет кнопку воспроизведения и паузы к видео в Ленте. Нажмите на само видео, чтобы открыть его в полноэкранном режиме. Для рекламы сохраняются собственные элементы управления. Если также включено воспроизведение по нажатию, собственная настройка автозапуска Facebook остается в выбранном вами состоянии, чтобы кнопка отображалась, а видео по-прежнему ждут вашего нажатия.
 Play feed video	Воспроизвести видео в Ленте
 Pause feed video	Приостановить видео в Ленте
-Support	Поддержка
-Reports, restart and app information	Отчеты, перезапуск и сведения о приложении
 Your start tab and launch settings	Вкладка запуска и параметры запуска
 Saving, playback and anonymous viewing	Сохранение, воспроизведение и анонимный просмотр
 Sorting, replies and reactions	Сортировка, ответы и реакции
@@ -2355,8 +2328,6 @@ Screen and motion	Экран и анимация
 App icon and header	Значок приложения и шапка
 Backup and restore	Резервное копирование и восстановление
 Troubleshooting	Устранение неполадок
-Help and restart	Помощь и перезапуск
-Support the project	Поддержать проект
 Video and audio	Видео и аудио
 Comments and writing	Комментарии и ввод текста
 Tabs and navigation	Вкладки и навигация
@@ -3538,14 +3509,6 @@ Feed picture removed.	Фон Ленты удалён.
 Couldn't remove the feed picture. Try again.	Не удалось удалить фон Ленты. Повторите попытку.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Приложение, в котором находится изображение, слишком долго не отвечает, поэтому Hushfacebook прекратил ожидание. Фон Ленты не изменён.
-# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
-Feed and posts	Лента и публикации
-# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
-People and chats	Люди и чаты
-# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
-Look and layout	Вид и расположение
-# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
-Privacy and Hushfacebook	Конфиденциальность и Hushfacebook
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger и более чистый список чатов
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3576,11 +3539,61 @@ Version number and licenses	Номер версии и лицензии
 Settings screen	Экран настроек
 # context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
 Sections as tiles	Разделы плитками
-# context: summary under Sections as tiles
-Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Показывает разделы плитками в два столбца вместо строк. Нажмите на плитку, чтобы открыть её раздел под плитками.
 # context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
 Descriptions behind an info button	Описания за кнопкой информации
-# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Показывает каждый переключатель только по названию. Нажмите i рядом с названием, чтобы прочитать, что он делает.
-# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
-Meta can see this. Using it can get your account suspended.	Meta может это видеть. Из-за этого ваш аккаунт могут заблокировать.
+# context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
+About your account	О вашем аккаунте
+# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
+Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook не разрешает изменённые версии своего приложения. Пока мы не видели сообщений о блокировке аккаунтов Facebook из-за этих патчей. Переключатели с красным ! меняют то, что приложение сообщает Meta, поэтому Meta видит, когда они включены. Оставьте их выключенными, если хотите сохранить это в тайне.
+# context: button that closes the notice under the settings header for good
+Got it	Понятно
+# context: red last line under a switch that changes what Facebook tells Meta
+Meta can see this.	Meta может это видеть.
+# context: group name on the settings main page, over the feed, comments, stories and chats sections
+Content	Контент
+# context: group name on the settings main page, over the playback and downloads sections
+Media and storage	Медиа и хранилище
+# context: group name on the settings main page, over the opening, tabs, menu and appearance sections
+Look	Внешний вид
+# context: group name on the settings main page, over the updates, backup and about sections
+App	Приложение
+# context: button at the end of a settings category page that puts its switches back the way they came
+Reset to defaults	Вернуть значения по умолчанию
+# context: message in the bar with Undo after Reset to defaults
+This page is back to its defaults.	На этой странице снова значения по умолчанию.
+# context: toast when Reset to defaults finds nothing to change
+This page is already at its defaults.	На этой странице уже значения по умолчанию.
+# context: toast after Undo put the reset settings back
+Settings restored.	Настройки восстановлены.
+# context: toast after Undo when some settings were changed again since the reset and were kept
+Restored. Your newer changes stay.	Восстановлено. Ваши более новые изменения сохранены.
+# context: toast when saving the reset failed partway; the screen shows the saved values
+Couldn't finish that change. Showing what's saved.	Изменение не завершено. Показано сохранённое.
+# context: row near the bottom of the settings main page that shows the sections as tiles
+Show categories as a grid	Показывать категории сеткой
+# context: the same row while tiles are on; shows the sections as rows again
+Show categories as rows	Показывать категории строками
+# context: row near the bottom of the settings main page that opens help about a suspended Facebook account
+If your account gets suspended	Если ваш аккаунт заблокируют
+# context: summary under If your account gets suspended
+What to do and how to appeal	Что делать и как подать апелляцию
+# context: first step of the suspended account help; the suspension screen is the one Facebook shows a suspended account
+Open Facebook or facebook.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Откройте Facebook или facebook.com, войдите и следуйте шагам на экране блокировки. Там указано, сколько времени у вас есть на апелляцию.
+# context: second step of the suspended account help; ID is an identity document
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Могут попросить видеоселфи или фото удостоверения личности. Это обычная проверка Meta.
+# context: third step of the suspended account help
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Не создавайте новый аккаунт, пока ждёте, и не слушайте тех, кто предлагает вернуть аккаунт за деньги.
+# context: last step of the suspended account help; a red ! marks the switches Meta can see
+Once you're back in, you can turn off the switches marked with a red ! if you'd rather Meta didn't see them.	Когда снова войдёте, можете выключить переключатели с красным !, если не хотите, чтобы Meta их видела.
+# context: row under the suspended account help that opens Facebook's help page in a browser
+Open Facebook's help page	Открыть справку Facebook
+# context: green button at the bottom of settings that restarts Facebook so the waiting changes take effect
+Tap to apply changes	Нажмите, чтобы применить изменения
+# context: switch under Appearance; each settings section opens on a page of its own
+Categories on their own page	Категории на отдельной странице
+# context: summary of Categories on their own page
+Opens each section on a page of its own. Off, a section opens under its row.	Открывает каждый раздел на отдельной странице. Если выключено, раздел открывается под своей строкой.
+# context: summary of the switch under Appearance that shows the sections as tiles
+Shows the sections as tiles in two columns instead of rows.	Показывает разделы плитками в два столбца вместо строк.
+# context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Показывает каждый переключатель только по названию. Нажмите ? рядом с названием, чтобы прочитать, что он делает.

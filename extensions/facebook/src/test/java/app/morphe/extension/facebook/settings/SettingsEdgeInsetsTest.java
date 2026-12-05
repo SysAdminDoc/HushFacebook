@@ -39,9 +39,9 @@ import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
- * Drawn pixels at the page's edges: the list fills the window on the black page, a main page row
- * has no hairline down either side and one line under it, and an open section's card stands on
- * the 18 dp line with the page showing past it. The list keeps room under its last row.
+ * Drawn pixels at the page's edges: the list fills the window on the black page, and a category on
+ * the main page and an open section's card both stand on the 18 dp line with the page showing past
+ * them and one line between rows. The list keeps room under its last row.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, qualifiers = "w390dp-h844dp-night-xhdpi")
@@ -57,6 +57,8 @@ public class SettingsEdgeInsetsTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // A section opens in place under its row here.
+        Settings.CATEGORY_OWN_PAGE.save(false);
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
         dialog = SettingsL10nTest.show(controller.get());
         page = SettingsL10nTest.pageOf(dialog);
@@ -65,6 +67,7 @@ public class SettingsEdgeInsetsTest {
     @After public void close() {
         controller.close();
         PatchFamily.inBuildForTests = null;
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
         PauseForTests.resume();
     }
 
@@ -82,16 +85,23 @@ public class SettingsEdgeInsetsTest {
         assertFalse(list.getClipToPadding());
     }
 
-    @Test public void aMainPageRowHasNoHairlineDownEitherEdge() {
+    @Test public void aMainPageCategoryStandsOnThe18DpLineInItsGroupsCard() {
         ScreenColors colors = ScreenColors.current();
-        String key = "section_" + page.navigation.sectionId(page.sections().get(1));
-        Bitmap drawn = draw(position(key), colors.background);
+        // Comments and writing, in the middle of the Content group's card.
+        int at = position("section_Comments");
+        assertTrue("Comments isn't in the middle of its card", item(at - 1).getKey().startsWith("section_")
+                && item(at + 1).getKey().startsWith("section_"));
+        Bitmap drawn = draw(at, colors.background);
         int w = drawn.getWidth();
         int h = drawn.getHeight();
-        assertPixel("left edge", colors.card, drawn.getPixel(0, h / 2));
-        assertPixel("right edge", colors.card, drawn.getPixel(w - 1, h / 2));
-        assertPixel("top edge", colors.card, drawn.getPixel(dp(4), 0));
-        assertPixel("the line under the row", colors.outline, drawn.getPixel(dp(4), h - 1));
+        int line = dp(18);
+        assertPixel("the page past the card's start", colors.background, drawn.getPixel(line - 1, h / 2));
+        assertPixel("the card's start", colors.outline, drawn.getPixel(line, h / 2));
+        assertPixel("inside the card", colors.card, drawn.getPixel(line + dp(1) + 1, h / 2));
+        assertPixel("the card's end", colors.outline, drawn.getPixel(w - line - 1, h / 2));
+        assertPixel("the page past the card's end", colors.background, drawn.getPixel(w - line, h / 2));
+        assertPixel("one line between rows, not two", colors.card, drawn.getPixel(line + dp(4), 0));
+        assertPixel("the line under the row", colors.outline, drawn.getPixel(line + dp(4), h - 1));
     }
 
     @Test public void anOpenSectionsCardStandsOnThe18DpLine() {
@@ -135,7 +145,14 @@ public class SettingsEdgeInsetsTest {
         assertEquals(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16,
                 controller.get().getResources().getDisplayMetrics()), search.getTextSize(), 0.01f);
         assertTrue("the search is under 48 dp", box.getHeight() >= dp(48));
+        // The toggle shows under the search in the list view; the main page offers it near its end.
+        page.navigation.showAsList(true);
+        ShadowLooper.idleMainLooper();
+        root.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1688, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 780, 1688);
         View toggle = root.findViewWithTag(SettingsDialog.VIEW_TOGGLE);
+        assertEquals(View.VISIBLE, toggle.getVisibility());
         assertEquals("the toggle's start", start, toggle.getLeft());
         assertEquals("the toggle's end", end, toggle.getRight());
     }

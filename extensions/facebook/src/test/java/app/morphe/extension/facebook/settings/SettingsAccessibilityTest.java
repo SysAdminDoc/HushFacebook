@@ -249,7 +249,8 @@ public class SettingsAccessibilityTest {
             View view = views.get(index);
             if (view instanceof TextView) {
                 TextView text = (TextView) view;
-                if ("Hushfacebook".contentEquals(text.getText())) title = text;
+                // The bar's, which comes before the header's name, the page's own heading under it.
+                if (title == null && "Hushfacebook".contentEquals(text.getText())) title = text;
                 if ("Settings".contentEquals(text.getText())) eyebrow = text;
             }
             if (view instanceof android.view.ViewGroup) {

@@ -1792,10 +1792,6 @@ The saved copy of %1$s is missing. Choose the file again.	La copie enregistrée 
 The video wasn't saved. Try again.	La vidéo n'a pas été enregistrée. Réessayez.
 This list needs more room than it has. Shorten it, then save again.	Cette liste a besoin de plus de place qu'elle n'en a. Raccourcissez-la, puis enregistrez à nouveau.
 Your settings already match that file, so nothing will change.	Vos paramètres correspondent déjà à ce fichier, donc rien ne changera.
-# context: title of the row that restarts Facebook, shown while one change waits for a restart
-Restart Facebook to apply this change	Redémarrer Facebook pour appliquer ce changement
-# context: the same row with two or more changes waiting
-Restart Facebook to apply %1$d changes	Redémarrer Facebook pour appliquer %1$d changements
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook se ferme et se rouvre sur cette page.
 # context: title of the row just above Support at the end of the settings home page; a tap restarts Facebook at any time
@@ -1803,23 +1799,6 @@ Restart Facebook	Redémarrer Facebook
 # context: row near the end of the settings home page; opens a new bug report on GitHub
 Report a problem	Signaler un problème
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Ouvre un signalement GitHub avec vos versions et paramètres déjà remplis. Ajoutez ce qui s'est passé.
-# context: row near the top of the settings home page; a list of ready-made sets of switches
-Quick setups	Réglages rapides
-# context: toast after a long press hides the Quick setups row from the settings home page; the page name is the one holding the row that brings it back
-# context: row on the Pause, backup and diagnostics page; shows or hides the Quick setups row on the settings home page
-# context: name of a Quick setups choice that hides ads and nags; an adjective, as in a quiet feed
-Quiet	Calme
-Hides ads, suggestions, promos and prompts, and stops nagging notifications.	Masque les pubs, suggestions, promos et invitations, et arrête les notifications insistantes.
-# context: what the Privacy choice of Quick setups turns on; camera roll scans are Hold back camera roll processing
-Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots.	Retient les rapports d'utilisation et l'analyse de la pellicule, retire le suivi des liens, et masque votre saisie et vos captures d'écran.
-# context: name of the Quick setups choice that puts the switches back as they were after install
-Back to defaults	Retour aux valeurs par défaut
-# context: Lock Facebook is the name of the app lock switch, left as it is
-Puts every feature switch but Lock Facebook back the way it started.	Remet chaque option de fonctionnalité, sauf Verrouiller Facebook, dans son état d'origine.
-# context: toast after a Quick setups choice changed one switch
-Changed %1$d setting	%1$d paramètre modifié
-# context: the same toast for none, or for two or more
-Changed %1$d settings	%1$d paramètres modifiés
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	La connexion a échoué. Vérifiez votre connexion Internet et réessayez.
 # context: toast and Last save row: the server answered a save with an error, not the file
@@ -2281,8 +2260,6 @@ Inline feed video controls	Commandes des vidéos dans le fil
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Ajoute un bouton lecture/pause aux vidéos du fil. Touchez la vidéo elle-même pour l'ouvrir en plein écran. Les pubs gardent leurs propres commandes. Avec Toucher pour lire activé aussi, le paramètre Lecture automatique de Facebook reste tel que vous l'avez réglé pour que le bouton puisse s'afficher, et les vidéos attendent toujours votre toucher.
 Play feed video	Lire la vidéo du fil
 Pause feed video	Mettre en pause la vidéo du fil
-Support	Assistance
-Reports, restart and app information	Rapports, redémarrage et infos sur l'appli
 Your start tab and launch settings	Votre onglet de départ et le lancement
 Saving, playback and anonymous viewing	Enregistrement, lecture et visionnage anonyme
 Sorting, replies and reactions	Tri, réponses et réactions
@@ -2309,8 +2286,6 @@ Screen and motion	Écran et animations
 App icon and header	Icône de l'appli et en-tête
 Backup and restore	Sauvegarde et restauration
 Troubleshooting	Dépannage
-Help and restart	Aide et redémarrage
-Support the project	Soutenir le projet
 Video and audio	Vidéo et audio
 Comments and writing	Commentaires et écriture
 Tabs and navigation	Onglets et navigation
@@ -3480,14 +3455,6 @@ Feed picture removed.	Image du fil retirée.
 Couldn't remove the feed picture. Try again.	Impossible de retirer l'image du fil. Réessayez.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	L'appli qui contient cette image met trop de temps, alors Hushfacebook a arrêté d'attendre. L'image derrière votre fil n'a pas changé.
-# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
-Feed and posts	Fil et publications
-# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
-People and chats	Personnes et discussions
-# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
-Look and layout	Apparence et disposition
-# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
-Privacy and Hushfacebook	Confidentialité et Hushfacebook
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger et une liste de discussions épurée
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3518,11 +3485,61 @@ Version number and licenses	Numéro de version et licences
 Settings screen	Écran des paramètres
 # context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
 Sections as tiles	Sections en tuiles
-# context: summary under Sections as tiles
-Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	Affiche les sections en tuiles sur deux colonnes au lieu de lignes. Touchez une tuile pour ouvrir sa section sous les tuiles.
 # context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
 Descriptions behind an info button	Descriptions derrière un bouton d'info
-# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Affiche chaque option par son nom seul. Touchez le i à côté d'un nom pour lire ce qu'elle fait.
-# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
-Meta can see this. Using it can get your account suspended.	Meta peut voir ceci. L'utiliser peut entraîner la suspension de votre compte.
+# context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
+About your account	À propos de votre compte
+# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
+Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook n'autorise pas les versions modifiées de son application. Jusqu'ici, nous n'avons vu aucun signalement de compte Facebook banni pour l'utilisation de ces patchs. Les options marquées d'un ! rouge changent ce que l'application transmet à Meta, donc Meta peut voir quand elles sont activées. Laissez-les désactivées si vous préférez garder cela privé.
+# context: button that closes the notice under the settings header for good
+Got it	Compris
+# context: red last line under a switch that changes what Facebook tells Meta
+Meta can see this.	Meta peut voir ceci.
+# context: group name on the settings main page, over the feed, comments, stories and chats sections
+Content	Contenu
+# context: group name on the settings main page, over the playback and downloads sections
+Media and storage	Médias et stockage
+# context: group name on the settings main page, over the opening, tabs, menu and appearance sections
+Look	Apparence
+# context: group name on the settings main page, over the updates, backup and about sections
+App	Application
+# context: button at the end of a settings category page that puts its switches back the way they came
+Reset to defaults	Rétablir les valeurs par défaut
+# context: message in the bar with Undo after Reset to defaults
+This page is back to its defaults.	Cette page est revenue à ses valeurs par défaut.
+# context: toast when Reset to defaults finds nothing to change
+This page is already at its defaults.	Cette page est déjà à ses valeurs par défaut.
+# context: toast after Undo put the reset settings back
+Settings restored.	Paramètres restaurés.
+# context: toast after Undo when some settings were changed again since the reset and were kept
+Restored. Your newer changes stay.	Restauré. Vos modifications plus récentes sont conservées.
+# context: toast when saving the reset failed partway; the screen shows the saved values
+Couldn't finish that change. Showing what's saved.	La modification n'a pas abouti. Voici ce qui est enregistré.
+# context: row near the bottom of the settings main page that shows the sections as tiles
+Show categories as a grid	Afficher les catégories en grille
+# context: the same row while tiles are on; shows the sections as rows again
+Show categories as rows	Afficher les catégories en lignes
+# context: row near the bottom of the settings main page that opens help about a suspended Facebook account
+If your account gets suspended	Si votre compte est suspendu
+# context: summary under If your account gets suspended
+What to do and how to appeal	Que faire et comment faire appel
+# context: first step of the suspended account help; the suspension screen is the one Facebook shows a suspended account
+Open Facebook or facebook.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Ouvrez Facebook ou facebook.com, connectez-vous et suivez les étapes de l'écran de suspension. Il indique le délai dont vous disposez pour faire appel.
+# context: second step of the suspended account help; ID is an identity document
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Il peut demander un selfie vidéo ou une photo de votre pièce d'identité. C'est la vérification habituelle de Meta.
+# context: third step of the suspended account help
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Ne créez pas de nouveau compte pendant l'attente, et ignorez toute personne qui propose de récupérer votre compte contre de l'argent.
+# context: last step of the suspended account help; a red ! marks the switches Meta can see
+Once you're back in, you can turn off the switches marked with a red ! if you'd rather Meta didn't see them.	Une fois de retour, vous pouvez désactiver les options marquées d'un ! rouge si vous préférez que Meta ne les voie pas.
+# context: row under the suspended account help that opens Facebook's help page in a browser
+Open Facebook's help page	Ouvrir la page d'aide de Facebook
+# context: green button at the bottom of settings that restarts Facebook so the waiting changes take effect
+Tap to apply changes	Touchez pour appliquer les changements
+# context: switch under Appearance; each settings section opens on a page of its own
+Categories on their own page	Catégories sur leur propre page
+# context: summary of Categories on their own page
+Opens each section on a page of its own. Off, a section opens under its row.	Ouvre chaque section sur sa propre page. Désactivé, une section s'ouvre sous sa ligne.
+# context: summary of the switch under Appearance that shows the sections as tiles
+Shows the sections as tiles in two columns instead of rows.	Affiche les sections en tuiles sur deux colonnes au lieu de lignes.
+# context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Affiche chaque option par son nom seul. Touchez le ? à côté d'un nom pour lire ce qu'elle fait.

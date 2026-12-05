@@ -157,11 +157,12 @@ public class ActiveSavesTest {
                 Shadows.shadowOf(notifications()).getAllNotifications().size());
         View row = row(id);
         assertNotNull("the running save isn't on the Downloads page", row);
+        // Downloads opens on a page of its own, named by its icon and name over its rows.
         int downloads = -1;
         for (int i = 0; i < list().getCount(); i++) {
-            if ("section_Downloads".equals(((Preference) list().getItemAtPosition(i)).getKey())) downloads = i;
+            if (list().getItemAtPosition(i) instanceof PageHero) downloads = i;
         }
-        assertTrue("Downloads has no expandable heading", downloads >= 0);
+        assertTrue("Downloads didn't open on its own page", downloads >= 0);
         assertEquals("the save isn't the first control under Downloads", "running_save_" + id,
                 ((Preference) list().getItemAtPosition(downloads + 1)).getKey());
         assertEquals("Saving a video", String.valueOf(((TextView) row.findViewById(android.R.id.title)).getText()));

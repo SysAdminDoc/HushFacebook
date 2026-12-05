@@ -1794,10 +1794,6 @@ The saved copy of %1$s is missing. Choose the file again.	找不到 %1$s 已儲�
 The video wasn't saved. Try again.	未儲存影片。請再試一次。
 This list needs more room than it has. Shorten it, then save again.	此清單超過可用容量。請縮短後重新儲存。
 Your settings already match that file, so nothing will change.	你的設定已與該檔案相同，不會變更任何內容。
-# context: title of the row that restarts Facebook, shown while one change waits for a restart
-Restart Facebook to apply this change	重新啟動 Facebook 以套用此變更
-# context: the same row with two or more changes waiting
-Restart Facebook to apply %1$d changes	重新啟動 Facebook 以套用 %1$d 項變更
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook 會關閉並重新開啟此頁面。
 # context: title of the row just above Support at the end of the settings home page; a tap restarts Facebook at any time
@@ -1805,23 +1801,6 @@ Restart Facebook	重新啟動 Facebook
 # context: row near the end of the settings home page; opens a new bug report on GitHub
 Report a problem	回報問題
 Opens a GitHub report with your versions and settings filled in. Add what happened.	開啟已填入版本與設定資訊的 GitHub 問題回報。請補充發生的情況。
-# context: row near the top of the settings home page; a list of ready-made sets of switches
-Quick setups	快速設定
-# context: toast after a long press hides the Quick setups row from the settings home page; the page name is the one holding the row that brings it back
-# context: row on the Pause, backup and diagnostics page; shows or hides the Quick setups row on the settings home page
-# context: name of a Quick setups choice that hides ads and nags; an adjective, as in a quiet feed
-Quiet	安靜模式
-Hides ads, suggestions, promos and prompts, and stops nagging notifications.	隱藏廣告、推薦、推廣與提示，並停止惱人的通知。
-# context: what the Privacy choice of Quick setups turns on; camera roll scans are Hold back camera roll processing
-Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots.	阻止使用情況回報與相機膠卷掃描，移除連結追蹤，並隱藏你的輸入狀態與截圖行為。
-# context: name of the Quick setups choice that puts the switches back as they were after install
-Back to defaults	恢復預設
-# context: Lock Facebook is the name of the app lock switch, left as it is
-Puts every feature switch but Lock Facebook back the way it started.	將「鎖定 Facebook」以外的所有功能開關恢復為初始狀態。
-# context: toast after a Quick setups choice changed one switch
-Changed %1$d setting	已變更 %1$d 項設定
-# context: the same toast for none, or for two or more
-Changed %1$d settings	已變更 %1$d 項設定
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	連線失敗。請檢查網路後再試。
 # context: toast and Last save row: the server answered a save with an error, not the file
@@ -2285,8 +2264,6 @@ Inline feed video controls	動態消息影片控制項
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	在動態消息影片上加入播放或暫停按鈕。輕觸影片本身仍會以全螢幕開啟。廣告保留原有控制項。同時開啟「點按播放」時，Facebook 本身的自動播放設定會維持你的選擇，按鈕才能顯示，影片仍會等你點按。
 Play feed video	播放動態消息影片
 Pause feed video	暫停動態消息影片
-Support	說明與支援
-Reports, restart and app information	問題回報、重新啟動和應用程式資訊
 Your start tab and launch settings	啟動分頁與啟動設定
 Saving, playback and anonymous viewing	儲存、播放與匿名瀏覽
 Sorting, replies and reactions	排序、回覆與心情
@@ -2313,8 +2290,6 @@ Screen and motion	螢幕和動態效果
 App icon and header	應用程式圖示和標題列
 Backup and restore	備份與還原
 Troubleshooting	疑難排解
-Help and restart	說明和重新啟動
-Support the project	支持這個專案
 Video and audio	影片和音訊
 Comments and writing	留言和撰寫
 Tabs and navigation	分頁和導覽
@@ -3484,14 +3459,6 @@ Feed picture removed.	已移除動態消息背景圖片.
 Couldn't remove the feed picture. Try again.	無法移除動態消息背景圖片。請再試一次.
 # context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
 The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	提供該圖片的應用程式回應過慢，Hushfacebook 已停止等待。動態消息後方的圖片未變更.
-# context: settings home: name of a group of sections, shown over News feed and on its chip; the group holds News feed, Comments and writing, Search, Marketplace and Meta's other products
-Feed and posts	動態和貼文
-# context: settings home: name of a group of sections, shown over Chats and Messenger and on its chip; the group holds Chats and Messenger, Notifications and Links and sharing
-People and chats	聯絡人和聊天
-# context: settings home: name of a group of sections, shown over Opening Facebook and on its chip; the group holds Opening Facebook, Tabs and navigation, Menu and Appearance
-Look and layout	外觀和版面
-# context: settings home: name of a group of sections, shown over Privacy and on its chip; the group holds Privacy, Updates, Built-in changes, Pause, backup and diagnostics, and About
-Privacy and Hushfacebook	隱私和 Hushfacebook
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger 和更簡潔的聊天列表
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3522,11 +3489,61 @@ Version number and licenses	版本號和授權
 Settings screen	設定畫面
 # context: Appearance > Settings screen: switch title; the sections on the first page of these settings (News feed, Stories, Privacy and so on) show as tiles in a grid instead of one row each
 Sections as tiles	以圖塊顯示各區段
-# context: summary under Sections as tiles
-Shows the sections as tiles in two columns instead of rows. Tap a tile to open its section under the tiles.	將各區段顯示為兩欄圖塊，而不是逐列顯示。點一下圖塊，即可在圖塊下方開啟該區段.
 # context: Appearance > Settings screen: switch title; each switch on this settings screen shows its name alone, with its description behind a small i button at the end of the name
 Descriptions behind an info button	說明收在資訊按鈕後
-# context: summary under Descriptions behind an info button; the i is the small round button drawn at the end of a switch's name
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	每個開關只顯示名稱。點一下名稱旁的 i 即可查看它的作用.
-# context: red last line under a switch whose change reaches Meta's servers (a seen mark held back, a request changed), next to a red ! icon; also read by screen readers with the row
-Meta can see this. Using it can get your account suspended.	Meta 看得到這項操作。使用它可能導致你的帳號遭到停權.
+# context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
+About your account	關於你的帳號
+# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
+Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook 不允許使用修改過的應用程式版本。到目前為止，我們還沒看到有 Facebook 帳號因使用這些修補程式而遭停權的回報。帶有紅色 ! 的開關會改變應用程式告訴 Meta 的內容，所以開啟時 Meta 看得到。如果你想保持隱私，就讓它們維持關閉。
+# context: button that closes the notice under the settings header for good
+Got it	知道了
+# context: red last line under a switch that changes what Facebook tells Meta
+Meta can see this.	Meta 看得到這項操作。
+# context: group name on the settings main page, over the feed, comments, stories and chats sections
+Content	內容
+# context: group name on the settings main page, over the playback and downloads sections
+Media and storage	媒體與儲存空間
+# context: group name on the settings main page, over the opening, tabs, menu and appearance sections
+Look	外觀
+# context: group name on the settings main page, over the updates, backup and about sections
+App	應用程式
+# context: button at the end of a settings category page that puts its switches back the way they came
+Reset to defaults	還原為預設值
+# context: message in the bar with Undo after Reset to defaults
+This page is back to its defaults.	此頁面已恢復為預設值。
+# context: toast when Reset to defaults finds nothing to change
+This page is already at its defaults.	此頁面已經是預設值。
+# context: toast after Undo put the reset settings back
+Settings restored.	已還原設定。
+# context: toast after Undo when some settings were changed again since the reset and were kept
+Restored. Your newer changes stay.	已還原。你較新的變更會保留。
+# context: toast when saving the reset failed partway; the screen shows the saved values
+Couldn't finish that change. Showing what's saved.	未能完成更新設定，目前顯示的是已儲存的值。
+# context: row near the bottom of the settings main page that shows the sections as tiles
+Show categories as a grid	以格狀顯示分類
+# context: the same row while tiles are on; shows the sections as rows again
+Show categories as rows	以列顯示分類
+# context: row near the bottom of the settings main page that opens help about a suspended Facebook account
+If your account gets suspended	如果你的帳號遭到停權
+# context: summary under If your account gets suspended
+What to do and how to appeal	該怎麼做及如何申訴
+# context: first step of the suspended account help; the suspension screen is the one Facebook shows a suspended account
+Open Facebook or facebook.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	開啟 Facebook 或 facebook.com，登入後依照停權畫面上的步驟操作。畫面會說明你有多久時間可以申訴。
+# context: second step of the suspended account help; ID is an identity document
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	系統可能會要求你錄製自拍影片或拍攝身分證件照片。這是 Meta 的一般驗證。
+# context: third step of the suspended account help
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	等待期間不要建立新帳號，也別理會任何說要收錢幫你取回帳號的人。
+# context: last step of the suspended account help; a red ! marks the switches Meta can see
+Once you're back in, you can turn off the switches marked with a red ! if you'd rather Meta didn't see them.	重新登入後，如果你不想讓 Meta 看到，可以關閉標有紅色 ! 的開關。
+# context: row under the suspended account help that opens Facebook's help page in a browser
+Open Facebook's help page	開啟 Facebook 說明頁面
+# context: green button at the bottom of settings that restarts Facebook so the waiting changes take effect
+Tap to apply changes	輕觸以套用變更
+# context: switch under Appearance; each settings section opens on a page of its own
+Categories on their own page	分類各自一頁
+# context: summary of Categories on their own page
+Opens each section on a page of its own. Off, a section opens under its row.	在獨立頁面中開啟每個區段。關閉時，區段會在所在列下方展開。
+# context: summary of the switch under Appearance that shows the sections as tiles
+Shows the sections as tiles in two columns instead of rows.	將各區段顯示為兩欄圖塊，而不是逐列顯示。
+# context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	每個開關只顯示名稱。點一下名稱旁的 ? 即可查看它的作用。

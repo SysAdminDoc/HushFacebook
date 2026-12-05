@@ -16,6 +16,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
@@ -47,10 +48,10 @@ import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
- * The main page's rows run edge to edge with square corners, and an open section's rows share one
- * card inset 18 dp, rounded at its top and bottom. Every row leads with a 24 dp icon a screen
- * reader skips, section titles are small caps in the heading colour, and the switch is a squared
- * track and thumb.
+ * The main page's categories share a card per group, and an open section's rows share one card,
+ * each inset 18 dp and rounded 14 dp at its top and bottom (HushGram's look). Every row leads with
+ * a 24 dp icon a screen reader skips, section titles are small caps in the heading colour, and the
+ * switch is a green pill with a round knob.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {30, 37}, qualifiers = "w390dp-h844dp-night-xhdpi")
@@ -65,6 +66,8 @@ public class SettingsCardsTest {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
         PauseForTests.resume();
+        // Sections open in place under their rows here, which is what these cards are about.
+        Settings.CATEGORY_OWN_PAGE.save(false);
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
         dialog = SettingsL10nTest.show(controller.get());
         page = SettingsL10nTest.pageOf(dialog);
@@ -73,40 +76,47 @@ public class SettingsCardsTest {
     @After public void close() {
         controller.close();
         PatchFamily.inBuildForTests = null;
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
         PauseForTests.resume();
         RuntimeEnvironment.setFontScale(1f);
     }
 
-    @Test public void theMainPageRunsEdgeToEdgeWithSquareCorners() {
+    @Test public void theMainPagesCategoriesShareARoundedCardPerGroup() {
         ScreenColors colors = ScreenColors.current();
+        int radius = dp(ScreenColors.CARD_RADIUS_DP);
         int sections = 0;
         for (int at = 0; at < list().getCount(); at++) {
-            Preference item = item(at);
-            if (item instanceof PreferenceCategory || item instanceof SettingsRows.Subheading) continue;
+            if (!isSection(at)) continue;
+            String name = String.valueOf(item(at).getTitle());
+            // The group's name sits over its card, and the next group's name, or the rows that end
+            // the page, under it.
+            boolean opens = !isSection(at - 1);
+            boolean closes = !isSection(at + 1);
             View row = render(at);
-            if (!(row.getBackground() instanceof RippleDrawable || row.getBackground() instanceof InsetDrawable)) continue;
-            String name = String.valueOf(item.getTitle());
             GradientDrawable card = card(row);
-            for (float radius : card.getCornerRadii()) assertEquals(name + " has a rounded corner", 0, radius, 0);
+            float[] radii = card.getCornerRadii();
+            assertEquals(name + " top corners", opens ? radius : 0, radii[0], 0.01);
+            assertEquals(name + " top corners", opens ? radius : 0, radii[2], 0.01);
+            assertEquals(name + " bottom corners", closes ? radius : 0, radii[4], 0.01);
+            assertEquals(name + " bottom corners", closes ? radius : 0, radii[6], 0.01);
             assertEquals(name, colors.card, card.getColor().getDefaultColor());
             Rect drawn = drawn(row);
-            assertEquals(name + ": the side stroke shows at the page's edge", -dp(1), drawn.left);
-            assertEquals(name + ": the side stroke shows at the page's edge", row.getWidth() + dp(1), drawn.right);
-            assertEquals(name + ": two strokes meet between rows", -dp(1), drawn.top);
-            assertEquals(name + ": no stroke under the row", row.getHeight(), drawn.bottom);
-            assertEquals(name, dp(52), row.getMinimumHeight());
+            assertEquals(name + " is off the 18 dp line", dp(18), drawn.left);
+            assertEquals(name + " is off the 18 dp line", row.getWidth() - dp(18), drawn.right);
+            assertEquals(name + " top", opens ? dp(4) : -dp(1), drawn.top);
+            assertEquals(name + " bottom", closes ? row.getHeight() - dp(4) : row.getHeight(), drawn.bottom);
             assertTrue(name + " is shorter than a touch target", row.getHeight() >= dp(52));
-            assertEquals(name, dp(20), row.getPaddingStart());
-            assertEquals(name, dp(20), row.getPaddingEnd());
             TextView title = row.findViewById(android.R.id.title);
-            assertEquals(name, sp(15), title.getTextSize(), 0.01);
-            TextView summary = row.findViewById(android.R.id.summary);
-            if (summary != null && summary.getVisibility() == View.VISIBLE) {
-                assertEquals(name, sp(12), summary.getTextSize(), 0.01);
-            }
-            if (item.getKey() != null && item.getKey().startsWith("section_")) sections++;
+            assertEquals(name, sp(16), title.getTextSize(), 0.01);
+            sections++;
         }
         assertEquals("every section opens from a row on the page", page.sections().size(), sections);
+    }
+
+    private boolean isSection(int at) {
+        if (at < 0 || at >= list().getCount()) return false;
+        String key = item(at).getKey();
+        return key != null && key.startsWith("section_");
     }
 
     @Test public void anOpenSectionsRowsShareOneInsetRoundedCard() {
@@ -129,10 +139,10 @@ public class SettingsCardsTest {
                 View row = render(at);
                 GradientDrawable card = card(row);
                 float[] radii = card.getCornerRadii();
-                assertEquals(name + " top corners", opens ? dp(10) : 0, radii[0], 0.01);
-                assertEquals(name + " top corners", opens ? dp(10) : 0, radii[2], 0.01);
-                assertEquals(name + " bottom corners", closes ? dp(10) : 0, radii[4], 0.01);
-                assertEquals(name + " bottom corners", closes ? dp(10) : 0, radii[6], 0.01);
+                assertEquals(name + " top corners", opens ? dp(ScreenColors.CARD_RADIUS_DP) : 0, radii[0], 0.01);
+                assertEquals(name + " top corners", opens ? dp(ScreenColors.CARD_RADIUS_DP) : 0, radii[2], 0.01);
+                assertEquals(name + " bottom corners", closes ? dp(ScreenColors.CARD_RADIUS_DP) : 0, radii[4], 0.01);
+                assertEquals(name + " bottom corners", closes ? dp(ScreenColors.CARD_RADIUS_DP) : 0, radii[6], 0.01);
                 assertEquals(name, colors.card, card.getColor().getDefaultColor());
                 Rect drawn = drawn(row);
                 assertEquals(name + " is off the 18 dp line", dp(18), drawn.left);
@@ -220,25 +230,25 @@ public class SettingsCardsTest {
         assertTrue("the search found no section", headings > 0);
     }
 
-    @Test public void theSwitchIsASquaredTrackAndThumb() {
+    @Test public void theSwitchIsAGreenPillWithARoundKnob() {
         ScreenColors colors = ScreenColors.current();
         tap("section_" + page.navigation.sectionId(sectionHolding(Settings.TAP_TO_PLAY.key)));
         Switch toggle = render(position(Settings.TAP_TO_PLAY.key)).findViewById(android.R.id.switch_widget);
         assertNotNull(toggle);
-        assertEquals(dp(40), toggle.getSwitchMinWidth());
-        GradientDrawable thumb = (GradientDrawable) toggle.getThumbDrawable();
-        assertEquals(dp(4), thumb.getCornerRadius(), 0.01);
-        assertEquals(dp(20), thumb.getIntrinsicWidth());
-        assertEquals(dp(20), thumb.getIntrinsicHeight());
-        GradientDrawable track = (GradientDrawable) toggle.getTrackDrawable();
-        assertEquals(dp(6), track.getCornerRadius(), 0.01);
-        assertEquals(dp(40), track.getIntrinsicWidth());
-        assertEquals(dp(24), track.getIntrinsicHeight());
+        assertEquals(dp(52), toggle.getSwitchMinWidth());
+        LayerDrawable track = (LayerDrawable) toggle.getTrackDrawable();
+        assertEquals(dp(52), track.getIntrinsicWidth());
+        assertEquals(dp(32), track.getIntrinsicHeight());
+        assertEquals("the track's ends aren't round", dp(16), ((GradientDrawable) track.getDrawable(0)).getCornerRadius(), 0.5);
+        LayerDrawable box = (LayerDrawable) toggle.getThumbDrawable();
+        assertEquals(GradientDrawable.OVAL, ((GradientDrawable) box.getDrawable(0)).getShape());
+        assertEquals("the knob isn't 4 dp in from the track's edges", dp(32), box.getIntrinsicHeight());
         int[] on = {android.R.attr.state_enabled, android.R.attr.state_checked};
         int[] off = {android.R.attr.state_enabled};
-        assertEquals(colors.accent, toggle.getTrackTintList().getColorForState(on, 0));
-        assertEquals(colors.onAccent, toggle.getThumbTintList().getColorForState(on, 0));
+        assertEquals(ScreenColors.SWITCH_ON, toggle.getTrackTintList().getColorForState(on, 0));
+        assertEquals(0xFFFFFFFF, toggle.getThumbTintList().getColorForState(on, 0));
         assertEquals(colors.switchOff, toggle.getTrackTintList().getColorForState(off, 0));
+        assertEquals(colors.offThumb(), toggle.getThumbTintList().getColorForState(off, 0));
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
