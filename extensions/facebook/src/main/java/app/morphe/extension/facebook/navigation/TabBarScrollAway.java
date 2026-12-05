@@ -317,7 +317,9 @@ public final class TabBarScrollAway {
      * <p>A tablet or an unfolded phone that turns Facebook (#531) keeps the list and the height
      * Facebook worked out for it, so a row made after the turn is the list's height whenever the
      * height Facebook hands it is taller than the window, as one worked out upright is in a window
-     * turned on its side, and a short one gets the list's height as above. The heights seen are kept
+     * turned on its side, and a short one gets the list's height as above. Made ahead on its side
+     * before the list is laid out, such a row gets the list height last seen on its side, or the
+     * window's (#680). The heights seen are kept
      * for each way up, so the rows made ahead at the next start fit whichever way it's held. Pages
      * made before a turn keep their height: 588 hands every row the height from its list section
      * (a Litho prop), so a page's layout params don't carry it and resizing them changes nothing
@@ -435,6 +437,28 @@ public final class TabBarScrollAway {
         IntegerSetting rowMade = wide ? Stored.WIDE_ROW_MADE : Stored.ROW_MADE;
         IntegerSetting listSeen = wide ? Stored.WIDE_LIST_HEIGHT : Stored.LIST_HEIGHT;
         IntegerSetting setupSeen = wide ? Stored.WIDE_ROW_SETUP : Stored.ROW_SETUP;
+        if (list <= 0 && window > 0 && height > window && wide && !turnedForFullScreen()) {
+            // #680: a tablet held on its side makes rows ahead with the height worked out upright,
+            // before its list is laid out, and those ran far past the bottom of the screen. The
+            // list height seen on its side under these switches fits them, or with none seen yet,
+            // the window, less the navigation bar's room where the hidden Reels tab bar keeps it.
+            // Facebook holds a phone upright but for a full-screen video, whose rows stay as they
+            // were (#621).
+            int seen = listSeen.get();
+            int fit;
+            if (seen > 0 && seen <= window && (setupSeen.get() == setup || sameListUnderTabBar(setupSeen.get(), setup))) {
+                fit = seen;
+            } else if (ReelsTabBarHidden.on() && !topBarKept(tabsOnTop)) {
+                fit = Math.max(1, window - ReelsTabBarHidden.navigationStrip() - ReelsTabBarHidden.pageTop());
+            } else {
+                fit = window;
+            }
+            Logger.printDebug(() -> "Top bars: a Reels row of " + height + " made ahead on its side is taller than the window's "
+                    + window + ", worked out upright, made " + fit);
+            HookStatus.bound(FAMILY, "Reels row under the top bar");
+            HookStatus.counted(FAMILY, REEL_ROW_TURNED);
+            return fit;
+        }
         int wanted;
         boolean keptForRow = rowMade.get() == height && listSeen.get() > 0
                 && (setupSeen.get() == setup || sameListUnderTabBar(setupSeen.get(), setup));

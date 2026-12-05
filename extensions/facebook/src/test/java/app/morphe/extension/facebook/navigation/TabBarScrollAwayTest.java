@@ -1355,6 +1355,58 @@ public class TabBarScrollAwayTest {
         RuntimeEnvironment.setQualifiers("+port");
     }
 
+    @Test
+    public void aRowMadeAheadOnATabletOnItsSideBeforeItsListIsLaidOutFitsTheWindow() {
+        // #680 on a Xiaomi Pad 8 held on its side: Facebook made the first Reels rows with the height
+        // worked out upright before the list was laid out, and they ran far past the screen's bottom.
+        Settings.BOTTOM_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        RuntimeEnvironment.setQualifiers("+land");
+        try {
+            onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+            assertTrue("held on its side", TabBarScrollAway.wide());
+            assertEquals("no list seen on its side yet: the window", 1600, TabBarScrollAway.rowFor(2198, -1, 0, 1600));
+            TabBarScrollAway.Stored.WIDE_LIST_HEIGHT.save(1480);
+            TabBarScrollAway.Stored.WIDE_ROW_SETUP.save(TabBarScrollAway.barSetup());
+            assertEquals("the list seen on its side under these switches", 1480, TabBarScrollAway.rowFor(2198, -1, 0, 1600));
+            assertEquals("a laid out list still wins", 1450, TabBarScrollAway.rowFor(2198, -1, 1450, 1600));
+            String line = statusLine();
+            assertTrue(line, line != null && line.contains(TabBarScrollAway.REEL_ROW_TURNED + " 3"));
+        } finally {
+            RuntimeEnvironment.setQualifiers("+port");
+        }
+    }
+
+    @Test
+    public void aPhoneUprightKeepsARowTallerThanTheWindowBeforeItsListIsLaidOut() {
+        // Phones stay as they were (#680 fits only a screen on its side): upright, with no list laid
+        // out and nothing kept, a row taller than the window is Facebook's.
+        Settings.BOTTOM_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertFalse(TabBarScrollAway.wide());
+        assertEquals(2400, TabBarScrollAway.rowFor(2400, -1, 0, 2316));
+        String line = statusLine();
+        assertTrue(line, line == null || !line.contains(TabBarScrollAway.REEL_ROW_TURNED));
+    }
+
+    @Test
+    public void aPhoneTurnedForAFullScreenVideoKeepsFacebooksRowBeforeItsListIsLaidOut() {
+        // #621's full-screen turn on the S22 (1080x2316) with no upright row made yet and no list laid
+        // out: the row stays Facebook's upright one, which still fits once the phone is upright again.
+        Settings.BOTTOM_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        RuntimeEnvironment.setQualifiers("+land");
+        try {
+            screen.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            assertTrue(TabBarScrollAway.turnedForFullScreen());
+            assertEquals(2316, TabBarScrollAway.rowFor(2316, -1, 0, 1080));
+        } finally {
+            RuntimeEnvironment.setQualifiers("+port");
+        }
+    }
+
     /** A main screen that says whether it shows in a picture in picture window. */
     public static class WindowedMainTab extends FbMainTabActivity {
         boolean inWindow;
