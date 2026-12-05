@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.misc.appicons
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.onResources
@@ -27,8 +28,11 @@ import javax.xml.parsers.DocumentBuilderFactory
  * them. Android 13's themed icons keep working: the plain "f" styles leave the monochrome layer as it is.
  *
  * The Icon background option puts a color of your own behind whatever the style draws, and Icon
- * picture draws a PNG of your own instead of it (LauncherPicture.kt). A picture drops the themed
- * layer, which would show the style's own shape in its place.
+ * picture draws a PNG or SVG of your own instead of it (LauncherPicture.kt, #592). A PNG goes in as
+ * a mipmap at every density, scaled into the layer's safe zone; an SVG goes in inline as a vector.
+ * A picture drops the themed layer, which would show the style's own shape in its place. A picture
+ * that can't be used is left out with a warning in the patch log, and the icon is drawn as if the
+ * option were empty, so Facebook still gets patched.
  *
  * Every launcher alias in the manifest that shows the plain Facebook icon points at the same
  * mipmap, so the enabled one and the icon choices that reuse it all change. Facebook's other app
@@ -130,15 +134,15 @@ internal fun monochromeReference(icon: Document): Pair<String, String> {
  * a copy of [glyph], the themed-icon vector, with every path filled in [LauncherIconStyle.glyph],
  * and leaves the themed layer as it is. A [LauncherIconStyle.logo] style draws Hushfacebook's H
  * instead ([drawHushfacebookIcon]), and Facebook colors keeps Facebook's own layers. With a
- * [picture], a drawable reference, the foreground draws that instead of the style's shape and the
- * themed layer goes. With a [background] color, that's drawn behind in place of the style's. Every
- * check runs before the first change, so a refusal leaves [icon] as it was.
+ * [picture], the foreground draws that instead of the style's shape and the themed layer goes.
+ * With a [background] color, that's drawn behind in place of the style's. Every check runs before
+ * the first change, so a refusal leaves [icon] as it was.
  */
 internal fun restyleLauncherIcon(
     icon: Document,
     glyph: Document?,
     style: LauncherIconStyle,
-    picture: String? = null,
+    picture: IconPicture? = null,
     background: String? = null,
 ) {
     val root = icon.documentElement
@@ -147,6 +151,7 @@ internal fun restyleLauncherIcon(
     val front = root.layer("foreground") ?: refuse("Facebook's icon has no foreground layer")
     // The style's shape and themed layer, both built before anything changes.
     val shape = when {
+        picture is IconPicture.Drawn -> icon.importNode(picture.vector.documentElement, true) as Element
         picture != null -> null
         style.logo -> logoForeground(icon, style)
         style.glyph != null -> facebookGlyph(icon, glyph, style.glyph)
@@ -157,8 +162,11 @@ internal fun restyleLauncherIcon(
         back.drawInline(icon.createElement("color").apply { setAttribute("android:color", color) })
     }
     if (picture != null) {
-        while (front.firstChild != null) front.removeChild(front.firstChild)
-        front.setAttribute("android:drawable", picture)
+        if (picture is IconPicture.Named) {
+            while (front.firstChild != null) front.removeChild(front.firstChild)
+            front.setAttribute("android:drawable", picture.reference)
+        }
+        shape?.let { front.drawInline(it) }
         // The launcher would draw the style's own shape from it, not the picture.
         root.layer(MONOCHROME)?.let { root.removeChild(it) }
         return
@@ -258,12 +266,107 @@ private fun Element.drawInline(drawable: Element) {
     appendChild(drawable)
 }
 
+/** What Icon picture draws as the icon's foreground: a drawable by its reference, or a vector written in place. */
+internal sealed interface IconPicture {
+    class Named(val reference: String) : IconPicture
+
+    class Drawn(val vector: Document) : IconPicture
+}
+
+/** The decoded files the icon is drawn in, by path: the patcher's, or a folder standing in for them in a test. */
+internal interface IconResources {
+    /** Decodes the files [globs] match, which only then exist, and answers their paths. */
+    fun decode(vararg globs: String): List<String>
+
+    /** The decoded file or folder at [path]. */
+    fun file(path: String): File
+
+    /** Changes the XML file at [path] through [change] and writes it back. */
+    fun edit(path: String, change: (Document) -> Unit)
+}
+
+private fun ResourcePatchContext.iconResources(): IconResources {
+    val context = this
+    return object : IconResources {
+        override fun decode(vararg globs: String) = context.decode(*globs)
+
+        override fun file(path: String) = context.get(path)
+
+        // A document() writes its file back when it closes.
+        override fun edit(path: String, change: (Document) -> Unit) = context.document(path).use { change(it) }
+    }
+}
+
 /**
- * Restyles the launcher icon with the style [iconStyle] answers, the color [iconBackground]
- * answers behind it and the picture [iconPicture] names in place of its shape (#467). With
- * Facebook's own icon picked and the other two empty, it opens no file, so the resources stay byte
- * for byte as they were. The color and the picture are checked before anything is read.
+ * Draws the launcher icon in [resources] with the style [iconStyle] names, the color
+ * [iconBackground] names behind it and the picture [iconPicture] names in place of its shape
+ * (#467, #592). With Facebook's own icon picked and the other two empty, it opens no file, so the
+ * resources stay byte for byte as they were. The color and the picture are checked before anything
+ * is read. A picture that can't be used is logged as a warning and left out, never the reason the
+ * patch fails: the icon is drawn as if the option were empty.
  */
+internal fun drawLauncherIcon(resources: IconResources, iconStyle: String?, iconBackground: String?, iconPicture: String?) {
+    PristineLauncherIcon.clear()
+    val style = pickedIconStyle(iconStyle) ?: LauncherIconStyle.FACEBOOK
+    val background = pickedIconBackground(iconBackground)
+    val picture = try {
+        launcherPicture(iconPicture)
+    } catch (unusable: UnusablePicture) {
+        patchLog.warning("${unusable.message} The home screen icon is patched without it.")
+        null
+    }
+    if (style == LauncherIconStyle.FACEBOOK && background == null && picture == null) return
+    // Read with a plain parser: an edit writes its file back.
+    val read = { path: String -> DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(resources.file(path)) }
+    val icon = appResource(applicationIcon(read("AndroidManifest.xml")))
+        ?: refuse("Facebook's icon isn't one of its own resources")
+    // Patcher 2.0 decodes only the files a patch asks for: an undecoded file does not exist yet.
+    val iconPath = singleXml(resources.decode(resourceGlob(icon)), icon, ADAPTIVE_ICON, read)
+    // Only a plain "f" style draws from Facebook's themed-icon vector.
+    val vector = if (picture != null || style.logo || style.glyph == null) null else {
+        val glyph = monochromeReference(read(iconPath))
+        read(singleXml(resources.decode(resourceGlob(glyph)), glyph, VECTOR, read))
+    }
+    // A PNG becomes a foreground at every density, each already the layer's size: Android scales
+    // a mipmap from the nearest density, and no launcher has to shrink a big picture to draw it.
+    val foregrounds = (picture as? LauncherPicture.Png)?.let { png ->
+        // Asked for, so one already in the APK shows up and is refused.
+        resources.decode("res/mipmap*/$PICTURE_NAME.png")
+        val res = resources.file("res")
+        for (density in LAUNCHER_DENSITIES) {
+            val folder = "mipmap-${density.qualifier}"
+            if (File(res, "$folder/$PICTURE_NAME.png").exists()) refuse("this Facebook already has res/$folder/$PICTURE_NAME.png")
+        }
+        pictureForegrounds(png.pixels).mapKeys { (folder, _) -> File(res, "$folder/$PICTURE_NAME.png") }
+    }
+    val foreground = when (picture) {
+        is LauncherPicture.Png -> IconPicture.Named("@mipmap/$PICTURE_NAME")
+        is LauncherPicture.Svg -> IconPicture.Drawn(picture.vector)
+        null -> null
+    }
+    // A dry run on a throwaway copy first: a refusal leaves the icon file as it was.
+    restyleLauncherIcon(read(iconPath), vector, style, foreground, background)
+    foregrounds?.forEach { (file, png) ->
+        val folder = file.parentFile
+        if (!folder.mkdirs() && !folder.isDirectory) refuse("res/${folder.name} couldn't be made")
+        file.writeBytes(png)
+    }
+    PristineLauncherIcon.remember(iconPath, resources.file(iconPath).readText())
+    resources.edit(iconPath) { restyleLauncherIcon(it, vector, style, foreground, background) }
+    val drawn = when (picture) {
+        null -> style.label.lowercase()
+        is LauncherPicture.Svg -> "your picture ${picture.name}"
+        is LauncherPicture.Png -> "your picture ${picture.name}" + picture.pixels.let { pixels ->
+            if (maxOf(pixels.width, pixels.height) >= SHARP_PICTURE_SIDE) "" else {
+                ", ${pixels.width} by ${pixels.height} pixels, scaled up, so it may look soft " +
+                    "($SHARP_PICTURE_SIDE pixels or more stays sharp)"
+            }
+        }
+    }
+    patchLog.info("$OPTION: the home screen icon is $drawn" + (background?.let { " on $it" } ?: "") + " ($iconPath).")
+}
+
+/** Draws the launcher icon with what the three options answer (see [drawLauncherIcon]). */
 internal fun launcherIconPatch(
     iconStyle: () -> String?,
     iconBackground: () -> String? = { null },
@@ -272,39 +375,7 @@ internal fun launcherIconPatch(
     // Built in a function, so the block is written here to carry this file's name (see PatchBodies.kt).
     execute {
         onResources {
-            PristineLauncherIcon.clear()
-            val style = pickedIconStyle(iconStyle()) ?: LauncherIconStyle.FACEBOOK
-            val background = pickedIconBackground(iconBackground())
-            val picture = launcherPicture(iconPicture())
-            if (style == LauncherIconStyle.FACEBOOK && background == null && picture == null) return@onResources
-            // Read with a plain parser: a document() closes by writing its file back.
-            val read = { path: String -> DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(get(path)) }
-            val icon = appResource(applicationIcon(read("AndroidManifest.xml")))
-                ?: refuse("Facebook's icon isn't one of its own resources")
-            // Patcher 2.0 decodes only the files a patch asks for: an undecoded file does not exist yet.
-            val iconPath = singleXml(decode(resourceGlob(icon)), icon, ADAPTIVE_ICON, read)
-            // Only a plain "f" style draws from Facebook's themed-icon vector.
-            val vector = if (picture != null || style.logo || style.glyph == null) null else {
-                val glyph = monochromeReference(read(iconPath))
-                read(singleXml(decode(resourceGlob(glyph)), glyph, VECTOR, read))
-            }
-            val pictureFile = picture?.let {
-                // Asked for, so one already in the APK shows up and is refused.
-                decode("res/drawable*/$PICTURE_NAME.png")
-                File(get("res"), "drawable-nodpi/$PICTURE_NAME.png").also { file ->
-                    if (file.exists()) refuse("this Facebook already has res/drawable-nodpi/$PICTURE_NAME.png")
-                }
-            }
-            val pictureReference = picture?.let { "@drawable/$PICTURE_NAME" }
-            // A dry run on a throwaway copy first: a refusal leaves the icon file as it was.
-            restyleLauncherIcon(read(iconPath), vector, style, pictureReference, background)
-            // One unscaled file: the launcher scales the layer to its icon size on every screen, and
-            // Morphe Manager patches on the phone, where there's no image library to resize it with.
-            if (picture != null && pictureFile != null) pictureFile.apply { parentFile.mkdirs() }.writeBytes(picture.bytes)
-            PristineLauncherIcon.remember(iconPath, get(iconPath).readText())
-            document(iconPath).use { restyleLauncherIcon(it, vector, style, pictureReference, background) }
-            val drawn = if (picture != null) "your ${picture.side} px picture" else style.label.lowercase()
-            patchLog.info("$OPTION: the home screen icon is $drawn" + (background?.let { " on $it" } ?: "") + " ($iconPath).")
+            drawLauncherIcon(iconResources(), iconStyle(), iconBackground(), iconPicture())
         }
     }
 }

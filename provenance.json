@@ -1644,7 +1644,7 @@
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
-      "changes": "Written for Hushfacebook: the Icon style option of Hushfacebook settings for issue #278, after the idea of Hushfeed's two plain app icons. The resource patch reads the application icon from the manifest, finds its one adaptive-icon configuration and the themed-icon vector its monochrome layer names, and writes a solid background color and a one-color copy of that vector inline into the adaptive icon. The monochrome layer stays. For issue #467 the Hushfacebook style instead writes Hushfacebook's own logo, from HushfacebookLogo.kt, inline as the foreground on Hushfacebook blue, with a one-color H as the themed layer. Two more styles draw that H in one color on black or white, Icon picture puts a PNG of the user's own in the foreground and drops the themed layer, and Icon background sets the color behind any style or picture."
+      "changes": "Written for Hushfacebook: the Icon style option of Hushfacebook settings for issue #278, after the idea of Hushfeed's two plain app icons. The resource patch reads the application icon from the manifest, finds its one adaptive-icon configuration and the themed-icon vector its monochrome layer names, and writes a solid background color and a one-color copy of that vector inline into the adaptive icon. The monochrome layer stays. For issue #467 the Hushfacebook style instead writes Hushfacebook's own logo, from HushfacebookLogo.kt, inline as the foreground on Hushfacebook blue, with a one-color H as the themed layer. Two more styles draw that H in one color on black or white, Icon picture puts a PNG of the user's own in the foreground and drops the themed layer, and Icon background sets the color behind any style or picture. For issue #592 the picture can also be an SVG, drawn inline as the foreground's vector, a PNG goes in at every launcher density padded to the safe zone, and a picture that can't be used leaves the icon as it would be without one, with a warning in the patch log."
     },
     {
       "paths": [
@@ -1663,7 +1663,25 @@
       "upstream": "https://github.com/SysAdminDoc/hushfeed",
       "commit": "92679641a7a20fb1b62794f83653f948ccc15252",
       "license": "GPL-3.0-only",
-      "changes": "The custom launcher picture and background color checks of Hushfeed's CustomLauncherIconPatch.kt, taken out into their own file for issue #467: the color parse, the PNG reader with its size, header, palette and scanline checks, and the picture folder lookup, with Hushfacebook's option names in every refusal. The icon itself is written by LauncherIconStyle.kt."
+      "changes": "The custom launcher picture and background color checks of Hushfeed's CustomLauncherIconPatch.kt, taken out into their own file for issue #467: the color parse, the PNG reader with its size, header, palette and scanline checks, and the picture folder lookup, with Hushfacebook's option names in every refusal. The icon itself is written by LauncherIconStyle.kt. For issue #592 it also tells a PNG from an SVG, takes a PNG of any shape, refuses with an UnusablePicture the patch only warns about, and finds icon.svg in a folder."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/appicons/PngPixels.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #592: decodes every PNG color type, bit depth and interlace into ARGB pixels, fits the picture into an adaptive icon's safe zone at each launcher density with premultiplied resampling, and writes the result back out as an RGBA PNG."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/appicons/SvgVector.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #592: turns an SVG of plain shapes and solid colors into an Android vector drawable for the icon's foreground, centered in the safe zone and clipped to the SVG's own box, and refuses with a reason anything a vector can't draw the same way, such as text, gradients, embedded pictures, masks or group opacity."
     },
     {
       "paths": [

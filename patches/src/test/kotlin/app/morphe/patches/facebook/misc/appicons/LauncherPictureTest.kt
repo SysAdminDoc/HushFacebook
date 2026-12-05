@@ -17,7 +17,6 @@ import java.util.zip.DeflaterOutputStream
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -27,8 +26,9 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Hushfacebook settings' Icon picture and Icon background options (#467): the picture is checked
- * as hushfeed's Custom launcher icon checks it, before the patch reads or writes anything.
+ * Hushfacebook settings' Icon picture and Icon background options (#467, #592): a PNG is checked
+ * as hushfeed's Custom launcher icon checks it, and any picture before the patch reads or writes
+ * anything else.
  */
 class LauncherPictureTest {
     @get:Rule val folder = TemporaryFolder()
@@ -171,76 +171,101 @@ class LauncherPictureTest {
     }
 
     @Test
-    fun `a missing, damaged, oblong, small or large picture stops patching with a reason`() {
-        fun refusal(path: String): String = assertThrows(PatchException::class.java) { launcherPicture(path) }.message!!
+    fun `a missing, damaged, tiny or huge picture is refused with a reason`() {
+        fun refusal(path: String): String = assertThrows(UnusablePicture::class.java) { launcherPicture(path) }.message!!
         fun file(name: String, bytes: ByteArray) = folder.newFile(name).apply { writeBytes(bytes) }.path
 
         assertNull("empty keeps the logo", launcherPicture(" "))
         assertTrue(refusal(folder.root.resolve("gone.png").path).contains("there's no file at"))
-        assertTrue(refusal(folder.root.path).contains("there's no PNG in the folder"))
-        assertTrue(refusal(file("photo.png", "not a png".toByteArray())).contains("isn't a PNG"))
+        assertTrue(refusal(folder.root.path).contains("there's no PNG or SVG in the folder"))
+        assertTrue(refusal(file("photo.png", "not a png".toByteArray())).contains("\"photo.png\" isn't a PNG or an SVG."))
         val blank = SIGNATURE + ihdr(432, 432, 8, 6) + chunk("IDAT", deflate(ByteArray(0))) + chunk("IEND", ByteArray(0))
-        assertTrue(refusal(file("blank.png", blank)).contains("isn't a PNG, or it's damaged or cut short"))
-        assertTrue(refusal(file("wide.png", png(600, 432))).contains("has to be square, and \"wide.png\" is 600 by 432 pixels"))
-        assertTrue(refusal(file("small.png", png(431, 431))).contains("from 432 to 1024 pixels a side, and \"small.png\" is 431"))
-        assertTrue(refusal(file("large.png", png(1025, 1025))).contains("is 1025"))
+        assertTrue(refusal(file("blank.png", blank)).contains("\"blank.png\" is damaged or cut short, so it can't be read as a PNG."))
+        assertTrue(
+            refusal(file("small.png", png(47, 20))).contains("\"small.png\" is 47 by 20 pixels, and a picture needs at least 48 on its longer side."),
+        )
+        assertTrue(refusal(file("large.png", png(2049, 16))).contains("\"large.png\" is 2049 by 16 pixels, and a picture can be at most 2048 a side."))
+        // Refused off the header, before its image data is inflated.
+        val claimed = SIGNATURE + ihdr(40000, 40000, 8, 6) + chunk("IDAT", deflate(ByteArray(0))) + chunk("IEND", ByteArray(0))
+        assertTrue(refusal(file("claimed.png", claimed)).contains("is 40000 by 40000 pixels"))
         val big = folder.newFile("big.png").also { RandomAccessFile(it, "rw").use { raf -> raf.setLength(8L * 1024 * 1024 + 1) } }
         assertTrue(refusal(big.path).contains("larger than 8 MB"))
         for (message in listOf(refusal(big.path), refusal(file("tiny.png", png(16, 16))))) {
-            assertTrue(message, message.startsWith("Hushfacebook settings, Icon picture: ") && message.endsWith(" Nothing was changed."))
+            assertTrue(message, message.startsWith("Hushfacebook settings, Icon picture: ") && !message.contains("Nothing was changed"))
         }
 
-        for (side in listOf(MIN_PICTURE_SIDE, 512, MAX_PICTURE_SIDE)) {
-            val bytes = png(side, side)
-            val picture = launcherPicture(" " + file("icon-$side.png", bytes) + " ")!!
-            assertEquals(side, picture.side)
-            assertArrayEquals(bytes, picture.bytes)
+        for ((width, height) in listOf(MIN_PICTURE_SIDE to MIN_PICTURE_SIDE, 600 to 432, 20 to 48, MAX_PICTURE_SIDE to 64)) {
+            val picture = launcherPicture(" " + file("icon-$width-$height.png", png(width, height)) + " ")
+            assertTrue("$width by $height", picture is LauncherPicture.Png)
+            val pixels = (picture as LauncherPicture.Png).pixels
+            assertEquals(width to height, pixels.width to pixels.height)
+            assertEquals("icon-$width-$height.png", picture.name)
         }
     }
 
     @Test
-    fun `a folder from Manager's picker gives its only PNG, or icon png among several`() {
-        fun refusal(path: String): String = assertThrows(PatchException::class.java) { launcherPicture(path) }.message!!
+    fun `an SVG is read as one, and one that can't be drawn says why`() {
+        fun file(name: String, text: String) = folder.newFile(name).apply { writeText(text) }.path
+        val drawn = launcherPicture(file("logo.svg", """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>"""))
+        assertTrue(drawn is LauncherPicture.Svg)
+        assertEquals("vector", (drawn as LauncherPicture.Svg).vector.documentElement.tagName)
+        // Named by its contents, not its name, the way Android's decoder reads a picture.
+        assertTrue(launcherPicture(file("logo.png.txt", """<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>""")) is LauncherPicture.Svg)
+        val message = assertThrows(UnusablePicture::class.java) {
+            launcherPicture(file("words.svg", """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><text>Hi</text></svg>"""))
+        }.message!!
+        assertTrue(message, message.startsWith("Hushfacebook settings, Icon picture: the SVG \"words.svg\" has text in it"))
+    }
+
+    @Test
+    fun `a folder from Manager's picker gives its only picture, or icon png or svg among several`() {
+        fun refusal(path: String): String = assertThrows(UnusablePicture::class.java) { launcherPicture(path) }.message!!
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></svg>"""
 
         val one = folder.newFolder("one")
-        val only = png(512, 512)
-        one.resolve("my picture.PNG").writeBytes(only)
+        one.resolve("my picture.PNG").writeBytes(png(512, 512))
         one.resolve("notes.txt").writeText("not a picture")
-        assertArrayEquals(only, launcherPicture(one.path)!!.bytes)
+        assertEquals("my picture.PNG", launcherPicture(one.path)!!.name)
 
         val several = folder.newFolder("several")
-        val chosen = png(600, 600)
         several.resolve("a.png").writeBytes(png(432, 432))
-        several.resolve("Icon.png").writeBytes(chosen)
+        several.resolve("Icon.png").writeBytes(png(600, 600))
+        several.resolve("icon.svg").writeText(svg)
         several.resolve("z.png").writeBytes(png(1024, 1024))
-        val picked = launcherPicture(several.path)!!
-        assertEquals(600, picked.side)
-        assertArrayEquals(chosen, picked.bytes)
+        val picked = launcherPicture(several.path) as LauncherPicture.Png
+        assertEquals("Icon.png", picked.name)
+        assertEquals(600, picked.pixels.width)
+
+        val drawn = folder.newFolder("drawn")
+        drawn.resolve("a.png").writeBytes(png(432, 432))
+        drawn.resolve("ICON.SVG").writeText(svg)
+        assertTrue(launcherPicture(drawn.path) is LauncherPicture.Svg)
+        val onlySvg = folder.newFolder("only-svg")
+        onlySvg.resolve("mark.svg").writeText(svg)
+        assertEquals("mark.svg", launcherPicture(onlySvg.path)!!.name)
 
         val unnamed = folder.newFolder("unnamed")
         for (index in 1..10) unnamed.resolve("photo$index.png").writeBytes(png(432, 432))
         val message = refusal(unnamed.path)
-        assertTrue(message, message.contains("holds 10 PNGs (photo1.png, photo10.png, photo2.png"))
-        assertTrue(message, message.contains("photo7.png and 2 more). Name the one to use icon.png"))
-        assertTrue(message, message.endsWith(" Nothing was changed."))
+        assertTrue(message, message.contains("holds 10 pictures (photo1.png, photo10.png, photo2.png"))
+        assertTrue(message, message.contains("photo7.png and 2 more). Name the one to use icon.png or icon.svg"))
 
-        assertTrue(refusal(folder.newFolder("empty").path).contains("there's no PNG in the folder"))
-        assertArrayEquals(only, launcherPicture(one.resolve("my picture.PNG").path)!!.bytes)
+        assertTrue(refusal(folder.newFolder("empty").path).contains("there's no PNG or SVG in the folder"))
+        assertEquals("my picture.PNG", launcherPicture(one.resolve("my picture.PNG").path)!!.name)
     }
 
     @Test
-    fun `a Mac's hidden copy beside the picture doesn't count as a second PNG`() {
+    fun `a Mac's hidden copy beside the picture doesn't count as a second picture`() {
         val copied = folder.newFolder("copied")
-        val picture = png(512, 512)
-        copied.resolve("logo.png").writeBytes(picture)
+        copied.resolve("logo.png").writeBytes(png(512, 512))
         copied.resolve("._logo.png").writeBytes(byteArrayOf(0, 5, 22, 7))
         copied.resolve(".hidden.png").writeBytes(png(432, 432))
-        assertArrayEquals(picture, launcherPicture(copied.path)!!.bytes)
+        assertEquals("logo.png", launcherPicture(copied.path)!!.name)
 
         val onlyHidden = folder.newFolder("only-hidden")
         onlyHidden.resolve("._logo.png").writeBytes(byteArrayOf(0, 5, 22, 7))
-        val message = assertThrows(PatchException::class.java) { launcherPicture(onlyHidden.path) }.message!!
-        assertTrue(message, message.contains("there's no PNG in the folder"))
+        val message = assertThrows(UnusablePicture::class.java) { launcherPicture(onlyHidden.path) }.message!!
+        assertTrue(message, message.contains("there's no PNG or SVG in the folder"))
     }
 
     @Test

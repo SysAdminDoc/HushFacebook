@@ -15,6 +15,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Times on the story seek bar` drops the dark box behind the time. It's white text with a soft shadow now, the same as the times on feed videos, so it still reads over a bright story. (#563)
 * You need Morphe Manager 2.10.2 or newer now. The patches are built on Morphe patcher 2.8.2, and older Managers turn the bundle down, so update Manager before you repatch. Desktop patching needs morphe-desktop 2.6.3.
 * `Square profile pictures` under News feed squares the pictures on your friends list too, both Menu > Friends and the Friends tab on a profile, and the friends' tiles in a profile's Friends section. They take the same rounded square as posts and comments. (#670)
+* `Icon picture` in Hushfacebook settings takes an SVG as well as a PNG, and a PNG no longer has to be square. Your picture is fitted into the middle of the icon, the part every home screen shape shows, and a PNG is sized for each screen density so it stays sharp. If the picture can't be used, like an SVG with text or gradients in it, Facebook still gets patched with the icon you'd have without a picture, and the patch log says why. Morphe Manager opens a picture picker for it. (#592)
 
 ### Added
 

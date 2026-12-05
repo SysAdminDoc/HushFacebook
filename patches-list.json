@@ -2719,7 +2719,7 @@
     },
     {
       "name": "Hushfacebook settings",
-      "description": "Adds Hushfacebook settings to Facebook, where you turn features on or off, pause Hushfacebook and back up your choices. To open them, long-press the Facebook logo at the top of your feed, the title at the top of another tab, or Facebook's app icon. Its App name option shows a name you pick under the icon, Icon style can make the icon Hushfacebook's logo in color or black and white, Icon picture and Icon background use your own picture and color, and Notification icon puts Hushfacebook's H on notifications. Other patches need it, so keep it selected.",
+      "description": "Adds Hushfacebook settings to Facebook, where you turn features on or off, pause Hushfacebook and back up your choices. To open them, long-press the Facebook logo at the top of your feed, the title at the top of another tab, or Facebook's app icon. Its App name option shows a name you pick under the icon, Icon style can make the icon Hushfacebook's logo in color or black and white, Icon picture and Icon background use your own picture (PNG or SVG) and color, and Notification icon puts Hushfacebook's H on notifications. Other patches need it, so keep it selected.",
       "category": "Settings",
       "use": true,
       "dependencies": [
@@ -2790,7 +2790,7 @@
         {
           "key": "iconPicture",
           "title": "Icon picture",
-          "description": "Where to find a square PNG picture of your own, 432 to 1024 pixels on each side, to use as the home screen icon instead of the style's logo. Home screens trim icons to their own shape, so keep what matters in the middle two thirds. With a picture, the style only sets the color behind it and there's no themed icon. A folder works too when the picture is the only PNG in it or is named icon.png. Leave it empty to keep the logo.",
+          "description": "A PNG or SVG picture of your own to use as the home screen icon instead of the style's logo. It's fitted into the middle of the icon, the part every home screen shape shows, so nothing gets cut off. A PNG can be any shape from 48 to 2048 pixels a side and stays sharp from 288 up. An SVG has to be shapes in plain colors: text, gradients and pictures inside it can't be drawn. If the picture can't be used, the patch log says why and the icon is patched without it. With a picture, the style only sets the color behind it and there's no themed icon. A folder works too when the picture is the only one in it or is named icon.png or icon.svg. Leave it empty to keep the logo.",
           "required": false,
           "type": "kotlin.String",
           "default": null,
@@ -3495,7 +3495,7 @@
     },
     {
       "name": "Pick the app icon",
-      "description": "Lets you change the icon on your home screen without patching again. In Hushfacebook settings > Appearance > App icon, pick the one you chose when patching, Facebook's own, Hushfacebook's logo in color, white on black or black on white, or Facebook's \"f\" in white on black or black on white. The new icon shows once you leave Facebook, and you may need to add it to your home screen again from the app drawer. Until you pick one, you keep the icon you patched with.",
+      "description": "Lets you change the icon on your home screen without patching again. In Hushfacebook settings > Appearance > App icon, pick the one you chose when patching (your own picture, if you gave Icon picture one), Facebook's own, Hushfacebook's logo in color, white on black or black on white, or Facebook's \"f\" in white on black or black on white. The new icon shows once you leave Facebook, and you may need to add it to your home screen again from the app drawer. Until you pick one, you keep the icon you patched with.",
       "category": "Theme",
       "use": true,
       "dependencies": [

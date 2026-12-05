@@ -8,7 +8,9 @@ package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.ImageSize
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.imageOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -25,6 +27,7 @@ import app.morphe.patches.facebook.misc.appicons.LauncherIconStyle
 import app.morphe.patches.facebook.misc.appicons.MAX_PICTURE_SIDE
 import app.morphe.patches.facebook.misc.appicons.MIN_PICTURE_SIDE
 import app.morphe.patches.facebook.misc.appicons.NotificationIconStyle
+import app.morphe.patches.facebook.misc.appicons.SHARP_PICTURE_SIDE
 import app.morphe.patches.facebook.misc.appicons.launcherIconPatch
 import app.morphe.patches.facebook.misc.appicons.notificationIconPatch
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
@@ -109,7 +112,7 @@ val settingsPatch = patch(
         "and back up your choices. To open them, long-press the Facebook logo at the top of your feed, the " +
         "title at the top of another tab, or Facebook's app icon. Its App name option shows a name you pick under the icon, Icon style can make " +
         "the icon Hushfacebook's logo in color or black and white, Icon picture and Icon background use your own picture " +
-        "and color, and Notification icon puts Hushfacebook's H on notifications. Other patches need it, " +
+        "(PNG or SVG) and color, and Notification icon puts Hushfacebook's H on notifications. Other patches need it, " +
         "so keep it selected.",
     default = true,
 ) {
@@ -139,15 +142,22 @@ val settingsPatch = patch(
         description = "A color like #1E88E5 to put behind the icon's logo, or behind your picture, instead of the " +
             "style's own. Leave it empty to keep the style's.",
     )
-    val iconPicture by stringOption(
+    // Morphe Manager 2.10.2 and up offer an image picker for this option. imageOption's default check
+    // always passes, so a picture that can't be used is left out with a warning in the patch log (#592).
+    val iconPicture by imageOption(
         key = "iconPicture",
         default = null,
         title = "Icon picture",
-        description = "Where to find a square PNG picture of your own, $MIN_PICTURE_SIDE to $MAX_PICTURE_SIDE pixels on " +
-            "each side, to use as the home screen icon instead of the style's logo. Home screens trim icons to their own " +
-            "shape, so keep what matters in the middle two thirds. With a picture, the style only sets the color behind " +
-            "it and there's no themed icon. A folder works too when the picture is the only PNG in it or is named " +
-            "icon.png. Leave it empty to keep the logo.",
+        description = "A PNG or SVG picture of your own to use as the home screen icon instead of the style's logo. " +
+            "It's fitted into the middle of the icon, the part every home screen shape shows, so nothing gets cut " +
+            "off. A PNG can be any shape from $MIN_PICTURE_SIDE to $MAX_PICTURE_SIDE pixels a side and stays sharp " +
+            "from $SHARP_PICTURE_SIDE up. An SVG has to be shapes in plain colors: text, gradients and pictures inside " +
+            "it can't be drawn. If the picture can't be used, the patch log says why and the icon is patched without " +
+            "it. With a picture, the style only sets the color behind it and there's no themed icon. A folder works " +
+            "too when the picture is the only one in it or is named icon.png or icon.svg. Leave it empty to keep the logo.",
+        required = false,
+        allowedExtensions = listOf("png", "svg"),
+        recommendedSize = ImageSize(512, 512),
     )
     val notificationIcon by stringOption(
         key = "notificationIcon",

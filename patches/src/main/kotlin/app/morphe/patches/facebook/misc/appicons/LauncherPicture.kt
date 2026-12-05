@@ -7,8 +7,10 @@
 package app.morphe.patches.facebook.misc.appicons
 
 import app.morphe.patcher.patch.PatchException
+import org.w3c.dom.Document
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.Locale
 import java.util.zip.CRC32
 import java.util.zip.DataFormatException
@@ -17,17 +19,26 @@ import java.util.zip.Inflater
 /*
  * The Icon picture and Icon background options of Hushfacebook settings (#467): a picture of your
  * own as the home screen icon's foreground, and a color of your own behind it or behind the style's
- * logo. The picture checks are hushfeed's Custom launcher icon ones, file for file.
+ * logo. The PNG checks are hushfeed's Custom launcher icon ones, file for file. Since #592 the
+ * picture is a PNG of any reasonable size, scaled into the layer's safe zone at every density
+ * (PngPixels.kt), or an SVG drawn as a vector (SvgVector.kt), and a picture that can't be used is
+ * left out with a warning instead of failing the patch.
  */
 
-/** The drawable a supplied picture is added as. */
+/** The mipmap a supplied PNG is added as, once per density. */
 internal const val PICTURE_NAME = "hushfacebook_launcher_picture"
 
-/** An adaptive icon's layer is 108dp, which is 432 pixels on the densest (xxxhdpi) screens. */
-internal const val MIN_PICTURE_SIDE = 432
+/** A PNG smaller than this on its longer side is too small to make an icon from. */
+internal const val MIN_PICTURE_SIDE = 48
 
-/** The launcher decodes the file whole, so this keeps the picture to 4 MB of memory. */
-internal const val MAX_PICTURE_SIDE = 1024
+/**
+ * The safe zone's pixels on the densest (xxxhdpi) screens. A PNG at least this big on its longer
+ * side is only ever scaled down, so it stays sharp everywhere.
+ */
+internal const val SHARP_PICTURE_SIDE = 288
+
+/** Reading a PNG takes four bytes a pixel, so this keeps the largest to 16 MB while it's scaled. */
+internal const val MAX_PICTURE_SIDE = 2048
 
 private const val MAX_PICTURE_MEGABYTES = 8
 
@@ -35,8 +46,17 @@ private const val PICTURE_OPTION = "Hushfacebook settings, Icon picture"
 
 private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
 
-/** A supplied picture, read and checked before the patch reads or writes anything else. */
-internal class LauncherPicture(val bytes: ByteArray, val side: Int)
+/** A supplied picture, read and checked before the patch reads or writes anything else, by its file [name]. */
+internal sealed class LauncherPicture(val name: String) {
+    /** A PNG's pixels, scaled into each density's foreground when the patch writes them. */
+    class Png(name: String, val pixels: Pixels) : LauncherPicture(name)
+
+    /** An SVG, already drawn as the foreground's vector drawable. */
+    class Svg(name: String, val vector: Document) : LauncherPicture(name)
+}
+
+/** Why Icon picture's file can't be used. The patch logs it and draws the icon without the picture. */
+internal class UnusablePicture(message: String) : Exception(message)
 
 /**
  * The background color option as `#ffrrggbb`, or null when it's empty. It takes `#RRGGBB`, with
@@ -56,55 +76,88 @@ internal fun pickedIconBackground(raw: String?): String? {
 }
 
 /**
- * The picture at [raw], or null when the option is empty. A file Android's PNG decoder would
- * refuse is refused here instead, and so is one that isn't square or is too small or too large
- * for an icon. The size comes off the PNG header, so no image library is needed: Morphe Manager
- * patches on the phone, where there is none.
+ * The picture at [raw], or null when the option is empty. A PNG Android's decoder would refuse is
+ * refused here instead, and so is one too small or too large for an icon. An SVG has to be one a
+ * vector drawable draws the same way ([svgForeground]). Each refusal is an [UnusablePicture] that
+ * says why. Everything is read without an image library: Morphe Manager patches on the phone,
+ * where there is none.
  */
 internal fun launcherPicture(raw: String?): LauncherPicture? {
     val path = raw?.trim().orEmpty()
     if (path.isEmpty()) return null
-    fun refuse(why: String): Nothing = throw PatchException("$PICTURE_OPTION: $why Nothing was changed.")
+    fun refuse(why: String): Nothing = throw UnusablePicture("$PICTURE_OPTION: $why")
     val named = File(path)
-    // Morphe Manager's picker for this option hands back a folder, not a file.
+    // Morphe Manager's picker for this option hands back a folder, not a file, before Manager 2.10.2.
     val file = if (named.isDirectory) pictureInFolder(named) { refuse(it) } else named
     if (!file.isFile) refuse("there's no file at \"$path\".")
     if (file.length() > MAX_PICTURE_MEGABYTES * 1024L * 1024L) {
         refuse("\"${file.name}\" is larger than $MAX_PICTURE_MEGABYTES MB, which is too big for an icon.")
     }
-    val bytes = file.readBytes()
-    val (width, height) = pngSize(bytes) ?: refuse("\"${file.name}\" isn't a PNG, or it's damaged or cut short.")
-    if (width != height) refuse("the picture has to be square, and \"${file.name}\" is $width by $height pixels.")
-    if (width !in MIN_PICTURE_SIDE..MAX_PICTURE_SIDE) {
-        refuse(
-            "the picture has to be from $MIN_PICTURE_SIDE to $MAX_PICTURE_SIDE pixels a side, " +
-                "and \"${file.name}\" is $width.",
-        )
+    // On a phone, a file the patching app wasn't given access to fails here.
+    val bytes = try {
+        file.readBytes()
+    } catch (unreadable: IOException) {
+        refuse("\"${file.name}\" couldn't be read (${unreadable.message}).")
+    } catch (unreadable: SecurityException) {
+        refuse("\"${file.name}\" couldn't be read (${unreadable.message}).")
     }
-    return LauncherPicture(bytes, width)
+    return when {
+        bytes.size >= PNG_SIGNATURE.size && bytes.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE) ->
+            LauncherPicture.Png(file.name, pngPixels(file.name, bytes) { refuse(it) })
+        looksLikeXml(bytes) -> LauncherPicture.Svg(file.name, svgForeground(bytes) { refuse("the SVG \"${file.name}\" $it") })
+        else -> refuse("\"${file.name}\" isn't a PNG or an SVG.")
+    }
+}
+
+/** The pixels of the PNG [bytes], after the checks [launcherPicture] makes, refusing through [refuse]. */
+private fun pngPixels(name: String, bytes: ByteArray, refuse: (String) -> Nothing): Pixels {
+    // The header's size first, the first chunk's first eight bytes, so a picture too large is
+    // refused before its data is inflated.
+    if (bytes.size >= 24) {
+        val (width, height) = listOf(16, 20).map { bytes.bigEndianInt(it).toLong() and 0xffffffffL }
+        if (width > MAX_PICTURE_SIDE || height > MAX_PICTURE_SIDE) {
+            refuse("\"$name\" is $width by $height pixels, and a picture can be at most $MAX_PICTURE_SIDE a side.")
+        }
+    }
+    val (width, height) = pngSize(bytes) ?: refuse("\"$name\" is damaged or cut short, so it can't be read as a PNG.")
+    if (maxOf(width, height) < MIN_PICTURE_SIDE) {
+        refuse("\"$name\" is $width by $height pixels, and a picture needs at least $MIN_PICTURE_SIDE on its longer side.")
+    }
+    return decodePng(bytes) ?: refuse("\"$name\" is damaged, so it can't be read as a PNG.")
 }
 
 /**
- * The picture in [folder]: its only PNG, or `icon.png` (any case) when it holds several. Anything
- * else goes to [refuse] with the PNGs it found, at most eight of them by name. Hidden files are
- * passed over: a Mac copying to a memory card leaves a `._name.png` beside every picture, and
- * that would make one picture look like two.
+ * The foreground layer [pixels] makes at every density, by mipmap folder: a picture the size of
+ * the 108 dp layer, see-through but for [pixels] fitted, its shape kept, into the 72 dp safe zone
+ * in the middle.
+ */
+internal fun pictureForegrounds(pixels: Pixels): Map<String, ByteArray> =
+    LAUNCHER_DENSITIES.associate { density -> "mipmap-${density.qualifier}" to encodePng(fitPicture(pixels, density.safeZone, density.layer)) }
+
+/**
+ * The picture in [folder]: its only PNG or SVG, or `icon.png` or `icon.svg` (any case) when it
+ * holds several. Anything else goes to [refuse] with the pictures it found, at most eight of them
+ * by name. Hidden files are passed over: a Mac copying to a memory card leaves a `._name.png`
+ * beside every picture, and that would make one picture look like two.
  */
 internal fun pictureInFolder(folder: File, refuse: (String) -> Nothing): File {
     // Null, not empty, when the folder can't be read, which on a phone usually means the app
-    // patching wasn't given access to it. Saying it holds no PNG would send someone looking for
-    // a picture that's right there.
+    // patching wasn't given access to it. Saying it holds no picture would send someone looking
+    // for a picture that's right there.
     val entries = folder.listFiles()
         ?: refuse("the folder \"${folder.path}\" couldn't be read. Give Icon picture the file's full path instead.")
-    val pngs = entries
-        .filter { it.isFile && !it.name.startsWith(".") && it.name.endsWith(".png", ignoreCase = true) }
-        .sortedBy { it.name.lowercase() }
-    if (pngs.isEmpty()) refuse("there's no PNG in the folder \"${folder.path}\".")
-    if (pngs.size == 1) return pngs.single()
-    pngs.firstOrNull { it.name.equals("icon.png", ignoreCase = true) }?.let { return it }
-    val shown = pngs.take(8).joinToString { it.name } + if (pngs.size > 8) " and ${pngs.size - 8} more" else ""
+    val pictures = entries
+        .filter { file ->
+            file.isFile && !file.name.startsWith(".") &&
+                (file.name.endsWith(".png", ignoreCase = true) || file.name.endsWith(".svg", ignoreCase = true))
+        }
+        .sortedBy { it.name.lowercase(Locale.ROOT) }
+    if (pictures.isEmpty()) refuse("there's no PNG or SVG in the folder \"${folder.path}\".")
+    if (pictures.size == 1) return pictures.single()
+    for (name in listOf("icon.png", "icon.svg")) pictures.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return it }
+    val shown = pictures.take(8).joinToString { it.name } + if (pictures.size > 8) " and ${pictures.size - 8} more" else ""
     refuse(
-        "the folder \"${folder.path}\" holds ${pngs.size} PNGs ($shown). Name the one to use icon.png, " +
+        "the folder \"${folder.path}\" holds ${pictures.size} pictures ($shown). Name the one to use icon.png or icon.svg, " +
             "or give Icon picture the file's full path.",
     )
 }

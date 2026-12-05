@@ -238,7 +238,8 @@ val pickAppIconPatch = patch(
     // The README table check reads this literal; ICON_PATCH carries the same text for the messages.
     name = "Pick the app icon",
     description = "Lets you change the icon on your home screen without patching again. In Hushfacebook settings > " +
-        "Appearance > App icon, pick the one you chose when patching, Facebook's own, Hushfacebook's logo in color, " +
+        "Appearance > App icon, pick the one you chose when patching (your own picture, if you gave Icon picture one), " +
+        "Facebook's own, Hushfacebook's logo in color, " +
         "white on black or black on white, or Facebook's \"f\" in white on black or black on white. The new icon " +
         "shows once you leave Facebook, and you may need to add it to your home screen again from the app drawer. " +
         "Until you pick one, you keep the icon you patched with.",

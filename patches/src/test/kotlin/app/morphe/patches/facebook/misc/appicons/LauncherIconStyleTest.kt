@@ -152,10 +152,10 @@ class LauncherIconStyleTest {
 
     @Test
     fun `a picture takes the shape's place, keeps the style's background and drops the themed layer`() {
-        val picture = "@drawable/$PICTURE_NAME"
+        val picture = "@mipmap/$PICTURE_NAME"
         for (style in LauncherIconStyle.entries) {
             val icon = icon()
-            restyleLauncherIcon(icon, null, style, picture)
+            restyleLauncherIcon(icon, null, style, IconPicture.Named(picture))
             val front = icon.layer("foreground")
             assertEquals(style.key, picture, front.getAttribute("android:drawable"))
             assertTrue("${style.key} still draws a shape", front.children().isEmpty())
@@ -191,7 +191,7 @@ class LauncherIconStyleTest {
         assertEquals("#ffffffff", plain.layer("foreground").children().single().paths().single().getAttribute("android:fillColor"))
 
         val pictured = icon()
-        restyleLauncherIcon(pictured, null, LauncherIconStyle.BLACK_ON_WHITE, "@drawable/$PICTURE_NAME", color)
+        restyleLauncherIcon(pictured, null, LauncherIconStyle.BLACK_ON_WHITE, IconPicture.Named("@mipmap/$PICTURE_NAME"), color)
         assertEquals(color, backColor(pictured))
     }
 
