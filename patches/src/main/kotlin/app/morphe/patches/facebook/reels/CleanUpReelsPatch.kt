@@ -146,6 +146,12 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Hide hashtags in reel captions leaves them in.")
         }
+        // The caption builder's sibling some reels' captions are built in behind a server switch.
+        try {
+            hideOtherCaptionHashtags()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide hashtags in reel captions leaves them in captions Facebook builds the other way.")
+        }
         try {
             labelReelCaptions()
         } catch (exception: PatchException) {
