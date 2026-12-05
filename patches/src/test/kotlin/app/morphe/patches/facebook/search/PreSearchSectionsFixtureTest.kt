@@ -45,6 +45,9 @@ import java.io.File
  * Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class PreSearchSectionsFixtureTest {
+    /** The bundles whose first page builder answers its list as an Object: 589's Android 9 build. */
+    private val objectAnswers = setOf("facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm")
+
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
     private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -234,7 +237,11 @@ class PreSearchSectionsFixtureTest {
     private val querySites = mapOf(
         "588.0.0.42.55" to
             mapOf("arm64-v8a" to listOf(1), "armeabi-v7a" to listOf(1), "arm64-v8a-minapi28-storeless" to listOf(1)),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to listOf(1)),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to listOf(1),
+            "armeabi-v7a" to listOf(1),
+            "arm64-v8a-minapi28-storeless" to listOf(1),
+        ),
     )
 
     /** Asserts [patched] is [code] with [hook]'s three instructions at [at], keeping [kept] cast back to [type]. */
@@ -264,7 +271,8 @@ class PreSearchSectionsFixtureTest {
         val site = sites.single()
         val code = site.method.code()
         // Positive control: the builder answers a list, and each module it reads goes into one.
-        assertEquals("$name: the builder answers a list", "Lcom/google/common/collect/ImmutableList;", site.method.returnType)
+        assertEquals("$name: the builder answers a list",
+            if (name in objectAnswers) "Ljava/lang/Object;" else "Lcom/google/common/collect/ImmutableList;", site.method.returnType)
         val added = code[site.read + 5]
         assertEquals("$name: the module goes into a list",
             listOf("add", site.module), listOf(added.call()?.name, (added as? FiveRegisterInstruction)?.registers()?.getOrNull(1)))
