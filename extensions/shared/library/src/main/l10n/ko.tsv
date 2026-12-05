@@ -1237,6 +1237,12 @@ Watch history shortcut	시청 기록 바로가기
 Watch history isn't available in this build.	이 빌드에서는 시청 기록을 사용할 수 없어요.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 본 동영상과 릴스를 모아 둔 시청 기록을 추가하고, 설정 및 개인정보에 시청 기록 항목도 추가해요. 기존 바로가기는 그대로 남아요.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 본 동영상과 릴스를 모아 둔 시청 기록을 추가해요. 기존 바로가기는 그대로 남아요.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	좋아요 및 감정 표현
+Likes and reactions shortcut	좋아요 및 감정 표현 바로가기
+Likes and reactions isn't available in this build.	이 빌드에서는 좋아요 및 감정 표현을 사용할 수 없어요.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 좋아요를 누르거나 감정을 표현한 게시물과 댓글을 모아 둔 좋아요 및 감정 표현을 추가하고, 설정 및 개인정보에 좋아요 및 감정 표현 항목도 추가해요. 기존 바로가기는 그대로 남아요.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 좋아요를 누르거나 감정을 표현한 게시물과 댓글을 모아 둔 좋아요 및 감정 표현을 추가해요. 기존 바로가기는 그대로 남아요.
 # context: The optional matching mode for both post word lists.
 Match whole words	단어 단위로 일치
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	두 목록 모두에서 단어 전체가 일치할 때만 적용돼요. 예를 들어 "hat"은 "hat!"과 일치하지만 "what"이나 "hats"와는 일치하지 않아요.

@@ -4,6 +4,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+### Added
+
+* `Likes and reactions shortcut` under Menu takes you straight to the posts and comments you've liked or reacted to, the page Facebook keeps in your Activity log. It adds Likes and reactions to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row at the end of Settings and privacy in Facebook's Menu, next to Watch history. It starts off. (#677)
+
 ### Fixed
 
 * `AMOLED black theme` stopped patching before it started on some 32-bit phones, saying the default `#000000` failed validation for `backgroundColour` (#685). Morphe Manager 2.10.2 and newer patches in its own Java, and on 32-bit ARM that Java gets powers, roots and absolute values wrong, so the color check refused every color. The theme patches and the custom app icons now do that math themselves.

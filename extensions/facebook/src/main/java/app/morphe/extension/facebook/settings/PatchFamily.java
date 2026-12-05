@@ -458,8 +458,8 @@ public enum PatchFamily {
 
     /**
      * The switches of the settings entry itself, which no family owns: every build with this screen
-     * carries them. These are the release check, the Saved, Watch history, Free stuff and settings
-     * shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
+     * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Free
+     * stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
      * Close Facebook when you leave it, the Opening pause, Take breaks and the two looks of this
      * screen (tiles, descriptions behind an "i"). Pause turns them off like a family's switches, so
      * the screen draws them above the Pause row with the rest, but for Lock Facebook, the three ways
@@ -467,8 +467,8 @@ public enum PatchFamily {
      */
     static final List<BooleanSetting> ENTRY_SWITCHES = Collections.unmodifiableList(
             java.util.Arrays.asList(Settings.CHECK_FOR_RELEASES, Settings.SAVED_SHORTCUT,
-                    Settings.WATCH_HISTORY_SHORTCUT, Settings.FREE_STUFF_SHORTCUT, Settings.SETTINGS_SHORTCUT,
-                    Settings.SETTINGS_LOGO_PRESS,
+                    Settings.WATCH_HISTORY_SHORTCUT, Settings.LIKES_SHORTCUT, Settings.FREE_STUFF_SHORTCUT,
+                    Settings.SETTINGS_SHORTCUT, Settings.SETTINGS_LOGO_PRESS,
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,

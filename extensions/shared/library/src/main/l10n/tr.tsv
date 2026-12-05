@@ -1237,6 +1237,12 @@ Watch history shortcut	İzleme geçmişi kısayolu
 Watch history isn't available in this build.	İzleme geçmişi bu sürümde kullanılamıyor.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Facebook simgesine basılı tutunca açılan menüye, yer varsa İzleme geçmişi seçeneğini (izlediğin videolar ve reels) ve Ayarlar ve gizlilik içine bir İzleme geçmişi satırı ekler. Mevcut kısayollar kalır.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Facebook simgesine basılı tutunca açılan menüye, yer varsa İzleme geçmişi seçeneğini (izlediğin videolar ve reels) ekler. Mevcut kısayollar kalır.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	Beğeniler ve tepkiler
+Likes and reactions shortcut	Beğeniler ve tepkiler kısayolu
+Likes and reactions isn't available in this build.	Beğeniler ve tepkiler bu sürümde kullanılamıyor.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Facebook simgesine basılı tutunca açılan menüye, yer varsa Beğeniler ve tepkiler seçeneğini (beğendiğin veya tepki verdiğin gönderiler ve yorumlar) ve Ayarlar ve gizlilik içine bir Beğeniler ve tepkiler satırı ekler. Mevcut kısayollar kalır.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Facebook simgesine basılı tutunca açılan menüye, yer varsa Beğeniler ve tepkiler seçeneğini (beğendiğin veya tepki verdiğin gönderiler ve yorumlar) ekler. Mevcut kısayollar kalır.
 # context: The optional matching mode for both post word lists.
 Match whole words	Tam sözcükleri eşleştir
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Her iki listede de yalnızca tam sözcükleri eşleştirir. Örneğin "hat", "hat!" ile eşleşir ama "what" veya "hats" ile eşleşmez.

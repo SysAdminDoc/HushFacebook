@@ -1265,6 +1265,12 @@ Watch history shortcut	Ярлык истории Watch
 Watch history isn't available in this build.	В этой сборке история Watch недоступна.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Добавляет историю Watch (просмотренные вами видео и Reels) в меню, открываемое долгим нажатием на значок Facebook, если для нее есть место, а также строку «История Watch» в разделе «Настройки и конфиденциальность». Существующие ярлыки остаются.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавляет историю Watch (просмотренные вами видео и Reels) в меню, открываемое долгим нажатием на значок Facebook, если для нее есть место. Существующие ярлыки остаются.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	Отметки «Нравится» и реакции
+Likes and reactions shortcut	Ярлык отметок «Нравится» и реакций
+Likes and reactions isn't available in this build.	В этой сборке отметки «Нравится» и реакции недоступны.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Добавляет отметки «Нравится» и реакции (публикации и комментарии, которые вам понравились или на которые вы отреагировали) в меню, открываемое долгим нажатием на значок Facebook, если есть место, а также строку «Отметки „Нравится“ и реакции» в разделе «Настройки и конфиденциальность». Существующие ярлыки остаются.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавляет отметки «Нравится» и реакции (публикации и комментарии, которые вам понравились или на которые вы отреагировали) в меню, открываемое долгим нажатием на значок Facebook, если есть место. Существующие ярлыки остаются.
 # context: The optional matching mode for both post word lists.
 Match whole words	Совпадение целых слов
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Ищет только целые слова в обоих списках. Например, «кот» совпадает с «кот!», но не с «скот» или «коты».

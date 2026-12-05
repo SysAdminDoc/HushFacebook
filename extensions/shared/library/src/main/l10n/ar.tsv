@@ -206,6 +206,12 @@ Adds Saved to the menu you get by holding Facebook's icon, if there's room. Exis
 Adds See who shared to a post's menu. It opens Facebook's list of the people who shared it.	يضيف من شارك أيضًا إلى قائمة منشور. يفتح قائمة فيسبوك بالأشخاص الذين شاركوه.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	يضيف سجل المشاهدة، والفيديوهات والريل التي شاهدتها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع، وصف سجل المشاهدة في الإعدادات والخصوصية. الاختصارات الموجودة تبقى.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	يضيف سجل المشاهدة، والفيديوهات والريل التي شاهدتها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع. الاختصارات الموجودة تبقى.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	تسجيلات الإعجاب والتفاعلات
+Likes and reactions shortcut	اختصار تسجيلات الإعجاب والتفاعلات
+Likes and reactions isn't available in this build.	تسجيلات الإعجاب والتفاعلات غير متاحة في هذا الإصدار.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	يضيف تسجيلات الإعجاب والتفاعلات، أي المنشورات والتعليقات التي أعجبتك أو تفاعلت معها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع، وصف تسجيلات الإعجاب والتفاعلات في الإعدادات والخصوصية. الاختصارات الموجودة تبقى.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	يضيف تسجيلات الإعجاب والتفاعلات، أي المنشورات والتعليقات التي أعجبتك أو تفاعلت معها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع. الاختصارات الموجودة تبقى.
 ads	إعلانات
 Ads and suggestions	الإعلانات والاقتراحات
 Ads downloaded in advance	إعلانات تُنزَّل مسبقًا

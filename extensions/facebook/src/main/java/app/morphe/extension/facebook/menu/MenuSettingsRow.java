@@ -18,6 +18,7 @@ import java.util.List;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.FreeStuffShortcut;
+import app.morphe.extension.facebook.settings.LikesShortcut;
 import app.morphe.extension.facebook.settings.RecentlyWatchedScreen;
 import app.morphe.extension.facebook.settings.SavedShortcut;
 import app.morphe.extension.facebook.settings.SettingsEntry;
@@ -53,7 +54,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * a Free stuff row ({@link #FREE_STUFF_ROW_ID}) after that, which opens Marketplace's free listings.
  * Recently watched in the Menu adds a Recently watched row ({@link #RECENTLY_WATCHED_ROW_ID})
  * between Watch history and Free stuff, which shows the list Remember what you watch keeps over the
- * Menu itself. Resume long videos owns that switch, so a pause takes the row away.
+ * Menu itself. Resume long videos owns that switch, so a pause takes the row away. The Likes and
+ * reactions shortcut switch adds a Likes and reactions row ({@link #LIKES_ROW_ID}) right after
+ * Watch history, which opens the Activity log's Likes and reactions page (#677).
  */
 public final class MenuSettingsRow {
     /**
@@ -73,6 +76,9 @@ public final class MenuSettingsRow {
 
     /** The Recently watched row's id, next to the Free stuff row's (#529). */
     public static final long RECENTLY_WATCHED_ROW_ID = -0x4855534846420005L;
+
+    /** The Likes and reactions row's id, next to the Recently watched row's (#677). */
+    public static final long LIKES_ROW_ID = -0x4855534846420006L;
 
     /** The static factory the patch adds to the row item class: (template, title, id) to a new row. */
     static final String FACTORY = "hushfacebookRow";
@@ -140,7 +146,7 @@ public final class MenuSettingsRow {
             }
             Context context = Utils.getContext();
             if (context == null) return rows;
-            // Switched off, the row stays out and the Saved, Watch history and Free stuff rows go in as they would.
+            // Switched off, the row stays out and the Saved, Watch history, Likes and Free stuff rows go in as they would.
             Object ours = wanted ? found.factory.invoke(null, template, L10n.t(context, "Hushfacebook settings"), ROW_ID) : null;
             if (wanted && ours == null) return rows;
             HookStatus.bound(FamilyNames.MENU_SETTINGS_ROW, LIST_HOOK);
@@ -154,6 +160,10 @@ public final class MenuSettingsRow {
                 Object watched = found.factory.invoke(null, template, L10n.t(context, "Watch history"),
                         WATCH_HISTORY_ROW_ID);
                 if (watched != null) withOurs.add(watched);
+            }
+            if (LikesShortcut.wanted(context)) {
+                Object likes = found.factory.invoke(null, template, L10n.t(context, "Likes and reactions"), LIKES_ROW_ID);
+                if (likes != null) withOurs.add(likes);
             }
             if (RecentlyWatchedScreen.menuRowWanted()) {
                 Object recent = found.factory.invoke(null, template, L10n.t(context, "Recently watched"),
@@ -209,6 +219,12 @@ public final class MenuSettingsRow {
                     Logger.printInfo(() -> "Watch history shortcut: the Menu row couldn't open the videos you've watched");
                     if (context != null) Utils.showToastShort(WatchHistoryShortcut.unavailable());
                 }
+            } else if (id == LIKES_ROW_ID) {
+                Context context = activity != null ? activity : Utils.getContext();
+                if (context == null || !LikesShortcut.open(context)) {
+                    Logger.printInfo(() -> "Likes and reactions shortcut: the Menu row couldn't open your likes and reactions");
+                    if (context != null) Utils.showToastShort(LikesShortcut.unavailable());
+                }
             } else if (id == RECENTLY_WATCHED_ROW_ID) {
                 if (!RecentlyWatchedScreen.openOver(activity)) {
                     Logger.printInfo(() -> "Recently watched: the Menu row couldn't show the list");
@@ -239,7 +255,7 @@ public final class MenuSettingsRow {
     /** Injection point, first thing in the row's loggers. True for the rows of ours, which they skip. */
     public static boolean isRow(long id) {
         return id == ROW_ID || id == SAVED_ROW_ID || id == WATCH_HISTORY_ROW_ID || id == FREE_STUFF_ROW_ID
-                || id == RECENTLY_WATCHED_ROW_ID;
+                || id == RECENTLY_WATCHED_ROW_ID || id == LIKES_ROW_ID;
     }
 
     /** The activity a view's context wraps, or null. The depth guards against a wrapper that wraps itself. */

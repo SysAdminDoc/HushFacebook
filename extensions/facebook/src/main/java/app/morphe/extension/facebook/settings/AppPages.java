@@ -160,6 +160,18 @@ final class AppPages {
             return true;
         });
         menu.addPreference(watched);
+        SwitchPreference likes = toggle(context, Settings.LIKES_SHORTCUT, build.contains(PatchFamily.MENU_SETTINGS_ROW)
+                ? L10n.t("Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you "
+                        + "get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings "
+                        + "and privacy. Existing shortcuts stay.")
+                : L10n.t("Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you "
+                        + "get by holding Facebook's icon, if there's room. Existing shortcuts stay."));
+        likes.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.LIKES_SHORTCUT.save((Boolean) value);
+            LikesShortcut.changed(context);
+            return true;
+        });
+        menu.addPreference(likes);
         // Beside the other Menu rows, though Resume long videos owns it, so a pause takes it too (#529).
         // The Menu asks for its rows each time it builds them, so no restart is needed.
         if (build.contains(PatchFamily.MENU_SETTINGS_ROW) && build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {

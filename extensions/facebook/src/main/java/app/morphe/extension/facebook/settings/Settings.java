@@ -3311,6 +3311,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_watch_history_shortcut", FALSE);
 
     /**
+     * A launcher shortcut and a Menu row to your likes and reactions (Facebook's Activity log, Likes
+     * and reactions), added only when the shortcut won't displace an existing entry (#677).
+     */
+    public static final BooleanSetting LIKES_SHORTCUT =
+            new BooleanSetting("hushfacebook_likes_shortcut", FALSE);
+
+    /**
      * A launcher shortcut and a Menu row to Marketplace's free listings (the web's Free Stuff
      * category, which Facebook's link handler opens in Marketplace), added only when the shortcut
      * won't displace an existing entry (Discussion #52).

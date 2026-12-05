@@ -1234,6 +1234,12 @@ Watch history shortcut	“观看记录”快捷方式
 Watch history isn't available in this build.	此版本中没有“观看记录”。
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	如果有空位，把“观看记录”（你看过的视频和 Reels）添加到长按 Facebook 图标时出现的菜单中，并在“设置和隐私”中添加一行“观看记录”。现有的快捷方式保留。
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	如果有空位，把“观看记录”（你看过的视频和 Reels）添加到长按 Facebook 图标时出现的菜单中。现有的快捷方式保留。
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	赞和心情
+Likes and reactions shortcut	“赞和心情”快捷方式
+Likes and reactions isn't available in this build.	此版本中没有“赞和心情”。
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	如果有空位，把“赞和心情”（你点过赞或发过心情的帖子和评论）添加到长按 Facebook 图标时出现的菜单中，并在“设置和隐私”中添加一行“赞和心情”。现有的快捷方式保留。
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	如果有空位，把“赞和心情”（你点过赞或发过心情的帖子和评论）添加到长按 Facebook 图标时出现的菜单中。现有的快捷方式保留。
 # context: The optional matching mode for both post word lists.
 Match whole words	匹配完整词语
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	两个列表都只匹配完整词语。例如，“hat”会匹配“hat!”，但不会匹配“what”或“hats”。

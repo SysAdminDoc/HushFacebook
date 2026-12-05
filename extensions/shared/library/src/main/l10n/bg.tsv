@@ -1237,6 +1237,12 @@ Watch history shortcut	Пряк път към историята на гледа
 Watch history isn't available in this build.	Историята на гледането не е налична в тази компилация.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Добавя „История на гледането“, тоест гледаните от теб видеа и клипове, в менюто, което се отваря при задържане на иконата на Facebook, ако има място, и ред „История на гледането“ в „Настройки и поверителност“. Съществуващите преки пътища остават.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавя „История на гледането“, тоест гледаните от теб видеа и клипове, в менюто, което се отваря при задържане на иконата на Facebook, ако има място. Съществуващите преки пътища остават.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	Харесвания и реакции
+Likes and reactions shortcut	Пряк път към харесванията и реакциите
+Likes and reactions isn't available in this build.	Харесванията и реакциите не са налични в тази компилация.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Добавя „Харесвания и реакции“, тоест публикациите и коментарите, които си харесал или на които си реагирал, в менюто, което се отваря при задържане на иконата на Facebook, ако има място, и ред „Харесвания и реакции“ в „Настройки и поверителност“. Съществуващите преки пътища остават.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавя „Харесвания и реакции“, тоест публикациите и коментарите, които си харесал или на които си реагирал, в менюто, което се отваря при задържане на иконата на Facebook, ако има място. Съществуващите преки пътища остават.
 # context: The optional matching mode for both post word lists.
 Match whole words	Съвпадение на цели думи
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Съвпадат само цели думи, и в двата списъка. Например „кон“ съвпада с „кон!“, но не с „балкон“ или „коне“.

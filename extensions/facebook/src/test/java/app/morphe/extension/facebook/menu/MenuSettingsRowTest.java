@@ -592,4 +592,97 @@ public class MenuSettingsRowTest {
         ShadowLooper.idleMainLooper();
         assertEquals("Recently watched can't open here.", ShadowToast.getTextOfLatestToast());
     }
+
+    /** The Activity log's Likes and reactions route, taken by an activity of the app's own package (#677). */
+    private static void addLikesRoute(Context context) {
+        ResolveInfo info = new ResolveInfo();
+        info.activityInfo = new ActivityInfo();
+        info.activityInfo.packageName = context.getPackageName();
+        info.activityInfo.name = context.getPackageName() + ".IntentUriHandler";
+        shadowOf(context.getPackageManager()).addResolveInfoForIntent(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("fb://activitylog?category_key=LIKEDPOSTS")).setPackage(context.getPackageName()), info);
+    }
+
+    @Test
+    public void theLikesRowComesRightAfterWatchHistoryAndBeforeFreeStuff() {
+        addWatchHistoryRoute(RuntimeEnvironment.getApplication());
+        addLikesRoute(RuntimeEnvironment.getApplication());
+        addFreeStuffRoute(RuntimeEnvironment.getApplication());
+        Settings.WATCH_HISTORY_SHORTCUT.save(true);
+        Settings.FREE_STUFF_SHORTCUT.save(true);
+        try {
+            assertEquals("it starts off", 5, MenuSettingsRow.withRow(Arrays.asList(settings, language)).size());
+            Settings.LIKES_SHORTCUT.save(true);
+            List<?> rows = MenuSettingsRow.withRow(Arrays.asList(settings, language));
+            assertEquals(6, rows.size());
+            assertEquals(MenuSettingsRow.WATCH_HISTORY_ROW_ID, ((Row) rows.get(2)).id);
+            Row likes = (Row) rows.get(3);
+            assertEquals("Likes and reactions", likes.title.toString());
+            assertEquals(MenuSettingsRow.LIKES_ROW_ID, likes.id);
+            assertEquals("the row has the first row's icon", 17, likes.icon);
+            assertNull("the row has an address Facebook would open", likes.address);
+            assertEquals(MenuSettingsRow.FREE_STUFF_ROW_ID, ((Row) rows.get(4)).id);
+            assertEquals(MenuSettingsRow.ROW_ID, ((Row) rows.get(5)).id);
+            assertSame("a list holding our rows is handed back as it is", rows, MenuSettingsRow.withRow(rows));
+
+            Settings.WATCH_HISTORY_SHORTCUT.save(false);
+            Settings.FREE_STUFF_SHORTCUT.save(false);
+            List<?> alone = MenuSettingsRow.withRow(Arrays.asList(settings, language));
+            assertEquals(4, alone.size());
+            assertEquals(MenuSettingsRow.LIKES_ROW_ID, ((Row) alone.get(2)).id);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertEquals("paused, only the settings row stays", 3,
+                    MenuSettingsRow.withRow(Arrays.asList(settings, language)).size());
+        } finally {
+            Settings.WATCH_HISTORY_SHORTCUT.resetToDefault();
+            Settings.FREE_STUFF_SHORTCUT.resetToDefault();
+            Settings.LIKES_SHORTCUT.resetToDefault();
+        }
+    }
+
+    @Test
+    public void theLikesRowNeedsItsRoute() {
+        Settings.LIKES_SHORTCUT.save(true);
+        try {
+            assertEquals("no route", 3, MenuSettingsRow.withRow(Arrays.asList(settings, language)).size());
+        } finally {
+            Settings.LIKES_SHORTCUT.resetToDefault();
+        }
+    }
+
+    @Test
+    public void theLikesRowIsKnownByAnIdFacebookNeverUses() {
+        long id = MenuSettingsRow.LIKES_ROW_ID;
+        assertTrue(id < 0);
+        for (long other : new long[] {MenuSettingsRow.ROW_ID, MenuSettingsRow.SAVED_ROW_ID,
+                MenuSettingsRow.WATCH_HISTORY_ROW_ID, MenuSettingsRow.FREE_STUFF_ROW_ID,
+                MenuSettingsRow.RECENTLY_WATCHED_ROW_ID}) {
+            assertTrue(id != other);
+        }
+        assertTrue(MenuSettingsRow.isRow(id));
+    }
+
+    @Test
+    public void aTapOnTheLikesRowOpensYourLikesAndReactionsInsideTheTask() {
+        addLikesRoute(RuntimeEnvironment.getApplication());
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            assertTrue(MenuSettingsRow.onTap(new View(activity), MenuSettingsRow.LIKES_ROW_ID));
+            Intent started = shadowOf(activity).getNextStartedActivity();
+            assertNotNull("Likes and reactions didn't open", started);
+            assertEquals(Uri.parse("fb://activitylog?category_key=LIKEDPOSTS"), started.getData());
+            assertEquals(activity.getPackageName(), started.getComponent().getPackageName());
+            assertEquals("Likes and reactions opened in a new task", 0, started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK);
+            ShadowLooper.idleMainLooper();
+            assertNull("the settings opened instead", activity.getFragmentManager().findFragmentByTag("hushfacebook_settings"));
+            assertNull("a toast said it couldn't open", ShadowToast.getTextOfLatestToast());
+        }
+    }
+
+    @Test
+    public void aLikesTapWithNoRouteSaysSoAndStaysOurs() {
+        assertTrue(MenuSettingsRow.onTap(null, MenuSettingsRow.LIKES_ROW_ID));
+        ShadowLooper.idleMainLooper();
+        assertEquals("Likes and reactions isn't available in this build.", ShadowToast.getTextOfLatestToast());
+    }
 }

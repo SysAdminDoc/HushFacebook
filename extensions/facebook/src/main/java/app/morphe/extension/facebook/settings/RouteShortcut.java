@@ -32,7 +32,7 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 
 /**
  * An optional launcher entry for one of Facebook's own routes, and whether its Menu row is wanted:
- * {@link SavedShortcut}, {@link WatchHistoryShortcut} and {@link FreeStuffShortcut}. Each publishes
+ * {@link SavedShortcut}, {@link WatchHistoryShortcut}, {@link LikesShortcut} and {@link FreeStuffShortcut}. Each publishes
  * only while its switch is on and this build opens the route itself, and never evicts another
  * shortcut. The shortcuts hand in their text through calls of their own, so every string stays a
  * literal the translation check can see.

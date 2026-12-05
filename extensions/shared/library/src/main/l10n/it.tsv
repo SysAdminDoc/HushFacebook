@@ -1237,6 +1237,12 @@ Watch history shortcut	Scorciatoia Cronologia visualizzazioni
 Watch history isn't available in this build.	Cronologia visualizzazioni non è disponibile in questa build.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Aggiunge Cronologia visualizzazioni, i video e i reel che hai guardato, al menu che compare tenendo premuta l'icona di Facebook, se c'è spazio, e una riga Cronologia visualizzazioni in Impostazioni e privacy. Le scorciatoie esistenti restano.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Aggiunge Cronologia visualizzazioni, i video e i reel che hai guardato, al menu che compare tenendo premuta l'icona di Facebook, se c'è spazio. Le scorciatoie esistenti restano.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	Mi piace e reazioni
+Likes and reactions shortcut	Scorciatoia Mi piace e reazioni
+Likes and reactions isn't available in this build.	Mi piace e reazioni non è disponibile in questa build.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Aggiunge Mi piace e reazioni, i post e i commenti a cui hai messo Mi piace o una reazione, al menu che compare tenendo premuta l'icona di Facebook, se c'è spazio, e una riga Mi piace e reazioni in Impostazioni e privacy. Le scorciatoie esistenti restano.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Aggiunge Mi piace e reazioni, i post e i commenti a cui hai messo Mi piace o una reazione, al menu che compare tenendo premuta l'icona di Facebook, se c'è spazio. Le scorciatoie esistenti restano.
 # context: The optional matching mode for both post word lists.
 Match whole words	Solo parole intere
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Trova solo parole intere, in entrambi gli elenchi. Per esempio, "re" corrisponde a "re!" ma non a "tre" o "regno".

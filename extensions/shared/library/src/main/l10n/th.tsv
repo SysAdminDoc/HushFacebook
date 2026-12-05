@@ -1237,6 +1237,12 @@ Watch history shortcut	ทางลัดประวัติการรับ
 Watch history isn't available in this build.	ประวัติการรับชมไม่พร้อมใช้งานในเวอร์ชันบิลด์นี้
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	เพิ่มประวัติการรับชม (วิดีโอและ Reels ที่คุณเคยดู) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง และเพิ่มแถวประวัติการรับชมในการตั้งค่าและความเป็นส่วนตัว ทางลัดเดิมจะยังคงอยู่
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	เพิ่มประวัติการรับชม (วิดีโอและ Reels ที่คุณเคยดู) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง ทางลัดเดิมจะยังคงอยู่
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	การกดถูกใจและการแสดงความรู้สึก
+Likes and reactions shortcut	ทางลัดการกดถูกใจและการแสดงความรู้สึก
+Likes and reactions isn't available in this build.	การกดถูกใจและการแสดงความรู้สึกไม่พร้อมใช้งานในเวอร์ชันบิลด์นี้
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	เพิ่มการกดถูกใจและการแสดงความรู้สึก (โพสต์และความคิดเห็นที่คุณกดถูกใจหรือแสดงความรู้สึก) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง และเพิ่มแถวการกดถูกใจและการแสดงความรู้สึกในการตั้งค่าและความเป็นส่วนตัว ทางลัดเดิมจะยังคงอยู่
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	เพิ่มการกดถูกใจและการแสดงความรู้สึก (โพสต์และความคิดเห็นที่คุณกดถูกใจหรือแสดงความรู้สึก) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง ทางลัดเดิมจะยังคงอยู่
 # context: The optional matching mode for both post word lists.
 Match whole words	จับคู่ทั้งคำ
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	จับคู่เฉพาะทั้งคำในทั้งสองรายการ ตัวอย่างเช่น "hat" จะตรงกับ "hat!" แต่ไม่ตรงกับ "what" หรือ "hats"

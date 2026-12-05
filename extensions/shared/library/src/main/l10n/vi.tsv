@@ -1237,6 +1237,12 @@ Watch history shortcut	Lối tắt Lịch sử xem
 Watch history isn't available in this build.	Lịch sử xem không có trong bản dựng này.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Thêm Lịch sử xem (các video và reel bạn đã xem) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ, và thêm dòng Lịch sử xem trong Cài đặt & quyền riêng tư. Các lối tắt hiện có vẫn giữ nguyên.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Thêm Lịch sử xem (các video và reel bạn đã xem) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ. Các lối tắt hiện có vẫn giữ nguyên.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	Lượt thích và cảm xúc
+Likes and reactions shortcut	Lối tắt Lượt thích và cảm xúc
+Likes and reactions isn't available in this build.	Lượt thích và cảm xúc không có trong bản dựng này.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Thêm Lượt thích và cảm xúc (các bài viết và bình luận bạn đã thích hoặc bày tỏ cảm xúc) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ, và thêm dòng Lượt thích và cảm xúc trong Cài đặt & quyền riêng tư. Các lối tắt hiện có vẫn giữ nguyên.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Thêm Lượt thích và cảm xúc (các bài viết và bình luận bạn đã thích hoặc bày tỏ cảm xúc) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ. Các lối tắt hiện có vẫn giữ nguyên.
 # context: The optional matching mode for both post word lists.
 Match whole words	Khớp nguyên từ
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Chỉ khớp nguyên từ, trong cả hai danh sách. Ví dụ, "an" khớp với "an!" nhưng không khớp với "ban" hay "anh".
