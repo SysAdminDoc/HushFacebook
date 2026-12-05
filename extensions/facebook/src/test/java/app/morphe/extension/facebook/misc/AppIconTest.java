@@ -16,6 +16,8 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.ComponentName;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 
 import java.util.Arrays;
@@ -139,6 +141,43 @@ public class AppIconTest {
         manager.setComponentEnabledSetting(alias(AppIconChoice.AS_PATCHED), COMPONENT_ENABLED_STATE_DISABLED, DONT_KILL_APP);
         assertFalse(AppIcon.apply(activity));
         assertEquals(COMPONENT_ENABLED_STATE_DISABLED, state(AppIconChoice.AS_PATCHED));
+    }
+
+    /**
+     * Facebook's own App icon page, and its reset of a paid icon, turn on one of its aliases and its
+     * launcher entry off. Android shows an icon for each launcher activity that's on, so that alias
+     * left on beside the picked one kept the old icon in the app drawer and on the home screen (#682).
+     */
+    @Test public void aPickTurnsFacebooksOwnIconOff() throws Exception {
+        ComponentName blue = new ComponentName(owner, AppIcons.LAUNCHER + ".blue_fb");
+        ComponentName wakizashi = new ComponentName(owner, AppIcons.LAUNCHER + ".wakizashi");
+        IntentFilter main = new IntentFilter(Intent.ACTION_MAIN);
+        main.addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ComponentName launcher : new ComponentName[] {alias(AppIconChoice.AS_PATCHED), blue, wakizashi,
+                alias(AppIconChoice.HUSHFACEBOOK), alias(AppIconChoice.WHITE_ON_BLACK)}) {
+            shadowOf(manager).addActivityIfNotPresent(launcher);
+            shadowOf(manager).addIntentFilterForActivity(launcher, main);
+        }
+        for (ComponentName off : new ComponentName[] {alias(AppIconChoice.AS_PATCHED), wakizashi,
+                alias(AppIconChoice.HUSHFACEBOOK), alias(AppIconChoice.WHITE_ON_BLACK)}) {
+            manager.setComponentEnabledSetting(off, COMPONENT_ENABLED_STATE_DISABLED, DONT_KILL_APP);
+        }
+        manager.setComponentEnabledSetting(blue, COMPONENT_ENABLED_STATE_ENABLED, DONT_KILL_APP);
+        leave();
+        assertEquals("with the one Morphe drew picked, Facebook's own stays", COMPONENT_ENABLED_STATE_ENABLED,
+                manager.getComponentEnabledSetting(blue));
+
+        Settings.APP_ICON.save(AppIconChoice.WHITE_ON_BLACK);
+        leave();
+        assertEquals(COMPONENT_ENABLED_STATE_ENABLED, state(AppIconChoice.WHITE_ON_BLACK));
+        assertEquals("Facebook's own goes off with it", COMPONENT_ENABLED_STATE_DISABLED, manager.getComponentEnabledSetting(blue));
+        assertEquals("one that's off stays as it was", COMPONENT_ENABLED_STATE_DISABLED, manager.getComponentEnabledSetting(wakizashi));
+        assertEquals(COMPONENT_ENABLED_STATE_DISABLED, state(AppIconChoice.AS_PATCHED));
+
+        Settings.APP_ICON.save(AppIconChoice.AS_PATCHED);
+        leave();
+        assertEquals("and doesn't come back", COMPONENT_ENABLED_STATE_DISABLED, manager.getComponentEnabledSetting(blue));
+        assertEquals(COMPONENT_ENABLED_STATE_DEFAULT, state(AppIconChoice.AS_PATCHED));
     }
 
     @Test public void aPauseKeepsThePickedIcon() throws Exception {

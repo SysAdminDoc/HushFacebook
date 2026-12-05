@@ -10,7 +10,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.os.Bundle;
 
@@ -34,8 +36,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Android shows an icon for each enabled launcher activity. Facebook's is the alias
  * {@link AppIcons#LAUNCHER}, and the patch adds a copy of it per {@link AppIconChoice}, off, with its
  * own icon, named {@link #HUSHFACEBOOK_ALIAS} and the choice's key. {@link #apply} turns the picked
- * one on and Facebook's off when Facebook goes to the background, since a launcher activity switched
- * off under a running screen can close it. It changes only what differs, and puts the new icon on
+ * one on and Facebook's off, with any of Facebook's own alternate icons that's on (#682), when
+ * Facebook goes to the background, since a launcher activity switched off under a running screen
+ * can close it. It changes only what differs, and puts the new icon on
  * before the old one comes off, so there's never a moment without one. Android then tells Facebook
  * its launcher changed, and the settings entry publishes its shortcuts again on the alias that's on
  * (#119).
@@ -141,9 +144,10 @@ public final class AppIcon {
     }
 
     /**
-     * Turns the picked icon's alias on and the others off, on the thread it's called on. Facebook's
-     * entry comes back on only when it's a Hushfacebook alias going off, so one of Facebook's own
-     * alternate icons stays as Facebook left it. Reads the saved pick, so a pause leaves the icon as
+     * Turns the picked icon's alias on and the others off, on the thread it's called on, with
+     * Facebook's entry and any of Facebook's own alternate icons that's on (#682). Facebook's entry
+     * comes back on only when it's a Hushfacebook alias going off, so with the one Morphe drew
+     * picked, one of Facebook's own alternate icons stays as Facebook left it. Reads the saved pick, so a pause leaves the icon as
      * it is, the way it leaves the one Morphe drew. Answers whether anything changed. Does nothing
      * before the settings are read. Never throws.
      */
@@ -167,7 +171,10 @@ public final class AppIcon {
                         changed |= set(manager, alias(owner, choice), AS_SHIPPED);
                     }
                 }
-                if (wanted.key != null) changed |= set(manager, alias(owner, AppIconChoice.AS_PATCHED), OFF);
+                if (wanted.key != null) {
+                    changed |= set(manager, alias(owner, AppIconChoice.AS_PATCHED), OFF);
+                    for (ComponentName own : facebooksIconsOn(manager, owner)) changed |= set(manager, own, OFF);
+                }
             }
             if (changed) HookStatus.counted(FamilyNames.APP_ICON, CHANGED);
             return changed;
@@ -175,6 +182,24 @@ public final class AppIcon {
             HookStatus.threw(FamilyNames.APP_ICON, "icon change", failure);
             return false;
         }
+    }
+
+    /**
+     * Facebook's own alternate icons that are on: its launcher entry's other aliases. Facebook's App
+     * icon page turns one on and the entry off, and so does its reset of a paid icon. Each shows an
+     * icon of its own, so one left on beside the picked icon kept the old one in the app drawer and
+     * on the home screen (#682). Android lists only the launcher activities that are on.
+     */
+    static List<ComponentName> facebooksIconsOn(PackageManager manager, String owner) {
+        List<ComponentName> on = new ArrayList<>();
+        Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(owner);
+        for (ResolveInfo entry : manager.queryIntentActivities(main, 0)) {
+            String name = entry.activityInfo == null ? null : entry.activityInfo.name;
+            if (name != null && name.startsWith(AppIcons.LAUNCHER + ".") && !name.startsWith(HUSHFACEBOOK_ALIAS)) {
+                on.add(new ComponentName(owner, name));
+            }
+        }
+        return on;
     }
 
     /** Sets [component] to [state] when it isn't already. Answers whether it changed. */
