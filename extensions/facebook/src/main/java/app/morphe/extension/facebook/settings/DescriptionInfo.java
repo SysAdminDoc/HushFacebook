@@ -29,14 +29,14 @@ import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Utils;
 
 /**
- * A switch row's description behind a small "i" at the end of its title, for a shorter page
- * ({@link Settings#DESCRIPTIONS_BEHIND_INFO}). A tap on the "i" shows the description; the rest of
+ * A switch row's description behind a small "?" at the end of its title, for a shorter page
+ * ({@link Settings#DESCRIPTIONS_BEHIND_INFO}). A tap on the "?" shows the description; the rest of
  * the row still flips the switch. Off, during a search (so a row found by a word of its
  * description shows that word), on a greyed-out switch, or with a screen reader exploring by
  * touch, the description stays under the title as before.
  */
 final class DescriptionInfo {
-    /** The title's tag while it carries the "i". */
+    /** The title's tag while it carries the "?". */
     static final String TAG = "hushfacebook_description_info";
 
     /** Shows a built dialog in the screen's colors, as the settings page does for its own. */
@@ -48,7 +48,7 @@ final class DescriptionInfo {
     }
 
     /**
-     * Puts [description] behind the "i" on [row], or leaves the row as Android drew it when
+     * Puts [description] behind the "?" on [row], or leaves the row as Android drew it when
      * [description] is null or the look is off. The list draws every row anew, so nothing needs
      * putting back. Runs after the new-row dot is painted, so the dot stays.
      */
@@ -57,15 +57,15 @@ final class DescriptionInfo {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
         if (title == null || summary == null || !wanted(row.getContext(), description)) return;
-        // A switch Meta can see keeps its red line in view, so only the description goes behind the "i".
+        // A switch Meta can see keeps its red line in view, so only the description goes behind the "?".
         if (!MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
         // As tall as the title's letters, so a larger font size grows it along with them.
         int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
-        Mark mark = new Mark(title.getCurrentTextColor(), size);
+        Mark mark = new Mark(ScreenColors.current().heading, ScreenColors.current().card, size);
         mark.setBounds(0, 0, size, size);
         Drawable dot = title.getCompoundDrawablesRelative()[2];
         if (dot != null && NewRowDots.TAG.equals(title.getTag())) {
-            // A new row keeps its dot, its spacing, its tag and its "New" label, with the "i" after.
+            // A new row keeps its dot, its spacing, its tag and its "New" label, with the "?" after.
             title.setCompoundDrawablesRelative(null, null, new Beside(dot, mark, dp(title, 6)), null);
         } else {
             title.setCompoundDrawablesRelative(null, null, mark, null);
@@ -79,7 +79,7 @@ final class DescriptionInfo {
         });
     }
 
-    /** Whether a row with [description] shows it behind the "i" now. */
+    /** Whether a row with [description] shows it behind the "?" now. */
     static boolean wanted(Context context, @Nullable CharSequence description) {
         if (TextUtils.isEmpty(description) || !chosen()) return false;
         AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
@@ -94,11 +94,11 @@ final class DescriptionInfo {
         return Utils.settingsReady() && Settings.DESCRIPTIONS_BEHIND_INFO.get();
     }
 
-    /** Whether [x] in [title] falls on its "i", with a finger's width of give before it. */
+    /** Whether [x] in [title] falls on its "?", with a finger's width of give before it. */
     static boolean onMark(TextView title, float x) {
         Drawable end = title.getCompoundDrawablesRelative()[2];
         if (end == null) return false;
-        // Beside a new row's dot, the "i" keeps the same room it has alone.
+        // Beside a new row's dot, the "?" keeps the same room it has alone.
         int reach = end instanceof Beside
                 ? ((Beside) end).second.getBounds().width() + ((Beside) end).gap + dp(title, 12)
                 : end.getBounds().width() + title.getCompoundDrawablePadding() + dp(title, 12);
@@ -121,8 +121,8 @@ final class DescriptionInfo {
     }
 
     /**
-     * A new row's dot and its "i" side by side at the end of the title, the dot first. Both share
-     * the title's one end slot, so the "i" alone would take the dot's place.
+     * A new row's dot and its "?" side by side at the end of the title, the dot first. Both share
+     * the title's one end slot, so the "?" alone would take the dot's place.
      */
     static final class Beside extends Drawable {
         final Drawable first;
@@ -150,7 +150,7 @@ final class DescriptionInfo {
         @Override
         public void draw(Canvas canvas) {
             Rect bounds = getBounds();
-            // The title hands its reading direction on, so right to left puts the "i" on the left.
+            // The title hands its reading direction on, so right to left puts the "?" on the left.
             boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             Drawable left = rtl ? second : first;
             Drawable right = rtl ? first : second;
@@ -186,19 +186,29 @@ final class DescriptionInfo {
         }
     }
 
-    /** A ring with an "i" in it, in the title's color. */
+    /**
+     * A small badge with a "?" in it (HushGram's DescriptionInfo.java): a disc of [color] at a fifth
+     * over [surface], and the "?" in bold [color].
+     */
     static final class Mark extends Drawable {
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint letter = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Mark(int color, int size) {
-            ring.setStyle(Paint.Style.STROKE);
-            ring.setStrokeWidth(size / 12f);
-            ring.setColor(color);
+        Mark(int color, int surface, int size) {
+            ring.setStyle(Paint.Style.FILL);
+            ring.setColor(over(surface, color, 0.2f));
             letter.setColor(color);
             letter.setTextAlign(Paint.Align.CENTER);
-            letter.setTextSize(size * 0.62f);
-            letter.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            letter.setTextSize(size * 0.66f);
+            letter.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        }
+
+        /** [top] at [amount] over the opaque [base]. */
+        static int over(int base, int top, float amount) {
+            int red = Math.round(android.graphics.Color.red(base) * (1 - amount) + android.graphics.Color.red(top) * amount);
+            int green = Math.round(android.graphics.Color.green(base) * (1 - amount) + android.graphics.Color.green(top) * amount);
+            int blue = Math.round(android.graphics.Color.blue(base) * (1 - amount) + android.graphics.Color.blue(top) * amount);
+            return android.graphics.Color.rgb(red, green, blue);
         }
 
         @Override
@@ -206,9 +216,9 @@ final class DescriptionInfo {
             Rect bounds = getBounds();
             float x = bounds.exactCenterX();
             float y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, bounds.width() / 2f - ring.getStrokeWidth(), ring);
+            canvas.drawCircle(x, y, bounds.width() / 2f, ring);
             Paint.FontMetrics metrics = letter.getFontMetrics();
-            canvas.drawText("i", x, y - (metrics.ascent + metrics.descent) / 2, letter);
+            canvas.drawText("?", x, y - (metrics.ascent + metrics.descent) / 2, letter);
         }
 
         @Override

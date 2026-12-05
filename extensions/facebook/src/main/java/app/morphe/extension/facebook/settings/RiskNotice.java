@@ -1,0 +1,133 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ *
+ * Modified for Hushfacebook (Facebook), 2026.
+ */
+package app.morphe.extension.facebook.settings;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import app.morphe.extension.shared.L10n;
+
+/**
+ * The card under the main page's header that says, in plain words, what using a changed Facebook
+ * means for an account (HushGram's RiskNotice and riskNotice()). It claims only what's been seen:
+ * no reports of Facebook accounts banned for these patches so far, and the switches with a red !
+ * are ones Meta can see. Got it at its end takes it away at once and for good. Only the main page
+ * ever shows it.
+ */
+final class RiskNotice {
+    static final String TAG = "hushfacebook_risk_notice";
+    static final String GOT_IT = "hushfacebook_risk_notice_got_it";
+    /** Kept with the screen's other looks, so no settings file carries it. */
+    static final String DISMISSED = "hushfacebook_risk_notice_dismissed";
+
+    private RiskNotice() {
+    }
+
+    static boolean dismissed(Context context) {
+        return context.getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE)
+                .getBoolean(DISMISSED, false);
+    }
+
+    static String title() {
+        return L10n.t("About your account");
+    }
+
+    static String text() {
+        return L10n.t("Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of "
+                + "Facebook accounts being banned for using these patches. Switches with a red ! change what the "
+                + "app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.");
+    }
+
+    /**
+     * The notice for [column], in [colors]: gone already when Got it was tapped before. A tap on
+     * Got it saves that, hides the card and runs [gone].
+     */
+    static View create(Context context, ScreenColors colors, Runnable gone) {
+        LinearLayout card = new LinearLayout(context);
+        card.setTag(TAG);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPaddingRelative(dp(context, 16), dp(context, 14), dp(context, 8), dp(context, 2));
+
+        LinearLayout top = new LinearLayout(context);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        card.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        ImageView mark = new ImageView(context);
+        // Its title says what the card is; the "!" only matches the switches it names.
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int size = dp(context, 24);
+        mark.setImageDrawable(new MetaSees.Bang(MetaSees.red(colors), size));
+        LinearLayout.LayoutParams markSpace = new LinearLayout.LayoutParams(size, size);
+        markSpace.setMarginEnd(dp(context, 14));
+        top.addView(mark, markSpace);
+
+        LinearLayout words = new LinearLayout(context);
+        words.setOrientation(LinearLayout.VERTICAL);
+        top.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView title = new TextView(context);
+        title.setText(title());
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTextColor(colors.title);
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        title.setAccessibilityHeading(true);
+        words.addView(title);
+        TextView summary = new TextView(context);
+        summary.setText(text());
+        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        summary.setTextColor(colors.summary);
+        summary.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        LinearLayout.LayoutParams summarySpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        summarySpace.topMargin = dp(context, 4);
+        summarySpace.setMarginEnd(dp(context, 8));
+        words.addView(summary, summarySpace);
+
+        TextView gotIt = PageHero.link(context, L10n.t("Got it"), GOT_IT);
+        PageHero.paintLink(gotIt, colors);
+        LinearLayout.LayoutParams gotItSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        gotItSpace.gravity = Gravity.END;
+        card.addView(gotIt, gotItSpace);
+        gotIt.setOnClickListener(tapped -> {
+            context.getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE).edit()
+                    .putBoolean(DISMISSED, true).apply();
+            card.setVisibility(View.GONE);
+            gone.run();
+        });
+
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(colors.card);
+        surface.setCornerRadius(dp(context, ScreenColors.CARD_RADIUS_DP));
+        surface.setStroke(Math.max(1, dp(context, 1)), colors.outline);
+        card.setBackground(surface);
+        if (dismissed(context)) card.setVisibility(View.GONE);
+        return card;
+    }
+
+    /** Where the card sits: on the cards' 18 dp line, under the header and over Search. */
+    static LinearLayout.LayoutParams space(Context context) {
+        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        int side = dp(context, ScreenColors.CARD_SIDE_DP);
+        space.setMargins(side, dp(context, 4), side, dp(context, 12));
+        return space;
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
+                context.getResources().getDisplayMetrics()));
+    }
+}

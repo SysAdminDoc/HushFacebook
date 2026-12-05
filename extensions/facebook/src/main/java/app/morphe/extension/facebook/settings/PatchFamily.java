@@ -469,7 +469,7 @@ public enum PatchFamily {
             java.util.Arrays.asList(Settings.CHECK_FOR_RELEASES, Settings.SAVED_SHORTCUT,
                     Settings.WATCH_HISTORY_SHORTCUT, Settings.FREE_STUFF_SHORTCUT, Settings.SETTINGS_SHORTCUT,
                     Settings.SETTINGS_LOGO_PRESS,
-                    Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.DESCRIPTIONS_BEHIND_INFO,
+                    Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
                     Settings.TAKE_BREAKS, Settings.HIDE_BLOCKED_LIST_PICTURES));

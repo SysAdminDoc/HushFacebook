@@ -119,6 +119,15 @@ final class TabBarChoices {
             }
             return null;
         }
+
+        /** The pair whose row has [key], so Reset to defaults puts both its switches back. */
+        @Nullable
+        static Pair forRow(@Nullable String key) {
+            for (Pair pair : values()) {
+                if (pair.rowKey.equals(key)) return pair;
+            }
+            return null;
+        }
     }
 
     /** The pair's row: its title, and the saved choice's sentence for a summary. */
@@ -168,27 +177,5 @@ final class TabBarChoices {
         }
         page.savedTogether(before);
         return true;
-    }
-
-    /**
-     * Gives each pair on the page the choice its switches make in a Quick setup's [values], and
-     * answers how many pairs changed. A pair the setup leaves out, or whose row isn't on the page
-     * because its patch isn't in this build, keeps its choice.
-     */
-    static int apply(HushfacebookPreferenceFragment page, Map<BooleanSetting, Boolean> values) {
-        int changed = 0;
-        for (Pair pair : Pair.values()) {
-            Boolean first = values.get(pair.first);
-            Boolean second = values.get(pair.second);
-            Preference row = page.findPreference(pair.rowKey);
-            if (row == null || (first == null && second == null)) continue;
-            boolean firstOn = first != null ? first : pair.first.savedValue();
-            boolean secondOn = second != null ? second : pair.second.savedValue();
-            int choice = firstOn ? FIRST : secondOn ? SECOND : FACEBOOK;
-            if (choice == pair.choice() || !save(page, pair, choice)) continue;
-            showSaved(row, pair);
-            changed++;
-        }
-        return changed;
     }
 }

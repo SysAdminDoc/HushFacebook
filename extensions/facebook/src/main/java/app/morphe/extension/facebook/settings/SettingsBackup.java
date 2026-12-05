@@ -551,6 +551,7 @@ public final class SettingsBackup {
             Settings.SETTINGS_LOGO_PRESS,
             Settings.SETTINGS_MENU_ROW,
             Settings.CATEGORY_GRID,
+            Settings.CATEGORY_OWN_PAGE,
             Settings.DESCRIPTIONS_BEHIND_INFO,
             Settings.APP_LOCK,
             Settings.SAVE_CRASH_FILE,
@@ -2305,8 +2306,8 @@ public final class SettingsBackup {
      * paused Facebook is answered, so exporting while paused keeps what the person chose.
      *
      * <p>Making one is a single pass on the calling thread, and the settings screen changes what's
-     * saved on the main thread: a Quick setup flips its switches one after another in one step
-     * there, and the two word lists are saved there one at a time. So an export makes its own on
+     * saved on the main thread: Reset to defaults saves a page's switches in one batch there, and
+     * the two word lists are saved there one at a time. So an export makes its own on
      * the main thread, where none of that can be halfway, and the file holds what was saved when
      * the person asked for it. Read on a worker instead, as exports once were, the values could
      * straddle such a change and make a file nobody chose. They never change afterwards, which

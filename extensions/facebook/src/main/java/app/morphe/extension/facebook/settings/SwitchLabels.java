@@ -442,6 +442,7 @@ final class SwitchLabels {
         if (setting == Settings.SETTINGS_LOGO_PRESS) return L10n.t("Open settings from the logo");
         if (setting == Settings.SETTINGS_MENU_ROW) return L10n.t("Settings row in Menu");
         if (setting == Settings.CATEGORY_GRID) return L10n.t("Sections as tiles");
+        if (setting == Settings.CATEGORY_OWN_PAGE) return L10n.t("Categories on their own page");
         if (setting == Settings.DESCRIPTIONS_BEHIND_INFO) return L10n.t("Descriptions behind an info button");
         if (setting == Settings.APP_LOCK) return L10n.t("Lock Facebook");
         if (setting == Settings.SAVE_CRASH_FILE) return L10n.t("Save crashes to Downloads");

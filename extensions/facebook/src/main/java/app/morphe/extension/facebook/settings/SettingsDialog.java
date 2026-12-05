@@ -65,18 +65,29 @@ public final class SettingsDialog extends DialogFragment {
     static final String TYPING = "hushfacebook_search_typing";
     static final String BUILD_DETAILS = "hushfacebook_build_details";
     static final String VIEW_TOGGLE = "hushfacebook_view_toggle";
+    /** Tags of the bars under the page: the green restart button and Undo after Reset to defaults. */
+    static final String RESTART_BAR = "hushfacebook_restart_bar";
+    static final String UNDO_BAR = "hushfacebook_undo_bar";
+    /** Restart now's green (Material green 800): white text on it stays above 4.5:1. */
+    static final int RESTART_GREEN = 0xFF2E7D32;
+    /** The see-through white the glyph's tile and the press ripple use on that green. */
+    static final int RESTART_TINT = 0x40FFFFFF;
+    /** How long Undo stays when a screen reader asks for no more time than usual. */
+    static final int UNDO_SHOWN_MS = 8000;
     /** Whether the keyboard is up over a view. Replaced in tests, where no keyboard draws. */
     static java.util.function.Predicate<View> keyboardUp = SettingsDialog::keyboardShowing;
 
     private TextView pageTitle;
     /** What the bar calls the page once the header's name has scrolled away. */
     private CharSequence pageName = "Hushfacebook";
+    /** A section's own page shows, which names itself, so the bar over it shows only Back. */
+    private boolean onPage;
     private HeaderColumn column;
-    /** The header over the search: Facebook's icon, the name and the version line. */
-    private View headerIcon;
+    /** The header over the search: Facebook's icon beside the name and the version line. */
+    private View headerRow;
     private TextView headerName;
-    private View headerVersion;
-    Button pauseAction;
+    /** The risk notice under the header, on the main page until Got it. */
+    private View notice;
     private LinearLayout searchBox;
     /** Under the search: shows the settings as one list or a button per section. */
     private LinearLayout viewToggle;
@@ -91,6 +102,12 @@ public final class SettingsDialog extends DialogFragment {
         if (!count.contentEquals(results.getText())) results.setText(count);
     };
     private boolean settingSearch;
+    /** The bars under the page, over the list's bottom, and the list's own padding there. */
+    private LinearLayout bottomBars;
+    private TextView restartBar;
+    private LinearLayout undoBar;
+    private final android.os.Handler undoTimer = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable undoExpires = this::hideUndo;
     /** The screen was recreated while its search box was being typed in. */
     private boolean typingAgain;
     /** The search box had the focus and the keyboard when the screen last paused. */
@@ -238,12 +255,7 @@ public final class SettingsDialog extends DialogFragment {
         title.setAccessibilityHeading(true);
         labels.addView(title, new LinearLayout.LayoutParams(largeText ? ViewGroup.LayoutParams.MATCH_PARENT : 0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, largeText ? 0 : 1));
-        pauseAction = new Button(getContext());
-        pauseAction.setTag("hushfacebook_toolbar_pause");
-        LinearLayout.LayoutParams actionPlace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actionPlace.gravity = Gravity.END;
-        labels.addView(pauseAction, actionPlace);
+        // Back alone (HushGram's SettingsDialog.java): Pause stays on the status card and its page.
         root.addView(bar);
         View divider = new View(getContext());
         divider.setBackgroundColor(palette.outline);
@@ -252,8 +264,10 @@ public final class SettingsDialog extends DialogFragment {
         root.pin(2);
 
         headerName = SettingsHeader.addTo(root, palette);
-        headerIcon = root.findViewWithTag(SettingsHeader.ICON);
-        headerVersion = root.findViewWithTag(SettingsHeader.VERSION);
+        headerRow = root.findViewWithTag(SettingsHeader.ROW);
+        // Facebook doesn't allow changed versions of its app: said once, under the header, until Got it.
+        notice = RiskNotice.create(getContext(), palette, this::showBarTitle);
+        root.addView(notice, RiskNotice.space(getContext()));
 
         buildSearch(root);
 
@@ -261,6 +275,7 @@ public final class SettingsDialog extends DialogFragment {
         container.setId(CONTAINER_ID);
         // The column gives it the height below the bar.
         root.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        buildBottomBars(container, palette);
 
         root.setOnScrollChangeListener((view, x, y, oldX, oldY) -> showBarTitle());
         root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)
@@ -293,21 +308,32 @@ public final class SettingsDialog extends DialogFragment {
 
     /**
      * The bar leaves the name off while the header under it shows it, and names the page again
-     * once the header has scrolled away. While a search is typed it says so. Invisible rather than
-     * gone, so the bar keeps its height and its buttons stay where they were.
+     * once the header has scrolled away. While a search is typed it says so. A section's own page
+     * names itself under the chips, so over it the bar shows only Back. Invisible rather than gone,
+     * so the bar keeps its height and Back stays where it was.
      */
     private void showBarTitle() {
-        if (pageTitle == null || column == null || headerName == null) return;
+        if (pageTitle == null || column == null || headerRow == null || search == null) return;
         boolean searching = searchBox.getVisibility() == View.VISIBLE && search.length() > 0;
         CharSequence text = searching ? L10n.t("Search settings") : pageName;
         if (!TextUtils.equals(text, pageTitle.getText())) pageTitle.setText(text);
         // "Search settings" names what the screen is doing, not the page; the header's name, which
         // stays during a search, is the page's heading then.
         if (pageTitle.isAccessibilityHeading() == searching) pageTitle.setAccessibilityHeading(!searching);
-        boolean nameShows = !searching && headerName.getVisibility() == View.VISIBLE
-                && (!column.isLaidOut() || headerName.getBottom() > column.getScrollY() + column.pinnedBottom());
+        boolean nameShows = !searching && (onPage || headerRow.getVisibility() == View.VISIBLE
+                && (!column.isLaidOut() || bottomInColumn(headerName) > column.getScrollY() + column.pinnedBottom()));
         int shown = nameShows ? View.INVISIBLE : View.VISIBLE;
         if (pageTitle.getVisibility() != shown) pageTitle.setVisibility(shown);
+    }
+
+    /** Where [view]'s bottom sits in the column, through the header row it's inside. */
+    private int bottomInColumn(View view) {
+        int bottom = view.getBottom();
+        for (android.view.ViewParent parent = view.getParent(); parent instanceof View && parent != column;
+             parent = parent.getParent()) {
+            bottom += ((View) parent).getTop();
+        }
+        return bottom;
     }
 
     private void buildSearch(LinearLayout root) {
@@ -444,22 +470,28 @@ public final class SettingsDialog extends DialogFragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    /** The toggle offers the view the list isn't showing: [list] is the one it shows now. */
+    /**
+     * The toggle offers the view the list isn't showing: [list] is the one it shows now. It shows
+     * under Search in the list view only; the main page offers the list near its bottom.
+     */
     void showViewToggle(boolean list) {
         ScreenColors palette = colors == null ? ScreenColors.black() : colors;
         CharSequence label = list ? L10n.t("Show settings by category") : L10n.t("Show all settings as a list");
         if (!TextUtils.equals(label, viewToggleLabel.getText())) viewToggleLabel.setText(label);
         viewToggleIcon.setImageDrawable(SettingsIcons.icon(getContext(), list ? SettingsIcons.FEED : SettingsIcons.MENU,
                 palette.heading));
+        viewToggle.setVisibility(list ? View.VISIBLE : View.GONE);
     }
 
+    /**
+     * The main page ([home]) or a section's own page. The header and the notice belong to the main
+     * page, and stay there while a search is typed. Search shows on both.
+     */
     void showPage(CharSequence title, boolean home, String query) {
         pageName = title;
-        // The header belongs to the main page, and stays there while a search is typed.
-        int header = home ? View.VISIBLE : View.GONE;
-        headerIcon.setVisibility(header);
-        headerName.setVisibility(header);
-        headerVersion.setVisibility(header);
+        onPage = !home;
+        headerRow.setVisibility(home ? View.VISIBLE : View.GONE);
+        notice.setVisibility(home && !RiskNotice.dismissed(getContext()) ? View.VISIBLE : View.GONE);
         int headingSize = 22;
         if (home) {
             pageTitle.setAutoSizeTextTypeUniformWithConfiguration(12, headingSize, 1, TypedValue.COMPLEX_UNIT_SP);
@@ -468,13 +500,12 @@ public final class SettingsDialog extends DialogFragment {
             pageTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, headingSize);
         }
         pageTitle.setMaxLines(home ? 1 : Integer.MAX_VALUE);
-        searchBox.setVisibility(home ? View.VISIBLE : View.GONE);
-        viewToggle.setVisibility(home ? View.VISIBLE : View.GONE);
+        searchBox.setVisibility(View.VISIBLE);
         settingSearch = true;
         if (!search.getText().toString().equals(query)) search.setText(query);
         settingSearch = false;
         showBarTitle();
-        boolean typing = typingAgain && home;
+        boolean typing = typingAgain;
         typingAgain = false;
         if (typing) {
             // Posted, since a restored page can get here before the dialog's window holds the box.
@@ -492,10 +523,173 @@ public final class SettingsDialog extends DialogFragment {
                     if (keyboard != null) keyboard.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
                 }
             });
-        } else if (!home || query.isEmpty()) {
+        } else if (query.isEmpty()) {
             search.clearFocus();
             hideKeyboard();
         }
+    }
+
+    /**
+     * The green restart button and Undo after Reset to defaults (HushGram's SettingsDialog.java),
+     * over the bottom of the list on the cards' 18 dp line. Under the page, so the rows stay where
+     * they are when one comes or goes, and in view on every page.
+     */
+    private void buildBottomBars(FrameLayout container, ScreenColors palette) {
+        bottomBars = new LinearLayout(getContext());
+        bottomBars.setOrientation(LinearLayout.VERTICAL);
+        // Over the page the child manager puts in the container after this.
+        bottomBars.setElevation(dp(8));
+        undoBar = undoBar(palette);
+        bottomBars.addView(undoBar, barSpace());
+        restartBar = restartBar();
+        bottomBars.addView(restartBar, barSpace());
+        container.addView(bottomBars, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        // The list's last rows scroll up from behind the bars rather than staying under them.
+        bottomBars.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)
+                -> padListOverBars());
+    }
+
+    private LinearLayout.LayoutParams barSpace() {
+        LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        space.setMargins(dp(18), dp(8), dp(18), dp(8));
+        return space;
+    }
+
+    /**
+     * Pads the list's bottom by the bars showing over it, so its last row can scroll clear of them.
+     * With none, the list keeps the 24 dp its page gives it, so the last row clears the gesture bar.
+     */
+    private void padListOverBars() {
+        View root = getView();
+        ListView list = root == null ? null : root.findViewById(android.R.id.list);
+        if (list == null || bottomBars == null) return;
+        boolean shown = restartBar.getVisibility() == View.VISIBLE || undoBar.getVisibility() == View.VISIBLE;
+        int bottom = Math.max(dp(24), shown ? bottomBars.getHeight() : 0);
+        if (list.getPaddingBottom() == bottom) return;
+        list.setClipToPadding(false);
+        list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), bottom);
+    }
+
+    /**
+     * The green button: white bold "Tap to apply changes" in the middle, the restart glyph on a
+     * lighter tile at the start and a white chevron as wide as the tile at the end, so the text
+     * sits in the true middle. Off until a change waits on a restart.
+     */
+    private TextView restartBar() {
+        TextView bar = new TextView(getContext());
+        bar.setTag(RESTART_BAR);
+        bar.setText(L10n.t("Tap to apply changes"));
+        bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        bar.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        bar.setGravity(Gravity.CENTER);
+        bar.setMinHeight(dp(56));
+        bar.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
+        bar.setCompoundDrawablePadding(dp(14));
+        bar.setTextColor(Color.WHITE);
+        android.graphics.drawable.Drawable glyph = SettingsIcons.icon(getContext(), SettingsIcons.UPDATES, Color.WHITE);
+        android.graphics.drawable.LayerDrawable tile = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{CategoryTiles.tile(getContext(), RESTART_TINT),
+                        new android.graphics.drawable.InsetDrawable(glyph, dp(CategoryTiles.GLYPH_INSET_DP))});
+        tile.setBounds(0, 0, dp(CategoryTiles.TILE_DP), dp(CategoryTiles.TILE_DP));
+        ScreenColors.Chevron chevron = new ScreenColors.Chevron(Color.WHITE, dp(2));
+        // As wide as the tile: the chevron draws in the middle of its bounds, the same distance
+        // from its edge as the tile's middle.
+        chevron.setBounds(0, 0, dp(CategoryTiles.TILE_DP), dp(24));
+        chevron.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        bar.setCompoundDrawablesRelative(tile, null, chevron, null);
+        android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+        surface.setColor(RESTART_GREEN);
+        surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS_DP));
+        bar.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(RESTART_TINT), surface, surface));
+        bar.setElevation(dp(6));
+        bar.setFocusable(true);
+        bar.setClickable(true);
+        bar.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        bar.setOnClickListener(tapped -> {
+            HushfacebookPreferenceFragment page = page();
+            if (page != null && page.navigation != null) page.navigation.restartNow();
+        });
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    /** Shows the green button while [owed], and takes it off once nothing waits. */
+    void showRestart(boolean owed) {
+        if (restartBar == null) return;
+        int shown = owed ? View.VISIBLE : View.GONE;
+        if (restartBar.getVisibility() != shown) restartBar.setVisibility(shown);
+    }
+
+    /**
+     * Undo after Reset to defaults, under the page like the green button. It goes by itself after
+     * a while, longer when the phone's accessibility settings ask for more time to act.
+     */
+    private LinearLayout undoBar(ScreenColors palette) {
+        LinearLayout bar = new LinearLayout(getContext());
+        bar.setTag(UNDO_BAR);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPaddingRelative(dp(16), dp(4), dp(4), dp(4));
+        bar.setMinimumHeight(dp(56));
+        TextView message = new TextView(getContext());
+        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        message.setTextColor(palette.title);
+        message.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        // Said when it comes in, as a snackbar is.
+        message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        bar.addView(message, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView undo = PageHero.link(getContext(), L10n.t("Undo"), null);
+        undo.setMinWidth(dp(64));
+        undo.setMinimumWidth(dp(64));
+        PageHero.paintLink(undo, palette);
+        bar.addView(undo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+        surface.setColor(palette.card);
+        surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS_DP));
+        surface.setStroke(Math.max(1, dp(1)), palette.outline);
+        bar.setBackground(surface);
+        bar.setElevation(dp(4));
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    /** Shows [message] with Undo under the page; a tap on Undo runs [undo] and takes the bar away. */
+    void showUndo(CharSequence message, Runnable undo) {
+        if (undoBar == null) return;
+        ((TextView) undoBar.getChildAt(0)).setText(message);
+        undoBar.getChildAt(1).setOnClickListener(tapped -> {
+            hideUndo();
+            undo.run();
+        });
+        undoBar.setVisibility(View.VISIBLE);
+        undoTimer.removeCallbacks(undoExpires);
+        int shown = UNDO_SHOWN_MS;
+        android.view.accessibility.AccessibilityManager accessibility = getContext() == null ? null
+                : getContext().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        if (accessibility != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            shown = accessibility.getRecommendedTimeoutMillis(UNDO_SHOWN_MS,
+                    android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT
+                            | android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS);
+        }
+        undoTimer.postDelayed(undoExpires, shown);
+    }
+
+    /** Takes Undo away, if it's there. */
+    void hideUndo() {
+        undoTimer.removeCallbacks(undoExpires);
+        if (undoBar == null || undoBar.getVisibility() == View.GONE) return;
+        undoBar.setVisibility(View.GONE);
+        undoBar.getChildAt(1).setOnClickListener(null);
     }
 
     /**
@@ -593,6 +787,13 @@ public final class SettingsDialog extends DialogFragment {
     public void onDismiss(android.content.DialogInterface dialog) {
         PictureInPicture.settingsClosed();
         super.onDismiss(dialog);
+    }
+
+    @Override
+    public void onDestroyView() {
+        // Undo goes with the page it undid on; its timer never outlives the views.
+        undoTimer.removeCallbacks(undoExpires);
+        super.onDestroyView();
     }
 
     @Override

@@ -13,7 +13,6 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.preference.ListPreference;
 import android.preference.Preference;
@@ -34,7 +33,6 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -171,7 +169,6 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
-import app.morphe.extension.shared.settings.preference.QuickSetups;
 
 /**
  * The preference list, built in code rather than from an XML resource so the bundle adds no
@@ -927,45 +924,6 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         Context context = getContext();
         FavoriteSwitchesScreen.noteTurned(context == null ? Utils.getContext() : context,
                 setting.key, Boolean.TRUE.equals(now));
-    }
-
-    /**
-     * Quick setups: Quiet, Privacy or Back to defaults, each changing its switches at once
-     * ({@link QuickSetupKeys}), then a toast saying how many changed. A switch that needs a restart
-     * brings up the restart row the way a tap on it would.
-     */
-    void showQuickSetups() {
-        Context context = getContext();
-        if (context == null) return;
-        List<Map<BooleanSetting, Boolean>> choices = Arrays.asList(
-                QuickSetupKeys.quiet(), QuickSetupKeys.privacy(), QuickSetupKeys.defaults());
-        CharSequence[] names = {L10n.t("Quiet"), L10n.t("Privacy"), L10n.t("Back to defaults")};
-        CharSequence[] details = {
-                L10n.t("Hides ads, suggestions, promos and prompts, and stops nagging notifications."),
-                L10n.t("Holds back usage reports and camera roll scans, removes link tracking, and hides your typing and screenshots."),
-                L10n.t("Puts every feature switch but Lock Facebook back the way it started.")};
-        ScreenColors colors = ScreenColors.current();
-        AlertDialog dialog = show(new AlertDialog.Builder(themed(context))
-                .setTitle(L10n.t("Quick setups"))
-                .setAdapter(new ChoiceCards(colors, names, details),
-                        (shown, which) -> applyQuickSetup(choices.get(which)))
-                .setNegativeButton(L10n.t("Cancel"), null));
-        ListView list = dialog == null ? null : dialog.getListView();
-        if (list != null) {
-            // The cards bring their own spacing and press ripple, as in the diagnostic report's choices.
-            list.setDivider(null);
-            list.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        }
-    }
-
-    /** Applies one Quick setups choice to the switches on this page and says how many changed. */
-    int applyQuickSetup(Map<BooleanSetting, Boolean> values) {
-        PreferenceScreen screen = getPreferenceScreen();
-        if (screen == null) return 0;
-        // The tab bar's switches have no rows of their own, so their choice rows take them.
-        int changed = QuickSetups.apply(screen, values) + TabBarChoices.apply(this, values);
-        Utils.showToastLong(L10n.quantity(changed, "Changed %1$d setting", "Changed %1$d settings", changed));
-        return changed;
     }
 
     @Override

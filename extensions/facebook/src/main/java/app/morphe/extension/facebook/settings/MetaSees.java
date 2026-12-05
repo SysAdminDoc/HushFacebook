@@ -113,7 +113,7 @@ final class MetaSees {
 
     /** The line under a marked switch. */
     static String line() {
-        return L10n.t("Meta can see this. Using it can get your account suspended.");
+        return L10n.t("Meta can see this.");
     }
 
     /**

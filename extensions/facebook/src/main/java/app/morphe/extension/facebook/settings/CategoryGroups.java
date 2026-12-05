@@ -14,16 +14,17 @@ import android.view.View;
 import app.morphe.extension.shared.L10n;
 
 /**
- * The five groups the sections fall into. The home page puts a group's name over its first
- * section, and a chip for each group over the sections shows that group alone. A section keeps
- * the place it was declared in among its group's.
+ * The five groups the sections fall into, in the order every Hush package's settings have them
+ * (HushGram's CategoryGroups.java): Privacy first, then Content, Media and storage, Look and App.
+ * The home page puts a group's name over its first section. A section keeps the place it was
+ * declared in among its group's.
  */
 final class CategoryGroups {
-    static final int FEED = 0;
-    static final int VIDEOS = 1;
-    static final int PEOPLE = 2;
+    static final int PRIVACY = 0;
+    static final int CONTENT = 1;
+    static final int MEDIA = 2;
     static final int LOOK = 3;
-    static final int HUSHFACEBOOK = 4;
+    static final int APP = 4;
     static final int COUNT = 5;
     static final String LABEL_KEY = "hushfacebook_category_group_";
 
@@ -31,11 +32,12 @@ final class CategoryGroups {
 
     static CharSequence title(int group) {
         switch (group) {
-            case FEED: return L10n.t("Feed and posts");
-            case VIDEOS: return L10n.t("Videos");
-            case PEOPLE: return L10n.t("People and chats");
-            case LOOK: return L10n.t("Look and layout");
-            default: return L10n.t("Privacy and Hushfacebook");
+            case PRIVACY: return L10n.t("Privacy");
+            case CONTENT: return L10n.t("Content");
+            case MEDIA: return L10n.t("Media and storage");
+            case LOOK: return L10n.t("Look");
+            // Not Hushfacebook, which the page's header already says.
+            default: return L10n.t("App");
         }
     }
 

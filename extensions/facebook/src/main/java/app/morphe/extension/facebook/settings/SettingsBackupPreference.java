@@ -301,7 +301,7 @@ public class SettingsBackupPreference extends Preference {
     private static void export(Context context, Uri uri) {
         Run run = start(EXPORT, L10n.t("Saving the settings file"));
         if (run == null) return;
-        // Read here, on the main thread, where a Quick setup or a word list save is never halfway.
+        // Read here, on the main thread, where a Reset to defaults or a word list save is never halfway.
         // The worker only writes these out, so an edit made while it runs can't land in the file in
         // part. An import is the one change to them written off this thread, and it holds the rows
         // until it's done, so none is halfway once this run has them.

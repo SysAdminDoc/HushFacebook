@@ -122,6 +122,16 @@ final class CategoryStrip extends Preference {
         if (pinned == null || pinned.getContext() != context) {
             pinned = scroller(context);
             pinned.setTag(PINNED_TAG);
+            // The page's background, ending in a half-dp hairline in the divider's color, so rows
+            // scrolling under the copy have an edge (HushGram's pinnedSurface()).
+            ScreenColors colors = ScreenColors.current();
+            android.graphics.drawable.LayerDrawable surface = new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[]{
+                            new android.graphics.drawable.ColorDrawable(colors.background),
+                            new android.graphics.drawable.ColorDrawable(colors.outline)});
+            surface.setLayerGravity(1, android.view.Gravity.BOTTOM | android.view.Gravity.FILL_HORIZONTAL);
+            surface.setLayerHeight(1, Math.max(1, Math.round(context.getResources().getDisplayMetrics().density / 2)));
+            pinned.setBackground(surface);
             pinned.setVisibility(View.INVISIBLE);
             center(pinned, fill(pinned));
         }
@@ -170,8 +180,9 @@ final class CategoryStrip extends Preference {
         float density = context.getResources().getDisplayMetrics().density;
         int gap = Math.round(6 * density);
         row.setPaddingRelative(Math.round(16 * density), gap, Math.round(16 * density), gap);
-        // The page's colour behind both, so the copy covers the rows scrolling under it.
-        scroll.setBackgroundColor(ScreenColors.current().background);
+        // The page's colour behind the strip. The copy keeps its own, the same colour ending in the
+        // hairline, which covers the rows scrolling under it.
+        if (!PINNED_TAG.equals(scroll.getTag())) scroll.setBackgroundColor(ScreenColors.current().background);
         View current = null;
         if (groups.isEmpty()) {
             for (Chip section : chips) {
