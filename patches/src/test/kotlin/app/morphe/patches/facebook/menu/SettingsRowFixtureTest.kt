@@ -49,12 +49,17 @@ class SettingsRowFixtureTest {
      * loggers on both ABIs (`LX/0D1G;->A09` and `A0A` on arm64). 588 folds them into arms of a
      * merged lambda of the row component, so its tap class has none left ([inlinedLogCalls]). Its
      * Android 9 build keeps 587's two in the tap class (`LX/0lAK;->A09` and `A0A`, read 2026-11-20).
+     * 589 does both again: folded on the phones, in the tap class on its Android 9 build.
      */
     private val loggerCount = mapOf(
         "585.0.0.47.54" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 0),
         "586.0.0.52.53" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2, "arm64-v8a-minapi28-storeless" to 0),
         "588.0.0.42.55" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 2),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to 2),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to 0,
+            "armeabi-v7a" to 0,
+            "arm64-v8a-minapi28-storeless" to 2,
+        ),
     )
 
     /**
@@ -64,7 +69,11 @@ class SettingsRowFixtureTest {
      */
     private val inlinedLogCalls = mapOf(
         "588.0.0.42.55" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2, "arm64-v8a-minapi28-storeless" to 0),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to 0),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to 2,
+            "armeabi-v7a" to 2,
+            "arm64-v8a-minapi28-storeless" to 0,
+        ),
     )
 
     private fun Method.instructionList() = implementation?.instructions?.toList().orEmpty()

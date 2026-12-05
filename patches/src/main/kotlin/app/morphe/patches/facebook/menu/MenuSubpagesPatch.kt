@@ -97,10 +97,11 @@ internal data class SubpageBinding(
 
 /**
  * The page update a push or a pop builds: the update's type and the literal its constructor takes,
- * and the context's state update call. [factory] is the static (Object[], int) making the update
- * where the page calls one instead of the constructor (589, LX/07cJ;->A0U).
+ * and the context's state update call. [factory] is the static making the update where the page
+ * calls one instead of the constructor: an (Object[], int) one, or 589's (Object[]) one
+ * (`LX/0Amp;->A0X`), which loads the literal itself, so [kind] is null there.
  */
-internal data class SubpageUpdate(val type: String, val kind: Int, val request: MethodReference, val factory: MethodReference? = null)
+internal data class SubpageUpdate(val type: String, val kind: Int?, val request: MethodReference, val factory: MethodReference? = null)
 
 /**
  * Everything the patch changes: the root section's children build and its binding, the context's
@@ -213,7 +214,7 @@ internal fun othersSmali(binding: SubpageBinding, update: SubpageUpdate): String
         check-cast v4, ${binding.contextType}
         const/4 v0, 0x0
         new-array v0, v0, [$OBJECT
-        const v5, ${update.kind}
+        ${update.kind?.let { "const v5, $it" }.orEmpty()}
         ${makeUpdate(update)}
         const-string v0, "$PAGE_UPDATE"
         invoke-virtual { v4, v6, v0 }, ${method(update.request)}
@@ -225,7 +226,8 @@ internal fun othersSmali(binding: SubpageBinding, update: SubpageUpdate): String
 
 /** Makes the update into v6 from the empty array in v0 and the literal in v5, the way the page does. */
 private fun makeUpdate(update: SubpageUpdate): String = update.factory?.let { factory ->
-    "invoke-static { v0, v5 }, ${method(factory)}\n        move-result-object v6"
+    val arguments = if (update.kind == null) "v0" else "v0, v5"
+    "invoke-static { $arguments }, ${method(factory)}\n        move-result-object v6"
 } ?: "new-instance v6, ${update.type}\n        invoke-direct { v6, v0, v5 }, ${update.type}-><init>([${OBJECT}I)V"
 
 private fun staticMethod(owner: String, name: String, parameters: List<String>, registers: Int, smali: String) =
@@ -369,11 +371,13 @@ internal fun pageUpdate(page: Method): SubpageUpdate? {
         val call = code[at].method()
         val takes = call?.parameterTypes?.map(CharSequence::toString)
         code[at].opcode == Opcode.INVOKE_DIRECT && call?.definingClass == type && call.name == "<init>" && takes == makesUpdate ||
-            code[at].opcode == Opcode.INVOKE_STATIC && call?.returnType == type && takes == makesUpdate
+            code[at].opcode == Opcode.INVOKE_STATIC && call?.returnType == type && (takes == makesUpdate || takes == makesUpdate.take(1))
     } ?: return null
     val made = code[built] as FiveRegisterInstruction
-    // The constructor takes the update first; the factory (589) only the array and the literal.
+    // The constructor takes the update first; a factory only the array and the literal, or on 589
+    // the array alone, its own body loading the literal.
     val factory = code[built].method()!!.takeIf { code[built].opcode == Opcode.INVOKE_STATIC }
+    if (factory != null && factory.parameterTypes.size == 1) return SubpageUpdate(type, null, request, factory)
     val kindRegister = if (factory == null) made.registerE else made.registerD
     val set = (built - 1 downTo 0).map { code[it] }.firstOrNull { it is OneRegisterInstruction && it.registerA == kindRegister }
     if (set == null || set.opcode !in CONSTANTS || set !is NarrowLiteralInstruction) return null
