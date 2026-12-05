@@ -24,56 +24,76 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
 /**
- * The top of the settings page: Hushfacebook's logo, its name in Facebook's blues and the
- * version line, centred over the search and the rows. Nothing on it can be tapped. HushGram's is a
- * row of its list; this list's rows are counted and placed by position, so the three parts go
- * straight into the page's {@link HeaderColumn}, which slides them up under the bar as the list
- * scrolls.
+ * The top of the settings page, one row to save room (HushGram's SettingsHeader.java): Hushfacebook's
+ * logo at the start, and beside it its name in Facebook's blues over the version line. The logo
+ * lines up with the cards' text. Nothing on it can be tapped. HushGram's is a row of its list; this
+ * list's rows are counted and placed by position, so the row goes straight into the page's
+ * {@link HeaderColumn}, which slides it up under the bar as the list scrolls.
  */
 final class SettingsHeader {
     /** Tags of its parts, for the tests. */
+    static final String ROW = "hushfacebook-header";
     static final String ICON = "hushfacebook-header-icon";
     static final String NAME = "hushfacebook-header-name";
     static final String VERSION = "hushfacebook-header-version";
+    /** The logo's size and the room between it and the name. */
+    static final int LOGO_DP = 44;
+    static final int LOGO_GAP_DP = 12;
     /** The drawable the settings patch adds for the icon, as SettingsLogo.kt names it. */
     static final String LOGO = "hushfacebook_settings_logo";
 
     private SettingsHeader() {
     }
 
-    /** Adds the icon, the name and the version line to [column], in [colors]. Returns the name. */
+    /** The row's side padding: the cards' inset plus their text's, so the logo lines up with that text. */
+    static int sideDp() {
+        return ScreenColors.CARD_SIDE_DP + 14;
+    }
+
+    /** Adds the row of the logo, the name and the version line to [column], in [colors]. Returns the name. */
     static TextView addTo(LinearLayout column, ScreenColors colors) {
         Context context = column.getContext();
         float density = context.getResources().getDisplayMetrics().density;
-        int side = Math.round(24 * density);
+        int side = Math.round(sideDp() * density);
+
+        LinearLayout row = new LinearLayout(context);
+        row.setTag(ROW);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        // Start and end, so a right-to-left language puts the logo on the right.
+        row.setPaddingRelative(side, Math.round(12 * density), side, Math.round(8 * density));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
         icon.setImageDrawable(icon(context, colors));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        // The name under it says the same.
+        // The name beside it says the same.
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = Math.round(64 * density);
+        int size = Math.round(LOGO_DP * density);
         LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(size, size);
-        iconSpace.gravity = Gravity.CENTER_HORIZONTAL;
-        iconSpace.topMargin = Math.round(28 * density);
-        column.addView(icon, iconSpace);
+        iconSpace.setMarginEnd(Math.round(LOGO_GAP_DP * density));
+        row.addView(icon, iconSpace);
+
+        LinearLayout text = new LinearLayout(context);
+        text.setOrientation(LinearLayout.VERTICAL);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText("Hushfacebook");
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        name.setGravity(Gravity.CENTER);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        name.setMaxLines(1);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        // At large text sizes the name gets smaller to stay whole on its line, rather than ending
+        // in an ellipsis. Shrinking needs the line's full width.
+        name.setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        name.setIncludeFontPadding(false);
         name.setAccessibilityHeading(true);
         ShimmerTitle.wear(name, colors.background);
-        LinearLayout.LayoutParams nameSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        nameSpace.gravity = Gravity.CENTER_HORIZONTAL;
-        nameSpace.topMargin = Math.round(12 * density);
-        nameSpace.setMarginStart(side);
-        nameSpace.setMarginEnd(side);
-        column.addView(name, nameSpace);
+        text.addView(name, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView version = new TextView(context);
         version.setTag(VERSION);
@@ -81,15 +101,13 @@ final class SettingsHeader {
                 L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName())));
         version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         version.setTextColor(colors.summary);
-        version.setGravity(Gravity.CENTER);
+        version.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        versionSpace.gravity = Gravity.CENTER_HORIZONTAL;
-        versionSpace.topMargin = Math.round(4 * density);
-        versionSpace.bottomMargin = Math.round(20 * density);
-        versionSpace.setMarginStart(side);
-        versionSpace.setMarginEnd(side);
-        column.addView(version, versionSpace);
+        versionSpace.topMargin = Math.round(2 * density);
+        text.addView(version, versionSpace);
+        column.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         return name;
     }
 

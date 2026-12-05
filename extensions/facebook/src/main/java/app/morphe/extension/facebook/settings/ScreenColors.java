@@ -19,6 +19,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.preference.Preference;
@@ -102,6 +103,17 @@ final class ScreenColors {
     static final int INNER_RADIUS = 4;
     static final int ELEMENT_RADIUS = 8;
     static final int CONTAINER_RADIUS = 12;
+    /** The cards' corners and their inset from the page's sides, as HushGram's settings have them. */
+    static final int CARD_RADIUS_DP = 14;
+    static final int CARD_SIDE_DP = 18;
+    /** A pill switch's track and knob (Material 3's sizes). */
+    static final int TRACK_WIDTH_DP = 52;
+    static final int TRACK_HEIGHT_DP = 32;
+    static final int KNOB_DP = 24;
+    /** How far the knob stays from the track's ends and edges. */
+    static final int KNOB_GAP_DP = 4;
+    /** The on track in every look: 4.9:1 on the dark cards and 3.4:1 on white, with the white knob at 3.4:1 on it. */
+    static final int SWITCH_ON = 0xFF2E9E4C;
 
     /** WCAG 2.2 AA for text, and for the parts of a control that show its state. */
     private static final double TEXT_CONTRAST = 4.5;
@@ -243,7 +255,32 @@ final class ScreenColors {
      * and the light page's dark title already clear 3:1.
      */
     int offThumb() {
+        // A lighter grey knob on the grey track, where it clears 3:1 against it.
+        int knob = light ? Color.WHITE : 0xFFE3E5E8;
+        if (contrast(knob, switchOff) >= 3) return knob;
         return light ? title : onAccent;
+    }
+
+    /**
+     * The track of a switch that's on: {@link #SWITCH_ON}, unless a Background colour's lighter
+     * card leaves the green under the 3:1 a control's state needs (2.1:1 on a card of #575757).
+     * Then the green moves toward white until it clears that.
+     */
+    int switchOn() {
+        if (light || contrast(SWITCH_ON, card) >= CONTROL_CONTRAST) return SWITCH_ON;
+        return AmoledTheme.readable(SWITCH_ON, card, CONTROL_CONTRAST);
+    }
+
+    /** The knob of a switch that's on: white, or black on a green lifted past where white reads at 3:1. */
+    int onThumb() {
+        return contrast(Color.WHITE, switchOn()) >= CONTROL_CONTRAST ? Color.WHITE : Color.BLACK;
+    }
+
+    /** The WCAG contrast ratio of two opaque colours. */
+    static double contrast(int first, int second) {
+        double a = TonePalette.luminance(first) + 0.05;
+        double b = TonePalette.luminance(second) + 0.05;
+        return Math.max(a, b) / Math.min(a, b);
     }
 
     static ScreenColors of(TonePalette palette, boolean light) {
@@ -339,21 +376,14 @@ final class ScreenColors {
             int[][] states = {{-android.R.attr.state_enabled, android.R.attr.state_checked},
                     {-android.R.attr.state_enabled}, {android.R.attr.state_checked}, {}};
             Switch toggle = (Switch) widget;
-            GradientDrawable thumb = new GradientDrawable();
-            thumb.setShape(GradientDrawable.RECTANGLE);
-            thumb.setCornerRadius(dp(row, 4));
-            thumb.setSize(dp(row, 20), dp(row, 20));
-            thumb.setColor(Color.WHITE);
-            GradientDrawable track = new GradientDrawable();
-            track.setCornerRadius(dp(row, 6));
-            track.setSize(dp(row, 40), dp(row, 24));
-            track.setColor(Color.WHITE);
-            toggle.setThumbDrawable(thumb);
-            toggle.setTrackDrawable(track);
-            toggle.setSwitchMinWidth(dp(row, 40));
+            // A pill: a round knob in a 52 by 32 track, green under a white knob while on and grey
+            // under a lighter one while off (HushGram's ScreenColors).
+            toggle.setThumbDrawable(pillKnob(row));
+            toggle.setTrackDrawable(pillTrack(row));
+            toggle.setSwitchMinWidth(dp(row, TRACK_WIDTH_DP));
             toggle.setSplitTrack(false);
-            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(offThumb()), onAccent, offThumb()}));
-            toggle.setTrackTintList(new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
+            toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onThumb()), half(offThumb()), onThumb(), offThumb()}));
+            toggle.setTrackTintList(new ColorStateList(states, new int[]{half(switchOn()), half(switchOff), switchOn(), switchOff}));
         }
         paintChevron(row, preference);
         ImageView icon = row.findViewById(android.R.id.icon);
@@ -383,6 +413,69 @@ final class ScreenColors {
         paintSurface(row, preference, first, last);
     }
 
+    /**
+     * The switch's knob: a 24 dp circle in a 32 dp box. The box's sides count as padding, so the
+     * switch slides only the 20 dp middle and the knob stays 4 dp from either end of the track.
+     */
+    private static Drawable pillKnob(View row) {
+        GradientDrawable knob = new GradientDrawable();
+        knob.setShape(GradientDrawable.OVAL);
+        knob.setColor(Color.WHITE);
+        LayerDrawable box = new LayerDrawable(new Drawable[]{knob});
+        int gap = dp(row, KNOB_GAP_DP);
+        box.setLayerSize(0, dp(row, KNOB_DP), dp(row, KNOB_DP));
+        box.setLayerInset(0, gap, gap, gap, gap);
+        box.setLayerGravity(0, android.view.Gravity.CENTER);
+        int side = (dp(row, KNOB_DP) + 2 * gap - knobTravel(row)) / 2;
+        box.setPadding(side, 0, side, 0);
+        return box;
+    }
+
+    /** The track: a 52 by 32 pill, padded so two slid knobs and its ends come to its width. */
+    private static Drawable pillTrack(View row) {
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(row, TRACK_HEIGHT_DP) / 2f);
+        pill.setSize(dp(row, TRACK_WIDTH_DP), dp(row, TRACK_HEIGHT_DP));
+        pill.setColor(Color.WHITE);
+        LayerDrawable track = new LayerDrawable(new Drawable[]{pill});
+        int side = (dp(row, TRACK_WIDTH_DP) - 2 * knobTravel(row)) / 2;
+        track.setPadding(side, 0, side, 0);
+        return track;
+    }
+
+    /**
+     * The middle of the knob's box, which the switch counts as the thumb's width and slides by:
+     * the track less the knob and its two gaps (20 dp).
+     */
+    private static int knobTravel(View row) {
+        return dp(row, TRACK_WIDTH_DP) - dp(row, KNOB_DP) - 2 * dp(row, KNOB_GAP_DP);
+    }
+
+    /**
+     * Puts [row]'s icon on a 30 dp tile of [color] with the glyph in white, inset 6 dp: a category's
+     * row on the main page and the rows that end it (HushGram's ScreenColors and CategoryTiles).
+     */
+    void paintTile(View row, int color, boolean enabled) {
+        ImageView icon = row.findViewById(android.R.id.icon);
+        if (icon == null || icon.getDrawable() == null) return;
+        ViewGroup.LayoutParams size = icon.getLayoutParams();
+        size.width = dp(row, CategoryTiles.TILE_DP);
+        size.height = dp(row, CategoryTiles.TILE_DP);
+        icon.setLayoutParams(size);
+        int glyph = dp(row, CategoryTiles.GLYPH_INSET_DP);
+        icon.setPadding(glyph, glyph, glyph, glyph);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        icon.setBackground(CategoryTiles.tile(row.getContext(), color));
+        icon.setImageAlpha(enabled ? 0xFF : 0x80);
+        if (icon.getParent() instanceof ViewGroup) {
+            ViewGroup frame = (ViewGroup) icon.getParent();
+            ViewGroup.LayoutParams frameSize = frame.getLayoutParams();
+            frameSize.width = dp(row, CategoryTiles.TILE_DP + 14);
+            frame.setLayoutParams(frameSize);
+        }
+    }
+
     /** {@link #paintSurface(View, Preference, boolean, boolean, boolean)} for a row a section doesn't hold, on the page itself. */
     void paintSurface(View row, Preference preference, boolean first, boolean last) {
         paintSurface(row, preference, first, last, !(preference.getParent() instanceof PreferenceCategory));
@@ -397,7 +490,7 @@ final class ScreenColors {
      * text wraps at any font size and the row grows to fit.
      */
     void paintSurface(View row, Preference preference, boolean first, boolean last, boolean overview) {
-        float radius = overview ? 0 : dp(row, 10);
+        float radius = overview ? 0 : dp(row, CARD_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(card);
         surface.setStroke(dp(row, 1), preference.isSelectable() ? interactionOutline(outline)
@@ -407,7 +500,7 @@ final class ScreenColors {
                 first ? radius : 0, first ? radius : 0,
                 last ? radius : 0, last ? radius : 0,
                 last ? radius : 0, last ? radius : 0});
-        int side = overview ? -dp(row, 1) : dp(row, 18);
+        int side = overview ? -dp(row, 1) : dp(row, CARD_SIDE_DP);
         Drawable inset = new InsetDrawable(surface, side, overview ? -dp(row, 1) : first ? dp(row, 4) : -dp(row, 1),
                 side, !overview && last ? dp(row, 4) : 0);
         row.setBackground(preference.isSelectable()
@@ -462,24 +555,6 @@ final class ScreenColors {
         row.setBackground(null);
         row.setPaddingRelative(dp(row, 20), dp(row, 18), dp(row, 20), dp(row, 4));
         row.setMinimumHeight(0);
-    }
-
-    /**
-     * The restart row, drawn as the button it is: a card on the 18 dp line with 8 dp of page above
-     * and below, rounded 12 dp and outlined in the heading colour, at least 56 dp tall. It stays a
-     * row of the list, at its top, so it shows on whatever page is open the moment a change waits.
-     */
-    void paintRestartBar(View row) {
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(card);
-        surface.setCornerRadius(dp(row, 12));
-        surface.setStroke(dp(row, 1), interactionOutline(heading, title));
-        Drawable inset = new InsetDrawable(surface, dp(row, 18), dp(row, 8), dp(row, 18), dp(row, 8));
-        row.setBackground(new RippleDrawable(interactionRipple(heading), inset, null).mutate());
-        row.setPaddingRelative(dp(row, 18 + 16), dp(row, 8 + 6), dp(row, 18 + 20), dp(row, 8 + 6));
-        row.setMinimumHeight(dp(row, 8 + 56 + 8));
-        TextView title = row.findViewById(android.R.id.title);
-        if (title != null) title.setTextColor(dimmedWhenDisabled(this.title));
     }
 
     /** Marks the chevron a row was given, so a recycled row's can be found and taken off. */

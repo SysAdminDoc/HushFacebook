@@ -484,7 +484,6 @@
     },
     {
       "paths": [
-        "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/QuickSetups.java",
         "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/ReopenSettingsAfterRestart.java",
         "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/ReportProblem.java",
         "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/SettingsSearch.java"
@@ -496,7 +495,7 @@
         "https://github.com/SysAdminDoc/hushfeed"
       ],
       "license": "GPL-3.0-only",
-      "changes": "The settings standard, copied from HushPinterest, which wrote these four against the same shared library from Hushfeed: the quick setups that turn a group of switches on together, the return to the settings page a restart was asked from, the report a problem page with its prefilled issue, and the search over the settings. The package and the app's name are Hushfacebook's, and ReportProblem's example of the line it writes names a Hushfacebook version and a Facebook build. Each file carries a 'Modified for Hushfacebook' line."
+      "changes": "The settings standard, copied from HushPinterest, which wrote these against the same shared library from Hushfeed: the return to the settings page a restart was asked from, the report a problem page with its prefilled issue, and the search over the settings. The package and the app's name are Hushfacebook's, and ReportProblem's example of the line it writes names a Hushfacebook version and a Facebook build. Each file carries a 'Modified for Hushfacebook' line."
     },
     {
       "paths": [
@@ -625,7 +624,7 @@
       "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Ported from HushGram's settings home: the groups its sections are sorted into, each group's name over its first section, and the row of chips over the sections with the copy that stays at the top of the list once the row scrolls off. Hushfacebook's 21 sections go into five groups of its own (Feed and posts, Videos, People and chats, Look and layout, Privacy and Hushfacebook). HushGram opens a section as a page of its own; here a section opens in place on the one list, so a section's chips swap the open section for another, a chip outside the picked group shows that group, and a jump leaves the pinned copy room. The group name's look is HushGram's paintGroupLabel, added to ScreenColors, and the chips' new-row dot is NewRowDots.paintTitle."
+      "changes": "Ported from HushGram's settings home: the groups its sections are sorted into, each group's name over its first section, and the row of chips over the sections with the copy that stays at the top of the list once the row scrolls off. Hushfacebook's 21 sections go into HushGram's five groups (Privacy, Content, Media and storage, Look, App). As in HushGram a section opens as a page of its own, whose chips swap it for another section; with Categories on their own page off, a section opens in place on the one list, a chip outside the picked group shows that group, and a jump leaves the pinned copy room. The group name's look is HushGram's paintGroupLabel, added to ScreenColors, and the chips' new-row dot is NewRowDots.paintTitle."
     },
     {
       "paths": [
@@ -636,7 +635,7 @@
       "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Ported from HushGram's category grid: the sections as tiles in two columns (three at 600 dp and wider) in one row of the list, each with its icon, title and intro, the open one outlined in the accent, and the tile's screen-reader button with its Expanded or Collapsed state. HushGram hands the grid its own section headings and opens a page or a section in place; here the grid takes Hushfacebook's sections as plain tiles (route id, title, intro, icon, open, new) from SettingsNavigation, which puts the open section's heading and rows under the tiles and folds it on a second tap, filters the tiles by the picked group chip, and keeps the switch (Settings.CATEGORY_GRID, under Appearance) through a pause."
+      "changes": "Ported from HushGram's category grid: the sections as tiles in two columns (three at 600 dp and wider) in one row of the list, each with its icon, title and intro, the open one outlined in the accent, and the tile's screen-reader button with its Expanded or Collapsed state. HushGram hands the grid its own section headings and opens a page or a section in place; here the grid takes Hushfacebook's sections as plain tiles (route id, title, intro, icon, open, new) from SettingsNavigation, which opens a tapped tile's section on its own page (or, with Categories on their own page off, puts its heading and rows under the tiles and folds it on a second tap), filters the tiles by the picked group chip, and keeps the switch (Settings.CATEGORY_GRID, under Appearance) through a pause."
     },
     {
       "paths": [
@@ -647,7 +646,7 @@
       "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Ported from HushGram's description info button: the ring with an i drawn at the end of a switch's title, beside the new-row dot when there is one, the finger's width of give around it, and the dialog with the description a tap on it shows. Hushfacebook draws every row anew, so the put-back for a reused row is gone, a search or a greyed-out switch passes no description instead of HushGram's searching flag, the dialog goes through the settings page's own show so it takes the screen's colours and closes with it, and the switch (Settings.DESCRIPTIONS_BEHIND_INFO, under Appearance) is kept through a pause."
+      "changes": "Ported from HushGram's description info button: the tinted disc with a ? drawn at the end of a switch's title, beside the new-row dot when there is one, the finger's width of give around it, and the dialog with the description a tap on it shows. Hushfacebook draws every row anew, so the put-back for a reused row is gone, a search or a greyed-out switch passes no description instead of HushGram's searching flag, the dialog goes through the settings page's own show so it takes the screen's colours and closes with it, and the switch (Settings.DESCRIPTIONS_BEHIND_INFO, under Appearance) is kept through a pause."
     },
     {
       "paths": [
@@ -658,7 +657,20 @@
       "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Ported from HushGram's MetaSees: the red ring with an ! in the leading icon's place and the red last line painted onto a marked switch's summary as the row binds, kept when the description goes behind the i, with the switch's own summary and search text left as they were. The key list is Hushfacebook's own, read from each switch's hook: held-back seen, typing, read, analytics, sensor, screenshot, link history and search history records, the chat connection without calls, game ad requests held back or answered, larger uploads, query values changed for this account, other feeds, orders, date ranges and results tabs asked for, and reply and translation requests nobody tapped for. HushGram's extras key for a row with no setting is gone, since every marked Hushfacebook row has its own switch, and the dark looks take their own brighter red."
+      "changes": "Ported from HushGram's MetaSees: the red ring with an ! in the leading icon's place and the red last line painted onto a marked switch's summary as the row binds, kept when the description goes behind the ?, with the switch's own summary and search text left as they were. The key list is Hushfacebook's own, read from each switch's hook: held-back seen, typing, read, analytics, sensor, screenshot, link history and search history records, the chat connection without calls, game ad requests held back or answered, larger uploads, query values changed for this account, other feeds, orders, date ranges and results tabs asked for, and reply and translation requests nobody tapped for. HushGram's extras key for a row with no setting is gone, since every marked Hushfacebook row has its own switch, and the dark looks take their own brighter red."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/CategoryTiles.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/PageHero.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/RiskNotice.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from classes inside HushGram's HushgramPreferenceFragment.java: the colored rounded tile behind each section's icon and its colors per section, the large tile and title that head a section's own page, and the notice under the settings header with its Got it. Each is a file of its own here. The tile colors map Hushfacebook's section icons, the page head takes Hushfacebook's side padding and its plain Back bar, and the notice's words are Hushfacebook's own (Facebook doesn't allow changed versions of its app, no ban reports so far, and the red ! switches), remembered in Hushfacebook's view store once Got it is tapped."
     },
     {
       "paths": [
