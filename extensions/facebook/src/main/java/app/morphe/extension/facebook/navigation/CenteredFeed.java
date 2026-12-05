@@ -66,8 +66,10 @@ public final class CenteredFeed {
      * groups, Pages and reels from a post. Its reels page, so they keep the whole screen.
      */
     static final String PAGE_SCREEN = StartTabRoute.PAGE_SCREEN;
-    /** The column's width, in dp: a small tablet's, and about what Facebook's web feed keeps to. */
-    static final int COLUMN_DP = 600;
+    /** The column's width in portrait, in dp. */
+    static final int COLUMN_DP = 720;
+    /** The column's width in landscape, in dp, so wide tablets don't leave excessive side margins. */
+    static final int LANDSCAPE_COLUMN_DP = 920;
     /** Scale applied to the horizontal Reels shelf in feed (width & height equally) on tablets. */
     private static final float REELS_SHELF_SCALE = 0.4f;
     /** How far below the window's top view a list can sit. The Home feed is about twenty down. */
@@ -260,9 +262,10 @@ public final class CenteredFeed {
         return rows > 0;
     }
 
-    /** The column's width in [view]'s pixels. */
+    /** The column's width in [view]'s pixels, wider in landscape so tablets don't look cramped. */
     static int columnPixels(View view) {
-        return Math.round(COLUMN_DP * view.getResources().getDisplayMetrics().density);
+        int dp = view.getWidth() > view.getHeight() ? LANDSCAPE_COLUMN_DP : COLUMN_DP;
+        return Math.round(dp * view.getResources().getDisplayMetrics().density);
     }
 
     /** The lists in [view] and below it, to [depth] down, not looking inside a list. */
