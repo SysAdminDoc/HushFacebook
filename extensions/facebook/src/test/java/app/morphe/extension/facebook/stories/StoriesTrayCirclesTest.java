@@ -187,4 +187,18 @@ public class StoriesTrayCirclesTest {
         tile.layout(0, 0, 332, 635);
         assertTrue(tile.getClipToOutline());
     }
+
+    @Test
+    @org.robolectric.annotation.Config(qualifiers = "w1000dp-h1400dp-mdpi")
+    public void tabletHalvesStoryTileWidthProportionallyWhenCenteredFeedIsOn() {
+        Settings.STORIES_TRAY_CIRCLES.save(false);
+        Settings.CENTER_FEED_ON_BIG_SCREENS.save(true);
+        try {
+            assertEquals(150, StoriesTrayCircles.tileWidth(app.morphe.extension.shared.Utils.getContext(), 300));
+            assertEquals(260, StoriesTrayCircles.tileHeight(150, 260));
+        } finally {
+            Settings.CENTER_FEED_ON_BIG_SCREENS.resetToDefault();
+            Settings.STORIES_TRAY_CIRCLES.resetToDefault();
+        }
+    }
 }

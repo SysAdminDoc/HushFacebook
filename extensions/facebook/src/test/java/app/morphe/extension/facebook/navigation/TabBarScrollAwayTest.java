@@ -1296,6 +1296,15 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    public void aTurnedReelsRowWithoutALaidOutListFitsTheWindow() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("on its side before the list lays out, a row taller than the window is capped to the window",
+                1600, TabBarScrollAway.rowFor(2198, -1, 0, 1600));
+    }
+
+    @Test
     public void theRowHeightsSeenAreKeptForEachWayUp() {
         // #531: a tablet started on its side after a start upright made its rows ahead with the
         // upright heights, which didn't match, so the reels came out short.

@@ -423,18 +423,29 @@ public final class TabBarScrollAway {
         Logger.printDebug(() -> "Top bars: a Reels row of " + height + (shown ? " on the Reels tab" : " made ahead")
                 + ", under the bars " + under + ", list " + list + ", tab padding " + tabPad + ", padding dropped " + dropped
                 + ", room the hidden tab bar frees " + freed);
-        if (list > 0 && window > 0 && height > window) {
-            Logger.printDebug(() -> "Top bars: a Reels row of " + height + " is taller than the window's "
-                    + window + ", worked out for the screen held the other way, made " + list);
-            HookStatus.bound(FAMILY, "Reels row under the top bar");
-            HookStatus.counted(FAMILY, REEL_ROW_TURNED);
-            return list;
-        }
         int setup = barSetup();
         boolean wide = wide();
         IntegerSetting rowMade = wide ? Stored.WIDE_ROW_MADE : Stored.ROW_MADE;
         IntegerSetting listSeen = wide ? Stored.WIDE_LIST_HEIGHT : Stored.LIST_HEIGHT;
         IntegerSetting setupSeen = wide ? Stored.WIDE_ROW_SETUP : Stored.ROW_SETUP;
+        if (window > 0 && height > window) {
+            int fit;
+            if (list > 0) {
+                fit = list;
+            } else if (listSeen.get() > 0 && listSeen.get() <= window
+                    && (setupSeen.get() == setup || sameListUnderTabBar(setupSeen.get(), setup))) {
+                fit = listSeen.get();
+            } else if (ReelsTabBarHidden.on() && !topBarKept(tabsOnTop)) {
+                fit = Math.max(1, window - ReelsTabBarHidden.navigationStrip() - ReelsTabBarHidden.pageTop());
+            } else {
+                fit = window;
+            }
+            Logger.printDebug(() -> "Top bars: a Reels row of " + height + " is taller than the window's "
+                    + window + ", worked out for the screen held the other way, made " + fit);
+            HookStatus.bound(FAMILY, "Reels row under the top bar");
+            HookStatus.counted(FAMILY, REEL_ROW_TURNED);
+            return fit;
+        }
         int wanted;
         boolean keptForRow = rowMade.get() == height && listSeen.get() > 0
                 && (setupSeen.get() == setup || sameListUnderTabBar(setupSeen.get(), setup));
@@ -530,6 +541,15 @@ public final class TabBarScrollAway {
      */
     public static int reelsListId() {
         return 0;
+    }
+
+    /** Whether [view] is a Reels viewer list, by its view id or the instances seen by this class. */
+    static boolean isReelsList(@Nullable View view) {
+        if (view == null) return false;
+        if (view == reelsList.get() || view == reelsTabList.get()) return true;
+        int id = reelsListId();
+        if (id == 0) id = listIdForTests;
+        return id != 0 && view.getId() == id;
     }
 
     /** The Reels list last found, held weakly, so each row doesn't search the main screen again. */
