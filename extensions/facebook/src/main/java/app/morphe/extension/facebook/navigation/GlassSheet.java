@@ -506,7 +506,7 @@ public final class GlassSheet {
      */
     static List<Drawable> drawnBy(View view) {
         List<Drawable> found = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && view.getForeground() != null) found.add(view.getForeground());
+        if (view.getForeground() != null) found.add(view.getForeground());
         Class<?> host = view.getClass();
         while (host != null && !LITHO_HOST.equals(host.getName())) host = host.getSuperclass();
         if (host == null) return found;
