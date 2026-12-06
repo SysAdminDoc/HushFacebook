@@ -40,7 +40,8 @@ class HideFeedsHeaderFixtureTest {
      * not the controller, and its Android 9 build keeps the registers with types of its own. 588
      * hands the controller over in v5 and the container in v10, the ends of a range call, on both
      * phone ABIs, with one container type and a controller of each ABI's own (read 2026-11-18).
-     * 589's arm64 build moves both one register up, to v6 and v11 (read 2026-12-02).
+     * 589's arm64 build moves both one register up, to v6 and v11 (read 2026-12-02), and its
+     * phone builds name the container LX/0291; and the controller LX/0Z9M; (read 2026-12-06).
      */
     private val expected = mapOf(
         "588.0.0.42.55" to mapOf(
@@ -49,8 +50,8 @@ class HideFeedsHeaderFixtureTest {
             "arm64-v8a-minapi28-storeless" to Triple("LX/01z9;", "LX/0jXj;", 5 to 10),
         ),
         "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to Triple("LX/0290;", "LX/0Jr4;", 6 to 11),
-            "armeabi-v7a" to Triple("LX/0290;", "LX/0Jr4;", 6 to 11),
+            "arm64-v8a" to Triple("LX/0291;", "LX/0Z9M;", 6 to 11),
+            "armeabi-v7a" to Triple("LX/0291;", "LX/0Z9M;", 6 to 11),
             "arm64-v8a-minapi28-storeless" to Triple("LX/029m;", "LX/0aJk;", 6 to 11),
         ),
     )
