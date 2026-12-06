@@ -11,9 +11,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.animation.ValueAnimator;
+import android.content.ContentResolver;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Insets;
+import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -475,7 +478,7 @@ public class RoundedTabBarTest {
         screen.tabBar.removeAllViews();
         FrameLayout[] tabs = new FrameLayout[6];
         for (int i = 0; i < tabs.length; i++) {
-            tabs[i] = new FrameLayout(screen.activity);
+            tabs[i] = new LensTab(screen.activity);
             tabs[i].addView(new View(screen.activity), new FrameLayout.LayoutParams(48, 48, Gravity.CENTER));
             screen.tabBar.addView(tabs[i], new LinearLayout.LayoutParams(120, 112));
         }
@@ -493,6 +496,54 @@ public class RoundedTabBarTest {
     private static void frame(long ms, Canvas canvas, GlassLook.Bubble bubble) {
         ShadowLooper.idleMainLooper(ms, TimeUnit.MILLISECONDS);
         bubble.draw(canvas);
+    }
+
+    /** One whole frame [ms] after the last, as the screen runs it: the clock moves on, [screen]'s pre-draw, then the bubble draws. */
+    private static void frame(long ms, RoundedTabBarForTests screen, Canvas canvas, GlassLook.Bubble bubble) {
+        ShadowLooper.idleMainLooper(ms, TimeUnit.MILLISECONDS);
+        screen.shaper.update();
+        bubble.draw(canvas);
+    }
+
+    /** Facebook moving the selection from [tabs] [from] to [to], and the next frame's pre-draw. */
+    private static void pick(RoundedTabBarForTests screen, View[] tabs, int from, int to) {
+        tabs[from].setSelected(false);
+        tabs[to].setSelected(true);
+        screen.shaper.update();
+    }
+
+    /**
+     * A tab that keeps the last animation matrix it was given, since Robolectric's render nodes
+     * keep none, the way the glass bubble magnifies the tabs under it (#640).
+     */
+    static final class LensTab extends FrameLayout {
+        /** The last matrix given, null for none. */
+        Matrix lens;
+
+        LensTab(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void setAnimationMatrix(Matrix matrix) {
+            super.setAnimationMatrix(matrix);
+            lens = matrix == null ? null : new Matrix(matrix);
+        }
+    }
+
+    /** How much larger [tab] draws under the glass bubble's lens: 1 with no lens on it. */
+    private static float zoomOf(View tab) {
+        Matrix lens = ((LensTab) tab).lens;
+        if (lens == null) return 1f;
+        float[] values = new float[9];
+        lens.getValues(values);
+        assertEquals("as much down as across", values[Matrix.MSCALE_X], values[Matrix.MSCALE_Y], 1e-6f);
+        // About the tab's middle, so it grows in place.
+        float[] middle = {tab.getWidth() / 2f, tab.getHeight() / 2f};
+        lens.mapPoints(middle);
+        assertEquals(tab.getWidth() / 2f, middle[0], 0.01f);
+        assertEquals(tab.getHeight() / 2f, middle[1], 0.01f);
+        return values[Matrix.MSCALE_X];
     }
 
     private static void assertBox(String what, RectF expected, RectF actual) {
@@ -597,8 +648,9 @@ public class RoundedTabBarTest {
         bubble.setCallback(null);
         Canvas canvas = new Canvas(Bitmap.createBitmap(720, 112, Bitmap.Config.ARGB_8888));
         for (int i = 0; i < 6; i++) frame(10, canvas, bubble);
-        assertEquals("the end behind waits", 124f, bubble.drawn.left, 0.01f);
-        assertTrue("the end in front is on its way", bubble.drawn.right > 236f && bubble.drawn.right < 476f);
+        assertTrue("on its way", bubble.drawn.centerX() > 180f && bubble.drawn.centerX() < 420f);
+        assertTrue("the end in front has gone further than the end behind",
+                bubble.drawn.right - 236f > bubble.drawn.left - 124f);
         assertTrue("so it stretches toward the new tab", bubble.drawn.width() > 112f);
 
         // A frame long in coming carries the slide one frame on, not to its end.
@@ -615,7 +667,8 @@ public class RoundedTabBarTest {
         tabs[0].setSelected(true);
         screen.shaper.update();
         for (int i = 0; i < 3; i++) frame(10, canvas, bubble);
-        assertEquals("going left, the right end waits", 476f, bubble.drawn.right, 0.01f);
+        assertTrue("going left, the left end is the one in front",
+                364f - bubble.drawn.left > 476f - bubble.drawn.right);
         assertTrue(bubble.drawn.left < 364f);
 
         float left = bubble.drawn.left;
@@ -656,6 +709,194 @@ public class RoundedTabBarTest {
         tabs[4].setSelected(false);
         screen.shaper.update();
         assertFalse("nothing picked, no bubble", screen.shaper.glass.bubbleIn(screen.tabBar));
+    }
+
+    @Test
+    public void theBubbleTakesAQuarterSecondSlowingAsItLandsAtThePhonesAnimationSpeed() {
+        // #640: about 250 ms, eased out with nothing past the tab, and as much longer or shorter as
+        // the phone's animator duration scale makes every animation. Before Android 13 that's the
+        // setting Developer options writes.
+        Settings.GLASS_TAB_BAR.save(true);
+        RoundedTabBarForTests screen = new RoundedTabBarForTests();
+        FrameLayout[] tabs = sixTabs(screen, 1);
+        GlassLook.Bubble bubble = screen.shaper.glass.bubble;
+        bubble.setCallback(null);
+        Canvas canvas = new Canvas(Bitmap.createBitmap(720, 112, Bitmap.Config.ARGB_8888));
+
+        pick(screen, tabs, 1, 2);
+        float middle = 180f;
+        float step = Float.MAX_VALUE;
+        for (int i = 0; i < 24; i++) {
+            frame(10, canvas, bubble);
+            float moved = bubble.drawn.centerX() - middle;
+            assertTrue("each frame it goes on toward the tab", moved > 0f);
+            assertTrue("a little less far than the frame before", moved <= step + 0.01f);
+            assertTrue("and never past the tab", bubble.drawn.centerX() <= 300f + 0.01f);
+            step = moved;
+            middle = bubble.drawn.centerX();
+        }
+        assertTrue("240 ms in, still landing", bubble.sliding);
+        frame(10, canvas, bubble);
+        frame(10, canvas, bubble);
+        assertFalse("260 ms in, landed", bubble.sliding);
+        assertBox("over the tab picked", new RectF(244, 7, 356, 105), bubble.drawn);
+
+        ContentResolver resolver = screen.activity.getContentResolver();
+        String scale = android.provider.Settings.Global.ANIMATOR_DURATION_SCALE;
+        android.provider.Settings.Global.putFloat(resolver, scale, 2f);
+        try {
+            pick(screen, tabs, 2, 4);
+            for (int i = 0; i < 49; i++) frame(10, canvas, bubble);
+            assertTrue("animations at 2x, it takes twice as long", bubble.sliding);
+            frame(10, canvas, bubble);
+            frame(10, canvas, bubble);
+            assertFalse(bubble.sliding);
+
+            android.provider.Settings.Global.putFloat(resolver, scale, 0.5f);
+            pick(screen, tabs, 4, 1);
+            for (int i = 0; i < 12; i++) frame(10, canvas, bubble);
+            assertTrue("at 0.5x, half as long", bubble.sliding);
+            frame(10, canvas, bubble);
+            frame(10, canvas, bubble);
+            assertFalse(bubble.sliding);
+            assertBox("back over the second tab", new RectF(124, 7, 236, 105), bubble.drawn);
+        } finally {
+            android.provider.Settings.Global.putFloat(resolver, scale, 1f);
+        }
+    }
+
+    @Test
+    @Config(sdk = 34)
+    public void fromAndroid13TheBubbleTakesTheAnimationSpeedAndroidGivesItsAnimators() throws Exception {
+        // #640: Android 13 made the scale every animator runs at readable, so that's the one used.
+        Settings.GLASS_TAB_BAR.save(true);
+        RoundedTabBarForTests screen = new RoundedTabBarForTests();
+        FrameLayout[] tabs = sixTabs(screen, 1);
+        GlassLook.Bubble bubble = screen.shaper.glass.bubble;
+        bubble.setCallback(null);
+        Canvas canvas = new Canvas(Bitmap.createBitmap(720, 112, Bitmap.Config.ARGB_8888));
+        Method scale = ValueAnimator.class.getMethod("setDurationScale", float.class);
+        scale.invoke(null, 2f);
+        try {
+            pick(screen, tabs, 1, 3);
+            for (int i = 0; i < 49; i++) frame(10, canvas, bubble);
+            assertTrue("animations at 2x, it takes twice as long", bubble.sliding);
+            frame(10, canvas, bubble);
+            frame(10, canvas, bubble);
+            assertFalse(bubble.sliding);
+        } finally {
+            scale.invoke(null, 1f);
+        }
+    }
+
+    @Test
+    public void theBubbleDrawsOutLikeALensOnTheWayAndSettlesBackRound() {
+        // #640, the way Instagram's glass tab bar does it: the bubble stretches along the way it
+        // goes and thins a little, then pulls back into its own shape as it lands. It's 112 by 98
+        // over a tab at rest.
+        Settings.GLASS_TAB_BAR.save(true);
+        RoundedTabBarForTests screen = new RoundedTabBarForTests();
+        FrameLayout[] tabs = sixTabs(screen, 0);
+        GlassLook.Bubble bubble = screen.shaper.glass.bubble;
+        bubble.setCallback(null);
+        Canvas canvas = new Canvas(Bitmap.createBitmap(720, 112, Bitmap.Config.ARGB_8888));
+
+        // From the first tab to the last, 600 px.
+        pick(screen, tabs, 0, 5);
+        float widest = 0f;
+        float thinnest = Float.MAX_VALUE;
+        float middle = 60f;
+        for (int i = 0; i < 30; i++) {
+            frame(10, canvas, bubble);
+            RectF at = bubble.drawn;
+            widest = Math.max(widest, at.width());
+            thinnest = Math.min(thinnest, at.height());
+            assertTrue("its middle only goes on toward the tab", at.centerX() >= middle - 0.01f);
+            assertTrue("never past the tab it goes to", at.right <= 716f + 0.01f);
+            assertTrue("nor back past the one it left", at.left >= 4f - 0.01f);
+            assertEquals("it keeps to the middle of the row's height", 56f, at.centerY(), 0.01f);
+            middle = at.centerX();
+        }
+        assertTrue("drawn out along the way it goes: " + widest, widest > 112f * 1.3f);
+        assertTrue("only so far, however far the tab: " + widest, widest <= 112f * 1.5f + 0.01f);
+        assertTrue("a little thinner while drawn out: " + thinnest, thinnest < 98f * 0.95f && thinnest >= 98f * 0.85f);
+        assertFalse(bubble.sliding);
+        assertBox("landed, it's round again over the tab", new RectF(604, 7, 716, 105), bubble.drawn);
+    }
+
+    @Test
+    public void theTabsUnderTheBubbleDrawALittleLargerWhileItSlides() {
+        // #640: like Instagram's glass, the bubble magnifies the tabs it passes over a little, and
+        // they're back to their own size once it lands or the glass goes.
+        Settings.GLASS_TAB_BAR.save(true);
+        RoundedTabBarForTests screen = new RoundedTabBarForTests();
+        FrameLayout[] tabs = sixTabs(screen, 1);
+        GlassLook.Bubble bubble = screen.shaper.glass.bubble;
+        bubble.setCallback(null);
+        Canvas canvas = new Canvas(Bitmap.createBitmap(720, 112, Bitmap.Config.ARGB_8888));
+        for (View tab : tabs) assertEquals("at rest nothing is magnified", 1f, zoomOf(tab), 0f);
+
+        pick(screen, tabs, 1, 3);
+        float passed = 1f;
+        for (int i = 0; i < 6; i++) {
+            frame(10, screen, canvas, bubble);
+            passed = Math.max(passed, zoomOf(tabs[2]));
+            assertEquals("tabs it doesn't reach stay their size", 1f, zoomOf(tabs[0]), 0f);
+            assertEquals(1f, zoomOf(tabs[4]), 0f);
+            assertEquals(1f, zoomOf(tabs[5]), 0f);
+            for (View tab : tabs) assertTrue("a tenth larger at most", zoomOf(tab) <= 1.1f + 1e-4f);
+        }
+        assertTrue("the tab it passes over grows: " + passed, passed > 1.05f);
+        for (int i = 0; i < 30; i++) frame(10, screen, canvas, bubble);
+        assertFalse(bubble.sliding);
+        for (View tab : tabs) assertNull("landed, every tab is its own size again", ((LensTab) tab).lens);
+
+        pick(screen, tabs, 3, 0);
+        float most = 1f;
+        for (int i = 0; i < 5; i++) {
+            frame(10, screen, canvas, bubble);
+            for (View tab : tabs) most = Math.max(most, zoomOf(tab));
+        }
+        assertTrue(most > 1.05f);
+        Settings.GLASS_TAB_BAR.save(false);
+        screen.shaper.update();
+        for (View tab : tabs) assertNull("glass off on the way, every tab is its own size at once", ((LensTab) tab).lens);
+    }
+
+    @Test
+    public void aFrameWithNothingPickedDoesntCostTheSlide() {
+        // #640: a frame between two tabs with none of them selected dropped the bubble, so on the
+        // next tab it only showed up there. It slides from where it was now, unless nothing was
+        // picked for a while.
+        Settings.GLASS_TAB_BAR.save(true);
+        RoundedTabBarForTests screen = new RoundedTabBarForTests();
+        FrameLayout[] tabs = sixTabs(screen, 1);
+        GlassLook glass = screen.shaper.glass;
+        GlassLook.Bubble bubble = glass.bubble;
+        bubble.setCallback(null);
+        Canvas canvas = new Canvas(Bitmap.createBitmap(720, 112, Bitmap.Config.ARGB_8888));
+
+        tabs[1].setSelected(false);
+        screen.shaper.update();
+        assertFalse("nothing picked, no bubble", glass.bubbleIn(screen.tabBar));
+        ShadowLooper.idleMainLooper(16, TimeUnit.MILLISECONDS);
+        tabs[3].setSelected(true);
+        screen.shaper.update();
+        assertTrue(glass.bubbleIn(screen.tabBar));
+        assertTrue("a frame later, it slides to the tab picked", bubble.sliding);
+        assertBox("from the one it left", new RectF(124, 7, 236, 105), bubble.from);
+        assertBox("to the tab picked", new RectF(364, 7, 476, 105), bubble.to);
+        for (int i = 0; i < 30; i++) frame(10, screen, canvas, bubble);
+        assertFalse(bubble.sliding);
+
+        tabs[3].setSelected(false);
+        screen.shaper.update();
+        ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS);
+        screen.shaper.update();
+        tabs[0].setSelected(true);
+        screen.shaper.update();
+        assertFalse("a second with nothing picked, it just shows on the tab", bubble.sliding);
+        assertBox("there", new RectF(4, 7, 116, 105), bubble.drawn);
     }
 
     @Test

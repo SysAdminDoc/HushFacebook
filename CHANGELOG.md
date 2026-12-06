@@ -11,6 +11,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * Instagram links in Facebook, a story's profile link included, open in a copy of Instagram under another package name when that's the app Android opens instagram.com links in. Facebook used to send them all to the official Instagram. If Android still picks the official app, choose your copy under `Instagram links open in` in Links and sharing, which lists the installed apps that take Instagram links. It starts on The app Android picks. (#679)
 * `Feed behind the status bar` under Appearance lets Home's posts scroll on up behind the clock and battery. Facebook stops them at a strip of the top bar's color there. At the top of your feed the strip keeps that color, and it clears as a post moves up under it. With `See-through bars` on, it's frosted like the bars, using your Bar opacity and Blur strength. The top bar still slides away as you scroll, and other tabs, Reels and anything opened full screen look the way they did. It needs Android 15 or newer and starts off. The idea and the code come from [HushGram](https://github.com/SysAdminDoc/HushGram). (#674)
 
+### Changed
+
+* The highlight in `Glass tab bar` moves more like Instagram's glass tab bar now. It slides to the tab you pick in about a quarter of a second and slows down as it lands, stretching out along the way and getting a little thinner, then settles back into its round shape. On Android 10 and newer the icons it passes over grow slightly, as if seen through a lens. It follows your phone's animation speed, so changing that in Developer options makes it slower or quicker, and with animations off it still just jumps. (#640)
+
 ### Fixed
 
 * `AMOLED black theme` stopped patching before it started on some 32-bit phones, saying the default `#000000` failed validation for `backgroundColour` (#685). Morphe Manager 2.10.2 and newer patches in its own Java, and on 32-bit ARM that Java gets powers, roots and absolute values wrong, so the color check refused every color. The theme patches and the custom app icons now do that math themselves.
