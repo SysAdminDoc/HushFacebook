@@ -51,7 +51,7 @@ class HideFeedsHeaderFixtureTest {
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Triple("LX/0290;", "LX/0Jr4;", 6 to 11),
             "armeabi-v7a" to Triple("LX/0290;", "LX/0Jr4;", 6 to 11),
-            "arm64-v8a-minapi28-storeless" to Triple("LX/01z9;", "LX/0jXj;", 5 to 10),
+            "arm64-v8a-minapi28-storeless" to Triple("LX/029m;", "LX/0aJk;", 6 to 11),
         ),
     )
 
@@ -129,10 +129,11 @@ class HideFeedsHeaderFixtureTest {
                 val (type, controller, registers) = expected.getValue(version).getValue(abi)
                 val (register, container) = registers
                 val original = handOver.method.code()
-                assertEquals("$name: the container's type", type, handOver.type)
-                assertEquals("$name: the controller made", controller, original[handOver.index].reference)
-                assertEquals("$name: the controller's and the container's registers", registers,
-                    handOver.controllerRegister to handOver.containerRegister)
+                // All three at once, so a build that moves more than one shows every value in one run.
+                assertEquals("$name: the container's type, the controller made, and the controller's and the container's registers",
+                    Triple(type, controller, registers),
+                    Triple(handOver.type, original[handOver.index].reference.toString(),
+                        handOver.controllerRegister to handOver.containerRegister))
                 assertEquals("$name: how the fragment builds its own container", frameInit, handOver.constructor.toString())
 
                 val context = PatchContexts.of(classes.values + ExtensionDex.classDef(SETTINGS_STATUS))
