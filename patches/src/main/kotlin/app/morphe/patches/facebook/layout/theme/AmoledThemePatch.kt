@@ -19,6 +19,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
 import app.morphe.patches.facebook.misc.settings.declaredInHierarchy
+import app.morphe.patches.facebook.shared.PatcherMath
 import app.morphe.patches.shared.misc.extension.EXTENSION_CLASS_DESCRIPTOR
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.colorOption
@@ -271,7 +272,7 @@ internal fun contrast(first: Int, second: Int): Double {
 internal fun luminance(colour: Int): Double {
     fun linear(shift: Int): Double {
         val channel = (colour shr shift and 0xFF) / 255.0
-        return if (channel <= 0.04045) channel / 12.92 else Math.pow((channel + 0.055) / 1.055, 2.4)
+        return if (channel <= 0.04045) channel / 12.92 else PatcherMath.pow((channel + 0.055) / 1.055, 2.4)
     }
     return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
 }

@@ -35,6 +35,13 @@
       "changes": "Written for Hushfacebook from Facebook 582: one check for each way a build reads a MobileConfig flag (straight from the config, through a static helper, or through a helper that casts its argument to the config first), shared by the patches that hook a flag read."
     },
     {
+      "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/shared/PatcherMath.kt"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #685: powers, roots, atan2, a finite check and fixed decimals built from StrictMath.exp, StrictMath.log, comparisons and arithmetic, for patch code that runs in Morphe Manager's 32-bit ARM JVM, whose interpreter gets java.lang.Math's pow, sqrt, abs(double) and the rest wrong."
+    },
+    {
       "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/layout/theme/StyleableTokens.kt"],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",

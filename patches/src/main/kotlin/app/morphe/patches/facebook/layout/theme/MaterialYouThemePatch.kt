@@ -17,6 +17,7 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.shared.PatcherMath
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
@@ -42,9 +43,6 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-import kotlin.math.abs
-import kotlin.math.cbrt
-import kotlin.math.pow
 
 internal const val MATERIAL_YOU = "Lapp/morphe/extension/facebook/theme/MaterialYouTheme;"
 
@@ -187,8 +185,8 @@ internal fun nightTone(value: String): NightTone? {
         else -> return null
     }
     val lightness = lstar(r, g, b)
-    val tone = TONES.minBy { abs(it - lightness) }
-    return if (abs(tone - lightness) <= MAX_TONE_DISTANCE) NightTone(accent, tone) else null
+    val tone = TONES.minBy { PatcherMath.abs(it - lightness) }
+    return if (PatcherMath.abs(tone - lightness) <= MAX_TONE_DISTANCE) NightTone(accent, tone) else null
 }
 
 /** An opaque `#rrggbb` or `#ffrrggbb`, as an int, or null for anything else. */
@@ -214,10 +212,10 @@ internal fun isFacebookBlue(r: Int, g: Int, b: Int): Boolean {
 internal fun lstar(r: Int, g: Int, b: Int): Double {
     fun linear(channel: Int): Double {
         val c = channel / 255.0
-        return if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+        return if (c <= 0.04045) c / 12.92 else PatcherMath.pow((c + 0.055) / 1.055, 2.4)
     }
     val y = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-    return if (y <= 216.0 / 24389.0) y * 24389.0 / 27.0 else 116.0 * cbrt(y) - 16.0
+    return if (y <= 216.0 / 24389.0) y * 24389.0 / 27.0 else 116.0 * PatcherMath.cbrt(y) - 16.0
 }
 
 /**

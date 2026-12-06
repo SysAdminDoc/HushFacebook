@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.facebook.misc.appicons
 
+import app.morphe.patches.facebook.shared.PatcherMath
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.xml.sax.ErrorHandler
@@ -18,9 +19,6 @@ import java.util.Locale
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.parsers.ParserConfigurationException
-import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.hypot
 import kotlin.math.max
 
 /*
@@ -163,7 +161,7 @@ private fun viewBox(root: Element, refuse: (String) -> Nothing): DoubleArray {
     val written = root.getAttribute("viewBox").trim()
     if (written.isNotEmpty()) {
         val numbers = written.split(Regex("""[\s,]+""")).map { it.toDoubleOrNull() }
-        if (numbers.size != 4 || numbers.any { it == null || !it.isFinite() }) refuse("has a viewBox, \"$written\", that isn't four numbers.")
+        if (numbers.size != 4 || numbers.any { it == null || !PatcherMath.isFinite(it) }) refuse("has a viewBox, \"$written\", that isn't four numbers.")
         val box = numbers.map { it!! }.toDoubleArray()
         if (box[2] <= 0 || box[3] <= 0) refuse("has a viewBox with no width or height.")
         return box
@@ -173,7 +171,7 @@ private fun viewBox(root: Element, refuse: (String) -> Nothing): DoubleArray {
         val match = Regex("""(${SVG_NUMBER.pattern})\s*([a-z]*)""").matchEntire(text.lowercase(Locale.ROOT))
         val scale = match?.groupValues?.get(2)?.let { UNITS[it] }
         val value = match?.groupValues?.get(1)?.toDoubleOrNull()
-        if (value == null || scale == null || value <= 0 || !value.isFinite()) {
+        if (value == null || scale == null || value <= 0 || !PatcherMath.isFinite(value)) {
             refuse("has no viewBox, and its $name, \"$text\", isn't a size it can read. Give the <svg> a viewBox.")
         }
         return value * scale
@@ -321,13 +319,13 @@ private class SvgReader(val out: Document, val refuse: (String) -> Nothing) {
                     if (numbers.size != 6) wrong()
                     val (a, b, c, d) = numbers
                     // A group moves, turns and scales along its own axes; a matrix that also slants can't be one.
-                    val scaleX = hypot(a, b)
-                    if (scaleX == 0.0 || abs(a * c + b * d) > 1e-6 * max(1.0, scaleX * hypot(c, d))) {
+                    val scaleX = PatcherMath.hypot(a, b)
+                    if (scaleX == 0.0 || PatcherMath.abs(a * c + b * d) > 1e-6 * max(1.0, scaleX * PatcherMath.hypot(c, d))) {
                         refuse("has a <$name> whose transform slants it, which a vector drawable can't draw.")
                     }
                     group.setAttribute("android:translateX", number(numbers[4]))
                     group.setAttribute("android:translateY", number(numbers[5]))
-                    group.setAttribute("android:rotation", number(Math.toDegrees(atan2(b, a))))
+                    group.setAttribute("android:rotation", number(Math.toDegrees(PatcherMath.atan2(b, a))))
                     group.setAttribute("android:scaleX", number(scaleX))
                     group.setAttribute("android:scaleY", number((a * d - b * c) / scaleX))
                 }
@@ -507,7 +505,7 @@ private class SvgReader(val out: Document, val refuse: (String) -> Nothing) {
             val parts = call.groupValues[1].split(Regex("""[\s,/]+""")).filter { it.isNotEmpty() }
             if (parts.size !in 3..4) unread()
             val channels = parts.take(3).map { part ->
-                val number = part.removeSuffix("%").toDoubleOrNull()?.takeIf { it.isFinite() } ?: unread()
+                val number = part.removeSuffix("%").toDoubleOrNull()?.takeIf { PatcherMath.isFinite(it) } ?: unread()
                 Math.round((if (part.endsWith("%")) number * 2.55 else number).coerceIn(0.0, 255.0)).toInt()
             }
             val alpha = parts.getOrNull(3)?.let { Math.round(fraction(it, what) * 255).toInt() } ?: 0xff
@@ -518,17 +516,17 @@ private class SvgReader(val out: Document, val refuse: (String) -> Nothing) {
 
     /** A number from 0 to 1, or a percentage. */
     private fun fraction(value: String, what: String): Double {
-        val number = value.removeSuffix("%").trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+        val number = value.removeSuffix("%").trim().toDoubleOrNull()?.takeIf { PatcherMath.isFinite(it) }
             ?: refuse("has a $what, \"$value\", that isn't a number.")
         return (if (value.endsWith("%")) number / 100 else number).coerceIn(0.0, 1.0)
     }
 
     private fun plainNumber(value: String, what: String): Double =
-        value.toDoubleOrNull()?.takeIf { it.isFinite() } ?: refuse("has a $what, \"$value\", that isn't a number.")
+        value.toDoubleOrNull()?.takeIf { PatcherMath.isFinite(it) } ?: refuse("has a $what, \"$value\", that isn't a number.")
 
     /** A length in the SVG's own units, written plain or in px. */
     private fun length(value: String, what: String): Double =
-        value.trim().removeSuffix("px").trim().toDoubleOrNull()?.takeIf { it.isFinite() }
+        value.trim().removeSuffix("px").trim().toDoubleOrNull()?.takeIf { PatcherMath.isFinite(it) }
             ?: refuse("has a $what, \"$value\", that isn't a plain length. Write lengths in the SVG's own units.")
 
     private fun Element.length(name: String): Double = getAttribute(name).trim().takeIf { it.isNotEmpty() }?.let { length(it, name) } ?: 0.0
@@ -549,7 +547,7 @@ private class SvgReader(val out: Document, val refuse: (String) -> Nothing) {
 
     /** [value] in seven significant digits, spelled out with no exponent. A number too large to draw is refused. */
     fun number(value: Double): String {
-        if (!value.isFinite()) refuse("has a number too large to draw.")
+        if (!PatcherMath.isFinite(value)) refuse("has a number too large to draw.")
         val text = BigDecimal(value).round(MathContext(7)).stripTrailingZeros().toPlainString()
         return if (text == "-0") "0" else text
     }

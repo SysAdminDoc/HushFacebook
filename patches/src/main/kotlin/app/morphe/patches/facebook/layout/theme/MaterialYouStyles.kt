@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.layout.theme
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
+import app.morphe.patches.facebook.shared.PatcherMath
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.Opcode
@@ -25,12 +26,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.util.Locale
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import kotlin.math.abs
-import kotlin.math.cbrt
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /*
@@ -569,7 +567,7 @@ internal data class NightShade(val accent: Boolean, val lightness: Int, val alph
     val stateList: String
         get() {
             val base = NightTone(accent, TONES.filter { it in 10..95 }.minBy { abs(it - lightness) }).systemColor
-            val alphaAttribute = if (alpha == 0xFF) "" else " android:alpha=\"%.4f\"".format(Locale.ROOT, alpha / 255.0)
+            val alphaAttribute = if (alpha == 0xFF) "" else " android:alpha=\"${PatcherMath.fixed(alpha / 255.0, 4)}\""
             return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
                 "<selector xmlns:android=\"http://schemas.android.com/apk/res/android\">\n" +
                 "    <item android:color=\"$base\" android:lStar=\"$lightness.0\"$alphaAttribute />\n" +
@@ -618,14 +616,14 @@ internal fun fixedPaletteColour(accent: Boolean, lightness: Double): Int {
 
 private fun linear(channel: Int): Double {
     val c = channel / 255.0
-    return if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    return if (c <= 0.04045) c / 12.92 else PatcherMath.pow((c + 0.055) / 1.055, 2.4)
 }
 
 // D65 white, as sRGB defines it, the same as TonePalette's.
 private const val XN = 0.95047
 private const val ZN = 1.08883
 
-private fun labF(t: Double) = if (t > 216.0 / 24389.0) cbrt(t) else (24389.0 / 27.0 * t + 16) / 116
+private fun labF(t: Double) = if (t > 216.0 / 24389.0) PatcherMath.cbrt(t) else (24389.0 / 27.0 * t + 16) / 116
 
 private fun labInverse(f: Double): Double {
     val cube = f * f * f
@@ -648,7 +646,7 @@ private fun fromLab(l: Double, a: Double, b: Double): Int {
     val y = labInverse(fy)
     val z = labInverse(fy - b / 200) * ZN
     fun channel(linear: Double): Int {
-        val c = if (linear <= 0.0031308) 12.92 * linear else 1.055 * linear.pow(1 / 2.4) - 0.055
+        val c = if (linear <= 0.0031308) 12.92 * linear else 1.055 * PatcherMath.pow(linear, 1 / 2.4) - 0.055
         return (c.coerceIn(0.0, 1.0) * 255).roundToInt()
     }
     return -0x1000000 or (channel(3.2406 * x - 1.5372 * y - 0.4986 * z) shl 16) or
