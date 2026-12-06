@@ -54,7 +54,7 @@ param(
     # The walk, step by step. A link is opened and swiped -Swipes times. "tap:<label>" taps the
     # node whose text or description is exactly <label>, from a fresh dump, scrolling back up to
     # find it, and only labels that open or expand something belong here: never Like, Follow,
-    # Add friend, Send or a person. "longpress" holds the screen's center line 3/8 of the way down,
+    # Add friend, Send or a person. "longpress" holds the screen's center line 1/4 of the way down,
     # "back" goes back.
     # "query" types $AuditQuery into the search field fb://search just opened and submits it.
     # No fb://groups or fb://friends: all-on hides those tabs, and their links then land nowhere
@@ -939,7 +939,8 @@ function Get-Report([string]$Path) {
 # The accordion's category routes, followed by its Support section.
 function Get-SettingsPages {
     $source = Join-Path $PSScriptRoot '..\extensions\facebook\src\main\java\app\morphe\extension\facebook\settings\SettingsNavigation.java'
-    $pages = [regex]::Matches([IO.File]::ReadAllText($source), 'section\("([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+    # A section is declared section("Name", ...), or since the HushGram look section(CategoryGroups.X, "Name", ...).
+    $pages = [regex]::Matches([IO.File]::ReadAllText($source), 'section\((?:CategoryGroups\.\w+,\s*)?"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
     if (-not $pages) { throw "No settings pages found in $source" }
     # "" captures the main list before opening each category in place.
     return @('') + @($pages) + @('support')
@@ -947,9 +948,11 @@ function Get-SettingsPages {
 
 # The Hush settings screen by its own words. The Hushfacebook name scrolls away with the header, so
 # a page opened at its section, or scrolled to the bottom, shows only the fixed toolbar's list
-# toggle, under either of its labels and in the page's language.
+# toggle, under either of its labels and in the page's language. Since the HushGram look a section's
+# own page has no list toggle (the list view and the main page keep it), only its Search settings
+# field, so that counts too (the S22's 0.27.0 walk read every section NOT OPENED without it).
 function Test-SettingsScreen([string[]]$Text, [object]$Rows) {
-    foreach ($label in @('Hushfacebook', 'Show all settings as a list', 'Show settings by category')) {
+    foreach ($label in @('Hushfacebook', 'Show all settings as a list', 'Show settings by category', 'Search settings')) {
         $words = $label
         if ($Rows -is [Collections.IDictionary] -and $Rows.Contains($label) -and -not [string]::IsNullOrEmpty([string]$Rows[$label])) {
             $words = [string]$Rows[$label]
@@ -1108,8 +1111,10 @@ if ($MinimumTapY -ge $height) { throw 'MinimumTapY must be below the bottom of t
 $swipeX = [int]($width / 2); $swipeFrom = [int]($height * 0.75); $swipeTo = [int]($height * 0.3)
 # A reel waiting for Tap to play has Facebook's play button at the middle of the screen, which takes
 # a hold there as a press of its own: the reel stays paused and Hold a reel for 2x never hears it.
-# 3/8 of the way down is still the reel and clear of that button.
-$holdY = [int]($height * 0.375)
+# `Speaker above the play button` (#665, on in the all-on profile) puts the speaker just above it, at
+# about 3/8 of the way down on the S22, where the hold then unmuted the reel instead. A quarter of the
+# way down is still the reel and clear of both.
+$holdY = [int]($height * 0.25)
 $sdk = [int](((Invoke-Adb shell getprop ro.build.version.sdk) -join '').Trim())
 if ($Locales.Count -gt 0 -and $sdk -lt 33) { throw 'App-locale passes require Android 13 or newer.' }
 $stateBefore = [ordered]@{ schema = 1; serial = $Serial; device = $deviceIdentity; package = $Package
