@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -190,11 +191,5 @@ internal fun BytecodePatchContext.markControlsSpeakerHooked() {
         it.name == CONTROLS_SPEAKER_STUB && it.returnType == "Z" && it.parameterTypes.isEmpty() &&
             AccessFlags.STATIC.isSet(it.accessFlags)
     } ?: throw PatchException("$PAUSED_REEL_BUTTONS has no static Z $CONTROLS_SPEAKER_STUB()")
-    stub.addInstructions(
-        0,
-        """
-            const/4 v0, 0x1
-            return v0
-        """,
-    )
+    stub.returnEarly(true)
 }
