@@ -69,7 +69,13 @@ internal fun viewerExitSound(owner: ClassDef, resolve: (MethodReference) -> Meth
     if ((code[compare] as ThreeRegisterInstruction).registerB != time) {
         throw PatchException("$VIEWER_PATCH: $where weighs something other than the time it takes")
     }
-    val logs = (compare + 1..minOf(compare + 3, code.lastIndex)).any {
+    // 589 branches on the weighing and names the marker point on either arm, one of them past a
+    // goto, so the log is looked for along the flow, up to four steps past the cmp-long.
+    val flow = ControlFlow.of(method)
+    val near = mutableSetOf<Int>()
+    var front = listOf(compare)
+    repeat(4) { front = front.flatMap { flow.normal[it] }.filter { near.add(it) } }
+    val logs = near.any {
         ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == SOUND_ON_WHEN_EXIT ||
             tableStringAt(code, it, resolve) == SOUND_ON_WHEN_EXIT
     }
@@ -77,7 +83,6 @@ internal fun viewerExitSound(owner: ClassDef, resolve: (MethodReference) -> Meth
 
     // The ask goes right after the move-result-wide, so only that may lead there.
     val askAt = take + 2
-    val flow = ControlFlow.of(method)
     for (index in code.indices) {
         if (index != take + 1 && askAt in flow.normal[index] + flow.exceptional[index]) {
             throw PatchException("$VIEWER_PATCH: $where has a jump past the time it takes")
