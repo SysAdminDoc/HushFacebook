@@ -2,6 +2,12 @@
 
 Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are in the [changelog archive](docs/changelog-archive.md).
 
+## Unreleased
+
+### Fixed
+
+* **Tooling:** After holding a reel, the device walk no longer mistakes the reel's own play button, times or speed for something opened over it. On the S22 that sent a Back that closed the reel viewer once a hold started the reel playing. The walk also stops asking for the Support page the new settings look dropped, the smoke check reads sections listed with their category group again, and `Skip location prompts` joins the families that wait on what Facebook serves, since its check only runs when Facebook sends the location page.
+
 ## 0.27.0 (2026-12-06)
 
 * Hushfacebook v0.27.0 has 132 patches for Facebook 589.0.0.103.55. It needs Morphe Manager 2.10.2 or newer, so update Manager first, then patch 589.0.0.103.55 with the same signing key and your settings carry over. The Hush settings have a new look, with sections on cards in five groups, a page of their own for each section and a green button when a switch needs a restart. Picking an `App icon` now swaps out Facebook's own icon too, and `Icon picture` takes your own PNG or SVG. There's plenty more, from a picture of your own behind the Home feed and a top bar color to `Back on Home leaves Facebook` and a long list of reel fixes.

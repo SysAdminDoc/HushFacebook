@@ -8,7 +8,7 @@ if ($parseErrors.Count) { throw ($parseErrors -join "`n") }
 $testFunctions = @('Assert-AuditLease', 'Assert-AuditSteps', 'Assert-AuditForeground', 'Invoke-Adb',
     'Get-AuditLocales', 'Get-AuditNightMode', 'Restore-AuditState', 'Format-Shell',
     'New-AuditBaseline', 'Get-AuditOff', 'Compare-AuditWalk', 'Test-AuditBaseline', 'Publish-AuditBaseline', 'Save-SettingsPages', 'Get-SettingsPages', 'Test-AuditSectionShown', 'Test-SettingsScreen', 'Get-AuditLocaleTable', 'Write-Step', 'Test-AuditDestination', 'Test-AuditNodeHolds', 'Test-AuditTapCovered', 'Select-AuditTapNode', 'Select-AuditQueryField', 'Find-AuditTapNode', 'Get-UiNodes', 'Send-Profile', 'Test-AuditLocaleList', 'Get-AuditLauncher', 'Get-Report',
-    'Test-AuditReelViewer', 'Get-AuditReelProof', 'Close-AuditHoldCover', 'Open-AuditRoute', 'Test-AuditKeyboard', 'Test-AuditSettingsRestored', 'ConvertFrom-AuditJsonTable', 'Resolve-AuditStateBefore', 'Get-AuditCrashes')
+    'Test-AuditReelViewer', 'Get-AuditReelProof', 'Close-AuditHoldCover', 'Get-AuditCoverWords', 'Test-AuditNewWords', 'Open-AuditRoute', 'Test-AuditKeyboard', 'Test-AuditSettingsRestored', 'ConvertFrom-AuditJsonTable', 'Resolve-AuditStateBefore', 'Get-AuditCrashes')
 foreach ($functionName in $testFunctions) {
     $definition = $auditAst.Find({ param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $functionName
@@ -827,9 +827,9 @@ try {
     Assert-That (-not [IO.File]::ReadAllText($Expectations).Contains("`r")) 'The promoted baseline has CR line endings.'
 
     $declaredPages = @(Get-SettingsPages)
-    Assert-That ($declaredPages.Count -eq 23 -and $declaredPages[0] -ceq '') 'The settings sweep did not include the home list, all 21 categories and Support.'
-    Assert-That (@($declaredPages | Select-Object -Unique).Count -eq 23) 'The settings sweep included a route more than once.'
-    Assert-That ($declaredPages -cnotcontains 'more' -and $declaredPages[-1] -ceq 'support') 'The settings sweep still uses More or omits Support.'
+    Assert-That ($declaredPages.Count -eq 22 -and $declaredPages[0] -ceq '') 'The settings sweep did not include the home list and all 21 categories.'
+    Assert-That (@($declaredPages | Select-Object -Unique).Count -eq 22) 'The settings sweep included a route more than once.'
+    Assert-That ($declaredPages -cnotcontains 'more' -and $declaredPages -cnotcontains 'support') 'The settings sweep still asks for More or the old Support page.'
     function Start-Sleep { param([int]$Seconds, [int]$Milliseconds) }
     # The settings title moves every frame, and an emulator's uiautomator then loses the window's
     # root now and then: a run of misses still reads the screen, and a screen that never dumps doesn't.
@@ -1063,17 +1063,6 @@ try {
         $record.sectionRows = 4
         $script:pageAck = ConvertTo-Json -InputObject $record -Compress -Depth 5
         Assert-That (-not @(Save-SettingsPages 'dark-de-home-rows' 'de')[0].Opened) 'The main list claimed children for an absent target.'
-
-        $script:settingsPage = 'support'
-        $script:pageAck = '{"schema":3,"route":"support","title":"Hilfe","locale":"de-DE","localeTags":["de-rde","de"],"expandedSections":["News feed","support"],"sectionRows":4,"targetExpanded":true}'
-        $supportPage = @(Save-SettingsPages 'dark-de-support' 'de')[0]
-        Assert-That ($supportPage.Opened -and $supportPage.Name -ceq 'support') 'The translated Support section was omitted or used its lowercase route as the translation key.'
-        $record = $script:pageAck | ConvertFrom-Json
-        $record.expandedSections = @('News feed')
-        $record.targetExpanded = $false
-        $record.sectionRows = 0
-        $script:pageAck = ConvertTo-Json -InputObject $record -Compress -Depth 5
-        Assert-That (-not @(Save-SettingsPages 'dark-de-support-collapsed' 'de')[0].Opened) 'The collapsed Support header passed without its content.'
     } finally {
         $script:settingsPage = 'News feed'
     }
@@ -1164,7 +1153,12 @@ try {
         $sheet = [pscustomobject]@{ text = 'Newest'; 'content-desc' = '' }
         $loading = @([pscustomobject]@{ text = ''; 'content-desc' = 'Loading' }, [pscustomobject]@{ text = 'Add a comment'; 'content-desc' = 'Add a comment' })
         $spinner = [pscustomobject]@{ text = ''; 'content-desc' = 'Loading' }
+        # The S22's 0.27.0 walk: the hold played a waiting reel to its end, and its play button came back.
+        $ended = @([pscustomobject]@{ text = ''; 'content-desc' = 'Reel' }, [pscustomobject]@{ text = ''; 'content-desc' = 'Play' },
+            [pscustomobject]@{ text = '0:20 / 0:20'; 'content-desc' = '2x' })
         $cases = @(
+            @{ Screens = @(, $ended); Before = @('Reel', 'Playback position'); Backs = 0; Name = 'a held reel that played to its end' },
+            @{ Screens = @(@($ended + $sheet), $ended); Before = @('Reel', 'Playback position'); Backs = 1; Name = 'a sheet over a reel that played to its end' },
             @{ Screens = @(, @($reel)); Backs = 0; Name = 'a hold that opened nothing' },
             @{ Screens = @(, @()); Backs = 0; Name = 'a playing reel' },
             @{ Screens = @(@($sheet), @($reel)); Backs = 1; Name = 'the share sheet' },
