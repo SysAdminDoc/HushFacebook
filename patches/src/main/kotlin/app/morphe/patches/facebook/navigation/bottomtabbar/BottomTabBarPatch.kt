@@ -64,6 +64,8 @@ internal const val OVERRIDE = "$BOTTOM_TAB_BAR->override(I)I"
  * SurfaceView, so while it's on, Turn off HDR brightness's player hook, when that patch is in too,
  * puts feed videos on their TextureView (#250, TextureVideo.kt). Hide the status bar works the same way, and
  * one hook closes the strip Facebook draws behind the bar once it's gone (see StatusBarStrip.kt).
+ * Feed behind the status bar needs none either: the same draws run Home's feed on up behind the
+ * status bar (discussion #674, FeedReach.java).
  * Light bars on the Reels tab keeps that tab's bars light in light mode (#423, LightReelsTabBars.kt).
  * Light tab bar in dark mode keeps the tab bar's light colours in dark mode (#641, LightTabBarInDarkMode.kt).
  * Hide the tab bar on the Reels tab takes the bar off that tab alone (ReelsTabBarHidden.kt).
@@ -86,6 +88,7 @@ val bottomTabBarPatch = patch(
         "color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps " +
         "Facebook's own, and it works with the see-through bars on or off. `Home feed picture` puts a picture " +
         "of yours behind the Home feed, cut to fit and still while the posts scroll over it. " +
+        "`Feed behind the status bar` lets Home's posts scroll on up behind the clock and battery. " +
         "Another hides the phone's status bar on the main screen until you swipe down " +
         "from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides " +
         "the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the " +

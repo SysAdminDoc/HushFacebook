@@ -523,6 +523,7 @@ final class SwitchLabels {
         if (setting == Settings.HOME_TAB_SETTINGS) return L10n.t("Hold the Home tab for Hushfacebook settings");
         if (setting == Settings.HOME_TAB_POST_AGE) return L10n.t("Hold the Home tab to pick a post age");
         if (setting == Settings.TRANSLUCENT_BARS) return L10n.t("See-through bars");
+        if (setting == Settings.FEED_BEHIND_STATUS_BAR) return L10n.t("Feed behind the status bar");
         if (setting == Settings.ROUNDED_TAB_BAR) return L10n.t("Rounded tab bar");
         if (setting == Settings.GLASS_TAB_BAR) return L10n.t("Glass tab bar");
         if (setting == Settings.HIDE_STATUS_BAR) return L10n.t("Hide the status bar");

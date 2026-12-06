@@ -290,6 +290,11 @@ final class HushfacebookPages {
             // Asked as each frame draws too, so a new number shows when these settings close (#425).
             appearance.addPreference(HushfacebookPreferenceFragment.opacityRow(context));
             appearance.addPreference(HushfacebookPreferenceFragment.blurRow(context));
+            // Asked as each frame of the main screen draws, with See-through bars on or off (discussion #674).
+            appearance.addPreference(toggle(context, Settings.FEED_BEHIND_STATUS_BAR,
+                    L10n.t("On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock "
+                            + "and battery instead of stopping at a strip of the top bar's color. With See-through bars "
+                            + "on, that strip is frosted like the bars. Needs Android 15 or newer.")));
             // Asked as each frame of the main screen draws, with See-through bars on or off (#671).
             ValueRows.TopBarColorRow topBarColor = page.topBarColorRow(context, false);
             ValueRows.TopBarColorRow topBarSecondColor = page.topBarColorRow(context, true);

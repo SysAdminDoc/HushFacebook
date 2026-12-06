@@ -2939,6 +2939,9 @@ The see-through bars keep %1$s percent of their color.	Прозрачните л
 Blur strength	Сила на размиването
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	Колко размиват прозрачните ленти новините зад себе си, в проценти от обичайното размиване, от %1$s, без размиване, до %2$s. Остави празно за %3$s. Размиването изисква Android 12 или по-нов.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	Новините зад лентата на състоянието
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	В Начало новините продължават нагоре зад лентата на състоянието на телефона, така че публикациите минават под часа и батерията, вместо да спират при ивица в цвета на горната лента. С Прозрачни ленти тази ивица става от матово стъкло като лентите. Изисква Android 15 или по-нов.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	Прозрачните ленти размиват новините зад себе си обичайно. Въведи число, за да го промениш.
 # context: summary of that row when it's 0

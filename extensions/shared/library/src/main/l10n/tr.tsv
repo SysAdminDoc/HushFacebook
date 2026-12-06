@@ -2939,6 +2939,9 @@ The see-through bars keep %1$s percent of their color.	Saydam çubuklar renginin
 Blur strength	Bulanıklık gücü
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	Saydam çubukların arkalarındaki akışı ne kadar bulanıklaştırdığı, olağan bulanıklığın yüzdesi olarak, bulanıklık yok demek olan %1$s ile %2$s arası. %3$s için boş bırakın. Bulanıklık için Android 12 veya daha yenisi gerekir.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	Akış durum çubuğunun arkasında
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	Ana Sayfa'da akış, telefonun durum çubuğunun arkasına kadar uzanır. Böylece gönderiler üst çubuğun renginde bir şeritte durmak yerine saatin ve pilin altından geçer. Saydam çubuklar açıkken o şerit de çubuklar gibi buzlu cama dönüşür. Android 15 veya daha yenisi gerekir.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	Saydam çubuklar arkalarındaki akışı olağan ölçüde bulanıklaştırır. Değiştirmek için bir sayı yazın.
 # context: summary of that row when it's 0

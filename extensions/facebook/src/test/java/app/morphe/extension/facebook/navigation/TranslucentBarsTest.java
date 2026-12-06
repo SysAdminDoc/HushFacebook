@@ -1138,7 +1138,7 @@ public class TranslucentBarsTest {
         TranslucentBars.Frost frost = new TranslucentBars.Frost(screen.page, 47f);
         frost.update(new Rect(0, 75, 720, 163), 1f, 1, 0f);
         TranslucentBars.StripFrost stripFrost = new TranslucentBars.StripFrost(strip, screen.page, 47f);
-        stripFrost.update(0x80242526, 1, null);
+        stripFrost.update(0x80242526, 1, null, false);
         Tracking canvas = new Tracking();
         canvas.hardware = true;
         // #553: a view the copy draws rebuilds its own drawing on a canvas of its own, and a frost

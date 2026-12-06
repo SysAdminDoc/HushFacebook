@@ -1940,6 +1940,9 @@ The see-through bars keep %1$s percent of their color.	الأشرطة الشفا
 Blur strength	قوة الضباب
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	مقدار ما تُضبّب به الأشرطة الشفافة الخلاصة خلفها، بالنسبة المئوية من الضباب المعتاد، من %1$s، بلا ضباب، إلى %2$s. اتركه فارغًا لِـ %3$s. يحتاج الضباب إلى Android 12 أو أحدث.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	الخلاصة خلف شريط الحالة
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	في الرئيسية، تمتد الخلاصة إلى أعلى خلف شريط حالة الهاتف، فتمر المنشورات تحت الوقت والبطارية بدلًا من أن تتوقف عند شريط بلون الشريط العلوي. مع تشغيل أشرطة شفافة، يصير ذلك الشريط زجاجًا مصنفرًا مثل الأشرطة. يحتاج إلى Android 15 أو أحدث.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	الأشرطة الشفافة تُضبّب الخلاصة خلفها بالمقدار المعتاد. اكتب رقمًا لتغييره.
 # context: summary of that row when it's 0

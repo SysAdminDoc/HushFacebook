@@ -3882,6 +3882,16 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_see_through_blur", "");
 
     /**
+     * Home's feed runs on up behind the status bar, where Facebook 588 paints a plain strip of the
+     * top bar's color on Android 15 and newer, and that strip goes clear over the posts, or frosted
+     * with See-through bars on (discussion #674, {@link app.morphe.extension.facebook.navigation.FeedReach}).
+     * Off by default. Asked as each frame of the main screen draws, so a change shows right away;
+     * every other tab, Reels and a paused Facebook get Facebook's own layout back.
+     */
+    public static final BooleanSetting FEED_BEHIND_STATUS_BAR =
+            new BooleanSetting("hushfacebook_feed_behind_status_bar", FALSE);
+
+    /**
      * A color of your own for the top bar on Home, the bar with the Facebook logo and the search
      * and Messenger buttons, as {@code #RRGGBB} (#671, {@link app.morphe.extension.facebook.navigation.TopBarColor}).
      * The strip behind the status bar above it takes it too. Blank keeps Facebook's own, and so do a

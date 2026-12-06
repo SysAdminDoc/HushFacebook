@@ -29,6 +29,8 @@ credited and Hushfacebook's changes marked in its header.
 The settings screen's header, its group chips, its section tiles, the "i"
 its descriptions can sit behind, the red mark on switches Meta can see and
 its search words are HushGram's, with their changes marked the same way.
+Feed behind the status bar is ported from HushGram's feed glass reaching up
+behind the status bar, with its changes marked in its header.
 The notices below are reproduced from those projects. Morphe requires its text to be
 carried in derivative works and shown to the person using the software, so it
 is also reachable in the app itself: long-press Facebook's launcher icon, open

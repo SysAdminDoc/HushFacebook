@@ -2934,6 +2934,9 @@ The see-through bars keep %1$s percent of their color.	透明栏保留百分之 
 Blur strength	模糊强度
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	透明栏对其后方动态消息的模糊程度，按常规模糊的百分比计，范围 %1$s（不模糊）到 %2$s。留空则使用 %3$s。模糊效果需要 Android 12 或更高版本.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	动态延伸到状态栏后方
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	在主页上，动态会一直延伸到手机状态栏后方，帖子从时间和电量下方滚过，而不是停在一条顶部栏颜色的色带处。开启透明栏后，这条色带会像其他栏一样变成磨砂玻璃。需要 Android 15 或更高版本.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	透明栏按常规程度模糊其后方的动态消息。输入数字即可更改.
 # context: summary of that row when it's 0

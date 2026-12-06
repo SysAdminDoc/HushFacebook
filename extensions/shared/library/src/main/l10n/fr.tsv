@@ -2939,6 +2939,9 @@ The see-through bars keep %1$s percent of their color.	Les barres transparentes 
 Blur strength	Intensité du flou
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	À quel point les barres transparentes floutent le fil derrière elles, en pourcentage du flou habituel, de %1$s, sans flou, à %2$s. Laissez vide pour %3$s. Le flou demande Android 12 ou plus récent.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	Fil derrière la barre d'état
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	Dans Accueil, le fil continue vers le haut derrière la barre d'état du téléphone, et les publications défilent sous l'heure et la batterie au lieu de s'arrêter sur une bande de la couleur de la barre du haut. Avec Barres transparentes, cette bande devient du verre dépoli comme les barres. Demande Android 15 ou plus récent.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	Les barres transparentes floutent le fil derrière elles comme d'habitude. Saisissez un nombre pour le modifier.
 # context: summary of that row when it's 0
