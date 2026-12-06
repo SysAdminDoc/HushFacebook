@@ -18,11 +18,6 @@ class KeptBucketTypeFixtureTest {
     // These are the bucket-accessor enum types already pinned by SuggestedStoriesFixtureTest, by
     // build and then by the bundle's ABI, since Redex can name the enum differently per ABI.
     private val types = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to "LX/02Ev;",
-            "armeabi-v7a" to "LX/02Ev;",
-            "arm64-v8a-minapi28-storeless" to "LX/02Fo;",
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to "LX/02J6;",
             "armeabi-v7a" to "LX/02J6;",

@@ -56,11 +56,6 @@ class AdBreakFixtureTest {
      * executor at the same index.
      */
     private val videoQuery = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to ("LX/02LJ;" to 553),
-            "armeabi-v7a" to ("LX/02LJ;" to 553),
-            "arm64-v8a-minapi28-storeless" to ("LX/02MC;" to 553),
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to ("LX/02Oi;" to 557),
             "armeabi-v7a" to ("LX/02Oi;" to 557),

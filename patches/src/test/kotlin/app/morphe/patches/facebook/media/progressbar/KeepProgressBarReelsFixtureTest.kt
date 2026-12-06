@@ -66,10 +66,10 @@ class KeepProgressBarReelsFixtureTest {
     }
 
     /** Whether a build's scrubber registry reads a hide flag first; 589's (`LX/09YJ;->A03`) has none. */
-    private val hidesFlag = mapOf("588.0.0.42.55" to true, "589.0.0.103.55" to false)
+    private val hidesFlag = mapOf("589.0.0.103.55" to false)
 
     /** Whether a build's look selector returns on a null look; 589's goes on to the scrubber's own inlined tail. */
-    private val nullLookReturns = mapOf("588.0.0.42.55" to true, "589.0.0.103.55" to false)
+    private val nullLookReturns = mapOf("589.0.0.103.55" to false)
 
     private fun bundles(check: (File) -> Unit) {
         val versions = Fixtures.versions()

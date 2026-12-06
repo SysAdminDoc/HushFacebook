@@ -91,7 +91,7 @@ import java.io.File
 private const val LIKE_PLUGIN = "com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"
 
 /** The update a tap on View replies sends, where a build numbers it other than 1 (587 arm64 2). */
-private val EXPAND_NUMBERS = mapOf("588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
+private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2)
 
 /**
  * The builds whose reply sender calls a factory taking the Object[] alone, which sets the number
@@ -371,7 +371,7 @@ class CommentSheetOptionsFixtureTest {
 
     /** [builder] of [plugin] asks [call] first and returns nothing on a yes, its own code following. */
     /** Whether each build makes the thumbs-down in a case of a switch (589 inlined 588's plugin builder). */
-    private val dislikeInSwitch = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+    private val dislikeInSwitch = mapOf("589.0.0.103.55" to true)
 
     /** 589: the hook takes the case's label, a yes answers nothing, a no runs the case as it was. */
     private fun dislikeCase(bundle: File, build: DislikeBuild) {

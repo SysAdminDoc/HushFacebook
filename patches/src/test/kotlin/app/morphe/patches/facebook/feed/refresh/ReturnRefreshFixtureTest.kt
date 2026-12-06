@@ -66,23 +66,18 @@ class ReturnRefreshFixtureTest {
      * NewsFeedFragment's onSetUserVisibleHint calls both itself.
      */
     private val relayShapes = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to emptyList<String>(),
-            "armeabi-v7a" to emptyList(),
-            "arm64-v8a-minapi28-storeless" to emptyList(),
-        ),
         "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to emptyList(),
+            "arm64-v8a" to emptyList<String>(),
             "armeabi-v7a" to emptyList(),
             "arm64-v8a-minapi28-storeless" to emptyList(),
         ),
     )
 
     /** Per build, whether onBackPressed makes a merged lambda that refreshes at the top (589) rather than logging it itself. */
-    private val backInLambda = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+    private val backInLambda = mapOf("589.0.0.103.55" to true)
 
     /** Per build, whether the hot-start check asks the warm-start check through an interface its class implements (589). */
-    private val checkThroughInterface = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+    private val checkThroughInterface = mapOf("589.0.0.103.55" to true)
 
     private fun versionOf(name: String) = backInLambda.keys.firstOrNull { name.contains("-$it-") } ?: throw AssertionError("$name has no pin")
 

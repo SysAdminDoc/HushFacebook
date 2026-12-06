@@ -45,9 +45,6 @@ class CaptionBackdropFixtureTest {
     private val expected = mapOf(
         // 588, read 2026-11-18: the builder method is `A02` on its class, its line limit `LX/0458;->A01:I`.
         // Its caption's text goes into `A0A` right after the builder is made (read 2026-11-23, #490).
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to Place("LX/09GM;", "LX/0458;", "LX/01SY;", "LX/02FS;", "LX/0458;->A0A:Ljava/lang/CharSequence;"),
-        ),
         "589.0.0.103.55" to mapOf("arm64-v8a" to Place("LX/09EN;", "LX/03qj;", "LX/01TY;", "LX/02Jq;", "LX/03qj;->A0A:Ljava/lang/CharSequence;")),
     )
 
@@ -56,11 +53,6 @@ class CaptionBackdropFixtureTest {
      * the probe.
      */
     private val expectedHost = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to "LX/09GM;",
-            "armeabi-v7a" to "LX/09GP;",
-            "arm64-v8a-minapi28-storeless" to "LX/09LA;",
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to "LX/09EN;",
             "armeabi-v7a" to "LX/09EN;",
@@ -72,36 +64,19 @@ class CaptionBackdropFixtureTest {
      * Each declared build's Litho alignSelf on the caption's style and YogaAlign's FLEX_START, by ABI,
      * read from the dex with the probe (#490).
      */
-    private val expectedAlign = mapOf(
-        // 588, read 2026-12-03: `LX/02go;->A05` adds an `LX/02mo;->A02` item, `LX/02mn;` names AUTO to SPACE_EVENLY.
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to ("LX/02go;->A05(LX/01SY;LX/02mn;)LX/01SY;" to "LX/02mn;->A07:LX/02mn;"),
-        ),
-    )
+    private val expectedAlign = emptyMap<String, Map<String, Pair<String, String>>>()
 
     /**
      * Each declared build's "more" on the caption's builder and its text layout build, by ABI, read from
      * the dex with the probe (#490).
      */
-    private val expectedFold = mapOf(
-        // 588, read 2026-12-03: `LX/0458;->A14` hands `A0B` to the text as its custom ellipsis; `LX/01ae;->A00`
-        // loads "TextLayoutBuilder" and sizes text from getDesiredWidth twice.
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to ("LX/0458;->A0B:Ljava/lang/CharSequence;" to "LX/01ae;->A00"),
-        ),
-    )
+    private val expectedFold = emptyMap<String, Map<String, Pair<String, String>>>()
 
     /**
      * Each declared build's switch for where Facebook cuts a folded caption's last line for its "more",
      * by ABI, read from the dex with the probe (#490).
      */
-    private val expectedSwitch = mapOf(
-        // 588, read 2026-12-03: `LX/01KI;->A01` sets it, `LX/02vm;->truncateText` and `LX/01SU;->A1B` read it.
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to "LX/01G6;->enableFixForTextEllipsisOffset:Z",
-            "armeabi-v7a" to "LX/01G6;->enableFixForTextEllipsisOffset:Z",
-        ),
-    )
+    private val expectedSwitch = emptyMap<String, Map<String, String>>()
 
     /** The switch [instruction] reads, if it reads Facebook's [ELLIPSIS_OFFSET_FIX]. */
     private fun switchRead(instruction: Instruction): String? {

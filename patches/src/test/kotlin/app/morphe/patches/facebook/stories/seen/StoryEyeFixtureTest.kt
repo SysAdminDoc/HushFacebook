@@ -60,8 +60,6 @@ class StoryEyeFixtureTest {
      * 589 arm64 as well (`LX/0BTH;->A03` makes `LX/0D93;` at 105 and counts at 127).
      */
     private val listenerLaidOutFirst = mapOf(
-        "588.0.0.42.55" to
-            mapOf("arm64-v8a" to true, "armeabi-v7a" to true, "arm64-v8a-minapi28-storeless" to true),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to true,
             "armeabi-v7a" to true,

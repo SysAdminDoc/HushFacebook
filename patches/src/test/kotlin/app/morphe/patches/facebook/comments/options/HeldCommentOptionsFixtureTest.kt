@@ -39,7 +39,7 @@ class HeldCommentOptionsFixtureTest {
     private val versions = Fixtures.versions()
 
     /** What follows the older sheet's call in each build's handler, where the empty hook jumps on a yes. */
-    private val afterSheet = mapOf("588.0.0.42.55" to Opcode.CONST_4, "589.0.0.103.55" to Opcode.RETURN)
+    private val afterSheet = mapOf("589.0.0.103.55" to Opcode.RETURN)
 
     private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 

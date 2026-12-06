@@ -156,7 +156,6 @@ class KeepProgressBarFixtureTest {
      * `LX/09Fg;->A06` from 49 (51) to 26. Up to 588 the shrink is the plugin's own method.
      */
     private val inlinedShrinks = mapOf(
-        "588.0.0.42.55" to emptyList<Pair<Int, Int>>(),
         "589.0.0.103.55" to listOf(13 to 9, 51 to 26),
     )
 
@@ -167,7 +166,7 @@ class KeepProgressBarFixtureTest {
      * `LX/0QX5;`, 589 arm64 `LX/0UG3;`), and how many posts with a delay that method makes.
      */
     /** Whether the passive look sets the bar's max height in a static helper (589 `LX/0A4b;->A0P`) rather than itself. */
-    private val maxHeightInHelper = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to true)
+    private val maxHeightInHelper = mapOf("589.0.0.103.55" to true)
 
     /**
      * The bundles whose passive look fades the time label out rather than making it INVISIBLE: 589's
@@ -189,8 +188,8 @@ class KeepProgressBarFixtureTest {
         }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}" }
     }
 
-    private val hideMerged = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to false)
-    private val postsInHide = mapOf("588.0.0.42.55" to 1, "589.0.0.103.55" to 1)
+    private val hideMerged = mapOf("589.0.0.103.55" to false)
+    private val postsInHide = mapOf("589.0.0.103.55" to 1)
 
     /** The classes of [bundle] with code using [type], read as the patch's reference index would. */
     private fun referencing(bundle: File, type: String): List<ClassDef> {

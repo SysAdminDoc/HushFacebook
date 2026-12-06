@@ -52,8 +52,8 @@ import org.junit.Test
  * the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class ReelSoundButtonFixtureTest {
-    /** The Android 9 bundles whose side column is rendered by another method: 588's. 589's renders itself, as the phones' do. */
-    private val renderedApart = setOf("facebook-588.0.0.42.55-arm64-v8a-minapi28-storeless.apkm")
+    /** The Android 9 bundles whose side column is rendered by another method, as 588's was. 589's renders itself, as the phones' do. */
+    private val renderedApart = emptySet<String>()
 
     private fun Method.code() = implementation!!.instructions.toList()
 
@@ -150,10 +150,6 @@ class ReelSoundButtonFixtureTest {
      * answer to LX/01PL;->A00 with invoke-virtual.
      */
     private val FOOTER_TAKERS = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
-            "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
             "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,

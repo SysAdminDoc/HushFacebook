@@ -119,7 +119,7 @@ class MaterialYouTokenFixtureTest {
          * 589 arm64's reads `LX/01eN;->A2y`, holding 0x7f040f9c third.
          */
         val LIKES_LINE_ATTRIBUTE = mapOf(
-            "585.0.0.47.54" to 0x7f040fcf, "586.0.0.52.53" to 0x7f040fc6, "588.0.0.42.55" to 0x7f040f9d,
+            "585.0.0.47.54" to 0x7f040fcf, "586.0.0.52.53" to 0x7f040fc6,
             "589.0.0.103.55" to 0x7f040f9c,
         )
         /**
@@ -301,8 +301,6 @@ class MaterialYouTokenFixtureTest {
             "585.0.0.47.54" to mapOf("arm64-v8a" to SHAPES_585, "armeabi-v7a" to SHAPES_585),
             "586.0.0.52.53" to mapOf("arm64-v8a" to SHAPES_586, "armeabi-v7a" to SHAPES_586,
                 "arm64-v8a-minapi28-storeless" to SHAPES_586_ANDROID_9),
-            "588.0.0.42.55" to mapOf("arm64-v8a" to SHAPES_588, "armeabi-v7a" to SHAPES_588,
-                "arm64-v8a-minapi28-storeless" to SHAPES_588_ANDROID_9),
             "589.0.0.103.55" to mapOf(
                 "arm64-v8a" to SHAPES_589,
                 "armeabi-v7a" to SHAPES_589,

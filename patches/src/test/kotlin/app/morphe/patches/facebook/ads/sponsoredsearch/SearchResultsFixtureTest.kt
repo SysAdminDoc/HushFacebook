@@ -37,7 +37,6 @@ class SearchResultsFixtureTest {
      * it again), per build.
      */
     private val expected = mapOf(
-        "588.0.0.42.55" to Triple(12, 3, 1),
         "589.0.0.103.55" to Triple(12, 3, 1),
     )
 

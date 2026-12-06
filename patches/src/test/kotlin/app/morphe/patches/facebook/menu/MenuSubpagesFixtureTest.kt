@@ -44,9 +44,10 @@ class MenuSubpagesFixtureTest {
      * The stack's methods asking for the page update, per build. 587 moved the push's and the pop's
      * shared body into one static taking the stack (`LX/0B3f;->A00` on arm64, `LX/0B37;->A00` on
      * 32-bit), so it has one where earlier builds have two. 588 is back to a push and a pop of their
-     * own (`LX/0AWY;->A00` and `A01`, 32-bit `LX/0AWb;`), each asking for the update.
+     * own (`LX/0AWY;->A00` and `A01`, 32-bit `LX/0AWb;`), each asking for the update, and 589 keeps
+     * the two. A build listed here has another count.
      */
-    private val pageChangeCounts = mapOf("588.0.0.42.55" to 2)
+    private val pageChangeCounts = emptyMap<String, Int>()
 
     /** Builds whose Menu makes the stack's WeakReference through a static factory: 589 arm64 `LX/03fh;->A14`. */
     private val weakFactoryBuilds = setOf("589.0.0.103.55")

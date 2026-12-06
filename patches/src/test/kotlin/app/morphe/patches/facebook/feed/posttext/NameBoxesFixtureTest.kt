@@ -83,16 +83,6 @@ class NameBoxesFixtureTest {
         // makes the picture's `LX/02gk;` at 220 and the names' at 642 (style v97, list v105 = v10: the group's
         // name row added at 347 and the row under it at 631). Read 2026-12-03 (#649): the author line cuts
         // the name with `LX/0Akp;->A02` to 16 letters at 1220 and to 20 at 1225, the limit in v2 both times.
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to Hosts(
-                "LX/03rh;", 2, setOf("LX/0BEu;", "LX/0BF0;"), 3, "LX/09BS;", "LX/03GS;", setOf("LX/09BT;", "LX/02pb;"),
-                setOf("A0B/p1", "A0D/p2"), setOf("A0B/v11", "A0D/v8"), "LX/09BS;->A02:LX/02ta;",
-                "LX/02uV;->A04/p2/p1", setOf("LX/02uV;->A04@58/v0", "LX/03Gn;->invoke@70/v3"),
-                setOf("LX/02uV;->A04@74/v10", "LX/03Gn;->invoke@85/v0"), "LX/02uV;->A03:LX/02ta;",
-                setOf("LX/09BS;->render@498/v27, list LX/09BS;->render@472/v10", "LX/02uV;->A05@84/v11, list LX/02uV;->A05@62/v2"),
-                "LX/0X81;->render@642/v97", setOf("LX/08yM;->A1B@1220/v2", "LX/08yM;->A1B@1225/v2"),
-            ),
-        ),
         // 589 (build 707827137, read 2026-12-05): both headers take their name block's list from the outlined
         // `new ArrayList()` (`LX/0000;->A0v`): the reel header's `LX/09EJ;->render` into v10 at 454 (column at
         // 480, style v27), the feed header's `LX/03g9;->A05` into v2 at 59 (column at 81, style v11). The author

@@ -40,7 +40,6 @@ class MenuPanelFixtureTest {
     private val bloksPanelFlags = mapOf(
         "585.0.0.47.54" to 0x101019f0058167fL,
         "586.0.0.52.53" to 0x101019f005816c8L,
-        "588.0.0.42.55" to 0x101019b0058171fL,
         "589.0.0.103.55" to 0x1010196005816e1L,
     )
 

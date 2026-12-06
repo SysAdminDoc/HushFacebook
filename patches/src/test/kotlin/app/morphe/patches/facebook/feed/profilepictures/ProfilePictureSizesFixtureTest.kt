@@ -48,7 +48,7 @@ class ProfilePictureSizesFixtureTest {
     // Whether a build's group reel setup gives the group's picture its corner and builds it inline
     // rather than through statics. 589's early 707827143 build did (LX/02nb;->A00(F) into
     // LX/02nW;->A0M, then LX/02nR;'s constructor); the declared 589 builds use the statics, as 588 does.
-    private val groupSetupInline = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to false)
+    private val groupSetupInline = mapOf("589.0.0.103.55" to false)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()

@@ -95,11 +95,6 @@ class CleanUpChatListFixtureTest {
 
     /** How often the picker row writes its Meta AI flag's register before the button's test, by build and ABI. */
     private val flagWrites = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to 3,
-            "armeabi-v7a" to 3,
-            "arm64-v8a-minapi28-storeless" to 3,
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to 2,
             "armeabi-v7a" to 2,

@@ -33,7 +33,6 @@ import org.junit.Test
  */
 class PartialTargetsFixtureTest {
     private val expectedMissing = mapOf(
-        "588.0.0.42.55" to DROPPED_SUGGESTED_FEED_UNITS,
         "589.0.0.103.55" to DROPPED_SUGGESTED_FEED_UNITS,
     )
 

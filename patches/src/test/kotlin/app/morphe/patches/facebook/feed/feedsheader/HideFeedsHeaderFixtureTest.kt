@@ -44,11 +44,6 @@ class HideFeedsHeaderFixtureTest {
      * phone builds name the container LX/0291; and the controller LX/0Z9M; (read 2026-12-06).
      */
     private val expected = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to Triple("LX/01yH;", "LX/0XyT;", 5 to 10),
-            "armeabi-v7a" to Triple("LX/01yH;", "LX/0XyV;", 5 to 10),
-            "arm64-v8a-minapi28-storeless" to Triple("LX/01z9;", "LX/0jXj;", 5 to 10),
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Triple("LX/0291;", "LX/0Z9M;", 6 to 11),
             "armeabi-v7a" to Triple("LX/0291;", "LX/0Z9M;", 6 to 11),
@@ -58,11 +53,6 @@ class HideFeedsHeaderFixtureTest {
 
     /** Each declared build's container controller and the runnable it posts with whether the filters show, by ABI. */
     private val room = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to ("LX/0YQC;" to "LX/0YcD;"),
-            "armeabi-v7a" to ("LX/0YQE;" to "LX/0YcF;"),
-            "arm64-v8a-minapi28-storeless" to ("LX/0k4h;" to "LX/0kGt;"),
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to ("LX/0ZaX;" to "LX/0Zmu;"),
             "armeabi-v7a" to ("LX/0ZaX;" to "LX/0Zmu;"),
@@ -76,11 +66,6 @@ class HideFeedsHeaderFixtureTest {
      * and 589's three builds all read it at 4 (read 2026-12-05).
      */
     private val roomReadAt = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to (4 to 0),
-            "armeabi-v7a" to (4 to 0),
-            "arm64-v8a-minapi28-storeless" to (9 to 0),
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to (4 to 0),
             "armeabi-v7a" to (4 to 0),

@@ -39,11 +39,6 @@ class ProfilePostsFixtureTest {
      * ABI. 586's Android 9 build gives it two registers more.
      */
     private val expected = mapOf<String, Map<String, Pair<Int, Int?>>>(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to (37 to null),
-            "armeabi-v7a" to (37 to null),
-            "arm64-v8a-minapi28-storeless" to (39 to null),
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to (37 to null),
             "armeabi-v7a" to (37 to null),

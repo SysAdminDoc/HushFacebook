@@ -59,7 +59,6 @@ class MenuSectionsFixtureTest {
     private val headerLabel = mapOf(
         "585.0.0.47.54" to 0x7f140466,
         "586.0.0.52.53" to 0x7f14046c,
-        "588.0.0.42.55" to 0x7f140489,
         "589.0.0.103.55" to 0x7f14047a,
     )
 

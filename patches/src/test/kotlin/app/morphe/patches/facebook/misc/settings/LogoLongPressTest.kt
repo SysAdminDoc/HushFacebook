@@ -348,11 +348,6 @@ class LogoLongPressTest {
      * same indexes and registers. Last, where the title bar's constructor that builds it returns.
      */
     private val pins = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to Pin(153, listOf(6, 2), 158, listOf(6, 7), listOf(120)),
-            "armeabi-v7a" to Pin(153, listOf(6, 2), 158, listOf(6, 7), listOf(120)),
-            "arm64-v8a-minapi28-storeless" to Pin(158, listOf(4, 2), 163, listOf(4, 5), listOf(120)),
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Pin(147, listOf(6, 4), 152, listOf(6, 7), listOf(118)),
             "armeabi-v7a" to Pin(147, listOf(6, 4), 152, listOf(6, 7), listOf(118)),

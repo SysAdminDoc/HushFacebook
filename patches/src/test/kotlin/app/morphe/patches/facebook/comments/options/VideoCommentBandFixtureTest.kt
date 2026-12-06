@@ -84,8 +84,6 @@ class VideoCommentBandFixtureTest {
      * more times on both phone roots and none on its Android 9 build's (read 2026-12-05 from this test).
      */
     private val configOverwrites = mapOf(
-        "588.0.0.42.55" to
-            mapOf("arm64-v8a" to 1, "armeabi-v7a" to 1, "arm64-v8a-minapi28-storeless" to 1),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to 3,
             "armeabi-v7a" to 3,

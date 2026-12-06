@@ -89,7 +89,6 @@ class HoldReelFor2xFixtureTest {
      * arm64-v8a, LX/08rx;->A0Z on the Android 9 build; 589 the same on all three).
      */
     private val fixedHoldSpeedBuilds = setOf(
-        "588.0.0.42.55-arm64-v8a", "588.0.0.42.55-armeabi-v7a", "588.0.0.42.55-arm64-v8a-minapi28-storeless",
         "589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a", "589.0.0.103.55-arm64-v8a-minapi28-storeless",
     )
 
@@ -98,7 +97,7 @@ class HoldReelFor2xFixtureTest {
      * Android 9 build does: 587 dropped LX/05dZ;->A00 and read the flag in LX/05iD;->A1D. 588 has
      * the check back (LX/05xv;->A00); 589 drops it again and reads LX/06GO;->A01 in LX/06Du;->A0L.
      */
-    private val inlinedHoldNux = setOf("589.0.0.103.55-arm64-v8a")
+    private val inlinedHoldNux = setOf("589.0.0.103.55-arm64-v8a", "589.0.0.103.55-armeabi-v7a")
 
     /**
      * The Android 9 builds whose release listeners ask the flags themselves, as the phone builds' do,

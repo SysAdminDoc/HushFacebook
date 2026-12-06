@@ -43,19 +43,11 @@ internal object Fixtures {
     fun apks(): List<File> = files { it.extension == "apk" }
 
     /**
-     * The Facebook build the next retarget moves to, read beside the declared one before the bundle
-     * declares it, so every patch can be made to match both while the release still ships the old
-     * one. Only its arm64-v8a bundle is out so far. The declaring commit drops this, with every
-     * value pinned for the old build.
-     */
-    const val NEXT_VERSION = "589.0.0.103.55"
-
-    /**
-     * The Facebook versions the fixture tests read: every declared one, and [NEXT_VERSION] until
-     * it's declared. Each fixture test runs on every bundle of each, found by name.
+     * The Facebook versions the fixture tests read: every declared one. Each fixture test runs on
+     * every bundle of each, found by name.
      */
     fun versions(): Set<String> =
-        AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet() + NEXT_VERSION
+        AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
 
     /**
      * The ABIs the declared Facebook builds are for, spelled the way Android and APKMirror spell them:

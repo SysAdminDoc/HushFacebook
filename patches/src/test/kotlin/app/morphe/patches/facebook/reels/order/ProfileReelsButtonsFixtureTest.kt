@@ -75,6 +75,6 @@ class ProfileReelsButtonsFixtureTest {
         const val CLASS = "Lapp/morphe/extension/facebook/reels/ProfileReelsButtons;"
 
         /** The id each build reads the setting under (589's LX/0Cqb;->A0p reads it where 588's LX/0Dv6;->A0l did). */
-        val configIds = mapOf("588.0.0.42.55" to 0x1010a0f000061f6L, "589.0.0.103.55" to 0x10109fd000062cfL)
+        val configIds = mapOf("589.0.0.103.55" to 0x10109fd000062cfL)
     }
 }

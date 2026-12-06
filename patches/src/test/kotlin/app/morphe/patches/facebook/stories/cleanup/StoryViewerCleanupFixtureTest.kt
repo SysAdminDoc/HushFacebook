@@ -50,7 +50,7 @@ class StoryViewerCleanupFixtureTest {
 
     // Whether a build clears the Up next flag in a merged lambda the card's render makes (589's early
     // 707827143 build, LX/0cSx;, case 14) rather than in a static of the card, as the declared builds do.
-    private val upNextInLambda = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to false)
+    private val upNextInLambda = mapOf("589.0.0.103.55" to false)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()

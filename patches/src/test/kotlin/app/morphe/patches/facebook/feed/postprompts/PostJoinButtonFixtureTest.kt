@@ -107,7 +107,6 @@ class PostJoinButtonFixtureTest {
      * is held to the shape alone.
      */
     private val reelJoinGates = mapOf(
-        "588.0.0.42.55" to mapOf("arm64-v8a" to "LX/0X81;->render@645/v23", "armeabi-v7a" to "LX/0X82;->render@645/v23"),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to "LX/0VGl;->render@688/v22",
             "armeabi-v7a" to "LX/0VGl;->render@688/v22",

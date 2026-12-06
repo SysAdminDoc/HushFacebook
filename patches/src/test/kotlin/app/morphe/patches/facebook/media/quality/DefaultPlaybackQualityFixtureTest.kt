@@ -65,7 +65,7 @@ class DefaultPlaybackQualityFixtureTest {
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
     /** The builds whose method holding the custom-quality trace calls the evaluator's setter instead of inlining it. */
-    private val callsSetter = setOf("586.0.0.52.53", "588.0.0.42.55", "589.0.0.103.55")
+    private val callsSetter = setOf("586.0.0.52.53", "589.0.0.103.55")
 
     /** Of those, the builds whose Android 9 build calls the setter too rather than inlining it. */
     private val android9CallsSetter = setOf("589.0.0.103.55")

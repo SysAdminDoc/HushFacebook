@@ -29,9 +29,7 @@ class PushDiagnosticsFixtureTest {
         val versions = Fixtures.versions()
         for (version in versions) {
             val bundles = Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }
-            // Only the next build's arm64-v8a bundle is out; declaring it brings its other ABIs here.
-            val abis = if (version == Fixtures.NEXT_VERSION) setOf("arm64-v8a") else Fixtures.declaredAbis()
-            for (abi in abis) assertTrue("$version: $abi fixture missing", bundles.any { it.name.contains("-$abi.") })
+            for (abi in Fixtures.declaredAbis()) assertTrue("$version: $abi fixture missing", bundles.any { it.name.contains("-$abi.") })
             for (bundle in bundles) {
                 val label = bundle.name
                 val registrars = FixtureDex.classesHolding(bundle, "FacebookPushServerRegistrar")

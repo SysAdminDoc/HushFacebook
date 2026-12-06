@@ -45,12 +45,6 @@ class SubtitlePiecesFixtureTest {
     private val expected = mapOf(
         // 588, read 2026-11-20: StoryAttributionPlugin->A01 logs the song's impression after asking
         // A00, and LX/02oy;->A02 and LX/02xj;->A00 read the time from LX/02xl;->A0B.
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to (
-                "Lcom/facebook/feed/plugins/header/subtitle/impl/storyattribution/StoryAttributionPlugin;->A00(LX/03PL;)LX/0ZaQ;" to
-                    "LX/02xl;->A0B:Ljava/lang/CharSequence;"
-                ),
-        ),
         // 589 (build 707827137, read 2026-12-05): A01 asks a string table for the impression's name, and
         // two methods read the time from LX/03i8;->A0B.
         "589.0.0.103.55" to mapOf(

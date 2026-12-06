@@ -64,11 +64,6 @@ class TopBarButtonsFixtureTest {
     // spec, per declared build and ABI (each its own Redex output), read from the fixtures 2026-11-18:
     // the profile top bar's For You entry point.
     private val refusedWorders = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to setOf("LX/0AVp;->A05"),
-            "armeabi-v7a" to setOf("LX/0AVs;->A05"),
-            "arm64-v8a-minapi28-storeless" to setOf("LX/0AdU;->A05"),
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to setOf("LX/0BfA;->A05"),
             "armeabi-v7a" to setOf("LX/0BfA;->A05"),

@@ -45,11 +45,6 @@ class ReelItemStoryFixtureTest {
      * Redex can name them differently per ABI, as on 582, 583, 587 and 588.
      */
     private val expected = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to ("LX/0AE1;" to "Dxo"),
-            "armeabi-v7a" to ("LX/0AE4;" to "Dxo"),
-            "arm64-v8a-minapi28-storeless" to ("LX/0Ub7;" to "DyA"),
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to ("LX/0Wvk;" to "E9D"),
             "armeabi-v7a" to ("LX/0Wvk;" to "E9D"),

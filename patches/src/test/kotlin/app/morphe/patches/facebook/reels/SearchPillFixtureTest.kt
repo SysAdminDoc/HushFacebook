@@ -38,7 +38,7 @@ class SearchPillFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
     /** Whether the build makes the empty answer with its constructor (589's early 707827143 build inlined 588's static). */
-    private val emptyConstructed = mapOf("588.0.0.42.55" to false, "589.0.0.103.55" to false)
+    private val emptyConstructed = mapOf("589.0.0.103.55" to false)
 
     /** Callers of the comment pill builder that are handed the prompt rather than reading it. */
     private val pillRows = mapOf("589.0.0.103.55" to 1)

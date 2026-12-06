@@ -49,13 +49,6 @@ class ViewerDatesFixtureTest {
         // `LX/0HGL;` of the session and the time in v0/v1 and adds v8 to its column's list at 1477 and 1733.
         // It copies its context p1 into v3 as it starts. The open story's title wraps its name with
         // `LX/04eM;->A0R`, handed a value `LX/02H2;->A01` makes from the context.
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to Found(
-                setOf("LX/09Og;->A10@1477/v8, scratch v0, context v3", "LX/09Og;->A10@1733/v8, scratch v0, context v3"),
-                "LX/04eM;->A0R(LX/01I1;LX/01SY;LX/02H3;)LX/01OH;",
-                "LX/02H2;->A01(LX/01Of;)LX/02H3;",
-            ),
-        ),
         // 589 (build 707827137, read 2026-12-05): `LX/09DQ;->A13` adds the date v8 at 1418 and 1662 (time in
         // v1/v2, context copied into v3). The open story's title wraps its name with `LX/07cr;->A0S`, handed
         // a value `LX/02LR;->A00` makes from the context, as on 588. Build 707827143 of the same version

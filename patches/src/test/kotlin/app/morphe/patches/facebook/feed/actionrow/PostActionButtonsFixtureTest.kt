@@ -53,9 +53,6 @@ class PostActionButtonsFixtureTest {
      * Per build, the register of the list the row collects its items in, past v15 on 588.
      */
     private val collected = mapOf(
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to 16, "armeabi-v7a" to 16, "arm64-v8a-minapi28-storeless" to 20,
-        ),
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to 16,
             "armeabi-v7a" to 16,

@@ -58,9 +58,8 @@ class ProfileReelsSortFixtureTest {
      * the getter alone.
      */
     private val noReader = setOf(
-        "facebook-588.0.0.42.55-arm64-v8a.apkm", "facebook-588.0.0.42.55-armeabi-v7a.apkm",
-        "facebook-588.0.0.42.55-arm64-v8a-minapi28-storeless.apkm", "facebook-589.0.0.103.55-arm64-v8a.apkm",
-        "facebook-589.0.0.103.55-armeabi-v7a.apkm", "facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm",
+        "facebook-589.0.0.103.55-arm64-v8a.apkm", "facebook-589.0.0.103.55-armeabi-v7a.apkm",
+        "facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm",
     )
 
     /** Whether [getter] is `this` handed to [reader] and its answer returned, and nothing else. */
@@ -74,7 +73,7 @@ class ProfileReelsSortFixtureTest {
     }
 
     /** Builds whose PaginableList extends a Kotlin base that the grid and the tab pass it around as (587: LX/0U1A;). */
-    private val paginatedBase = setOf("588.0.0.42.55", "589.0.0.103.55")
+    private val paginatedBase = setOf("589.0.0.103.55")
 
     private fun paginated(bundle: File): Set<String> {
         val types = paginatedTypes(FixtureDex.classes(bundle, setOf(PAGINABLE))[PAGINABLE])

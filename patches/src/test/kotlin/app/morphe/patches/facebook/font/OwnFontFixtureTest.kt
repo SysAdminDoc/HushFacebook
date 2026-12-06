@@ -43,27 +43,21 @@ class OwnFontFixtureTest {
      * still cover every one.
      */
     private val metaFamilies = mapOf(
-        "588.0.0.42.55-arm64-v8a" to sortedSetOf(
-            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
-            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
-            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
-            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
-        ),
-        "588.0.0.42.55-armeabi-v7a" to sortedSetOf(
-            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
-            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
-            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
-            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
-        ),
-        // The Android 9 build keeps OPTIMISTIC_VARIABLE_APP_LITE's name in its own constructor (2026-11-20).
-        "588.0.0.42.55-arm64-v8a-minapi28-storeless" to sortedSetOf(
-            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
-            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
-            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
-            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
-        ),
-        // 589 arm64 keeps the same ten, OPTIMISTIC_VARIABLE_APP_LITE's name in its own constructor too (2026-12-02).
+        // 589 keeps 588's ten on all three builds, OPTIMISTIC_VARIABLE_APP_LITE's name in its own
+        // constructor (arm64 2026-12-02, the other two 2026-12-05).
         "589.0.0.103.55-arm64-v8a" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
+        "589.0.0.103.55-armeabi-v7a" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
+        "589.0.0.103.55-arm64-v8a-minapi28-storeless" to sortedSetOf(
             "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
             "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
             "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
@@ -76,11 +70,10 @@ class OwnFontFixtureTest {
      * that takes the family, which the patch hooks, so OPTIMISTIC_MONO's keep Meta's face.
      */
     private val axisFamilies = mapOf(
-        "588.0.0.42.55-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
-        "588.0.0.42.55-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
-        "588.0.0.42.55-arm64-v8a-minapi28-storeless" to
-            listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "589.0.0.103.55-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "589.0.0.103.55-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "589.0.0.103.55-arm64-v8a-minapi28-storeless" to
+            listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
     )
 
     /**
@@ -88,8 +81,7 @@ class OwnFontFixtureTest {
      * (LX/05bN;->A04) from the font file maker (LX/05bN;->A05), each taking the family.
      */
     private val builderMakerCount = mapOf(
-        "588.0.0.42.55-arm64-v8a" to 1, "588.0.0.42.55-armeabi-v7a" to 1, "588.0.0.42.55-arm64-v8a-minapi28-storeless" to 1,
-        "589.0.0.103.55-arm64-v8a" to 2,
+        "589.0.0.103.55-arm64-v8a" to 2, "589.0.0.103.55-armeabi-v7a" to 2, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 1,
     )
 
     /** [bundle]'s declared build: its version and ABI. */
