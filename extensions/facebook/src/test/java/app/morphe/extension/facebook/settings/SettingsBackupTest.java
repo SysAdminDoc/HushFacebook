@@ -178,6 +178,9 @@ public class SettingsBackupTest {
         out.put("hushfacebook_save_storage",
                 "it names the SD card saves go to by the volume name Android gave that card in this phone, which "
                         + "points at nothing on another phone.");
+        out.put("hushfacebook_instagram_app",
+                "it names an Instagram installed on this phone by its package, which on another phone may be "
+                        + "missing or another app, and left empty it follows the app Android picks there.");
         out.put("hushfacebook_seen_share_items",
                 "it records the share items this install's Facebook offered, which the hook writes, not a choice.");
         out.put("hushfacebook_seen_post_menu_items",

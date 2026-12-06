@@ -58,6 +58,10 @@ If Android refuses Facebook some other way, please [report it](https://github.co
 
 Android ties facebook.com links to Meta's signature, so it may stop sending them to a re-signed Facebook. **Supported links** under Links and sharing shows what Android reports and opens the page where you can select Facebook's addresses by hand. If they won't stay selected, another Meta app such as Messenger, Instagram or Meta App Manager holds them. The official Messenger claims facebook.com, www.facebook.com and m.me for itself, which is why those switches turn back off. Tap that app's row under Links and sharing (or open its Open by default page in Android's settings), turn off **Open supported links** there, or on newer Android pick **In your browser**, then select Facebook's addresses again. Links you tap inside Messenger are Messenger's to open, and the official app may keep them in its own browser. From there, share the page (or long-press the link and share it) and pick **Open in Facebook**.
 
+## Instagram links open the wrong Instagram
+
+Facebook sends its Instagram links, a story's profile link included, to the app Android opens instagram.com links in. A copy of Instagram under another package name gets them once Android picks it. If Android still picks the official app or a browser, choose your copy under **Instagram links open in** in Links and sharing. That list only shows installed apps that take Instagram links. A copy that can't open a profile by username gets the profile's web address instead. It comes with Restore screens on re-signed builds, which is on by default.
+
 ## A second Facebook beside the first
 
 If your phone came with Facebook built in, a patched Facebook can't install over it. Pick `Clone install under another package name` in Expert mode and the patched app installs beside it as `com.facebook.katana.hush`, called Facebook Clone. Both can be changed in the patch's options. Don't pick Morphe's Clone app as well.

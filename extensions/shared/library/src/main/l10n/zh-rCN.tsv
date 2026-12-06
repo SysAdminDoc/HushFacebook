@@ -840,6 +840,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android 没有说明哪些链接会在这里打开。点按可在 Android 设置中查看。
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 不会说明哪些链接会在这里打开。点按可打开此应用的设置，然后进入“默认打开”。
 Choose which links open here	选择要在这里打开的链接
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Instagram 链接打开方式
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	Android 选择的应用
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s（未安装）
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android 无法为 Facebook 链接验证已修补的 Facebook。自行选定这些网址后，这些链接会发送到这里。你的其他链接设置保持不变。
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	此应用的 Android 设置没有打开。请从 Facebook 图标打开“应用信息”，然后进入“默认打开”。
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is

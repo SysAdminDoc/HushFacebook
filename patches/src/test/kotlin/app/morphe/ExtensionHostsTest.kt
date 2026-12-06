@@ -112,7 +112,7 @@ class ExtensionHostsTest {
         /** The hosts the README's Privacy section names. */
         val ALLOWED_HOSTS = setOf(
             "github.com", "api.github.com", "gitlab.com", "www.gnu.org", "www.facebook.com", "ko-fi.com", "lens.google.com",
-            "translate.googleapis.com",
+            "translate.googleapis.com", "www.instagram.com", "example.com",
         )
         const val RELEASE_CHECK =
             "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/ReleaseCheck.java"

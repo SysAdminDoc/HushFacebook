@@ -2814,6 +2814,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_open_links_externally", TRUE);
 
     /**
+     * The package of the Instagram that Instagram links Facebook opens go to (#679), picked from the
+     * installed apps that take instagram.com links. Empty, the default, follows the app Android opens
+     * instagram.com links in ({@link app.morphe.extension.facebook.coexist.InstagramApp}).
+     */
+    public static final StringSetting INSTAGRAM_APP = new StringSetting("hushfacebook_instagram_app", "");
+
+    /**
      * Facebook's own browser builds neither of its link history writers
      * ({@link app.morphe.extension.facebook.misc.LinkHistory}), so a link that opens in it isn't
      * recorded for your link history or sent as a navigation event. On by default. A change applies

@@ -73,7 +73,7 @@ public class RowChevronTest {
             "Everything except Marketplace", "Menu tiles to hide", "Translate to", "Languages to leave alone", "Languages to keep", "Reaction", "Fold long posts", "Fold long comments", "Fold reel captions",
             "Settings language", "Tab bar position", "Tab bar while scrolling", "Tab order", "Tab to open on", "Feeds opens on", "Home shows", "Keep seen posts hidden for", "Words to hide", "Words that keep a post", "People, Pages and sites to hide", "Friends no longer on your list", "Reels order", "Comment order", "Hide reaction counts", "Open comments at", "Recently watched", "Keep watched entries for","Default quality", "Reels quality", "Stories quality", "Video buffer", "Font file", "Emoji font file", "Home header text", "Header text font", "Emoji after the logo", "Home header picture", "Home feed picture", "Download quality", "Save on", "Save to", "Save folder",
             "Video subfolder", "Photo subfolder",
-            "Video file name", "Photo file name", "When you tap Download", "App to send to", "Share sheet items to hide", "Supported links", "Meta App Manager", "Messenger", "Instagram",
+            "Video file name", "Photo file name", "When you tap Download", "App to send to", "Share sheet items to hide", "Instagram links open in", "Supported links", "Meta App Manager", "Messenger", "Instagram",
             "Quiet hours start", "Quiet hours end", "Lock after", "In-app proxy", "Burn-in guard", "Dim after", "Dim to", "Back to Clean mode", "Show the post date as", "Box darkness",
             "Chat background", "Last chat's background",
             "Friends shown", "Followers shown", "Following shown", "Round picture size",

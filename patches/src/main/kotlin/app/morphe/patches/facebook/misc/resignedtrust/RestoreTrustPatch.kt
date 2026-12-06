@@ -31,7 +31,8 @@ val restoreTrustPatch = patch(
     name = "Restore screens on re-signed builds",
     description = "Fixes profiles, photos, posts and some Settings pages that won't open on a patched Facebook, " +
         "lets a Messenger or Facebook Lite patched in the same Manager sign in through it, and opens Instagram " +
-        "and Threads links in a patched Instagram or Threads. Root Mount " +
+        "and Threads links in a patched Instagram or Threads, a copy of Instagram under another package name " +
+        "included (pick it under Links and sharing if Android doesn't). Root Mount " +
         "installs don't need it. Works as soon as you patch it in, with no switch.",
     default = true,
 ) {
@@ -80,6 +81,16 @@ val restoreTrustPatch = patch(
         } catch (missing: Exception) {
             val why = if (missing is PatchException) missing.message else "${missing::class.java.name}: ${missing.message}"
             patchLog.warning("Restore screens on re-signed builds: $why. Instagram and Threads links stay with Facebook's scope.")
+        }
+
+        // Instagram links go to the Instagram Android or settings pick, a clone included (#679). It
+        // goes in after the handoff above, at the filter's first instruction, and a build where it
+        // can't keeps the rest of the fix.
+        try {
+            FamilyScopeFilterFingerprint.method.pickInstagramApp()
+        } catch (missing: Exception) {
+            val why = if (missing is PatchException) missing.message else "${missing::class.java.name}: ${missing.message}"
+            patchLog.warning("Restore screens on re-signed builds: $why. Instagram links go to Instagram's own app.")
         }
 
         enableStatus("restoreTrust")

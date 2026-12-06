@@ -843,6 +843,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android non ha indicato quali link si aprono qui. Tocca per controllare nelle impostazioni di Android.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 non indica quali link si aprono qui. Tocca per aprire le impostazioni di questa app, poi Apri per impostazione predefinita.
 Choose which links open here	Scegli quali link si aprono qui
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Apri i link di Instagram in
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	L'app scelta da Android
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (non installata)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android non può verificare un Facebook con patch per i link di Facebook. Se selezioni tu gli indirizzi, quei link arrivano qui. Le altre impostazioni dei link restano.
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	Le impostazioni di Android per questa app non si sono aperte. Apri Informazioni app dall'icona di Facebook, poi Apri per impostazione predefinita.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is

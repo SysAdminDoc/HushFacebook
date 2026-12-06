@@ -370,6 +370,12 @@ Choose a settings file you saved earlier. You'll see how many switches it change
 Choose quality on each save	اختر الجودة في كل حفظ
 Choose where Facebook opens from its icon. Notifications and links still open their destination.	اختر من أين يفتح فيسبوك من أيقونته. الإشعارات والروابط ما زالت تفتح وجهتها.
 Choose which links open here	اختر أي الروابط تفتح هنا
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	روابط إنستغرام تُفتح في
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	التطبيق الذي يختاره أندرويد
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (غير مثبّت)
 Clean mode	الوضع النظيف
 Clean mode button on reels	زر الوضع النظيف على ريلز
 Faint Clean mode button	زر الوضع النظيف باهت

@@ -551,6 +551,8 @@ final class AppPages {
                     L10n.t("Takes the row of profile pictures off the share sheet, the people Facebook suggests sending a post "
                             + "to. The search box and the other ways to share stay.")));
         }
+        // Instagram links go to the Instagram picked here, or the one Android picks (#679).
+        if (build.contains(PatchFamily.RESTORE_TRUST)) links.addPreference(InstagramAppRow.of(context));
         links.addPreference(page.supportedLinksRow(context));
         for (Preference holder : page.linkHolderRows(context)) links.addPreference(holder);
         links.addPreference(info(context, L10n.t("Choose which links open here"),
