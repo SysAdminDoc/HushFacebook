@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 
+import app.morphe.extension.facebook.media.TapClock;
 import app.morphe.extension.facebook.menu.MenuLayoutDump;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -185,6 +186,9 @@ public final class ReelHold {
      */
     public static void held() {
         invokedShared();
+        // The speed-up starts the reel next, before the finger lifts, so the hold is the tap Tap to
+        // play waits for. Without it a waiting reel's start was held and it froze on its first frame.
+        TapClock.reelHeld();
         boolean hold = on("hold");
         if (!hold && !keeping("hold")) return;
         again = holding && !restored;

@@ -19,6 +19,9 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import app.morphe.extension.facebook.media.TapToPlay;
+import app.morphe.extension.facebook.media.TapToPlayForTests;
+import app.morphe.extension.facebook.media.TapToPlayForTests.Trigger;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -408,5 +411,26 @@ public class ReelHoldTest {
         assertTrue(ReelHold.longPress(true));
         ReelHold.held();
         assertTrue(ReelHold.release(true));
+    }
+
+    /**
+     * A hold on a reel waiting for Tap to play: the speed-up asks the reel's player to start with
+     * the finger still down. The hold is the tap that start waits for, so the reel plays at 2x
+     * instead of freezing on its first frame with its play button gone (S22, Facebook 589).
+     */
+    @Test
+    public void aHoldPlaysAReelWaitingForTapToPlay() {
+        TapToPlayForTests.forget();
+        Settings.TAP_TO_PLAY.save(true);
+        try {
+            Object reel = new Object();
+            finger(MotionEvent.ACTION_DOWN);
+            assertFalse("a reel waits with no tap or hold", TapToPlay.allowStart(reel, Trigger.BY_USER));
+            hold();
+            assertTrue("the speed-up's start, with the finger still down", TapToPlay.allowStart(reel, Trigger.BY_USER));
+        } finally {
+            Settings.TAP_TO_PLAY.resetToDefault();
+            TapToPlayForTests.forget();
+        }
     }
 }

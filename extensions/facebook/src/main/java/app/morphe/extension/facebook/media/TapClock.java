@@ -5,6 +5,7 @@
 package app.morphe.extension.facebook.media;
 
 import android.app.Activity;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
@@ -98,6 +99,20 @@ public final class TapClock {
         if (forTests >= 0) return forTests;
         if (slop < 0 && activity != null) slop = ViewConfiguration.get(activity).getScaledTouchSlop();
         return Math.max(slop, 0);
+    }
+
+    /**
+     * A long press on a reel that went to the speed-up, Hold a reel for 2x's or Facebook's own: it
+     * counts as a tap from that moment, not from its lift. Facebook asks the reel's player to start
+     * right then, with the finger still down, so a reel waiting for Tap to play had that start held
+     * for want of a tap that had ended, and sat on its first frame with its play button gone.
+     */
+    public static synchronized void reelHeld() {
+        try {
+            lastTapUp = SystemClock.uptimeMillis();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, "tap clock", failure);
+        }
     }
 
     /** How long ago the last tap ended, or -1 when none has, or the clock reads earlier than it. */
