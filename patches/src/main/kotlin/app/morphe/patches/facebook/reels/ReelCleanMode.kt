@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.ads.sponsoredsearch.enumConstantFields
@@ -629,8 +630,8 @@ internal fun BytecodePatchContext.toggleReelCleanMode() {
             }
         }
     }
-    mutableClassDefBy(builder.owner).findMutableMethodOf(builder.method).floatKeptButton(float)
-    hooks.sortedByDescending { it.moveResult }.forEach { hook ->
+    val shift = mutableClassDefBy(builder.owner).floatKeptButtonIn(builder.method, float)
+    hooks.map { if (it === builder) it.copy(moveResult = it.moveResult + shift) else it }.sortedByDescending { it.moveResult }.forEach { hook ->
         val keep = if (hook.call.endsWith(")Z")) "move-result" else "move-result-object"
         mutableClassDefBy(hook.owner).findMutableMethodOf(hook.method).askAfter(hook.moveResult, hook.register, hook.call, keep)
     }
@@ -695,7 +696,8 @@ private const val ENUM = "Ljava/lang/Enum;"
  * margin helper's move-result keeps the row's style in [style]. Nothing reads the ten registers from
  * [range] there before writing them again, so the block borrows them. [positionType] sets
  * [absolute] on a style, and [position] sets its insets, the end one at [end] and the bottom one at
- * [bottom] among its [EDGES] dimensions, each a [dimension] made from a long.
+ * [bottom] among its [EDGES] dimensions, each a [dimension] made from a long. When [grow] isn't 0,
+ * the builder has no such run, and [range] is the first of [grow] registers it gets past its last.
  */
 internal data class FloatHook(
     val at: Int,
@@ -707,6 +709,7 @@ internal data class FloatHook(
     val dimension: String,
     val end: Int,
     val bottom: Int,
+    val grow: Int = 0,
 )
 
 internal fun isStaticMethod(method: Method) = AccessFlags.STATIC.isSet(method.accessFlags)
@@ -806,13 +809,16 @@ internal fun cleanButtonFloat(
     if (style > 255) refuse("the button row's style sits past v255")
     // The block borrows ten registers in a row that nothing reads before writing them again: the
     // margin helper's when they're free, as on 585, otherwise the lowest free run. The Android 9
-    // build's inlined builder hands one of the margin helper's registers on to the row.
+    // build's inlined builder hands one of the margin helper's registers on to the row. 589's Android 9
+    // build has no free run left there, so its builder gets ten more registers past its last one.
     val live = RegisterLiveness.of(builder).liveInto(keptAt + 1)
-    val last = minOf(builder.implementation!!.registerCount, 256) - 1
+    val registers = builder.implementation!!.registerCount
+    val last = minOf(registers, 256) - 1
     fun free(start: Int) = start >= 0 && start + EDGES <= last && (start..start + EDGES).none { it in live }
     val range = (margins as RegisterRangeInstruction).startRegister.takeIf(::free)
         ?: (0..last - EDGES).firstOrNull(::free)
-        ?: refuse("the Clean mode button's builder has no ten registers free where its row gets its style")
+        ?: registers.takeIf { it + EDGES <= 255 }
+        ?: refuse("the Clean mode button's builder has no ten registers free where its row gets its style, nor room for ten more")
 
     // The edge enum, and the position helper reading one of its edges for each dimension it's handed.
     val edges = holders(POSITION_BOTTOM).filter { enumStrings(it).containsAll(listOf(POSITION_END, POSITION_BOTTOM)) }
@@ -869,6 +875,7 @@ internal fun cleanButtonFloat(
         dimension = dimension,
         end = end,
         bottom = bottom,
+        grow = if (range >= registers) EDGES + 1 else 0,
     )
 }
 
@@ -911,3 +918,22 @@ internal fun floatSmali(hook: FloatHook): String {
 
 internal fun MutableMethod.floatKeptButton(hook: FloatHook) =
     addInstructionsWithLabels(hook.at, floatSmali(hook), ExternalLabel("facebook", getInstruction(hook.at)))
+
+/**
+ * Lays [hook]'s block into the builder [method] of this class. A builder with no registers to lend
+ * ([FloatHook.grow]) is first swapped for a copy with that many more, whose opening moves put its
+ * parameters back where its code reads them. Answers how far those moves pushed the code down.
+ */
+internal fun MutableClass.floatKeptButtonIn(method: Method, hook: FloatHook): Int {
+    val builder = findMutableMethodOf(method)
+    if (hook.grow == 0) {
+        builder.floatKeptButton(hook)
+        return 0
+    }
+    val grown = builder.cloneMutable(additionalRegisters = hook.grow)
+    val shift = grown.implementation!!.instructions.size - builder.implementation!!.instructions.size
+    methods.remove(builder)
+    methods.add(grown)
+    grown.floatKeptButton(hook.copy(at = hook.at + shift))
+    return shift
+}

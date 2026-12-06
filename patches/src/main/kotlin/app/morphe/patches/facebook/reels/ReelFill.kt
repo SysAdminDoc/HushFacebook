@@ -127,20 +127,29 @@ internal fun BytecodePatchContext.fillReels() {
     )
 }
 
+private val OTHER_MOVES = setOf(
+    Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
+)
+
 /**
  * The index of the switch in [method] that picks a sized video's placement: its only switch, right
- * after an int read off the class of one of its parameters into the register it switches on. Null
- * when [method] has no such switch.
+ * after an int read off the class of one of its parameters into the register it switches on, with
+ * only moves of other registers between. Null when [method] has no such switch.
  */
 internal fun placementSwitch(method: Method): Int? {
     val code = method.implementation?.instructions?.toList() ?: return null
     val switches = code.indices.filter { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH }
     val at = switches.singleOrNull()?.takeIf { it > 0 } ?: return null
-    val read = code[at - 1]
+    val register = (code[at] as OneRegisterInstruction).registerA
+    // 589's Android 9 build moves two other parameters between the read and the switch.
+    var readAt = at - 1
+    while (readAt > 0 && code[readAt].opcode in OTHER_MOVES &&
+        (code[readAt] as TwoRegisterInstruction).let { it.registerA != register && it.registerB != register }
+    ) readAt--
+    val read = code[readAt]
     if (read.opcode != Opcode.IGET) return null
     val field = (read as ReferenceInstruction).reference as FieldReference
     val owners = method.parameterTypes.map(CharSequence::toString)
-    val register = (code[at] as OneRegisterInstruction).registerA
     return at.takeIf { field.type == "I" && field.definingClass in owners && (read as TwoRegisterInstruction).registerA == register }
 }
 

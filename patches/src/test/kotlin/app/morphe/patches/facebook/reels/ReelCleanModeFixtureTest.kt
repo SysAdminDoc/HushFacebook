@@ -257,7 +257,9 @@ class ReelCleanModeFixtureTest {
                 for (hook in hooks) {
                     val where = "$name: ${hook.owner.type}->${hook.method.name}"
                     val original = hook.method.code()
-                    val patched = context.mutableClassDefBy(hook.owner.type).methods.single { it.sameAs(hook.method) }.code()
+                    // A builder grown for the float opens with its parameters' moves.
+                    val moves = if (hook === builder && float.grow > 0) parameterMoves(hook.method) else 0
+                    val patched = context.mutableClassDefBy(hook.owner.type).methods.single { it.sameAs(hook.method) }.code().drop(moves)
                     val at = hook.moveResult + 1
                     val block = if (hook === builder) floatSmaliSize(float) else 0
                     assertEquals("$where gains two instructions, and the builder its float", original.size + 2 + block, patched.size)
@@ -341,6 +343,11 @@ class ReelCleanModeFixtureTest {
 
     private fun floatSmaliSize(hook: FloatHook) = floatSmali(hook).lines().count { it.isNotBlank() }
 
+    /** How many moves a method grown for more registers opens with: one per parameter, `this` included. */
+    private fun parameterMoves(method: Method) = method.parameterTypes.size + if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
+
+    private val FROM16_MOVES = setOf(Opcode.MOVE_FROM16, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_OBJECT_FROM16)
+
     /** Litho's Dimension keeps px and sp in NaN payloads under these bits, and dp as a plain double. */
     private val DIMENSION_NAN_BITS = 0x7ff8000000000000L
 
@@ -371,11 +378,22 @@ class ReelCleanModeFixtureTest {
                 assertTrue("$name: the position type is Yoga's absolute one", float.absolute.contains("->") && float.absolute.endsWith(";"))
 
                 val context = PatchContexts.of((holding.values.flatten() + candidates.values).associateBy { it.type }.values)
-                val mutable = context.mutableClassDefBy(builder.owner.type).methods.single { it.sameAs(builder.method) }
-                mutable.floatKeptButton(float)
-                val patched = mutable.code()
-                val added = patched.size - original.size
+                val owner = context.mutableClassDefBy(builder.owner.type)
+                val moves = owner.floatKeptButtonIn(builder.method, float)
+                val grown = owner.methods.single { it.sameAs(builder.method) }
                 val where = "$name: ${builder.owner.type}->${builder.method.name}"
+                // 589's Android 9 builder lends none, so it gets ten more and opens with its parameters' moves.
+                val registers = builder.method.implementation!!.registerCount
+                assertEquals("$where: the builder's registers", registers + float.grow, grown.implementation!!.registerCount)
+                if (float.grow > 0) {
+                    assertEquals("$where: the block takes the new registers", registers, float.range)
+                    assertEquals("$where: one opening move per parameter", parameterMoves(builder.method), moves)
+                    assertTrue("$where: the opening moves", grown.code().take(moves).all { it.opcode in FROM16_MOVES })
+                } else {
+                    assertEquals("$where: no opening moves", 0, moves)
+                }
+                val patched = grown.code().drop(moves)
+                val added = patched.size - original.size
                 assertEquals("$where: Facebook's code up to the block stays", original.take(float.at).map { it.opcode },
                     patched.take(float.at).map { it.opcode })
                 assertEquals("$where: Facebook's code after the block stays", original.drop(float.at).map { it.opcode },
