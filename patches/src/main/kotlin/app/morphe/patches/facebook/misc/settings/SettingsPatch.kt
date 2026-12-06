@@ -149,8 +149,8 @@ val settingsPatch = patch(
         default = null,
         title = "Icon picture",
         description = "A PNG or SVG picture of your own to use as the home screen icon instead of the style's logo. " +
-            "It's fitted into the middle of the icon, the part every home screen shape shows, so nothing gets cut " +
-            "off. A PNG can be any shape from $MIN_PICTURE_SIDE to $MAX_PICTURE_SIDE pixels a side and stays sharp " +
+            "It fills the middle of the icon, and your home screen rounds its corners to the same shape as every " +
+            "other icon. A PNG can be any shape from $MIN_PICTURE_SIDE to $MAX_PICTURE_SIDE pixels a side and stays sharp " +
             "from $SHARP_PICTURE_SIDE up. An SVG has to be shapes in plain colors: text, gradients and pictures inside " +
             "it can't be drawn. If the picture can't be used, the patch log says why and the icon is patched without " +
             "it. With a picture, the style only sets the color behind it and there's no themed icon. A folder works " +
