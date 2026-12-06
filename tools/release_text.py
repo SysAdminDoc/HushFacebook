@@ -511,6 +511,9 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
         **signing,
     })
     readme_path = root / "README.md"
+    # The summary is the list alone; 0.27.0's held the whole sentence, and the README read it twice.
+    readme_summary = re.sub(r"^\s*It includes all changes since v\d+\.\d+\.\d+, among them\s+", "", readme_summary)
+    readme_summary = re.sub(r",?\s*as the \[changelog\]\(CHANGELOG\.md\) describes\.?\s*$", "", readme_summary)
     sentence = (f"The latest release is [v{version}](https://github.com/{REPOSITORY}/releases/tag/v{version}), with "
                 f"{count} patches. It includes all changes since v{previous}, among them {readme_summary.rstrip('.')}, "
                 "as the [changelog](CHANGELOG.md) describes.")

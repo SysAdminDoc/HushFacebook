@@ -22,7 +22,7 @@ Each row in the [patch table](docs/patches.md) says how its switch starts. The a
 
 This project has no connection to Meta or to the Morphe project. Neither endorses it, and neither wrote it.
 
-The latest release is [v0.27.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.27.0), with 132 patches. It includes all changes since v0.26.0, among them It includes all changes since v0.26.0, among them Facebook 589 support, a new look for the Hush settings, an `App icon` picker that swaps out Facebook's own icon and your own picture as the icon, as the [changelog](CHANGELOG.md) describes, as the [changelog](CHANGELOG.md) describes.
+The latest release is [v0.27.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.27.0), with 132 patches. It includes all changes since v0.26.0, among them Facebook 589 support, a new look for the Hush settings, an `App icon` picker that swaps out Facebook's own icon, and your own picture as the icon, as the [changelog](CHANGELOG.md) describes.
 
 [Add to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook) | [Download a release](https://github.com/SysAdminDoc/Hushfacebook/releases/latest) | [Browse the patches](docs/patches.md)
 
