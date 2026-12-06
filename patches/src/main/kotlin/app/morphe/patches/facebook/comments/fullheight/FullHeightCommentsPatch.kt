@@ -165,7 +165,8 @@ private const val INT_VALUE = "Ljava/lang/Number;->intValue()I"
  * Facebook kept ads out of the split screen (#586). Before the video shrinks, the Comment buttons
  * ask one gate (588 arm64 `LX/0QSU;->A07`, from the Reels tab's `LX/0A7e`, feed videos' `LX/09Hg`
  * and the video page's `LX/0Db1`) and the comment bars another of the same shape (`A08`). Each is
- * a static boolean method holding [SPLIT_SCREEN_GATE] and taking the post's story first, reads the
+ * a static boolean method naming [SPLIT_SCREEN_GATE] and taking the post's story first (589's Android
+ * 9 build asks a string table for it, `LX/04sD;->A00` from `LX/0mJZ;->A07` and `A08`), reads the
  * story's `sponsored_data` and checks one pair of server flags for an ad and another for the rest.
  * On the S22 the ad pair was off and the other on, so an ad reel's comments opened in the regular
  * sheet over the reel while every other reel's opened in the split screen. Right after the read the
@@ -274,7 +275,7 @@ val fullHeightCommentsPatch = patch(
         val sponsoredReads = storyModelAccessors(story, SPONSORED_DATA_FIELD, SPONSORED_DATA_TYPE)
         val sponsored = sponsoredReads.singleOrNull()
             ?: refuse("expected one accessor of $GRAPHQL_STORY's $SPONSORED_DATA_FIELD as $SPONSORED_DATA_TYPE, found ${sponsoredReads.size}")
-        val adGates = sponsoredGates(holders(SPLIT_SCREEN_GATE), sponsored)
+        val adGates = sponsoredGates(methodsNaming(SPLIT_SCREEN_GATE, ::isStoryGate), sponsored)
         val hostSites = adGates.flatMap { gate -> splitHostSites(gate.method) { classDefByOrNull(it) } }
 
         mutableClassDefBy(POPOVER_PARAMS).methods.single { it.descriptor() == sheet.descriptor() }
@@ -770,13 +771,14 @@ internal fun isStoryGate(method: Method) = AccessFlags.STATIC.isSet(method.acces
 private val NULL_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
 
 /**
- * The split-screen gates that check ads apart (#586): the methods holding [SPLIT_SCREEN_GATE] that
- * could be gates ([isStoryGate]; 588 arm64 `LX/0QSU;->A07` and `A08`). The other methods holding it
- * take no story. Each gate's read of [sponsored] is found by [sponsoredGate].
+ * The split-screen gates that check ads apart (#586): the methods of [named], those naming
+ * [SPLIT_SCREEN_GATE] whether they hold it or ask a string table for it, that could be gates
+ * ([isStoryGate]; 588 arm64 `LX/0QSU;->A07` and `A08`). The other methods naming it take no story.
+ * Each gate's read of [sponsored] is found by [sponsoredGate].
  */
-internal fun sponsoredGates(holders: List<ClassDef>, sponsored: Method): List<SponsoredGate> {
-    val gates = holders.flatMap { methodsHolding(it, SPLIT_SCREEN_GATE) }.filter(::isStoryGate).distinctBy { it.descriptor() }
-    if (gates.isEmpty()) refuse("no static boolean method taking $GRAPHQL_STORY first holds \"$SPLIT_SCREEN_GATE\"")
+internal fun sponsoredGates(named: List<Method>, sponsored: Method): List<SponsoredGate> {
+    val gates = named.filter(::isStoryGate).distinctBy { it.descriptor() }
+    if (gates.isEmpty()) refuse("no static boolean method taking $GRAPHQL_STORY first names \"$SPLIT_SCREEN_GATE\"")
     return gates.map { sponsoredGate(it, sponsored) }
 }
 

@@ -14,7 +14,6 @@ import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.isStringTable
-import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.storyModelAccessors
@@ -82,6 +81,18 @@ class FullHeightCommentsFixtureTest {
 
     private fun holders(bundle: File, string: String) =
         FixtureDex.classesHolding(bundle, string).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+
+    /**
+     * The methods naming [SPLIT_SCREEN_GATE], held or asked of a string table, as the patch finds them.
+     * 589's Android 9 build has its two gates ask a string table for it (`LX/04sD;->A00`).
+     */
+    private fun gateNamers(bundle: File): List<Method> {
+        val tables = holders(bundle, SPLIT_SCREEN_GATE).associateBy { it.type }
+        val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
+        return FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in tables } }) {
+            !isStringTable(it) && namesString(it, SPLIT_SCREEN_GATE, resolve)
+        }.distinctBy { it.descriptor() }
+    }
 
     /** [string]'s holders, and the classes asking one of them, a string table, for it, as the patch finds them. */
     private fun namers(bundle: File, string: String): List<ClassDef> {
@@ -370,8 +381,8 @@ class FullHeightCommentsFixtureTest {
     private fun adGates(bundle: File) {
         val story = FixtureDex.classes(bundle, setOf(GRAPHQL_STORY)).values.single()
         val sponsored = storyModelAccessors(story, SPONSORED_DATA_FIELD, SPONSORED_DATA_TYPE).single()
-        val holding = holders(bundle, SPLIT_SCREEN_GATE).flatMap { methodsHolding(it, SPLIT_SCREEN_GATE) }.distinctBy { it.descriptor() }
-        val gates = sponsoredGates(holders(bundle, SPLIT_SCREEN_GATE), sponsored)
+        val holding = gateNamers(bundle)
+        val gates = sponsoredGates(holding, sponsored)
         assertEquals("${bundle.name}: split-screen gates, the Comment buttons' and the comment bars'", 2, gates.size)
         assertTrue("${bundle.name}: every method holding the gate's reason passed, so the check proves nothing", holding.size > gates.size)
         for (gate in gates) {
@@ -411,7 +422,7 @@ class FullHeightCommentsFixtureTest {
     private fun hostSites(bundle: File) {
         val story = FixtureDex.classes(bundle, setOf(GRAPHQL_STORY)).values.single()
         val sponsored = storyModelAccessors(story, SPONSORED_DATA_FIELD, SPONSORED_DATA_TYPE).single()
-        for (gate in sponsoredGates(holders(bundle, SPLIT_SCREEN_GATE), sponsored)) {
+        for (gate in sponsoredGates(gateNamers(bundle), sponsored)) {
             val where = "${bundle.name}: ${gate.method.descriptor()}"
             val sites = splitHostSites(gate.method) { type -> FixtureDex.classes(bundle, setOf(type)).values.singleOrNull() }
             assertTrue("$where: no host object found", sites.isNotEmpty())

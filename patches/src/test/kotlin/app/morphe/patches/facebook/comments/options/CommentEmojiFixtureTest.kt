@@ -42,7 +42,9 @@ class CommentEmojiFixtureTest {
     private val openerSites = mapOf(
         "facebook-588.0.0.42.55-arm64-v8a.apkm" to "LX/08f3;->A00@5/v0, box LX/08f3;->A08:Landroid/view/View;",
         "facebook-588.0.0.42.55-armeabi-v7a.apkm" to "LX/08f6;->A00@5/v0, box LX/08f6;->A08:Landroid/view/View;",
-        "facebook-589.0.0.103.55-arm64-v8a.apkm" to "LX/09wc;->Bl9@409/v0, box LX/08Ha;->A05:Landroid/view/View;",
+        "facebook-589.0.0.103.55-arm64-v8a.apkm" to "LX/09xA;->Bl3@430/v0, box LX/08I7;->A05:Landroid/view/View;",
+        "facebook-589.0.0.103.55-armeabi-v7a.apkm" to "LX/09xA;->Bl3@430/v0, box LX/08I7;->A05:Landroid/view/View;",
+        "facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm" to "LX/09yc;->BlE@430/v0, box LX/08Ja;->A05:Landroid/view/View;",
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
