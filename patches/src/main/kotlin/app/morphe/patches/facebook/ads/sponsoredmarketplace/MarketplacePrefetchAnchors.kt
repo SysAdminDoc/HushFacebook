@@ -19,6 +19,7 @@ import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -78,6 +79,16 @@ internal fun pushOf(method: Method): Int? = method.implementation?.instructions?
             reference.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
     }.singleOrNull()?.index
 
+/** Whether [instruction] makes a WritableNativeMap: a `new-instance` of it, or a static call with no arguments answering one. */
+private fun buildsNativeMap(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference ?: return false
+    return when (instruction.opcode) {
+        Opcode.NEW_INSTANCE -> reference.toString() == WRITABLE_NATIVE_MAP
+        Opcode.INVOKE_STATIC -> (reference as? MethodReference)?.let { it.parameterTypes.isEmpty() && it.returnType == WRITABLE_NATIVE_MAP } == true
+        else -> false
+    }
+}
+
 /** Why [method] can't take [way]'s hook, or null when it can. */
 internal fun prefetchRefusal(method: Method, way: PrefetchWay): String? {
     val body = method.implementation!!.instructions.toList()
@@ -89,8 +100,8 @@ internal fun prefetchRefusal(method: Method, way: PrefetchWay): String? {
         PrefetchWay.SYNC -> when {
             method.localRegisterCount() < 1 -> "$way has no local"
             method.parameterRegisterNumber(0) > 15 -> "$way keeps its key past v15"
-            body.none { it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == WRITABLE_NATIVE_MAP } ->
-                "$way builds no $WRITABLE_NATIVE_MAP"
+            // 589's Android 9 build has a static maker build it (LX/07eH;->A0m), which still calls its constructor.
+            body.none { buildsNativeMap(it) } -> "$way builds no $WRITABLE_NATIVE_MAP"
             else -> null
         }
         PrefetchWay.ASYNC -> when {
