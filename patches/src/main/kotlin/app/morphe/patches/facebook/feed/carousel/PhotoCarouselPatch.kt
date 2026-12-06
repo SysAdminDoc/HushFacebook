@@ -178,13 +178,18 @@ internal class AlbumLayouts(val names: Method, val applies: Method, val feedAnsw
 
 private fun ReferenceInstruction.method() = reference as? MethodReference
 
-/** Whether [instruction] is Kotlin's take under its Redex name: a static (Iterable, int) List. */
+/**
+ * Whether [instruction] is Kotlin's take under its Redex name: a static (Iterable, int) List, or an
+ * Iterator on 589 (`LX/0anx;->A0q` on arm64), whose render walks the taken photos into a list itself.
+ */
 internal fun isTake(instruction: Instruction): Boolean {
     if (instruction.opcode != Opcode.INVOKE_STATIC) return false
     val call = (instruction as ReferenceInstruction).method() ?: return false
-    return call.returnType == "Ljava/util/List;" &&
+    return call.returnType in TAKE_ANSWERS &&
         call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Iterable;", "I")
 }
+
+private val TAKE_ANSWERS = setOf("Ljava/util/List;", "Ljava/util/Iterator;")
 
 /**
  * The row's own component render and the index of its one take (#484). The row's plugin creates

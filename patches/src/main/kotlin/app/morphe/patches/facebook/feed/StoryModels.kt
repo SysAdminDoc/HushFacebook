@@ -58,6 +58,8 @@ private fun MethodReference.isTreeCall(name: String, parameters: List<String>): 
  * Whether [method] is [owner]'s accessor of the model held under [field], of GraphQL type [type]:
  * public, no arguments, returning an object, and a body that asks `getCachedModel` for that field
  * key as that type tag. The two keys together pick it: the accessors beside it load other ones.
+ * 589's Android 9 build has some accessors hand the model and both keys to a static helper that
+ * answers their class (GraphQLStory's target_group, `LX/01Bu;->A0G`), which asks for them.
  */
 internal fun isModelAccessor(method: Method, owner: String, field: String, type: String): Boolean {
     if (method.definingClass != owner || method.parameterTypes.isNotEmpty()) return false
@@ -66,7 +68,12 @@ internal fun isModelAccessor(method: Method, owner: String, field: String, type:
     val body = method.body()
     return body.any { it.literal() == treeFieldKey(field) } &&
         body.any { it.literal() == treeTypeTag(type) } &&
-        body.any { it.methodReference()?.isTreeCall("getCachedModel", listOf("I", "Ljava/lang/Class;", "I")) == true }
+        body.any { instruction ->
+            val call = instruction.methodReference() ?: return@any false
+            call.isTreeCall("getCachedModel", listOf("I", "Ljava/lang/Class;", "I")) ||
+                instruction.opcode == Opcode.INVOKE_STATIC && call.returnType == method.returnType &&
+                call.parameterTypes.map { it.toString() } == listOf(BASE_MODEL_WITH_TREE, "I", "I")
+        }
 }
 
 /** Whether [method] is GraphQLStory's accessor of the model under [field] as [type] ([isModelAccessor]). */

@@ -123,9 +123,13 @@ class SuggestedGroupsCardFixtureTest {
                 }
                 val classes = (holders + FixtureDex.classes(bundle, askers.map { it.definingClass }.toSet()).values)
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-                // Positive control: what builds each layout loads the end-of-feed block's surface name.
-                val endOfFeed = FixtureDex.classesHolding(bundle, END_OF_FEED).flatMap { it.methods }
-                    .filter { method -> method.implementation?.instructions?.any { it.string() == END_OF_FEED } == true }
+                // Positive control: what builds each layout names the end-of-feed block's surface. 589's
+                // Android 9 build asks a string table for it (LX/0000;->A00 in LX/0VyR;->A0c).
+                val endTables = FixtureDex.classesHolding(bundle, END_OF_FEED).associateBy { it.type }
+                val endResolve: (MethodReference) -> Method? = { call -> endTables[call.definingClass]?.let { resolveStatic(it, call) } }
+                val endOfFeed = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in endTables } }) { method ->
+                    namesString(method, END_OF_FEED, endResolve)
+                }
                 val context = PatchContexts.of(classes)
                 val layouts = GROUPS_TAB_SUGGESTIONS.map { label ->
                     val found = context.groupsTabSuggestionLayouts(label)
