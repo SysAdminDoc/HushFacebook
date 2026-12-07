@@ -63,8 +63,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Until a row's faces turn up, and in a row whose end shows something else, the button shows
  * Facebook's own icon at one face's size: the thumb glyph, plain until the viewer likes the post,
  * which {@link #glyph} draws, or the face of the viewer's reaction. Hide the reaction preview on posts overrules this
- * switch, and a post with no count keeps its thumb. Off, paused, before the settings are ready or on
- * a throw, every hook answers as Facebook does.
+ * switch. Off, paused, before the settings are ready or on a throw, every hook answers as Facebook does.
+ *
+ * <p>A Like button with no count, on a post nobody reacted to or one whose count is hidden, gets a
+ * {@link #NO_COUNT} button: the same icon at the same one face's size in a box one face wide, so it
+ * isn't larger than the buttons with a count beside it (#541). It never takes its row's faces, which
+ * stay where Facebook put them.
  */
 public final class LikeButtonFaces {
     private LikeButtonFaces() {
@@ -81,6 +85,8 @@ public final class LikeButtonFaces {
     static final float BOX_WIDTH = FACE_WIDTH * 2;
     /** A count of faces that wasn't read. */
     static final int UNKNOWN = 0;
+    /** A Like button with no count beside it: a post nobody reacted to, or one whose count is hidden. */
+    static final int NO_COUNT = -1;
     /** The GraphQL field of a top reaction edge that says how many people used it. */
     static final int REACTION_COUNT_KEY = "reaction_count".hashCode();
     /** The GraphQL field of a top reaction edge that marks it for the facepile, over any share. */
@@ -320,29 +326,30 @@ public final class LikeButtonFaces {
     /**
      * The hook as a button's renderer is made, handed the button's finished icon and text. Answers
      * the faces to draw instead of that icon, or null to keep it: only an icon a Like button's
-     * builders noted, on a button whose text has a count, gets them, since a post nobody has
-     * reacted to has no faces anywhere.
+     * builders noted gets them. A button whose text has no count, since nobody reacted or the count
+     * is hidden, gets a {@link #NO_COUNT} button, which draws the icon at the size the others draw
+     * it and leaves the row's faces alone (#541).
      */
     @Nullable
     public static Drawable facesFor(@Nullable Object icon, @Nullable String text) {
         try {
-            if (icon == null || !wanted(text)) return null;
+            if (icon == null || !on()) return null;
             Drawable face;
             synchronized (likeIcons) {
                 if (!likeIcons.containsKey(icon)) return null;
                 face = likeIcons.get(icon);
             }
             HookStatus.bound(FAMILY, BUTTON);
-            return new Faces(face, countOf(icon), icon, PATCHED_GLYPHS);
+            return new Faces(face, hasCount(text) ? countOf(icon) : NO_COUNT, icon, PATCHED_GLYPHS);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, BUTTON, failure);
             return null;
         }
     }
 
-    /** Whether a button's text has a count in it, with the switch on. */
-    static boolean wanted(@Nullable String text) {
-        if (text == null || !on()) return false;
+    /** Whether a button's text has a count in it. */
+    static boolean hasCount(@Nullable String text) {
+        if (text == null) return false;
         for (int i = 0; i < text.length(); i++) {
             if (Character.isDigit(text.charAt(i))) return true;
         }
@@ -356,11 +363,13 @@ public final class LikeButtonFaces {
 
     /**
      * The width of a faces icon's box for an icon [size] dp tall, in the bits Facebook's style takes:
-     * room for its post's faces, or for two when their count isn't known.
+     * room for its post's faces, for two when their count isn't known, or for one face's size on a
+     * button with no count.
      */
     public static long widthBits(@Nullable Drawable icon, float size) {
         int faces = icon instanceof Faces ? ((Faces) icon).faces : UNKNOWN;
-        float width = faces >= 1 && faces <= MAX_FACES ? FACE_WIDTH * faces : BOX_WIDTH;
+        float width = faces == NO_COUNT ? FACE_WIDTH
+                : faces >= 1 && faces <= MAX_FACES ? FACE_WIDTH * faces : BOX_WIDTH;
         return Double.doubleToRawLongBits(size * width);
     }
 
@@ -505,7 +514,8 @@ public final class LikeButtonFaces {
             Rect box = getBounds();
             if (box.isEmpty()) return;
             View host = hostOf(this);
-            View row = rowOf(host);
+            // A button with no count never takes its row's faces: the row keeps them.
+            View row = this.faces == NO_COUNT ? null : rowOf(host);
             Drawable faces = null;
             if (row != null) {
                 WeakReference<Faces> was = rowButtons.put(row, new WeakReference<>(this));

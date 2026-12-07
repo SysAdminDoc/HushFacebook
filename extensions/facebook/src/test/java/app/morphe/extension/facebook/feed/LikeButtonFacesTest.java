@@ -242,9 +242,8 @@ public class LikeButtonFacesTest {
         assertTrue("a Like button with a short count didn't get faces", LikeButtonFaces.isFaces(LikeButtonFaces.facesFor(thumb, "1.2K")));
         assertTrue("the count's own rebuild of the icon lost the faces",
                 LikeButtonFaces.isFaces(LikeButtonFaces.facesFor(new Glyph("thumb"), "12")));
-        assertNull("a Like button with no count got faces", LikeButtonFaces.facesFor(thumb, "Like"));
-        assertNull("a Like button with no text got faces", LikeButtonFaces.facesFor(thumb, null));
         assertNull("the Comment button got faces", LikeButtonFaces.facesFor(new Glyph("comment"), "12"));
+        assertNull("the Comment button with no count got faces", LikeButtonFaces.facesFor(new Glyph("comment"), "Comment"));
         assertNull("faces were wrapped in faces again", LikeButtonFaces.facesFor(faces, "12"));
         LikeButtonFaces.remember(new Glyph("again"), faces);
         assertNull("faces were noted as a Like button's face", LikeButtonFaces.facesFor(new Glyph("again"), "12"));
@@ -420,6 +419,52 @@ public class LikeButtonFacesTest {
         post.button.setBounds(0, 0, 40, 56);
         post.button.draw(canvas);
         assertEquals("a box narrower than a face didn't shrink the thumb", new Rect(0, 8, 40, 48), glyph.getBounds());
+    }
+
+    /**
+     * #541 (lotslove, 2026-12-07): on a post with zero likes, and on one whose like count is hidden,
+     * the Like button kept Facebook's thumb at its full size, larger than every button with a count,
+     * whose thumb is drawn at one face's size. A button with no count draws it at that size too, in a
+     * box one face wide, and leaves its row's faces where they are.
+     */
+    @Test
+    public void aLikeButtonWithNoCountDrawsItsThumbAtTheSameSize() {
+        Settings.REACTIONS_ON_LIKE_BUTTON.save(true);
+        Glyph thumb = new Glyph("thumb");
+        LikeButtonFaces.remember(thumb, new Face());
+        for (String text : new String[] {"Like", "", null}) {
+            Drawable plain = LikeButtonFaces.facesFor(thumb, text);
+            assertTrue("a Like button reading \"" + text + "\" kept Facebook's full-size thumb", LikeButtonFaces.isFaces(plain));
+            assertEquals("a Like button reading \"" + text + "\" isn't one face wide", 16f * 0.8f, width(plain), 0.001f);
+            assertNotEquals("a button with no count reads as one with a count", plain, LikeButtonFaces.facesFor(thumb, "1"));
+        }
+
+        Face glyph = new Face();
+        Row counted = new Row(thumb, (context, icon) -> glyph);
+        counted.button.setBounds(0, 0, 135, 56);
+        counted.button.draw(canvas);
+        Rect withCount = new Rect(glyph.getBounds());
+
+        // The same post's row with the button Facebook asks about while it reads Like.
+        Glyph liked = new Glyph("liked");
+        Face like = new Face();
+        LikeButtonFaces.remember(liked, like);
+        Row none = new Row();
+        Drawable plain = LikeButtonFaces.facesFor(liked, "Like");
+        plain.setBounds(0, 0, Math.round(56 * 0.8f), 56);
+        plain.setCallback(none.buttonHost);
+        plain.draw(canvas);
+        assertEquals("the face on a button with no count wasn't drawn", 1, like.drawn);
+        assertEquals("the face on a button with no count isn't the size a counted button draws it",
+                withCount.height(), like.getBounds().height());
+        assertEquals("the face on a button with no count isn't one face's size", 45, like.getBounds().width());
+
+        // A post with a hidden count can still show faces at the end of its row: they stay there.
+        none.pile.draw(canvas);
+        plain.draw(canvas);
+        none.pile.draw(canvas);
+        assertEquals("a button with no count took its row's faces", 2, none.pile.drawn);
+        assertEquals("the faces moved off the end of a row whose Like button has no count", 0, none.pile.invalidated);
     }
 
     @Test
