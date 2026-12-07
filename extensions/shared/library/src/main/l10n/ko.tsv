@@ -3580,3 +3580,13 @@ Comments are for reading only. Like, Reply and the thumbs-down leave the row und
 App icon in recent apps	최근 앱에 앱 아이콘 표시
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
 The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	최근 앱 화면의 Facebook 카드에 Facebook의 회색 로고 대신 홈 화면 아이콘이 표시돼요. Facebook이 다음 화면을 열 때부터 적용돼요.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	좋아요가 적은 릴스 숨기기
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	릴스 탭에서 좋아요 수가 아래 숫자보다 적은 릴스를 Facebook이 불러오는 다음 묶음부터 뺍니다. 좋아요 수 없이 오는 릴스는 그대로 둡니다. 기본값은 꺼짐입니다.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	최소 좋아요 수
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	좋아요가 적은 릴스 숨기기가 켜져 있으면 좋아요 수가 이 숫자보다 적은 릴스가 릴스 탭에서 빠집니다. %1$s부터 %2$s까지 입력하세요. 비워 두면 %3$s입니다.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	좋아요가 %1$s개 미만인 릴스는 릴스 탭에서 빠집니다.

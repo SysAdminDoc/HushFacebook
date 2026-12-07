@@ -3580,3 +3580,13 @@ Comments are for reading only. Like, Reply and the thumbs-down leave the row und
 App icon in recent apps	ไอคอนแอปในแอปล่าสุด
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
 The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	หน้าจอแอปล่าสุดจะแสดงไอคอนหน้าจอหลักของคุณบนการ์ดของ Facebook แทนโลโก้สีเทาของ Facebook โดยจะเห็นตั้งแต่หน้าจอถัดไปที่ Facebook เปิด
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	ซ่อนคลิป Reels ที่มีคนถูกใจน้อย
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	แท็บ Reels จะข้ามคลิปที่มีคนถูกใจน้อยกว่าตัวเลขด้านล่าง เริ่มจากชุดถัดไปที่ Facebook โหลด คลิปที่มาโดยไม่มีจำนวนถูกใจจะยังอยู่ ปิดไว้เป็นค่าเริ่มต้น
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	จำนวนถูกใจขั้นต่ำ
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	คลิปที่มีคนถูกใจน้อยกว่าตัวเลขนี้จะออกจากแท็บ Reels ขณะที่เปิดซ่อนคลิป Reels ที่มีคนถูกใจน้อย ตั้งได้ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	คลิปที่มีคนถูกใจน้อยกว่า %1$s ครั้งจะออกจากแท็บ Reels

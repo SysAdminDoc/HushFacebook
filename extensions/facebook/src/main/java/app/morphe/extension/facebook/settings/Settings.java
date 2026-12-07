@@ -994,6 +994,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_followed_reels_only", FALSE);
 
     /**
+     * Hide reels with few likes on the Reels tab ({@link app.morphe.extension.facebook.reels.ReelLikes},
+     * #693): a reel whose story says it has fewer likes than {@link #REEL_LIKE_FLOOR} comes off each
+     * batch as it arrives. A reel whose story carries no like count stays. Off by default.
+     */
+    public static final BooleanSetting HIDE_FEW_LIKE_REELS =
+            new BooleanSetting("hushfacebook_hide_few_like_reels", FALSE);
+
+    /**
+     * The fewest likes a reel keeps under Hide reels with few likes (#693), digits only, blank for
+     * {@link app.morphe.extension.facebook.reels.ReelLikes#DEFAULT_FLOOR}. Not a switch. Read as each
+     * batch of reels arrives.
+     */
+    public static final StringSetting REEL_LIKE_FLOOR =
+            new StringSetting("hushfacebook_reel_like_floor", "");
+
+    /**
      * Reels and the videos that open in the same viewer start in Facebook's own Clean mode, the
      * state its three-dot menu's Clean mode item puts one reel in, with the buttons down the side
      * hidden. Facebook's own pinch and menu still bring them back for that reel, and an ad reel's

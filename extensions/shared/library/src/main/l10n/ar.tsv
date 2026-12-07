@@ -2658,3 +2658,13 @@ Comments are for reading only. Like, Reply and the thumbs-down leave the row und
 App icon in recent apps	أيقونة التطبيق في التطبيقات الحديثة
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
 The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	تعرض شاشة التطبيقات الحديثة أيقونة الشاشة الرئيسية الخاصة بك على بطاقة فيسبوك بدلا من شعار فيسبوك الرمادي. يظهر ذلك بدءا من الشاشة التالية التي يفتحها فيسبوك.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	إخفاء مقاطع ريلز ذات الإعجابات القليلة
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	يستبعد تبويب ريلز المقاطع التي لديها إعجابات أقل من الرقم أدناه، بدءًا من الدفعة التالية التي يحمّلها فيسبوك. تبقى المقاطع التي تصل بدون عدد إعجابات. متوقف افتراضيًا.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	أقل عدد من الإعجابات
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	تغادر المقاطع التي لديها إعجابات أقل من هذا العدد تبويب ريلز أثناء تشغيل إخفاء مقاطع ريلز ذات الإعجابات القليلة، من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	تغادر المقاطع التي لديها أقل من %1$s إعجاب تبويب ريلز.

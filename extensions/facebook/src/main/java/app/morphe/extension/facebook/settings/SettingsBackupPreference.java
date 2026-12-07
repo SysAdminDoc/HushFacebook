@@ -945,6 +945,7 @@ public class SettingsBackupPreference extends Preference {
     /** The title of [row], one of {@link SettingsBackup#NUMBERS}, as its settings screen shows it. */
     static String numberTitle(StringSetting row) {
         if (row == SettingsBackup.TRAY_SIZE) return L10n.t("Round picture size");
+        if (row == SettingsBackup.LIKE_FLOOR) return L10n.t("Fewest likes");
         if (row == SettingsBackup.DIM_TO) return L10n.t("Dim to");
         if (row == SettingsBackup.OPACITY) return L10n.t("Bar opacity");
         if (row == SettingsBackup.BLUR) return L10n.t("Blur strength");

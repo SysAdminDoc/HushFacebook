@@ -47,6 +47,7 @@ import app.morphe.extension.facebook.comments.CommentsHeight;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
 import app.morphe.extension.facebook.reels.BurnInWait;
+import app.morphe.extension.facebook.reels.ReelLikes;
 import app.morphe.extension.facebook.reels.CleanReturn;
 import app.morphe.extension.facebook.reels.GrayOver;
 import app.morphe.extension.facebook.reels.HoldReaction;
@@ -3228,6 +3229,23 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             return false;
         });
         return row;
+    }
+
+    /** Hide reels with few likes' Fewest likes row (#693). */
+    static ValueRows.PercentRow likeFloorRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.REEL_LIKE_FLOOR, L10n.t("Fewest likes"),
+                L10n.f("Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, "
+                                + "from %1$s to %2$s. Leave it blank for %3$s.",
+                        1, ReelLikes.MAX_FLOOR, ReelLikes.DEFAULT_FLOOR),
+                ReelLikes.DEFAULT_FLOOR, HushfacebookPreferenceFragment::likeFloorSummary);
+        // A count of likes, so more digits than a percent row's three.
+        row.getEditText().setFilters(new InputFilter[] {new InputFilter.LengthFilter(SettingsBackup.LIKE_FLOOR_DIGITS)});
+        return row;
+    }
+
+    /** What the Fewest likes row says for [text], the digits typed there. */
+    static String likeFloorSummary(String text) {
+        return L10n.f("Reels with fewer than %1$s likes leave the Reels tab.", ReelLikes.floor(text));
     }
 
     /** See-through bars' Bar opacity row (#425). */

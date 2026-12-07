@@ -3580,3 +3580,13 @@ Comments are for reading only. Like, Reply and the thumbs-down leave the row und
 App icon in recent apps	Son uygulamalarda uygulama simgesi
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
 The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	Son uygulamalar ekranı, Facebook'un kartında Facebook'un gri logosu yerine ana ekran simgeni gösterir. Facebook'un açtığı bir sonraki ekrandan itibaren görünür.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	Az tepki alan Reels videolarını gizle
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	Reels sekmesi, Facebook'un yüklediği bir sonraki gruptan itibaren aşağıdaki sayıdan az tepki alan videoları atlar. Tepki sayısı olmadan gelen videolar kalır. Varsayılan olarak kapalı.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	En az tepki
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Az tepki alan Reels videolarını gizle açıkken bu sayıdan az tepki alan videolar Reels sekmesinden çıkar, %1$s ile %2$s arası. %3$s için boş bırakın.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	%1$s tepkiden az alan videolar Reels sekmesinden çıkar.

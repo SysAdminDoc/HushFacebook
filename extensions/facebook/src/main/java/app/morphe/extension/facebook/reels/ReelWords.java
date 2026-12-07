@@ -91,11 +91,19 @@ final class ReelWords {
         final ReelLanguages.Captions languages;
         final ReelLanguages.Captions words;
         final ReelLanguages.Captions links;
+        /** Hide reels with few likes' reader of a story's like count (#693). */
+        final ReelLikes.Likes likes;
 
         Readers(ReelLanguages.Captions languages, ReelLanguages.Captions words, ReelLanguages.Captions links) {
+            this(languages, words, links, ReelLikes.PATCHED);
+        }
+
+        Readers(ReelLanguages.Captions languages, ReelLanguages.Captions words, ReelLanguages.Captions links,
+                ReelLikes.Likes likes) {
             this.languages = languages;
             this.words = words;
             this.links = links;
+            this.likes = likes;
         }
     }
 

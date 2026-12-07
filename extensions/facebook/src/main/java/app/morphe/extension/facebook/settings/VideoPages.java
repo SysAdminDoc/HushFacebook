@@ -183,6 +183,11 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.FOLLOWED_REELS_ONLY,
                     L10n.t("The Reels tab only shows reels from people and Pages you follow, starting with the next "
                             + "batch Facebook loads. The tab can take longer to fill. Off by default.")));
+            // Read as each batch of reels arrives, so a change shows from the next batch (#693).
+            reels.addPreference(toggle(context, Settings.HIDE_FEW_LIKE_REELS,
+                    L10n.t("The Reels tab leaves out reels with fewer likes than the number below, starting with the "
+                            + "next batch Facebook loads. Reels that come without a like count stay. Off by default.")));
+            reels.addPreference(HushfacebookPreferenceFragment.likeFloorRow(context));
             reels.addPreference(toggle(context, Settings.REEL_CLEAN_MODE,
                     L10n.t("Opens reels and videos in Facebook's Clean mode, which hides the buttons down the side. You can "
                             + "still leave Clean mode as usual. Off by default, since it hasn't been tried on a real "

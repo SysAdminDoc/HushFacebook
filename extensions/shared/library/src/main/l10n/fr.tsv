@@ -3580,3 +3580,13 @@ Comments are for reading only. Like, Reply and the thumbs-down leave the row und
 App icon in recent apps	Icône de l'app dans les apps récentes
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
 The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	L'écran des apps récentes affiche l'icône de ton écran d'accueil sur la carte de Facebook, à la place du logo gris de Facebook. Ça s'applique à partir du prochain écran que Facebook ouvre.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	Masquer les reels avec peu de mentions J'aime
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	L'onglet Reels écarte les reels qui ont moins de mentions J'aime que le nombre ci-dessous, à partir du prochain lot chargé par Facebook. Les reels qui arrivent sans nombre de mentions J'aime restent. Désactivé par défaut.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	Minimum de mentions J'aime
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Les reels qui ont moins de mentions J'aime que ce nombre quittent l'onglet Reels tant que Masquer les reels avec peu de mentions J'aime est activé, de %1$s à %2$s. Laissez vide pour %3$s.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	Les reels avec moins de %1$s mentions J'aime quittent l'onglet Reels.
