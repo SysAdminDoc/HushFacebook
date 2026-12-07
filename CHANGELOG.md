@@ -34,6 +34,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Show feed reels uncropped` now also keeps a tall video in the feed whole when Facebook had already settled its frame at 4:5 before the last size check. Those still played cut off at the top and bottom (#581).
 * **Tooling:** After holding a reel, the device walk no longer mistakes the reel's own play button, times or speed for something opened over it. On the S22 that sent a Back that closed the reel viewer once a hold started the reel playing. The walk also stops asking for the Support page the new settings look dropped, the smoke check reads sections listed with their category group again, and `Skip location prompts` joins the families that wait on what Facebook serves, since its check only runs when Facebook sends the location page.
 * **Tooling:** The index step takes a README summary written as the whole sentence and keeps its opening and the changelog link once, so the README's latest release line no longer says them twice.
+* **Docs:** The README says where `Export settings` and `Import settings` are now, at the end of the main settings page. It still gave their old place under the search box. (#608)
 
 ## 0.27.0 (2026-12-06)
 

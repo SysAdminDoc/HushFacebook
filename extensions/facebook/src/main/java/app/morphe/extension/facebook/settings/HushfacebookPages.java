@@ -439,8 +439,9 @@ final class HushfacebookPages {
     }
 
     /**
-     * Export settings and Import settings, rows of the page itself right under the search box, so a
-     * backup before trying a new switch is one tap from opening the settings (#608).
+     * Export settings and Import settings, rows of the main page itself, so a backup before trying
+     * a new switch is one tap from it (#608). The list shows them near its end, after Switches that
+     * are on (SettingsNavigation.addBottom). They sat under the search box until 0.27.0.
      */
     static void backup(HushfacebookPreferenceFragment page, PreferenceScreen screen, Context context) {
         // Morphe Manager can export the patch choices and the signing key, not these switches.
@@ -462,7 +463,7 @@ final class HushfacebookPages {
         // Named for its rows: the screen's own title already says Hushfacebook.
         PreferenceCategory hushfacebook = category(screen, L10n.t("Pause, backup and diagnostics"));
         String stays = PatchFamily.staysWhilePausedSummary(build);
-        // Export and Import lead the main list (backup() below). Reset and its undo stay here.
+        // Export and Import are rows of the main list (backup() above). Reset and its undo stay here.
         subheading(hushfacebook, L10n.t("Backup and restore"));
         // At once and with no dialog, since Undo the reset right below takes it back.
         hushfacebook.addPreference(mark(new BackupRow(page, context, SettingsBackupPreference.RESET,
