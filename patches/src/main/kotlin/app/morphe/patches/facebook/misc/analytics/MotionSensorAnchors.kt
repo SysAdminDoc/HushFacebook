@@ -32,6 +32,10 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * - The device-signal collector's accelerometer originator. Its listener (588 `05ee`, 589 `09Pl`) is
  *   registered from the runnable Redex left named [ACCELEROMETER_START], whose field holds it, and
  *   again from the collector itself (588 `05e7.A01`, 589 the static `09Pl.A00` its callers share).
+ * - Shake to report on each screen. A screen's RageShakeListenerFragment (589 `0dGy`, the name Redex
+ *   left is [RAGE_SHAKE_FRAGMENT]) registers the listener its own field holds (589 `13mA`) for the
+ *   accelerometer at the game rate every time the screen resumes. With the first two held, this one
+ *   still kept Moto's fast flashlight off while Facebook was open (#660, 2026-12-06).
  *
  * The patch adds [HELD_LISTENER] to those listener classes and sends every `registerListener` call
  * in Facebook to MotionSensors, which holds back only a listener that carries it. Camera, AR and 360
@@ -41,6 +45,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val RAGE_SHAKE_DISPATCHER = "RageShakeSensorEventDispatcher"
 internal const val RAGE_SHAKE_START = "[start] isListenerRegistered: "
 internal const val ACCELEROMETER_START = "FBAccelerometerOriginator\$onActivated\$1"
+internal const val RAGE_SHAKE_FRAGMENT = "RageShakeListenerFragment"
 
 internal const val SENSOR_MANAGER = "Landroid/hardware/SensorManager;"
 internal const val SENSOR_LISTENER = "Landroid/hardware/SensorEventListener;"
@@ -84,13 +89,21 @@ internal fun isRageShakeStart(method: Method): Boolean {
 internal fun heldListenerFields(owner: ClassDef, listeners: Set<String>): List<String> =
     owner.instanceFields.map { it.type }.filter { it in listeners }.distinct()
 
-/** The two always-on listener kinds a build has, each the listener classes found for it. */
-internal data class MotionListeners(val shake: List<String>, val accelerometer: List<String>)
+/** The always-on listener kinds a build has, each the listener classes found for it. */
+internal data class MotionListeners(
+    val shake: List<String>,
+    val accelerometer: List<String>,
+    val shakeScreen: List<String>,
+) {
+    /** Every listener class the switch holds back, each kind in turn. */
+    val all: List<String> get() = shake + accelerometer + shakeScreen
+}
 
 /**
- * Finds shake to report's listener (a field of the class whose method is [isRageShakeStart]) and the
- * accelerometer originator's (a field of the runnable named [ACCELEROMETER_START]). Only classes
- * that implement SensorEventListener themselves count.
+ * Finds shake to report's listener (a field of the class whose method is [isRageShakeStart]), the
+ * accelerometer originator's (a field of the runnable named [ACCELEROMETER_START]) and each screen's
+ * shake listener (a field of the fragment named [RAGE_SHAKE_FRAGMENT]). Only classes that implement
+ * SensorEventListener themselves count.
  */
 internal fun BytecodePatchContext.motionListeners(): MotionListeners {
     val listeners = mutableSetOf<String>()
@@ -99,13 +112,16 @@ internal fun BytecodePatchContext.motionListeners(): MotionListeners {
     }
     val shake = mutableListOf<String>()
     val accelerometer = mutableListOf<String>()
-    if (listeners.isEmpty()) return MotionListeners(shake, accelerometer)
+    val shakeScreen = mutableListOf<String>()
+    if (listeners.isEmpty()) return MotionListeners(shake, accelerometer, shakeScreen)
     classDefForEachReferencing(types = listeners) { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEachReferencing
-        if (redexOriginalName(classDef) == ACCELEROMETER_START) accelerometer += heldListenerFields(classDef, listeners)
+        val name = redexOriginalName(classDef)
+        if (name == ACCELEROMETER_START) accelerometer += heldListenerFields(classDef, listeners)
+        if (name == RAGE_SHAKE_FRAGMENT) shakeScreen += heldListenerFields(classDef, listeners)
         if (classDef.methods.any(::isRageShakeStart)) shake += heldListenerFields(classDef, listeners)
     }
-    return MotionListeners(shake.distinct(), accelerometer.distinct())
+    return MotionListeners(shake.distinct(), accelerometer.distinct(), shakeScreen.distinct())
 }
 
 /** Adds [HELD_LISTENER] to each of [types]. */

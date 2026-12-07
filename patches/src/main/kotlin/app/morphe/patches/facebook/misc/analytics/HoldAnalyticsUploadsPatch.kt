@@ -82,6 +82,7 @@ val holdAnalyticsUploadsPatch = patch(
         val motion = motionListeners()
         if (motion.shake.isEmpty()) missing += "shake to report's sensor listener"
         if (motion.accelerometer.isEmpty()) missing += "the accelerometer originator's sensor listener"
+        if (motion.shakeScreen.isEmpty()) missing += "shake to report's screen sensor listener"
         val sensorCallers = sensorRegistrationCallers()
         if (sensorCallers.isEmpty()) missing += "a sensor listener registration"
         if (missing.isNotEmpty()) {
@@ -105,7 +106,7 @@ val holdAnalyticsUploadsPatch = patch(
         mutable(resume!!.first).skipUploadWhenHeld(resume.second, RESUME_UPLOADING)
         mutable(processing!!).holdProcessingFirst()
         mutable(mediaCount!!.first).passMediaCountSwitch(mediaCount.second)
-        markHeld(motion.shake + motion.accelerometer)
+        markHeld(motion.all)
         rerouteSensorRegistrations(sensorCallers)
         enableStatus("analyticsUploads")
     }

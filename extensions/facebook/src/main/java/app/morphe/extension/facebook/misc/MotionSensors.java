@@ -22,11 +22,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Where the Hold back analytics uploads patch sends Facebook's sensor registrations, for its motion
  * sensor switch (#660).
  *
- * <p>From its first seconds Facebook keeps motion sensors running for as long as it's open: one for
- * shake to report a problem, registered whether or not that's turned off in Facebook's settings, and
- * one for the device-signal collector that records how the phone is held and moved. A phone gesture
- * that needs the same sensor (Moto's chop for the flashlight) stops working while Facebook holds it.
- * The patch marks those two listener classes {@link Held} and sends every registerListener call here.
+ * <p>From its first seconds Facebook keeps motion sensors running for as long as it's open: two for
+ * shake to report a problem, registered whether or not that's turned off in Facebook's settings (one
+ * at the start, one each screen registers as it resumes), and one for the device-signal collector
+ * that records how the phone is held and moved. A phone gesture that needs the same sensor (Moto's
+ * chop for the flashlight) stops working while Facebook holds it. The patch marks those listener
+ * classes {@link Held} and sends every registerListener call here.
  * Only a {@link Held} listener is held back: camera, AR and 360 video listeners register as before.
  *
  * <p>Each method stands in for one SensorManager.registerListener overload: the manager first, then
@@ -38,7 +39,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  */
 public final class MotionSensors {
     /**
-     * What the patch adds to the listener classes it holds back: shake to report's and the
+     * What the patch adds to the listener classes it holds back: shake to report's two and the
      * device-signal collector's. It declares nothing.
      */
     public interface Held {

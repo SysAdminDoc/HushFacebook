@@ -27,9 +27,10 @@ import java.io.File
 
 /**
  * The motion sensor switch's anchors in Hold back analytics uploads (#660), on every declared Facebook
- * build and the next one: shake to report's listener and the accelerometer originator's, one each,
- * both registered by Facebook's own code, then the patch's marker on both and every registerListener
- * call sent to MotionSensors on the real classes, on the same registers with its result still read.
+ * build and the next one: shake to report's listener, the accelerometer originator's and the one each
+ * screen's shake fragment registers as it resumes, one each, all registered by Facebook's own code,
+ * then the patch's marker on all three and every registerListener call sent to MotionSensors on the
+ * real classes, on the same registers with its result still read.
  */
 class MotionSensorFixtureTest {
     @Test
@@ -48,13 +49,14 @@ class MotionSensorFixtureTest {
     /** The classes the patch reads: sensor listeners, their owners and the classes that register one. */
     private fun sensorClasses(bundle: File): List<ClassDef> {
         val kept = mutableMapOf<String, ClassDef>()
-        val wanted = setOf(SENSOR_LISTENER, SENSOR_MANAGER, ACCELEROMETER_START, RAGE_SHAKE_DISPATCHER)
+        val wanted = setOf(SENSOR_LISTENER, SENSOR_MANAGER, ACCELEROMETER_START, RAGE_SHAKE_DISPATCHER, RAGE_SHAKE_FRAGMENT)
         FixtureDex.forEach(bundle) { dex ->
             if (dex.stringSection.none { it in wanted }) return@forEach
             for (classDef in dex.classes) {
                 if (classDef.type in kept) continue
                 val keep = SENSOR_LISTENER in classDef.interfaces ||
                     redexOriginalName(classDef) == ACCELEROMETER_START ||
+                    redexOriginalName(classDef) == RAGE_SHAKE_FRAGMENT ||
                     classDef.methods.any { isRageShakeStart(it) || it.registrations().isNotEmpty() }
                 if (keep) kept[classDef.type] = ImmutableClassDef.of(classDef)
             }
@@ -71,9 +73,15 @@ class MotionSensorFixtureTest {
         val motion = context.motionListeners()
         assertEquals("$name: shake to report's listener", 1, motion.shake.size)
         assertEquals("$name: the accelerometer originator's listener", 1, motion.accelerometer.size)
+        // Probed on 589 (2026-12-06): RageShakeListenerFragment (0dGy) registers its 13mA at the game
+        // rate from onResume on every screen it's added to, for as long as that screen is open.
+        assertEquals("$name: the shake fragment's listener", 1, motion.shakeScreen.size)
         val shake = motion.shake.single()
         val accelerometer = motion.accelerometer.single()
+        val screen = motion.shakeScreen.single()
         assertNotEquals("$name: one class for both", shake, accelerometer)
+        assertEquals("$name: one class for two kinds", 3, setOf(shake, accelerometer, screen).size)
+        assertEquals("$name: every kind marked", listOf(shake, accelerometer, screen), motion.all)
 
         // Shake to report's start registers the listener its field holds, at every call.
         val start = classes.flatMap { it.methods }.single(::isRageShakeStart)
@@ -91,13 +99,21 @@ class MotionSensorFixtureTest {
         assertTrue("$name: nothing registers $accelerometer", registersAccelerometer)
 
         val callers = context.sensorRegistrationCallers()
+        // The fragment reads its listener from its own field and hands it to a registration MotionSensors stands in for.
+        val fragment = classes.single { redexOriginalName(it) == RAGE_SHAKE_FRAGMENT }
+        val registersScreen = fragment.methods.any { method ->
+            val code = method.implementation?.instructions?.toList().orEmpty()
+            code.any { (it.reference() as? FieldReference)?.type == screen } &&
+                code.any { call -> (call.reference() as? MethodReference)?.definingClass?.let { it in callers } == true || call.registerCall() != null }
+        }
+        assertTrue("$name: ${fragment.type} doesn't register $screen", registersScreen)
         val before = callers.associateWith { type -> byType.getValue(type).methods.associate { it.key() to it.registrations() } }
         val sites = before.values.sumOf { methods -> methods.values.sumOf { it.size } }
         assertTrue("$name: registerListener calls found: $sites", sites >= 2)
 
-        context.markHeld(motion.shake + motion.accelerometer)
+        context.markHeld(motion.all)
         assertEquals("$name: sent", sites, context.rerouteSensorRegistrations(callers))
-        for (type in listOf(shake, accelerometer)) {
+        for (type in listOf(shake, accelerometer, screen)) {
             assertTrue("$name: $type isn't marked", HELD_LISTENER in context.mutableClassDefBy(type).interfaces)
         }
 
