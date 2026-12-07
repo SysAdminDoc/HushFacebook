@@ -779,6 +779,65 @@ public class TranslucentBarsTest {
                 screen.topHolder.getBackground().getAlpha());
     }
 
+    /**
+     * #588: on a pull to refresh the feed goes without rows for a moment before its new ones come
+     * in, and a list with no rows can't scroll, so it was no longer taken for the feed and the top
+     * bar went see-through over its empty top: the band flashed. The feed found before stays the
+     * feed while it's still under the bar, and with no rows only its empty top is there. Facebook
+     * laying it out lower for a moment is the same. Gone from under the bar, it's no longer the feed.
+     */
+    @Test
+    public void aPullToRefreshKeepsTheTopBarsColorWhileTheFeedWaitsForItsNewRows() {
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        // As on Android, a list with no rows can't scroll.
+        RecyclerView feed = new RecyclerView(screen.activity, true) {
+            @Override
+            public boolean canScrollVertically(int direction) {
+                return getChildCount() > 0 && super.canScrollVertically(direction);
+            }
+        };
+        FrameLayout.LayoutParams firstRow = new FrameLayout.LayoutParams(720, 400);
+        firstRow.topMargin = 88;
+        feed.addView(new View(screen.activity), firstRow);
+        screen.page.addView(feed, new FrameLayout.LayoutParams(720, 1600));
+        screen.layOut();
+        screen.bars.update();
+        assertEquals("at the top of the feed the bar keeps its color", 255, screen.topHolder.getBackground().getAlpha());
+
+        // The refresh: the old rows go before the new ones come in.
+        feed.removeAllViews();
+        screen.layOut();
+        screen.bars.update();
+        assertEquals("with no rows only the feed's empty top is under the bar", 255,
+                screen.topHolder.getBackground().getAlpha());
+        ShadowLooper.idleMainLooper(TranslucentBars.RESCAN_MS + 1, TimeUnit.MILLISECONDS);
+        screen.bars.update();
+        assertEquals("and the next look keeps it", 255, screen.topHolder.getBackground().getAlpha());
+
+        // The new rows come in with the feed laid out lower for a moment.
+        FrameLayout.LayoutParams newRow = new FrameLayout.LayoutParams(720, 400);
+        newRow.topMargin = 88;
+        View row = new View(screen.activity);
+        feed.addView(row, newRow);
+        feed.setTranslationY(120);
+        screen.layOut();
+        screen.bars.update();
+        assertEquals("a feed laid out lower is still the feed", 255, screen.topHolder.getBackground().getAlpha());
+
+        feed.setTranslationY(0);
+        newRow.topMargin = -200;
+        row.setLayoutParams(newRow);
+        screen.layOut();
+        screen.bars.update();
+        assertEquals("scrolled, the whole tint", SEE_THROUGH, screen.topHolder.getBackground().getAlpha());
+
+        screen.page.removeView(feed);
+        screen.layOut();
+        ShadowLooper.idleMainLooper(TranslucentBars.RESCAN_MS + 1, TimeUnit.MILLISECONDS);
+        screen.bars.update();
+        assertEquals("with the feed gone the bar is as before", SEE_THROUGH, screen.topHolder.getBackground().getAlpha());
+    }
+
     @Test
     public void withTheTabBarAtTheTopBothRowsOfTheOneHolderGoSeeThrough() {
         TranslucentBarsForTests.TabBarOnTop screen = new TranslucentBarsForTests.TabBarOnTop();

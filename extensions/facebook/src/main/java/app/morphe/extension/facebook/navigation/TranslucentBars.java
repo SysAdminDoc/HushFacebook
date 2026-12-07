@@ -1461,12 +1461,14 @@ public final class TranslucentBars {
          * background showed through it as a plain strip there, where further down it frosts the
          * posts going by. So at the top the bar keeps its color, and goes see-through with how far
          * the first row reaches under the rows. 1 once a row runs under the whole of the rows, and
-         * whenever no list runs under the bar or it has no rows yet.
+         * whenever no list runs under the bar. A list with no rows showing has only its empty top
+         * under the bar, so it's 0: on a pull to refresh the feed goes without rows for a moment
+         * before its new ones come in, and the band flashed there.
          */
         float contentUnder(@Nullable View under, Rect rows, long now) {
             if (under == null || rows.isEmpty()) return 1f;
             View list = feed.get();
-            if (!feedUnder(list, rows)) {
+            if (!feedUnder(list, rows) && !stillUnder(list, under, rows)) {
                 list = null;
                 if (now >= nextFeedLook) {
                     list = feedInside(under, rows, 0);
@@ -1479,7 +1481,7 @@ public final class TranslucentBars {
             }
             if (list == null) return 1f;
             float reached = rowsUnder((ViewGroup) list, rows, rowTop);
-            return reached < 0f ? 1f : reached;
+            return Math.max(0f, reached);
         }
 
         /**
@@ -1497,6 +1499,24 @@ public final class TranslucentBars {
             }
             if (top == Integer.MAX_VALUE || rows.isEmpty()) return -1f;
             return Math.max(0f, Math.min(1f, (rows.bottom - top) / (float) rows.height()));
+        }
+
+        /**
+         * Whether [list], the feed found under the bar before, is still it though {@link #feedUnder}
+         * no longer takes it (#588). On a pull to refresh the feed can't scroll while it has no rows,
+         * and Facebook can lay it out lower for a moment. So it stays the feed while it's inside
+         * [under], on screen, across the whole width of [rows] and reaching below them.
+         */
+        private boolean stillUnder(@Nullable View list, View under, Rect rows) {
+            if (list == null || !list.isAttachedToWindow() || !list.isShown()) return false;
+            if (!list.getGlobalVisibleRect(feedBox)) return false;
+            if (feedBox.left > rows.left || feedBox.right < rows.right || feedBox.bottom <= rows.bottom) return false;
+            for (View view = list; view != null; ) {
+                if (view == under) return true;
+                ViewParent parent = view.getParent();
+                view = parent instanceof View ? (View) parent : null;
+            }
+            return false;
         }
 
         /** The first list in [view], down to {@link #INSIDE_DEPTH}, that {@link #feedUnder} takes. */
