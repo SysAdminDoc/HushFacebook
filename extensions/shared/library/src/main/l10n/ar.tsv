@@ -540,6 +540,8 @@ Events only chooses the opening tab. Your previous choice stays saved.	الأح�
 Every letter the same width, like a typewriter.	كل حرف بالعرض نفسه، كما في الآلة الكاتبة.
 Every switch but Debug logging and Lock Facebook acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	كل مفتاح عدا سجل التصحيح وقفل فيسبوك يعمل كأنه متوقف، وما كان مضبوطًا عند التعديل يبقى. إعداداتك تبقى كما هي.
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	كل مفتاح تشغّله، في قائمة واحدة. أوقف واحدًا هنا ويكون متوقفًا في كل مكان.
+Switches Meta can see	مفاتيح يمكن لـ Meta رؤيتها
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	كل مفتاح عليه علامة ! الحمراء، مع الصفحة التي هو فيها. شغّل أحدها أو أوقفه هنا فيتغيّر في كل مكان.
 Every word from %1$s is already in the list.	كل كلمة من %1$s موجودة في القائمة بالفعل.
 Everything except Marketplace	كل شيء عدا Marketplace
 Example without post details	مثال دون تفاصيل المنشور

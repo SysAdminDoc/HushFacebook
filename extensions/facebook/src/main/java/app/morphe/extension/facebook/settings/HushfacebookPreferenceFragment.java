@@ -437,6 +437,10 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
         if (lacking != null) screen.addPreference(lacking);
+        // The list shows it after Switches that are on (SettingsNavigation.addBottom). It reads the
+        // sections above, so it comes once they're built, and it's left out when none is marked.
+        Preference metaSees = MetaSeesScreen.row(this, screen, context);
+        if (metaSees != null) screen.addPreference(metaSees);
     }
 
     /**

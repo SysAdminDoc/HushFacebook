@@ -2866,6 +2866,8 @@ Type a six-digit color code, like #2ECC71.	Введите шестизначны
 Pick Custom color again to change it.	Выберите Свой цвет ещё раз, чтобы изменить его.
 Switches that are on	Включённые переключатели
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Все включённые вами переключатели в одном списке. Выключите один здесь, и он выключится везде.
+Switches Meta can see	Переключатели, которые видит Meta
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Все переключатели с красным ! и страница, где находится каждый. Включите или выключите один здесь, и он изменится везде.
 No switches are on yet.	Пока ни один переключатель не включён.
 Turned off lately	Недавно выключенные
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)

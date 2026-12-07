@@ -2814,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	Saisissez un code couleur à six cara
 Pick Custom color again to change it.	Choisissez à nouveau Couleur personnalisée pour la modifier.
 Switches that are on	Options activées
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Toutes les options que vous avez activées, dans une seule liste. Désactivez-en une ici et elle est désactivée partout.
+Switches Meta can see	Options que Meta peut voir
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Chaque option marquée du ! rouge, avec la page où elle se trouve. Activez-en ou désactivez-en une ici et elle change partout.
 No switches are on yet.	Aucune option n'est encore activée.
 Turned off lately	Désactivées récemment
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)

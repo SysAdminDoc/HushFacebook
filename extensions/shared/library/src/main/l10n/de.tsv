@@ -2814,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	Gib einen sechsstelligen Farbcode ein
 Pick Custom color again to change it.	Wähle Eigene Farbe noch einmal, um sie zu ändern.
 Switches that are on	Eingeschaltete Schalter
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Alle Schalter, die du eingeschaltet hast, in einer Liste. Schaltest du hier einen aus, ist er überall aus.
+Switches Meta can see	Schalter, die Meta sieht
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Jeder Schalter mit dem roten !, mit der Seite, auf der er steht. Schaltest du hier einen ein oder aus, gilt das überall.
 No switches are on yet.	Noch ist kein Schalter eingeschaltet.
 Turned off lately	Zuletzt ausgeschaltet
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)

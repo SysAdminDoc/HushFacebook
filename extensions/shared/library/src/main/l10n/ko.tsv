@@ -2814,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	#2ECC71처럼 6자리 색상 코드�
 Pick Custom color again to change it.	바꾸려면 사용자 지정 색상을 다시 선택하세요.
 Switches that are on	켜져 있는 스위치
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	켜 둔 모든 스위치를 한 목록으로 보여 줘요. 여기서 끄면 모든 곳에서 꺼져요.
+Switches Meta can see	Meta가 볼 수 있는 스위치
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	빨간색 !가 붙은 모든 스위치와 그 스위치가 있는 페이지를 보여 줘요. 여기서 켜거나 끄면 모든 곳에서 바뀌어요.
 No switches are on yet.	아직 켜진 스위치가 없어요.
 Turned off lately	최근에 끈 스위치
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)

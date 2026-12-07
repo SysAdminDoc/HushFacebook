@@ -2809,6 +2809,8 @@ Type a six-digit color code, like #2ECC71.	请输入六位颜色代码，例如 
 Pick Custom color again to change it.	再次选择“自定义颜色”即可更改。
 Switches that are on	已开启的开关
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	你开启的所有开关，集中在一个列表里。在这里关掉一个，它在所有地方都会关闭。
+Switches Meta can see	Meta 能看到的开关
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	所有带红色 ! 标记的开关，以及它们所在的页面。在这里开启或关闭一个，所有地方都会跟着改变.
 No switches are on yet.	还没有开启任何开关。
 Turned off lately	最近关闭
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)

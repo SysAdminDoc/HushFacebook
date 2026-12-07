@@ -2814,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	Altı haneli bir renk kodu yaz, örne
 Pick Custom color again to change it.	Değiştirmek için Özel renk seçeneğini tekrar seç.
 Switches that are on	Açık olan anahtarlar
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Açtığın tüm anahtarlar tek bir listede. Burada birini kapatırsan her yerde kapanır.
+Switches Meta can see	Meta'nın görebildiği anahtarlar
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Kırmızı ! işaretli her anahtar, bulunduğu sayfayla birlikte. Burada birini açar ya da kapatırsan her yerde değişir.
 No switches are on yet.	Henüz açık anahtar yok.
 Turned off lately	Son kapatılanlar
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)

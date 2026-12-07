@@ -2814,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	Nhập mã màu sáu chữ số, ví 
 Pick Custom color again to change it.	Chọn lại Màu tùy chỉnh để thay đổi.
 Switches that are on	Công tắc đang bật
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Mọi công tắc bạn đang bật, trong một danh sách. Tắt một công tắc ở đây thì nó tắt ở mọi nơi.
+Switches Meta can see	Công tắc Meta có thể thấy
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Mọi công tắc có dấu ! màu đỏ, kèm trang chứa nó. Bật hoặc tắt một công tắc ở đây thì nó thay đổi ở mọi nơi.
 No switches are on yet.	Chưa có công tắc nào được bật.
 Turned off lately	Mới tắt gần đây
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)

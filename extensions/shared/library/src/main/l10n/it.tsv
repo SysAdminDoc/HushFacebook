@@ -2814,6 +2814,8 @@ Type a six-digit color code, like #2ECC71.	Scrivi un codice colore di sei cifre,
 Pick Custom color again to change it.	Scegli di nuovo Colore personalizzato per cambiarlo.
 Switches that are on	Interruttori attivi
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Tutti gli interruttori che hai attivato, in un unico elenco. Se ne disattivi uno qui, è disattivato ovunque.
+Switches Meta can see	Interruttori che Meta può vedere
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Ogni interruttore con il ! rosso, con la pagina in cui si trova. Se ne attivi o disattivi uno qui, cambia ovunque.
 No switches are on yet.	Ancora nessun interruttore attivo.
 Turned off lately	Disattivati di recente
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
