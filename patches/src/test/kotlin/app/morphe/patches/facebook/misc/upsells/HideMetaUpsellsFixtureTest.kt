@@ -26,7 +26,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -223,12 +226,24 @@ class HideMetaUpsellsFixtureTest {
                 val immutableList = FixtureDex.classes(bundle, setOf(IMMUTABLE_LIST)).values.single()
                 assertTrue("$name: $IMMUTABLE_LIST has no copyOf(Collection)", definesImmutableCopy(immutableList))
 
+                // Forum's cards (#636): the Litho component every Bloks layout in a Litho list is drawn through.
+                val bloksComponents = mutableListOf<ClassDef>()
+                FixtureDex.forEach(bundle) { dex ->
+                    if (dex.typeSection.none { it.toString() == BLOKS_PARSE_RESULT }) return@forEach
+                    for (classDef in dex.classes) {
+                        if (classDef.fields.any { it.type == BLOKS_PARSE_RESULT } && bloksLayoutRender(classDef) != null) {
+                            bloksComponents += ImmutableClassDef.of(classDef)
+                        }
+                    }
+                }
+                assertEquals("$name: Litho components drawing a Bloks layout", 1, bloksComponents.size)
+
                 val readerClasses = FixtureDex.classes(bundle,
                     (flagReaders + labelAskers + imagineAskers + storyBuilders + shareLists + gates.map { it.first } +
                         attributionGetters).map { it.definingClass }.toSet())
                 val pool = (kept.values + readerClasses.values + pillClasses + capabilities + components +
                     ctaTableHolders + ctaSocketHolders + listOfNotNull(calledClasses[ctaCheck.definingClass]) +
-                    composerEnums + storyEnums + shareEnums + attributionEnums + pillSocketHolders + immutableList +
+                    composerEnums + storyEnums + shareEnums + attributionEnums + pillSocketHolders + immutableList + bloksComponents +
                     ExtensionDex.classDef(SETTINGS_STATUS)).associateBy { it.type }.values
                 val context = PatchContexts.of(pool)
                 // execute() runs only the patch it's called on, so the shared share sheet hook goes first.
@@ -384,6 +399,29 @@ class HideMetaUpsellsFixtureTest {
                 assertEquals("$forumWhere: no answer goes on to Facebook's code", 4, landing(created, 2))
                 assertEquals("$forumWhere: Facebook's code stays", createView.code().map { it.opcode },
                     created.drop(4).map { it.opcode })
+
+                // Forum's cards (#636): the render reads the layout it holds and asks first; a yes
+                // answers null, a no goes on to Facebook's own first instruction, the rest unmoved.
+                for (component in bloksComponents) {
+                    val found = bloksLayoutRender(component)!!
+                    val stock = found.render.code()
+                    val cardWhere = "$name: ${found.render.descriptor()}"
+                    assertTrue("$cardWhere dispatches on a switch or a type, so Redex may have merged classes into it",
+                        stock.none { it.opcode in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.INSTANCE_OF) })
+                    val drawn = patched(found.render)
+                    assertEquals("$cardWhere asks first",
+                        listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT,
+                            Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
+                        drawn.take(7).map { it.opcode })
+                    assertEquals("$cardWhere hands over the layout it holds", found.layout.toString(),
+                        ((drawn[1] as ReferenceInstruction).reference as FieldReference).toString())
+                    assertEquals("$cardWhere asks the extension", HIDES_FORUM_CARD, drawn[2].called())
+                    val self = found.render.implementation!!.registerCount - 1 - found.render.parameterTypes.size
+                    assertEquals("$cardWhere reads this", self, (drawn[0] as TwoRegisterInstruction).registerB)
+                    assertEquals("$cardWhere: a no goes on to Facebook's code", 7, landing(drawn, 4))
+                    assertEquals("$cardWhere: Facebook's code stays", stock.map { it.opcode }.filter { it != Opcode.NOP },
+                        drawn.drop(7).map { it.opcode }.filter { it != Opcode.NOP })
+                }
 
                 val status = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == "metaUpsells" }
                 assertEquals("$name: SettingsStatus.metaUpsells() isn't switched on", 1,

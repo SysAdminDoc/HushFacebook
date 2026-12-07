@@ -280,7 +280,8 @@ final class AppPages {
                             + "it has one.")));
             upsells.addPreference(toggle(context, Settings.HIDE_FORUM_OFFER,
                     L10n.t("Closes Facebook's offer to install the Forum app when you go into a group, the way its close "
-                            + "button would. Groups work as before.")));
+                            + "button would, and hides the Forum cards in the Groups tab and at the top of a group. "
+                            + "Groups work as before.")));
         }
     }
 

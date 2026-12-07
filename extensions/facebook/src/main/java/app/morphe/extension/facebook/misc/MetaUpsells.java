@@ -5,16 +5,26 @@
 package app.morphe.extension.facebook.misc;
 
 import android.app.Activity;
+import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.View;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.profile.ProfileNotes;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -34,7 +44,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * composer's Imagine and Create story's Imagine tile), and the other Meta AI buttons under posts
  * (AI styles, Meta AI's deep dive and chat starter, a business's AI agent and visual search, from
  * the same post button selector as Imagine me, plus the deep dive Facebook puts under a caption),
- * and the Forum app's offer screen as you go into a group.
+ * and the Forum app's offer screen as you go into a group, with its cards in the Groups tab and at
+ * the top of a group.
  *
  * <p>Off, paused, before the settings are ready, or when anything here fails, every answer is
  * Facebook's own.
@@ -55,6 +66,43 @@ public final class MetaUpsells {
     static final String META_AI_BUTTON_HIDDEN = "Meta AI post button kept out";
     static final String CAPTION_DEEP_DIVE_HIDDEN = "Meta AI deep dive under a caption kept out";
     static final String FORUM_HIDDEN = "Forum app offer kept out";
+    static final String FORUM_CARD_HIDDEN = "Forum app card kept out";
+
+    /**
+     * What only Forum's offer cards hold among a Bloks layout's strings (#636): the address its
+     * install button opens (as the layout sends it, and with JSON's escaped slash), Forum's own
+     * scheme and package, the spot Facebook names the card inside a group by, and the id of its Try
+     * Forum button.
+     */
+    static final String[] FORUM_MARKERS = {
+            "forum.facebook.com/install",
+            "forum.facebook.com\\/install",
+            "ember://",
+            "com.facebook.ember",
+            "group_mall_contextual_header",
+            "invite_context_header_try_forum",
+    };
+
+    /** The cards' own English text, for a card that holds none of the markers. */
+    static final String[] FORUM_TEXTS = {
+            "Your groups just got an app",
+            "Dedicated app for going deeper on your groups and interests",
+    };
+
+    /** The in-group card's button, a whole text of its own. */
+    static final String TRY_FORUM = "Try Forum";
+
+    /**
+     * Layouts that may name Forum without being its card, left whole: the Menu's top (the test key
+     * of its profile row) and the Menu's Also from Meta, which lists Forum among Meta's apps.
+     */
+    static final String[] NOT_A_CARD = {
+            "condensed_switcher_profile_test_key",
+            "fb_bookmark_also_from_meta",
+    };
+
+    /** A layout with more nodes than this is a page, not a card, and is left whole. */
+    static final int CARD_NODES = 1000;
 
     /** The post call-to-action plugin for Imagine me, as the CTA selector's name table gives it. */
     public static final String IMAGINE_ME_PLUGIN =
@@ -83,6 +131,9 @@ public final class MetaUpsells {
     static final String SHARE_TO_HATCH = "SHARE_TO_HATCH";
 
     private static final String FAMILY = FamilyNames.META_UPSELLS;
+
+    /** Each layout's answer, read once: Litho renders a component again on every change near it. */
+    private static final Map<Object, Boolean> FORUM_CARDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static volatile boolean logged;
 
@@ -328,6 +379,93 @@ public final class MetaUpsells {
             HookStatus.threw(FAMILY, "Forum app offer", failure);
             return null;
         }
+    }
+
+    /**
+     * The hook first thing in the render of the Litho component every Bloks layout in a Litho list
+     * is drawn through, handed the layout it draws (#636). True while the Forum switch is on and the
+     * layout is one of Forum's offer cards, and the component draws nothing, so the card leaves no
+     * gap: the Groups tab's Forum card with its Get app button, and the "Your groups just got an
+     * app" card at the top of a group. False leaves the layout to Facebook.
+     */
+    public static boolean hidesForumCard(@Nullable Object parsed) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (parsed == null || !(Utils.settingsReady() && Settings.HIDE_FORUM_OFFER.get())) return false;
+            Boolean known = FORUM_CARDS.get(parsed);
+            if (known == null) {
+                known = isForumCard(parsed);
+                FORUM_CARDS.put(parsed, known);
+            }
+            if (!known) return false;
+            hid("Forum app card", FORUM_CARD_HIDDEN);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "Forum app card", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether [parsed], a Bloks layout, is one of Forum's cards: one of its strings holds a marker
+     * or the cards' English text, none names the Menu's rows, and it has no more than
+     * [CARD_NODES] nodes. Reads the layout's own fields, then each Bloks node's attributes (the
+     * SparseArray every node keeps them in) and the lists of children they hold.
+     */
+    static boolean isForumCard(Object parsed) throws IllegalAccessException {
+        String owner = parsed.getClass().getName();
+        if (parsed instanceof CharSequence || owner.startsWith("java.") || owner.startsWith("android.")) return false;
+        Deque<Object> waiting = new ArrayDeque<>();
+        for (Class<?> type = parsed.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                field.setAccessible(true);
+                Object value = field.get(parsed);
+                if (value != null) waiting.add(value);
+            }
+        }
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        boolean forum = false;
+        int nodes = 0;
+        while (!waiting.isEmpty()) {
+            Object value = waiting.poll();
+            if (value instanceof CharSequence) {
+                String text = value.toString();
+                for (String guard : NOT_A_CARD) {
+                    if (text.contains(guard)) return false;
+                }
+                forum |= namesForum(text);
+                continue;
+            }
+            if (value instanceof List) {
+                if (!seen.add(value)) continue;
+                for (Object item : (List<?>) value) {
+                    if (item != null) waiting.add(item);
+                }
+                continue;
+            }
+            Field attributes = ProfileNotes.attributes(value.getClass());
+            if (attributes == null || !seen.add(value)) continue;
+            if (++nodes > CARD_NODES) return false;
+            SparseArray<?> values = (SparseArray<?>) attributes.get(value);
+            if (values == null) continue;
+            for (int index = 0, size = values.size(); index < size; index++) {
+                Object attribute = values.valueAt(index);
+                if (attribute != null) waiting.add(attribute);
+            }
+        }
+        return forum;
+    }
+
+    /** Whether one string of a layout is Forum's: a marker, the cards' English text or the Try Forum button. */
+    private static boolean namesForum(String text) {
+        for (String marker : FORUM_MARKERS) {
+            if (text.contains(marker)) return true;
+        }
+        for (String line : FORUM_TEXTS) {
+            if (text.contains(line)) return true;
+        }
+        return text.trim().equals(TRY_FORUM);
     }
 
     /**

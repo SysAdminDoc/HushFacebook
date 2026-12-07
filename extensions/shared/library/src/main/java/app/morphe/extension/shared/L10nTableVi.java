@@ -878,8 +878,8 @@ final class L10nTableVi {
                 "\u0110\u00f3ng Facebook khi b\u1ea1n tho\u00e1t");
         table.put("Close search",
                 "\u0110\u00f3ng t\u00ecm ki\u1ebfm");
-        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.",
-                "\u0110\u00f3ng l\u1eddi m\u1eddi c\u00e0i \u0111\u1eb7t \u1ee9ng d\u1ee5ng Forum c\u1ee7a Facebook khi b\u1ea1n v\u00e0o m\u1ed9t nh\u00f3m, gi\u1ed1ng nh\u01b0 n\u00fat \u0111\u00f3ng c\u1ee7a n\u00f3. C\u00e1c nh\u00f3m v\u1eabn ho\u1ea1t \u0111\u1ed9ng nh\u01b0 tr\u01b0\u1edbc.");
+        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.",
+                "\u0110\u00f3ng l\u1eddi m\u1eddi c\u00e0i \u0111\u1eb7t \u1ee9ng d\u1ee5ng Forum c\u1ee7a Facebook khi b\u1ea1n v\u00e0o m\u1ed9t nh\u00f3m, gi\u1ed1ng nh\u01b0 n\u00fat \u0111\u00f3ng c\u1ee7a n\u00f3, v\u00e0 \u1ea9n c\u00e1c th\u1ebb Forum trong tab Nh\u00f3m v\u00e0 \u1edf \u0111\u1ea7u m\u1ed9t nh\u00f3m. C\u00e1c nh\u00f3m v\u1eabn ho\u1ea1t \u0111\u1ed9ng nh\u01b0 tr\u01b0\u1edbc.");
         table.put("Collapsed",
                 "\u0110\u00e3 thu g\u1ecdn");
         table.put("Colors and theme",

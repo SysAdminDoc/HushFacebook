@@ -878,8 +878,8 @@ final class L10nTableKo {
                 "\ub098\uac00\uba74 Facebook \uc885\ub8cc");
         table.put("Close search",
                 "\uac80\uc0c9 \ub2eb\uae30");
-        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.",
-                "\uadf8\ub8f9\uc5d0 \ub4e4\uc5b4\uac08 \ub54c \ub098\uc624\ub294 Facebook\uc758 Forum \uc571 \uc124\uce58 \uc81c\uc548\uc744 \ub2eb\uae30 \ubc84\ud2bc\ucc98\ub7fc \ub2eb\uc544\uc694. \uadf8\ub8f9\uc740 \uadf8\ub300\ub85c \uc791\ub3d9\ud574\uc694.");
+        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.",
+                "\uadf8\ub8f9\uc5d0 \ub4e4\uc5b4\uac08 \ub54c \ub098\uc624\ub294 Facebook\uc758 Forum \uc571 \uc124\uce58 \uc81c\uc548\uc744 \ub2eb\uae30 \ubc84\ud2bc\ucc98\ub7fc \ub2eb\uace0, \uadf8\ub8f9 \ud0ed\uacfc \uadf8\ub8f9 \ub9e8 \uc704\uc758 Forum \uce74\ub4dc\ub97c \uc228\uaca8\uc694. \uadf8\ub8f9\uc740 \uadf8\ub300\ub85c \uc791\ub3d9\ud574\uc694.");
         table.put("Collapsed",
                 "\uc811\ud798");
         table.put("Colors and theme",

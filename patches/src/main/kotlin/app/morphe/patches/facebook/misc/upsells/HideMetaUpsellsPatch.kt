@@ -20,8 +20,8 @@ import app.morphe.util.executeBytecode
  * Verified offer sheet after you post and the label under some posts' headers, the avatar sticker
  * promotions in comments and Facebook's own promotion slots, and Meta AI's Imagine: the Imagine me
  * button under posts, the post composer's Imagine and Create story's Imagine tile, plus the other
- * Meta AI buttons under posts, and the screen offering the Forum app as you go into a group.
- * Posting, the other ways to share, ordinary stickers and groups are untouched.
+ * Meta AI buttons under posts, and the screen offering the Forum app as you go into a group with
+ * Forum's cards in the Groups tab and at the top of a group. Posting, the other ways to share, ordinary stickers and groups are untouched.
  *
  * Every anchor is a kept class name, an enum constant's name or a literal (see
  * MetaUpsellAnchors.kt, ImagineAnchors.kt and ShareSheetAnchors.kt), and every one is required.

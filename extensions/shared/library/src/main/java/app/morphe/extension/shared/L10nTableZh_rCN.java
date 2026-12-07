@@ -878,8 +878,8 @@ final class L10nTableZh_rCN {
                 "\u79bb\u5f00\u65f6\u5173\u95ed Facebook");
         table.put("Close search",
                 "\u5173\u95ed\u641c\u7d22");
-        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.",
-                "\u8fdb\u5165\u5c0f\u7ec4\u65f6\uff0c\u50cf\u70b9\u5173\u95ed\u6309\u94ae\u4e00\u6837\u5173\u6389 Facebook \u5b89\u88c5 Forum \u5e94\u7528\u7684\u63a8\u8350\u3002\u5c0f\u7ec4\u7167\u5e38\u4f7f\u7528.");
+        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.",
+                "\u8fdb\u5165\u5c0f\u7ec4\u65f6\uff0c\u50cf\u70b9\u5173\u95ed\u6309\u94ae\u4e00\u6837\u5173\u6389 Facebook \u5b89\u88c5 Forum \u5e94\u7528\u7684\u63a8\u8350\uff0c\u5e76\u9690\u85cf\u5c0f\u7ec4\u6807\u7b7e\u9875\u548c\u5c0f\u7ec4\u9876\u90e8\u7684 Forum \u5361\u7247\u3002\u5c0f\u7ec4\u7167\u5e38\u4f7f\u7528.");
         table.put("Collapsed",
                 "\u5df2\u6298\u53e0");
         table.put("Colors and theme",

@@ -11,6 +11,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.View;
 
@@ -87,6 +88,64 @@ public class MetaUpsellsTest {
         }
     }
 
+    /** Stands in for a Bloks node, which keeps its attributes in a SparseArray the same way. */
+    static final class Node {
+        private final SparseArray<Object> attributes = new SparseArray<>();
+
+        Node with(int key, Object value) {
+            attributes.put(key, value);
+            return this;
+        }
+    }
+
+    /** Stands in for BloksParseResult: the layout's root node among fields that aren't nodes. */
+    static final class Layout {
+        private final Object timings = new Object();
+        private final Node root;
+        private final String mLoggingId = "bloks_layout";
+
+        Layout(Node root) {
+            this.root = root;
+        }
+    }
+
+    private static Node text(String text) {
+        return new Node().with(1, text);
+    }
+
+    private static Node column(Object... children) {
+        return new Node().with(32, Arrays.asList(children));
+    }
+
+    private static Node button(String label, String action) {
+        return new Node().with(1, label).with(40, action);
+    }
+
+    /**
+     * The Groups tab's Forum card as a signed-in account saw it on 589 (#636): Forum, Get app, the
+     * line under them, a carousel of your groups and Dismiss. [install] is what Get app opens.
+     */
+    private static Layout tabCard(String install) {
+        return new Layout(column(
+                column(text("Forum"), button("Get app", "(bk.action.navigation.OpenUrl \"" + install + "\")")),
+                text("Dedicated app for going deeper on your groups and interests"),
+                column(column(text("Hiking club")), column(text("Sourdough bakers"))),
+                button("Dismiss", "(bk.action.core.Dismiss)")));
+    }
+
+    private static Layout tabCard() {
+        return tabCard("https://forum.facebook.com/install?entrypoint=groups_tab");
+    }
+
+    /** The card at the top of a group on 589: its title, its line, Close and Try Forum, English only. */
+    private static Layout groupCard() {
+        return new Layout(column(
+                text("Your groups just got an app"),
+                text("Try Forum, a new app from Facebook for the groups and interests you care about most."),
+                button("", "(bk.action.core.Close)"),
+                button("Try Forum", "(bk.action.core.Open)")));
+    }
+
     /** Another post button the call-to-action selector can show. */
     private static final String OTHER_CTA = "com.facebook.feed.plugins.calltoaction.impl.aistyles.AIStylesPlugin";
 
@@ -136,7 +195,7 @@ public class MetaUpsellsTest {
         metaAiButtons &= MetaUpsells.hidesDeepDiveBelowCaption();
         ForumScreen screen = new ForumScreen();
         boolean forum = MetaUpsells.forumOfferView(screen, LayoutInflater.from(screen.getActivity())) != null
-                && screen.getActivity().isFinishing();
+                & screen.getActivity().isFinishing() & MetaUpsells.hidesForumCard(tabCard());
         return new boolean[] {edits, threads, threadsShare, museShare, verified, avatar, imagine, metaAiButtons, forum};
     }
 
@@ -171,6 +230,7 @@ public class MetaUpsellsTest {
         assertTrue(line, line.contains(MetaUpsells.META_AI_BUTTON_HIDDEN + " 5"));
         assertTrue(line, line.contains(MetaUpsells.CAPTION_DEEP_DIVE_HIDDEN + " 1"));
         assertTrue(line, line.contains(MetaUpsells.FORUM_HIDDEN + " 1"));
+        assertTrue(line, line.contains(MetaUpsells.FORUM_CARD_HIDDEN + " 1"));
     }
 
     /**
@@ -351,6 +411,62 @@ public class MetaUpsellsTest {
         assertFalse(host.isFinishing());
         assertNull(MetaUpsells.forumOfferView(null, LayoutInflater.from(host)));
         assertTrue(statusLine(), statusLine().contains(MetaUpsells.FORUM_HIDDEN + " 1"));
+    }
+
+    /**
+     * The Forum cards (#636): on, the Groups tab's card and the card at the top of a group leave,
+     * by the install address, Forum's own scheme or the card's English text. Off, and before the
+     * settings are ready, both stay, and a layout asked again follows the switch.
+     */
+    @Test
+    public void theForumCardsLeaveWhileOn() {
+        Layout tab = tabCard();
+        Layout group = groupCard();
+        assertFalse("the tab's card went with the switch off", MetaUpsells.hidesForumCard(tab));
+        assertFalse("the group's card went with the switch off", MetaUpsells.hidesForumCard(group));
+
+        Settings.HIDE_FORUM_OFFER.save(true);
+        assertTrue("the Groups tab's Forum card stayed", MetaUpsells.hidesForumCard(tab));
+        assertTrue("the card at the top of a group stayed", MetaUpsells.hidesForumCard(group));
+        Layout german = new Layout(column(text("Forum"), text("Eine eigene App fuer deine Gruppen"),
+                button("App holen", "(bk.action.navigation.OpenUrl \"https://forum.facebook.com\\/install\")")));
+        assertTrue("a card in another language with the install address stayed", MetaUpsells.hidesForumCard(german));
+        Layout scheme = new Layout(column(text("Forum"), button("Oeffnen", "ember://groups/12345")));
+        assertTrue("a card opening Forum by its scheme stayed", MetaUpsells.hidesForumCard(scheme));
+        SettingsContextRule.withoutContext(() -> assertFalse("a card went before the settings were ready",
+                MetaUpsells.hidesForumCard(tabCard())));
+        assertTrue(statusLine(), statusLine().contains(MetaUpsells.FORUM_CARD_HIDDEN + " 4"));
+
+        Settings.HIDE_FORUM_OFFER.save(false);
+        assertFalse("turning the switch off didn't bring the card back", MetaUpsells.hidesForumCard(tab));
+    }
+
+    /**
+     * Only the cards leave: a group called Forum, the Menu's top and Also from Meta, which can list
+     * Forum, a whole page that mentions it, and anything that isn't a layout all stay.
+     */
+    @Test
+    public void everyOtherLayoutStays() {
+        Settings.HIDE_FORUM_OFFER.save(true);
+        assertFalse("a group named Forum went", MetaUpsells.hidesForumCard(new Layout(column(
+                text("Forum"), text("Photography Forum"), button("Join", "(bk.action.groups.Join \"123\")")))));
+        assertFalse("the Menu's top went", MetaUpsells.hidesForumCard(new Layout(column(
+                new Node().with(7, "condensed_switcher_profile_test_key"),
+                button("Forum", "https://forum.facebook.com/install")))));
+        assertFalse("Also from Meta went", MetaUpsells.hidesForumCard(new Layout(column(
+                text("Also from Meta"), button("Forum", "fb://forum?entrypoint=fb_bookmark_also_from_meta"),
+                button("Get app", "https://forum.facebook.com/install")))));
+        Object[] rows = new Object[MetaUpsells.CARD_NODES + 1];
+        for (int at = 0; at < rows.length; at++) rows[at] = text("row " + at);
+        rows[0] = text("Your groups just got an app");
+        assertFalse("a page that mentions Forum went", MetaUpsells.hidesForumCard(new Layout(column(rows))));
+        Node loop = new Node();
+        loop.with(32, Arrays.asList(loop, text("Forum")));
+        assertFalse("a node holding itself went", MetaUpsells.hidesForumCard(new Layout(loop)));
+        assertFalse("a layout with no root went", MetaUpsells.hidesForumCard(new Layout(null)));
+        assertFalse("something that isn't a layout went", MetaUpsells.hidesForumCard("Try Forum"));
+        assertFalse(MetaUpsells.hidesForumCard(null));
+        assertFalse(statusLine(), statusLine().contains(MetaUpsells.FORUM_CARD_HIDDEN));
     }
 
     @Test

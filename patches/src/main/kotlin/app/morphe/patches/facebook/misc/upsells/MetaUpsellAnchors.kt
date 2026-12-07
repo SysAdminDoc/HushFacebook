@@ -20,6 +20,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
 import app.morphe.patches.facebook.misc.extension.filterObjectReturns
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.tableStringAt
 import app.morphe.patches.facebook.shared.readsMobileConfig
@@ -98,6 +99,17 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * in onCreateView: on the extension's yes the activity is finished as the close button does and
  * the extension's empty view is returned, so A08 stays false and onViewCreated shows nothing.
  * onCreateView has no switch dispatch for Redex to have merged into it.
+ *
+ * Forum's cards (#636, read from 589 on 2026-12-07): the Groups tab's Forum card (Get app and a row
+ * of your groups) and the "Your groups just got an app" card at the top of a group are Bloks layouts
+ * the server sends, so none of their text is in the dex. Bloks in Litho is drawn by the one Kotlin
+ * component holding a BloksParseResult (kept) and reading it in its render(ComponentScope) (589
+ * arm64 LX/05al): FbBloksRootComponent's host builds it for each Groups tab unit, and nested Bloks
+ * and the Bloks screens' own Litho roots build it too. Its render now
+ * hands the layout to the extension first, and on a yes answers null, which Litho's resolve turns
+ * into an empty node: the card draws nothing and leaves no gap. The render has no switch or
+ * instance-of dispatch for Redex to have merged into it. With no such component the patch warns
+ * and goes on without the cards.
  */
 
 internal const val PATCH = "Hide Meta upsells"
@@ -114,6 +126,13 @@ internal const val HIDES_EDITS_ATTRIBUTION = "$META_UPSELLS->hidesEditsAttributi
 internal const val HIDES_DEEP_DIVE_PILL = "$META_UPSELLS->hidesDeepDivePill(Ljava/lang/String;)Z"
 internal const val FORUM_OFFER_VIEW =
     "$META_UPSELLS->forumOfferView(Ljava/lang/Object;Landroid/view/LayoutInflater;)Landroid/view/View;"
+internal const val HIDES_FORUM_CARD = "$META_UPSELLS->hidesForumCard(Ljava/lang/Object;)Z"
+
+/** What a Bloks layout parses into (kept), which the Litho component drawing the layout holds. */
+internal const val BLOKS_PARSE_RESULT = "Lcom/instagram/common/bloks/BloksParseResult;"
+
+/** The name Litho keeps for a Kotlin component's render(ComponentScope). */
+internal const val LITHO_RENDER = "render"
 
 /** The screen that offers the Forum app as you go into a group. */
 internal const val FORUM_INTERSTITIAL = "Lcom/facebook/groups/ember/interstitial/ForumInterstitialFragment;"
@@ -433,6 +452,61 @@ internal fun MutableMethod.skipForumOfferWhenHidden() {
     )
 }
 
+/** A Litho component that draws a Bloks layout: the one BloksParseResult it holds and its render, which reads it. */
+internal class BloksLayoutRender(val type: String, val layout: FieldReference, val render: Method)
+
+/**
+ * [classDef]'s render when it's a Litho component drawing a Bloks layout: a class with one instance
+ * BloksParseResult field and an instance render(scope) answering an object that reads that field.
+ * Null for anything else.
+ */
+internal fun bloksLayoutRender(classDef: ClassDef): BloksLayoutRender? {
+    if (AccessFlags.ABSTRACT.isSet(classDef.accessFlags) || AccessFlags.INTERFACE.isSet(classDef.accessFlags)) return null
+    val layout = classDef.fields.filter { it.type == BLOKS_PARSE_RESULT && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        .singleOrNull() ?: return null
+    val render = classDef.methods.singleOrNull { method ->
+        method.name == LITHO_RENDER && method.parameterTypes.size == 1 && method.returnType.startsWith("L") &&
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.code().any { instruction ->
+                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                instruction.opcode == Opcode.IGET_OBJECT && field != null && field.definingClass == classDef.type &&
+                    field.name == layout.name && field.type == BLOKS_PARSE_RESULT
+            }
+    } ?: return null
+    return BloksLayoutRender(classDef.type, layout, render)
+}
+
+/** Every Litho component drawing a Bloks layout, found by the BloksParseResult field each declares. */
+internal fun BytecodePatchContext.bloksLayoutRenders(): List<BloksLayoutRender> {
+    val found = mutableListOf<BloksLayoutRender>()
+    classDefForEachReferencing(types = listOf(BLOKS_PARSE_RESULT)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        bloksLayoutRender(classDef)?.let(found::add)
+    }
+    return found
+}
+
+/**
+ * Hands [HIDES_FORUM_CARD] the layout the component holds first thing in its render, and on a yes
+ * answers null, which Litho resolves to an empty node: the component draws nothing and takes no
+ * room. On a no the render goes on to Facebook's own first instruction.
+ */
+internal fun MutableMethod.drawNoForumCard(layout: FieldReference) {
+    if (localRegisterCount() < 1) refuse("$definingClass->$name has no local register")
+    addInstructionsWithLabels(
+        0,
+        """
+            move-object/from16 v0, p0
+            iget-object v0, v0, ${layout.definingClass}->${layout.name}:${layout.type}
+            invoke-static { v0 }, $HIDES_FORUM_CARD
+            move-result v0
+            if-eqz v0, :render
+            const/4 v0, 0x0
+            return-object v0
+        """,
+        ExternalLabel("render", getInstruction(0)),
+    )
+}
+
 private fun BytecodePatchContext.holders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
 
@@ -460,6 +534,11 @@ internal fun BytecodePatchContext.hideMetaUpsells() {
     // Forum: the interstitial's onCreateView, which takes a local register too.
     val forumOffer = forumOfferCreateView(classDefByOrNull(FORUM_INTERSTITIAL) ?: refuse("this Facebook build has no $FORUM_INTERSTITIAL"))
     if (forumOffer.localRegisterCount() < 1) refuse("${forumOffer.definingClass}->${forumOffer.name} has no local register")
+    // Forum's cards: every Litho component drawing a Bloks layout asks first. Optional, the cards stay without one.
+    val bloksRenders = bloksLayoutRenders()
+    if (bloksRenders.isEmpty()) {
+        patchLog.warning("$PATCH: found no Litho component drawing a Bloks layout ($BLOKS_PARSE_RESULT), so Forum's cards stay.")
+    }
 
     // Guava's copy Create story's tools hand back through. The share sheet's Threads button is
     // shareSheetHookPatch's, a dependency, which finds its own.
@@ -572,4 +651,6 @@ internal fun BytecodePatchContext.hideMetaUpsells() {
 
     // Forum: the offer screen finishes before it shows on a yes.
     mutableClassDefBy(FORUM_INTERSTITIAL).findMutableMethodOf(forumOffer).skipForumOfferWhenHidden()
+    // Forum's cards: a layout the extension calls one of them draws nothing.
+    bloksRenders.forEach { mutableClassDefBy(it.type).findMutableMethodOf(it.render).drawNoForumCard(it.layout) }
 }

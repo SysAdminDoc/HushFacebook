@@ -878,8 +878,8 @@ final class L10nTableIt {
                 "Chiudi Facebook quando lo lasci");
         table.put("Close search",
                 "Chiudi la ricerca");
-        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.",
-                "Chiude l'offerta di Facebook di installare l'app Forum quando entri in un gruppo, come farebbe il suo pulsante di chiusura. I gruppi funzionano come prima.");
+        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.",
+                "Chiude l'offerta di Facebook di installare l'app Forum quando entri in un gruppo, come farebbe il suo pulsante di chiusura, e nasconde le schede di Forum nella scheda Gruppi e in cima a un gruppo. I gruppi funzionano come prima.");
         table.put("Collapsed",
                 "Compressa");
         table.put("Colors and theme",

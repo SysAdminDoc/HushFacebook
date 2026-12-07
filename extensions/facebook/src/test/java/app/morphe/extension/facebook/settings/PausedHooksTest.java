@@ -21,6 +21,7 @@ import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
+import android.util.SparseArray;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -356,6 +357,20 @@ public class PausedHooksTest {
         ForumScreen screen = new ForumScreen();
         View answer = MetaUpsells.forumOfferView(screen, android.view.LayoutInflater.from(screen.getActivity()));
         return answer != null || screen.getActivity().isFinishing();
+    }
+
+    /** Stands in for a Bloks node, which keeps its attributes in a SparseArray. */
+    static final class BloksNode {
+        private final SparseArray<Object> attributes = new SparseArray<>();
+    }
+
+    /** Stands in for the Bloks layout of the Groups tab's Forum card: its root node holds the card's line. */
+    public static final class ForumCard {
+        private final BloksNode root = new BloksNode();
+
+        public ForumCard() {
+            root.attributes.put(1, "Dedicated app for going deeper on your groups and interests");
+        }
     }
 
     /** Stands in for Facebook's icon enum, whose constants the reel sidebar walks one button each. */
@@ -1336,7 +1351,7 @@ public class PausedHooksTest {
         // Edits' header flag and both shapes of its pill request, the Threads cross-posting
         // onboarding and the share sheet's Threads and Muse items, the Meta Verified sheet and label, an avatar
         // sticker upsell, Imagine's post button, composer capability and Create story tile, and the
-        // other Meta AI post buttons, with the deep dive under a caption.
+        // other Meta AI post buttons, with the deep dive under a caption, and Forum's offer screen and cards.
         probes.put(PatchFamily.META_UPSELLS, Arrays.asList(
                 () -> !MetaUpsells.editsHeader(true),
                 () -> !MetaUpsells.fetchEditsPill(true),
@@ -1351,7 +1366,8 @@ public class PausedHooksTest {
                 () -> MetaUpsells.storyTools(Arrays.asList(StoryTool.values())).size() == 1,
                 () -> MetaUpsells.hidesImagineCta(MetaUpsells.META_AI_POST_PLUGINS.get(0)),
                 MetaUpsells::hidesDeepDiveBelowCaption,
-                PausedHooksTest::forumOfferSkipped));
+                PausedHooksTest::forumOfferSkipped,
+                () -> MetaUpsells.hidesForumCard(new ForumCard())));
         // The share sheet's footer is built without Send to group, and a new-group entry answers off.
         probes.put(PatchFamily.SHARE_SHEET_ITEMS, Arrays.asList(
                 () -> ShareSheetGroups.sendToGroupButton(new Object()) == null,

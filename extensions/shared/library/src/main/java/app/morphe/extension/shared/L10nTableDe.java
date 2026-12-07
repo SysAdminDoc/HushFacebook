@@ -878,8 +878,8 @@ final class L10nTableDe {
                 "Facebook beim Verlassen schlie\u00dfen");
         table.put("Close search",
                 "Suche schlie\u00dfen");
-        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.",
-                "Schlie\u00dft Facebooks Angebot, die Forum-App zu installieren, wenn du eine Gruppe \u00f6ffnest, so wie es der Schlie\u00dfen-Button tun w\u00fcrde. Gruppen funktionieren wie bisher.");
+        table.put("Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.",
+                "Schlie\u00dft Facebooks Angebot, die Forum-App zu installieren, wenn du eine Gruppe \u00f6ffnest, so wie es der Schlie\u00dfen-Button tun w\u00fcrde, und blendet die Forum-Karten im Gruppen-Tab und oben in einer Gruppe aus. Gruppen funktionieren wie bisher.");
         table.put("Collapsed",
                 "Eingeklappt");
         table.put("Colors and theme",
