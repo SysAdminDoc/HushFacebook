@@ -1618,8 +1618,8 @@ final class L10nTableDe {
                 "\u201eSpeichern\u201c bei Reels ausblenden");
         table.put("Hide Save under posts",
                 "Speichern unter Beitr\u00e4gen ausblenden");
-        table.put("Hide See translation on posts",
-                "\u201e\u00dcbersetzung anzeigen\u201c bei Beitr\u00e4gen ausblenden");
+        table.put("Hide See translation on posts and comments",
+                "\u201e\u00dcbersetzung anzeigen\u201c bei Beitr\u00e4gen und Kommentaren ausblenden");
         table.put("Hide Send message under posts",
                 "\u201eNachricht senden\u201c unter Beitr\u00e4gen ausblenden");
         table.put("Hide Send under posts",
@@ -4008,8 +4008,8 @@ final class L10nTableDe {
                 "Entfernt \u201eNeu f\u00fcr dich\u201c und andere Gr\u00fcnde, aus denen Facebook dir ein Reel zeigt, aus der Zeile unter dem Namen, damit Datum und Song sofort zu sehen sind. Die \u00c4nderung gilt ab dem n\u00e4chsten Reel.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.",
                 "Entfernt \u201eFreund/in hinzuf\u00fcgen\u201c oben auf Profilen von Personen, denen du eine Anfrage senden kannst. \u201eFreunde\u201c, \u201eAnfrage gesendet\u201c und \u201eAntworten\u201c bleiben. Gilt ab dem n\u00e4chsten \u00d6ffnen eines Profils.");
-        table.put("Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.",
-                "Entfernt Facebooks Link \u201e\u00dcbersetzung anzeigen\u201c unter Beitr\u00e4gen in einer anderen Sprache, damit du ihn nicht aus Versehen antippst. Ist auch \u201eAutomatische \u00dcbersetzung ausschalten\u201c an, erscheint jeder Beitrag so, wie er geschrieben wurde, ohne Link.");
+        table.put("Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.",
+                "Entfernt Facebooks Link \u201e\u00dcbersetzung anzeigen\u201c unter Beitr\u00e4gen und Kommentaren in einer anderen Sprache, damit du ihn nicht aus Versehen antippst. Ist auch \u201eAutomatische \u00dcbersetzung ausschalten\u201c an, erscheint jeder Beitrag so, wie er geschrieben wurde, ohne Link. \u201eJeden Kommentar \u00fcbersetzen\u201c \u00fcbersetzt Kommentare weiterhin beim Laden.");
         table.put("Takes Like off the row under comments. Reply and the reaction count stay.",
                 "Entfernt \u201eGef\u00e4llt mir\u201c aus der Zeile unter Kommentaren. Antworten und die Zahl der Reaktionen bleiben.");
         table.put("Takes Meta AI out of the row over search results.",

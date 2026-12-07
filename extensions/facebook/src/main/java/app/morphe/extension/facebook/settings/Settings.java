@@ -4543,8 +4543,9 @@ public class Settings extends BaseSettings {
     /**
      * Posts in another language show without Facebook's See translation link under them, through the
      * same translation type ({@link app.morphe.extension.facebook.feed.AutoTranslation}, #638). With
-     * the switch above on too, they keep their own text and get no link. A change shows on the posts
-     * drawn after it.
+     * the switch above on too, they keep their own text and get no link. Comments lose the link too,
+     * unless {@link #TRANSLATE_EVERY_COMMENT} is on, which taps it as they load. A change shows on the
+     * posts and comments drawn after it.
      */
     public static final BooleanSetting HIDE_SEE_TRANSLATION =
             new BooleanSetting("hushfacebook_hide_see_translation", FALSE);

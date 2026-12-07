@@ -23,7 +23,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>Hide See translation (#638) goes one step further: a post marked SEE_TRANSLATION, by Facebook or
  * by the switch above, reads as NO_TRANSLATION, the mark of a post Facebook has no translation for,
- * so no link is drawn under it.
+ * so no link is drawn under it. A comment's link has no such mark: the comment body asks
+ * {@link #hideCommentLink()} as it picks the link's See translation wording, and leaves the link out
+ * on a yes. See original, under a comment showing its translation, stays.
  *
  * <p>A reel's caption is translated on the phone's request: the reels footer asks Facebook for a
  * translation when the reel says its caption can be. While the switch is on, that answer is no, so
@@ -71,6 +73,12 @@ public final class AutoTranslation {
     /** Counted each time a post's See translation link is left out (#638). */
     static final String LINK_HIDDEN = "post See translation link left out";
 
+    /** The member the report names once a comment body has asked about its See translation link. */
+    static final String COMMENT_LINK = "comment See translation link";
+
+    /** Counted each time a comment's See translation link is left out (#638). */
+    static final String COMMENT_LINK_HIDDEN = "comment See translation link left out";
+
     /** Facebook's GraphQLTranslatabilityType constants, kept as the enum's names. */
     static final String AUTO_TRANSLATION = "AUTO_TRANSLATION";
     static final String SEE_TRANSLATION = "SEE_TRANSLATION";
@@ -98,6 +106,7 @@ public final class AutoTranslation {
     private static volatile boolean loggedLink;
     private static volatile boolean loggedCaption;
     private static volatile boolean loggedComment;
+    private static volatile boolean loggedCommentLink;
     private static volatile boolean loggedQuery;
 
     private AutoTranslation() {
@@ -221,6 +230,31 @@ public final class AutoTranslation {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, COMMENT, failure);
             return type;
+        }
+    }
+
+    /**
+     * The hook, as the comment body picks the wording of a comment's See translation link (#638).
+     * True while Hide See translation is on, and the body then draws no link. False while Translate
+     * every comment is on as well, since that switch taps this link as the comment loads, and the
+     * comment soon shows its translation with See original instead. False while off, paused, before
+     * the settings are ready, or when anything here fails.
+     */
+    public static boolean hideCommentLink() {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, COMMENT_LINK);
+            if (!Utils.settingsReady() || !Settings.HIDE_SEE_TRANSLATION.get()) return false;
+            if (Settings.TRANSLATE_EVERY_COMMENT.get()) return false;
+            HookStatus.counted(FAMILY, COMMENT_LINK_HIDDEN);
+            if (!loggedCommentLink) {
+                loggedCommentLink = true;
+                Logger.printDebug(() -> "Auto-translation: a comment's See translation link was left out");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, COMMENT_LINK, failure);
+            return false;
         }
     }
 

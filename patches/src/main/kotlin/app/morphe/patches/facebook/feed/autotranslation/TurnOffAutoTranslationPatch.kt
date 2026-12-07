@@ -123,6 +123,10 @@ internal const val COMMENT_TOGGLE = "updateState:CommentBodyComponent.updateIsTr
  * every comment on, the extension sends it the click a tap would, through a helper on the body that
  * first checks the comment isn't translated or tapped already, so a comment in another language
  * shows Facebook's translation as it loads.
+ *
+ * Hide See translation on comments (#638): a comment's link has no translatability mark to answer
+ * through, so the render asks the extension where it picks the link's See translation wording, and
+ * on a yes goes on past the link as it does for a comment with no link ([linkPick]).
  */
 @Suppress("unused")
 val turnOffAutoTranslationPatch = patch(
@@ -130,7 +134,8 @@ val turnOffAutoTranslationPatch = patch(
     name = "Turn off auto-translation",
     description = "Shows posts, comments and reel captions in the language they were written in, instead of " +
         "Facebook's automatic translation, so you read people's own words. See translation still works, and a " +
-        "second switch takes that link off posts. Both start off. Turn them on in Hushfacebook settings > News feed.",
+        "second switch takes that link off posts and comments. Both start off. Turn them on in Hushfacebook " +
+        "settings > News feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch)

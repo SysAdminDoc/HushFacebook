@@ -12,8 +12,10 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.search.branchTarget
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -236,6 +238,12 @@ class TurnOffAutoTranslationFixtureTest {
                 assertEquals("$linkWhere: in its register", link.register, (renderBefore[link.moveResult] as OneRegisterInstruction).registerA)
                 assertEquals("$linkWhere: right after the builder", link.builder.toString(),
                     (renderBefore[link.moveResult - 1] as ReferenceInstruction).reference.toString())
+                // #638: the See translation wording is picked before the handler is built, and the way past the link
+                // comes after it.
+                assertTrue("$linkWhere: the wording is picked before the handler", link.pick < link.moveResult - 1)
+                assertTrue("$linkWhere: the way past the link comes after the handler", link.none > link.moveResult)
+                val ontoPick = renderBefore.indices.filter { branchTarget(renderBefore, it) == link.pick }
+                assertTrue("$linkWhere: an if-eqz lands on the wording", ontoPick.any { renderBefore[it].opcode == Opcode.IF_EQZ })
                 val getterBefore = getter.method.implementation!!.instructions.toList()
                 val readsBefore = reads.associate { it.method to it.method.implementation!!.instructions.toList() }
                 val commentsBefore = comments.associate { it.method to it.method.implementation!!.instructions.toList() }
@@ -268,15 +276,17 @@ class TurnOffAutoTranslationFixtureTest {
                 }
 
                 // The comment body's two reads: each answer goes through the extension and is cast back.
-                // The render also gets the link call, one instruction, after the read when it comes later.
+                // The render also gets the link call, one instruction, after the read when it comes later, and the
+                // hide call (#638), three, at the wording's pick.
                 for (read in comments) {
                     val code = patched(context, read.method).implementation!!.instructions.toList()
                     val readWhere = "$name ${read.method.definingClass}->${read.method.name}"
                     val inRender = same(read.method, link.render)
-                    val at = read.resultIndex + if (inRender && read.resultIndex > link.moveResult) 1 else 0
+                    val at = read.resultIndex + (if (inRender && read.resultIndex > link.moveResult) 1 else 0) +
+                        if (inRender && read.resultIndex >= link.pick) 3 else 0
                     // Counted without nops: an insert can move a switch payload off its alignment, which adds one.
                     assertEquals("$readWhere: instructions in", commentsBefore.getValue(read.method).count { it.opcode != Opcode.NOP } + 3 +
-                        if (inRender) 1 else 0, code.count { it.opcode != Opcode.NOP })
+                        if (inRender) 4 else 0, code.count { it.opcode != Opcode.NOP })
                     assertEquals("$readWhere: the type's answer", Opcode.MOVE_RESULT_OBJECT, code[at].opcode)
                     rangeCall(code[at + 1], COMMENT_HOOK, read.register, readWhere)
                     assertEquals("$readWhere: the hook's answer", Opcode.MOVE_RESULT_OBJECT, code[at + 2].opcode)
@@ -290,7 +300,7 @@ class TurnOffAutoTranslationFixtureTest {
                 // The See translation handler goes to the body's link helper the moment it lands.
                 val renderCode = patched(context, link.render).implementation!!.instructions.toList()
                 if (comments.none { same(it.method, link.render) }) {
-                    assertEquals("$linkWhere: one instruction in the render", renderBefore.count { it.opcode != Opcode.NOP } + 1,
+                    assertEquals("$linkWhere: four instructions in the render", renderBefore.count { it.opcode != Opcode.NOP } + 4,
                         renderCode.count { it.opcode != Opcode.NOP })
                 }
                 val builds = renderCode.indices.filter {
@@ -303,6 +313,29 @@ class TurnOffAutoTranslationFixtureTest {
                 rangeCall(renderCode[built + 2], "${link.body}->$LINK_HELPER(Ljava/lang/Object;)V", link.register, linkWhere)
                 assertEquals("$linkWhere: the render goes on as before",
                     renderBefore[link.moveResult + 1].opcode, renderCode[built + 3].opcode)
+
+                // #638: the hide call sits where the See translation wording is picked, and every branch that landed
+                // on the pick lands on it. A yes goes on past the link, a no picks the wording as before.
+                val gates = renderCode.indices.filter { (renderCode[it] as? ReferenceInstruction)?.reference?.toString() == HIDE_LINK_HOOK }
+                assertEquals("$linkWhere: the hide call goes in once", 1, gates.size)
+                val gate = gates.single()
+                assertTrue("$linkWhere: before the handler is built", gate < built)
+                assertEquals("$linkWhere: a static call", Opcode.INVOKE_STATIC, renderCode[gate].opcode)
+                assertEquals("$linkWhere: its answer", Opcode.MOVE_RESULT, renderCode[gate + 1].opcode)
+                val answer = (renderCode[gate + 1] as OneRegisterInstruction).registerA
+                assertEquals("$linkWhere: a yes", Opcode.IF_NEZ, renderCode[gate + 2].opcode)
+                assertEquals("$linkWhere: on the answer", answer, (renderCode[gate + 2] as OneRegisterInstruction).registerA)
+                fun landing(at: Int) = (renderCode[at] as? BuilderOffsetInstruction)?.target?.location?.index
+                fun reference(instruction: Instruction) = (instruction as? ReferenceInstruction)?.reference?.toString()
+                val past = landing(gate + 2)!!
+                assertTrue("$linkWhere: a yes lands past the handler", past > built)
+                assertEquals("$linkWhere: where the render goes on past the link", renderBefore[link.none].opcode, renderCode[past].opcode)
+                assertEquals("$linkWhere: the same instruction", reference(renderBefore[link.none]), reference(renderCode[past]))
+                assertEquals("$linkWhere: a no picks the wording", renderBefore[link.pick].opcode, renderCode[gate + 3].opcode)
+                assertEquals("$linkWhere: the same pick", reference(renderBefore[link.pick]), reference(renderCode[gate + 3]))
+                assertEquals("$linkWhere: the branches onto the pick land on the hide call", ontoPick.size,
+                    renderCode.indices.count { landing(it) == gate })
+                assertEquals("$linkWhere: none skip it", 0, renderCode.indices.count { landing(it) == gate + 3 })
 
                 // The link helper hands the handler and the body's class to the extension.
                 val linkHelper = helper(context, link, LINK_HELPER, "V", linkWhere)

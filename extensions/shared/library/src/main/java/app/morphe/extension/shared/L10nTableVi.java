@@ -1618,8 +1618,8 @@ final class L10nTableVi {
                 "\u1ea8n n\u00fat L\u01b0u tr\u00ean reel");
         table.put("Hide Save under posts",
                 "\u1ea8n L\u01b0u d\u01b0\u1edbi b\u00e0i vi\u1ebft");
-        table.put("Hide See translation on posts",
-                "\u1ea8n Xem b\u1ea3n d\u1ecbch tr\u00ean b\u00e0i vi\u1ebft");
+        table.put("Hide See translation on posts and comments",
+                "\u1ea8n Xem b\u1ea3n d\u1ecbch tr\u00ean b\u00e0i vi\u1ebft v\u00e0 b\u00ecnh lu\u1eadn");
         table.put("Hide Send message under posts",
                 "\u1ea8n G\u1eedi tin nh\u1eafn d\u01b0\u1edbi b\u00e0i vi\u1ebft");
         table.put("Hide Send under posts",
@@ -4008,8 +4008,8 @@ final class L10nTableVi {
                 "B\u1ecf \"M\u1edbi cho b\u1ea1n\" v\u00e0 c\u00e1c l\u00fd do kh\u00e1c Facebook \u0111\u01b0a ra khi cho b\u1ea1n xem m\u1ed9t reel kh\u1ecfi d\u00f2ng d\u01b0\u1edbi t\u00ean ng\u01b0\u1eddi \u0111\u0103ng, \u0111\u1ec3 ng\u00e0y \u0111\u0103ng v\u00e0 b\u00e0i h\u00e1t hi\u1ec7n ngay. Thay \u0111\u1ed5i c\u00f3 hi\u1ec7u l\u1ef1c t\u1eeb reel ti\u1ebfp theo.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.",
                 "B\u1ecf Th\u00eam b\u1ea1n b\u00e8 \u1edf \u0111\u1ea7u trang c\u00e1 nh\u00e2n c\u1ee7a nh\u1eefng ng\u01b0\u1eddi b\u1ea1n c\u00f3 th\u1ec3 g\u1eedi l\u1eddi m\u1eddi k\u1ebft b\u1ea1n. B\u1ea1n b\u00e8, \u0110\u00e3 g\u1eedi l\u1eddi m\u1eddi v\u00e0 Ph\u1ea3n h\u1ed3i v\u1eabn c\u00f2n. \u00c1p d\u1ee5ng v\u00e0o l\u1ea7n t\u1edbi b\u1ea1n m\u1edf m\u1ed9t trang c\u00e1 nh\u00e2n.");
-        table.put("Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.",
-                "B\u1ecf li\u00ean k\u1ebft Xem b\u1ea3n d\u1ecbch c\u1ee7a Facebook kh\u1ecfi c\u00e1c b\u00e0i vi\u1ebft b\u1eb1ng ng\u00f4n ng\u1eef kh\u00e1c \u0111\u1ec3 b\u1ea1n kh\u00f4ng ch\u1ea1m nh\u1ea7m. Khi b\u1eadt c\u1ea3 T\u1eaft t\u1ef1 \u0111\u1ed9ng d\u1ecbch, m\u1ecdi b\u00e0i vi\u1ebft hi\u1ec3n th\u1ecb \u0111\u00fang nh\u01b0 khi \u0111\u01b0\u1ee3c vi\u1ebft, kh\u00f4ng c\u00f3 li\u00ean k\u1ebft.");
+        table.put("Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.",
+                "B\u1ecf li\u00ean k\u1ebft Xem b\u1ea3n d\u1ecbch c\u1ee7a Facebook kh\u1ecfi c\u00e1c b\u00e0i vi\u1ebft v\u00e0 b\u00ecnh lu\u1eadn b\u1eb1ng ng\u00f4n ng\u1eef kh\u00e1c \u0111\u1ec3 b\u1ea1n kh\u00f4ng ch\u1ea1m nh\u1ea7m. Khi b\u1eadt c\u1ea3 T\u1eaft t\u1ef1 \u0111\u1ed9ng d\u1ecbch, m\u1ecdi b\u00e0i vi\u1ebft hi\u1ec3n th\u1ecb \u0111\u00fang nh\u01b0 khi \u0111\u01b0\u1ee3c vi\u1ebft, kh\u00f4ng c\u00f3 li\u00ean k\u1ebft. D\u1ecbch m\u1ecdi b\u00ecnh lu\u1eadn v\u1eabn d\u1ecbch b\u00ecnh lu\u1eadn khi t\u1ea3i.");
         table.put("Takes Like off the row under comments. Reply and the reaction count stay.",
                 "B\u1ecf n\u00fat Th\u00edch kh\u1ecfi h\u00e0ng d\u01b0\u1edbi b\u00ecnh lu\u1eadn. Tr\u1ea3 l\u1eddi v\u00e0 s\u1ed1 l\u01b0\u1ee3t b\u00e0y t\u1ecf c\u1ea3m x\u00fac v\u1eabn gi\u1eef nguy\u00ean.");
         table.put("Takes Meta AI out of the row over search results.",

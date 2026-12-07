@@ -3387,9 +3387,9 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	รูปโปรไฟล์ทรงสี่เหลี่ยมบน Reels
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	วาดรูปโปรไฟล์ที่ด้านล่างของ Reels เป็นสี่เหลี่ยมขอบมน ซึ่งเป็นรูปทรงที่ Facebook ใช้กับรูปของเพจ และวงแหวนสตอรี่หรือ LIVE จะเปลี่ยนตามไปด้วย การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	ซ่อน "ดูคำแปล" ในโพสต์
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	เอาลิงก์ "ดูคำแปล" ของ Facebook ออกจากโพสต์ที่เป็นภาษาอื่น จะได้ไม่เผลอแตะ เมื่อเปิด "ปิดการแปลภาษาอัตโนมัติ" ด้วย ทุกโพสต์จะแสดงตามที่เขียนไว้โดยไม่มีลิงก์
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	ซ่อน "ดูคำแปล" ในโพสต์และความคิดเห็น
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	เอาลิงก์ "ดูคำแปล" ของ Facebook ออกจากโพสต์และความคิดเห็นที่เป็นภาษาอื่น จะได้ไม่เผลอแตะ เมื่อเปิด "ปิดการแปลภาษาอัตโนมัติ" ด้วย ทุกโพสต์จะแสดงตามที่เขียนไว้โดยไม่มีลิงก์ "แปลทุกความคิดเห็น" ยังคงแปลความคิดเห็นตอนที่โหลด
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	ข้ามข้อเสนอแอป Forum
 Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	ปิดข้อเสนอของ Facebook ให้ติดตั้งแอป Forum เมื่อคุณเข้าไปในกลุ่ม เหมือนกับที่ปุ่มปิดของมันทำ และซ่อนการ์ด Forum ในแท็บกลุ่มและที่ด้านบนของกลุ่ม กลุ่มยังใช้งานได้เหมือนเดิม

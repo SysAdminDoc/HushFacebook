@@ -3382,9 +3382,9 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	Reels 中的方形头像
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	把 Reels 底部的头像画成圆角方形，也就是 Facebook 给公共主页头像用的形状，快拍或直播的圆环也随之改变。更改会从下一个 Reels 开始显示。
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	隐藏帖子下方的查看翻译
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	去掉其他语言帖子下方 Facebook 的“查看翻译”链接，免得误点。同时打开关闭自动翻译后，每条帖子都按原文显示，没有链接.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	隐藏帖子和评论下方的查看翻译
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	去掉其他语言帖子和评论下方 Facebook 的“查看翻译”链接，免得误点。同时打开关闭自动翻译后，每条帖子都按原文显示，没有链接。翻译每条评论仍会在评论加载时翻译。
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	跳过 Forum 应用推荐
 Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	进入小组时，像点关闭按钮一样关掉 Facebook 安装 Forum 应用的推荐，并隐藏小组标签页和小组顶部的 Forum 卡片。小组照常使用.

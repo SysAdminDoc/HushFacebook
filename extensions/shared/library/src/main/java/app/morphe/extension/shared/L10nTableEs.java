@@ -1618,8 +1618,8 @@ final class L10nTableEs {
                 "Ocultar Guardar en los reels");
         table.put("Hide Save under posts",
                 "Ocultar Guardar debajo de las publicaciones");
-        table.put("Hide See translation on posts",
-                "Ocultar Ver traducci\u00f3n en las publicaciones");
+        table.put("Hide See translation on posts and comments",
+                "Ocultar Ver traducci\u00f3n en las publicaciones y los comentarios");
         table.put("Hide Send message under posts",
                 "Ocultar Enviar mensaje debajo de las publicaciones");
         table.put("Hide Send under posts",
@@ -4008,8 +4008,8 @@ final class L10nTableEs {
                 "Quita \u00abNuevo para ti\u00bb y otros motivos que da Facebook para mostrarte un reel de la l\u00ednea bajo el nombre de quien lo public\u00f3, para que la fecha y la canci\u00f3n se vean enseguida. El cambio se ve desde el siguiente reel.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.",
                 "Quita Agregar a amigos de la parte superior de los perfiles de las personas a las que puedes enviar una solicitud. Amigos, Solicitud enviada y Responder se quedan. Se aplica la pr\u00f3xima vez que abras un perfil.");
-        table.put("Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.",
-                "Quita el enlace Ver traducci\u00f3n de Facebook de las publicaciones en otro idioma, para que no lo toques sin querer. Si tambi\u00e9n activas Desactivar la traducci\u00f3n autom\u00e1tica, cada publicaci\u00f3n se muestra tal como se escribi\u00f3, sin enlace.");
+        table.put("Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.",
+                "Quita el enlace Ver traducci\u00f3n de Facebook de las publicaciones y los comentarios en otro idioma, para que no lo toques sin querer. Si tambi\u00e9n activas Desactivar la traducci\u00f3n autom\u00e1tica, cada publicaci\u00f3n se muestra tal como se escribi\u00f3, sin enlace. Traducir todos los comentarios sigue traduciendo los comentarios al cargarse.");
         table.put("Takes Like off the row under comments. Reply and the reaction count stay.",
                 "Quita Me gusta de la fila bajo los comentarios. Responder y el n\u00famero de reacciones se quedan.");
         table.put("Takes Meta AI out of the row over search results.",

@@ -1618,8 +1618,8 @@ final class L10nTableTr {
                 "Reels'te Kaydet'i gizle");
         table.put("Hide Save under posts",
                 "G\u00f6nderilerin alt\u0131nda Kaydet'i gizle");
-        table.put("Hide See translation on posts",
-                "G\u00f6nderilerde \u00c7evirisini g\u00f6r'\u00fc gizle");
+        table.put("Hide See translation on posts and comments",
+                "G\u00f6nderilerde ve yorumlarda \u00c7evirisini g\u00f6r'\u00fc gizle");
         table.put("Hide Send message under posts",
                 "G\u00f6nderilerin alt\u0131nda Mesaj g\u00f6nder'i gizle");
         table.put("Hide Send under posts",
@@ -4008,8 +4008,8 @@ final class L10nTableTr {
                 "\u201cSenin i\u00e7in yeni\u201d ve Facebook'un sana bir reel g\u00f6stermek i\u00e7in verdi\u011fi di\u011fer nedenleri payla\u015fan ki\u015finin ad\u0131n\u0131n alt\u0131ndaki sat\u0131rdan kald\u0131r\u0131r, b\u00f6ylece tarih ve \u015fark\u0131 hemen g\u00f6r\u00fcn\u00fcr. De\u011fi\u015fiklik bir sonraki reel'den itibaren g\u00f6r\u00fcn\u00fcr.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.",
                 "\u0130stek g\u00f6nderebilece\u011finiz ki\u015filerin profillerinin \u00fcst\u00fcndeki Arkada\u015f ekle'yi kald\u0131r\u0131r. Arkada\u015flar, \u0130stek g\u00f6nderildi ve Yan\u0131tla kal\u0131r. Bir profili bir sonraki a\u00e7\u0131\u015f\u0131n\u0131zda uygulan\u0131r.");
-        table.put("Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.",
-                "Ba\u015fka dildeki g\u00f6nderilerin alt\u0131ndaki Facebook'un \u00c7evirisini g\u00f6r ba\u011flant\u0131s\u0131n\u0131 kald\u0131r\u0131r, b\u00f6ylece yanl\u0131\u015fl\u0131kla dokunmazs\u0131n. Otomatik \u00e7eviriyi kapat da a\u00e7\u0131ksa her g\u00f6nderi yaz\u0131ld\u0131\u011f\u0131 gibi, ba\u011flant\u0131s\u0131z g\u00f6r\u00fcn\u00fcr.");
+        table.put("Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.",
+                "Ba\u015fka dildeki g\u00f6nderilerin ve yorumlar\u0131n alt\u0131ndaki Facebook'un \u00c7evirisini g\u00f6r ba\u011flant\u0131s\u0131n\u0131 kald\u0131r\u0131r, b\u00f6ylece yanl\u0131\u015fl\u0131kla dokunmazs\u0131n. Otomatik \u00e7eviriyi kapat da a\u00e7\u0131ksa her g\u00f6nderi yaz\u0131ld\u0131\u011f\u0131 gibi, ba\u011flant\u0131s\u0131z g\u00f6r\u00fcn\u00fcr. Her yorumu \u00e7evir a\u00e7\u0131ksa yorumlar y\u00fcklenirken yine \u00e7evrilir.");
         table.put("Takes Like off the row under comments. Reply and the reaction count stay.",
                 "Yorumlar\u0131n alt\u0131ndaki sat\u0131rdan Be\u011fen'i kald\u0131r\u0131r. Yan\u0131tla ve tepki say\u0131s\u0131 kal\u0131r.");
         table.put("Takes Meta AI out of the row over search results.",

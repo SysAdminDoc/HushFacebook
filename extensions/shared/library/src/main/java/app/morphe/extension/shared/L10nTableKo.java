@@ -1618,8 +1618,8 @@ final class L10nTableKo {
                 "\ub9b4\uc2a4\uc758 \uc800\uc7a5 \uc228\uae30\uae30");
         table.put("Hide Save under posts",
                 "\uac8c\uc2dc\ubb3c \uc544\ub798 \uc800\uc7a5 \uc228\uae30\uae30");
-        table.put("Hide See translation on posts",
-                "\uac8c\uc2dc\ubb3c\uc758 \"\ubc88\uc5ed \ubcf4\uae30\" \uc228\uae30\uae30");
+        table.put("Hide See translation on posts and comments",
+                "\uac8c\uc2dc\ubb3c\uacfc \ub313\uae00\uc758 \"\ubc88\uc5ed \ubcf4\uae30\" \uc228\uae30\uae30");
         table.put("Hide Send message under posts",
                 "\uac8c\uc2dc\ubb3c \uc544\ub798 \uba54\uc2dc\uc9c0 \ubcf4\ub0b4\uae30 \uc228\uae30\uae30");
         table.put("Hide Send under posts",
@@ -4008,8 +4008,8 @@ final class L10nTableKo {
                 "\uc791\uc131\uc790 \uc544\ub798 \uc904\uc5d0\uc11c \"\uc0c8\ub85c\uc6b4 \ucd94\ucc9c\" \ub4f1 Facebook\uc774 \ub9b4\uc2a4\ub97c \ubcf4\uc5ec \uc8fc\ub294 \uc774\uc720\ub97c \uc5c6\uc560\uc11c \ub0a0\uc9dc\uc640 \ub178\ub798\uac00 \ubc14\ub85c \ud45c\uc2dc\ub3fc\uc694. \ubcc0\uacbd \uc0ac\ud56d\uc740 \ub2e4\uc74c \ub9b4\uc2a4\ubd80\ud130 \uc801\uc6a9\ub3fc\uc694.");
         table.put("Takes Add friend off the top of profiles of people you can send a request to. Friends, Requested and Respond stay. Applies the next time you open a profile.",
                 "\uce5c\uad6c \uc694\uccad\uc744 \ubcf4\ub0bc \uc218 \uc788\ub294 \uc0ac\ub78c\uc758 \ud504\ub85c\ud544 \uc0c1\ub2e8\uc5d0\uc11c \uce5c\uad6c \ucd94\uac00\ub97c \uc5c6\uc560\uc694. \uce5c\uad6c, \uc694\uccad\ub428, \uc751\ub2f5\ud558\uae30\ub294 \uadf8\ub300\ub85c \uc788\uc5b4\uc694. \ub2e4\uc74c\uc5d0 \ud504\ub85c\ud544\uc744 \uc5f4 \ub54c\ubd80\ud130 \uc801\uc6a9\ub3fc\uc694.");
-        table.put("Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.",
-                "\ub2e4\ub978 \uc5b8\uc5b4\ub85c \ub41c \uac8c\uc2dc\ubb3c \uc544\ub798\uc758 Facebook \"\ubc88\uc5ed \ubcf4\uae30\" \ub9c1\ud06c\ub97c \uc5c6\uc560\uc11c \uc2e4\uc218\ub85c \ub204\ub974\uc9c0 \uc54a\uac8c \ud574\uc694. \"\uc790\ub3d9 \ubc88\uc5ed \ub044\uae30\"\ub3c4 \ucf1c\uba74 \ubaa8\ub4e0 \uac8c\uc2dc\ubb3c\uc774 \ub9c1\ud06c \uc5c6\uc774 \uc791\uc131\ub41c \uadf8\ub300\ub85c \ud45c\uc2dc\ub3fc\uc694.");
+        table.put("Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.",
+                "\ub2e4\ub978 \uc5b8\uc5b4\ub85c \ub41c \uac8c\uc2dc\ubb3c\uacfc \ub313\uae00 \uc544\ub798\uc758 Facebook \"\ubc88\uc5ed \ubcf4\uae30\" \ub9c1\ud06c\ub97c \uc5c6\uc560\uc11c \uc2e4\uc218\ub85c \ub204\ub974\uc9c0 \uc54a\uac8c \ud574\uc694. \"\uc790\ub3d9 \ubc88\uc5ed \ub044\uae30\"\ub3c4 \ucf1c\uba74 \ubaa8\ub4e0 \uac8c\uc2dc\ubb3c\uc774 \ub9c1\ud06c \uc5c6\uc774 \uc791\uc131\ub41c \uadf8\ub300\ub85c \ud45c\uc2dc\ub3fc\uc694. \"\ubaa8\ub4e0 \ub313\uae00 \ubc88\uc5ed\"\uc774 \ucf1c\uc838 \uc788\uc73c\uba74 \ub313\uae00\uc740 \ubd88\ub7ec\uc62c \ub54c \uacc4\uc18d \ubc88\uc5ed\ub3fc\uc694.");
         table.put("Takes Like off the row under comments. Reply and the reaction count stay.",
                 "\ub313\uae00 \uc544\ub798 \uc904\uc5d0\uc11c \uc88b\uc544\uc694\ub97c \uc5c6\uc560\uc694. \ub2f5\uae00 \ub2ec\uae30\uc640 \uac10\uc815 \ud45c\ud604 \uc218\ub294 \uadf8\ub300\ub85c \ub0a8\uc544\uc694.");
         table.put("Takes Meta AI out of the row over search results.",

@@ -6,12 +6,17 @@ package app.morphe.patches.facebook.feed.autotranslation
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.layout.theme.branchTargets
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
+import app.morphe.patches.facebook.search.branchTarget
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -44,6 +49,9 @@ internal const val LINK_HELPER = "hushfacebookTranslateLink"
  */
 internal const val TAP_HELPER = "hushfacebookTapLink"
 
+/** Asked as the render picks the link's See translation wording: true leaves the link out (#638). */
+internal const val HIDE_LINK_HOOK = "$AUTO_TRANSLATION_EXTENSION->hideCommentLink()Z"
+
 private const val LINK_OBJECT = "Ljava/lang/Object;"
 
 private val LINK_INVOKES = setOf(
@@ -52,6 +60,7 @@ private val LINK_INVOKES = setOf(
     Opcode.INVOKE_SUPER, Opcode.INVOKE_SUPER_RANGE,
 )
 private val LINK_CONSTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+private val PAYLOAD_NAMERS = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
 
 /**
  * The comment body's See translation link (#522), as [findCommentTranslationLink] finds it.
@@ -62,7 +71,9 @@ private val LINK_CONSTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, O
  * [stateOf], then [withUpdates] (which applies queued lazy updates), and checks its two [flags]:
  * whether the comment shows its translation, and whether its link was tapped before. A tap goes to
  * the handler's [dispatch]. In [render], [builder] builds the click handler, which lands in
- * [register] at [moveResult].
+ * [register] at [moveResult]. Before that, [pick] starts the step that picks the link's See
+ * translation wording, and [none] is where the render goes on past the link (#638), as
+ * [linkPick] finds them.
  */
 internal class CommentTranslationLink(
     val body: String,
@@ -79,7 +90,40 @@ internal class CommentTranslationLink(
     val builder: MethodReference,
     val moveResult: Int,
     val register: Int,
+    val pick: Int,
+    val none: Int,
 )
+
+/** Where [linkPick] found the link's See translation wording picked ([pick]) and the render's way past the link ([none]). */
+internal class LinkPick(val pick: Int, val none: Int)
+
+/**
+ * The link's two landings in [code], a render that builds the link's click handler at [call]: the
+ * nearest instruction past [call] that a branch before [call] lands on, where the render goes on
+ * without the link ([LinkPick.none]), and the step that picks the See translation wording
+ * ([LinkPick.pick]).
+ *
+ * On 589 (`LX/090B;->A18`) the render jumps past the link on one flag, the comment showing its
+ * translation, with an `if-nez`, when the comment came without a translation, and goes to the See
+ * translation wording on an `if-eqz` of that same flag when it came with one. See original, the
+ * other wording, is picked where that flag is set, so it never passes [LinkPick.pick]. Null unless
+ * there is one such `if-nez` and one such `if-eqz` after it landing before [call].
+ */
+internal fun linkPick(code: List<Instruction>, call: Int): LinkPick? {
+    // A switch or array fill names its payload, not a landing.
+    val jumps = (0 until call).filter { code[it].opcode !in PAYLOAD_NAMERS }
+        .mapNotNull { at -> branchTarget(code, at)?.let { at to it } }
+    val none = jumps.map { it.second }.filter { it > call }.minOrNull() ?: return null
+    val flagged = jumps.filter { (at, target) -> target == none && code[at].opcode == Opcode.IF_NEZ }
+    val (skip, _) = flagged.singleOrNull() ?: return null
+    val flag = (code[skip] as OneRegisterInstruction).registerA
+    val picks = jumps.filter { (at, target) ->
+        at > skip && target in at + 1 until call && code[at].opcode == Opcode.IF_EQZ &&
+            (code[at] as OneRegisterInstruction).registerA == flag
+    }
+    val pick = picks.singleOrNull()?.second ?: return null
+    return LinkPick(pick, none)
+}
 
 private fun refuseLink(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
@@ -222,6 +266,8 @@ internal fun BytecodePatchContext.findCommentTranslationLink(
     if (call + 2 in branchTargets(renderCode)) {
         refuseLink("${render.definingClass}->${render.name} branches to the instruction after its $handler lands")
     }
+    val pick = linkPick(renderCode, call)
+        ?: refuseLink("${render.definingClass}->${render.name} doesn't pick its link's See translation wording on one flag")
     // 589's builder keeps the click id itself: a static (`LX/07cJ;->A0Q`) handing its arguments on
     // with the id loaded first.
     val (idCaller, idCall) = if (builder.parameterTypes.lastOrNull()?.toString() == "I") render to call else {
@@ -264,6 +310,8 @@ internal fun BytecodePatchContext.findCommentTranslationLink(
         builder = builder,
         moveResult = call + 1,
         register = (landed as OneRegisterInstruction).registerA,
+        pick = pick.pick,
+        none = pick.none,
     )
 }
 
@@ -271,6 +319,11 @@ internal fun BytecodePatchContext.findCommentTranslationLink(
  * The click handler goes to the body's link helper the moment the render has it, and the body gains
  * the link and tap helpers. The render is read again here, since the comment type hook moves its
  * instructions.
+ *
+ * Then #638: where the render picks the link's See translation wording, [HIDE_LINK_HOOK] is asked
+ * first, into a local nothing reads afterwards. On a yes the render goes on past the link, the way
+ * it does for a comment with no link, and on a no it picks the wording as before. The call goes in
+ * at the pick's control flow label, so both branches that land there reach it.
  */
 internal fun BytecodePatchContext.hookCommentTranslationLink(link: CommentTranslationLink) {
     val body = mutableClassDefBy(link.body)
@@ -288,6 +341,18 @@ internal fun BytecodePatchContext.hookCommentTranslationLink(link: CommentTransl
         """
             invoke-static/range { v${link.register} .. v${link.register} }, ${link.body}->$LINK_HELPER($LINK_OBJECT)V
         """,
+    )
+    val pick = linkPick(render.implementation!!.instructions.toList(), at)
+        ?: refuseLink("${link.body}->${link.render.name} no longer picks its link's See translation wording on one flag")
+    val answer = render.freeLocalsAt(PATCH, pick.pick, 1, listOf(pick.none), highest = 255).single()
+    render.addInstructionsAtControlFlowLabel(
+        pick.pick,
+        """
+            invoke-static { }, $HIDE_LINK_HOOK
+            move-result v$answer
+            if-nez v$answer, :none
+        """,
+        ExternalLabel("none", render.getInstruction(pick.none)),
     )
     body.methods.add(linkHelper(link))
     body.methods.add(tapHelper(link))

@@ -48,7 +48,30 @@ public class AutoTranslationTest {
         PauseForTests.resume();
         Settings.TURN_OFF_AUTO_TRANSLATION.resetToDefault();
         Settings.HIDE_SEE_TRANSLATION.resetToDefault();
+        Settings.TRANSLATE_EVERY_COMMENT.resetToDefault();
         HookStatus.clear();
+    }
+
+    /**
+     * #638: a comment's See translation link is left out while the switch is on, unless Translate
+     * every comment is on too, which taps that link as the comment loads. Paused, it stays.
+     */
+    @Test
+    public void hidingSeeTranslationLeavesTheCommentLinkOut() {
+        assertFalse("off, the comment keeps its link", AutoTranslation.hideCommentLink());
+        Settings.HIDE_SEE_TRANSLATION.save(true);
+        assertTrue("on, the comment's link is left out", AutoTranslation.hideCommentLink());
+        Settings.TRANSLATE_EVERY_COMMENT.save(true);
+        assertFalse("Translate every comment taps the link, so it stays", AutoTranslation.hideCommentLink());
+        assertEquals(FamilyNames.AUTO_TRANSLATION + ": invoked 3, 1 found, 0 missing. Counted: "
+                + AutoTranslation.COMMENT_LINK_HIDDEN + " 1", statusLine());
+        Settings.TRANSLATE_EVERY_COMMENT.save(false);
+        for (HushfacebookPause.Reason reason : new HushfacebookPause.Reason[] {
+                HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP}) {
+            PauseForTests.pause(reason);
+            assertFalse("a Hushfacebook paused by " + reason + " hid the comment's link", AutoTranslation.hideCommentLink());
+            PauseForTests.resume();
+        }
     }
 
     /** #638: a post Facebook offers to translate gets no link, and one it translated by itself stays translated. */

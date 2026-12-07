@@ -3387,9 +3387,9 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	릴스의 네모난 프로필 사진
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	릴스 하단의 프로필 사진을 Facebook이 페이지 사진에 쓰는 둥근 네모 모양으로 그리고, 스토리나 라이브 테두리도 같은 모양으로 맞춰요. 변경 사항은 다음 릴스부터 적용돼요.
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	게시물의 "번역 보기" 숨기기
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	다른 언어로 된 게시물 아래의 Facebook "번역 보기" 링크를 없애서 실수로 누르지 않게 해요. "자동 번역 끄기"도 켜면 모든 게시물이 링크 없이 작성된 그대로 표시돼요.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	게시물과 댓글의 "번역 보기" 숨기기
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	다른 언어로 된 게시물과 댓글 아래의 Facebook "번역 보기" 링크를 없애서 실수로 누르지 않게 해요. "자동 번역 끄기"도 켜면 모든 게시물이 링크 없이 작성된 그대로 표시돼요. "모든 댓글 번역"이 켜져 있으면 댓글은 불러올 때 계속 번역돼요.
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	Forum 앱 제안 건너뛰기
 Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	그룹에 들어갈 때 나오는 Facebook의 Forum 앱 설치 제안을 닫기 버튼처럼 닫고, 그룹 탭과 그룹 맨 위의 Forum 카드를 숨겨요. 그룹은 그대로 작동해요.

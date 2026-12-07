@@ -16,6 +16,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Changed
 
 * A settings file can now be up to 112 KB, up from 104 KB, so a backup with every list full still fits now that there are more switches. (#689)
+* `Hide See translation on posts` is now called `Hide See translation on posts and comments`, and it takes the See translation link off comments too. With `Translate every comment` on, comments keep the link, since that switch uses it to translate them as they load. (#638)
 * The highlight in `Glass tab bar` moves more like Instagram's glass tab bar now. It slides to the tab you pick in about a quarter of a second and slows down as it lands, stretching out along the way and getting a little thinner, then settles back into its round shape. On Android 10 and newer the icons it passes over grow slightly, as if seen through a lens. It follows your phone's animation speed, so changing that in Developer options makes it slower or quicker, and with animations off it still just jumps. (#640)
 * `Skip the Forum app offer` under Meta's other products now also hides Facebook's Forum cards: the one in the Groups tab with Get app and a row of your groups, and the "Your groups just got an app" card at the top of a group with its Try Forum button. Nothing is left in their place. (#636)
 

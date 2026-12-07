@@ -4739,7 +4739,7 @@
     },
     {
       "name": "Turn off auto-translation",
-      "description": "Shows posts, comments and reel captions in the language they were written in, instead of Facebook's automatic translation, so you read people's own words. See translation still works, and a second switch takes that link off posts. Both start off. Turn them on in Hushfacebook settings > News feed.",
+      "description": "Shows posts, comments and reel captions in the language they were written in, instead of Facebook's automatic translation, so you read people's own words. See translation still works, and a second switch takes that link off posts and comments. Both start off. Turn them on in Hushfacebook settings > News feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [
