@@ -21,6 +21,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Restart in Hushfacebook settings no longer hangs on "isn't responding". Facebook's crash reporter still caught the kill a restart ends with and held the screen while it wrote a crash report. The restart now ends Facebook in a way the reporter doesn't catch, and away from the screen you tapped. (#612)
 * `AMOLED black theme` stopped patching before it started on some 32-bit phones, saying the default `#000000` failed validation for `backgroundColour` (#685). Morphe Manager 2.10.2 and newer patches in its own Java, and on 32-bit ARM that Java gets powers, roots and absolute values wrong, so the color check refused every color. The theme patches and the custom app icons now do that math themselves.
 * With `See-through bars` on, the band under the top bar no longer flashes during a pull to refresh. Home empties its list for a moment while the new posts load, and the band went see-through for that moment (#588).
 * `Hide the reaction preview on posts` hides the reaction count in Facebook's newer reaction bar too. Those posts showed an empty space where the faces were and then the count, like "15", before the comments and shares (#483).
