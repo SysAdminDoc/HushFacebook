@@ -327,6 +327,8 @@ public class ReelsStatusBarTest {
         layOut();
         ShimmerTitleTest.appVisible(list, true);
         TabBarScrollAway.reelsList = new WeakReference<>(list);
+        // Facebook pads Home for the status bar itself, so the strip can close over the Reels tab.
+        assertEquals(BAR, HiddenStatusBar.topInset(content, BAR));
         assertEquals("on Home, the list and the strip it'll close over", 1000 + BAR, TabBarScrollAway.reelsListHeight());
         int setup = TabBarScrollAway.barSetup();
 
@@ -338,6 +340,37 @@ public class ReelsStatusBarTest {
         HiddenStatusBar.topInset(content, BAR);
         assertEquals("switch off, the list as it is", 1000, TabBarScrollAway.reelsListHeight());
         assertNotEquals("a height seen before isn't handed to these rows", setup, TabBarScrollAway.barSetup());
+    }
+
+    /**
+     * #642 on a Xiaomi 13 (Android 14, 589, 2026-12-07): Facebook never padded the main screen for
+     * the status bar there and drew no strip of its own, so nothing closed over the Reels tab and its
+     * list stayed below the bar, 2252 tall from 104. Each row still got the room a closed strip would
+     * free, 2356, so every reel ran 104 px past its list.
+     */
+    @Test
+    @Config(qualifiers = "w720dp-h1800dp")
+    public void aStripFacebookNeverPadsForGivesTheRowsNoRoom() throws Exception {
+        ReelsStatusBar.statusBarForTests = BAR;
+        FrameLayout page = new FrameLayout(main);
+        View list = new View(main);
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(1080, 1000, Gravity.TOP);
+        at.topMargin = 200;
+        page.addView(list, at);
+        ((FrameLayout) content).addView(page, new FrameLayout.LayoutParams(1080, 1600, Gravity.TOP));
+        layOut();
+        ShimmerTitleTest.appVisible(list, true);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        assertEquals("on Home, the list as it is", 1000, TabBarScrollAway.reelsListHeight());
+        // A window not laid out behind the status bar hands Facebook no top inset to pad by.
+        assertEquals(0, HiddenStatusBar.topInset(content, 0));
+        assertEquals("padded by nothing, the list as it is", 1000, TabBarScrollAway.reelsListHeight());
+
+        ((FbMainTabActivity) main).currentTab = new WatchTab();
+        ReelsTabBarHidden.tabShown(tabBar, new WatchTab());
+        frame();
+        assertFalse("nothing closed the strip", ReelsStatusBar.closed());
+        assertEquals("on the Reels tab, the list as it is", 1000, TabBarScrollAway.reelsListHeight());
     }
 
     /** Facebook's strip behind the status bar, a plain view along the top of the content view. */

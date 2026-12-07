@@ -336,10 +336,14 @@ public final class ReelsStatusBar {
     /**
      * How much taller the Reels list [list] gets once the strip closes over it: the room between
      * the top of the window and the list's top, up to the status bar's height, while the strip is
-     * open and the switches will close it on the Reels tab; 0 otherwise.
+     * open and the switches will close it on the Reels tab; 0 otherwise. The strip only exists once
+     * Facebook's padding pass has padded this main screen by the status bar ({@link #lastAnswer}):
+     * where the window isn't laid out behind the status bar, that pass never runs or answers 0, and
+     * the room counted anyway ran every row past its list (#642, Xiaomi 13 on Android 14: a list of
+     * 2252 from 104, rows made 2356, each caption cut off at the bottom).
      */
     static int roomAbove(View list) {
-        if (closed || !wanted()) return 0;
+        if (closed || !wanted() || lastAnswer <= 0) return 0;
         int bar = statusBar(list);
         if (bar <= 0) return 0;
         int[] at = new int[2];
