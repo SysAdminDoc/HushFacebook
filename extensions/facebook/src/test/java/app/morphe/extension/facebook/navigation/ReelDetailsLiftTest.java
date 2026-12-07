@@ -446,6 +446,58 @@ public class ReelDetailsLiftTest {
         }
     }
 
+    /**
+     * #642 (hautv404 2026-12-07, a Xiaomi 13 with See-through bars, details lifted 265 px): there
+     * Facebook's shade ends a little above the bottom of the details it's drawn in, so their bottom
+     * row read clear and no strip came, and the band showed by the three dots. The strip starts where
+     * the shade ends, the rows still inside the details painted under them, so what they draw there
+     * stays as bright as before, and it reaches no lower than Facebook's shade did.
+     */
+    @Test
+    @Config(qualifiers = "w720dp-h1800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aShadeEndingAboveTheDetailsBottomStillRunsOnDown() {
+        Settings.TRANSLUCENT_BARS.save(true);
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        Reels reels = new Reels(screen, 1600);
+        FrameLayout details = reels.shown.details;
+        // The name's text starts in from the left, as Facebook's does after the page's picture.
+        details.getChildAt(0).setPadding(40, 0, 0, 0);
+        View shade = new View(screen.activity);
+        shade.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[] {Color.TRANSPARENT, 0xCC000000}));
+        FrameLayout.LayoutParams shadeAt = new FrameLayout.LayoutParams(MATCH, 600, Gravity.BOTTOM);
+        shadeAt.bottomMargin = 72;
+        details.addView(shade, 0, shadeAt);
+        // Something the details draw in the rows under the shade's end, like the three dots.
+        View dots = new View(screen.activity);
+        dots.setBackgroundColor(Color.WHITE);
+        FrameLayout.LayoutParams dotsAt = new FrameLayout.LayoutParams(48, 48, Gravity.BOTTOM | Gravity.START);
+        dotsAt.leftMargin = 500;
+        dotsAt.bottomMargin = 48;
+        details.addView(dots, dotsAt);
+        screen.layOut();
+        View branch = (View) details.getParent();
+
+        screen.bars.update();
+        assertEquals(-160f, details.getTranslationY(), 0f);
+        // The shade now ends at 1528 - 160 = 1368, and Facebook had it end at 1528.
+        assertEquals("the shade's own end, lifted", 0xCC, Color.alpha(drawn(branch, 10, 1366)), 8);
+        assertEquals("the rows under it still inside the details take its colour", 0xCC, Color.alpha(drawn(branch, 10, 1400)), 8);
+        assertEquals("and so do the rows below the details", 0xCC, Color.alpha(drawn(branch, 10, 1500)), 8);
+        assertEquals("down to where Facebook's shade ended", 0xCC, Color.alpha(drawn(branch, 10, 1527)), 8);
+        assertEquals("and no lower", 0, Color.alpha(drawn(branch, 10, 1560)));
+        assertEquals("what the details draw there isn't dimmed", Color.WHITE, drawn(branch, 520, 1385));
+
+        Settings.TRANSLUCENT_BARS.save(false);
+        screen.bars.update();
+        assertEquals(0f, details.getTranslationY(), 0f);
+        assertTrue("no strip left with the switch off", screen.bars.details.fills.isEmpty());
+        assertEquals("Facebook's shade alone where it was", 0, Color.alpha(drawn(branch, 10, 1560)));
+        assertEquals("Facebook's shade alone where it was", 0xCC, Color.alpha(drawn(branch, 10, 1526)), 8);
+        assertEquals("nothing left under the details", Color.WHITE, drawn(branch, 520, 1545));
+    }
+
     /** Runs the main thread for [millis], frames included. */
     private static void idle(long millis) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis));

@@ -68,6 +68,12 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * as it fades in or changes. The strip takes the part's own alpha too, since Facebook fades the
  * details while a reel is seeked. A part whose bottom edge is clear gets nothing.
  *
+ * <p>On some phones Facebook's shade ends a little above the bottom of the part it's drawn in (a
+ * Xiaomi 13 with the details lifted 265 px, 2026-12-07), so the bottom row read clear and the band
+ * by the three dots came back (#642). A clear bottom row is read up past to where the shade fades
+ * out from, the strip starts there, and the rows of it still inside the part are painted on the
+ * overlay of the sibling drawn under the part, so the name and buttons there aren't dimmed.
+ *
  * <p>Those reads ride on the page's frames, and a playing reel is a surface that never redraws the
  * page around it, so once a swipe settled the frames stopped. Litho mounts a reel's shade a moment
  * after the rest of its details (a reel paged in read clear at first in a 588 log, 2026-12-02), so a
@@ -135,9 +141,19 @@ public final class ReelDetailsLift {
         final ColorDrawable paint = new ColorDrawable(Color.TRANSPARENT);
         /** The view whose overlay holds {@link #paint}, or null while it's on none. */
         @Nullable ViewGroup owner;
-        /** When the part's bottom edge was last read, or 0 before it was, and its colour then. */
+        /** The rows of the strip still inside the part, painted under it so what it draws there stays bright. */
+        final ColorDrawable under = new ColorDrawable(Color.TRANSPARENT);
+        /** The sibling drawn under the part whose overlay holds {@link #under}, or null while it's on none. */
+        @Nullable View underOwner;
+        /** Whether {@link #underOwner} drew nothing of its own before {@link #under} went on it. */
+        boolean underWasBare;
+        /**
+         * When the part's bottom edge was last read, or 0 before it was, its colour then, and how many
+         * rows above the part's bottom the shade ends.
+         */
         long readAt;
         int edge;
+        int gap;
         /** When the part was first held or last moved, and its top in the window then. */
         long settledFrom;
         int seenTop;
@@ -398,9 +414,12 @@ public final class ReelDetailsLift {
         }
         if (fill.readAt == 0 || now - fill.readAt >= REREAD_MS) {
             int before = fill.edge;
+            int gapBefore = fill.gap;
             fill.readAt = Math.max(1, now);
-            fill.edge = bottomColour(part);
-            if ((Color.alpha(fill.edge) == 0 || fill.edge != before) && now - fill.settledFrom < SETTLE_MS) {
+            int[] read = bottomEdge(part);
+            fill.edge = read[0];
+            fill.gap = read[1];
+            if ((Color.alpha(fill.edge) == 0 || fill.edge != before || fill.gap != gapBefore) && now - fill.settledFrom < SETTLE_MS) {
                 part.postInvalidateDelayed(REREAD_MS);
             }
         }
@@ -411,16 +430,67 @@ public final class ReelDetailsLift {
             if (owner != null) owner.getOverlay().add(fill.paint);
             fill.owner = owner;
         }
-        if (owner == null) return;
+        if (owner == null) {
+            putUnder(fill, null);
+            return;
+        }
         int shown = faded(fill.edge, part.getAlpha());
         if (fill.paint.getColor() != shown) fill.paint.setColor(shown);
-        int top = part.getBottom() + Math.round(part.getTranslationY());
-        if (owner != null) top += Math.max(0, Math.round(ViewLift.liftOf(part)) - lift);
+        // The strip runs from where the shade ends now down to where Facebook had it end; the rows of
+        // it still inside the part go under the part, the rest over the parent.
+        int drawnBottom = part.getBottom() + Math.round(part.getTranslationY());
+        int top = drawnBottom - fill.gap + Math.max(0, Math.round(ViewLift.liftOf(part)) - lift);
+        int split = Math.min(Math.max(top, drawnBottom), top + lift);
         Rect at = fill.paint.getBounds();
-        if (at.left != part.getLeft() || at.top != top || at.right != part.getRight() || at.bottom != top + lift) {
-            fill.paint.setBounds(part.getLeft(), top, part.getRight(), top + lift);
+        if (at.left != part.getLeft() || at.top != split || at.right != part.getRight() || at.bottom != top + lift) {
+            fill.paint.setBounds(part.getLeft(), split, part.getRight(), top + lift);
             owner.invalidate();
         }
+        View under = split > top ? drawnUnder(part, owner, part.getLeft(), top, part.getRight(), split) : null;
+        putUnder(fill, under);
+        if (under == null) return;
+        if (fill.under.getColor() != shown) fill.under.setColor(shown);
+        int x = under.getLeft() + Math.round(under.getTranslationX());
+        int y = under.getTop() + Math.round(under.getTranslationY());
+        Rect below = fill.under.getBounds();
+        if (below.left != part.getLeft() - x || below.top != top - y || below.right != part.getRight() - x || below.bottom != split - y) {
+            fill.under.setBounds(part.getLeft() - x, top - y, part.getRight() - x, split - y);
+            under.invalidate();
+        }
+    }
+
+    /** Moves [fill]'s rows under the part onto [under]'s overlay, or takes them off with null. */
+    private static void putUnder(Fill fill, @Nullable View under) {
+        if (fill.underOwner == under) return;
+        if (fill.underOwner != null) {
+            fill.underOwner.getOverlay().remove(fill.under);
+            if (fill.underWasBare) fill.underOwner.setWillNotDraw(true);
+            fill.underOwner.invalidate();
+        }
+        // A view that draws nothing of its own skips its overlay when it's drawn in software (a
+        // software layer, a screenshot), so it draws while it holds the rows, and stops after.
+        fill.underWasBare = under != null && under.willNotDraw();
+        if (fill.underWasBare) under.setWillNotDraw(false);
+        if (under != null) under.getOverlay().add(fill.under);
+        fill.underOwner = under;
+        fill.under.setBounds(0, 0, 0, 0);
+    }
+
+    /**
+     * The sibling of [part] in [parent] drawn before it, the nearest one, that covers [left] to
+     * [right] and [top] to [bottom] in [parent]: shown whole, not raised above the part, with no fade
+     * of its own. Its overlay draws over it and under [part]. Null when there's none.
+     */
+    @Nullable
+    static View drawnUnder(View part, ViewGroup parent, int left, int top, int right, int bottom) {
+        for (int i = parent.indexOfChild(part) - 1; i >= 0; i--) {
+            View sibling = parent.getChildAt(i);
+            if (sibling.getVisibility() != View.VISIBLE || sibling.getAlpha() < 1f || sibling.getZ() > part.getZ()) continue;
+            int x = sibling.getLeft() + Math.round(sibling.getTranslationX());
+            int y = sibling.getTop() + Math.round(sibling.getTranslationY());
+            if (x <= left && y <= top && x + sibling.getWidth() >= right && y + sibling.getHeight() >= bottom) return sibling;
+        }
+        return null;
     }
 
     /** [colour] with its alpha scaled by [alpha], a view's own from 0 to 1. */
@@ -432,32 +502,61 @@ public final class ReelDetailsLift {
     /** Takes [part]'s fill off. */
     private void unfill(View part) {
         Fill fill = fills.remove(part);
-        if (fill == null || fill.owner == null) return;
+        if (fill == null) return;
+        putUnder(fill, null);
+        if (fill.owner == null) return;
         fill.owner.getOverlay().remove(fill.paint);
         fill.owner.invalidate();
         fill.owner = null;
     }
 
+    /** How many rows, up from its lowest, a shade must fade over for a clear bottom row to be read past. */
+    static final int SHADE_RUN = 16;
+
+    /** How much a shade's alpha may grow from one row to the row above and still count as fading out. */
+    static final int SHADE_TOLERANCE = 4;
+
     /**
-     * The colour [part] draws along its bottom edge, a little in from its left side where a caption
-     * doesn't reach: the bottom of Facebook's shade, with its alpha, or clear when nothing's drawn
-     * there or the part can't be drawn here.
+     * The colour of the shade [part] draws along its bottom, read a little in from its left side
+     * where a caption doesn't reach, and how many rows above the part's bottom the shade ends: the
+     * bottom row's own colour, with no gap, when something's drawn there. A clear bottom row is read
+     * up past, through the part's lower half, to the lowest row of a run of {@link #SHADE_RUN} rows
+     * that only get lighter going up, the way Facebook's shade fades out (#642: on a Xiaomi 13 it
+     * ended above the details' bottom). Clear with no gap when there's no shade or the part can't be
+     * drawn here.
      */
-    static int bottomColour(View part) {
+    static int[] bottomEdge(View part) {
         int width = part.getWidth();
         int height = part.getHeight();
-        if (width <= EDGE_IN || height <= 0) return Color.TRANSPARENT;
-        Bitmap one = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        if (width <= EDGE_IN || height <= 0) return new int[] {Color.TRANSPARENT, 0};
+        int rows = Math.max(1, Math.min(height, Math.round(height * 0.5f)));
+        Bitmap column = Bitmap.createBitmap(1, rows, Bitmap.Config.ARGB_8888);
         try {
-            Canvas canvas = new Canvas(one);
-            canvas.translate(-EDGE_IN, -(height - 1));
+            Canvas canvas = new Canvas(column);
+            canvas.translate(-EDGE_IN, -(height - rows));
             part.draw(canvas);
-            return one.getPixel(0, 0);
+            int[] colours = new int[rows];
+            column.getPixels(colours, 0, 1, 0, 0, 1, rows);
+            int bottom = rows - 1;
+            if (Color.alpha(colours[bottom]) != 0) return new int[] {colours[bottom], 0};
+            for (int end = bottom - 1; end >= SHADE_RUN - 1; end--) {
+                if (Color.alpha(colours[end]) != 0 && fadesUp(colours, end)) return new int[] {colours[end], bottom - end};
+            }
+            return new int[] {Color.TRANSPARENT, 0};
         } catch (RuntimeException undrawable) {
-            return Color.TRANSPARENT;
+            return new int[] {Color.TRANSPARENT, 0};
         } finally {
-            one.recycle();
+            column.recycle();
         }
+    }
+
+    /** Whether the {@link #SHADE_RUN} rows of [colours] up from [end] are all drawn on and only get lighter going up. */
+    private static boolean fadesUp(int[] colours, int end) {
+        for (int row = end - 1; row > end - SHADE_RUN; row--) {
+            int alpha = Color.alpha(colours[row]);
+            if (alpha == 0 || alpha > Color.alpha(colours[row + 1]) + SHADE_TOLERANCE) return false;
+        }
+        return true;
     }
 
     /** How far in from a part's left side its bottom edge is read. */
