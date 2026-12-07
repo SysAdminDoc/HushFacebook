@@ -273,6 +273,27 @@ public class FullHeightCommentsTest {
                 FullHeightComments.splitScreenHost(FullHeightComments.LONG_VIDEO_HOST));
     }
 
+    /**
+     * #686: Tap a reel above its comments works through the sheet that stops part way up, and the
+     * split screen an ad's reel and a reel swiped to from a long feed video went to (#586) has no
+     * such sheet, so a tap on the reel above the comments stopped reaching it on 0.27.0. With the
+     * switch on, both keep what the gate read, uncounted, and the sheet Facebook opens for them.
+     */
+    @Test
+    public void tapAReelAboveItsCommentsKeepsTheSheetItTapsThrough() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Object ad = new Object();
+        assertEquals("an ad's reel went to the split screen", ad, FullHeightComments.sponsoredGate(ad));
+        assertNull("a reel from a long video's viewer went to the split screen",
+                FullHeightComments.splitScreenHost(FullHeightComments.LONG_VIDEO_HOST));
+        assertEquals(FamilyNames.FULL_HEIGHT_COMMENTS + ": invoked 2, 2 found, 0 missing", statusLine());
+
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(false);
+        assertNull("with the switch off an ad kept the regular sheet", FullHeightComments.sponsoredGate(ad));
+        assertEquals("with the switch off the long video's viewer kept its host", FullHeightComments.REEL_VIEWER_HOST,
+                FullHeightComments.splitScreenHost(FullHeightComments.LONG_VIDEO_HOST));
+    }
+
     @Test
     public void pausedAtHalfHeightASheetKeepsFacebooksShare() {
         Settings.COMMENTS_HEIGHT.save(CommentsHeight.HALF);

@@ -248,14 +248,16 @@ public final class FullHeightComments {
      * Open comments at is left at Facebook's height, null comes back, so the gate checks the flags
      * every other post gets and an ad opens like the rest. At full or half height every launcher
      * passes the split screen over anyway, so what was read comes back, as it does paused, before
-     * the settings are ready and on a throw.
+     * the settings are ready and on a throw. So it does while Tap a reel above its comments is on
+     * ({@link #keepsTappedSheet}).
      */
     @Nullable
     public static Object sponsoredGate(@Nullable Object sponsored) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, SPONSORED);
-            if (sponsored == null || !Utils.settingsReady() || HushfacebookPause.isPaused() || resized()) return sponsored;
+            if (sponsored == null || !Utils.settingsReady() || HushfacebookPause.isPaused() || resized()
+                    || keepsTappedSheet()) return sponsored;
             HookStatus.counted(FAMILY, SPONSORED_SPLIT);
             return null;
         } catch (Throwable failure) {
@@ -271,15 +273,17 @@ public final class FullHeightComments {
      * viewer has its own host, opened its comments in the regular sheet. While Open comments at is
      * left at Facebook's height that host comes back as the reel viewer's, and the patch hands the
      * gate a config with it, so the reel is checked like any other. Otherwise null comes back and
-     * the gate keeps its config, as it does paused, before the settings are ready and on a throw.
-     * Any other host the gate keeps out is logged once.
+     * the gate keeps its config, as it does paused, before the settings are ready, on a throw and
+     * while Tap a reel above its comments is on ({@link #keepsTappedSheet}). Any other host the
+     * gate keeps out is logged once.
      */
     @Nullable
     public static String splitScreenHost(@Nullable String host) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, HOST);
-            if (host == null || !Utils.settingsReady() || HushfacebookPause.isPaused() || resized()) return null;
+            if (host == null || !Utils.settingsReady() || HushfacebookPause.isPaused() || resized()
+                    || keepsTappedSheet()) return null;
             if (!LONG_VIDEO_HOST.equals(host)) {
                 if (!SPLIT_HOSTS.contains(host) && LOGGED_HOSTS.add(host)) {
                     Logger.printDebug(() -> "Split screen: Facebook keeps the " + host + " viewer out");
@@ -402,6 +406,17 @@ public final class FullHeightComments {
     /** Whether Open comments at is set to full or half height, either of which skips the split screen. */
     private static boolean resized() {
         return Settings.COMMENTS_HEIGHT.get() != CommentsHeight.FACEBOOK;
+    }
+
+    /**
+     * Whether an ad's reel and a reel swiped to from a long feed video keep the sheet that stops part
+     * way up, as Facebook opens it for them, rather than going to the split screen: while Tap a reel
+     * above its comments is on (#686). That switch works through the sheet ({@link #tapThrough}),
+     * and the split screen 0.26.0 and 0.27.0 sent those reels to (#586) has no sheet over the reel,
+     * so a tap on the reel above the comments no longer reached it there.
+     */
+    private static boolean keepsTappedSheet() {
+        return Settings.TAP_REELS_ABOVE_COMMENTS.get();
     }
 
     /**
