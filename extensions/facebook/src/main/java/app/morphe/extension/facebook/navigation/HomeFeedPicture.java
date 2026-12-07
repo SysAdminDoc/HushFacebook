@@ -24,7 +24,13 @@ import androidx.annotation.Nullable;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -49,7 +55,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * over it, cut from the picture's middle to the list's shape. A list's background doesn't move with
  * its rows, so the picture stays put as the feed scrolls. Facebook also paints each row of the feed
  * in the page's color, the gap under its post included, which hid the picture everywhere on a phone,
- * so while the picture shows a row's plain color is held clear and given back as it was after.
+ * so while the picture shows a row's plain color is held clear and given back as it was after. A
+ * post row with no color of its own paints its gap inside, under the post's card, and that color is
+ * held clear the same way.
  * Blank, Pause, settings not ready, a copy that's missing or won't decode, or another tab, and the
  * list and its rows get Facebook's own backgrounds back.
  */
@@ -64,6 +72,22 @@ public final class HomeFeedPicture {
     static final String ROW_CLEARED = "Home feed picture row color held clear";
     /** How many of the feed's rows the one debug line about them describes. */
     static final int ROWS_DESCRIBED = 4;
+    /**
+     * How many views down a feed row the gap under its post is looked for. 589's post rows on the
+     * S22 hold the post's card three views in, inside views as big as the row (#672).
+     */
+    static final int GAP_DEPTH = 6;
+    /** How far above a row's bottom its post can end for what shows below it to be the gap, in dp. */
+    static final int GAP_MOST_DP = 24;
+    /** Litho's host view, whose name Redex keeps: it draws drawables mounted in it, not set on it. */
+    static final String LITHO_HOST = "com.facebook.litho.ComponentHost";
+    /**
+     * The instance fields read from each class for what Litho mounted, found once a class, as the
+     * feed is looked through every frame: a host's own, a sparse array's Object[], a mount item's.
+     */
+    private static final Map<Class<?>, Field[]> HOST_FIELDS = new HashMap<>();
+    private static final Map<Class<?>, Field[]> ARRAY_FIELDS = new HashMap<>();
+    private static final Map<Class<?>, Field[]> ITEM_FIELDS = new HashMap<>();
 
     /** The copy, in Facebook's files folder. */
     static final String NAME = "hushfacebook-home-feed-picture.png";
@@ -235,6 +259,115 @@ public final class HomeFeedPicture {
         }
     }
 
+    /**
+     * Adds to [into] the drawables Litho mounted in [view] when it's one of Litho's hosts, read by
+     * shape the way {@link GlassSheet#drawnBy} reads them: 588's ComponentHost keeps its mount items
+     * in a sparse array, its values in an Object[], and the ones going away in a list, each item
+     * holding what it mounted.
+     */
+    static void mountedIn(View view, List<Drawable> into) {
+        for (Field field : fields(HOST_FIELDS, view.getClass())) {
+            Object held = read(field, view);
+            if (held == null || held instanceof View) continue;
+            if (held instanceof Drawable) {
+                add(into, (Drawable) held);
+            } else if (held instanceof Collection) {
+                for (Object item : ((Collection<?>) held).toArray()) add(into, drawableIn(item));
+            } else if (held instanceof Object[]) {
+                for (Object item : (Object[]) held) add(into, drawableIn(item));
+            } else {
+                for (Field values : fields(ARRAY_FIELDS, held.getClass())) {
+                    Object array = read(values, held);
+                    if (array instanceof Object[]) for (Object item : (Object[]) array) add(into, drawableIn(item));
+                }
+            }
+        }
+    }
+
+    private static void add(List<Drawable> into, @Nullable Drawable drawn) {
+        if (drawn != null && !into.contains(drawn)) into.add(drawn);
+    }
+
+    /** The drawable [item] is or holds in a field of its own, a mount item's content, or null. */
+    @Nullable
+    private static Drawable drawableIn(@Nullable Object item) {
+        if (item == null || item instanceof View) return null;
+        if (item instanceof Drawable) return (Drawable) item;
+        for (Field field : fields(ITEM_FIELDS, item.getClass())) {
+            Object value = read(field, item);
+            if (value instanceof Drawable) return (Drawable) value;
+        }
+        return null;
+    }
+
+    @Nullable
+    private static Object read(Field field, Object from) {
+        try {
+            return field.get(from);
+        } catch (Throwable unreadable) {
+            return null;
+        }
+    }
+
+    /**
+     * The fields of [type] read for [known]'s purpose, found the first time: a Litho host's own
+     * that hold objects, the Object[] fields of a class of Facebook's, or a mount item's that hold
+     * objects, its superclasses' included. None for anything else.
+     */
+    private static Field[] fields(Map<Class<?>, Field[]> known, Class<?> type) {
+        Field[] found = known.get(type);
+        if (found != null) return found;
+        List<Field> list = new ArrayList<>();
+        try {
+            if (known == HOST_FIELDS) {
+                Class<?> host = type;
+                while (host != null && !LITHO_HOST.equals(host.getName())) host = host.getSuperclass();
+                if (host != null) keep(host, list, false);
+            } else if (!framework(type)) {
+                if (known == ARRAY_FIELDS) keep(type, list, true);
+                else for (Class<?> at = type; at != null && !framework(at); at = at.getSuperclass()) keep(at, list, false);
+            }
+        } catch (Throwable unreadable) {
+            list.clear();
+        }
+        found = list.toArray(new Field[0]);
+        known.put(type, found);
+        return found;
+    }
+
+    /** Adds [type]'s own instance fields holding objects, or only its Object[] ones, made readable. */
+    private static void keep(Class<?> type, List<Field> list, boolean arraysOnly) {
+        for (Field field : type.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+            if (arraysOnly && field.getType() != Object[].class) continue;
+            try {
+                field.setAccessible(true);
+                list.add(field);
+            } catch (Throwable unreadable) {
+                // Not this one.
+            }
+        }
+    }
+
+    private static boolean framework(Class<?> type) {
+        String name = type.getName();
+        return name.startsWith("android.") || name.startsWith("androidx.") || name.startsWith("java.")
+                || name.startsWith("com.facebook.litho.") || name.startsWith("com.google.android.material.");
+    }
+
+    /** Whether [drawn] paints all its box: an opaque plain color, or a drawable that says it's opaque. */
+    static boolean paints(@Nullable Drawable drawn) {
+        if (drawn == null) return false;
+        if (drawn instanceof ColorDrawable) return Color.alpha(((ColorDrawable) drawn).getColor()) == 255;
+        return drawn.getOpacity() == PixelFormat.OPAQUE;
+    }
+
+    /** [drawn] for the debug log: a plain color's value, or its kind. */
+    private static String name(Drawable drawn) {
+        if (drawn instanceof ColorDrawable) return "#" + Integer.toHexString(((ColorDrawable) drawn).getColor());
+        return drawn.getClass().getSimpleName();
+    }
+
     /** One main screen's feed: puts the picture behind it and gives Facebook's background back. */
     static final class Painter {
         private WeakReference<View> list = new WeakReference<>(null);
@@ -249,6 +382,12 @@ public final class HomeFeedPicture {
          * before and the color left on it. Rows scrolled off and kept for later are given back too.
          */
         private final Map<ColorDrawable, int[]> rows = new WeakHashMap<>();
+        /** The plain colors found painting the gap under one row's post, while it's looked through. */
+        private final List<ColorDrawable> under = new ArrayList<>();
+        /** The drawables Litho mounted in the views being looked through, the deepest last. */
+        private final List<Drawable> mounted = new ArrayList<>();
+        /** Whether something painting ends just above the bottom of the row being looked through. */
+        private boolean postEnds;
 
         /**
          * One frame of Home with [picture] wanted behind the feed. The list is looked for once a
@@ -304,21 +443,15 @@ public final class HomeFeedPicture {
          * Holds each row's plain color in [feed] clear, so the picture shows in the gap under its
          * post. Runs every frame, as rows come and go while the feed scrolls, and a row Facebook
          * paints again is held clear again. The color is made the row's own first: Facebook's
-         * drawables can share one color between views.
+         * drawables can share one color between views. A row with no color of its own gets the
+         * gap under its post held clear inside it ({@link #clearGap}).
          */
         private void clearRows(ViewGroup feed) {
             for (int i = 0; i < feed.getChildCount(); i++) {
-                Drawable drawn = feed.getChildAt(i).getBackground();
-                if (!(drawn instanceof ColorDrawable)) continue;
-                ColorDrawable plain = (ColorDrawable) drawn;
-                int[] held = rows.get(plain);
-                if (held != null && plain.getColor() == held[1]) continue;
-                if (held == null) plain.mutate();
-                int facebooks = plain.getColor();
-                if (Color.alpha(facebooks) == 0) continue;
-                plain.setAlpha(0);
-                rows.put(plain, new int[] {facebooks, plain.getColor()});
-                HookStatus.counted(FAMILY, ROW_CLEARED);
+                View row = feed.getChildAt(i);
+                Drawable drawn = row.getBackground();
+                if (drawn instanceof ColorDrawable) hold((ColorDrawable) drawn);
+                clearGap(row, null);
             }
             if (!describedRows && feed.getChildCount() > 0) {
                 describedRows = true;
@@ -326,9 +459,98 @@ public final class HomeFeedPicture {
             }
         }
 
+        /** Holds [plain] clear, made its own first, unless it's clear already. */
+        private void hold(ColorDrawable plain) {
+            int[] held = rows.get(plain);
+            if (held != null && plain.getColor() == held[1]) return;
+            if (held == null) plain.mutate();
+            int facebooks = plain.getColor();
+            if (Color.alpha(facebooks) == 0) return;
+            plain.setAlpha(0);
+            rows.put(plain, new int[] {facebooks, plain.getColor()});
+            HookStatus.counted(FAMILY, ROW_CLEARED);
+        }
+
+        /**
+         * Holds clear the gap under [row]'s post when the row paints it inside rather than with a
+         * color of its own. On the S22 589's post rows had no background, and Facebook's gray
+         * (#A1A4A9) stayed in the 6 px gap under each post once the rows' colors were held clear
+         * (2026-12-07): the gap is painted by a view or a drawable Litho mounted in views as big as
+         * the row, under the post's card, which ends just above the row's bottom. So when something
+         * as wide as the row ends up to {@link #GAP_MOST_DP} above its bottom and paints, every
+         * plain color as wide as the row reaching its bottom is held clear. Names what it looked
+         * at in [said] when that's given.
+         */
+        private void clearGap(View row, @Nullable StringBuilder said) {
+            int width = row.getWidth();
+            int height = row.getHeight();
+            if (!(row instanceof ViewGroup) || width <= 0 || height <= 0) return;
+            under.clear();
+            mounted.clear();
+            postEnds = false;
+            int most = Math.round(GAP_MOST_DP * row.getResources().getDisplayMetrics().density);
+            look(row, 0, 0, width, height, most, said);
+            if (postEnds) for (ColorDrawable plain : under) hold(plain);
+            if (said != null) {
+                said.append(postEnds ? " and its gap in " + under.size() + " held clear" : " and no post ending above its bottom");
+            }
+            under.clear();
+            mounted.clear();
+        }
+
+        /**
+         * Looks through [view], [top] px down a row [width] by [height], for the plain colors
+         * reaching its bottom and for something painting that ends up to [most] px above it, the
+         * post. Only views as wide as the row are looked in, and only ones reaching its bottom
+         * further down: what's in a post never paints the gap.
+         */
+        private void look(View view, int top, int depth, int width, int height, int most, @Nullable StringBuilder said) {
+            int bottom = top + view.getHeight();
+            Drawable drawn = depth > 0 ? view.getBackground() : null;
+            int from = mounted.size();
+            mountedIn(view, mounted);
+            if (said != null) {
+                said.append(" | ").append(depth).append(' ').append(view.getClass().getSimpleName())
+                        .append(' ').append(top).append('-').append(bottom);
+                if (drawn != null) said.append(" on ").append(name(drawn));
+                for (int i = from; i < mounted.size(); i++) {
+                    Rect at = mounted.get(i).getBounds();
+                    said.append(", mounted ").append(name(mounted.get(i))).append(' ')
+                            .append(top + at.top).append('-').append(top + at.bottom);
+                }
+            }
+            boolean reaches = bottom >= height - 1;
+            boolean ending = !reaches && bottom >= height - most;
+            if (depth > 0 && !reaches) {
+                if (ending && paints(drawn)) postEnds = true;
+            } else if (depth > 0 && drawn instanceof ColorDrawable) {
+                under.add((ColorDrawable) drawn);
+            }
+            for (int i = from; i < mounted.size(); i++) {
+                Drawable piece = mounted.get(i);
+                Rect at = piece.getBounds();
+                if (Math.abs(at.width() - width) > 1) continue;
+                int end = top + at.bottom;
+                if (end >= height - 1) {
+                    if (reaches && piece instanceof ColorDrawable) under.add((ColorDrawable) piece);
+                } else if (end >= height - most && paints(piece)) {
+                    postEnds = true;
+                }
+            }
+            while (mounted.size() > from) mounted.remove(mounted.size() - 1);
+            if (!reaches || depth >= GAP_DEPTH || !(view instanceof ViewGroup)) return;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE || Math.abs(child.getWidth() - width) > 1) continue;
+                look(child, top + child.getTop(), depth + 1, width, height, most, said);
+            }
+        }
+
         /**
          * The first {@link #ROWS_DESCRIBED} rows of [feed] for the debug log: their kind, height
-         * and background, so a phone's log tells what draws behind the posts.
+         * and background, and the views and Litho drawables as wide as each that the gap under its
+         * post was looked for in, so a phone's log tells what draws behind the posts.
          */
         private String describe(ViewGroup feed) {
             StringBuilder text = new StringBuilder("Home feed picture: the feed's rows are");
@@ -342,6 +564,7 @@ public final class HomeFeedPicture {
                 if (held != null) text.append(" held clear from #").append(Integer.toHexString(held[0]));
                 else text.append(" on ").append(drawn == null ? "no background" : drawn.getClass().getSimpleName());
                 if (row instanceof ViewGroup) text.append(" with ").append(((ViewGroup) row).getChildCount()).append(" views");
+                clearGap(row, text);
             }
             return text.toString();
         }

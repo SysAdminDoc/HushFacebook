@@ -11,6 +11,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
@@ -21,6 +22,8 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.facebook.litho.ComponentHost;
 
 import org.junit.After;
 import org.junit.Before;
@@ -42,6 +45,7 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
@@ -77,6 +81,7 @@ public class HomeFeedPictureTest {
         TranslucentBars.homeForTests = null;
         Settings.HOME_FEED_PICTURE.resetToDefault();
         Settings.TRANSLUCENT_BARS.resetToDefault();
+        BaseSettings.DEBUG.resetToDefault();
         HomeFeedPicture.forget();
         File copy = copy();
         if (copy.exists()) assertTrue(copy.delete());
@@ -281,6 +286,127 @@ public class HomeFeedPictureTest {
         screen.bars.update();
         assertEquals("Facebook's newer color", CARD, fresh.getColor());
         assertEquals(WHITE, ((ColorDrawable) feed.getChildAt(0).getBackground()).getColor());
+    }
+
+    /**
+     * 589's post rows have no color of their own (#672, S22 2026-12-07): the gray gap under each post
+     * is painted inside the row, by a drawable Litho mounted in it or a view as big as it, under the
+     * post's card three views in, which ends just above the row's bottom. The gap shows the picture,
+     * the card stays, a row whose post paints down to its bottom keeps its color, and Facebook's
+     * colors come back when the picture goes.
+     */
+    @Test
+    public void aGapPaintedInsideARowIsHeldClearUnderItsPost() throws Exception {
+        picked(400, 800);
+        BaseSettings.DEBUG.save(true);
+        TranslucentBarsForTests screen = new TranslucentBarsForTests();
+        RecyclerView feed = screen.feed(WHITE);
+        // Rows 400 to 700, in the picture's red half: Litho mounted the gap's color in the row.
+        ColorDrawable mountedGap = new ColorDrawable(WASH);
+        feed.addView(new LithoRow(screen.activity, mountedGap,
+                full(screen, full(screen, card(screen, CARD)))), rowAt(400));
+        // Rows 900 to 1200, in its blue half: the gap is the color of a view as big as the row.
+        FrameLayout inner = full(screen, card(screen, CARD));
+        ColorDrawable viewGap = new ColorDrawable(WASH);
+        inner.setBackground(viewGap);
+        feed.addView(new LithoRow(screen.activity, null, full(screen, inner)), rowAt(900));
+        // Rows 1250 to 1550: the post's own color goes down to the row's bottom, and the view
+        // ending above it paints nothing.
+        ColorDrawable postColor = new ColorDrawable(CARD);
+        View empty = new View(screen.activity);
+        feed.addView(new LithoRow(screen.activity, postColor, full(screen, empty, 294)), rowAt(1250));
+        screen.layOut();
+        assertEquals(WASH, pixel(feed, 360, 697));
+
+        screen.bars.update();
+        assertEquals("the card stays", CARD, pixel(feed, 360, 550));
+        assertEquals("the mounted gap shows the picture", RED, pixel(feed, 360, 697));
+        assertSame("the row keeps its drawable", mountedGap, ((LithoRow) feed.getChildAt(1)).mounted());
+        assertEquals(0, mountedGap.getAlpha());
+        assertEquals("the second card stays", CARD, pixel(feed, 360, 1050));
+        assertEquals("the view's gap shows the picture", BLUE, pixel(feed, 360, 1197));
+        assertSame(viewGap, inner.getBackground());
+        assertEquals("the post down to the row's bottom keeps its color", CARD, pixel(feed, 360, 1547));
+        assertEquals(255, postColor.getAlpha());
+
+        // Facebook paints the gap again: held clear at the next frame.
+        mountedGap.setColor(WASH);
+        screen.bars.update();
+        assertEquals(RED, pixel(feed, 360, 697));
+
+        TranslucentBars.homeForTests = false;
+        screen.bars.update();
+        assertEquals("another tab", WASH, pixel(feed, 360, 697));
+        assertEquals(WASH, pixel(feed, 360, 1197));
+        assertEquals(255, mountedGap.getAlpha());
+        assertEquals(255, viewGap.getAlpha());
+        assertEquals(WASH, viewGap.getColor());
+    }
+
+    private static FrameLayout.LayoutParams rowAt(int top) {
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(720, 300);
+        at.topMargin = top;
+        return at;
+    }
+
+    /** A post's card, 6 px short of its row's 300. */
+    private static View card(TranslucentBarsForTests screen, int colour) {
+        View card = new View(screen.activity);
+        card.setBackground(new ColorDrawable(colour));
+        card.setLayoutParams(new FrameLayout.LayoutParams(720, 294));
+        return card;
+    }
+
+    /** A view as big as its row holding [child]. */
+    private static FrameLayout full(TranslucentBarsForTests screen, View child) {
+        FrameLayout holder = new FrameLayout(screen.activity);
+        holder.addView(child);
+        holder.setLayoutParams(new FrameLayout.LayoutParams(720, 300));
+        return holder;
+    }
+
+    /** A view as big as its row holding [child], [height] tall. */
+    private static FrameLayout full(TranslucentBarsForTests screen, View child, int height) {
+        child.setLayoutParams(new FrameLayout.LayoutParams(720, height));
+        return full(screen, child);
+    }
+
+    /**
+     * A feed row as 589's post rows are: one of Litho's hosts with no background, drawing what
+     * Litho mounted in it, as big as itself, under its views.
+     */
+    public static final class LithoRow extends ComponentHost {
+        /** [mounted] may be null, for a row with nothing mounted. */
+        LithoRow(Context context, Drawable mounted, View child) {
+            super(context);
+            GlassSheetTest.MountItems items = new GlassSheetTest.MountItems();
+            // A sparse array keeps spare slots empty.
+            items.A03 = new Object[2];
+            if (mounted != null) items.A03[0] = new GlassSheetTest.MountItem(mounted);
+            A0O = items;
+            addView(child);
+            setWillNotDraw(false);
+        }
+
+        /** What's mounted in it, or null. */
+        Drawable mounted() {
+            Object item = ((GlassSheetTest.MountItems) A0O).A03[0];
+            return item == null ? null : (Drawable) ((GlassSheetTest.MountItem) item).A05;
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            super.onLayout(changed, left, top, right, bottom);
+            Drawable drawn = mounted();
+            if (drawn != null) drawn.setBounds(0, 0, right - left, bottom - top);
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            Drawable drawn = mounted();
+            if (drawn != null) drawn.draw(canvas);
+            super.dispatchDraw(canvas);
+        }
     }
 
     @Test
