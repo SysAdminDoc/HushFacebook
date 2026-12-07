@@ -18,7 +18,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -136,6 +138,80 @@ class PausedReelButtonsFixtureTest {
                 }
                 // Two circles per render: one each side of 588's builder call (memoized under two keys) or 589's inline pair.
                 assertTrue("$name: no circle swapped", swapped >= 1)
+                checked += version
+                abis += abiOf(name, version)
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    /** An opcode with a widened goto read as the plain one (an insert can push a branch past its reach). */
+    private fun kind(instruction: Instruction) = when (instruction.opcode) {
+        Opcode.GOTO_16, Opcode.GOTO_32 -> Opcode.GOTO
+        else -> instruction.opcode
+    }
+
+    @Test
+    fun `each declared build's controls hand the speaker's style to the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val controls = FixtureDex.classesHolding(bundle, SPEAKER_CONTROLS)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val toggles = FixtureDex.classesHolding(bundle, SOUND_TOGGLE_STRING)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val argumentTypes = toggles.flatMap { it.methods }.filter { it.name == "<init>" }
+                    .flatMap { it.parameterTypes.map(CharSequence::toString) }.filter { it.startsWith("LX/") }.toSet() -
+                    (controls + toggles).map { it.type }.toSet()
+                val arguments = FixtureDex.classes(bundle, argumentTypes).values.toList()
+                val styles = arguments.filter(::isToggleStyle)
+                assertEquals("$name: the toggle's style enums", 1, styles.size)
+                val style = styles.single().type
+                // Negative control: the toggle's size is an enum on the same constructor, and isn't a style.
+                assertTrue("$name: no other enum on the toggle's constructor to check the matcher against",
+                    arguments.any { it.superclass == "Ljava/lang/Enum;" && !isToggleStyle(it) })
+
+                val context = PatchContexts.of((controls + toggles + arguments).distinctBy { it.type })
+                val chips = context.speakerChips()
+                assertEquals("$name: the controls' methods building the toggle with a style", 1, chips.size)
+                val (owner, method) = chips.single()
+                val builds = toggleStyleArguments(method, toggles.map { it.type }.toSet(), setOf(style))
+                assertEquals("$name: sound toggles the controls build", 1, builds.size)
+                val build = builds.single()
+                assertEquals("$name: the style's type", style, build.type)
+                val original = method.code().filter { it.opcode != Opcode.NOP }
+                val call = method.code().take(build.call).count { it.opcode != Opcode.NOP }
+                // The style register is loaded from the style enum on both ways in (the dark chip or the bare icon).
+                val loads = original.filter {
+                    it.opcode == Opcode.SGET_OBJECT && (it as OneRegisterInstruction).registerA == build.register &&
+                        ((it as ReferenceInstruction).reference as FieldReference).type == style
+                }
+                assertEquals("$name: the style register's loads of the style", 2, loads.size)
+
+                context.hideSpeakerChip()
+                val patched = context.mutableClassDefBy(owner).methods.single { same(it, method) }.code()
+                    .filter { it.opcode != Opcode.NOP }
+                assertEquals("$name: three instructions added", original.size + 3, patched.size)
+                val ask = patched[call]
+                assertEquals("$name: the extension is asked", VIDEO_SPEAKER_STYLE, ask.called().toString())
+                assertEquals("$name: the extension is handed the style", listOf(build.register), registers(ask))
+                assertEquals("$name: the answer isn't moved back", Opcode.MOVE_RESULT_OBJECT, patched[call + 1].opcode)
+                assertEquals("$name: the answer goes back in the style's register", build.register,
+                    (patched[call + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the answer isn't cast back", Opcode.CHECK_CAST, patched[call + 2].opcode)
+                assertEquals("$name: the cast isn't on the style's register", build.register,
+                    (patched[call + 2] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the cast isn't to the style", style,
+                    ((patched[call + 2] as ReferenceInstruction).reference as TypeReference).type)
+                assertEquals("$name: the constructor doesn't follow", original[call].called().toString(), patched[call + 3].called().toString())
+                assertEquals("$name: the constructor's registers changed", registers(original[call]), registers(patched[call + 3]))
+                assertEquals("$name: the rest isn't Facebook's", original.map(::kind),
+                    (patched.take(call) + patched.drop(call + 3)).map(::kind))
                 checked += version
                 abis += abiOf(name, version)
             }

@@ -14,6 +14,8 @@ import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -48,6 +50,15 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  *   corner under the side column builds it otherwise. [hideReelSoundButton] hands that check to the
  *   extension's controlsSpeaker before Hide the speaker sees it, and fills the stub that tells the
  *   corner the controls can be told.
+ * - The controls' speaker comes in one of two looks, picked by a server flag (589's LX/06d7;->A18,
+ *   read 2026-12-07, v55 there). Off, it's the sound toggle's bare icon (style ICON_BUTTON) on the
+ *   controls' gray circle, which circleColor clears. On, it's a dark action chip (style
+ *   ACTION_CHIP_DARK) drawing its own gray background, so the circle hook never reaches it (#665,
+ *   12-04). The style is an enum (589 LX/06CZ;, its names kept in <clinit>) the controls hand the
+ *   toggle's constructor (LX/06Cb;-><init>, invoke-direct/range, fifth parameter). [hideSpeakerChip]
+ *   hands that argument to the extension's speakerStyle right before the constructor, which swaps
+ *   the dark chip for the bare icon while the switch is on. The toggle's other builders (eight more
+ *   on 589) are left alone.
  */
 
 internal const val PAUSED_REEL_BUTTONS = "$EXTENSION_PACKAGE/reels/PausedReelButtons;"
@@ -55,6 +66,10 @@ internal const val VIDEO_BUTTON_CIRCLE = "$PAUSED_REEL_BUTTONS->circleColor(Land
 internal const val VIDEO_SKIP_BUTTONS = "$PAUSED_REEL_BUTTONS->showsSkipButtons(I)Z"
 internal const val VIDEO_CONTROLS_SPEAKER = "$PAUSED_REEL_BUTTONS->controlsSpeaker(I)Z"
 internal const val CONTROLS_SPEAKER_STUB = "controlsSpeakerHooked"
+internal const val VIDEO_SPEAKER_STYLE = "$PAUSED_REEL_BUTTONS->speakerStyle(Ljava/lang/Object;)Ljava/lang/Object;"
+/** The sound toggle's style names: the dark chip with its own background, and the bare icon. */
+internal const val DARK_CHIP_STYLE = "ACTION_CHIP_DARK"
+internal const val ICON_BUTTON_STYLE = "ICON_BUTTON"
 internal const val REWIND_KEY = "rewind_component_transition_key"
 internal const val FORWARD_KEY = "fast_forward_component_transition_key"
 private const val GRADIENT_DRAWABLE = "Landroid/graphics/drawable/GradientDrawable;"
@@ -181,6 +196,94 @@ internal fun BytecodePatchContext.hideButtonCircles() {
                 "invoke-static { v${registers.registerC}, v${registers.registerD} }, $VIDEO_BUTTON_CIRCLE"
             }
             method.replaceInstruction(at, smali)
+        }
+    }
+}
+
+/** A sound toggle's constructor call at [call], and the [register] holding its style argument, of [type]. */
+internal data class ToggleStyle(val call: Int, val register: Int, val type: String)
+
+/**
+ * The constructor calls in [method] on one of [toggles] that take exactly one argument of a type in
+ * [styles], with the register holding it.
+ */
+internal fun toggleStyleArguments(method: Method, toggles: Set<String>, styles: Set<String>): List<ToggleStyle> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.mapNotNull { at ->
+        val call = code[at]
+        if (call.opcode != Opcode.INVOKE_DIRECT && call.opcode != Opcode.INVOKE_DIRECT_RANGE) return@mapNotNull null
+        val reference = (call as ReferenceInstruction).reference as MethodReference
+        if (reference.name != "<init>" || reference.definingClass !in toggles) return@mapNotNull null
+        val types = reference.parameterTypes.map(CharSequence::toString)
+        val place = types.indices.singleOrNull { types[it] in styles } ?: return@mapNotNull null
+        // The new instance comes first, then each parameter, a long or double taking two.
+        val offset = 1 + types.take(place).sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val register = if (call is RegisterRangeInstruction) {
+            call.startRegister + offset
+        } else {
+            val five = call as FiveRegisterInstruction
+            listOf(five.registerC, five.registerD, five.registerE, five.registerF, five.registerG)[offset]
+        }
+        ToggleStyle(at, register, types[place])
+    }
+}
+
+/** Whether [owner] is the sound toggle's style: an enum whose static initializer names both the dark chip and the bare icon. */
+internal fun isToggleStyle(owner: ClassDef): Boolean =
+    owner.superclass == "Ljava/lang/Enum;" && owner.methods.any {
+        it.name == "<clinit>" && holdsString(it, DARK_CHIP_STYLE) && holdsString(it, ICON_BUTTON_STYLE)
+    }
+
+/** The sound toggle's classes: those loading [SOUND_TOGGLE_STRING], outside the extension. */
+private fun BytecodePatchContext.soundToggles(): Set<String> =
+    classDefByStrings(SOUND_TOGGLE_STRING, StringComparisonType.EQUALS)
+        .map { it.type }.filterNot { it.startsWith(EXTENSION_PACKAGE) }.toSet()
+
+/** The style types [toggles]' constructors take. */
+private fun BytecodePatchContext.toggleStyles(toggles: Set<String>): Set<String> =
+    toggles.mapNotNull { classDefByOrNull(it) }.flatMap { it.methods }.filter { it.name == "<init>" }
+        .flatMap { it.parameterTypes.map(CharSequence::toString) }.toSet()
+        .filter { type -> type.startsWith("L") && classDefByOrNull(type)?.let(::isToggleStyle) == true }.toSet()
+
+/** The video controls' methods building the sound toggle with a style, each with its owner. */
+internal fun BytecodePatchContext.speakerChips(): List<Pair<String, Method>> {
+    val toggles = soundToggles()
+    val styles = toggleStyles(toggles)
+    if (styles.isEmpty()) return emptyList()
+    return videoControls().flatMap { owner ->
+        owner.methods.filter { toggleStyleArguments(it, toggles, styles).isNotEmpty() }.map { owner.type to it }
+    }
+}
+
+/**
+ * Hands the style of each sound toggle the video controls build to the extension right before its
+ * constructor, cast back to the style's type. Refuses when the controls build none, or a style sits
+ * in a register a check-cast can't take.
+ */
+internal fun BytecodePatchContext.hideSpeakerChip() {
+    val found = speakerChips()
+    if (found.isEmpty()) throw PatchException("$PATCH: the video controls build no sound toggle with a style")
+    val toggles = soundToggles()
+    val styles = toggleStyles(toggles)
+    // Every build is read and checked before any of them changes.
+    val builds = found.map { (owner, holder) ->
+        val method = mutableClassDefBy(owner).findMutableMethodOf(holder)
+        val calls = toggleStyleArguments(method, toggles, styles)
+        calls.firstOrNull { it.register > 0xFF }?.let {
+            throw PatchException("$PATCH: ${holder.definingClass}->${holder.name} hands the sound toggle its style in v${it.register}, past what a check-cast takes")
+        }
+        method to calls
+    }
+    for ((method, calls) in builds) {
+        for (call in calls.asReversed()) {
+            method.addInstructionsAtControlFlowLabel(
+                call.call,
+                """
+                    invoke-static/range { v${call.register} .. v${call.register} }, $VIDEO_SPEAKER_STYLE
+                    move-result-object v${call.register}
+                    check-cast v${call.register}, ${call.type}
+                """,
+            )
         }
     }
 }

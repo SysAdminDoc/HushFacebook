@@ -107,6 +107,34 @@ public class PausedReelButtonsTest {
         assertSame("paused, the corner dropped its speaker", speaker, ReelDeclutter.soundButton(speaker));
     }
 
+    /** The sound toggle's styles as 589 lists them (its enum keeps these names in its static initializer). */
+    private enum ToggleStyle { ACTION_CHIP, ACTION_CHIP_DARK, ICON_BUTTON, ICON_BUTTON_OUTLINE, PLAIN_ICON, CONTAINED_SECONDARY }
+
+    /** A style enum with no bare icon to fall back to. */
+    private enum ChipsOnly { ACTION_CHIP, ACTION_CHIP_DARK }
+
+    @Test
+    public void theSpeakersDarkChipBecomesABareIconOnlyWithTheSwitchOn() {
+        assertSame("the speaker lost its chip with the switch off",
+                ToggleStyle.ACTION_CHIP_DARK, PausedReelButtons.speakerStyle(ToggleStyle.ACTION_CHIP_DARK));
+        Settings.HIDE_VIDEO_BUTTON_CIRCLES.save(true);
+        assertSame("the speaker kept its dark chip",
+                ToggleStyle.ICON_BUTTON, PausedReelButtons.speakerStyle(ToggleStyle.ACTION_CHIP_DARK));
+        assertTrue(hookLine(), hookLine().contains(PausedReelButtons.SPEAKER_CHIP_DROPPED + " 1"));
+        for (ToggleStyle other : ToggleStyle.values()) {
+            if (other == ToggleStyle.ACTION_CHIP_DARK) continue;
+            assertSame("a speaker drawn " + other + " changed", other, PausedReelButtons.speakerStyle(other));
+        }
+        assertNull("a speaker with no style got one", PausedReelButtons.speakerStyle(null));
+        Object notAStyle = "ACTION_CHIP_DARK";
+        assertSame("something not a style changed", notAStyle, PausedReelButtons.speakerStyle(notAStyle));
+        assertSame("a style with no bare icon lost its chip",
+                ChipsOnly.ACTION_CHIP_DARK, PausedReelButtons.speakerStyle(ChipsOnly.ACTION_CHIP_DARK));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("paused, the speaker lost its chip",
+                ToggleStyle.ACTION_CHIP_DARK, PausedReelButtons.speakerStyle(ToggleStyle.ACTION_CHIP_DARK));
+    }
+
     private static String hookLine() {
         for (String line : HookStatus.report()) {
             if (line.startsWith(PausedReelButtons.CIRCLE_HOOK + ":")) return line;

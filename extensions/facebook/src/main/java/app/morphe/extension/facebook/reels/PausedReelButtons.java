@@ -20,6 +20,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *   <li>{@link #circleColor} is called in place of the circle's {@code setColor}, in the controls'
  *       render (589) or the builder it calls (588), and paints it clear while the switch is on. The
  *       button keeps its size and place, so only the gray goes.</li>
+ *   <li>{@link #speakerStyle} is handed the style the controls build the speaker with. A server flag
+ *       can give it a dark chip with its own gray circle, and while the switch is on that becomes the
+ *       bare icon the flag's other side gives, on the circle cleared above.</li>
  *   <li>{@link #showsSkipButtons} is handed, at the skip button builder's entry, the flag the builder
  *       checks first and answers null for. Both skips come from that builder, so false leaves both out,
  *       the way Facebook leaves them out for a video too short to skip.</li>
@@ -44,6 +47,15 @@ public final class PausedReelButtons {
     static final String SPEAKER_HOOK = "Speaker above the play button";
     /** Counted each time the controls are told to build the speaker. */
     static final String SPEAKER_MOVED = "speaker built above the play button";
+
+    /** The hook's name for the speaker's own chip. */
+    static final String SPEAKER_CHIP_HOOK = "Paused video speaker chip";
+    /** Counted each time the speaker is built without its chip. */
+    static final String SPEAKER_CHIP_DROPPED = "speaker chip left off";
+    /** The sound toggle's style that draws the speaker on a dark chip. */
+    static final String DARK_CHIP = "ACTION_CHIP_DARK";
+    /** The sound toggle's style that draws the bare icon. */
+    static final String ICON_BUTTON = "ICON_BUTTON";
 
     /** What {@link #controlsSpeakerHooked} answers until the patch fills it in. */
     static boolean controlsSpeakerHookedForTests;
@@ -77,6 +89,34 @@ public final class PausedReelButtons {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, CIRCLE_HOOK, failure);
         }
         circle.setColor(painted);
+    }
+
+    /**
+     * Injection point, in the video controls, right before the sound toggle is built: the style
+     * Facebook picked for it. A server flag gives it the dark chip, which draws a gray circle of its
+     * own around the speaker, or the bare icon on the circle {@link #circleColor} clears. While Hide
+     * the circles behind video buttons is on, the dark chip becomes the bare icon. Never throws: off,
+     * before the settings are ready or on a failure, Facebook's style stands.
+     */
+    public static Object speakerStyle(Object style) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, SPEAKER_CHIP_HOOK);
+            if (!Utils.settingsReady() || !Settings.HIDE_VIDEO_BUTTON_CIRCLES.get()) return style;
+            if (!(style instanceof Enum) || !DARK_CHIP.equals(((Enum<?>) style).name())) return style;
+            Object[] all = ((Enum<?>) style).getDeclaringClass().getEnumConstants();
+            if (all == null) return style;
+            for (Object each : all) {
+                if (each instanceof Enum && ICON_BUTTON.equals(((Enum<?>) each).name())) {
+                    HookStatus.counted(FamilyNames.REEL_DECLUTTER, SPEAKER_CHIP_DROPPED);
+                    return each;
+                }
+            }
+            return style;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, SPEAKER_CHIP_HOOK, failure);
+            return style;
+        }
     }
 
     /**

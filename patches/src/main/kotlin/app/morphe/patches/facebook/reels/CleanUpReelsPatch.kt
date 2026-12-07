@@ -262,6 +262,12 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Hide the circles behind video buttons leaves them gray.")
         }
+        // #665: the speaker the controls draw as a dark chip, with its own gray background, under a server flag.
+        try {
+            hideSpeakerChip()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide the circles behind video buttons leaves the speaker's gray circle.")
+        }
         try {
             hideSkipButtons()
         } catch (exception: PatchException) {
