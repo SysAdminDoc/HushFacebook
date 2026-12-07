@@ -1700,6 +1700,39 @@ public class SavedChainTest {
     }
 
     /**
+     * #404, a reporter's recording 2026-12-07 (Android 11, 720x1464): Facebook's list of saved Watch
+     * videos scrolls its video up as a swipe takes it off, with the next one coming in from below. The
+     * chain noted the place of that video, cut by the screen's bottom edge, as where the video plays,
+     * so each cover drew the next picture in a strip at the bottom and black over the rest. A place
+     * the window cuts isn't where a video plays, so the picture fills the window instead.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theCoversSkipAPlayerTheScreensEdgeCuts() {
+        openSaved(6, true, true, -1);
+        press(1);
+        ReelsViewer viewer = openViewer(SAVED, 1, true);
+        SavedChain.bound(new Object());
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        View viewerDecor = viewer.getWindow().getDecorView();
+        int[] content = new int[2];
+        viewer.content().getLocationInWindow(content);
+        viewer.band(viewerDecor.getHeight() - content[1] - 120, 300);
+        frame(viewer);
+        int[] band = new int[2];
+        viewer.holder.getLocationInWindow(band);
+        assertTrue("the test's video isn't cut by the window's bottom edge", band[1] + 300 > viewerDecor.getHeight());
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(viewer.isFinishing());
+        assertTrue(savedCovered());
+        View decor = page.getWindow().getDecorView();
+        int x = decor.getWidth() / 2;
+        assertEquals("the cover is black above a strip of picture at the bottom", colorOf(2), colorAt(decor, x, decor.getHeight() / 2));
+        assertEquals("card 2's picture isn't at the cover's top", colorOf(2), colorAt(decor, x, decor.getHeight() / 8));
+    }
+
+    /**
      * #404, S22 2026-11-29: back on Saved after the last card, the cover stayed 350 to 600 ms while
      * the chain waited for Saved to settle and looked for a card after it. With that card whole on
      * screen and list to spare below it, nothing further can be a card, so Saved shows at once.

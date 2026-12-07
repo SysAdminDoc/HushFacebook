@@ -241,8 +241,12 @@ final class SavedPictures {
     /**
      * Notes where the biggest video in [root]'s window plays: the place of the view holding it, the
      * whole player however Facebook shapes the video inside. It's the laid-out place, so a swipe moving
-     * the video, or having slid it off, doesn't change it. Nothing changes when the window shows no
-     * video or the player takes under a quarter of it.
+     * the video, or having slid it off, doesn't change it in the Reels viewer. Facebook's list of saved
+     * Watch videos lays its videos out again as it scrolls, though, so a swipe there leaves the video
+     * cut by the window's top or bottom edge, or the next one coming in from below, and a picture
+     * cropped to that place was a strip at the screen's edge with black over the rest (#404, a
+     * reporter's recording 2026-12-07). Nothing changes when the window shows no video, the player
+     * takes under a quarter of it, or the window's top or bottom edge cuts it.
      */
     static void remember(@Nullable View root) {
         try {
@@ -262,7 +266,7 @@ final class SavedPictures {
                 y -= view.getScrollY();
             }
             int[] place = {x, y, holder.getWidth(), holder.getHeight(), root.getWidth(), root.getHeight()};
-            if (usable(place, root.getWidth(), root.getHeight())) player = place;
+            if (usable(place, root.getWidth(), root.getHeight()) && whole(place)) player = place;
         } catch (Throwable failure) {
             Logger.printDebug(() -> "Saved videos in a row: where the video plays couldn't be read: " + failure);
         }
@@ -273,6 +277,19 @@ final class SavedPictures {
         return place != null
                 && Math.abs(place[4] - width) <= SavedChain.SAME_PX && Math.abs(place[5] - height) <= SavedChain.SAME_PX
                 && (long) place[2] * place[3] * 4 >= (long) width * height;
+    }
+
+    /**
+     * Whether [place] is between its window's top and bottom edges, or reaches past both, give or take
+     * {@link SavedChain#SAME_PX}: a player taller than its window fills it, where one past a single
+     * edge is a video scrolled part way off.
+     */
+    private static boolean whole(int[] place) {
+        int top = place[1];
+        int bottom = place[1] + place[3];
+        boolean inside = top >= -SavedChain.SAME_PX && bottom <= place[5] + SavedChain.SAME_PX;
+        boolean past = top <= SavedChain.SAME_PX && bottom >= place[5] - SavedChain.SAME_PX;
+        return inside || past;
     }
 
     /**
