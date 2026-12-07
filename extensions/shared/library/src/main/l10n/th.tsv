@@ -3566,3 +3566,5 @@ Shows each switch by its name alone. Tap the ? next to a name to read what it do
 Hide the "Show your support" label on reels	ซ่อนป้าย "แสดงการสนับสนุน" บน Reels
 # context: summary of that switch; Watch videos are Facebook's long videos
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	นำป้าย "แสดงการสนับสนุน" ใต้คำบรรยายของ Reels และวิดีโอ Watch ออก ป้ายอื่นยังอยู่ การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	คัดลอกชื่อการตั้งค่าแล้ว

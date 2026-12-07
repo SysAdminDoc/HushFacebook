@@ -3566,3 +3566,5 @@ Shows each switch by its name alone. Tap the ? next to a name to read what it do
 Hide the "Show your support" label on reels	Ocultar la etiqueta «Muestra tu apoyo» en los reels
 # context: summary of that switch; Watch videos are Facebook's long videos
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Quita la etiqueta «Muestra tu apoyo» de debajo de la descripción de los reels y los videos de Watch. Las demás etiquetas se quedan. Un cambio se ve a partir del siguiente reel.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	Nombre del ajuste copiado

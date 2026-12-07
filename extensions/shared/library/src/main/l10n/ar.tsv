@@ -2644,3 +2644,5 @@ Shows each switch by its name alone. Tap the ? next to a name to read what it do
 Hide the "Show your support" label on reels	إخفاء تسمية "أظهر دعمك" على ريلز
 # context: summary of that switch; Watch videos are Facebook's long videos
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	يزيل تسمية "أظهر دعمك" من الريلز ومقاطع Watch، أسفل الوصف. تبقى التسميات الأخرى. يظهر التغيير من الريل التالي.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	تم نسخ اسم الإعداد

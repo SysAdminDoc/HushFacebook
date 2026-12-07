@@ -845,14 +845,58 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** Quick setups are gone (Reset to defaults on each page took their place), and no long press hides a row. */
+    /** Quick setups are gone (Reset to defaults on each page took their place). */
     @Test public void homeHasNoQuickSetupsOrHiddenLongPressAction() {
         Map<String, Object> before = savedValues();
         assertFalse(contains("action_quick_setups"));
         assertNull(page.findPreference("action_quick_setups_home"));
-        assertNull(list().getOnItemLongClickListener());
         assertEquals(before, savedValues());
         assertFalse(restartShown());
+    }
+
+    /**
+     * A long press on a row copies the setting's name with a short toast (#689), in search results
+     * and on the main page, and changes nothing: the switch keeps its value and no restart waits.
+     * The search's empty result is no setting and takes no long press.
+     */
+    @Test public void aLongPressOnARowCopiesItsNameAndChangesNothing() {
+        Map<String, Object> before = savedValues();
+        EditText search = findSearch(dialog.getView());
+        search.setText("tap to play");
+        ShadowLooper.idleMainLooper();
+        assertTrue(longPress(Settings.TAP_TO_PLAY.key));
+        assertEquals("Tap to play", clipboardText());
+        assertEquals("Setting name copied", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        assertEquals(before, savedValues());
+        assertFalse(restartShown());
+
+        search.setText("noSuchSetting987654");
+        ShadowLooper.idleMainLooper();
+        View none = list().getAdapter().getView(0, null, list());
+        assertFalse(list().getOnItemLongClickListener().onItemLongClick(list(), none, 0, list().getAdapter().getItemId(0)));
+        assertEquals("Tap to play", clipboardText());
+
+        assertTrue(page.navigation.back());
+        int copied = 0;
+        for (int i = 0; i < list().getCount() && copied == 0; i++) {
+            Preference item = (Preference) list().getItemAtPosition(i);
+            if (!list().getAdapter().isEnabled(i) || item.getTitle() == null || item.getTitle().length() == 0) continue;
+            View row = list().getAdapter().getView(i, null, list());
+            assertTrue(item.getTitle().toString(),
+                    list().getOnItemLongClickListener().onItemLongClick(list(), row, i, list().getAdapter().getItemId(i)));
+            assertEquals(item.getTitle().toString().trim(), clipboardText());
+            copied++;
+        }
+        assertEquals(1, copied);
+        assertEquals(before, savedValues());
+        assertFalse(restartShown());
+    }
+
+    private String clipboardText() {
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                controller.get().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        android.content.ClipData clip = clipboard.getPrimaryClip();
+        return clip == null ? null : clip.getItemAt(0).getText().toString();
     }
 
     /** The restore row shows up in the settings search. */

@@ -5,6 +5,8 @@
 package app.morphe.extension.facebook.settings;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.database.DataSetObserver;
@@ -354,6 +356,10 @@ final class SettingsNavigation extends BaseAdapter {
                 item.getOnPreferenceClickListener().onPreferenceClick(item);
             }
         });
+        // A long press copies the row's name, for a bug report or a feature request (#689). A row
+        // whose own view takes long presses keeps them, since its view gets the press first.
+        list.setOnItemLongClickListener((parent, view, position, id) ->
+                isEnabled(position) && copyName(getItem(position)));
         HeaderColumn column = column();
         if (column != null) column.listMoved = this::showPinnedStrip;
         attachPinnedStrip();
@@ -361,6 +367,28 @@ final class SettingsNavigation extends BaseAdapter {
         showPage();
         if (state != null) restoreAnchor(state.getString("anchor", ""), state.getInt("position"), state.getInt("offset"));
         else if (header(route) != null) jumpTo(visible.indexOf(anchorOf(route)));
+    }
+
+    /**
+     * Copies [item]'s name, the title its row shows, to the clipboard with a short toast (#689), and
+     * says whether it did. A row without a name, like the section chips, isn't copied. Nothing is
+     * saved or changed.
+     */
+    static boolean copyName(@Nullable Preference item) {
+        if (item == null) return false;
+        CharSequence title = item.getTitle();
+        String name = title == null ? "" : title.toString().trim();
+        if (name.isEmpty()) return false;
+        try {
+            ClipboardManager clipboard = (ClipboardManager) item.getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) return false;
+            clipboard.setPrimaryClip(ClipData.newPlainText(name, name));
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Settings: could not copy a row's name", failure);
+            return false;
+        }
+        Utils.showToastShort(L10n.t("Setting name copied"));
+        return true;
     }
 
     /**

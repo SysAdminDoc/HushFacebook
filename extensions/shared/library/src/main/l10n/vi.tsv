@@ -3566,3 +3566,5 @@ Shows each switch by its name alone. Tap the ? next to a name to read what it do
 Hide the "Show your support" label on reels	Ẩn nhãn "Thể hiện sự ủng hộ" trên reel
 # context: summary of that switch; Watch videos are Facebook's long videos
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Bỏ nhãn "Thể hiện sự ủng hộ" bên dưới chú thích của reel và video Watch. Các nhãn khác vẫn giữ. Thay đổi hiện từ reel tiếp theo.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	Đã sao chép tên cài đặt

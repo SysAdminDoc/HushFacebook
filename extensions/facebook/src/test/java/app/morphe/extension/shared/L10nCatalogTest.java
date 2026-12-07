@@ -259,6 +259,67 @@ public class L10nCatalogTest {
         }
     }
 
+    /**
+     * Toasts that have to stay short: two lines of 28 columns in every language (the S22 fits 34),
+     * a CJK or Hangul letter counting two and Thai and CJK breaking between letters.
+     */
+    private static final List<String> SHORT_TOASTS = Collections.singletonList(
+            // A long press on a settings row (#689).
+            "Setting name copied");
+
+    @Test
+    public void theShortToastsFitTwoLinesInEveryLanguage() throws IOException {
+        assertEquals("a toast this long has to fail", 3,
+                toastLines("This list needs more room than it has. Shorten it, then save again.", 28));
+        assertEquals("CJK breaks between letters, each counting two", 2, toastLines(new String(new char[15]).replace((char) 0, (char) 0x8BBE), 28));
+        List<String> problems = new ArrayList<>();
+        for (String toast : SHORT_TOASTS) {
+            if (toastLines(toast, 28) > 2) problems.add("en: " + toast);
+            for (File file : tableFiles()) {
+                String language = language(file);
+                String translated = readTable(language).get(toast);
+                if (translated == null) problems.add(language + " lacks " + toast);
+                else if (toastLines(translated, 28) > 2) problems.add(language + ": " + translated);
+            }
+        }
+        assertEquals(Collections.emptyList(), problems);
+    }
+
+    /** How many lines [text] takes at [columns], wrapped at spaces, or between letters where a word won't fit. */
+    static int toastLines(String text, int columns) {
+        int lines = 1;
+        int used = 0;
+        for (String word : text.split(" ")) {
+            int wide = 0;
+            for (int i = 0; i < word.length(); i = word.offsetByCodePoints(i, 1)) wide += columnsOf(word.codePointAt(i));
+            if (used > 0 && used + 1 + wide <= columns) {
+                used += 1 + wide;
+                continue;
+            }
+            if (used > 0) {
+                lines++;
+                used = 0;
+            }
+            for (int i = 0; i < word.length(); i = word.offsetByCodePoints(i, 1)) {
+                int letter = columnsOf(word.codePointAt(i));
+                if (used + letter > columns) {
+                    lines++;
+                    used = 0;
+                }
+                used += letter;
+            }
+        }
+        return lines;
+    }
+
+    private static int columnsOf(int codePoint) {
+        Character.UnicodeScript script = Character.UnicodeScript.of(codePoint);
+        boolean wide = script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HANGUL
+                || script == Character.UnicodeScript.HIRAGANA || script == Character.UnicodeScript.KATAKANA
+                || (codePoint >= 0x3000 && codePoint <= 0x303F) || (codePoint >= 0xFF00 && codePoint <= 0xFF60);
+        return wide ? 2 : 1;
+    }
+
     /** The literal reader, which both scans lean on. */
     @Test
     public void theLiteralReaderJoinsWhatThePlusJoins() {
