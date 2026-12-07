@@ -3572,3 +3572,7 @@ Hide the "Show your support" label on reels	Скриване на етикета
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Премахва етикета „Покажете подкрепата си“ под описанието на клиповете и видеоклиповете в Watch. Другите етикети остават. Промяната се вижда от следващия клип.
 # context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
 Setting name copied	Името на настройката е копирано
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	Коментари само за четене
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Коментарите са само за четене. „Харесвам“, „Отговор“ и палецът надолу изчезват от реда под всеки коментар, полето за коментар изчезва, а при задържане на коментар вече не се предлагат реакции и „Отговор“. „Копиране“ и „Споделяне“ остават.

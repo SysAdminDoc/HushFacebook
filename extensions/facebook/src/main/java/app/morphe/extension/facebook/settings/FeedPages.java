@@ -1198,6 +1198,11 @@ final class FeedPages {
         if (options) {
             comments.addPreference(toggle(context, Settings.LIKE_ONLY,
                     L10n.t("A long press on Like doesn't open the reactions. A tap still likes.")));
+            // Read wherever the switches it stands for are read, so a change shows on the next comments drawn (#694).
+            comments.addPreference(toggle(context, Settings.VIEW_ONLY_COMMENTS,
+                    L10n.t("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each "
+                            + "comment, the comment box goes away, and holding a comment no longer offers reactions or "
+                            + "Reply. Copy and Share stay.")));
             if (build.contains(PatchFamily.REEL_GESTURES)) {
                 // Read at each finger-down, which only Reel gestures' touch hook sees, so a change
                 // shows on the next hold (#657).

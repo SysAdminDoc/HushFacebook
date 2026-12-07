@@ -3458,3 +3458,7 @@ Hide the "Show your support" label on reels	Ocultar o rótulo "Demonstre seu apo
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Tira o rótulo "Demonstre seu apoio" de baixo da legenda dos reels e dos vídeos do Watch. Os outros rótulos ficam. A mudança aparece a partir do próximo reel.
 # context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
 Setting name copied	Nome da configuração copiado
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	Comentários só para ler
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Os comentários ficam só para ler. Curtir, Responder e o polegar para baixo saem da linha embaixo de cada comentário, a caixa de comentário some e segurar um comentário não oferece mais reações nem Responder. Copiar e Compartilhar continuam.

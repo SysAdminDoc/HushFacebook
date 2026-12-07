@@ -3572,3 +3572,7 @@ Hide the "Show your support" label on reels	Ẩn nhãn "Thể hiện sự ủng 
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Bỏ nhãn "Thể hiện sự ủng hộ" bên dưới chú thích của reel và video Watch. Các nhãn khác vẫn giữ. Thay đổi hiện từ reel tiếp theo.
 # context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
 Setting name copied	Đã sao chép tên cài đặt
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	Bình luận chỉ để đọc
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Bình luận chỉ để đọc. Thích, Trả lời và nút ngón cái hướng xuống biến khỏi hàng dưới mỗi bình luận, ô bình luận biến mất, và nhấn giữ bình luận sẽ không còn có cảm xúc hay Trả lời. Sao chép và Chia sẻ vẫn giữ nguyên.

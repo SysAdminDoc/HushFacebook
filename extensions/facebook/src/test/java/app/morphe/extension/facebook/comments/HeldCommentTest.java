@@ -64,6 +64,7 @@ public class HeldCommentTest {
         Settings.HIDE_HELD_COMMENT_HIDE.resetToDefault();
         Settings.HIDE_HELD_COMMENT_SHARE.resetToDefault();
         Settings.HIDE_HELD_COMMENT_EDIT_HISTORY.resetToDefault();
+        Settings.VIEW_ONLY_COMMENTS.resetToDefault();
         idle();
         HookStatus.clear();
     }
@@ -109,6 +110,33 @@ public class HeldCommentTest {
                 "FIND_SUPPORT REPLY REPORT_TO_ADMIN COPY HIDE REPORT", dropped());
         assertEquals(FamilyNames.COMMENT_SHEET_OPTIONS + ": invoked 66, 1 found, 0 missing. Counted: "
                 + HeldComment.OPTION_HIDDEN + " 12", statusLine());
+    }
+
+    /**
+     * View-only comments (#694): a held comment offers no reactions and no Reply, on the glimpse and on
+     * the older sheet alike, while Copy, Share, Report, Hide comment and the rest stay. Off or paused,
+     * the held comment is Facebook's.
+     */
+    @Test
+    public void viewOnlyCommentsTakeTheReactionsAndReplyAndKeepCopyAndShare() {
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        assertEquals("REPLY", dropped());
+        Object reactions = new Object();
+        assertNull("the reactions stayed", HeldComment.reactions(reactions));
+        assertTrue("the older sheet's reactions stayed", HeldComment.dropsSheetReactions());
+        assertTrue("the older sheet's Reply stayed",
+                HeldComment.dropsSheetPlugin(MENU + "commentreply.CommentReplyBottomSheetMenuPlugin"));
+
+        Settings.VIEW_ONLY_COMMENTS.save(false);
+        assertEquals("off, an option went", "", dropped());
+        assertSame("off, the reactions went", reactions, HeldComment.reactions(reactions));
+        assertFalse("off, the older sheet's reactions went", HeldComment.dropsSheetReactions());
+
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused, an option went", "", dropped());
+        assertSame("paused, the reactions went", reactions, HeldComment.reactions(reactions));
+        PauseForTests.resume();
     }
 
     @Test

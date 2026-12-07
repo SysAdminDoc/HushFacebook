@@ -421,6 +421,7 @@ public final class SettingsBackup {
             Settings.DEFAULT_COMMENT_ORDER,
             Settings.HIDE_META_AI_SUMMARIES,
             Settings.LIKE_ONLY,
+            Settings.VIEW_ONLY_COMMENTS,
             Settings.SKIP_HOLD_THAT_STOPS_SCROLL,
             Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
             Settings.PLAIN_COMMENT_EMOJI,

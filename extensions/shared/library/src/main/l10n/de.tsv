@@ -3572,3 +3572,7 @@ Hide the "Show your support" label on reels	„Zeig deine Unterstützung“-Labe
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Entfernt das Label „Zeig deine Unterstützung“ unter der Beschreibung von Reels und Watch-Videos. Andere Labels bleiben. Eine Änderung gilt ab dem nächsten Reel.
 # context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
 Setting name copied	Name der Einstellung kopiert
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	Kommentare nur lesen
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Kommentare sind nur zum Lesen da. Gefällt mir, Antworten und der Daumen nach unten verschwinden aus der Zeile unter jedem Kommentar, das Kommentarfeld verschwindet, und wenn du einen Kommentar gedrückt hältst, werden keine Reaktionen und kein Antworten mehr angeboten. Kopieren und Teilen bleiben.

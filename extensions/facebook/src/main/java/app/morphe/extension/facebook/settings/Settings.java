@@ -1898,6 +1898,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_like_only", FALSE);
 
     /**
+     * Comments are for reading (#694): one switch that does what Hide Like, Hide Reply and Hide
+     * dislike on comments, Hide the comment box and Hide reactions and Hide Reply on a held comment
+     * do, whichever of those is off ({@link app.morphe.extension.facebook.comments.CommentSheetOptions#hides}).
+     * Copy and Share on a held comment stay. Off by default. A change shows on the next comments drawn.
+     */
+    public static final BooleanSetting VIEW_ONLY_COMMENTS =
+            new BooleanSetting("hushfacebook_view_only_comments", FALSE);
+
+    /**
      * A hold whose finger stopped the feed mid-scroll, or dragged it, opens no reactions: neither
      * Facebook's long press on Like nor Hold a feed photo or video to react
      * ({@link app.morphe.extension.facebook.reels.StoppedListHold}, #657). Off by default. A change

@@ -185,6 +185,7 @@ final class SwitchLabels {
         if (setting == Settings.DEFAULT_COMMENT_ORDER) return L10n.t("Default comment order");
         if (setting == Settings.HIDE_META_AI_SUMMARIES) return L10n.t("Hide Meta AI comment summaries");
         if (setting == Settings.LIKE_ONLY) return L10n.t("Like only");
+        if (setting == Settings.VIEW_ONLY_COMMENTS) return L10n.t("View-only comments");
         if (setting == Settings.SKIP_HOLD_THAT_STOPS_SCROLL) return L10n.t("Ignore holds that stop a scroll");
         if (setting == Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS) return L10n.t("Hide GIF and sticker buttons");
         if (setting == Settings.PLAIN_COMMENT_EMOJI) return L10n.t("Plain emoji in comments");

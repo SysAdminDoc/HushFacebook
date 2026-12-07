@@ -81,7 +81,7 @@ public final class HeldComment {
             HookStatus.bound(FAMILY, ROWS);
             if (!(kind instanceof Enum) || !Utils.settingsReady()) return false;
             BooleanSetting setting = switchFor(((Enum<?>) kind).name());
-            if (setting == null || !setting.get()) return false;
+            if (setting == null || !CommentSheetOptions.hides(setting)) return false;
             HookStatus.counted(FAMILY, OPTION_HIDDEN);
             tookSomething();
             return true;
@@ -127,7 +127,7 @@ public final class HeldComment {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, REACTIONS);
-            if (reactions == null || !Utils.settingsReady() || !Settings.HIDE_HELD_COMMENT_REACTIONS.get()) {
+            if (reactions == null || !Utils.settingsReady() || !CommentSheetOptions.hides(Settings.HIDE_HELD_COMMENT_REACTIONS)) {
                 return reactions;
             }
             HookStatus.counted(FAMILY, REACTIONS_HIDDEN);
@@ -261,7 +261,7 @@ public final class HeldComment {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, SHEET_REACTIONS);
-            if (!Utils.settingsReady() || !Settings.HIDE_HELD_COMMENT_REACTIONS.get()) return false;
+            if (!Utils.settingsReady() || !CommentSheetOptions.hides(Settings.HIDE_HELD_COMMENT_REACTIONS)) return false;
             HookStatus.counted(FAMILY, REACTIONS_HIDDEN);
             return true;
         } catch (Throwable failure) {
@@ -273,7 +273,7 @@ public final class HeldComment {
     /** Whether the switch covering [kind] is on, counting the option left out when it is. */
     private static boolean drops(@Nullable String kind) {
         BooleanSetting setting = switchFor(kind);
-        if (setting == null || !setting.get()) return false;
+        if (setting == null || !CommentSheetOptions.hides(setting)) return false;
         HookStatus.counted(FAMILY, OPTION_HIDDEN);
         return true;
     }

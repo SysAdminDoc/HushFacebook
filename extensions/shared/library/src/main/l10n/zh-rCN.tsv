@@ -3567,3 +3567,7 @@ Hide the "Show your support" label on reels	隐藏 Reels 上的“表达支持�
 Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	去掉 Reels 和 Watch 视频说明下方的“表达支持”标签。其他标签保留。更改会从下一个 Reels 开始显示。
 # context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
 Setting name copied	已复制设置名称
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	评论仅供阅读
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	评论仅供阅读。每条评论下方那一行的赞、回复和踩按钮都会去掉，评论框也会消失，长按评论时不再提供心情和回复。复制和分享保留.

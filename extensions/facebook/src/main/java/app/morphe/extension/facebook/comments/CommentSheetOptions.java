@@ -850,12 +850,25 @@ public final class CommentSheetOptions {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, BOX_LINE);
             if (box == null || !Utils.settingsReady()) return;
-            if (Settings.HIDE_COMMENT_BOX.get() && holdGone(box)) HookStatus.counted(FAMILY, BOX_HIDDEN);
+            if (hides(Settings.HIDE_COMMENT_BOX) && holdGone(box)) HookStatus.counted(FAMILY, BOX_HIDDEN);
             if (!Settings.HIDE_COMMENT_BOX_LINE.get()) return;
             if (flatten(box.getBackground(), "box")) HookStatus.counted(FAMILY, BOX_LINE_HIDDEN);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, BOX_LINE, failure);
         }
+    }
+
+    /**
+     * Whether [setting] is on, or View-only comments is on and [setting] is one of the switches it
+     * stands for (#694): Hide Like, Hide Reply and Hide dislike on comments, Hide the comment box,
+     * and Hide reactions and Hide Reply on a held comment. False while paused, as each switch is.
+     */
+    static boolean hides(BooleanSetting setting) {
+        if (setting.get()) return true;
+        if (!Settings.VIEW_ONLY_COMMENTS.get()) return false;
+        return setting == Settings.HIDE_COMMENT_LIKE_BUTTON || setting == Settings.HIDE_COMMENT_REPLY_BUTTON
+                || setting == Settings.HIDE_COMMENT_DOWNVOTE_BUTTON || setting == Settings.HIDE_COMMENT_BOX
+                || setting == Settings.HIDE_HELD_COMMENT_REACTIONS || setting == Settings.HIDE_HELD_COMMENT_REPLY;
     }
 
     /**
@@ -921,7 +934,7 @@ public final class CommentSheetOptions {
                     stop();
                     return true;
                 }
-                if (box.getVisibility() == View.GONE || !Utils.settingsReady() || !setting.get()) return true;
+                if (box.getVisibility() == View.GONE || !Utils.settingsReady() || !hides(setting)) return true;
                 box.setVisibility(View.GONE);
                 return false;
             } catch (Throwable failure) {
@@ -1545,7 +1558,7 @@ public final class CommentSheetOptions {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, COMMENT_DISLIKE);
-            if (!Utils.settingsReady() || !Settings.HIDE_COMMENT_DOWNVOTE_BUTTON.get()
+            if (!Utils.settingsReady() || !hides(Settings.HIDE_COMMENT_DOWNVOTE_BUTTON)
                     || Settings.COMMENT_BLOCK_BUTTON.get()) {
                 return false;
             }
@@ -1566,7 +1579,7 @@ public final class CommentSheetOptions {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, COMMENT_LIKE);
-            if (!Utils.settingsReady() || !Settings.HIDE_COMMENT_LIKE_BUTTON.get()) return false;
+            if (!Utils.settingsReady() || !hides(Settings.HIDE_COMMENT_LIKE_BUTTON)) return false;
             HookStatus.counted(FAMILY, LIKE_HIDDEN);
             return true;
         } catch (Throwable failure) {
@@ -1586,7 +1599,7 @@ public final class CommentSheetOptions {
             HookStatus.invoked(FAMILY);
             if (!REPLY_PLUGIN.equals(plugin) && !REPLY_BUTTON_PLUGIN.equals(plugin)) return false;
             HookStatus.bound(FAMILY, COMMENT_REPLY);
-            if (!Utils.settingsReady() || !Settings.HIDE_COMMENT_REPLY_BUTTON.get()) return false;
+            if (!Utils.settingsReady() || !hides(Settings.HIDE_COMMENT_REPLY_BUTTON)) return false;
             HookStatus.counted(FAMILY, REPLY_HIDDEN);
             return true;
         } catch (Throwable failure) {

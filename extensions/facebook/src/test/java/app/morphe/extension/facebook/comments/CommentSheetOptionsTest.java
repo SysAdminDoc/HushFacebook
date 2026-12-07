@@ -78,6 +78,7 @@ public class CommentSheetOptionsTest {
     public void restore() {
         PauseForTests.resume();
         Settings.LIKE_ONLY.resetToDefault();
+        Settings.VIEW_ONLY_COMMENTS.resetToDefault();
         Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS.resetToDefault();
         Settings.HIDE_COMMENT_EMOJI_ROW.resetToDefault();
         Settings.KEEP_COMMENT_KEYBOARD_CLOSED.resetToDefault();
@@ -724,6 +725,61 @@ public class CommentSheetOptionsTest {
                 CommentSheetOptions.holdsBottomContent(CommentSheetOptions.RELATED_GROUPS));
         assertEquals(FamilyNames.COMMENT_SHEET_OPTIONS + ": invoked 4, 3 found, 0 missing. Counted: "
                 + CommentSheetOptions.DOWNVOTE_HIDDEN + " 2", statusLine());
+    }
+
+    /**
+     * View-only comments (#694): on, with each part's own switch off, Like, both Reply plugins and the
+     * dislike are held under every comment and the comment box goes and stays gone. The rest of the
+     * row and the sockets under a post stay, and Block on comments still wins over the dislike. Off
+     * or paused, all of it is Facebook's again.
+     */
+    @Test
+    public void viewOnlyCommentsHoldsLikeReplyTheDislikeAndTheCommentBox() {
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        assertTrue("Like stayed", CommentSheetOptions.holdsCommentLike());
+        assertTrue("Reply stayed", CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_PLUGIN));
+        assertTrue("the Pages Reply button stayed",
+                CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_BUTTON_PLUGIN));
+        assertTrue("the dislike stayed", CommentSheetOptions.holdsCommentDislike());
+        assertFalse("view-only held the reaction icons",
+                CommentSheetOptions.holdsCommentReply("com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"));
+        assertFalse("view-only held the comments under a post",
+                CommentSheetOptions.holdsPostComments(CommentSheetOptions.INLINE_COMMENTS));
+        assertFalse("view-only held Related groups",
+                CommentSheetOptions.holdsBottomContent(CommentSheetOptions.RELATED_GROUPS));
+        Settings.COMMENT_BLOCK_BUTTON.save(true);
+        assertFalse("view-only took the Block button away", CommentSheetOptions.holdsCommentDislike());
+        Settings.COMMENT_BLOCK_BUTTON.save(false);
+
+        android.app.Activity activity = Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        FrameLayout sheet = new FrameLayout(activity);
+        activity.setContentView(sheet);
+        View box = new View(activity);
+        CommentSheetOptions.flattenCommentBox(box);
+        assertEquals("the comment box stayed", View.GONE, box.getVisibility());
+        sheet.addView(box);
+        box.setVisibility(View.VISIBLE);
+        sheet.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("the comment box came back", View.GONE, box.getVisibility());
+
+        Settings.VIEW_ONLY_COMMENTS.save(false);
+        box.setVisibility(View.VISIBLE);
+        sheet.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("off, the comment box was held", View.VISIBLE, box.getVisibility());
+        assertFalse("off, Like was held", CommentSheetOptions.holdsCommentLike());
+        assertFalse("off, Reply was held", CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_PLUGIN));
+        assertFalse("off, the dislike was held", CommentSheetOptions.holdsCommentDislike());
+
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, Like was held", CommentSheetOptions.holdsCommentLike());
+        assertFalse("paused, Reply was held", CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_PLUGIN));
+        View paused = new View(activity);
+        CommentSheetOptions.flattenCommentBox(paused);
+        assertEquals("paused, the comment box went", View.VISIBLE, paused.getVisibility());
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse("Like was held before the settings were ready",
+                CommentSheetOptions.holdsCommentLike()));
     }
 
     @Test
