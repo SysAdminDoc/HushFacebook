@@ -849,6 +849,32 @@ public class WindowNextReelTest {
     }
 
     /**
+     * #578, S22 2026-12-07 (589): from the second reel's end in the window on, nothing was bound for
+     * the next page, and the way back a page and on again bound the page of the reel in the window,
+     * which took its video back from the window. That reel played again on its page behind the
+     * window, which stayed black with the sound going. Its video is moved into the window again.
+     */
+    @Test
+    public void theReelPlayingAgainIsMovedBackIntoTheWindowWhenItsPageTookItsVideo() {
+        viewerOpensAround(first);
+        View video = videos.get(first);
+        pager.bindsOnScroll = () -> {
+            // The way back binds the page passed, the window's reel's, and its page takes the video back.
+            if (pager.scrolls.get(pager.scrolls.size() - 1) < 0 && video.getParent() == windowViewer) {
+                windowViewer.removeView(video);
+                pages.get(0).addView(video);
+            }
+        };
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        idle(WindowNextReel.WAIT_MS);
+        assertTrue(statusLine(), counted(WindowNextReel.NONE_BOUND));
+        assertSame("the reel playing again stayed on its page behind the window", windowViewer, video.getParent());
+        assertTrue(facebook.calls.toString(), facebook.calls.size() >= 4);
+        assertEquals(List.of("hand first", "close", "open", "play first"), facebook.calls.subList(0, 4));
+    }
+
+    /**
      * #626, S22 2026-12-02 (a Page's reels, the third reel's end in the window): the viewer had no
      * reel after the last one Facebook had loaded, only its loading page, and Facebook loads more only
      * when that page shows, which it never does behind the window's viewer. Nothing was bound through

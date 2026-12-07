@@ -50,7 +50,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * viewer opened, and the viewer opened around it again when it's back on its page. With nothing
  * bound, the viewer goes back a page and on again, then is laid out by hand, on its own when the
  * window's viewer hid it ({@link #nudge}), and
- * when still nothing is bound within {@link #WAIT_MS}, it goes back a page and the reel plays again.
+ * when still nothing is bound within {@link #WAIT_MS}, it goes back a page and the reel plays again,
+ * moved into the window again when the way back put its video back on its page (#578).
  * When the reel in the window was the last one Facebook had loaded, Facebook is asked for more after
  * the way back, as the viewer's loading page asks when it shows, which it never does behind the
  * window, and the viewer is laid out every {@link #NUDGE_MS} up to {@link #MORE_WAIT_MS} while they
@@ -167,6 +168,8 @@ public final class WindowNextReel {
     private static WeakReference<ViewGroup> openedFrom = new WeakReference<>(null);
     /** When the reel the move on is for ended, for its loop check. */
     private static long endedAt;
+    /** Whether the video of the reel the move on is for showed in the window as it ended, not on a page. */
+    private static boolean endedInWindow;
     private static int movedBy;
     private static int round;
     /** The last move on that's over: a reel was taken for it, or the viewer went back. */
@@ -291,6 +294,8 @@ public final class WindowNextReel {
                 replayLater(ended, at);
                 return;
             }
+            View endedVideo = videoOf(ended);
+            boolean inWindow = endedVideo != null && !inside(endedVideo, pager);
             int look;
             synchronized (WindowNextReel.class) {
                 waiting = true;
@@ -300,6 +305,7 @@ public final class WindowNextReel {
                 movedPager = new WeakReference<>(pager);
                 movedBy = by;
                 endedAt = at;
+                endedInWindow = inWindow;
                 left.clear();
             }
             pager.scrollBy(0, by);
@@ -443,6 +449,7 @@ public final class WindowNextReel {
                 Logger.printDebug(() -> "Picture-in-picture: the next reel isn't one the window takes, the reel plays again");
                 back(pager, look);
                 replayLater(endedReel(), endedAt());
+                endedBackInWindow(look);
                 return;
             }
             if (!facebook.hand(player)) {
@@ -452,6 +459,7 @@ public final class WindowNextReel {
                 Logger.printDebug(() -> "Picture-in-picture: the window's viewer can't be handed the next reel, the reel plays again");
                 back(pager, look);
                 replayLater(ended, endedAt());
+                endedBackInWindow(look);
                 return;
             }
             float shape = shape();
@@ -928,9 +936,27 @@ public final class WindowNextReel {
                     + (pager == null ? "its viewer gone" : NextReel.pages(pager)));
             back(pager, look);
             replayLater(endedReel(), endedAt());
+            endedBackInWindow(look);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
+    }
+
+    /**
+     * The reel that ended plays again in the window after move on [look]: when its video showed in the
+     * window as it ended, it's looked at as the next reel's is after a move on ({@link #takenBack}), and
+     * the window opened around it again when its page took it back. The way back a page and on again
+     * binds the page of the reel in the window too, which moved its video back onto that page under the
+     * window: from the second reel's end on, the reel played again behind a black window, sound and all
+     * (S22, 589, 2026-12-07, #578).
+     */
+    private static void endedBackInWindow(int look) {
+        Object ended;
+        synchronized (WindowNextReel.class) {
+            if (look != round || !endedInWindow) return;
+            ended = from.get();
+        }
+        takenBack(look, ended, TAKEN_BACK_TRIES);
     }
 
     @Nullable
@@ -1032,6 +1058,7 @@ public final class WindowNextReel {
         movedPager = new WeakReference<>(null);
         openedFrom = new WeakReference<>(null);
         movedBy = 0;
+        endedInWindow = false;
         waiting = false;
         goingBack = false;
         askedRound = -1;
