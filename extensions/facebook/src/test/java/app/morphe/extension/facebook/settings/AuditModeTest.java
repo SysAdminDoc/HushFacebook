@@ -14,6 +14,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.LocaleList;
+import android.os.SystemClock;
 
 import org.junit.After;
 import org.junit.Before;
@@ -28,13 +29,16 @@ import org.robolectric.RuntimeEnvironment;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Locale;
 
+import app.morphe.extension.facebook.media.VideoStarts;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.preference.LogBufferManager;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.BooleanSetting;
 
@@ -137,6 +141,32 @@ public class AuditModeTest {
         AuditMode.writeReport(folder);
         assertFalse(read("report.txt").isEmpty());
         assertFalse(new File(folder, "report.txt.part").exists());
+    }
+
+    /**
+     * A report asked for before the settings screen has opened in that process holds the app-state
+     * sections too. Only the screen registered them, so the 0.27.0 walk's report.txt had no VIDEO
+     * STARTS until the settings were opened and closed first.
+     */
+    @Test
+    public void aReportWrittenBeforeTheSettingsOpenHoldsVideoStarts() throws Exception {
+        Method clear = LogBufferManager.class.getDeclaredMethod("clearReportSectionsForTests");
+        clear.setAccessible(true);
+        Method note = VideoStarts.class.getDeclaredMethod("note", String.class, String.class, String.class, long.class);
+        note.setAccessible(true);
+        Method forget = VideoStarts.class.getDeclaredMethod("forget");
+        forget.setAccessible(true);
+        clear.invoke(null);
+        try {
+            note.invoke(null, "USER_INITIATED", "feed", "played", SystemClock.elapsedRealtime());
+            folder.mkdirs();
+            AuditMode.writeReport(folder);
+            String report = read("report.txt");
+            assertTrue(report, report.contains("\n[VIDEO STARTS]\n"));
+            assertTrue(report, report.contains("\nStarts asked for: 1, held by Hushfacebook: 0\n"));
+        } finally {
+            forget.invoke(null);
+        }
     }
 
     @Test

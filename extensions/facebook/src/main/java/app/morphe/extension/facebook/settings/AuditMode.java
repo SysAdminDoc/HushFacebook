@@ -228,6 +228,10 @@ public final class AuditMode {
 
     static void writeReport(File folder) {
         try {
+            // Opening the settings registers these. An audit can ask for a report before they ever
+            // open, and the app-state sections (VIDEO STARTS and the rest) were missing from it.
+            PatchFamily.registerDiagnostics();
+            LogBufferManager.registerReportSection(ReleaseCheck.REPORT);
             File part = new File(folder, "report.txt.part");
             write(part, LogBufferManager.buildExportText());
             File report = new File(folder, "report.txt");
