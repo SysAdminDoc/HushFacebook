@@ -578,6 +578,32 @@ public final class PostPrompts {
         }
     }
 
+    /**
+     * The hook, right before the bling bar Facebook draws with FDS builds its reaction count, handed
+     * the count's text ("15"). The faces beside it are the ones {@link #hideReactionPreview(Drawable,
+     * boolean)} keeps from drawing, so with the post switch on it answers an empty text and the bar
+     * keeps its comments, shares and views with nothing where the faces and count were, while what
+     * TalkBack reads stays (#483). Otherwise, and for a text Facebook already left empty, Facebook's
+     * own text comes back.
+     */
+    public static String blingBarCount(String text) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, "bling bar count");
+            if (text == null || text.isEmpty()) return text;
+            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) return text;
+            HookStatus.counted(FAMILY, COUNT_HIDDEN);
+            if (!countLogged) {
+                countLogged = true;
+                Logger.printDebug(() -> "Post prompts: a post's reaction count was left out");
+            }
+            return "";
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "bling bar count", failure);
+            return text;
+        }
+    }
+
     /** Counted under the patch's name each time a comment's reaction count is left out. */
     static final String COMMENT_COUNT_HIDDEN = "Comment reaction count kept out";
 

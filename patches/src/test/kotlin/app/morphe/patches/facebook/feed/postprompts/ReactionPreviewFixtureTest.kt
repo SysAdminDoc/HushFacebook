@@ -312,6 +312,83 @@ class ReactionPreviewFixtureTest {
     }
 
     @Test
+    fun `each declared build's FDS bling bar count goes through the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = FixtureDex.classesHolding(bundle, FDS_BLING_BAR)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val renders = holders.flatMap { methodsHolding(it, FDS_BLING_BAR) }
+                assertEquals("$name: methods naming $FDS_BLING_BAR", 1, renders.size)
+                val render = renders.single()
+                val code = render.implementation!!.instructions.toList()
+
+                // Probed on 589 (2026-12-06): LX/04tu;->invoke builds the count element LX/04u3; once per layout.
+                val calls = blingBarCountCalls(render)
+                assertEquals("$name: reaction count elements found", 2, calls.size)
+                // Negative control: the comment, share and view counts are built by other ranged constructors.
+                val others = code.indices.filter { index ->
+                    index !in calls && code[index].opcode == Opcode.INVOKE_DIRECT_RANGE &&
+                        ((code[index] as ReferenceInstruction).reference as MethodReference).name == "<init>"
+                }
+                assertTrue("$name: no other constructor was rejected, so the shape check proves nothing", others.isNotEmpty())
+                val flow = ControlFlow.of(render)
+                val texts = calls.map { call ->
+                    val init = (code[call] as ReferenceInstruction).reference as MethodReference
+                    assertEquals("$name: the count's text at $call", "Ljava/lang/String;", init.parameterTypes[2].toString())
+                    val into = code.indices.filter { call in flow.normal[it] || call in flow.exceptional[it] }
+                    assertEquals("$name: only the instruction before leads into the element at $call", listOf(call - 1), into)
+                    code[call].callRegisters()[3]
+                }
+
+                val owner = FixtureDex.classes(bundle, setOf(render.definingClass)).getValue(render.definingClass)
+                val context = PatchContexts.of(listOf(owner))
+                context.hideBlingBarCount()
+                val patched = context.mutableClassDefBy(owner.type).methods.single {
+                    it.name == render.name && it.parameterTypes == render.parameterTypes
+                }.implementation!!.instructions.toList()
+                assertEquals("$name: two instructions added for each", code.size + 2 * calls.size, patched.size)
+                val added = mutableSetOf<Int>()
+                calls.forEachIndexed { n, call ->
+                    val at = call + 2 * n
+                    val asks = patched[at]
+                    assertEquals("$name: the extension is asked at $call", BLING_BAR_COUNT,
+                        ((asks as ReferenceInstruction).reference as MethodReference).toString())
+                    assertEquals("$name: with the text and nothing else", listOf(texts[n]), asks.callRegisters())
+                    assertEquals("$name: its answer is kept", Opcode.MOVE_RESULT_OBJECT, patched[at + 1].opcode)
+                    assertEquals("$name: in the text's register", texts[n], (patched[at + 1] as OneRegisterInstruction).registerA)
+                    assertEquals("$name: the element follows with the same registers", code[call].callRegisters(),
+                        patched[at + 2].callRegisters())
+                    added += listOf(at, at + 1)
+                }
+                // The patcher widens a goto the four added instructions push out of its reach (a goto/16 on
+                // 589); it still lands where it did.
+                val shape = { op: Opcode -> if (op == Opcode.GOTO_16 || op == Opcode.GOTO_32) Opcode.GOTO else op }
+                assertEquals("$name: the rest is Facebook's", code.map { shape(it.opcode) },
+                    patched.filterIndexed { index, _ -> index !in added }.map { shape(it.opcode) })
+                checked += version
+                abis += name.substringAfter("-$version-").substringBefore(".apkm")
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    @Test
+    fun `the extension has the bling bar count hook`() {
+        val type = BLING_BAR_COUNT.substringBefore("->")
+        val hook = ExtensionDex.classDef(type).methods.singleOrNull {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == BLING_BAR_COUNT
+        }
+        assertNotNull("the extension has no $BLING_BAR_COUNT", hook)
+        assertTrue("$BLING_BAR_COUNT isn't static", AccessFlags.STATIC.isSet(hook!!.accessFlags))
+    }
+
+    @Test
     fun `the extension has the count hook`() {
         val type = REACTION_COUNT.substringBefore("->")
         val hook = ExtensionDex.classDef(type).methods.singleOrNull {

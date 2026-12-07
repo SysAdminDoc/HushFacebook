@@ -17,6 +17,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.layout.theme.INLINE_REACTIONS
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
+import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -174,4 +175,76 @@ internal fun BytecodePatchContext.hideReactionCount() {
             "right after making it, with the text read nowhere after",
     )
     mutableClassDefBy(render.definingClass).findMutableMethodOf(render).askAboutCountAt(call)
+}
+
+/*
+ * The bling bar Facebook draws with FDS (#483), built in the render lambda that holds
+ * [FDS_BLING_BAR] (589 LX/04tu;->invoke, made by BlingBarComponent's render). For each of its two
+ * layouts it builds the reaction count element (589 LX/04u3;) from the faces, an Integer, the
+ * count's text ("15"), what TalkBack reads and an int. The faces are the facepile
+ * [hideReactionPreview] keeps from drawing, so with the post switch on the bar showed an empty space
+ * and then the count. The comment, share and view counts are other elements with constructors of
+ * their own.
+ */
+internal const val FDS_BLING_BAR = "BlingBarComponent.render:create_fds_bling_bar"
+internal const val BLING_BAR_COUNT = "$POST_PROMPTS->blingBarCount(Ljava/lang/String;)Ljava/lang/String;"
+
+/** A reaction count element's constructor: the faces, an Integer, the count's text, its description and an int. */
+private fun isCountElement(reference: MethodReference?): Boolean {
+    if (reference == null || reference.name != "<init>" || reference.returnType != "V") return false
+    val types = reference.parameterTypes.map(CharSequence::toString)
+    return types.size == 5 && types[0].startsWith("L") && !types[0].startsWith("Ljava/") &&
+        types.drop(1) == listOf("Ljava/lang/Integer;", STRING, STRING, "I")
+}
+
+/**
+ * The index of each reaction count element [render] builds, a ranged call to a constructor
+ * [isCountElement] takes. Empty unless each one is reached only from the instruction before it and
+ * its text's register is read nowhere after it, so the extension's answer reaches that element and
+ * nothing else.
+ */
+internal fun blingBarCountCalls(render: Method): List<Int> {
+    val code = render.implementation?.instructions?.toList() ?: return emptyList()
+    val calls = code.indices.filter { index ->
+        code[index].opcode == Opcode.INVOKE_DIRECT_RANGE &&
+            isCountElement((code[index] as ReferenceInstruction).reference as? MethodReference)
+    }
+    if (calls.isEmpty()) return emptyList()
+    val flow = ControlFlow.of(render)
+    val liveness = RegisterLiveness.of(render)
+    for (call in calls) {
+        if (code.indices.any { it != call - 1 && (call in flow.normal[it] || call in flow.exceptional[it]) }) return emptyList()
+        val text = code[call].callRegisters()[3]
+        if (call + 1 < code.size && text in liveness.liveInto(call + 1)) return emptyList()
+    }
+    return calls
+}
+
+/** Hands a reaction count element's text to the extension right before it's built, the answer in the same register. */
+internal fun MutableMethod.askAboutBlingBarCountAt(call: Int) {
+    val text = getInstruction(call).callRegisters()[3]
+    addInstructions(
+        call,
+        """
+            invoke-static/range { v$text .. v$text }, $BLING_BAR_COUNT
+            move-result-object v$text
+        """,
+    )
+}
+
+/** Finds the FDS bling bar's reaction count elements and has each one's text asked about. Refuses unless it finds them. */
+internal fun BytecodePatchContext.hideBlingBarCount() {
+    val holders = classDefByStrings(FDS_BLING_BAR, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+    val renders = holders.flatMap { methodsHolding(it, FDS_BLING_BAR) }
+    val render = renders.singleOrNull() ?: throw PatchException(
+        "$PATCH: expected one method naming $FDS_BLING_BAR, found ${renders.size}",
+    )
+    val calls = blingBarCountCalls(render).ifEmpty {
+        throw PatchException(
+            "$PATCH: ${render.definingClass}->${render.name} builds no reaction count element whose text can be asked about",
+        )
+    }
+    val method = mutableClassDefBy(render.definingClass).findMutableMethodOf(render)
+    calls.asReversed().forEach { method.askAboutBlingBarCountAt(it) }
 }

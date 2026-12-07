@@ -104,6 +104,12 @@ val hidePostPromptsPatch = patch(
         hideReactionPreview()
         reactionsOnLikeButton()
         hideReactionCount()
+        // The FDS bling bar's count beside the hidden faces (#483). A moved bar costs only that count.
+        try {
+            hideBlingBarCount()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so the newer reaction bar keeps its count beside the hidden faces")
+        }
         hideReactionBubbles()
         hideReactorNames()
         showPostCommentButton()

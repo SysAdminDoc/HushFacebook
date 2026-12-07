@@ -620,6 +620,36 @@ public class PostPromptsTest {
         assertEquals("the comment switch hid a post's count", "56", PostPrompts.reactionCount("56"));
     }
 
+    /**
+     * The count in the bling bar Facebook draws with FDS, beside the faces the post switch already
+     * hides (#483), answers to the same switch: on it's an empty text and counted, so the bar keeps
+     * its comments, shares and views with nothing where the count was. Off, with only the comment
+     * switch, paused or before the settings are ready it's Facebook's text, and a text Facebook left
+     * empty, or none, comes back as it was.
+     */
+    @Test
+    public void theBlingBarCountGoesWithThePostSwitch() {
+        assertEquals("a count went with the switch off", "15", PostPrompts.blingBarCount("15"));
+        Settings.HIDE_COMMENT_REACTIONS.save(true);
+        assertEquals("the comment switch hid a post's count", "15", PostPrompts.blingBarCount("15"));
+
+        Settings.HIDE_POST_REACTIONS.save(true);
+        assertEquals("a count stayed with the switch on", "", PostPrompts.blingBarCount("15"));
+        assertEquals("a long count stayed with the switch on", "", PostPrompts.blingBarCount("1.3K"));
+        assertTrue("the status line doesn't count the hidden counts",
+                statusLine().contains(PostPrompts.COUNT_HIDDEN + " 2"));
+        assertEquals("an empty text was changed", "", PostPrompts.blingBarCount(""));
+        assertNull("no text at all was changed", PostPrompts.blingBarCount(null));
+        assertTrue("an empty text was counted", statusLine().contains(PostPrompts.COUNT_HIDDEN + " 2"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook hid the count", "15", PostPrompts.blingBarCount("15"));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertEquals("before the settings were ready, the count went", "15", PostPrompts.blingBarCount("15")));
+        assertEquals("resumed, the count didn't go again", "", PostPrompts.blingBarCount("15"));
+    }
+
     @Test
     public void pausedOrBeforeTheSettingsAreReadyTheReactionCountIsShown() {
         Settings.HIDE_POST_REACTIONS.save(true);
