@@ -10,13 +10,18 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
+
+import com.facebook.stories.viewer.activity.StoryViewerActivity;
+import com.facebook.stories.viewer.activity.StoryViewerDefaultNavBarActivity;
 
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -307,6 +312,50 @@ public class ReelFillTest {
         String missing = HookStatus.missing(FamilyNames.REEL_DECLUTTER).toString();
         assertTrue(missing, missing.contains("a working '" + ReelFill.HOOK + "' hook (it threw "
                 + NullPointerException.class.getName() + ")"));
+    }
+
+    /**
+     * A story's video keeps Facebook's fit (#563). The story viewer asks the same size helper as the
+     * reel viewers, so Fill the screen with reels cut the sides off a Page's story sharing a 2:3 or
+     * 3:4 video, and the top and bottom off one taller than the story's frame. The full reel opened
+     * from a story plays in a screen of its own and still fills, and so does every reel once the story
+     * viewer has closed.
+     */
+    @Test
+    public void aStoryKeepsFacebooksFit() {
+        Settings.FILL_REELS.save(true);
+        LandscapeFill.Watcher screens = new LandscapeFill.Watcher();
+        Activity home = Robolectric.buildActivity(Activity.class).setup().get();
+        Activity viewer = Robolectric.buildActivity(StoryViewerActivity.class).setup().get();
+        Activity barred = Robolectric.buildActivity(StoryViewerDefaultNavBarActivity.class).setup().get();
+        Activity reel = Robolectric.buildActivity(Activity.class).setup().get();
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        double frame = (double) screen.widthPixels / screen.heightPixels;
+        try {
+            screens.onActivityResumed(home);
+            assertTrue("a reel on Home's screen stopped filling", ReelFillForTests.fillsAFullScreenReel());
+            screens.onActivityPaused(home);
+
+            screens.onActivityResumed(viewer);
+            assertFalse("a story's wider video lost its sides", ReelFillForTests.fillsAFullScreenReel());
+            assertFalse("a story's taller video lost its top and bottom",
+                    ReelFill.fills(frame / 1.1, screen.widthPixels, screen.heightPixels, ReelFill.FIT, 0));
+            screens.onActivityPaused(viewer);
+
+            screens.onActivityResumed(reel);
+            assertTrue("the full reel opened from a story kept its bars", ReelFillForTests.fillsAFullScreenReel());
+            screens.onActivityPaused(reel);
+
+            screens.onActivityResumed(barred);
+            assertFalse("the story viewer with its own navigation bar filled", ReelFillForTests.fillsAFullScreenReel());
+            screens.onActivityPaused(barred);
+
+            screens.onActivityResumed(home);
+            assertTrue("a reel stayed fitted after the story viewer closed", ReelFillForTests.fillsAFullScreenReel());
+        } finally {
+            screens.onActivityPaused(viewer);
+            screens.onActivityPaused(barred);
+        }
     }
 
     private static String lineCounting(int count) {

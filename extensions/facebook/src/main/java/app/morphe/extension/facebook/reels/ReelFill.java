@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.reels;
 
+import android.app.Activity;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
 
@@ -38,6 +39,11 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * where a 9:16 reel would lose about a third of its width and so kept its bars (#571). Off, paused,
  * settings that aren't ready yet or a failure in here, and Facebook's fit stands. {@link ReelFitPinch}
  * lets a pinch show one reel whole again.
+ *
+ * <p>The story viewer asks the same helper for a story's video, and a story keeps Facebook's fit
+ * (#563): filling cut the sides off a Page's story sharing a 2:3 or 3:4 video, and the top and bottom
+ * off one taller than the story's frame. {@link LandscapeFill}'s watcher says which screen is in
+ * front, and the full reel opened from a story plays in a screen of its own, where it still fills.
  */
 public final class ReelFill {
     /** Counted each time a reel fills its container instead of fitting inside it. */
@@ -45,6 +51,15 @@ public final class ReelFill {
 
     /** The hook's name in the diagnostics report. */
     static final String HOOK = "Fill the screen with reels";
+
+    /** Counted each time a story's video keeps Facebook's fit while the story viewer is in front (#563). */
+    static final String STORY_KEPT = "Story video kept its fit";
+
+    /** Facebook's story viewer; 584 and later also open it as one of its empty subclasses. */
+    static final String STORY_VIEWER = "com.facebook.stories.viewer.activity.StoryViewerActivity";
+
+    /** Whether the story viewer is the screen in front, as screens resume and pause (#563). */
+    private static volatile boolean storyInFront;
 
     /** Facebook's helper mode that crops the video to fill its container. */
     static final int FILL = 1;
@@ -101,6 +116,11 @@ public final class ReelFill {
                 return false;
             }
             if (!Utils.settingsReady() || !Settings.FILL_REELS.get()) return false;
+            if (storyInFront) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, STORY_KEPT);
+                tellStory(aspect, width, height);
+                return false;
+            }
             if (cut > MOST_CUT && !Settings.FILL_EVERY_REEL.get()) {
                 tellFit(aspect, width, height, screen);
                 return false;
@@ -139,6 +159,34 @@ public final class ReelFill {
         }
     }
 
+    /** From {@link LandscapeFill}'s watcher: [activity] came to the front. */
+    static void front(Activity activity) {
+        storyInFront = storyViewer(activity);
+    }
+
+    /** From {@link LandscapeFill}'s watcher: [activity] left the front. */
+    static void left(Activity activity) {
+        if (storyViewer(activity)) storyInFront = false;
+    }
+
+    /**
+     * True for the story viewer, StoryViewerActivity or one of its empty subclasses (DefaultNavBar,
+     * BlackNavBar, Floating), so the kept name is looked for up the class's parents.
+     */
+    static boolean storyViewer(Activity activity) {
+        for (Class<?> type = activity.getClass(); type != null; type = type.getSuperclass()) {
+            if (STORY_VIEWER.equals(type.getName())) return true;
+        }
+        return false;
+    }
+
+    /** With Debug logging on, says once for each video shape and player size that a story kept its fit. */
+    private static void tellStory(double aspect, int width, int height) {
+        if (!BaseSettings.DEBUG.get() || !firstTold("story " + String.format(Locale.ROOT, "%.3f %dx%d", aspect, width, height))) return;
+        Logger.printDebug(() -> "Reel fill: left a " + shape(aspect) + " video fitting " + width + "x" + height
+                + " in the story viewer: a story keeps Facebook's fit");
+    }
+
     /** Whether this thread's last {@link #fills} made a reel taller than its container, until {@link #places} reads it. */
     private static final ThreadLocal<Boolean> FILLED_TALL = new ThreadLocal<>();
 
@@ -173,9 +221,14 @@ public final class ReelFill {
 
     /** True the first time a video of [aspect] in a [width] by [height] player is told, while fewer than {@link #MOST_TOLD} were. */
     static boolean firstTold(double aspect, int width, int height) {
+        return firstTold(String.format(Locale.ROOT, "%.3f %dx%d", aspect, width, height));
+    }
+
+    /** True the first time [what] is told, while fewer than {@link #MOST_TOLD} things were. */
+    private static boolean firstTold(String what) {
         synchronized (TOLD) {
             if (TOLD.size() >= MOST_TOLD) return false;
-            return TOLD.add(String.format(Locale.ROOT, "%.3f %dx%d", aspect, width, height));
+            return TOLD.add(what);
         }
     }
 

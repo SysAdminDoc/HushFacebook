@@ -62,7 +62,10 @@ public final class LandscapeFill {
     private LandscapeFill() {
     }
 
-    /** From the settings entry's application hook, in the main process, with Clean up Reels in the build. */
+    /**
+     * From the settings entry's application hook, in the main process, with Clean up Reels in the
+     * build. The same watcher tells {@link ReelFill} which screen is in front (#563).
+     */
     public static synchronized void watch(Context context) {
         if (!(context instanceof Application)) return;
         Application application = (Application) context;
@@ -74,8 +77,11 @@ public final class LandscapeFill {
     static final class Watcher implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityCreated(Activity activity, @Nullable Bundle state) { }
         @Override public void onActivityStarted(Activity activity) { }
-        @Override public void onActivityResumed(Activity activity) { resumed(activity); }
-        @Override public void onActivityPaused(Activity activity) { }
+        @Override public void onActivityResumed(Activity activity) {
+            ReelFill.front(activity);
+            resumed(activity);
+        }
+        @Override public void onActivityPaused(Activity activity) { ReelFill.left(activity); }
         @Override public void onActivityStopped(Activity activity) { }
         @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
         @Override public void onActivityDestroyed(Activity activity) { watched.remove(activity); }
