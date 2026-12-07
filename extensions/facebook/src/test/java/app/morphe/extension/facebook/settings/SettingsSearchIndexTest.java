@@ -21,7 +21,9 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 import static org.junit.Assert.*;
 
@@ -98,6 +100,68 @@ public class SettingsSearchIndexTest {
             page.navigation.search(words);
             assertTrue("\"" + words + "\" didn't find Open feed videos on their own", containsRow());
         }
+    }
+
+    /**
+     * A Reddit user asked how to remove "the comment bar below Reels/Watch" and couldn't find the
+     * switch by its name in the settings (2026-12-04). Each word they might type finds it.
+     */
+    @Test public void theVideoCommentBoxIsFoundAsTheCommentBarOrComposer() {
+        row = page.findPreference(Settings.HIDE_VIDEO_COMMENT_COMPOSER.key);
+        assertNotNull(row);
+        for (String words : new String[] {"comment bar", "bar", "composer", "video comment"}) {
+            page.navigation.search(words);
+            assertTrue("\"" + words + "\" didn't find Hide the video comment box", containsRow());
+        }
+    }
+
+    /**
+     * The nouns in the last 30 days of issue titles (the 200 newest issues, 2026-11-14 to 2026-12-07)
+     * that found nothing, each beside the row it names. A noun for something no row does (spoof,
+     * overlap, tampermonkey, cold start, audio delay, interactions, sharpened, injected, completed,
+     * multi-media) is left out, since a search for it should say there's nothing.
+     */
+    @Test public void theNounsFromRecentIssueTitlesFindTheRowsTheyName() {
+        Object[][] nouns = {
+                {"recents", Settings.APP_ICON_IN_RECENTS.key},
+                {"gradient", "Top bar second color"},
+                {"anonymity", Settings.VIEW_STORIES_ANONYMOUSLY.key},
+                {"subscription", Settings.HIDE_META_VERIFIED_UPSELLS.key},
+                {"subscriptions", "Menu tiles to hide"},
+                {"seekbar", Settings.FEED_VIDEO_SEEK_BAR.key},
+                {"seekbar", Settings.STORY_SEEK_BAR.key},
+                {"timestamp", Settings.FEED_VIDEO_SEEK_BAR_TIMES.key},
+                {"smileys", "Emoji font file"},
+                {"hamburger", "Menu tiles to hide"},
+                {"confirmation", Settings.ASK_BEFORE_DOWNLOAD.key},
+                {"confirm", Settings.ASK_BEFORE_REACTING_TO_STORIES.key},
+                {"trash", FavoriteSwitchesScreen.ROW},
+                {"bulgarian", "Settings language"},
+                {"french", "Settings language"},
+                {"rewatch", Settings.LOOP_STORIES.key},
+                {"lift", Settings.FEED_VIDEO_SEEK_BAR_FLAT_DRAG.key},
+                {"grey", Settings.GRAY_WATCHED_STORIES.key},
+                {"criteria", Settings.HIDE_FEW_LIKE_REELS.key},
+                {"minimum", Settings.HIDE_FEW_LIKE_REELS.key},
+                {"unfollowed", Settings.HIDE_GROUP_POSTS_NOT_JOINED.key},
+        };
+        List<String> missed = new ArrayList<>();
+        for (Object[] noun : nouns) {
+            String typed = (String) noun[0];
+            String wanted = (String) noun[1];
+            page.navigation.search(typed);
+            if (!found(wanted)) missed.add(typed + " -> " + wanted);
+        }
+        assertTrue("found nothing they name: " + missed, missed.isEmpty());
+    }
+
+    /** Whether the results hold the row keyed or titled [wanted]. */
+    private boolean found(String wanted) {
+        for (int i = 0; i < page.navigation.getCount(); i++) {
+            Preference item = page.navigation.getItem(i);
+            if (wanted.equals(item.getKey()) || wanted.contentEquals(String.valueOf(item.getTitle()))) return true;
+        }
+        return false;
     }
 
     private boolean containsRow() {
