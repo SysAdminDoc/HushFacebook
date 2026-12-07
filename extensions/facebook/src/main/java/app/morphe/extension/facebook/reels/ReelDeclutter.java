@@ -940,7 +940,7 @@ public final class ReelDeclutter {
         boolean upNext = kind != null && (kind == peekKind || kind == nextKind);
         if (!upNext || !hidesUpNext(UP_NEXT_PILL, "Up next: pill not shown", false)) {
             showHiddenPill(pill);
-            if (upNext) CommentSheetOptions.upNextPillShown();
+            if (upNext) CommentSheetOptions.upNextPillShown(pill);
             return false;
         }
         try {
