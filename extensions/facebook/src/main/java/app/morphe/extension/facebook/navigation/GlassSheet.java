@@ -73,7 +73,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>588's sheet has no background at all (S22, 2026-12-02): its frame (X.0CYW, a FrameLayout)
  * fills itself in its own dispatchDraw with the colour in its one int field, inside round corners
  * it keeps in a float[8]. The frost reads that fill and keeps the field empty ({@link Painted}), and
- * solid cards inside the sheet, like light mode's grey ones, get the coat's opacity too. Drawables
+ * solid cards inside the sheet, like light mode's grey ones, get the coat's opacity too, with the
+ * sheet's own coat left out under them so the frost shows as much through a card as beside it. Drawables
  * Litho mounts inside that paint only the sheet's colour, the frame round each card, stop painting
  * ({@link #clearFrames}), and both are done again once the sheet settles or mounts a card.
  */
@@ -397,10 +398,10 @@ public final class GlassSheet {
     /**
      * Puts solid colours views inside [sheet] paint behind its rows, such as light mode's grey
      * cards, at [kept] of 255 too, so the frost shows through them as well. Only views at least
-     * half the sheet's width, so icons and pictures stay as they are. Answers how many.
+     * half the sheet's width, so icons and pictures stay as they are. Answers the views coated.
      */
-    static int coatCards(Sheet sheet, int kept) {
-        int coated = 0;
+    static List<View> coatCards(Sheet sheet, int kept) {
+        List<View> coated = new ArrayList<>();
         int width = sheet.view.getWidth();
         ArrayDeque<View> level = new ArrayDeque<>();
         level.add(sheet.view);
@@ -412,7 +413,7 @@ public final class GlassSheet {
                 if (view != sheet.view && view != sheet.fill && drawn != null && !(drawn instanceof Glass)
                         && view.getWidth() * 2 >= width && Color.alpha(colourOf(drawn)) >= OPAQUE) {
                     drawn.mutate().setAlpha(kept);
-                    coated++;
+                    coated.add(view);
                 }
                 if (view instanceof ViewGroup) {
                     ViewGroup group = (ViewGroup) view;
@@ -811,7 +812,9 @@ public final class GlassSheet {
                 if (own != null) own.mutate().setAlpha(0);
             }
         }
-        glass.cards = coatCards(sheet, kept);
+        List<View> coated = coatCards(sheet, kept);
+        glass.cards = coated.size();
+        glass.underCards(coated);
         StringBuilder said = new StringBuilder();
         glass.frames = clearFrames(sheet, said);
         glass.framesSaid = said.toString();
@@ -868,6 +871,16 @@ public final class GlassSheet {
         private Painted painted;
         /** For the log: the cards inside the sheet coated. */
         int cards;
+        /**
+         * The cards coated, each with the background it was coated in. The coat isn't drawn under
+         * them: with it, a card in the sheet's own colour, like each of 589's rows in dark mode,
+         * carried two coats and sat as a dark box over the frost (#641, S22 2026-12-02: the rows
+         * a third as bright as the sheet's edge beside them).
+         */
+        private final List<View> cardViews = new ArrayList<>();
+        private final List<Drawable> cardCoats = new ArrayList<>();
+        private final RectF cardArea = new RectF();
+        private final Path cardCorners = new Path();
         /** For the log: the frames in the sheet's colour cleared, and the first of them named. */
         int frames;
         String framesSaid = "";
@@ -950,12 +963,73 @@ public final class GlassSheet {
                 coat.draw(canvas);
                 coat.setAlpha(kept);
                 canvas.restoreToCount(save);
-                coat.draw(canvas);
+                drawCoat(canvas, bounds);
             } else {
                 // A plain coat keeps inside the corners too, as the frame's own fill did.
-                coat.draw(canvas);
+                drawCoat(canvas, bounds);
                 canvas.restoreToCount(save);
             }
+        }
+
+        /** Takes [coated] as cards with a coat of their own, so the sheet's isn't drawn under them too. */
+        void underCards(List<View> coated) {
+            for (View card : coated) {
+                int known = cardViews.indexOf(card);
+                if (known >= 0) {
+                    cardCoats.set(known, card.getBackground());
+                } else {
+                    cardViews.add(card);
+                    cardCoats.add(card.getBackground());
+                }
+            }
+        }
+
+        /**
+         * The coat across [bounds], left out where a coated card sits, so every spot of the sheet
+         * has one coat over the frost: the card's or the sheet's. A card that has another
+         * background now, or isn't in the sheet where this can place it, keeps the sheet's coat.
+         */
+        private void drawCoat(Canvas canvas, Rect bounds) {
+            int save = canvas.save();
+            for (int i = 0; i < cardViews.size(); i++) {
+                View card = cardViews.get(i);
+                Drawable own = card.getBackground();
+                if (own == null || own != cardCoats.get(i) || !placed(card, cardArea)) continue;
+                cardArea.offset(bounds.left, bounds.top);
+                float[] round = radiiOf(own);
+                if (round == null) {
+                    canvas.clipOutRect(cardArea);
+                } else {
+                    cardCorners.reset();
+                    cardCorners.addRoundRect(cardArea, round, Path.Direction.CW);
+                    canvas.clipOutPath(cardCorners);
+                }
+            }
+            coat.draw(canvas);
+            canvas.restoreToCount(save);
+        }
+
+        /**
+         * Where [card] draws its background in the sheet, into [area]: its place in each view up to
+         * the sheet, moved as each is moved or scrolled. False when it isn't inside the sheet, has
+         * no size, or it or a view it's in is hidden, faded, scaled or turned.
+         */
+        private boolean placed(View card, RectF area) {
+            if (card.getWidth() <= 0 || card.getHeight() <= 0) return false;
+            float x = 0;
+            float y = 0;
+            View at = card;
+            for (int depth = 0; at != sheet; depth++) {
+                if (depth > CARD_DEPTH || at.getVisibility() != View.VISIBLE || at.getAlpha() < 1f
+                        || at.getScaleX() != 1f || at.getScaleY() != 1f || at.getRotation() != 0f) return false;
+                if (!(at.getParent() instanceof View)) return false;
+                View up = (View) at.getParent();
+                x += at.getLeft() + at.getTranslationX() - up.getScrollX();
+                y += at.getTop() + at.getTranslationY() - up.getScrollY();
+                at = up;
+            }
+            area.set(x, y, x + card.getWidth(), y + card.getHeight());
+            return true;
         }
 
         /** Coats [sheet] again once it stops moving, and whenever it mounts a card after that. */
@@ -1001,7 +1075,9 @@ public final class GlassSheet {
                 }
                 if (!unsettled) return;
                 unsettled = false;
-                int more = coatCards(at, kept);
+                List<View> coated = coatCards(at, kept);
+                int more = coated.size();
+                underCards(coated);
                 StringBuilder said = new StringBuilder();
                 int cleared = clearFrames(at, said);
                 cards += more;

@@ -505,6 +505,48 @@ public class GlassSheetTest {
         }
     }
 
+    /**
+     * #641 round 4 (S22 dark mode, 2026-12-02): each of 589's rows paints the sheet's own black, and
+     * coated over the sheet's coat it carried two, a dark box behind the options a third as bright
+     * as the sheet's edge beside it. Now the sheet's coat is left out under a coated card, wherever
+     * the card has moved to, so the frost shows as much through a card as beside it, in dark mode
+     * and under light mode's grey cards.
+     */
+    @Test
+    public void theFrostShowsAsMuchThroughACardAsBesideIt() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            Bitmap screen = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            screen.eraseColor(Color.BLUE);
+            for (int[] colours : new int[][]{{Color.BLACK, Color.BLACK}, {Color.WHITE, 0xFFF5F3F9}}) {
+                String which = "#" + Integer.toHexString(colours[0]);
+                View row = box(activity, 16, 16, 1016, 116);
+                row.setBackground(new ColorDrawable(colours[1]));
+                FrameLayout list = box(activity, 16, 40, 1048, 1683, row);
+                RoundFrame sheet = laid(new RoundFrame(activity), 0, 448, 1080, 1751, box(activity, 0, 0, 1080, 34), list);
+                sheet.A00 = colours[0];
+                FrameLayout decor = box(activity, 0, 0, 1080, 2316, box(activity, 0, 75, 1080, 2199, sheet));
+
+                GlassSheet.frost(GlassSheet.sheetIn(decor), decor, screen, 0x80);
+                assertEquals(which + ": the row stayed solid", 0x80, row.getBackground().getAlpha());
+                Bitmap drawn = drawnView(sheet);
+                coatedOnce(which + ", the row", drawn.getPixel(500, 110), drawn.getPixel(500, 300));
+
+                list.setTranslationY(200);
+                drawn = drawnView(sheet);
+                coatedOnce(which + ", the row moved down", drawn.getPixel(500, 310), drawn.getPixel(500, 600));
+                coatedOnce(which + ", where the row was", drawn.getPixel(500, 110), drawn.getPixel(500, 600));
+            }
+        }
+    }
+
+    /** Whether [inside] shows the screen's blue as strongly as [beside], under one coat, not two or none. */
+    private static void coatedOnce(String what, int inside, int beside) {
+        carriesTheScreen(what, inside);
+        assertTrue(what + " shows the screen as #" + Integer.toHexString(inside) + " beside #" + Integer.toHexString(beside),
+                Math.abs(Color.blue(inside) - Color.blue(beside)) <= 8 && Math.abs(Color.red(inside) - Color.red(beside)) <= 16);
+    }
+
     /** [view] drawn whole onto a bitmap of its size, as Android draws it. */
     private static Bitmap drawnView(View view) {
         Bitmap drawn = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
