@@ -89,7 +89,7 @@ public final class GlassSheet {
     static final long WAIT_MS = 1500;
     /** How often it looks for the window meanwhile. */
     static final long STEP_MS = 50;
-    /** How many times smaller the screen is copied. The blur takes the detail out anyway. */
+    /** How many times smaller the screen is copied with any blur ({@link #copyScale}). */
     static final int SCALE = 8;
     /** The least of its window's width a sheet takes. */
     static final float MIN_WIDTH = 0.9f;
@@ -210,11 +210,12 @@ public final class GlassSheet {
 
     /** Copies [window], the screen under the sheet, small, then blurs the copy and frosts [sheet] with it. */
     private static void copyAndFrost(Window window, View decor, View root, Sheet sheet) {
-        int width = Math.max(1, decor.getWidth() / SCALE);
-        int height = Math.max(1, decor.getHeight() / SCALE);
+        float frost = TranslucentBars.frostRadius(sheet.view.getResources().getDisplayMetrics().density);
+        int scale = copyScale(frost);
+        int width = Math.max(1, decor.getWidth() / scale);
+        int height = Math.max(1, decor.getHeight() / scale);
         Bitmap copy = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        float density = sheet.view.getResources().getDisplayMetrics().density;
-        int radius = Math.round(TranslucentBars.frostRadius(density) / SCALE);
+        int radius = copyRadius(frost, scale);
         View bar = barUnder(root, sheet);
         PixelCopy.request(window, copy, result -> {
             try {
@@ -243,6 +244,24 @@ public final class GlassSheet {
                 HookStatus.threw(FAMILY, "frosted post menu", failure);
             }
         }, new Handler(Looper.getMainLooper()));
+    }
+
+    /**
+     * How many times smaller the screen is copied for a frost of [radius] pixels: {@link #SCALE}
+     * with any blur, which takes out the detail a smaller copy loses, and not smaller at all with
+     * none, since then nothing hides a copy drawn back eight times bigger (#641).
+     */
+    static int copyScale(float radius) {
+        return radius > 0 ? SCALE : 1;
+    }
+
+    /**
+     * The blur, in the copy's own pixels, of a frost of [radius] pixels on a copy [scale] times
+     * smaller: at least one whenever there's any blur. A low Blur strength rounded to none on the
+     * small copy, and the sheet showed it sharp and eight times bigger: pixelated (#641).
+     */
+    static int copyRadius(float radius, int scale) {
+        return radius > 0 ? Math.max(1, Math.round(radius / scale)) : 0;
     }
 
     /**
@@ -767,7 +786,7 @@ public final class GlassSheet {
     }
 
     /**
-     * Gives [sheet] its frost: [copy], the screen under it at {@link #SCALE} times smaller and already
+     * Gives [sheet] its frost: [copy], the screen under it made smaller ({@link #copyScale}) and already
      * blurred, drawn where the screen sits, under the sheet's colour at [kept] of 255. The view that
      * painted the colour inside the sheet stops painting it, so the frost shows through it, and
      * solid cards inside get the same see-through coat.
@@ -1020,7 +1039,10 @@ public final class GlassSheet {
 
     /**
      * Blurs [bitmap] in place by [radius] pixels: {@link #PASSES} box blurs across and down, which
-     * come close to a true blur, with the edges held. Nothing changes at a radius of 0.
+     * come close to a true blur, with the edges held. Nothing changes at a radius of 0. Each row
+     * across is [width] long and there are [height] of them; with the two swapped, a copy of the
+     * screen taller than it's wide (135 x 289 on the S22) was only blurred in its top half, so the
+     * sheet along the bottom showed the copy sharp, eight times bigger: pixelated (#641).
      */
     static void blur(Bitmap bitmap, int radius) {
         if (radius <= 0) return;
@@ -1030,16 +1052,17 @@ public final class GlassSheet {
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
         int[] scratch = new int[pixels.length];
         for (int pass = 0; pass < PASSES; pass++) {
-            boxBlur(pixels, scratch, width, height, radius, 1, width);
-            boxBlur(scratch, pixels, height, width, radius, width, 1);
+            boxBlur(pixels, scratch, height, width, radius, 1, width);
+            boxBlur(scratch, pixels, width, height, radius, width, 1);
         }
         bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
     }
 
     /**
      * One box blur of [from] into [to] along lines of [length] pixels [step] apart in the array,
-     * [lines] of them [lineStep] apart. Each channel is the mean of the 2 [radius] + 1 pixels around
-     * it, the end pixels counted again past each end.
+     * [lines] of them [lineStep] apart: rows are [height] lines of [width] pixels 1 apart, columns
+     * [width] lines of [height] pixels [width] apart. Each channel is the mean of the 2 [radius] + 1
+     * pixels around it, the end pixels counted again past each end.
      */
     private static void boxBlur(int[] from, int[] to, int lines, int length, int radius, int step, int lineStep) {
         int span = 2 * radius + 1;
