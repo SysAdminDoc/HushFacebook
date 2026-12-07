@@ -411,7 +411,7 @@ public enum PatchFamily {
     ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", Settings.ACCENT_COLOR),
     // No switch: three color codes pick the colors, and Pause makes them read Facebook's own.
     MARK_COLORS(FamilyNames.MARK_COLORS, "markColors", Settings.BADGE_COLOR),
-    RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Profiles and posts work again"),
+    RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Patched Meta apps work with this one"),
     // Runs while the application is built, before a switch can be read, and keeps Facebook starting.
     TRANSLATED_START(FamilyNames.TRANSLATED_START, "translatedStart", "Start-up fix for x86 phones"),
     // A manifest can't be switched at run time: the permissions are renamed in the APK, and Facebook's

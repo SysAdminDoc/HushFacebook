@@ -181,8 +181,8 @@ Pause Hushfacebook	Pausar Hushfacebook
 Hides posts Facebook labels as promotions rather than ads.	Oculta las publicaciones que Facebook clasifica como promociones en lugar de anuncios.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Oculta las publicaciones que Facebook añade de personas y páginas que no sigues y de grupos a los que no te has unido.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Oculta las publicaciones que la detección de Facebook marca como hechas con IA. Las que solo marcó su creador se quedan. Apagado por defecto, porque aún no se ha probado en un feed real.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	En un Facebook parcheado, los perfiles, las fotos, las publicaciones y algunas páginas de Ajustes no se abrirían. Esto lo arregla.
-Profiles and posts work again	Los perfiles y las publicaciones funcionan de nuevo
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Un Messenger o Facebook Lite parcheado en el mismo Morphe Manager puede iniciar sesión a través de este Facebook, y los enlaces de Instagram y Threads se abren en un Instagram o Threads parcheado.
+Patched Meta apps work with this one	Las apps de Meta parcheadas funcionan con esta
 Reading the settings file	Leyendo el archivo de configuración
 Reels and Watch	Reels y Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English

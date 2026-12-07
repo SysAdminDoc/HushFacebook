@@ -24,6 +24,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * The highlight in `Glass tab bar` moves more like Instagram's glass tab bar now. It slides to the tab you pick in about a quarter of a second and slows down as it lands, stretching out along the way and getting a little thinner, then settles back into its round shape. On Android 10 and newer the icons it passes over grow slightly, as if seen through a lens. It follows your phone's animation speed, so changing that in Developer options makes it slower or quicker, and with animations off it still just jumps. (#640)
 * `Skip the Forum app offer` under Meta's other products now also hides Facebook's Forum cards: the one in the Groups tab with Get app and a row of your groups, and the "Your groups just got an app" card at the top of a group with its Try Forum button. Nothing is left in their place. (#636)
 * Settings search finds more rows by the words people actually type. "comment bar" or "composer" finds `Hide the video comment box`, "seekbar" finds the seek bar switches and "hamburger" finds Menu. Words like recents, gradient, timestamp, grey and confirm now land on their rows too, in every language.
+* The `Restore screens on re-signed builds` row under Patched now says what the patch still does. A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads. The row still read "Profiles and posts work again", which every build takes care of now. (#676)
 
 ### Fixed
 

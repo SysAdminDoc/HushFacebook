@@ -181,8 +181,8 @@ Pause Hushfacebook	暂停 Hushfacebook
 Hides posts Facebook labels as promotions rather than ads.	隐藏 Facebook 标记为推广而非广告的帖子。
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	隐藏 Facebook 从你没有关注的人和公共主页、以及你没有加入的小组中添加的帖子。
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	隐藏 Facebook 自己的检测认定为 AI 制作的帖子。仅由创作者自行标注的帖子会保留。默认关闭，因为尚未在真实动态上试过。
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	在已修补的 Facebook 上，个人主页、照片、帖子和部分设置页面曾无法打开。这项修补可解决该问题。
-Profiles and posts work again	个人主页和帖子已恢复正常
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	在同一个 Morphe Manager 中修补的 Messenger 或 Facebook Lite 可以通过此 Facebook 登录，Instagram 和 Threads 链接会在已修补的 Instagram 或 Threads 中打开.
+Patched Meta apps work with this one	已修补的 Meta 应用可与此应用配合使用
 Reading the settings file	正在读取设置文件
 Reels and Watch	Reels 和 Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English

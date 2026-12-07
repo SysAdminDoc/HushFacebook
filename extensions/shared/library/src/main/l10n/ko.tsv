@@ -181,8 +181,8 @@ Pause Hushfacebook	Hushfacebook 일시 정지
 Hides posts Facebook labels as promotions rather than ads.	Facebook이 광고가 아닌 홍보로 표시하는 게시물을 숨겨요.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	팔로우하지 않는 사람과 페이지, 가입하지 않은 그룹에서 Facebook이 추가하는 게시물을 숨겨요.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Facebook 자체 감지에서 AI로 만들었다고 표시한 게시물을 숨겨요. 작성자만 표시한 게시물은 그대로 남아요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	패치된 Facebook에서 프로필, 사진, 게시물, 일부 설정 페이지가 열리지 않았어요. 이 문제를 해결해요.
-Profiles and posts work again	프로필과 게시물이 다시 작동함
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	같은 Morphe Manager로 패치한 Messenger나 Facebook Lite가 이 Facebook으로 로그인할 수 있고, Instagram과 Threads 링크는 패치된 Instagram이나 Threads에서 열려요.
+Patched Meta apps work with this one	패치된 Meta 앱이 이 앱과 함께 작동함
 Reading the settings file	설정 파일 읽는 중
 Reels and Watch	릴스 및 Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English

@@ -423,8 +423,8 @@ final class HushfacebookPages {
             }
             if (build.contains(PatchFamily.RESTORE_TRUST)) {
                 patched.addPreference(mark(info(context, L10n.t(PatchFamily.RESTORE_TRUST.staysWhilePaused),
-                        L10n.t("On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes "
-                                + "that.")),
+                        L10n.t("A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this "
+                                + "Facebook, and Instagram and Threads links open in a patched Instagram or Threads.")),
                         SettingsIcons.BUILD));
             }
             if (build.contains(PatchFamily.INSTALL_BESIDE_META_APPS)) {

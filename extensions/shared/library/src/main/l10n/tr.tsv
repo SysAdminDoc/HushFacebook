@@ -181,8 +181,8 @@ Pause Hushfacebook	Hushfacebook'u duraklat
 Hides posts Facebook labels as promotions rather than ads.	Facebook'un reklam yerine tanıtım olarak sınıflandırdığı gönderileri gizler.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Facebook'un takip etmediğiniz kişilerden ve Sayfalardan, katılmadığınız gruplardan eklediği gönderileri gizler.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Facebook'un kendi tespitinin yapay zekayla üretildi olarak işaretlediği gönderileri gizler. Yalnızca yaratıcısının işaretlediği gönderiler kalır. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	Yamalı bir Facebook'ta profiller, fotoğraflar, gönderiler ve bazı Ayarlar sayfaları açılmazdı. Bu, sorunu giderir.
-Profiles and posts work again	Profiller ve gönderiler yeniden çalışır
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Aynı Morphe Manager'da yamalanan bir Messenger ya da Facebook Lite bu Facebook üzerinden giriş yapabilir, Instagram ve Threads bağlantıları da yamalı bir Instagram ya da Threads'te açılır.
+Patched Meta apps work with this one	Yamalı Meta uygulamaları bununla çalışır
 Reading the settings file	Ayar dosyası okunuyor
 Reels and Watch	Reels ve Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English

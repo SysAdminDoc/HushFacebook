@@ -181,8 +181,8 @@ Pause Hushfacebook	Jeda Hushfacebook
 Hides posts Facebook labels as promotions rather than ads.	Menyembunyikan postingan yang oleh Facebook dikelompokkan sebagai promosi, bukan iklan.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Menyembunyikan postingan yang ditambahkan Facebook dari orang dan Halaman yang tidak kamu ikuti serta grup yang belum kamu ikuti.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Menyembunyikan postingan yang oleh deteksi Facebook ditandai sebagai buatan AI. Postingan yang hanya ditandai pembuatnya tetap ada. Mati secara bawaan, karena belum dicoba di feed sungguhan.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	Di Facebook yang sudah dipatch, profil, foto, postingan, dan beberapa halaman Pengaturan tidak akan terbuka. Ini memperbaikinya.
-Profiles and posts work again	Profil dan postingan berfungsi lagi
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Messenger atau Facebook Lite yang dipatch di Morphe Manager yang sama bisa masuk lewat Facebook ini, dan tautan Instagram dan Threads terbuka di Instagram atau Threads yang sudah dipatch.
+Patched Meta apps work with this one	Aplikasi Meta yang sudah dipatch bisa bekerja dengan aplikasi ini
 Reading the settings file	Membaca file pengaturan
 Reels and Watch	Reels dan Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English

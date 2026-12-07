@@ -256,7 +256,7 @@ case amoled-view-resolver
   evidence DexDiff on both patched builds: its returns go through AmoledTheme.apply.
 
 case trust-package-signers
-  patch Restore screens on re-signed builds
+  patch Hushfacebook settings (the hidden own-signers patch it depends on)
   role The method handing Facebook's security code a package's signers.
   old LX/0Hj;->A00()LX/0Hr;
   new LX/0Ll;->A00()LX/0H8;

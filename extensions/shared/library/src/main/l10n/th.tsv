@@ -181,8 +181,8 @@ Pause Hushfacebook	หยุดการทำงานของ Hushfacebook �
 Hides posts Facebook labels as promotions rather than ads.	ซ่อนโพสต์ที่ Facebook ระบุว่าเป็นโปรโมชันแทนที่จะเป็นโฆษณา
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	ซ่อนโพสต์ที่ Facebook เพิ่มเข้ามาจากบุคคลและเพจที่คุณไม่ได้ติดตาม รวมถึงกลุ่มที่คุณไม่ได้เข้าร่วม
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	ซ่อนโพสต์ที่ระบบตรวจจับของ Facebook เองระบุว่าสร้างด้วย AI โพสต์ที่มีเพียงผู้สร้างระบุไว้จะยังคงอยู่ ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับฟีดจริง
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	บน Facebook ที่ได้รับการแพตช์ โปรไฟล์ รูปภาพ โพสต์ และหน้าการตั้งค่าบางหน้าอาจเปิดไม่ได้ ตัวเลือกนี้จะแก้ไขปัญหานั้น
-Profiles and posts work again	โปรไฟล์และโพสต์กลับมาใช้งานได้ตามปกติ
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Messenger หรือ Facebook Lite ที่แพตช์ใน Morphe Manager เดียวกันลงชื่อเข้าใช้ผ่าน Facebook นี้ได้ และลิงก์ Instagram กับ Threads จะเปิดใน Instagram หรือ Threads ที่แพตช์แล้ว
+Patched Meta apps work with this one	แอป Meta ที่แพตช์แล้วใช้งานร่วมกับแอปนี้ได้
 Reading the settings file	กำลังอ่านไฟล์การตั้งค่า
 Reels and Watch	Reels และ Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
