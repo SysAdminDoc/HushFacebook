@@ -688,6 +688,122 @@ public class FeedReelsRowTest {
         assertEquals("a swipe down didn't tap the tile before", TAP, touchesOf(1));
     }
 
+    /**
+     * The reel before the row's last one, opened by the chain's own tap, goes on to the last one on a
+     * swipe up, with the end card after it and the row sliding along by itself as the viewer closes
+     * (#599, a reporter on 0.27.0: the player closed and the last reel never played).
+     */
+    @Test
+    public void theReelBeforeTheLastGoesOnToTheLastOne() {
+        openFeed(4, false, 0, TILE_W * 2 / 3);
+        press(1);
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+        swipeUp(viewer);
+        assertTrue("a swipe up on the second reel left the viewer", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 100);
+        assertEquals("the tile before the last wasn't tapped", TAP, touchesOf(2));
+        touchesOf(2).clear();
+
+        viewer = playing(FEED, new Object());
+        SavedChain.Chain chain = SavedChain.chainForTests();
+        assertNotNull("the tile the chain tapped started no chain", chain);
+        assertEquals("the chain's tile", "View reel by author 2", chain.card.label);
+        swipeUp(viewer);
+        assertTrue("a swipe up on the reel before the last stayed", viewer.isFinishing());
+        backToFeed();
+        feed.row.slide(5, 15);
+        idle(SavedChain.SETTLE_MS + 15 * SLIDE_STEP_MS + 2 * SavedChain.ROW_STILL_MS
+                + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 100);
+        assertEquals("the row's last tile wasn't tapped", TAP, touchesOf(3));
+        assertTrue("the row's end card was tapped", touchesOf(4).isEmpty());
+        assertTrue(statusLine(), statusLine().contains(SavedChain.ROW_NEXT + " 2"));
+
+        viewer = playing(FEED, new Object());
+        chain = SavedChain.chainForTests();
+        assertNotNull("the row's last tile started no chain", chain);
+        assertEquals("the chain's tile", "View reel by author 3", chain.card.label);
+        assertFalse("the last reel's viewer was closed", viewer.isFinishing());
+    }
+
+    /** The row's last reel opened first goes back one on a swipe down, and a swipe up there opens the last one again (#599). */
+    @Test
+    public void theLastReelOpenedFirstGoesBackOneAndOnAgain() {
+        openFeed(4, false, 0, TILE_W * 2 / 3);
+        feed.row.scrollBy(TILE_W * 4, 0);
+        assertFalse("the row still scrolls on", feed.row.canScrollHorizontally(1));
+        press(3);
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+        SavedChain.Chain chain = SavedChain.chainForTests();
+        assertNotNull("the row's last tile started no chain", chain);
+        assertEquals("the chain's tile", "View reel by author 3", chain.card.label);
+        swipe(viewer, 300, 600);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue("a swipe down on the row's last reel stayed", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 100);
+        assertEquals("a swipe down didn't tap the tile before the last", TAP, touchesOf(2));
+        touchesOf(2).clear();
+
+        viewer = playing(FEED, new Object());
+        chain = SavedChain.chainForTests();
+        assertNotNull("the tile the chain tapped started no chain", chain);
+        assertEquals("the chain's tile", "View reel by author 2", chain.card.label);
+        swipeUp(viewer);
+        assertTrue("a swipe up on the reel before the last stayed", viewer.isFinishing());
+        backToFeed();
+        idle(SavedChain.SETTLE_MS + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 100);
+        assertEquals("a swipe up didn't open the row's last tile again", TAP, touchesOf(3));
+        assertTrue("the row's end card was tapped", touchesOf(4).isEmpty());
+        viewer = playing(FEED, new Object());
+        chain = SavedChain.chainForTests();
+        assertNotNull("the row's last tile started no chain the second time", chain);
+        assertEquals("the chain's tile", "View reel by author 3", chain.card.label);
+    }
+
+    /**
+     * 589 describes a row's tile as "View reel by" its author, and as its viewer closes it slides the row
+     * so the reel the viewer ended on sits where the pressed tile was (S22 589: a tile opened at 34 and
+     * the next one tapped at 187, then one opened at 187 and the next tapped at 187). With reels by one
+     * author, the tile nearest the pressed one's place carrying its description was then the next reel
+     * itself, so the chain skipped a reel, and on the reel before the last found nothing after it and
+     * ended with the player closed and the last reel never played (#599, a reporter on 0.27.0).
+     */
+    @Test
+    public void reelsByOneAuthorGoOnOneByOneToTheLastAsTheRowRecenters() {
+        openFeed(4, false, 0, TILE_W * 2 / 3);
+        for (int i = 0; i < 4; i++) tile(i).setContentDescription("View reel by one author");
+        press(1);
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+        swipeUp(viewer);
+        assertTrue("a swipe up on the second reel left the viewer", viewer.isFinishing());
+        backToFeed();
+        recenter();
+        assertEquals("the reel after the second wasn't tapped", TAP, touchesOf(2));
+        assertTrue("the chain skipped a reel", touchesOf(3).isEmpty());
+        touchesOf(2).clear();
+
+        viewer = playing(FEED, new Object());
+        assertNotNull("the tile the chain tapped started no chain", SavedChain.chainForTests());
+        swipeUp(viewer);
+        assertTrue("a swipe up on the reel before the last stayed", viewer.isFinishing());
+        backToFeed();
+        recenter();
+        assertEquals("the row's last tile wasn't tapped", TAP, touchesOf(3));
+        assertTrue("the row's end card was tapped", touchesOf(4).isEmpty());
+        assertTrue(statusLine(), statusLine().contains(SavedChain.ROW_NEXT + " 2"));
+        viewer = playing(FEED, new Object());
+        assertNotNull("the row's last tile started no chain", SavedChain.chainForTests());
+        assertFalse("the last reel's viewer was closed", viewer.isFinishing());
+    }
+
+    /** Facebook sliding the row one tile along as its viewer closes, then the chain's wait for it and its tap. */
+    private void recenter() {
+        feed.row.slide(TILE_W / 15, 15);
+        idle(SavedChain.SETTLE_MS + 15 * SLIDE_STEP_MS + 2 * SavedChain.ROW_STILL_MS
+                + SavedChain.SCROLL_SETTLE_MS * SavedChain.MAX_SCROLLS + SavedChain.PRESS_MS + 100);
+    }
+
     @Test
     public void aReelPostedOnItsOwnInTheFeedStartsNoChain() {
         openFeed(6);

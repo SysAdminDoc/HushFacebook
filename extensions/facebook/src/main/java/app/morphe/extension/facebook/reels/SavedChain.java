@@ -253,6 +253,17 @@ public final class SavedChain {
         final long at;
         /** Whether the card sits in a row that goes sideways, like a Reels row in the feed (#599). */
         final boolean row;
+        /**
+         * In a row going sideways, the reel tiles after and before the card as it was pressed, and their
+         * descriptions. 589 describes a tile as "View reel by" its author and, as its viewer closes,
+         * slides the row so the reel the viewer ended on sits where the pressed tile was. Neither the
+         * card's place nor its description then points back at it when reels share an author, while a
+         * tile the row only slid along is still the same reel (#599).
+         */
+        final WeakReference<View> after;
+        final WeakReference<View> before;
+        @Nullable final String afterLabel;
+        @Nullable final String beforeLabel;
 
         Card(Activity page, ViewGroup list, View card, long at) {
             this.page = new WeakReference<>(page);
@@ -264,6 +275,18 @@ public final class SavedChain {
             label = labelOf(card);
             this.at = at;
             row = inRow(list, card);
+            View next = null;
+            View previous = null;
+            if (row) {
+                List<View> tiles = tiles(list, this);
+                int index = tiles.indexOf(card);
+                if (index >= 0 && index + 1 < tiles.size()) next = tiles.get(index + 1);
+                if (index > 0) previous = tiles.get(index - 1);
+            }
+            after = new WeakReference<>(next);
+            before = new WeakReference<>(previous);
+            afterLabel = labelOf(next);
+            beforeLabel = labelOf(previous);
         }
     }
 
@@ -1689,6 +1712,8 @@ public final class SavedChain {
             Card card = current.card;
             ViewGroup list = card.list.get();
             if (list == null || list.getWindowToken() == null) return false;
+            boolean back = current.direction < 0;
+            if (besideStill(list, card, back) != null) return false;
             List<View> tiles = tiles(list, card);
             int at = labelled(tiles, card);
             if (at < 0) {
@@ -1698,7 +1723,6 @@ public final class SavedChain {
                 }
             }
             if (at < 0) return false;
-            boolean back = current.direction < 0;
             if (back ? at != 0 : at != tiles.size() - 1) return false;
             int way = back ? -1 : 1;
             boolean whole = whole(tiles.get(at));
@@ -1723,9 +1747,24 @@ public final class SavedChain {
         return view.getGlobalVisibleRect(shown) && shown.width() == view.getWidth() && shown.height() == view.getHeight();
     }
 
+    /**
+     * The reel tile that sat after [card] in its row as it was pressed, or before it when [back], while
+     * it's still one of [list]'s shown children with the same description; else null (#599).
+     */
+    @Nullable
+    static View besideStill(ViewGroup list, Card card, boolean back) {
+        View tile = (back ? card.before : card.after).get();
+        if (tile == null || tile.getParent() != list || tile.getVisibility() != View.VISIBLE) return null;
+        String label = labelOf(tile);
+        String was = back ? card.beforeLabel : card.afterLabel;
+        return was == null ? (label == null ? tile : null) : (was.equals(label) ? tile : null);
+    }
+
     /** The card after [card] among [list]'s children, or null when none of them is. */
     @Nullable
     static View nextTile(ViewGroup list, Card card) {
+        View known = besideStill(list, card, false);
+        if (known != null) return known;
         List<View> tiles = tiles(list, card);
         int at = labelled(tiles, card);
         if (at >= 0) return at + 1 < tiles.size() ? tiles.get(at + 1) : null;
@@ -1740,6 +1779,8 @@ public final class SavedChain {
     /** The card before [card] among [list]'s children, or null when none of them is. */
     @Nullable
     static View previousTile(ViewGroup list, Card card) {
+        View known = besideStill(list, card, true);
+        if (known != null) return known;
         List<View> tiles = tiles(list, card);
         int at = labelled(tiles, card);
         if (at >= 0) return at > 0 ? tiles.get(at - 1) : null;
