@@ -156,6 +156,58 @@ class KeepFeedVideosMutedFixtureTest {
     }
 
     @Test
+    fun `each declared build's story mute decision asks right after each read of it`() = bundles { bundle ->
+        // #651: a video story that plays as it opens takes its sound from the story viewer's mute
+        // decision as its player is built, before the volume setter is asked. Probed on 589
+        // (2026-12-06): 0BMk.A0L, read by the setter 0BMl.A02 and the render 0BMk.A18.
+        val setterOwner = FixtureDex.classesHolding(bundle, STORY_AUDIBLE).single()
+        val volume = storyVolume(setterOwner)
+        val decision = storyMuteDecision(volume.method)
+        assertEquals("${bundle.name}: the decision answers a boolean", "Z", decision.returnType)
+        val types = setOf(setterOwner.type, decision.definingClass)
+        val context = PatchContexts.of(FixtureDex.classes(bundle, types).values)
+        val sites = context.storyMuteSites(decision)
+        assertEquals("${bundle.name}: reads of the mute decision", 2, sites.size)
+        assertEquals("${bundle.name}: one is the volume setter", 1, sites.count { it.owner == setterOwner.type && same(it.method, volume.method) })
+        val stock = sites.associateWith { it.method.implementation!!.instructions.toList() }
+        for (site in sites) {
+            val code = stock.getValue(site)
+            val where = "${bundle.name}: ${site.owner}->${site.method.name}"
+            val call = code[site.askAt - 2]
+            assertEquals("$where: the decision is called two before the ask", decision.toString(),
+                ((call as ReferenceInstruction).reference as MethodReference).toString())
+            assertEquals("$where: its answer is read right after", Opcode.MOVE_RESULT, code[site.askAt - 1].opcode)
+            assertEquals("$where: into the ask's register", site.register, (code[site.askAt - 1] as OneRegisterInstruction).registerA)
+        }
+
+        // Applied after the volume setter's ask, as the patch does, both asks land where they should.
+        context.askStorySound(volume)
+        context.askStoryMuted(context.storyMuteSites(decision))
+        for (site in sites) {
+            val code = stock.getValue(site)
+            val where = "${bundle.name}: ${site.owner}->${site.method.name}"
+            val setter = site.owner == setterOwner.type && same(site.method, volume.method)
+            val body = context.mutableClassDefBy(site.owner).methods.single { same(it, site.method) }.implementation!!.instructions.toList()
+            assertEquals("$where: instructions added", code.size + if (setter) 4 else 2, body.size)
+            val ask = body[site.askAt]
+            assertEquals("$where: the ask", OWN_STORY_MUTED, (ask as ReferenceInstruction).reference.toString())
+            val read = if (ask is RegisterRangeInstruction) listOf(ask.startRegister, ask.registerCount) else
+                listOf((ask as FiveRegisterInstruction).registerC, ask.registerCount)
+            assertEquals("$where: the ask reads the answer and nothing else", listOf(site.register, 1), read)
+            assertEquals("$where: the answer's form", Opcode.MOVE_RESULT, body[site.askAt + 1].opcode)
+            assertEquals("$where: the answer's register", site.register, (body[site.askAt + 1] as OneRegisterInstruction).registerA)
+            if (setter) {
+                // The volume's own ask is still right before its request, two further on.
+                assertEquals("$where: the volume ask", OWN_STORY_VOLUME,
+                    (body[volume.askAt + 2] as ReferenceInstruction).reference.toString())
+            }
+            val added = if (setter) setOf(site.askAt, site.askAt + 1, volume.askAt + 2, volume.askAt + 3) else setOf(site.askAt, site.askAt + 1)
+            assertEquals("$where: the rest is Facebook's", code.map { it.opcode },
+                body.filterIndexed { index, _ -> index !in added }.map { it.opcode })
+        }
+    }
+
+    @Test
     fun `each declared build's tab bar restyle tells FeedSound the tab picked first thing`() = bundles { bundle ->
         // #593: the Reels tab's own sound goes through, and the next tab picked mutes it again.
         val restyles = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == TAB_BAR_CONTAINER } }) {

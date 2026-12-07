@@ -56,7 +56,9 @@ internal const val NEW_SESSION = "startNewSession"
  *
  * Its Mute stories switch (#261) asks the extension's StorySound for each story video's volume in
  * the story viewer's volume setter ([storyVolume]), which works its answer out apart from the
- * feed's flag on most builds.
+ * feed's flag on most builds. The story viewer builds a story's player from its own mute decision
+ * before that setter is asked, so a video story that plays as it opens asks StorySound there too
+ * ([storyMuteSites], #651).
  *
  * Its Restore feed sound after opened videos switch (#350) asks the extension's FeedSound for the
  * time an opened video played with its sound, in the step that runs as it closes
@@ -91,7 +93,15 @@ val keepFeedVideosMutedPatch = patch(
         // Mute stories (#261) asks in the story viewer's volume setter. A moved story viewer
         // costs that switch, not the feed's.
         try {
-            askStorySound(storyVolume())
+            val volume = storyVolume()
+            askStorySound(volume)
+            // A video story that plays as it opens takes its sound from the mute decision as its
+            // player is built, before the setter is asked (#651). A moved decision costs only that.
+            try {
+                askStoryMuted(storyMuteSites(storyMuteDecision(volume.method)))
+            } catch (moved: PatchException) {
+                patchLog.warning("${moved.message}. The patch goes on, and a story that plays as it opens may start with its sound.")
+            }
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on without muting stories.")
         }

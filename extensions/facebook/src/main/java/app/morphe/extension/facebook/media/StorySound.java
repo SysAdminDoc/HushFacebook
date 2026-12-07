@@ -14,7 +14,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Mute stories (#261). The story viewer sets a story video's volume in one place, after it has
  * worked out whether the story should be heard: from the phone's own mute state on some builds,
  * from a server flag on others, and from the feed's sound flag ({@link FeedSound}) on the rest.
- * Many of those answers start a story with its sound on.
+ * Many of those answers start a story with its sound on. It builds a story's player from its own
+ * mute decision before that, so a video story that plays as soon as it opens is asked about there
+ * too ({@link #muted}, #651).
  *
  * <p>While the switch is on, every story plays silent until you turn the sound on yourself: a tap
  * on a speaker or the volume up key, the same two things {@link FeedSound#yours} counts as yours.
@@ -50,6 +52,29 @@ public final class StorySound {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "story sound", failure);
             return asked;
+        }
+    }
+
+    /** Counted under the patch's name each time a story was made to start muted. */
+    static final String STARTED_MUTED = "Story started muted";
+
+    /**
+     * Injection point, right after the story viewer works out whether a story video starts muted
+     * ([muted]): as it builds the story's player, and in its volume setter (#651). A video story that
+     * plays as soon as it opens takes its sound from the first, before the setter is asked. Answers
+     * true while the switch is on and you haven't turned the sound on, else [muted].
+     */
+    public static boolean muted(boolean muted) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, "story mute");
+            if (muted || yoursOn || !on()) return muted;
+            HookStatus.counted(FAMILY, STARTED_MUTED);
+            Logger.printDebug(() -> "Mute stories: started a story muted");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "story mute", failure);
+            return muted;
         }
     }
 

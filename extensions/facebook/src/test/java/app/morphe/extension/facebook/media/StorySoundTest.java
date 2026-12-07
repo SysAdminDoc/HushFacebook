@@ -110,6 +110,38 @@ public class StorySoundTest {
         assertEquals("a new session kept the sound on", 0f, StorySound.volume(1f), 0f);
     }
 
+    /**
+     * The story viewer's own mute decision, read as it builds a story's player and in its volume
+     * setter (#651): with the switch on it answers muted until your sound-on, so a video story that
+     * plays as it opens starts silent too. Facebook's own mute always goes through, and off, paused
+     * or before the settings are ready Facebook's answer stands.
+     */
+    @Test
+    public void aStoryThatPlaysAsItOpensStartsMuted() {
+        assertFalse("off, a story was muted", StorySound.muted(false));
+        assertTrue("off, Facebook's mute didn't go through", StorySound.muted(true));
+
+        Settings.MUTE_STORIES.save(true);
+        assertTrue("a story that plays as it opens kept its sound", StorySound.muted(false));
+        assertTrue("Facebook's mute didn't go through", StorySound.muted(true));
+        String line = statusLine();
+        assertNotNull(line);
+        assertTrue(line, line.contains(StorySound.STARTED_MUTED + " 1"));
+
+        FeedSound.soundChange(Reason.BY_ANDROID, true, false);
+        assertTrue("Facebook's sound-on reached a story", StorySound.muted(false));
+        FeedSound.soundChange(Reason.BY_USER, true, false);
+        assertFalse("your speaker tap didn't reach the story", StorySound.muted(false));
+        FeedSound.sessionSound(true);
+        assertTrue("a new session kept the sound on", StorySound.muted(false));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, a story was muted", StorySound.muted(false));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertFalse("before the settings were ready, a story was muted", StorySound.muted(false)));
+    }
+
     @Test
     public void theVolumeKeyCountsAsYours() {
         Settings.MUTE_STORIES.save(true);
