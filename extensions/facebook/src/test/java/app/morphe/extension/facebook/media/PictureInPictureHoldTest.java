@@ -193,6 +193,23 @@ public class PictureInPictureHoldTest {
         assertTrue(statusLine(), statusLine().contains(PictureInPicture.UNDER_SETTINGS + " 2"));
     }
 
+    /**
+     * #578, S22 2026-12-07: Picture-in-picture turned off in the settings over an armed reel, and
+     * closing them turned auto-enter back on, so with the settings up again (the switch off, so they
+     * hold nothing) pressing Home floated them in the window. Closing leaves it off.
+     */
+    @Test
+    public void theSwitchTurnedOffInTheSettingsLeavesAutoEnterOffAsTheyClose() {
+        PictureInPicture.armed(screen, player, null);
+        PictureInPicture.settingsShown(screen);
+        Settings.PICTURE_IN_PICTURE.save(false);
+        PictureInPicture.settingsClosed();
+        PictureInPicture.settingsShown(screen);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("closing the settings with the switch off turned auto-enter on",
+                Collections.singletonList(false), screen.autoEnter);
+    }
+
     @Test
     @SuppressWarnings("deprecation") // The settings page is a framework dialog fragment.
     public void theSettingsPageHoldsAutoEnterFromShowingToClosing() {

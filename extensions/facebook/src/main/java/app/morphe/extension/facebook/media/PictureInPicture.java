@@ -581,8 +581,10 @@ public final class PictureInPicture {
 
     /**
      * The settings closed. Auto-enter comes back on the screen they showed over as the reel on
-     * screen has it: on, unless a pause holds it, the reel doesn't fit the window, or the window was
-     * disarmed or armed on another screen since.
+     * screen has it: on, unless a pause holds it, the reel doesn't fit the window, the window was
+     * disarmed or armed on another screen since, or the switch went off while they showed. Turned off
+     * there, closing them turned auto-enter back on, and the next time the settings showed, which with
+     * the switch off hold nothing, pressing Home floated them in the window (S22 2026-12-07, #578).
      */
     public static void settingsClosed() {
         try {
@@ -592,6 +594,10 @@ public final class PictureInPicture {
                 screen = underSettings.get();
                 underSettings = new WeakReference<>(null);
                 if (screen == null || armedScreen.get() != screen || held || unfit || current.get() == null) return;
+            }
+            if (!on()) {
+                Logger.printDebug(() -> "Picture-in-picture: settings closed with the switch off, auto-enter stays off");
+                return;
             }
             if (screen.isFinishing() || screen.isDestroyed() || screen.isInPictureInPictureMode()) return;
             autoEnter(screen, true);
