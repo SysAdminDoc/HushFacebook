@@ -6,8 +6,12 @@
  */
 package app.morphe.extension.facebook.settings;
 
+import androidx.annotation.Nullable;
+
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import app.morphe.extension.shared.L10n;
@@ -80,12 +84,57 @@ final class SearchWords {
      */
     static boolean holdsAll(String[][] needs, CharSequence... texts) {
         if (needs.length == 0) return true;
-        String[] normalized = new String[texts == null ? 0 : texts.length];
-        for (int i = 0; i < normalized.length; i++) normalized[i] = SettingsSearch.normalized(texts[i]);
+        String[] read = new String[texts == null ? 0 : texts.length];
+        for (int i = 0; i < read.length; i++) read[i] = normalized(texts[i]);
         for (String[] any : needs) {
-            if (!holdsOne(normalized, any)) return false;
+            if (!holdsOne(read, any)) return false;
         }
         return true;
+    }
+
+    /**
+     * The texts the search has read, as {@link SettingsSearch#normalized} gives them. Each letter
+     * typed searches every row again, about six texts for each of over a thousand rows, a section's
+     * name once for every row in it, and normalizing them all again made a new string of each and,
+     * in a language with accents or another script, decomposed every letter, on the main thread
+     * as the person typed (#612). The texts hardly change, so each is normalized once.
+     */
+    private static final Map<String, String> NORMALIZED = new HashMap<>();
+    /** How many it keeps before it starts over, well past every row's texts in one language. */
+    static final int MOST_KEPT = 16384;
+    /** How many texts were normalized rather than found done, for a test. */
+    private static int made;
+
+    /** [text] as the search compares it, normalized the first time the search reads it. */
+    static String normalized(@Nullable CharSequence text) {
+        if (text == null) return "";
+        String key = text.toString();
+        synchronized (NORMALIZED) {
+            String done = NORMALIZED.get(key);
+            if (done != null) return done;
+        }
+        String done = SettingsSearch.normalized(key);
+        synchronized (NORMALIZED) {
+            if (NORMALIZED.size() >= MOST_KEPT) NORMALIZED.clear();
+            NORMALIZED.put(key, done);
+            made++;
+        }
+        return done;
+    }
+
+    /** How many texts were normalized rather than found done, for a test. */
+    static int madeForTests() {
+        synchronized (NORMALIZED) {
+            return made;
+        }
+    }
+
+    /** Forgets every text normalized, for a test. */
+    static void forgetForTests() {
+        synchronized (NORMALIZED) {
+            NORMALIZED.clear();
+            made = 0;
+        }
     }
 
     private static boolean holdsOne(String[] texts, String[] any) {

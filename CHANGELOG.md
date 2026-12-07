@@ -23,6 +23,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Fixed
 
 * Restart in Hushfacebook settings no longer hangs on "isn't responding". Facebook's crash reporter still caught the kill a restart ends with and held the screen while it wrote a crash report. The restart now ends Facebook in a way the reporter doesn't catch, and away from the screen you tapped. (#612)
+* Typing in the Hushfacebook settings search keeps up better, most of all in a language with accents or another alphabet. Each letter got every row's text ready for searching all over again. Now each text is done once. (#612)
 * With `Frosted post menu` on, the feed behind the menu is blurred now, not pixelated. The blur only reached the top half of the screen, so the part behind the menu showed as big square pixels. A low `Blur strength` looked the same way, and now it blurs the menu a little instead. With the blur at 0 the feed shows through sharp. (#641)
 * In dark mode the options in `Frosted post menu` no longer sit on a dark box. Each option's card got a second dark coat over the menu's own, and now the frost shows through a card as much as beside it. (#641)
 * `AMOLED black theme` stopped patching before it started on some 32-bit phones, saying the default `#000000` failed validation for `backgroundColour` (#685). Morphe Manager 2.10.2 and newer patches in its own Java, and on 32-bit ARM that Java gets powers, roots and absolute values wrong, so the color check refused every color. The theme patches and the custom app icons now do that math themselves.
