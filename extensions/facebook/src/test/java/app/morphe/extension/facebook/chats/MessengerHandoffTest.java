@@ -597,6 +597,67 @@ public class MessengerHandoffTest {
         assertEquals("something started", null, MessengerIconForTests.nextStarted());
     }
 
+    /** Meta's Messenger with its chat link handler, as installed on a phone. */
+    private static void installMessengerWithLinks() {
+        MessengerIconForTests.install();
+        ShadowPackageManager packages = Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager());
+        ComponentName links = new ComponentName(MessengerCard.MESSENGER, "com.facebook.messenger.intents.IntentHandlerActivity");
+        packages.addActivityIfNotPresent(links);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        filter.addDataScheme("fb-messenger");
+        packages.addIntentFilterForActivity(links, filter);
+    }
+
+    /**
+     * One of #614's four phones, with Open chats in Messenger on and Facebook's launch gone to
+     * Messenger's Play Store page, as it does beside a Messenger it doesn't count: Messenger under
+     * Meta's name when [meta] (Meta's, or HushMessenger patched under that name), HushMessenger under
+     * another package name when [copy]. The chat opens in [opensIn], or with null Facebook keeps its
+     * own launch and the gate keeps the chat.
+     */
+    private static void chatOnAPhoneWith(boolean meta, boolean copy, String opensIn) {
+        Context app = running(MessengerIcon.FACEBOOK);
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        if (meta) installMessengerWithLinks();
+        if (copy) installCopyWithLinks();
+        Intent store = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + MessengerCard.MESSENGER));
+        String chat = "fb-messenger://user/4";
+        String phone = (meta ? "Messenger" : "no Messenger") + (copy ? " and HushMessenger" : "");
+
+        assertEquals(phone + ": the gate", opensIn != null, MessengerHandoff.chatsInMessenger(true));
+        assertEquals(phone + ": Facebook's launch", opensIn != null, MessengerHandoff.openInCopy(app, store, chat));
+        Intent started = MessengerIconForTests.nextStarted();
+        if (opensIn == null) {
+            assertEquals(phone + ": something started", null, started);
+            return;
+        }
+        assertEquals(phone, opensIn, started.getPackage());
+        assertEquals(phone, chat, String.valueOf(started.getData()));
+        assertTrue(phone + " got Facebook's extras", started.getExtras() == null || started.getExtras().isEmpty());
+    }
+
+    @Test
+    public void aChatOpensInMessengerAlone() {
+        chatOnAPhoneWith(true, false, MessengerCard.MESSENGER);
+    }
+
+    @Test
+    public void aChatOpensInHushMessengerAlone() {
+        chatOnAPhoneWith(false, true, MessengerIconForTests.CLONE_PACKAGE);
+    }
+
+    /** Both installed: Meta's name goes first. */
+    @Test
+    public void aChatOpensInMessengerUnderMetasNameBesideHushMessenger() {
+        chatOnAPhoneWith(true, true, MessengerCard.MESSENGER);
+    }
+
+    @Test
+    public void withNoMessengerFacebookKeepsItsLaunch() {
+        chatOnAPhoneWith(false, false, null);
+    }
+
     /**
      * Facebook's Get Messenger screen as fb://messaging links, notifications and its chat routes
      * start it, with the chat's link in Facebook's launch extra when there's one.
