@@ -312,7 +312,8 @@ public final class TabBarScrollAway {
      * for the tab bar ({@link #tabPadding}), or on the Reels tab, the padding {@link #pagesTop}
      * dropped. Anywhere else, in a picture in picture window, for a screen over the main one such as
      * a saved video opened from the Reels tab's library ({@link #behindAnotherScreen}), paused,
-     * before the settings are ready or on a failure, it's Facebook's own height.
+     * before the settings are ready or on a failure, it's Facebook's own height, but for a screen
+     * over the main one whose list runs down to three-button navigation ({@link #aboveButtons}).
      *
      * <p>A tablet or an unfolded phone that turns Facebook (#531) keeps the list and the height
      * Facebook worked out for it, so a row made after the turn is the list's height whenever the
@@ -363,6 +364,14 @@ public final class TabBarScrollAway {
             return height;
         }
         if (behindAnotherScreen()) {
+            int fit = aboveButtons(height);
+            if (fit > height) {
+                Logger.printDebug(() -> "Top bars: a Reels row of " + height
+                        + " for a screen over the main one, made " + fit + ", its list's height above the navigation buttons");
+                HookStatus.bound(FAMILY, "Reels row under the top bar");
+                HookStatus.counted(FAMILY, REEL_ROW_ABOVE_BUTTONS);
+                return fit;
+            }
             Logger.printDebug(() -> "Top bars: a Reels row of " + height
                     + " for a screen over the main one, left as Facebook made it");
             return height;
@@ -412,6 +421,60 @@ public final class TabBarScrollAway {
             default:
                 return false;
         }
+    }
+
+    /** Counted each time a Reels row in a screen over the main one is made its list's height above three-button navigation (#585). */
+    static final String REEL_ROW_ABOVE_BUTTONS = "Reels row made its list's height above the navigation buttons";
+
+    /** The most, in dp, {@link #aboveButtons} adds to a row: the S22's gap was 35 px, a reporter's 38. */
+    static final int ABOVE_BUTTONS_MOST_DP = 48;
+
+    /** The front screen's window insets for tests, or null to read the window's. */
+    @Nullable static volatile WindowInsets frontInsetsForTests;
+
+    /**
+     * The height a Reels row in a screen over the main one, such as the Shorts viewer a feed video
+     * opens in, gets with three-button navigation: its list's height down to the top of the buttons,
+     * when that's taller than [height] by no more than {@link #ABOVE_BUTTONS_MOST_DP}. Otherwise, with
+     * gesture navigation, no list laid out or no insets to read, [height] comes back. Facebook worked
+     * the viewer's row out 35 to 38 px short of the list there, so every reel ended that far above
+     * the buttons and the next one showed in the strip (#585, S22 589: page to 2146 over buttons from
+     * 2181; a reporter's rows of 1980 over buttons at 2093). The list is found the way Facebook reads
+     * it, by the Reels list's id in that screen. Facebook makes rows off the main thread, so a search
+     * that meets the view tree mid-change leaves the row as it is.
+     */
+    static int aboveButtons(int height) {
+        try {
+            Activity front = frontScreen.get();
+            Window window = front == null ? null : front.getWindow();
+            View decor = window == null ? null : window.peekDecorView();
+            int id = reelsListId();
+            if (id == 0) id = listIdForTests;
+            if (decor == null || id == 0) return height;
+            WindowInsets insets = frontInsetsForTests;
+            if (insets == null) insets = decor.getRootWindowInsets();
+            int buttons = buttonsHeight(insets);
+            if (buttons <= 0) return height;
+            View list = onScreenWithId(decor, id, null);
+            if (list == null || list.getHeight() <= 0) return height;
+            int[] at = new int[2];
+            list.getLocationInWindow(at);
+            int top = at[1] + list.getPaddingTop();
+            int bottom = Math.min(at[1] + list.getHeight() - list.getPaddingBottom(), decor.getHeight() - buttons);
+            int fit = bottom - top;
+            float density = decor.getResources().getDisplayMetrics().density;
+            return fit > height && fit - height <= Math.round(ABOVE_BUTTONS_MOST_DP * density) ? fit : height;
+        } catch (RuntimeException midChange) {
+            return height;
+        }
+    }
+
+    /** The height of three-button navigation along the bottom in [insets], or 0 with gesture navigation or none read. */
+    static int buttonsHeight(@Nullable WindowInsets insets) {
+        if (insets == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0;
+        // Gesture navigation leaves nothing to tap along the bottom; buttons are the strip's whole height.
+        if (insets.getInsets(WindowInsets.Type.tappableElement()).bottom <= 0) return 0;
+        return insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
     }
 
     /** {@link #rowFor(int, int, int, int)} past the screens whose rows stay Facebook's, for the Reels tab [shown] or not. */

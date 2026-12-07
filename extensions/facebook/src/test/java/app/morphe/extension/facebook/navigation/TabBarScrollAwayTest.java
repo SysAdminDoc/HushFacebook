@@ -91,6 +91,8 @@ public class TabBarScrollAwayTest {
         Settings.HIDE_REELS_TAB_BAR.resetToDefault();
         ReelsTabBarHidden.insetsForTests = null;
         ReelsTabBarHidden.forgetWindow();
+        TabBarScrollAway.frontInsetsForTests = null;
+        TabBarScrollAway.listIdForTests = 0;
         TabBarScrollAway.topBarsTakenBack();
         TabBarScrollAway.mainScreenCreated(null);
         TabBarScrollAway.forgetBuilt();
@@ -1467,6 +1469,62 @@ public class TabBarScrollAwayTest {
         main.resume();
         viewer.stop().destroy();
         assertEquals("back on the main screen", 2231, TabBarScrollAway.rowFor(2105, -1, 0));
+    }
+
+    /**
+     * #585, S22 589 with three-button navigation: the Shorts viewer a feed video opens in made its
+     * rows 35 px short of its list, so each reel ended at 2146 over buttons from 2181 and the next one
+     * showed in the strip. A row there gets the list's height down to the top of the buttons, and
+     * gesture navigation, a gap too wide to be that, or no list laid out leaves Facebook's row.
+     */
+    @Test
+    public void aViewersRowReachesThreeButtonNavigation() throws Exception {
+        ActivityController<FbMainTabActivity> main = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        screen = main.get();
+        TabBarScrollAway.mainScreenCreated(screen);
+        main.pause();
+        ActivityController<Activity> viewer = Robolectric.buildActivity(Activity.class).setup();
+        FrameLayout root = new FrameLayout(viewer.get());
+        View list = new View(viewer.get());
+        list.setId(0x7f0a2358);
+        TabBarScrollAway.listIdForTests = 0x7f0a2358;
+        root.addView(list, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        int buttons = 48;
+        TabBarScrollAway.frontInsetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, buttons))
+                .setInsets(WindowInsets.Type.tappableElement(), Insets.of(0, 0, 0, buttons))
+                .build();
+        assertEquals("a row made before its list is in the window changed", 300, TabBarScrollAway.rowFor(300, -1, 0));
+        viewer.get().setContentView(root);
+        layOut(viewer.get());
+        View decor = viewer.get().getWindow().getDecorView();
+        int[] at = new int[2];
+        list.getLocationInWindow(at);
+        int fit = decor.getHeight() - buttons - at[1];
+        assertTrue("the list didn't run down to the buttons: " + at[1] + " + " + list.getHeight() + " in " + decor.getHeight(),
+                at[1] + list.getHeight() > decor.getHeight() - buttons);
+
+        ShimmerTitleTest.appVisible(list, true);
+        assertEquals("the viewer's window doesn't show", View.VISIBLE, list.getWindowVisibility());
+
+        assertEquals("the row stopped short of the buttons", fit, TabBarScrollAway.rowFor(fit - 35, -1, 0));
+        assertEquals("a row already the list's height changed", fit, TabBarScrollAway.rowFor(fit, -1, 0));
+        assertTrue(HookStatus.report().toString().contains(TabBarScrollAway.REEL_ROW_ABOVE_BUTTONS + " 1"));
+        assertEquals("a row much shorter than the list was made something it isn't", 200, TabBarScrollAway.rowFor(200, -1, 0));
+
+        TabBarScrollAway.frontInsetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 16))
+                .build();
+        assertEquals("gesture navigation's row changed", fit - 35, TabBarScrollAway.rowFor(fit - 35, -1, 0));
+
+        viewer.pause();
+        main.resume();
+        viewer.stop().destroy();
+        TabBarScrollAway.frontInsetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, buttons))
+                .setInsets(WindowInsets.Type.tappableElement(), Insets.of(0, 0, 0, buttons))
+                .build();
+        assertEquals("the main screen's row went by the viewer's list", fit - 35, TabBarScrollAway.rowFor(fit - 35, -1, 0));
     }
 
     private static void place(FrameLayout parent, View child, int top, int bottom) {
