@@ -184,6 +184,15 @@ public final class ReelDeclutter {
     /** Counted under its own name each time Facebook builds a reel's "AI content" button for the line under its author. */
     static final String AI_BUTTON_ROUTE = "Reel AI label button";
 
+    /**
+     * The GraphQL type of the attribution Facebook draws as the "Show your support" label under a
+     * reel's or a Watch video's caption (#689), the Stars chip. The chips switch takes it with the
+     * other promos; Hide the Show your support label on reels takes it alone.
+     */
+    static final String SUPPORT_LABEL_ATTRIBUTION = "XFBFBShortsSendStarsAttribution";
+    /** Counted under its own name each time a reel's chips or attributions are handed over without the support label. */
+    static final String SUPPORT_LABEL_ROUTE = "Reel support label";
+
     /** Counted under its own name for each reel caption built, and each run of hashtags left off one (#594). */
     static final String HASHTAGS_ROUTE = "Reel caption hashtags";
     static final String HASHTAG_RUN = "hashtag run";
@@ -389,7 +398,8 @@ public final class ReelDeclutter {
             if (list.isEmpty() || !Utils.settingsReady()) return null;
             boolean hideChips = Settings.HIDE_REEL_CHIPS.get();
             boolean audioLine = Settings.HIDE_REEL_AUDIO_LINE.get();
-            if (!hideChips && !audioLine) return null;
+            boolean support = Settings.HIDE_REEL_SUPPORT_LABEL.get();
+            if (!hideChips && !audioLine && !support) return null;
 
             List<Object> kept = new ArrayList<>(list.size());
             for (Object chip : list) {
@@ -398,7 +408,8 @@ public final class ReelDeclutter {
                 String type = FeedFilter.typeName(chip);
                 // The report names every chip type a reel carried, which is how a new one is found.
                 FeedFilterCounters.sawKind(CHIPS_ROUTE, type == null ? UNREADABLE : type);
-                if ((hideChips && isHiddenChip(type)) || (audioLine && SOUNDTRACK_CHIP.equals(type))) {
+                if ((hideChips && isHiddenChip(type)) || (audioLine && SOUNDTRACK_CHIP.equals(type))
+                        || (support && SUPPORT_LABEL_ATTRIBUTION.equals(type))) {
                     FeedFilterCounters.removed(CHIPS_ROUTE, 1, type);
                     logOnce("chip " + type, () -> "Reel chips: hid " + type);
                     continue;
@@ -419,9 +430,10 @@ public final class ReelDeclutter {
      * label from the one of type {@link #AI_LABEL_ATTRIBUTION} in those lists: the footer's chip row
      * builds its chips from the story's list and draws that one as a button beside the sound line, the
      * label under a reel's caption walks the full list for it, and the sponsored info row and the
-     * reel's info row look it up by name there. The models to keep, when Hide the AI content label on
-     * reels took that one out, or null to keep the list Facebook built. A model whose type can't be
-     * read stays. Never throws.
+     * reel's info row look it up by name there. The "Show your support" label under the caption (#689)
+     * is the {@link #SUPPORT_LABEL_ATTRIBUTION} one in the same lists. The models to keep, when Hide
+     * the AI content label on reels or Hide the Show your support label on reels took one out, or null
+     * to keep the list Facebook built. A model whose type can't be read stays. Never throws.
      *
      * @param attributions the list Facebook is about to return, an ImmutableList of attribution models.
      */
@@ -430,17 +442,37 @@ public final class ReelDeclutter {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             if (!(attributions instanceof List)) return null;
             List<?> list = (List<?>) attributions;
-            if (list.isEmpty() || !Utils.settingsReady() || !Settings.HIDE_REEL_AI_LABEL.get()) return null;
+            if (list.isEmpty() || !Utils.settingsReady()) return null;
+            boolean ai = Settings.HIDE_REEL_AI_LABEL.get();
+            boolean support = Settings.HIDE_REEL_SUPPORT_LABEL.get();
+            if (!ai && !support) return null;
             List<Object> kept = new ArrayList<>(list.size());
+            int aiLeft = 0;
+            int supportLeft = 0;
             for (Object attribution : list) {
                 if (attribution == null) return null;
-                if (AI_LABEL_ATTRIBUTION.equals(FeedFilter.typeName(attribution))) continue;
+                String type = FeedFilter.typeName(attribution);
+                if (ai && AI_LABEL_ATTRIBUTION.equals(type)) {
+                    aiLeft++;
+                    continue;
+                }
+                if (support && SUPPORT_LABEL_ATTRIBUTION.equals(type)) {
+                    supportLeft++;
+                    continue;
+                }
                 kept.add(attribution);
             }
             if (kept.size() == list.size()) return null;
-            FeedFilterCounters.sawList(AI_LABEL_ROUTE, list.size());
-            FeedFilterCounters.removed(AI_LABEL_ROUTE, list.size() - kept.size(), AI_LABEL_ATTRIBUTION);
-            logOnce(AI_LABEL_ROUTE, () -> "Reel AI label: left out of the reel's attributions");
+            if (aiLeft > 0) {
+                FeedFilterCounters.sawList(AI_LABEL_ROUTE, list.size());
+                FeedFilterCounters.removed(AI_LABEL_ROUTE, aiLeft, AI_LABEL_ATTRIBUTION);
+                logOnce(AI_LABEL_ROUTE, () -> "Reel AI label: left out of the reel's attributions");
+            }
+            if (supportLeft > 0) {
+                FeedFilterCounters.sawList(SUPPORT_LABEL_ROUTE, list.size());
+                FeedFilterCounters.removed(SUPPORT_LABEL_ROUTE, supportLeft, SUPPORT_LABEL_ATTRIBUTION);
+                logOnce(SUPPORT_LABEL_ROUTE, () -> "Reel support label: left out of the reel's attributions");
+            }
             return kept.toArray();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel AI label", failure);

@@ -1306,6 +1306,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_reel_ai_label", FALSE);
 
     /**
+     * The "Show your support" label, Facebook's Stars chip, isn't drawn under the caption of reels and
+     * Watch videos ({@link app.morphe.extension.facebook.reels.ReelDeclutter#filterChips} and
+     * {@link app.morphe.extension.facebook.reels.ReelDeclutter#filterAiLabel}, #689). Other chips stay.
+     * Off by default. A change shows from the next reel.
+     */
+    public static final BooleanSetting HIDE_REEL_SUPPORT_LABEL =
+            new BooleanSetting("hushfacebook_hide_reel_support_label", FALSE);
+
+    /**
      * A reel caption's runs of hashtags aren't drawn: the ones ending it, on lines of their own or two
      * or more in a row. A hashtag that is a word of a sentence stays
      * ({@link app.morphe.extension.facebook.reels.ReelDeclutter#captionText}, #594). Off by default.

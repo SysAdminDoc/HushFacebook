@@ -90,6 +90,7 @@ public class ReelDeclutterTest {
         ReelDeclutter.sideSpeaker(null);
         Settings.HIDE_REEL_AUDIO_LINE.resetToDefault();
         Settings.HIDE_REEL_AI_LABEL.resetToDefault();
+        Settings.HIDE_REEL_SUPPORT_LABEL.resetToDefault();
         Settings.HIDE_SLOW_CONNECTION_MESSAGE.resetToDefault();
         Settings.HIDE_UP_NEXT.resetToDefault();
         Settings.HIDE_REEL_FULLSCREEN_PILL.resetToDefault();
@@ -243,6 +244,58 @@ public class ReelDeclutterTest {
                 ReelDeclutter.filterAiLabel(Arrays.asList(song, ai))));
         Settings.HIDE_REEL_AI_LABEL.save(false);
         assertNull("turning the switch off didn't bring the AI label back", ReelDeclutter.filterAiLabel(Arrays.asList(song, ai)));
+    }
+
+    /**
+     * The "Show your support" label under a reel's caption is the Stars attribution (#689). With its
+     * own switch on it leaves the chip list and the attribution lists, while every other chip stays,
+     * the promos the chips switch would take included, and the AI label stays unless its own switch
+     * is on too. It comes back paused, before the settings are ready and once the switch is off again.
+     */
+    @Test
+    public void theSupportLabelLeavesTheChipsAndAttributionsOnlyWhileItsSwitchIsOn() {
+        assertFalse(Settings.HIDE_REEL_SUPPORT_LABEL.defaultValue);
+        assertEquals("XFBFBShortsSendStarsAttribution", ReelDeclutter.SUPPORT_LABEL_ATTRIBUTION);
+        TypedFeedUnit stars = chip(ReelDeclutter.SUPPORT_LABEL_ATTRIBUTION);
+        TypedFeedUnit ai = chip(ReelDeclutter.AI_LABEL_ATTRIBUTION);
+        TypedFeedUnit remix = chip(REMIX);
+        TypedFeedUnit song = chip(SONG);
+        TypedFeedUnit.Unreadable unreadable = new TypedFeedUnit.Unreadable();
+        Settings.HIDE_REEL_CHIPS.save(false);
+        assertNull("the support label went with its switch off", ReelDeclutter.filterChips(Arrays.asList(song, stars)));
+        assertNull("the support label went with its switch off", ReelDeclutter.filterAiLabel(Arrays.asList(song, stars)));
+
+        Settings.HIDE_REEL_SUPPORT_LABEL.save(true);
+        try {
+            assertArrayEquals(new Object[]{unreadable, remix, song},
+                    ReelDeclutter.filterChips(Arrays.asList(unreadable, remix, stars, song)));
+            assertArrayEquals(new Object[]{unreadable, song, ai},
+                    ReelDeclutter.filterAiLabel(Arrays.asList(unreadable, stars, song, ai)));
+            assertNull("a reel without the label got a new list", ReelDeclutter.filterAiLabel(Arrays.asList(song, ai)));
+            assertNull("a null model got dropped", ReelDeclutter.filterAiLabel(Arrays.asList(stars, null)));
+            Settings.HIDE_REEL_AI_LABEL.save(true);
+            assertArrayEquals(new Object[]{song}, ReelDeclutter.filterAiLabel(Arrays.asList(stars, song, ai)));
+            assertEquals(ReelDeclutter.SUPPORT_LABEL_ROUTE + ": 2 lists, 7 items, 2 removed. Last reason: "
+                            + ReelDeclutter.SUPPORT_LABEL_ATTRIBUTION + ". Removed: " + ReelDeclutter.SUPPORT_LABEL_ATTRIBUTION + " 2",
+                    line(ReelDeclutter.SUPPORT_LABEL_ROUTE));
+            assertEquals(ReelDeclutter.AI_LABEL_ROUTE + ": 1 lists, 3 items, 1 removed. Last reason: "
+                            + ReelDeclutter.AI_LABEL_ATTRIBUTION + ". Removed: " + ReelDeclutter.AI_LABEL_ATTRIBUTION + " 1",
+                    line(ReelDeclutter.AI_LABEL_ROUTE));
+            Settings.HIDE_REEL_AI_LABEL.save(false);
+
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertNull("the support label went while paused", ReelDeclutter.filterChips(Arrays.asList(song, stars)));
+            assertNull("the support label went while paused", ReelDeclutter.filterAiLabel(Arrays.asList(song, stars)));
+            PauseForTests.resume();
+            SettingsContextRule.withoutContext(() -> {
+                assertNull("the support label went before the settings were ready", ReelDeclutter.filterChips(Arrays.asList(song, stars)));
+                assertNull("the support label went before the settings were ready", ReelDeclutter.filterAiLabel(Arrays.asList(song, stars)));
+            });
+        } finally {
+            Settings.HIDE_REEL_SUPPORT_LABEL.resetToDefault();
+        }
+        assertNull("turning the switch off didn't bring the support label back", ReelDeclutter.filterChips(Arrays.asList(song, stars)));
+        assertNull("turning the switch off didn't bring the support label back", ReelDeclutter.filterAiLabel(Arrays.asList(song, stars)));
     }
 
     /**

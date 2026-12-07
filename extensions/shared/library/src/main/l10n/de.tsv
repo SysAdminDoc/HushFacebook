@@ -3562,3 +3562,7 @@ Opens each section on a page of its own. Off, a section opens under its row.	Öf
 Shows the sections as tiles in two columns instead of rows.	Zeigt die Abschnitte als Kacheln in zwei Spalten statt als Zeilen.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Zeigt jeden Schalter nur mit seinem Namen. Tippe auf das ? neben einem Namen, um zu lesen, was er tut.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	„Zeig deine Unterstützung“-Label bei Reels ausblenden
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Entfernt das Label „Zeig deine Unterstützung“ unter der Beschreibung von Reels und Watch-Videos. Andere Labels bleiben. Eine Änderung gilt ab dem nächsten Reel.

@@ -298,6 +298,8 @@ public class ColdStartHooksTest {
         assertFalse("a Made with Edits line taken before the context came off", ReelDeclutter.hideEditsLabel());
         assertNull("a reel's AI label taken before the context came off",
                 ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))));
+        assertNull("a reel's support label taken before the context came off",
+                ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsSendStarsAttribution"))));
         assertEquals("a reel's AI label words taken before the context came off", "AI content",
                 ReelDeclutter.aiLabelWords("AI content"));
         assertFalse("a reel's AI label button taken before the context came off",

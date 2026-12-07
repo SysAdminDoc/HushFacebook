@@ -3562,3 +3562,7 @@ Opens each section on a page of its own. Off, a section opens under its row.	เ
 Shows the sections as tiles in two columns instead of rows.	แสดงส่วนต่างๆ เป็นไทล์สองคอลัมน์แทนแถว
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	แสดงสวิตช์แต่ละตัวด้วยชื่อเพียงอย่างเดียว แตะเครื่องหมาย ? ข้างชื่อเพื่ออ่านรายละเอียดการทำงาน
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	ซ่อนป้าย "แสดงการสนับสนุน" บน Reels
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	นำป้าย "แสดงการสนับสนุน" ใต้คำบรรยายของ Reels และวิดีโอ Watch ออก ป้ายอื่นยังอยู่ การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป

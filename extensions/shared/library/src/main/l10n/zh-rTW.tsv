@@ -3566,3 +3566,7 @@ Opens each section on a page of its own. Off, a section opens under its row.	在
 Shows the sections as tiles in two columns instead of rows.	將各區段顯示為兩欄圖塊，而不是逐列顯示。
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	每個開關只顯示名稱。點一下名稱旁的 ? 即可查看它的作用。
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	隱藏 Reels 的「表達支持」標籤
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	移除 Reels 和 Watch 影片說明下方的「表達支持」標籤。其他標籤保留。從下一則 Reels 起生效。

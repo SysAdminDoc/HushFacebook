@@ -3448,3 +3448,7 @@ Opens each section on a page of its own. Off, a section opens under its row.	Abr
 Shows the sections as tiles in two columns instead of rows.	Mostra as seções como blocos em duas colunas em vez de linhas.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Mostra cada chave só pelo nome. Toque no ? ao lado de um nome para ler o que ela faz.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	Ocultar o rótulo "Demonstre seu apoio" nos reels
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Tira o rótulo "Demonstre seu apoio" de baixo da legenda dos reels e dos vídeos do Watch. Os outros rótulos ficam. A mudança aparece a partir do próximo reel.

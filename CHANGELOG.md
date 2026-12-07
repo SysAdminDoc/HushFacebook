@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* `Hide the "Show your support" label on reels` under Reels and Watch takes Facebook's Stars pill, "Show your support", off reels and Watch videos, where it sits under the caption. Other labels stay, and it starts off. (#689)
 * `Likes and reactions shortcut` under Menu takes you straight to the posts and comments you've liked or reacted to, the page Facebook keeps in your Activity log. It adds Likes and reactions to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row at the end of Settings and privacy in Facebook's Menu, next to Watch history. It starts off. (#677)
 * `Show hidden comments` under Comments and writing loads the comments Facebook tucks behind a View hidden comments row once you scroll to it, the same as tapping the row, and hidden replies inside a thread too. Facebook gets the same request a tap sends, but it's one you didn't tap for, so the switch has the red "!". It starts off. (#678)
 * Instagram links in Facebook, a story's profile link included, open in a copy of Instagram under another package name when that's the app Android opens instagram.com links in. Facebook used to send them all to the official Instagram. If Android still picks the official app, choose your copy under `Instagram links open in` in Links and sharing, which lists the installed apps that take Instagram links. It starts on The app Android picks. (#679)
@@ -13,6 +14,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* A settings file can now be up to 112 KB, up from 104 KB, so a backup with every list full still fits now that there are more switches. (#689)
 * The highlight in `Glass tab bar` moves more like Instagram's glass tab bar now. It slides to the tab you pick in about a quarter of a second and slows down as it lands, stretching out along the way and getting a little thinner, then settles back into its round shape. On Android 10 and newer the icons it passes over grow slightly, as if seen through a lens. It follows your phone's animation speed, so changing that in Developer options makes it slower or quicker, and with animations off it still just jumps. (#640)
 * `Skip the Forum app offer` under Meta's other products now also hides Facebook's Forum cards: the one in the Groups tab with Get app and a row of your groups, and the "Your groups just got an app" card at the top of a group with its Try Forum button. Nothing is left in their place. (#636)
 

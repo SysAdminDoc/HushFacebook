@@ -850,6 +850,8 @@ public class PausedHooksTest {
                 ReelDeclutter::hideEditsLabel,
                 // A reel's "AI info" label, left out of its attributions (#574).
                 () -> ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))) != null,
+                // And the "Show your support" label, the Stars attribution, in the same lists (#689).
+                () -> ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsSendStarsAttribution"))) != null,
                 // And its words on the line under the author.
                 () -> ReelDeclutter.aiLabelWords("AI content") == null,
                 // And the button on that line, built from the reel's own AI fields.

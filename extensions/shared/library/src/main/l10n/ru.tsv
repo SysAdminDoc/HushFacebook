@@ -3616,3 +3616,7 @@ Opens each section on a page of its own. Off, a section opens under its row.	О�
 Shows the sections as tiles in two columns instead of rows.	Показывает разделы плитками в два столбца вместо строк.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Показывает каждый переключатель только по названию. Нажмите ? рядом с названием, чтобы прочитать, что он делает.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	Скрывать метку «Поддержите автора» в Reels
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Убирает метку «Поддержите автора» под подписью Reels и видео Watch. Другие метки остаются. Изменение применяется начиная со следующего Reels.
