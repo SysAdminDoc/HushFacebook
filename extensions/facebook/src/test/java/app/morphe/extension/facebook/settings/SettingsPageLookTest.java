@@ -10,6 +10,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.SystemClock;
 import android.preference.Preference;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -39,6 +40,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
 
 /**
  * The two ways the settings page can look: the sections as tiles, off to start, and each switch's
@@ -164,6 +166,68 @@ public class SettingsPageLookTest {
         assertCalm("a tile", search);
         page.navigation.navigate("Stories");
         assertCalm("a jump", search);
+    }
+
+    /**
+     * The screen's root holds the focus while fingers drive it, so opening it leaves the search box
+     * and the keyboard alone. Under a hardware keyboard the first Tab leaves it for a button or a row.
+     */
+    @Test public void tabOnTheOpenedScreenMovesTheFocusOffItsRoot() {
+        assertAKeyLeavesTheRoot(KeyEvent.KEYCODE_TAB);
+    }
+
+    /**
+     * The same for a D-pad or arrow key. Left on the root, an arrow had nowhere to go, since every
+     * row sits inside it, and Android's focus highlight covered the whole screen.
+     */
+    @Test public void anArrowOnTheOpenedScreenMovesTheFocusOffItsRoot() {
+        assertAKeyLeavesTheRoot(KeyEvent.KEYCODE_DPAD_DOWN);
+    }
+
+    private void assertAKeyLeavesTheRoot(int key) {
+        View root = dialog.getView();
+        String name = KeyEvent.keyCodeToString(key);
+        touchMode(root, true);
+        assertTrue("touch can't give the screen's root the focus", root.requestFocus() && root.isFocused());
+        press(root, key);
+        View focused = root.getRootView().findFocus();
+        assertNotNull(name + " left nothing focused", focused);
+        assertNotSame(name + " kept the focus on the screen's root", root, focused);
+        // Back to touch, the root takes the focus again, so the keyboard stays down.
+        touchMode(root, true);
+        assertTrue("touch can't give the root the focus back", root.requestFocus() && root.isFocused());
+        assertCalm("touch after " + name, search(dialog.getView()));
+    }
+
+    /**
+     * [key] pressed on a hardware keyboard, as ViewRootImpl takes it: a navigation key first takes
+     * the window out of touch mode, and one no view takes moves the focus the key's way.
+     */
+    private static void press(View root, int key) {
+        View window = root.getRootView();
+        touchMode(root, false);
+        ShadowLooper.idleMainLooper();
+        KeyEvent down = new KeyEvent(KeyEvent.ACTION_DOWN, key);
+        if (!window.dispatchKeyEvent(down)) {
+            View focused = window.findFocus();
+            if (focused == null) {
+                window.restoreDefaultFocus();
+            } else {
+                int direction = key == KeyEvent.KEYCODE_TAB ? View.FOCUS_FORWARD : View.FOCUS_DOWN;
+                View next = focused.focusSearch(direction);
+                if (next != null && next != focused) next.requestFocus(direction);
+            }
+        }
+        window.dispatchKeyEvent(KeyEvent.changeAction(down, KeyEvent.ACTION_UP));
+        ShadowLooper.idleMainLooper();
+    }
+
+    private static void touchMode(View view, boolean value) {
+        Object root = ReflectionHelpers.callInstanceMethod(view, "getViewRootImpl");
+        assertNotNull("the screen isn't in a window", root);
+        ReflectionHelpers.callInstanceMethod(root, "ensureTouchMode",
+                ReflectionHelpers.ClassParameter.from(boolean.class, value));
+        assertEquals(value, view.isInTouchMode());
     }
 
     private void assertCalm(String what, EditText search) {
