@@ -532,6 +532,50 @@ public class SuggestedStoriesTest {
         }
     }
 
+    /**
+     * A Page's story stays gray after another list reads the same story unwatched (#666). The story
+     * viewer and a single story shown elsewhere bring a tray of their own with only that bucket, which
+     * can read a Page's story unwatched while Home's tray reads it watched, and the last list noted
+     * used to win, so the Page's tile lost its gray at its next layout. Only a newer story, one that
+     * leaves later, turns a watched tile back to unwatched.
+     */
+    @Test
+    public void grayOutWatchedStoriesKeepsAPagesWatchedStoryUntilANewOneComes() {
+        SuggestedStories.forgetTileNamesForTests();
+        Settings.GRAY_WATCHED_STORIES.save(true);
+        try {
+            long leaves = 1_765_000_000L;
+            Bucket page = new Bucket(false, null).ownedBy("Page").named("National Geographic");
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(page.expiring(leaves).watched(),
+                    new Bucket(false, null).ownedBy("User").named("Kate")));
+            assertEquals(Boolean.TRUE, SuggestedStories.watchedTile("National Geographic's story"));
+
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(page.expiring(leaves)));
+            assertEquals("the same story read unwatched by its own list", Boolean.TRUE,
+                    SuggestedStories.watchedTile("National Geographic's story"));
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(page));
+            assertEquals("a copy that doesn't say when it leaves", Boolean.TRUE,
+                    SuggestedStories.watchedTile("National Geographic's story"));
+
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(page.expiring(leaves + 3_600)));
+            assertEquals("a new story leaves later", Boolean.FALSE,
+                    SuggestedStories.watchedTile("National Geographic's story"));
+            assertEquals(Boolean.FALSE, SuggestedStories.watchedTile("Kate's story, unseen story"));
+
+            // A suggested Page you don't follow keeps its gray the same way.
+            Bucket unfollowed = new Bucket(true, null).ownedBy("Page").named("NASA").expiring(leaves);
+            Settings.HIDE_SUGGESTED_STORIES.save(false);
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(unfollowed.watched()));
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(unfollowed));
+            assertEquals(Boolean.TRUE, SuggestedStories.watchedTile("NASA's story, Suggested"));
+            assertTrue(statusLine(), statusLine().endsWith(" 0 missing"));
+        } finally {
+            Settings.GRAY_WATCHED_STORIES.resetToDefault();
+            Settings.HIDE_SUGGESTED_STORIES.resetToDefault();
+            SuggestedStories.forgetTileNamesForTests();
+        }
+    }
+
     /** Switched off, no tray notes a name, and a build whose name stub is unfilled notes none and says so. */
     @Test
     public void grayOutWatchedStoriesOffOrUnfilledNotesNoName() {

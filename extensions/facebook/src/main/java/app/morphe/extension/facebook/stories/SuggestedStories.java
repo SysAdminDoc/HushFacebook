@@ -197,12 +197,26 @@ public final class SuggestedStories {
      * Home's row draws a tile per bucket and names nothing else of it, so its tile finds its bucket
      * by the name its label reads out. Filled as each tray comes in, newest last. Guarded by itself.
      */
-    private static final LinkedHashMap<String, Boolean> tileNames = new LinkedHashMap<String, Boolean>() {
+    private static final LinkedHashMap<String, TileNote> tileNames = new LinkedHashMap<String, TileNote>() {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+        protected boolean removeEldestEntry(Map.Entry<String, TileNote> eldest) {
             return size() > TILE_NAMES;
         }
     };
+
+    /** What a tray said of one owner's story for Gray out watched stories: watched or not, and when it leaves. */
+    private static final class TileNote {
+        final boolean watched;
+
+        /** The bucket's expiration_time in seconds, or null when it couldn't be read. */
+        @Nullable
+        final Long expires;
+
+        TileNote(boolean watched, @Nullable Long expires) {
+            this.watched = watched;
+            this.expires = expires;
+        }
+    }
 
     /** A tray's buckets, read through the stubs the patch filled in or through a test's stand-in. */
     interface Buckets {
@@ -623,12 +637,40 @@ public final class SuggestedStories {
         HookStatus.bound(FamilyNames.SUGGESTED_STORIES, "tray bucket#" + OWNER_FIELD + "." + NAME_FIELD);
         String key = ((String) name).trim();
         boolean watched = watched(bucket, access);
+        Long expires = leavesAt(bucket, access);
+        TileNote note;
         synchronized (tileNames) {
+            TileNote before = tileNames.get(key);
+            // The story viewer and a single story shown in the feed bring a tray of that bucket alone,
+            // which can read a Page's watched story unwatched. A watched story stays watched until a
+            // newer one comes, one that leaves later, or while the tray can't say when it leaves.
+            boolean keep = !watched && before != null && before.watched && !newer(expires, before.expires);
+            note = keep ? before : new TileNote(watched, expires);
             // Newest last, so a full map lets go of the names of trays long gone first.
             tileNames.remove(key);
-            tileNames.put(key, watched);
+            tileNames.put(key, note);
         }
-        return watched;
+        return note.watched;
+    }
+
+    /**
+     * Whether a story leaving at [copy] is newer than one noted leaving at [noted]: later, or not
+     * known to be older because the note doesn't say when it leaves.
+     */
+    private static boolean newer(@Nullable Long copy, @Nullable Long noted) {
+        return noted == null || (copy != null && copy > noted);
+    }
+
+    /** A bucket's expiration_time in seconds, or null when it can't be read. Never throws. */
+    @Nullable
+    private static Long leavesAt(Object bucket, Buckets access) {
+        try {
+            Object expires = access.expires(bucket);
+            return expires instanceof Long ? (Long) expires : null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "bucket id and expiration", failure);
+            return null;
+        }
     }
 
     /**
@@ -644,11 +686,11 @@ public final class SuggestedStories {
             String best = null;
             Boolean answer = null;
             synchronized (tileNames) {
-                for (Map.Entry<String, Boolean> entry : tileNames.entrySet()) {
+                for (Map.Entry<String, TileNote> entry : tileNames.entrySet()) {
                     String name = entry.getKey();
                     if ((best == null || name.length() > best.length()) && text.contains(name)) {
                         best = name;
-                        answer = entry.getValue();
+                        answer = entry.getValue().watched;
                     }
                 }
             }

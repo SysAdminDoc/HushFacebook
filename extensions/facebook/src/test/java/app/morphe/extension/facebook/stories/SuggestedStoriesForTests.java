@@ -44,7 +44,8 @@ public final class SuggestedStoriesForTests {
      * Stands in for a bucket: its is_story_bucket_suggested flag, its first label, or null for a
      * bucket with none, its story_bucket_type, which is STORY unless a test says otherwise, its
      * is_bucket_seen_by_viewer flag, its owner's type name, null for a bucket with no owner, its
-     * owner's id and its owner's name.
+     * owner's id, its owner's name and its expiration_time, or null for a bucket whose expiration the
+     * stand-in can't read.
      */
     public static final class Bucket {
         public final boolean suggested;
@@ -54,17 +55,18 @@ public final class SuggestedStoriesForTests {
         public final Object owner;
         public final Object ownerId;
         public final Object ownerName;
+        public final Long expires;
 
         public Bucket(boolean suggested, Object label) {
             this(suggested, label, Type.STORY);
         }
 
         public Bucket(boolean suggested, Object label, Object type) {
-            this(suggested, label, type, false, null, null, null);
+            this(suggested, label, type, false, null, null, null, null);
         }
 
         private Bucket(boolean suggested, Object label, Object type, boolean seen, Object owner, Object ownerId,
-                Object ownerName) {
+                Object ownerName, Long expires) {
             this.suggested = suggested;
             this.label = label;
             this.type = type;
@@ -72,6 +74,7 @@ public final class SuggestedStoriesForTests {
             this.owner = owner;
             this.ownerId = ownerId;
             this.ownerName = ownerName;
+            this.expires = expires;
         }
 
         /** A bucket of [type] that no flag or label marks. */
@@ -81,22 +84,27 @@ public final class SuggestedStoriesForTests {
 
         /** This bucket, watched to its last story. */
         public Bucket watched() {
-            return new Bucket(suggested, label, type, true, owner, ownerId, ownerName);
+            return new Bucket(suggested, label, type, true, owner, ownerId, ownerName, expires);
         }
 
         /** This bucket, posted by an owner whose type name is [typeName], such as "User" or "Page". */
         public Bucket ownedBy(Object typeName) {
-            return new Bucket(suggested, label, type, seen, typeName, ownerId, ownerName);
+            return new Bucket(suggested, label, type, seen, typeName, ownerId, ownerName, expires);
         }
 
         /** This bucket, posted by the owner with this id. */
         public Bucket postedBy(Object id) {
-            return new Bucket(suggested, label, type, seen, owner, id, ownerName);
+            return new Bucket(suggested, label, type, seen, owner, id, ownerName, expires);
         }
 
         /** This bucket, posted by the owner with this name. */
         public Bucket named(Object name) {
-            return new Bucket(suggested, label, type, seen, owner, ownerId, name);
+            return new Bucket(suggested, label, type, seen, owner, ownerId, name, expires);
+        }
+
+        /** This bucket, its last story leaving at [seconds] since 1970. */
+        public Bucket expiring(long seconds) {
+            return new Bucket(suggested, label, type, seen, owner, ownerId, ownerName, seconds);
         }
 
         @Override
@@ -163,6 +171,12 @@ public final class SuggestedStoriesForTests {
         @Override
         public Object ownerName(Object bucket) {
             return ((Bucket) bucket).ownerName;
+        }
+
+        @Override
+        public Object expires(Object bucket) {
+            Long expires = ((Bucket) bucket).expires;
+            return expires == null ? SuggestedStories.UNPATCHED : expires;
         }
 
         @Override
