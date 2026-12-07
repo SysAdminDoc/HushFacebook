@@ -353,23 +353,9 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Show feed reels uncropped leaves feed reels as Facebook frames them.")
         }
-        // #581: a tall video posted as a plain feed video, held to the same wider shape by Facebook's
-        // shape clamp and cut by its feed video sizer's frame.
-        try {
-            uncropFeedVideoShapes()
-        } catch (exception: PatchException) {
-            patchLog.warning("${exception.message}, so Show feed reels uncropped leaves tall feed videos at Facebook's shape.")
-        }
-        try {
-            uncropFeedVideoFrames()
-        } catch (exception: PatchException) {
-            patchLog.warning("${exception.message}, so Show feed reels uncropped leaves tall feed videos in Facebook's frame.")
-        }
-        try {
-            uncropFeedVideoRender()
-        } catch (exception: PatchException) {
-            patchLog.warning("${exception.message}, so Show feed reels uncropped leaves tall feed videos at a shape Facebook settled on.")
-        }
+        // #581: a tall video posted as a plain feed video, cut by its feed video sizer's frame and held
+        // to a wider shape by the rich video component.
+        uncropFeedVideos { patchLog.warning(it) }
         // #649: the Reels tab's themed context, whose resources give its text a size of its own.
         try {
             scaleReelsText()

@@ -134,13 +134,15 @@ internal fun BytecodePatchContext.uncropFeedReels() {
  * - The rich video component then takes the frame's shape and holds it to the server minimum again
  *   with a static (DDD)D clamp, (value, least, most), the one the reel unit's helper above asks too.
  *
- * Two hooks, both under Show feed reels uncropped: every return of the clamp hands its answer and
- * the value it was given to the extension, and every VideoSize the framer builds hands its height
- * and the video's height to the extension first.
+ * Two hooks, both under Show feed reels uncropped: every VideoSize the framer builds hands its height
+ * and the video's height to the extension first, and each clamp answer the rich video component's
+ * render takes goes to the extension beside the media's own shape (below).
+ * - The clamp itself stays Facebook's (#688, read from 589 arm64, 2026-12-07). It's shared: the
+ *   sizer's shape answer (LX/06G2;->A01) asks it too, and every screen that sizes a video through
+ *   that sizer goes by it (LX/06G2;->A06, LX/02nM;->A01), the viewer a feed reel opens in among
+ *   them. A hook at its returns gave that viewer the feed's shape on one pass and Facebook's on the
+ *   next, so a reel opened from the feed filled the screen and then shrank to fit.
  */
-
-/** The clamp's answer first, then the shape it was given; the shape to return comes back. */
-internal const val FEED_VIDEO_CLAMP_HOOK = "$FEED_REEL_SHAPE->clamp(DD)D"
 
 /** The frame's height first, then the video's at the same width; the frame's height comes back. */
 internal const val FEED_VIDEO_FRAME_HOOK = "$FEED_REEL_SHAPE->frameHeight(II)I"
@@ -183,55 +185,6 @@ internal fun shapeClampCalls(helper: Method): List<MethodReference> =
 /** The shape clamps among what [helper] calls, each looked up in its class through [lookup]. */
 internal fun shapeClamps(helper: Method, lookup: (String) -> ClassDef?): List<Method> =
     shapeClampCalls(helper).mapNotNull { call -> lookup(call.definingClass)?.let { resolveStatic(it, call) } }.filter(::isShapeClamp)
-
-/**
- * The register holding [clamp]'s first parameter, the shape it's given, which every return hands to
- * the extension beside its answer. It has to stay that shape to the end and, as a pair, sit low
- * enough for a plain invoke, and so does every answer. Throws, naming what differs, otherwise.
- */
-internal fun shapeClampValueRegister(clamp: Method): Int {
-    val implementation = clamp.implementation ?: refuseShape("${clamp.label()} has no body")
-    // Static with three doubles, so the parameters are the top six registers.
-    val value = implementation.registerCount - 6
-    if (value < 0 || value + 1 > 15) refuseShape("${clamp.label()} keeps its shape in v$value, past what a four-bit invoke reaches")
-    val instructions = implementation.instructions.toList()
-    if (instructions.any { writesRegister(it, value) || writesRegister(it, value + 1) }) {
-        refuseShape("${clamp.label()} overwrites its shape in v$value")
-    }
-    val returns = instructions.filter { it.opcode == Opcode.RETURN_WIDE }
-    if (returns.isEmpty()) refuseShape("${clamp.label()} never returns a shape")
-    returns.forEach {
-        val answer = (it as OneRegisterInstruction).registerA
-        if (answer + 1 > 15) refuseShape("${clamp.label()} returns v$answer, past what a four-bit invoke reaches")
-    }
-    return value
-}
-
-/**
- * Show feed reels uncropped, for plain feed videos: every return of Facebook's shape clamp, the one
- * the feed reel's frame helper asks, hands the answer and the shape it was given to the extension,
- * which answers with the one to use. Refuses before anything changes.
- */
-internal fun BytecodePatchContext.uncropFeedVideoShapes() {
-    val helper = feedReelShapers(classDefByStrings(FEED_REEL_SPEC, StringComparisonType.EQUALS)).singleOrNull()
-        ?: refuseShape("expected one static (FbUserSession, ?, ?, ?, F)F beside \"$FEED_REEL_SPEC\" to find the shape clamp")
-    val clamps = shapeClamps(helper) { classDefByOrNull(it) }
-    val clamp = clamps.singleOrNull()
-        ?: refuseShape("expected one static (DDD)D holding 16:9 called by ${helper.label()}, found ${clamps.map { it.label() }}")
-    val value = shapeClampValueRegister(clamp)
-    val method = mutableClassDefBy(clamp.definingClass).findMutableMethodOf(clamp)
-    val returns = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_WIDE }.map { it.index }
-    for (index in returns.asReversed()) {
-        val answer = method.getInstruction<OneRegisterInstruction>(index).registerA
-        method.addInstructionsAtControlFlowLabel(
-            index,
-            """
-                invoke-static { v$answer, v${answer + 1}, v$value, v${value + 1} }, $FEED_VIDEO_CLAMP_HOOK
-                move-result-wide v$answer
-            """,
-        )
-    }
-}
 
 /** Whether [method] is the sizer's shape answer: static (GraphQLStoryAttachment, ?, Z)D. */
 internal fun isFeedVideoShaper(method: Method): Boolean {
@@ -309,12 +262,12 @@ internal fun BytecodePatchContext.uncropFeedVideoFrames() {
  *
  * - The render reads the video's own shape from its media first (a static (GraphQLMedia)D, LX/06GG;
  *   ->A00, width over height, 0 when either is missing) into a wide pair.
- * - With the story's style info, it clamps that very shape, and the clamp hook above keeps it.
+ * - With the story's style info, it clamps that very shape.
  * - Without, it clamps a shape it settled on elsewhere: the component's own float, else the sizer's
  *   VideoSize, replaced by a crop shape from the media's playback info when that gives one
  *   (LX/06GI;->A02's two Doubles). For a 9:16 reel that value can already be 4:5, the server's
- *   minimum, and the clamp hook compares the answer only with the value given, so it saw nothing to
- *   undo and the frame stayed 4:5.
+ *   minimum, so comparing the clamp's answer with the value it was given found nothing to undo and
+ *   the frame stayed 4:5.
  * - On that path the render reuses the media shape's pair for the server's minimum before the clamp
  *   (an earlier 589 download kept it), so the hook reads the shape again from the media object, a
  *   register the render still holds unchanged at every clamp answer it takes.
@@ -322,6 +275,23 @@ internal fun BytecodePatchContext.uncropFeedVideoFrames() {
  *   and answers the taller within the room. Both pairs go through four locals nothing reads there,
  *   side by side for the range call.
  */
+
+/**
+ * Show feed reels uncropped for tall plain feed videos, each hook that can't be placed handed to
+ * [warn] with what it leaves as Facebook has it.
+ */
+internal fun BytecodePatchContext.uncropFeedVideos(warn: (String) -> Unit) {
+    try {
+        uncropFeedVideoFrames()
+    } catch (exception: PatchException) {
+        warn("${exception.message}, so Show feed reels uncropped leaves tall feed videos in Facebook's frame.")
+    }
+    try {
+        uncropFeedVideoRender()
+    } catch (exception: PatchException) {
+        warn("${exception.message}, so Show feed reels uncropped leaves tall feed videos at a shape Facebook settled on.")
+    }
+}
 
 /** The clamp's answer first, then the media's own shape; the shape to use comes back. */
 internal const val FEED_VIDEO_WHOLE_HOOK = "$FEED_REEL_SHAPE->videoShape(DD)D"
