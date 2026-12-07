@@ -205,6 +205,32 @@ public class FeedReelShapeTest {
         assertTrue(missing, missing.contains("a working '" + FeedReelShape.FRAME_HOOK + "' hook"));
     }
 
+    /**
+     * The rich video component (#581, still cut down on 0.27.0): its clamp was handed a shape Facebook
+     * had already settled at 4:5 for a 9:16 video, so the answer and the value matched. Given the
+     * media's own shape after the clamp, the frame takes it, within the screen's room, and counts it.
+     */
+    @Test
+    public void aFeedVideoAlreadySettledAtFourByFiveTakesTheMediasShape() {
+        assertEquals("a feed video was reshaped with the switch off", FOUR_BY_FIVE, FeedReelShape.videoShape(FOUR_BY_FIVE, REEL), 0d);
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        assertEquals("a 4:5 answer kept cutting a 9:16 video", REEL, FeedReelShape.videoShape(FOUR_BY_FIVE, REEL), 1e-6d);
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        double shown = FeedReelShape.videoShape(FOUR_BY_FIVE, 0.2d);
+        assertTrue("a very tall video went past the screen's room: " + shown,
+                shown > 0.2d && shown < FOUR_BY_FIVE && shown > (double) screen.widthPixels / screen.heightPixels);
+        assertEquals("a wide video changed", 16d / 9d, FeedReelShape.videoShape(16d / 9d, 2.4d), 0d);
+        assertEquals("a video with no shape changed", FOUR_BY_FIVE, FeedReelShape.videoShape(FOUR_BY_FIVE, 0d), 0d);
+        assertEquals("a video in its own frame changed", REEL, FeedReelShape.videoShape(REEL, REEL), 0d);
+        String counted = null;
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(FeedReelShape.VIDEO_KEPT + " 2")) counted = line;
+        }
+        assertNotNull("no " + FamilyNames.REEL_DECLUTTER + " line counting both: " + HookStatus.report(), counted);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a feed video was reshaped while paused", FOUR_BY_FIVE, FeedReelShape.videoShape(FOUR_BY_FIVE, REEL), 0d);
+    }
+
     /** A switch that can't be read keeps Facebook's frame, and the report names the hook. */
     @Test
     public void aSwitchThatCantBeReadKeepsFacebooksFrame() {

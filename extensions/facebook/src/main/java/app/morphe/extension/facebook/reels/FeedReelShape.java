@@ -24,7 +24,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>A tall video posted as a plain feed video is drawn by the rich video attachment, not the reel
  * unit, so the same switch also takes two of its hooks: Facebook's shape clamp, which holds a video's
  * width over height to the server minimum, and the feed video sizer's frame height, which stops short
- * of the video's own height. Both keep the video whole within the same room.
+ * of the video's own height. Both keep the video whole within the same room. The rich video
+ * component can also clamp a shape it settled on before, already 4:5 for a tall reel, so a third
+ * hook gets that clamp's answer beside the video's own shape and keeps the taller.
  */
 public final class FeedReelShape {
     /** The member the report names once the helper has asked. */
@@ -44,6 +46,12 @@ public final class FeedReelShape {
 
     /** What the report counts each time a feed video's frame keeps the video's height. */
     static final String FRAME_KEPT = "Feed video frame kept whole";
+
+    /** The member the report names once the rich video component has asked. */
+    static final String VIDEO_HOOK = "Show feed videos uncropped (video)";
+
+    /** What the report counts each time the rich video component takes the video's own shape. */
+    static final String VIDEO_KEPT = "Feed video took its own shape";
 
     /** Facebook's top bar, which its own tallest feed frame leaves room for, in dp. */
     static final float TOP_BAR_DP = 52f;
@@ -121,6 +129,31 @@ public final class FeedReelShape {
     static double taller(double facebooks, double video, double width, double room) {
         if (!(facebooks > 0) || !(video > 0) || !(width > 0) || !(room > 0) || !(facebooks > video)) return facebooks;
         return Math.min(facebooks, Math.max(video, width / room));
+    }
+
+    /**
+     * Injection point, right after the rich video component's shape clamp answers (#581): the shape,
+     * width over height, the clamp answered, and the video's own shape read from its media (0 when
+     * the media doesn't say). Without the story's style info the component clamps a shape it settled
+     * on elsewhere, which for a tall reel can already be the server's 4:5, so the clamp hook above
+     * sees nothing widened. Answers the shape to use. Never throws.
+     */
+    public static double videoShape(double facebooks, double media) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, VIDEO_HOOK);
+            if (!Utils.settingsReady() || !Settings.UNCROPPED_FEED_REELS.get()) return facebooks;
+            DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+            double shown = taller(facebooks, media, screen.widthPixels, room(screen));
+            if (shown != facebooks) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, VIDEO_KEPT);
+                Logger.printDebug(() -> "Feed video: Facebook " + facebooks + ", video " + media + ", shown " + shown);
+            }
+            return shown;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, VIDEO_HOOK, failure);
+            return facebooks;
+        }
     }
 
     /**
