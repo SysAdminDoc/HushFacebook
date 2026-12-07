@@ -312,7 +312,35 @@ public class VideoCommentBandTest {
         assertEquals("the scroller's video took the band its seek bar keeps", BAND, video(viewer));
         CommentSheetOptions.inFront(SHORTS_SCREEN);
         Settings.HIDE_UP_NEXT.save(false);
-        assertEquals("Up next kept its band", BAND, video(viewer));
+        assertEquals("Up next kept its band, and the gap over the kept time",
+                BAND + CommentSheetOptions.TIME_ROOM_GAP_DP, video(viewer));
+    }
+
+    /**
+     * #585, S22 589 2026-12-06: with Hide Up next off the UP NEXT pill keeps Facebook's band, and the
+     * kept seek bar's time, level with the video's bottom, drew over the caption's second line. The
+     * video keeps the gap more than the band, so the caption clears the time, while the seek bar and
+     * the pill stay in Facebook's band. With the time off, no bar kept, or the scroller a video tapped
+     * in Home opens, the band stays Facebook's.
+     */
+    @Test
+    public void aReelsTimeBesideUpNextLiftsTheCaptionClearOfIt() {
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
+        Settings.HIDE_UP_NEXT.save(false);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertTrue(render(viewer));
+        assertEquals("the video's edge stayed level with the time", BAND + CommentSheetOptions.TIME_ROOM_GAP_DP, video(viewer));
+        assertEquals("the seek bar left the band Up next keeps", BAND, seekBar());
+        assertTrue(statusLine().contains(CommentSheetOptions.TIME_OVER_UP_NEXT + " 1"));
+
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        assertEquals("with the time off the video left Facebook's band", BAND, video(viewer));
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertEquals("with no bar kept the video left Facebook's band", BAND, video(viewer));
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        CommentSheetOptions.inFront(MAIN_SCREEN);
+        assertEquals("the scroller's video left Facebook's band", BAND, video(viewer));
     }
 
     /** The full-screen video viewer's own comment bar hook doesn't move the Shorts viewer's seek bar. */

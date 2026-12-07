@@ -266,6 +266,9 @@ public final class CommentSheetOptions {
     /** Counted each time that video and its seek bar take only part of the band, leaving room for the kept bar and a reel's time. */
     static final String TIME_ROOM = "Video left room for the reel's time";
 
+    /** Counted each time that video keeps the band for UP NEXT and a little more, so the kept time clears the caption (#585). */
+    static final String TIME_OVER_UP_NEXT = "Video lifted its caption over the reel's time beside Up next";
+
     /**
      * How much of the band, in dp, a Shorts viewer video and its seek bar both take while a reel's
      * time stays up (Keep the progress bar with Show a reel's time). Facebook rests the caption on
@@ -1118,6 +1121,18 @@ public final class CommentSheetOptions {
         return Math.min(band, timeRoomBand(band) + TIME_ROOM_GAP_DP);
     }
 
+    /**
+     * The band, in dp, the video keeps while the UP NEXT pill keeps Facebook's band and a kept seek
+     * bar shows a reel's time (#585): Facebook's band and {@link #TIME_ROOM_GAP_DP} more. The seek
+     * bar and the pill stay in Facebook's band, and with the video's bottom level with the seek
+     * bar's band the time drew over the caption's second line (S22 589, 2026-12-06, "0:53 / 3:02"
+     * across "Here's what's up"), the 13 px overlap the gap clears where no pill keeps the band. The
+     * caption moves up with the video's edge alone.
+     */
+    static int upNextTimeBand(int band) {
+        return band + TIME_ROOM_GAP_DP;
+    }
+
     /** Keeps the screen in front up to date. */
     static final class Screens implements Application.ActivityLifecycleCallbacks {
         @Override
@@ -1186,7 +1201,8 @@ public final class CommentSheetOptions {
      * (#375), with the viewer's config. It sizes the videos before any of their roots has picked a
      * bar, so while Hide the video comment box is on the video keeps its full height and 0 comes back,
      * unless the config's root kept a bar ({@link #keptShortsBar}) or the UP NEXT pill keeps the band
-     * ({@link #bandKeptForUpNext}). While the seek bar is kept the video takes only part of it
+     * ({@link #bandKeptForUpNext}), a little more of it while the kept seek bar shows a reel's time
+     * there ({@link #upNextTimeBand}). While the seek bar is kept the video takes only part of it
      * ({@link #barRoomKept}). A list handed no config keeps Facebook's band, and so does the scroller
      * a video tapped in Home opens in the main screen: {@link #shortsSeekBarBand} leaves its seek bar
      * in Facebook's band, and on some phones its caption and side buttons follow the video's bottom,
@@ -1202,6 +1218,13 @@ public final class CommentSheetOptions {
                 return band;
             }
             boolean keeps = keepsBar(config);
+            if (!keeps && bandKeptForUpNext() && barRoomKept() && Settings.KEEP_PROGRESS_BAR_TIME.get()) {
+                HookStatus.counted(FAMILY, TIME_OVER_UP_NEXT);
+                int kept = upNextTimeBand(band);
+                bandLine(VIDEO_LINE, "video band " + band + " dp, " + kept + " kept for Up next and the reel's time (in front "
+                        + screenInFront + ")");
+                return kept;
+            }
             if (keeps || bandKeptForUpNext()) {
                 bandLine(VIDEO_LINE, "video band " + band + " dp kept (" + (keeps ? "its root kept a bar" : "Up next")
                         + ", in front " + screenInFront + ")");
