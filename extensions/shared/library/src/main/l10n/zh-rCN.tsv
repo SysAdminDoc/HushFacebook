@@ -870,6 +870,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	facebook.com 和 m.me 链接现在会在这里打开。
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	facebook.com 链接现在会在这里打开。
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s 把 Facebook 的部分网址据为己有，这会让此应用对应的链接开关再次关闭。点按后，在那里关闭“打开支持的链接”（较新的 Android 请选择“在浏览器中”），然后重新检查上面的“受支持的链接”。
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	%1$s 之前占用的网址现在会在这里打开。
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	%1$s 的设置没有打开。请从它的图标打开“应用信息”，然后进入“默认打开”。
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	正在保存…… 要取消，请打开 Hushfacebook 设置中的“下载”。
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it

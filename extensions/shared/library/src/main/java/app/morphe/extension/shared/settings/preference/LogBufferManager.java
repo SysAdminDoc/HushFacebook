@@ -370,6 +370,14 @@ public final class LogBufferManager {
 
     private static final List<ReportSection> REPORT_SECTIONS = new CopyOnWriteArrayList<>();
 
+    /**
+     * A declared address that doesn't open here because another app holds it (Hushfacebook #644):
+     * the holder by package when it's one of Meta's, otherwise only "another app". Nothing else
+     * after "none" passes unredacted.
+     */
+    private static final String HELD_BY = "none \\(held by (another app|com\\.(facebook|instagram|meta|oculus)\\.[a-z0-9_.]+"
+            + "|com\\.whatsapp(\\.[a-z0-9_]+)*)\\)";
+
     /** Adds a section after Hook status; a section registered twice is kept once. */
     public static void registerReportSection(ReportSection section) {
         if (section == null || REPORT_SECTIONS.contains(section)) return;
@@ -537,7 +545,8 @@ public final class LogBufferManager {
                 String state = arrow < 0 ? "" : line.substring(arrow + 4);
                 boolean domainState = declared != null && declared.contains(host)
                         && host.matches("[\\p{L}\\p{M}\\p{N}_.*-]+")
-                        && (state.equals("verified") || state.equals("selected") || state.equals("none") || state.equals("unknown"));
+                        && (state.equals("verified") || state.equals("selected") || state.equals("none") || state.equals("unknown")
+                                || state.matches(HELD_BY));
                 sectionText.append(domainState ? line : DiagnosticRedactor.redact(line)).append('\n');
             }
         }

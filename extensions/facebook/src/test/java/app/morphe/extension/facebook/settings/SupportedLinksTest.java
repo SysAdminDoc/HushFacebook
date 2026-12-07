@@ -12,8 +12,10 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.ResolveInfo;
@@ -38,6 +40,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowContextImpl;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowPackageManager;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
@@ -51,6 +54,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 
 /**
@@ -668,6 +672,102 @@ public class SupportedLinksTest {
         Intent started = shadowOf(controller.get()).getNextStartedActivity();
         assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, started.getAction());
         assertEquals("package:" + SupportedLinks.MESSENGER, started.getDataString());
+    }
+
+    /**
+     * An app with a page for https links to [hosts], or to any address when none are given, as a
+     * browser has. Android answers an address another app holds with that app alone, and one no app
+     * holds with browsers, which Robolectric doesn't model, so a test lists every handler.
+     */
+    private static void installLinkApp(String packageName, String label, String... hosts) {
+        PackageInfo info = new PackageInfo();
+        info.packageName = packageName;
+        info.applicationInfo = new ApplicationInfo();
+        info.applicationInfo.packageName = packageName;
+        info.applicationInfo.enabled = true;
+        info.applicationInfo.nonLocalizedLabel = label;
+        ShadowPackageManager packages = shadowOf(RuntimeEnvironment.getApplication().getPackageManager());
+        packages.installPackage(info);
+        ComponentName links = new ComponentName(packageName, packageName + ".LinkActivity");
+        packages.addActivityIfNotPresent(links);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        filter.addCategory(Intent.CATEGORY_BROWSABLE);
+        filter.addDataScheme("https");
+        for (String host : hosts) filter.addDataAuthority(host, null);
+        packages.addIntentFilterForActivity(links, filter);
+    }
+
+    /** The row titled [title] in the group under Supported links, or null. */
+    private static Preference linkRowTitled(HushfacebookPreferenceFragment page, String title) {
+        PreferenceGroup links = page.findPreference(KEY).getParent();
+        for (int i = 0; i < links.getPreferenceCount(); i++) {
+            if (title.equals(String.valueOf(links.getPreference(i).getTitle()))) return links.getPreference(i);
+        }
+        return null;
+    }
+
+    /**
+     * #644: an address whose switch keeps turning back off is one another app holds. The report
+     * names that app when it's one of Meta's, and says only "another app" for anything else. A
+     * browser takes every address and holds none of them, and an address that opens here isn't
+     * looked up.
+     */
+    @Test
+    public void theReportNamesTheAppHoldingAnAddressThatDoesntOpenHere() throws Exception {
+        installLinkApp("com.android.chrome", "Chrome");
+        installLinkApp("com.facebook.lite", "Facebook Lite", "fb.audio", "m.me");
+        installLinkApp("com.example.links", "Links", "work.meta.com");
+        Map<String, Integer> hosts = new LinkedHashMap<>();
+        hosts.put("fb.audio", NONE);
+        hosts.put("m.me", SELECTED);
+        hosts.put("work.meta.com", NONE);
+        hosts.put("www.facebook.com", NONE);
+        assertEquals(report("availability: reported", "link_handling_allowed: true",
+                "fb.audio -> none (held by com.facebook.lite)", "m.me -> selected",
+                "work.meta.com -> none (held by another app)", "www.facebook.com -> none"),
+                reportFor(state(true, hosts)));
+    }
+
+    /**
+     * #644: Facebook Lite, which the rows for Meta App Manager, Messenger and Instagram don't cover,
+     * holds addresses that don't open here. It gets a row by its own name, right under Supported
+     * links, that says so and opens its link page, and on the way back the row says when those
+     * addresses open here. A browser gets no row.
+     */
+    @Test
+    public void anotherAppHoldingAddressesGetsARowToItsLinkPage() throws Exception {
+        installLinkApp("com.android.chrome", "Chrome");
+        installLinkApp("com.facebook.lite", "Facebook Lite", "fb.audio", "fb.watch");
+        Map<String, Integer> hosts = facebookHosts(SELECTED, SELECTED, SELECTED, NONE, SELECTED, NONE);
+        hosts.put("fb.audio", NONE);
+        answer = state(true, hosts);
+        HushfacebookPreferenceFragment page = show(true);
+        Preference lite = linkRowTitled(page, "Facebook Lite");
+        assertNotNull("no row for the app holding fb.audio and fb.watch", lite);
+        assertNull("a browser got a row", linkRowTitled(page, "Chrome"));
+        assertEquals(L10n.isolate("Facebook Lite") + " holds some of Facebook's web addresses for itself, which turns this app's link "
+                + "switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your "
+                + "browser), then recheck Supported links above.", String.valueOf(lite.getSummary()));
+        PreferenceGroup links = lite.getParent();
+        int at = -1;
+        for (int i = 0; i < links.getPreferenceCount(); i++) if (links.getPreference(i) == lite) at = i;
+        assertEquals("not right under Supported links", page.findPreference(KEY), links.getPreference(at - 1));
+
+        assertTrue(lite.getOnPreferenceClickListener().onPreferenceClick(lite));
+        Intent started = shadowOf(controller.get()).getNextStartedActivity();
+        assertEquals(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, started.getAction());
+        assertEquals("package:com.facebook.lite", started.getDataString());
+
+        hosts.put("fb.audio", SELECTED);
+        hosts.put("fb.watch", SELECTED);
+        answer = state(true, hosts);
+        controller.pause().resume();
+        assertEquals("The addresses " + L10n.isolate("Facebook Lite") + " held open here now.", String.valueOf(linkRowTitled(page, "Facebook Lite").getSummary()));
+        hosts.put("m.me", SELECTED);
+        answer = state(true, hosts);
+        controller.pause().resume();
+        assertEquals("Facebook's web addresses open here now.", String.valueOf(linkRowTitled(page, "Facebook Lite").getSummary()));
     }
 
     /** Android 11 doesn't say where the links go, so with App Manager there the row shows and opens its page. */

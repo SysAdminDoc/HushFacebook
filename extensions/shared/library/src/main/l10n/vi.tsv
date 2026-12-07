@@ -873,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	Liên kết facebook.com và m.me giờ mở ở đây.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	Liên kết facebook.com giờ mở ở đây.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s giành một số địa chỉ web của Facebook cho riêng nó, khiến công tắc liên kết của ứng dụng này cho các địa chỉ đó tắt lại. Nhấn vào đây, tắt Mở đường liên kết được hỗ trợ ở đó (trên Android mới hơn, chọn Trong trình duyệt), rồi kiểm tra lại Đường liên kết được hỗ trợ ở trên.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	Các địa chỉ %1$s từng giành giờ mở ở đây.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	Không mở được cài đặt của %1$s. Hãy mở Thông tin ứng dụng từ biểu tượng của nó, rồi chọn Mở theo mặc định.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	Đang lưu... Để hủy, hãy mở Tải xuống trong cài đặt Hushfacebook.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it

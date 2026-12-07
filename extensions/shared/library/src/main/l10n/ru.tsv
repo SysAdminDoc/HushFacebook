@@ -895,6 +895,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	Ссылки facebook.com и m.me теперь открываются здесь.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	Ссылки facebook.com теперь открываются здесь.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s назначает себе некоторые веб-адреса Facebook, из-за чего переключатели ссылок этого приложения для них снова отключаются. Нажмите, отключите там параметр «Открывать поддерживаемые ссылки» (на новых версиях Android выберите «В браузере»), затем снова проверьте раздел «Поддерживаемые ссылки» выше.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	Адреса, которые занимало приложение %1$s, теперь открываются здесь.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	Не удалось открыть настройки %1$s. Откройте сведения о приложении через его значок, затем выберите «Открывать по умолчанию».
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	Сохранение... Чтобы отменить его, откройте раздел «Загрузки» в настройках Hushfacebook.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it

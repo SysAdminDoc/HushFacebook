@@ -586,6 +586,12 @@ Facebook will pick the quality videos play at.	سيختار فيسبوك الج�
 Facebook will run at the refresh rate your phone picks for it.	سيعمل فيسبوك بمعدل التحديث الذي يختاره هاتفك له.
 facebook.com and m.me links open here now.	تُفتح روابط facebook.com و m.me هنا الآن.
 facebook.com links open here now.	تُفتح روابط facebook.com هنا الآن.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s يحتفظ ببعض عناوين فيسبوك على الويب لنفسه، مما يعيد إيقاف مفاتيح روابط هذا التطبيق لها. اضغط، عطّل فتح الروابط المدعومة هناك (على أندرويد الأحدث، اختر في متصفحك)، ثم تحقق من الروابط المدعومة أعلاه.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	العناوين التي كان %1$s يحتفظ بها تُفتح هنا الآن.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	إعدادات %1$s لم تُفتح. افتح معلومات التطبيق من أيقونته، ثم الفتح افتراضيًا.
 Facebook's "On this day" memories stop showing up in your notifications.	ذكريات فيسبوك في هذا اليوم تتوقف عن الظهور في إشعاراتك.
 Facebook's choice	اختيار فيسبوك
 Facebook's connections go through the proxy at %1$s.	اتصالات فيسبوك تمر عبر الوسيط على %1$s.

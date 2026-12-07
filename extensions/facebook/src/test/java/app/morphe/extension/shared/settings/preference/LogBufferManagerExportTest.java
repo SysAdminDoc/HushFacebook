@@ -239,10 +239,14 @@ public class LogBufferManagerExportTest {
             @Override public String title() { return "MANIFEST HOST PROBE"; }
             @Override public java.util.List<String> lines() {
                 return java.util.Arrays.asList("declared.facebook.com -> selected", "unlisted.facebook.com -> none",
-                        "https://declared.facebook.com/private?account_id=private-account-probe -> selected");
+                        "https://declared.facebook.com/private?account_id=private-account-probe -> selected",
+                        // #644: an address another app holds says which, by package for Meta's apps.
+                        "held.facebook.com -> none (held by com.facebook.lite)", "lent.facebook.com -> none (held by another app)",
+                        "forged.facebook.com -> none (held by https://forged-holder.example/private)");
             }
             @Override public java.util.Set<String> declaredDomainHosts(java.util.List<String> snapshot) {
-                return java.util.Collections.singleton("declared.facebook.com");
+                return new java.util.HashSet<>(java.util.Arrays.asList("declared.facebook.com", "held.facebook.com",
+                        "lent.facebook.com", "forged.facebook.com"));
             }
         });
         try {
@@ -266,6 +270,9 @@ public class LogBufferManagerExportTest {
                 String text = export[1];
                 assertTrue(where + " holds no report: " + text, text.startsWith("MORPHE DIAGNOSTIC REPORT\n"));
                 assertTrue(where + " lost the declared domain state", text.contains("declared.facebook.com -> selected"));
+                assertTrue(where + " lost the app holding an address", text.contains("held.facebook.com -> none (held by com.facebook.lite)"));
+                assertTrue(where + " lost another app holding an address", text.contains("lent.facebook.com -> none (held by another app)"));
+                assertTrue(where + " kept a holder that isn't a package", !text.contains("forged-holder.example"));
                 assertTrue(where + " exempted an ordinary section's host", !text.contains("ordinary.facebook.com"));
                 assertTrue(where + " exempted an undeclared host", !text.contains("unlisted.facebook.com"));
                 assertTrue(where + " leaked a visited path or account", !text.contains("/private") && !text.contains("private-account-probe"));

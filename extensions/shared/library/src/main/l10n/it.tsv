@@ -873,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	Ora i link facebook.com e m.me si aprono qui.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	Ora i link facebook.com si aprono qui.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s rivendica per sé alcuni indirizzi web di Facebook, e questo disattiva di nuovo gli interruttori dei link di questa app per quegli indirizzi. Tocca, disattiva Apri link supportati lì (sulle versioni più recenti di Android scegli Nel browser), poi ricontrolla Link supportati qui sopra.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	Ora gli indirizzi che %1$s rivendicava si aprono qui.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	Le impostazioni di %1$s non si sono aperte. Apri Informazioni app dalla sua icona, poi Apri per impostazione predefinita.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	Salvataggio... Per annullare, apri Download nelle impostazioni di Hushfacebook.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it

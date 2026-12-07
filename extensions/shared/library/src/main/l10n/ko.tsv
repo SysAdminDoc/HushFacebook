@@ -873,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	이제 facebook.com과 m.me 링크가 여기에서 열려요.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	이제 facebook.com 링크가 여기에서 열려요.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s 앱이 Facebook 웹 주소 일부를 가져가서 그 주소에 대한 이 앱의 링크 스위치가 다시 꺼져요. 탭한 다음 거기에서 "지원되는 링크 열기"를 끄고(최신 Android에서는 "브라우저에서" 선택), 위의 "지원되는 링크"를 다시 확인하세요.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	이제 %1$s 앱이 가져갔던 주소가 여기에서 열려요.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	%1$s 설정이 열리지 않았어요. 앱 아이콘에서 앱 정보를 연 다음 "기본으로 열기"를 여세요.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	저장하는 중… 취소하려면 Hushfacebook 설정에서 다운로드를 여세요.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it

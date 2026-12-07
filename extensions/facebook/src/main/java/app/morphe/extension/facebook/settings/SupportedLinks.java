@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.settings;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.verify.domain.DomainVerificationManager;
 import android.content.pm.verify.domain.DomainVerificationUserState;
 import android.net.Uri;
@@ -17,12 +18,14 @@ import androidx.annotation.RequiresApi;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
@@ -153,6 +156,8 @@ final class SupportedLinks {
     static final class Snapshot {
         final State state;
         private final Set<String> openHosts = new HashSet<>();
+        /** The addresses that don't open here while link handling is on, which another app may hold. */
+        private final Set<String> closedHosts = new TreeSet<>();
 
         private Snapshot(State state) {
             this.state = state;
@@ -167,10 +172,142 @@ final class SupportedLinks {
                     if (value != null && (value == DomainVerificationUserState.DOMAIN_STATE_SELECTED
                             || value == DomainVerificationUserState.DOMAIN_STATE_VERIFIED)) {
                         openHosts.add(host.getKey());
+                    } else if (value != null && value == DomainVerificationUserState.DOMAIN_STATE_NONE
+                            && host.getKey() != null) {
+                        closedHosts.add(host.getKey());
                     }
                 }
             }
         }
+    }
+
+    /**
+     * An app other than Meta App Manager, Messenger and Instagram that holds some of Facebook's
+     * addresses, so their switches on this app's Open by default page turn themselves back off
+     * (#644): Facebook Lite, or any app Android approved for one of them.
+     */
+    static final class OtherHolder {
+        final String packageName;
+        final String label;
+        /** The addresses it held when the page was built. */
+        final Set<String> hosts;
+
+        OtherHolder(String packageName, String label, Set<String> hosts) {
+            this.packageName = packageName;
+            this.label = label;
+            this.hosts = hosts;
+        }
+    }
+
+    /**
+     * A host no app declares (.invalid never resolves). Android answers it with browsers alone, so
+     * they can be told apart from an app holding an address.
+     */
+    static final String NO_APP_HOST = "hushfacebook.invalid";
+
+    /**
+     * The app Android sends each of [hosts] to instead of this one, by host. From Android 12 a web
+     * address goes to the one app approved or verified for it, or to browsers when no app is, so
+     * what's left once browsers and this app are taken out holds it. Wildcard hosts aren't
+     * addresses and are left out, and so is every host on a phone without a browser, where Android
+     * offers every app that names an address. Never throws.
+     */
+    static Map<String, String> holders(@Nullable Context context, Collection<String> hosts) {
+        Map<String, String> held = new TreeMap<>();
+        if (context == null || hosts.isEmpty()) return held;
+        try {
+            PackageManager packages = context.getPackageManager();
+            Set<String> browsers = handlers(packages, NO_APP_HOST);
+            if (browsers.isEmpty()) return held;
+            for (String host : hosts) {
+                if (host == null || host.startsWith("*.")) continue;
+                Set<String> apps = handlers(packages, host);
+                apps.removeAll(browsers);
+                apps.remove(context.getPackageName());
+                if (!apps.isEmpty()) held.put(host, apps.iterator().next());
+            }
+        } catch (RuntimeException unreadable) {
+            Logger.printInfo(() -> "Link holders unreadable: " + unreadable.getClass().getSimpleName());
+        }
+        return held;
+    }
+
+    /** The packages Android offers for an https link to [host], sorted. */
+    private static Set<String> handlers(PackageManager packages, String host) {
+        Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/"));
+        view.addCategory(Intent.CATEGORY_BROWSABLE);
+        Set<String> apps = new TreeSet<>();
+        List<ResolveInfo> found = packages.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY);
+        if (found == null) return apps;
+        for (ResolveInfo info : found) {
+            if (info != null && info.activityInfo != null && info.activityInfo.packageName != null) {
+                apps.add(info.activityInfo.packageName);
+            }
+        }
+        return apps;
+    }
+
+    /**
+     * Whether [packageName] is one of Meta's apps, which the report may name. Any other holder is
+     * "another app" there: the report doesn't say which apps a person has.
+     */
+    static boolean isMetas(String packageName) {
+        if (packageName == null || !packageName.matches("[a-z0-9_.]+")) return false;
+        return packageName.startsWith("com.facebook.") || packageName.startsWith("com.instagram.")
+                || packageName.startsWith("com.meta.") || packageName.startsWith("com.oculus.")
+                || packageName.equals("com.whatsapp") || packageName.startsWith("com.whatsapp.");
+    }
+
+    /**
+     * The apps holding an address that doesn't open here, other than the ones {@link Holder} has rows
+     * for, in package order, with what they hold. Read from the same answer as the rows. Never throws.
+     */
+    static List<OtherHolder> otherHolders(@Nullable Context context, Snapshot snapshot) {
+        List<OtherHolder> others = new ArrayList<>();
+        if (context == null || snapshot.closedHosts.isEmpty()) return others;
+        Set<String> covered = new HashSet<>();
+        for (Holder holder : Holder.values()) covered.add(holder.packageName);
+        Map<String, Set<String>> byApp = new TreeMap<>();
+        for (Map.Entry<String, String> held : holders(context, snapshot.closedHosts).entrySet()) {
+            if (covered.contains(held.getValue())) continue;
+            Set<String> hosts = byApp.get(held.getValue());
+            if (hosts == null) byApp.put(held.getValue(), hosts = new TreeSet<>());
+            hosts.add(held.getKey());
+        }
+        for (Map.Entry<String, Set<String>> app : byApp.entrySet()) {
+            others.add(new OtherHolder(app.getKey(), label(context, app.getKey()), app.getValue()));
+        }
+        return others;
+    }
+
+    /** [packageName]'s name on the phone, or the package when it has none. Never throws. */
+    private static String label(Context context, String packageName) {
+        try {
+            PackageManager packages = context.getPackageManager();
+            CharSequence label = packages.getApplicationLabel(packages.getApplicationInfo(packageName, 0));
+            if (label != null && label.length() > 0) return label.toString();
+        } catch (PackageManager.NameNotFoundException | RuntimeException unreadable) {
+            // Gone since the lookup, or unreadable: the package still names it.
+        }
+        return packageName;
+    }
+
+    /** {@link #holderSummary} for an app {@link #otherHolders} found. */
+    static String otherHolderSummary(OtherHolder holder, Snapshot snapshot) {
+        if (snapshot.state == State.VERIFIED || snapshot.state == State.SELECTED) {
+            return L10n.t("Facebook's web addresses open here now.");
+        }
+        String name = L10n.isolate(holder.label);
+        if (snapshot.openHosts.containsAll(holder.hosts)) return L10n.f("The addresses %1$s held open here now.", name);
+        return L10n.f("%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for "
+                + "them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then "
+                + "recheck Supported links above.", name);
+    }
+
+    /** What the toast says when [holder]'s link page didn't open. */
+    static String otherHolderNotOpened(OtherHolder holder) {
+        return L10n.f("%1$s's settings didn't open. Open App info from its icon, then Open by default.",
+                L10n.isolate(holder.label));
     }
 
     /** What Android says about this app's links, or UNKNOWN when it couldn't be read. */
@@ -241,7 +378,22 @@ final class SupportedLinks {
                         sorted.put(name, state);
                     }
                     if (invalid) lines.add("domains: unknown (invalid host data)");
-                    for (Map.Entry<String, String> host : sorted.entrySet()) lines.add(host.getKey() + " -> " + host.getValue());
+                    // An address whose switch keeps turning back off is one another app holds (#644):
+                    // say which, by package for Meta's apps and only as another app for the rest.
+                    Map<String, String> held = new HashMap<>();
+                    if (user.isLinkHandlingAllowed()) {
+                        List<String> closed = new ArrayList<>();
+                        for (Map.Entry<String, String> host : sorted.entrySet()) {
+                            if ("none".equals(host.getValue())) closed.add(host.getKey());
+                        }
+                        held = holders(context, closed);
+                    }
+                    for (Map.Entry<String, String> host : sorted.entrySet()) {
+                        String holder = held.get(host.getKey());
+                        String state = holder == null ? host.getValue()
+                                : host.getValue() + " (held by " + (isMetas(holder) ? holder : "another app") + ")";
+                        lines.add(host.getKey() + " -> " + state);
+                    }
                 }
                 return lines;
             }
@@ -351,6 +503,11 @@ final class SupportedLinks {
 
     /** The same pages for [holder]; Meta App Manager is a system app and so hidden from most app lists. */
     static List<Intent> holderIntents(Holder holder) {
+        return linkPages(holder.packageName);
+    }
+
+    /** The same pages for an app {@link #otherHolders} found. */
+    static List<Intent> otherHolderIntents(OtherHolder holder) {
         return linkPages(holder.packageName);
     }
 

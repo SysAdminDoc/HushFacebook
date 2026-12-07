@@ -194,6 +194,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String CHECK_NOW = "action_check_for_release";
     /** The Supported links row's key. It stores nothing either. */
     static final String SUPPORTED_LINKS = "action_supported_links";
+    /** The start of the key of each row for another app holding Facebook's addresses, numbered (#644). */
+    static final String OTHER_LINK_HOLDER = "action_link_holder_";
     /** The key of the overview row saying which download has sharp icons for this screen (#365). */
     static final String SOFT_ICONS = "action_soft_icons";
     /** The key of the row naming the default patches this build lacks. It stores nothing either. */
@@ -211,6 +213,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** The row that asks GitHub for the newest release now, and says what the last try found. */
     @Nullable
     private Preference checkNowRow;
+
+    /** Each row for another app holding Facebook's addresses, by key, as the page was built (#644). */
+    private final Map<String, SupportedLinks.OtherHolder> otherLinkHolders = new HashMap<>();
 
     /** Where a settings file waiting on the person's answer is kept across the page being rebuilt. */
     static final String PENDING_IMPORT_STATE = "hushfacebook_pending_import";
@@ -832,6 +837,25 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             });
             rows.add(row);
         }
+        // Any other app holding an address that doesn't open here, Facebook Lite among them (#644),
+        // under its own name on the phone.
+        otherLinkHolders.clear();
+        List<SupportedLinks.OtherHolder> others = SupportedLinks.otherHolders(context, snapshot);
+        for (int i = 0; i < others.size(); i++) {
+            SupportedLinks.OtherHolder other = others.get(i);
+            String key = OTHER_LINK_HOLDER + i;
+            Row row = new Row(context);
+            row.setKey(key);
+            row.setTitle(other.label);
+            row.setPersistent(false);
+            row.setSummary(SupportedLinks.otherHolderSummary(other, snapshot));
+            row.setOnPreferenceClickListener(p -> {
+                openLinkPage(SupportedLinks.otherHolderIntents(other), "link holder", SupportedLinks.otherHolderNotOpened(other));
+                return true;
+            });
+            otherLinkHolders.put(key, other);
+            rows.add(row);
+        }
         return rows;
     }
 
@@ -844,6 +868,10 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         for (SupportedLinks.Holder holder : SupportedLinks.Holder.values()) {
             Preference holderRow = findPreference(holder.rowKey);
             if (holderRow != null) holderRow.setSummary(SupportedLinks.holderSummary(holder, snapshot));
+        }
+        for (Map.Entry<String, SupportedLinks.OtherHolder> other : otherLinkHolders.entrySet()) {
+            Preference otherRow = findPreference(other.getKey());
+            if (otherRow != null) otherRow.setSummary(SupportedLinks.otherHolderSummary(other.getValue(), snapshot));
         }
     }
 
