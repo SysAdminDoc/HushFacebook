@@ -34,6 +34,7 @@ import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.resignedtrust.fbnsSignersPatch
+import app.morphe.patches.facebook.misc.resignedtrust.ownSignersPatch
 import app.morphe.patches.facebook.notifications.pushDiagnosticsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.executeBytecode
@@ -195,6 +196,10 @@ val settingsPatch = patch(
     // A re-signed build's push service rejects Facebook and restarts itself in a loop unless its
     // signer read gets the original certificate, whatever was picked. See FbnsSignersPatch.kt.
     dependsOn(fbnsSignersPatch)
+    // A re-signed build doesn't trust its own package, so screens Facebook guards, a Marketplace
+    // listing from the feed among them, don't open unless its signers reader gets the original
+    // certificate, whatever was picked (#676). See ownSignersPatch in RestoreTrustPatch.kt.
+    dependsOn(ownSignersPatch)
     // Fixed private outcomes from the notification process are readable in the main report.
     dependsOn(pushDiagnosticsPatch)
     compatibleWith(*AppCompatibilities.facebook())

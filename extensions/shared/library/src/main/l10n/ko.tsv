@@ -182,8 +182,6 @@ Hides posts Facebook labels as promotions rather than ads.	Facebook이 광고가
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	팔로우하지 않는 사람과 페이지, 가입하지 않은 그룹에서 Facebook이 추가하는 게시물을 숨겨요.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Facebook 자체 감지에서 AI로 만들었다고 표시한 게시물을 숨겨요. 작성자만 표시한 게시물은 그대로 남아요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
 On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	패치된 Facebook에서 프로필, 사진, 게시물, 일부 설정 페이지가 열리지 않았어요. 이 문제를 해결해요.
-Profiles, photos and posts won't open	프로필, 사진, 게시물이 열리지 않음
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	%1$s 패치를 선택하고 다시 패치하세요. 패치된 Facebook에서 프로필, 사진, 게시물, 일부 Facebook 설정 페이지를 열려면 이 패치가 필요해요.
 Profiles and posts work again	프로필과 게시물이 다시 작동함
 Reading the settings file	설정 파일 읽는 중
 Reels and Watch	릴스 및 Watch

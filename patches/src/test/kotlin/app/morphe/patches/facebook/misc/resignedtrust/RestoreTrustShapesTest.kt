@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.misc.resignedtrust
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.misc.settings.settingsPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -18,12 +19,14 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The code Restore screens on re-signed builds puts at the top of the signers method, on methods
- * shaped like the builds' one and on the shapes a later build could give it.
+ * The code every build puts at the top of the signers method, on methods shaped like the builds'
+ * one and on the shapes a later build could give it.
  */
 class RestoreTrustShapesTest {
     private val originalSigners = "Lapp/morphe/extension/facebook/misc/FacebookSignature;->" +
@@ -94,14 +97,27 @@ class RestoreTrustShapesTest {
 
     /**
      * v0 to v2 are borrowed. With fewer than three locals one of them is `this`, which the
-     * injection overwrites before Facebook's own code reads it.
+     * injection overwrites before Facebook's own code reads it. The hidden patch turns the refusal
+     * into a patch log warning.
      */
     @Test
-    fun `a method with fewer than three locals stops the patch`() {
+    fun `a method with fewer than three locals is refused`() {
         for (registers in 1..3) {
             assertThrows("$registers registers", PatchException::class.java) {
                 signersMethod(registers).answerOriginalSigners("packageInfo", "Lfixture/Signers;")
             }
         }
+    }
+
+    /**
+     * A re-signed build left without Restore screens dropped a Marketplace listing tapped in the
+     * feed, as Facebook didn't trust its own package (#676). The reader's answer for this app is
+     * part of every build: no name to deselect it by, and the settings patch every other patch
+     * needs depends on it.
+     */
+    @Test
+    fun `every build answers its own signers whatever is picked`() {
+        assertNull("a named patch can be deselected", ownSignersPatch.name)
+        assertTrue(settingsPatch.dependencies.any { it === ownSignersPatch })
     }
 }

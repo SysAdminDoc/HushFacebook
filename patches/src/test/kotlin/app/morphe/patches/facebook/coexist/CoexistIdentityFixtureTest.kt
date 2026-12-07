@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.resignedtrust.PackageSignersFingerprint
+import app.morphe.patches.facebook.misc.resignedtrust.ownSignersPatch
 import app.morphe.patches.facebook.misc.resignedtrust.restoreTrustPatch
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -28,16 +29,17 @@ import org.junit.Test
 
 /**
  * The coexistence sign-in fix rides on one method: the reader Facebook gives every trusted-caller
- * check its signers through, which Restore screens on re-signed builds hooks. This proves, on each
- * declared build, that that reader is the single no-argument method reading both of a SigningInfo's
- * signer lists and the old array too (the shape Restore screens' fingerprint pins), that the caller's
+ * check its signers through, which every build hooks (the hidden own signers fix, #676). This proves,
+ * on each declared build, that that reader is the single no-argument method reading both of a
+ * SigningInfo's signer lists and the old array too (the shape the fingerprint pins), that the caller's
  * identity for a guarded component is built from that reader's result, so answering it Meta's
  * certificate makes Facebook judge a same-key family caller as the Meta-signed app, and that the
- * caller checks themselves are left alone. For that last part Restore screens and Install beside
- * Meta's apps both run, as the patcher runs them, on the build's own reader, the two trusted-caller
- * delegates and their shared evaluator: the reader then asks the extension first, and nothing in the
- * delegates or the evaluator calls the extension. The family-caller answer is Restore screens' own,
- * unconditional job; Install beside Meta's apps runs here only because a real build carries both.
+ * caller checks themselves are left alone. For that last part the own signers fix, Restore screens and
+ * Install beside Meta's apps run, as the patcher runs them, on the build's own reader, the two
+ * trusted-caller delegates and their shared evaluator: the reader then asks the extension first, and
+ * nothing in the delegates or the evaluator calls the extension. The extension answers a family
+ * caller only when Restore screens is in the build; Install beside Meta's apps runs here only because
+ * a real build carries both.
  */
 class CoexistIdentityFixtureTest {
     private companion object {
@@ -138,12 +140,13 @@ class CoexistIdentityFixtureTest {
                 assertEquals("$name: classes the patches run on", types, fixture.keys)
                 val context = PatchContexts.of(fixture.values.map(ImmutableClassDef::of) + ExtensionDex.classDef(SETTINGS_STATUS))
                 PackageSignersFingerprint.clearMatch()
+                ownSignersPatch.execute(context)
                 restoreTrustPatch.execute(context)
                 installBesideMetaAppsPatch.execute(context)
 
                 // The patches ran: the reader asks the extension before Facebook's own code.
                 val patchedReader = context.mutableClassDefBy(reader.definingClass).methods.single { it.sameSignatureAs(reader) }
-                assertTrue("$name: Restore screens hooked the signers reader",
+                assertTrue("$name: every build hooked the signers reader",
                     FACEBOOK_SIGNATURE to "originalSigners" in patchedReader.calls())
 
                 // Facebook's caller checks are its own: nothing in the delegates or the evaluator calls

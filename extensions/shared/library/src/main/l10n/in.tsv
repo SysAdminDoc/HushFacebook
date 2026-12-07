@@ -182,8 +182,6 @@ Hides posts Facebook labels as promotions rather than ads.	Menyembunyikan postin
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Menyembunyikan postingan yang ditambahkan Facebook dari orang dan Halaman yang tidak kamu ikuti serta grup yang belum kamu ikuti.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Menyembunyikan postingan yang oleh deteksi Facebook ditandai sebagai buatan AI. Postingan yang hanya ditandai pembuatnya tetap ada. Mati secara bawaan, karena belum dicoba di feed sungguhan.
 On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	Di Facebook yang sudah dipatch, profil, foto, postingan, dan beberapa halaman Pengaturan tidak akan terbuka. Ini memperbaikinya.
-Profiles, photos and posts won't open	Profil, foto, dan postingan tidak akan terbuka
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	Patch ulang dengan %1$s dipilih. Facebook yang sudah dipatch memerlukannya untuk membuka profil, foto, postingan, dan beberapa halaman Pengaturan Facebook.
 Profiles and posts work again	Profil dan postingan berfungsi lagi
 Reading the settings file	Membaca file pengaturan
 Reels and Watch	Reels dan Watch

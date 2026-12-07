@@ -182,8 +182,6 @@ Hides posts Facebook labels as promotions rather than ads.	Nasconde i post che F
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Nasconde i post che Facebook aggiunge da persone e Pagine che non segui e da gruppi a cui non ti sei iscritto.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Nasconde i post che il rilevamento di Facebook segna come creati con l'IA. I post etichettati solo dal loro autore restano. Disattivato per impostazione predefinita, perché non è ancora stato provato su un feed reale.
 On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	Su un Facebook con patch, profili, foto, post e alcune pagine delle Impostazioni non si aprivano. Questo lo risolve.
-Profiles, photos and posts won't open	Profili, foto e post non si aprono
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	Applica di nuovo le patch con %1$s selezionata. Un Facebook con patch ne ha bisogno per aprire profili, foto, post e alcune pagine delle Impostazioni di Facebook.
 Profiles and posts work again	Profili e post funzionano di nuovo
 Reading the settings file	Lettura del file delle impostazioni
 Reels and Watch	Reels e Watch

@@ -75,6 +75,8 @@ public class FamilySignatureTrustTest {
         packages = shadowOf(context.getPackageManager());
         install(context.getPackageName(), Process.myUid(), OUR_KEY);
         FamilySignatureTrust.ownSigners = null;
+        // Every case but the one without it runs in a build carrying Restore screens.
+        FamilySignatureTrust.restoreTrustForTests = true;
         HookStatus.clear();
     }
 
@@ -82,6 +84,7 @@ public class FamilySignatureTrustTest {
     public void tearDown() {
         ShadowBinder.reset();
         FamilySignatureTrust.ownSigners = null;
+        FamilySignatureTrust.restoreTrustForTests = null;
         PauseForTests.resume();
         HookStatus.clear();
     }
@@ -188,8 +191,8 @@ public class FamilySignatureTrustTest {
     // -- Which builds it runs in --------------------------------------------------------------
 
     /**
-     * The reader this rides on belongs to Restore screens on re-signed builds alone: the family-caller
-     * answer is that patch's own job, not something Install beside Meta's apps switches on. A build
+     * The family-caller answer belongs to Restore screens on re-signed builds alone, not something
+     * Install beside Meta's apps switches on. A build
      * carrying Restore screens without Install beside still answers a same-key Messenger Meta's
      * certificate, and counts it under Restore screens, because the security boundary (the same-key
      * check) and the problem it solves (Restore screens rewriting Facebook's own signer lookup) are
@@ -203,6 +206,21 @@ public class FamilySignatureTrustTest {
         assertTrue(callerCheck(messenger));
         assertNotNull("counted under Restore screens, which carries the hook", familyLine());
         assertTrue("the count names the caller", familyLine().contains("shared sign-in"));
+    }
+
+    /**
+     * #676: the signers reader is hooked in every build, so this app always trusts itself. The
+     * family-caller answer stays Restore screens' own: in a build patched without it, a same-key
+     * Messenger keeps its own signers and nothing is counted.
+     */
+    @Test
+    public void withoutRestoreScreensASameKeyMessengerKeepsItsOwnSigners() {
+        FamilySignatureTrust.restoreTrustForTests = false;
+        PackageInfo messenger = caller(MESSENGER, OUR_KEY);
+        assertNull("a build without Restore screens gave a same-key Messenger Facebook's certificate",
+                FacebookSignature.originalSigners(messenger));
+        assertFalse(callerCheck(messenger));
+        assertNull("counted under Restore screens, which this build lacks", familyLine());
     }
 
     /**

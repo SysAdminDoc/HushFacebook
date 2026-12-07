@@ -7,6 +7,7 @@
  */
 package app.morphe.patches.facebook.misc.resignedtrust
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -26,13 +27,38 @@ private const val PACKAGE_INFO = "Landroid/content/pm/PackageInfo;"
 private const val ORIGINAL_SIGNERS = "Lapp/morphe/extension/facebook/misc/FacebookSignature;->" +
     "originalSigners(Landroid/content/pm/PackageInfo;)Ljava/util/List;"
 
+internal const val OWN_SIGNERS_FIX = "Own signers fix"
+
+/** Hooks Facebook's signers reader, as [ownSignersPatch] describes. */
+internal fun BytecodePatchContext.answerOwnSigners() {
+    val method = PackageSignersFingerprint.method
+    val owner = mutableClassDefBy(method.definingClass)
+
+    // The package whose signers the method reads. The class holds exactly one.
+    val packageInfoFields = owner.fields.filter { it.type.toString() == PACKAGE_INFO }
+    if (packageInfoFields.size != 1) {
+        throw PatchException("expected 1 PackageInfo field on ${method.definingClass}, found ${packageInfoFields.size}")
+    }
+    val packageInfo = packageInfoFields.single().name
+
+    // The result holds the signer list and two flags. Its constructor states that shape.
+    val signers = method.returnType.toString()
+    val constructor = mutableClassDefBy(signers).methods.singleOrNull {
+        it.name == "<init>" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;", "Z", "Z")
+    }
+    if (constructor == null) throw PatchException("$signers has no (List, boolean, boolean) constructor")
+
+    method.answerOriginalSigners(packageInfo, signers)
+}
+
 @Suppress("unused")
 val restoreTrustPatch = patch(
     name = "Restore screens on re-signed builds",
-    description = "Fixes profiles, photos, posts and some Settings pages that won't open on a patched Facebook, " +
-        "lets a Messenger or Facebook Lite patched in the same Manager sign in through it, and opens Instagram " +
-        "and Threads links in a patched Instagram or Threads, a copy of Instagram under another package name " +
-        "included (pick it under Links and sharing if Android doesn't). Root Mount " +
+    description = "Lets a Messenger or Facebook Lite patched in the same Manager sign in through a patched " +
+        "Facebook, and opens Instagram and Threads links in a patched Instagram or Threads, a copy of Instagram " +
+        "under another package name included (pick it under Links and sharing if Android doesn't). Profiles, " +
+        "photos, posts and Marketplace listings open on a patched Facebook with or without it. Root Mount " +
         "installs don't need it. Works as soon as you patch it in, with no switch.",
     default = true,
 ) {
@@ -43,26 +69,6 @@ val restoreTrustPatch = patch(
     dependsOn(facebookExtensionPatch)
 
     executeBytecode {
-        val method = PackageSignersFingerprint.method
-        val owner = mutableClassDefBy(method.definingClass)
-
-        // The package whose signers the method reads. The class holds exactly one.
-        val packageInfoFields = owner.fields.filter { it.type.toString() == PACKAGE_INFO }
-        check(packageInfoFields.size == 1) {
-            "Expected 1 PackageInfo field on ${method.definingClass}, found ${packageInfoFields.size}"
-        }
-        val packageInfo = packageInfoFields.single().name
-
-        // The result holds the signer list and two flags. Its constructor states that shape.
-        val signers = method.returnType.toString()
-        val constructor = mutableClassDefBy(signers).methods.singleOrNull {
-            it.name == "<init>" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;", "Z", "Z")
-        }
-        check(constructor != null) { "$signers has no (List, boolean, boolean) constructor" }
-
-        method.answerOriginalSigners(packageInfo, signers)
-
         // The Debug logging test of a same-key Messenger's link. A build without its anchors, or
         // where anything else about the test fails, still gets the fix, and the settings screen then
         // shows no test row: patched() is filled last, so a fill that stops part way runs nothing.
@@ -108,7 +114,7 @@ val restoreTrustPatch = patch(
  * compiler leaves out an instruction whose register doesn't fit, without a word.
  */
 internal fun MutableMethod.answerOriginalSigners(packageInfo: String, signers: String) {
-    requireLocals("Restore screens on re-signed builds", 3)
+    requireLocals(OWN_SIGNERS_FIX, 3)
     addInstructionsWithLabels(
         0,
         """

@@ -21,12 +21,14 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
- * Helper for the Facebook "[Fix] Restore screens on re-signed builds" patch.
+ * Helper for the signers fix every build carries and for the Facebook "[Fix] Restore screens on
+ * re-signed builds" patch.
  *
  * <p>Facebook's security code compares the signing certificate of a package with a table of Meta
  * certificates, and it does this for its own package too. A re-signed build has a different
- * certificate, so Facebook does not trust itself and drops a tap on some screens without a message.
- * The patch gives the check the original certificate of Facebook when the package is this app.
+ * certificate, so Facebook does not trust itself and drops a tap on some screens without a message,
+ * a Marketplace listing from the feed among them (#676). Every build gives the check the original
+ * certificate of Facebook when the package is this app, Restore screens picked or not.
  *
  * <p>The name alone doesn't say that. Morphe's Clone app patch renames the package, and the stock
  * Facebook it was cloned from can stay installed beside it (#16). The uid does: Android gives every
@@ -36,7 +38,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>The same reader gives Facebook a caller's signers when it builds the caller's identity for a
  * guarded component. On a re-signed build a Meta family app the user patched with the same key is
  * answered Meta's certificate here too, so Facebook's caller rules judge it exactly as the Meta-signed
- * app. {@link FamilySignatureTrust} makes that decision, and does it whenever this patch runs: the
+ * app. {@link FamilySignatureTrust} makes that decision, only in a build with Restore screens: the
  * security boundary is the same-key check this reader already carries, so a same-key Messenger,
  * Messenger Lite or Facebook Lite gets it whether or not Install beside Meta's apps is picked too.
  */
@@ -68,17 +70,18 @@ public final class FacebookSignature {
      */
     public static List<Signature> originalSigners(PackageInfo info) {
         if (isThisApp(info)) {
-            // Counted when it answers for this app. The name is a compile-time constant: this can run
-            // while content providers start, before Hushfacebook has a context, and Hook status reads
-            // no setting.
-            HookStatus.invoked(FamilyNames.RESTORE_TRUST);
+            // Counted under Restore screens when that patch is in the build; without it the answer
+            // still stands, uncounted, since no row reports it. The name is a compile-time constant:
+            // this can run while content providers start, before Hushfacebook has a context, and Hook
+            // status reads no setting.
+            if (FamilySignatureTrust.restoreTrustInBuild()) HookStatus.invoked(FamilyNames.RESTORE_TRUST);
             return meta();
         }
 
         // A Meta family app re-signed with this build's key, calling a guarded component over Binder:
         // answer Meta's certificate for it too, so Facebook's caller checks judge it as the Meta-signed
-        // app. This runs on any build carrying this patch, only on a re-signed build and only for the
-        // app the current IPC comes from. FamilySignatureTrust counts it under this same patch and
+        // app. This runs only on a build carrying Restore screens, only on a re-signed build and only
+        // for the app the current IPC comes from. FamilySignatureTrust counts it under that patch and
         // takes Facebook's own path for anyone else.
         if (FamilySignatureTrust.isSameKeyFamilyCaller(info)) {
             return meta();

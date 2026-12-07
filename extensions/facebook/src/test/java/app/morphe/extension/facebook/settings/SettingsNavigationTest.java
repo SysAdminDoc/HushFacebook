@@ -1400,7 +1400,6 @@ public class SettingsNavigationTest {
      */
     @Test public void theOverviewNamesTheDefaultPatchesABuildLacks() {
         assertFalse(contains(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
-        assertFalse(contains(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
         controller.close();
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
@@ -1435,7 +1434,12 @@ public class SettingsNavigationTest {
                 + "them selected to get what they do.", String.valueOf(row.getSummary()));
     }
 
-    @Test public void theOverviewExplainsMissingRestoreScreensOnReSignedBuilds() {
+    /**
+     * #676: every build trusts its own package, so one patched without Restore screens on re-signed
+     * builds opens profiles, posts and Marketplace listings, and the patch is one more default the
+     * build lacks, with no warning that those won't open.
+     */
+    @Test public void aReSignedBuildWithoutRestoreScreensListsItWithTheOtherDefaults() {
         controller.close();
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
@@ -1445,35 +1449,13 @@ public class SettingsNavigationTest {
         page = page(dialog);
 
         assertEquals(home + 1, list().getCount());
-        assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
-        assertFalse(contains(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
+        assertFalse("warned that profiles and posts won't open", contains("action_missing_restore_trust"));
+        assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
         Preference row = (Preference) list().getItemAtPosition(0);
-        assertEquals("Profiles, photos and posts won't open", String.valueOf(row.getTitle()));
-        assertEquals("Patch again with " + L10n.isolate("Restore screens on re-signed builds")
-                + " selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.",
-                String.valueOf(row.getSummary()));
-        assertFalse(list().getAdapter().isEnabled(0));
-    }
-
-    @Test public void missingRestoreScreensComesBeforeOtherMissingDefaults() {
-        controller.close();
-        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
-        PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
-        PatchFamily.inBuildForTests.remove(PatchFamily.RESTORE_TRUST);
-        PatchFamily.inBuildForTests.remove(PatchFamily.SPONSORED_REELS);
-        controller = Robolectric.buildActivity(Activity.class).setup().visible();
-        dialog = SettingsL10nTest.show(controller.get());
-        page = page(dialog);
-
-        assertEquals(home + 2, list().getCount());
-        assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
-        assertEquals(1, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
-        Preference defaults = (Preference) list().getItemAtPosition(1);
-        assertEquals("1 default patch isn't in this build", String.valueOf(defaults.getTitle()));
+        assertEquals("1 default patch isn't in this build", String.valueOf(row.getTitle()));
         tap(HushfacebookPreferenceFragment.MISSING_DEFAULTS);
-        assertEquals("Not in this build: " + L10n.isolate("Hide sponsored reels")
-                + ". Morphe Manager selects it by default. Patch again with it selected to get what it does.",
-                String.valueOf(defaults.getSummary()));
+        assertEquals("Not in this build: " + L10n.isolate("Restore screens on re-signed builds") + ". Morphe Manager "
+                + "selects it by default. Patch again with it selected to get what it does.", String.valueOf(row.getSummary()));
     }
 
     @Test public void rootMountInstallDoesNotWarnAboutMissingRestoreScreens() {
@@ -1487,7 +1469,6 @@ public class SettingsNavigationTest {
         page = page(dialog);
 
         assertEquals(home, list().getCount());
-        assertFalse(contains(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
         assertFalse(contains(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
     }
 
@@ -1503,15 +1484,15 @@ public class SettingsNavigationTest {
         try {
             dialog = SettingsL10nTest.show(clone.get());
             page = page(dialog);
-            assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
+            assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
         } finally {
             clone.close();
         }
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
     }
 
-    /** Pausing turns the controls off, but the build still needs patching again, so the warning stays. */
-    @Test public void pauseLeavesTheMissingRestoreScreensWarningUp() {
+    /** Pausing turns the controls off, but the build still needs patching again, so the row stays. */
+    @Test public void pauseLeavesTheMissingDefaultsRowUp() {
         controller.close();
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
@@ -1522,10 +1503,10 @@ public class SettingsNavigationTest {
         page = page(dialog);
 
         // Paused with the switch off, the next start turns Hushfacebook back on: the green button
-        // comes up under the page, and the warning stays right under the card.
+        // comes up under the page, and the row stays right under the card.
         assertTrue(restartShown());
-        assertEquals(1, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
-        assertEquals("Profiles, photos and posts won't open",
+        assertEquals(1, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
+        assertEquals("1 default patch isn't in this build",
                 String.valueOf(((Preference) list().getItemAtPosition(1)).getTitle()));
     }
 

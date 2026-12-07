@@ -194,8 +194,6 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String CHECK_NOW = "action_check_for_release";
     /** The Supported links row's key. It stores nothing either. */
     static final String SUPPORTED_LINKS = "action_supported_links";
-    /** The key of the overview row explaining a missing re-signed build fix. */
-    static final String MISSING_RESTORE_TRUST = "action_missing_restore_trust";
     /** The key of the overview row saying which download has sharp icons for this screen (#365). */
     static final String SOFT_ICONS = "action_soft_icons";
     /** The key of the row naming the default patches this build lacks. It stores nothing either. */
@@ -429,8 +427,6 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         dropEmptySubheadings(screen);
 
         // The overview shows these under the card by key. Last in the model, they move no other row.
-        Preference restore = missingRestoreTrustRow(context, build);
-        if (restore != null) screen.addPreference(restore);
         Preference soft = softIconsRow(context);
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
@@ -651,7 +647,12 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Nullable
     private static Preference missingDefaultsRow(Context context, Set<PatchFamily> build) {
         List<String> missing = PatchFamily.missingDefaults(build);
-        missing.remove(PatchFamily.RESTORE_TRUST.patchName);
+        // Every build opens profiles, posts and Marketplace listings without Restore screens (#676), so
+        // it's listed like any other default. A Root Mount install carries Meta's key and has nothing
+        // for it to do.
+        if (missing.contains(PatchFamily.RESTORE_TRUST.patchName) && FamilySignatureTrust.thisBuildCarriesMetaKey(context)) {
+            missing.remove(PatchFamily.RESTORE_TRUST.patchName);
+        }
         if (missing.isEmpty()) return null;
         List<String> names = new ArrayList<>();
         for (String name : missing) names.add(L10n.isolate(name));
@@ -682,26 +683,6 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             p.setSummary(closed.contentEquals(p.getSummary()) ? open : closed);
             return true;
         });
-        return row;
-    }
-
-    /**
-     * A missing Restore screens patch breaks profiles, photos and posts on ordinary re-signed
-     * installs (#68, #97). Pull it out of the generic missing-defaults list so the overview says
-     * exactly what fails. Root Mount installs still carry Meta's key and do not need this patch.
-     */
-    @Nullable
-    private static Preference missingRestoreTrustRow(Context context, Set<PatchFamily> build) {
-        if (build.contains(PatchFamily.RESTORE_TRUST)) return null;
-        if (FamilySignatureTrust.thisBuildCarriesMetaKey(context)) {
-            Logger.printDebug(() -> "Restore screens: not in this build, no warning since this install carries Meta's key");
-            return null;
-        }
-        Logger.printDebug(() -> "Restore screens: not in this build, warning shown on the settings page");
-        Preference row = info(context, L10n.t("Profiles, photos and posts won't open"),
-                L10n.f("Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and "
-                        + "some of Facebook's Settings pages.", L10n.isolate(FamilyNames.RESTORE_TRUST)));
-        row.setKey(MISSING_RESTORE_TRUST);
         return row;
     }
 

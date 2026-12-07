@@ -25,12 +25,13 @@ import org.robolectric.shadows.ShadowProcess;
 import java.security.MessageDigest;
 import java.util.List;
 
+import app.morphe.extension.facebook.coexist.FamilySignatureTrust;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
- * Which packages Restore screens on re-signed builds answers for: the running app itself, under
- * Facebook's name or a clone's, and nothing else. Facebook reads these packages from
+ * Which packages every build's signers fix answers for: the running app itself, under Facebook's
+ * name or a clone's, and nothing else. Facebook reads these packages from
  * PackageManager, which fills in their ApplicationInfo.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -42,6 +43,7 @@ public class FacebookSignatureTest {
     @After
     public void clearStatus() {
         HookStatus.clear();
+        FamilySignatureTrust.restoreTrustForTests = null;
     }
 
     private static PackageInfo installed(String packageName, int uid) {
@@ -84,8 +86,22 @@ public class FacebookSignatureTest {
 
     @Test
     public void facebookItselfGetsItsOriginalCertificate() throws Exception {
+        FamilySignatureTrust.restoreTrustForTests = true;
         answers(self("com.facebook.katana"));
         assertEquals(FamilyNames.RESTORE_TRUST + ": invoked 1, 0 found, 0 missing", statusLine());
+    }
+
+    /**
+     * #676: every build answers Facebook's own certificate for this app, a build patched without
+     * Restore screens on re-signed builds too, so a screen that opens as its own activity, such as a
+     * Marketplace listing tapped in the feed, isn't dropped. That read isn't counted under a patch the
+     * build doesn't carry, which the report would then name as present.
+     */
+    @Test
+    public void withoutRestoreScreensThisAppStillGetsItsOriginalCertificateUncounted() throws Exception {
+        answers(self("com.facebook.katana"));
+        answers(self("com.facebook.katana.morphe"));
+        assertNull("counted under Restore screens, which this build lacks", statusLine());
     }
 
     /** Morphe's Clone app patch renames the package; the app is still this one (#16). */

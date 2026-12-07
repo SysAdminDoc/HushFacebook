@@ -22,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -41,10 +42,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * caller too, so the caller's identity carries Meta's certificate and every one of Facebook's caller
  * rules judges it exactly as it would the Meta-signed app. SameKey passes because this build's own
  * signers read as Meta's as well, and the family-signature, trusted-app and Facebook-permission rules
- * see a Meta family caller. Facebook's own code is left to make each of those decisions. This is the
- * same reader and the same security boundary Restore screens uses for itself, so the answer belongs
- * to Restore screens: it runs whenever that patch is in the build, whether or not Install beside
- * Meta's apps is picked too.
+ * see a Meta family caller. Facebook's own code is left to make each of those decisions. Every build
+ * answers this build its own certificate through that reader (#676), but the answer for a caller
+ * belongs to Restore screens: it runs only when that patch is in the build, whether or not Install
+ * beside Meta's apps is picked too, so leaving Restore screens out still leaves every other app with
+ * the signers the system reports.
  *
  * <p>The caller is trusted only when all of these hold: its package is, by an exact name, one of the
  * Meta apps signed with Facebook's own certificate, that package is the one the calling uid owns (so
@@ -105,15 +107,28 @@ public final class FamilySignatureTrust {
      */
     static volatile Set<String> ownSigners;
 
+    /** Tests set this to say whether Restore screens is in the build; null reads the build. */
+    @Nullable
+    public static volatile Boolean restoreTrustForTests;
+
+    /**
+     * Whether Restore screens on re-signed builds is in this build. The signers reader answers this
+     * app its own certificate in every build, and a caller only with that patch.
+     */
+    public static boolean restoreTrustInBuild() {
+        Boolean forced = restoreTrustForTests;
+        return forced != null ? forced : SettingsStatus.restoreTrust();
+    }
+
     /**
      * Whether [callerInfo] describes a Meta family app, re-signed with this build's own key, that is
      * the app now calling a guarded component. True only when [callerInfo]'s package is one of {@link
      * #FAMILY_PACKAGES} by an exact name and is owned by the calling uid, this build is re-signed, and
      * the caller's current signing certificate equals this build's. Any missing fact, any other signer
      * or name, a caller that isn't the calling app, a build that still carries Meta's key, and any
-     * error all answer false, so Facebook's own answer stands. This runs whenever Restore screens on
-     * re-signed builds is in the build: it rides on the same signers reader Restore screens rewrites
-     * for its own package, so a build without that patch never reaches here.
+     * error all answer false, so Facebook's own answer stands. It rides on the signers reader every
+     * build rewrites for its own package, so it answers false at once in a build without Restore
+     * screens on re-signed builds: that patch is the one that lets a caller in.
      *
      * <p>Facebook reads a package's signers for its own app, for the calling app, and for others it
      * looks up. Only the calling app's read is widened: a package that isn't a family name, or a
@@ -122,6 +137,7 @@ public final class FamilySignatureTrust {
      */
     public static boolean isSameKeyFamilyCaller(@Nullable PackageInfo callerInfo) {
         // No Pause check: like the renamed permissions, this stays in while paused.
+        if (!restoreTrustInBuild()) return false;
         if (callerInfo == null) return false;
         String caller = callerInfo.packageName;
         if (caller == null || !FAMILY_PACKAGES.contains(caller)) return false;

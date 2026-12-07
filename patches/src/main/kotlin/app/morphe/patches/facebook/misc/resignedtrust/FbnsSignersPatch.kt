@@ -61,9 +61,37 @@ internal val fbnsSignersPatch = patch {
 }
 
 /**
+ * Part of every build, with no name to deselect it by, the same way as [fbnsSignersPatch].
+ * Re-signing alone is what makes Facebook distrust its own package, whatever else is patched in,
+ * and a build left without Restore screens on re-signed builds dropped a Marketplace listing tapped
+ * in the feed without a word: Facebook's launcher keeps only the screens it trusts, and it found
+ * none (#676). So every build answers Facebook's signers reader Facebook's original certificate for
+ * this app; a Meta family app calling in gets that answer only with Restore screens, which the
+ * extension reads from the build. It lives here, not beside Restore screens, because that file's
+ * patch depends on the settings patch, which depends on this one.
+ *
+ * A build where the reader isn't found goes on without the fix and says so in the patch log.
+ */
+internal val ownSignersPatch = patch {
+    dependsOn(facebookExtensionPatch)
+
+    executeBytecode {
+        if (compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) != null) {
+            return@executeBytecode
+        }
+        try {
+            answerOwnSigners()
+        } catch (missing: Exception) {
+            val why = if (missing is PatchException) missing.message else "${missing::class.java.name}: ${missing.message}"
+            patchLog.warning("$OWN_SIGNERS_FIX: $why. Profiles, posts and Marketplace listings may not open on a re-signed build.")
+        }
+    }
+}
+
+/**
  * Facebook's push service (FBNS, in the `:notification` process) checks the package it hands pushes
  * to against Meta's certificates, reading `PackageInfo.signatures` itself rather than through the
- * signers method [restoreTrustPatch] answers for. `FbnsServiceDelegateV2`'s start runs it on
+ * signers method [ownSignersPatch] answers for. `FbnsServiceDelegateV2`'s start runs it on
  * Facebook's own package with no shortcut, so a re-signed build fails it: the delegate drops the
  * registration, stops the service and says so, the main process starts it again, and each round
  * leaves threads running (HushThreads #6 counted about 8,000 in 46 seconds on Threads, which shares

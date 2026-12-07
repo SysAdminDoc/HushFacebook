@@ -182,8 +182,6 @@ Hides posts Facebook labels as promotions rather than ads.	Ẩn bài viết mà 
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Ẩn bài viết Facebook chèn vào từ những người và Trang bạn không theo dõi, cũng như nhóm bạn chưa tham gia.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Ẩn bài viết mà hệ thống nhận diện của Facebook đánh dấu là tạo bằng AI. Bài viết chỉ được người tạo gắn nhãn vẫn giữ lại. Mặc định tắt vì chưa được thử trên bảng tin thật.
 On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	Trên Facebook đã vá, trang cá nhân, ảnh, bài viết và một số trang Cài đặt sẽ không mở được. Bản vá này khắc phục điều đó.
-Profiles, photos and posts won't open	Trang cá nhân, ảnh và bài viết không mở được
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	Hãy vá lại với %1$s được chọn. Facebook đã vá cần bản vá này để mở trang cá nhân, ảnh, bài viết và một số trang Cài đặt của Facebook.
 Profiles and posts work again	Trang cá nhân và bài viết hoạt động trở lại
 Reading the settings file	Đang đọc tệp cài đặt
 Reels and Watch	Reels và Watch

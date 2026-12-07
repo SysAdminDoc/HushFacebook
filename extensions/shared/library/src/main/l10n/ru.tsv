@@ -186,8 +186,6 @@ Hides posts Facebook labels as promotions rather than ads.	Скрывает пу
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Скрывает публикации от людей и Страниц, на которые вы не подписаны, а также из групп, в которых вы не состоите.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Скрывает публикации, которые Facebook распознает как созданные с помощью ИИ. Публикации, помеченные только их авторами, остаются. По умолчанию выключено, поскольку функция еще не проверялась на реальной Ленте.
 On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	В пропатченном Facebook не открывались профили, фото, публикации и некоторые страницы настроек. Эта функция исправляет проблему.
-Profiles, photos and posts won't open	Не открываются профили, фото и публикации
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	Выберите %1$s и повторите патчинг. Пропатченному Facebook эта функция нужна для открытия профилей, фото, публикаций и некоторых страниц настроек Facebook.
 Profiles and posts work again	Профили и публикации снова открываются
 Reading the settings file	Чтение файла настроек
 Reels and Watch	Reels и Watch
