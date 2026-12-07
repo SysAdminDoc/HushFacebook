@@ -231,7 +231,8 @@ private val appIconResourcesPatch = patch {
  * and Facebook's off when Facebook goes to the background, the way Facebook changes its own
  * alternate icons. Facebook's component manager puts its components back the way the manifest has
  * them on some starts, so every call Facebook makes to turn a component on or off goes through
- * AppIcon, which drops the ones that would undo the pick.
+ * AppIcon, which drops the ones that would undo the pick. Each task description Facebook makes with
+ * a picture hands it through AppIcon too, for App icon in recent apps (#697).
  */
 @Suppress("unused")
 val pickAppIconPatch = patch(
@@ -242,7 +243,8 @@ val pickAppIconPatch = patch(
         "Facebook's own, Hushfacebook's logo in color, " +
         "white on black or black on white, or Facebook's \"f\" in white on black or black on white. The new icon " +
         "shows once you leave Facebook, and you may need to add it to your home screen again from the app drawer. " +
-        "Until you pick one, you keep the icon you patched with.",
+        "Until you pick one, you keep the icon you patched with. App icon in recent apps, under it, puts that " +
+        "icon on Facebook's card in the recent apps screen too, in place of Facebook's gray logo.",
 ) {
     category("Theme")
     dependsOn(settingsPatch, facebookExtensionPatch, appIconResourcesPatch)
@@ -251,6 +253,7 @@ val pickAppIconPatch = patch(
     executeBytecode {
         requireStatusMethod("appIcon")
         routeComponentCalls()
+        iconTasks()
         enableStatus("appIcon")
     }
 }

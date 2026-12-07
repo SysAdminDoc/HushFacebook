@@ -7,12 +7,16 @@
 package app.morphe.extension.facebook.misc;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 
@@ -62,6 +66,12 @@ public final class AppIcon {
     static final String KEPT_OUT = "Facebook's change to the launcher icon kept out";
     static final String CHANGED = "home screen icon changed";
 
+    /** What's counted each time Facebook's card in recent apps gets the home screen icon (#697). */
+    static final String RECENTS_ICON = "recent apps icon swapped";
+
+    /** A task icon's size when Android doesn't give one, Android's own for a large launcher icon. */
+    private static final int FALLBACK_ICON_SIZE = 192;
+
     private static final int ON = PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
     private static final int OFF = PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
     private static final int AS_SHIPPED = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
@@ -70,6 +80,11 @@ public final class AppIcon {
     private static volatile boolean registered;
     /** Facebook's screens started and not yet stopped, on the main thread. */
     private static int started;
+
+    /** The recent apps icon last drawn, and the launcher entry and size it was drawn for. */
+    private static final Object DRAWN_LOCK = new Object();
+    @Nullable private static Bitmap drawn;
+    @Nullable private static String drawnFor;
 
     private AppIcon() {
     }
@@ -209,6 +224,50 @@ public final class AppIcon {
         return true;
     }
 
+    /**
+     * App icon in recent apps (#697): the picture Facebook gives its task's description, its gray
+     * logo, comes here first. With the switch on, the answer is the home screen icon, the icon of
+     * the launcher entry that's on, drawn at the size Android gives a task's icon and kept until that
+     * entry or size changes. Off, paused, before the settings are read, or on anything thrown,
+     * Facebook's own picture goes back.
+     */
+    @Nullable
+    public static Bitmap taskIcon(@Nullable Bitmap facebooks) {
+        try {
+            HookStatus.invoked(FamilyNames.APP_ICON);
+            if (!Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) return facebooks;
+            Context context = Utils.getContext();
+            if (context == null) return facebooks;
+            Bitmap icon = launcherIcon(context);
+            HookStatus.counted(FamilyNames.APP_ICON, RECENTS_ICON);
+            return icon;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.APP_ICON, "recent apps icon", failure);
+            return facebooks;
+        }
+    }
+
+    /** The icon of the launcher entry that's on, drawn square at the size Android gives a task's icon. */
+    static Bitmap launcherIcon(Context context) throws PackageManager.NameNotFoundException {
+        ComponentName entry = AppIcons.launcher(context);
+        ActivityManager activities = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        int size = activities == null ? 0 : activities.getLauncherLargeIconSize();
+        if (size <= 0) size = FALLBACK_ICON_SIZE;
+        String key = entry.flattenToShortString() + '@' + size;
+        synchronized (DRAWN_LOCK) {
+            if (drawn != null && !drawn.isRecycled() && key.equals(drawnFor)) return drawn;
+        }
+        Drawable icon = context.getPackageManager().getActivityIcon(entry);
+        Bitmap picture = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        icon.setBounds(0, 0, size, size);
+        icon.draw(new Canvas(picture));
+        synchronized (DRAWN_LOCK) {
+            drawn = picture;
+            drawnFor = key;
+        }
+        return picture;
+    }
+
     static void started() {
         started++;
     }
@@ -227,6 +286,10 @@ public final class AppIcon {
     /** Forgets what this process knows, as a new process would. */
     static void forgetForTests() {
         started = 0;
+        synchronized (DRAWN_LOCK) {
+            drawn = null;
+            drawnFor = null;
+        }
     }
 
     static final class Watcher implements Application.ActivityLifecycleCallbacks {

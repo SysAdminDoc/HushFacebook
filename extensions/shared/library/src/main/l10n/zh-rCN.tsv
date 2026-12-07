@@ -3571,3 +3571,7 @@ Setting name copied	已复制设置名称
 View-only comments	评论仅供阅读
 # context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
 Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	评论仅供阅读。每条评论下方那一行的赞、回复和踩按钮都会去掉，评论框也会消失，长按评论时不再提供心情和回复。复制和分享保留.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	最近使用的应用中显示应用图标
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	最近使用的应用界面会在 Facebook 的卡片上显示你的主屏幕图标，代替 Facebook 的灰色标志。从 Facebook 打开的下一个界面开始生效.

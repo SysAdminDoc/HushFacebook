@@ -3576,3 +3576,7 @@ Setting name copied	Name der Einstellung kopiert
 View-only comments	Kommentare nur lesen
 # context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
 Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Kommentare sind nur zum Lesen da. Gefällt mir, Antworten und der Daumen nach unten verschwinden aus der Zeile unter jedem Kommentar, das Kommentarfeld verschwindet, und wenn du einen Kommentar gedrückt hältst, werden keine Reaktionen und kein Antworten mehr angeboten. Kopieren und Teilen bleiben.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	App-Symbol in den letzten Apps
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	Der Bildschirm mit den letzten Apps zeigt auf der Karte von Facebook dein Startbildschirm-Symbol statt des grauen Facebook-Logos. Das gilt ab dem nächsten Bildschirm, den Facebook öffnet.

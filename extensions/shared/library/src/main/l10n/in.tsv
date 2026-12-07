@@ -3576,3 +3576,7 @@ Setting name copied	Nama setelan disalin
 View-only comments	Komentar hanya untuk dibaca
 # context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
 Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Komentar hanya untuk dibaca. Suka, Balas, dan jempol ke bawah hilang dari baris di bawah setiap komentar, kotak komentar hilang, dan menahan komentar tidak lagi menawarkan reaksi atau Balas. Salin dan Bagikan tetap ada.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	Ikon aplikasi di aplikasi terbaru
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	Layar aplikasi terbaru menampilkan ikon layar utama Anda di kartu Facebook, menggantikan logo abu-abu Facebook. Ini muncul mulai dari layar berikutnya yang dibuka Facebook.

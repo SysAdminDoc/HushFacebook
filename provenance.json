@@ -1715,6 +1715,15 @@
     },
     {
       "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/facebook/misc/appicons/RecentsIcon.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #697: finds every TaskDescription constructor Facebook calls with a Bitmap and hands that picture through AppIcon first, ahead of App name's label swap, so the recent apps card can show the home screen icon in place of Facebook's gray logo."
+    },
+    {
+      "paths": [
         "patches/src/main/kotlin/app/morphe/patches/facebook/misc/appicons/NotificationIconStyle.kt"
       ],
       "origin": "original",

@@ -3576,3 +3576,7 @@ Setting name copied	Đã sao chép tên cài đặt
 View-only comments	Bình luận chỉ để đọc
 # context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
 Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Bình luận chỉ để đọc. Thích, Trả lời và nút ngón cái hướng xuống biến khỏi hàng dưới mỗi bình luận, ô bình luận biến mất, và nhấn giữ bình luận sẽ không còn có cảm xúc hay Trả lời. Sao chép và Chia sẻ vẫn giữ nguyên.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	Biểu tượng ứng dụng trong ứng dụng gần đây
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	Màn hình ứng dụng gần đây hiển thị biểu tượng màn hình chính của bạn trên thẻ của Facebook, thay cho logo màu xám của Facebook. Thay đổi hiển thị từ màn hình tiếp theo mà Facebook mở.

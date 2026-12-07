@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* `App icon in recent apps` under Appearance puts your home screen icon on Facebook's card in the recent apps screen, where Facebook shows its gray logo. It follows the icon you picked under App icon, or the one you patched with, and shows from the next screen Facebook opens. It starts off. (#697)
 * `View-only comments` under Comments and writing turns comments into something you just read. Like, Reply and the thumbs-down leave the row under each comment, and the comment box goes away. Holding a comment still offers Copy and Share, but no reactions or Reply. It starts off. (#694)
 * `Hide the "Show your support" label on reels` under Reels and Watch takes Facebook's Stars pill, "Show your support", off reels and Watch videos, where it sits under the caption. Other labels stay, and it starts off. (#689)
 * Holding a row in Hushfacebook settings copies that setting's name, so you can paste it into a bug report or a feature request just as it reads. It works on every page and in search results. (#689)

@@ -2654,3 +2654,7 @@ Setting name copied	تم نسخ اسم الإعداد
 View-only comments	تعليقات للقراءة فقط
 # context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
 Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	التعليقات للقراءة فقط. تختفي أزرار الإعجاب والرد والإبهام لأسفل من الصف أسفل كل تعليق، ويختفي مربع التعليق، ولم يعد الضغط مطولا على تعليق يعرض التفاعلات أو الرد. يبقى النسخ والمشاركة.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	أيقونة التطبيق في التطبيقات الحديثة
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	تعرض شاشة التطبيقات الحديثة أيقونة الشاشة الرئيسية الخاصة بك على بطاقة فيسبوك بدلا من شعار فيسبوك الرمادي. يظهر ذلك بدءا من الشاشة التالية التي يفتحها فيسبوك.

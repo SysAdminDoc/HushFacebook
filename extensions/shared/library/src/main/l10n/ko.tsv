@@ -3576,3 +3576,7 @@ Setting name copied	설정 이름을 복사했어요
 View-only comments	댓글 읽기 전용
 # context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
 Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	댓글은 읽기만 할 수 있어요. 각 댓글 아래 줄에서 좋아요, 답글 달기, 싫어요(엄지 아래)가 사라지고, 댓글 입력란도 사라지며, 댓글을 길게 눌러도 반응과 답글 달기가 더 이상 나오지 않아요. 복사와 공유는 그대로 남아요.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	최근 앱에 앱 아이콘 표시
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	최근 앱 화면의 Facebook 카드에 Facebook의 회색 로고 대신 홈 화면 아이콘이 표시돼요. Facebook이 다음 화면을 열 때부터 적용돼요.

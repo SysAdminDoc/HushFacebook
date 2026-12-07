@@ -354,6 +354,11 @@ final class HushfacebookPages {
         if (build.contains(PatchFamily.APP_ICON)) {
             // Asked as Facebook goes to the background, so a change shows once you leave it (#467).
             appearance.addPreference(HushfacebookPreferenceFragment.appIconRow(context));
+            // Asked each time Facebook makes its task's description, so a change shows on the next
+            // screen it opens (#697).
+            appearance.addPreference(toggle(context, Settings.APP_ICON_IN_RECENTS,
+                    L10n.t("The recent apps screen shows your home screen icon on Facebook's card, in place of "
+                            + "Facebook's gray logo. It shows from the next screen Facebook opens.")));
         }
         if (build.contains(PatchFamily.HEADER_TEXT)) {
             // Facebook builds the Home header once, so a change waits for a restart.

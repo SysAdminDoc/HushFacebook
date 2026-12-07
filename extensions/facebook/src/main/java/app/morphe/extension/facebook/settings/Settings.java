@@ -4144,6 +4144,16 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_app_icon", app.morphe.extension.facebook.misc.AppIconChoice.AS_PATCHED);
 
     /**
+     * The recent apps screen shows the home screen icon on Facebook's card, in place of Facebook's
+     * gray logo ({@link app.morphe.extension.facebook.misc.AppIcon#taskIcon}, #697): the icon of the
+     * launcher entry that's on, so the one picked under App icon or the one Morphe drew. Off by
+     * default. Read each time Facebook makes its task's description, so a change shows from the next
+     * screen it opens.
+     */
+    public static final BooleanSetting APP_ICON_IN_RECENTS =
+            new BooleanSetting("hushfacebook_recent_apps_icon", FALSE);
+
+    /**
      * The strip some posts carry ("Are you interested in this post?", "Show less", who recently
      * commented, follow and chat suggestions) goes, and so does the room kept for it
      * ({@link app.morphe.extension.facebook.feed.PostPrompts}). A change shows on the posts drawn

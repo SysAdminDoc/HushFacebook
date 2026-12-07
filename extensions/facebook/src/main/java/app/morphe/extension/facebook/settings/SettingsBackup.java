@@ -578,6 +578,7 @@ public final class SettingsBackup {
             Settings.HIDE_GROUPS_TAB_BADGE,
             Settings.HIDE_OTHER_TAB_BADGES,
             Settings.HIDE_APP_ICON_COUNT,
+            Settings.APP_ICON_IN_RECENTS,
             Settings.HIDE_FEEDS_TAB,
             Settings.HIDE_FRIENDS_TAB,
             Settings.HIDE_MARKETPLACE_TAB,
