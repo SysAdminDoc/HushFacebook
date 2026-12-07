@@ -680,7 +680,11 @@ public final class TabBarScrollAway {
      * (#466), and {@link ReelDetailsLift} holds the name, caption and buttons above the bar. Where
      * the strip behind the status bar closes over the Reels tab ({@link ReelsStatusBar}), the list
      * runs that much taller there, so a row made while the strip is open, on Home most of all, gets
-     * that room as well and the next reel doesn't show under the see-through tab bar.
+     * that room as well and the next reel doesn't show under the see-through tab bar. With the tabs
+     * at the top, Facebook 589 runs the list down behind the navigation bar, where 588's stopped
+     * above it, and a row that filled it put the name, sound line and caption on the gesture bar, so
+     * the list counts only down to the bar's top there ({@link #pastNavigationBar}; S22: 2241 from
+     * 75 in a 2316 window, 2199 as on 588).
      * Facebook makes rows off the main thread too and reads the list there itself, so a search that
      * meets the view tree mid-change answers 0 for that row.
      */
@@ -693,7 +697,28 @@ public final class TabBarScrollAway {
         if (list.isShown() && onReelsTab()) reelsTabList = new WeakReference<>(list);
         if (list.getWindowVisibility() != View.VISIBLE) return 0;
         int height = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
-        return height <= 0 ? 0 : height + ReelsStatusBar.roomAbove(list);
+        if (height <= 0) return 0;
+        if (tabsOnTop() && !Settings.BOTTOM_TAB_BAR.get()) return Math.max(0, height - pastNavigationBar(list));
+        return height + ReelsStatusBar.roomAbove(list);
+    }
+
+    /** The Reels list's window insets for tests, or null to read its window's. */
+    @Nullable static volatile WindowInsets listInsetsForTests;
+
+    /**
+     * How far the inside of [list] runs down past the top of the navigation bar, in pixels, or 0
+     * where it stops above it, the bar is hidden or Android can't say.
+     */
+    static int pastNavigationBar(View list) {
+        WindowInsets insets = listInsetsForTests;
+        if (insets == null) insets = list.getRootWindowInsets();
+        if (insets == null) return 0;
+        int bar = RoundedTabBar.navigationBottom(insets);
+        if (bar <= 0) return 0;
+        int[] at = new int[2];
+        list.getLocationInWindow(at);
+        int bottom = at[1] + list.getHeight() - list.getPaddingBottom();
+        return Math.max(0, bottom - (list.getRootView().getHeight() - bar));
     }
 
     /** The Reels tab's own list, as last read while that tab showed, held weakly. */
