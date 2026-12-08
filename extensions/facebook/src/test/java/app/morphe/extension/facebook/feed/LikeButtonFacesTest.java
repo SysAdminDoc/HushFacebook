@@ -250,7 +250,8 @@ public class LikeButtonFacesTest {
 
         Settings.HIDE_POST_REACTIONS.save(true);
         assertNull("Hide the reaction preview on posts didn't overrule it", LikeButtonFaces.facesFor(thumb, "12"));
-        assertFalse("the builders noted icons while overruled", LikeButtonFaces.remembering());
+        assertTrue("the builders stopped noting icons, so the count can't be left off the Like button",
+                LikeButtonFaces.remembering());
         Settings.HIDE_POST_REACTIONS.save(false);
 
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
@@ -258,6 +259,39 @@ public class LikeButtonFacesTest {
         assertFalse("a paused Hushfacebook noted icons", LikeButtonFaces.remembering());
         PauseForTests.resume();
         assertNotNull("resumed, the Like button didn't get faces again", LikeButtonFaces.facesFor(thumb, "12"));
+    }
+
+    @Test
+    public void hideTheReactionPreviewLeavesTheCountOffTheLikeButtonOnly() {
+        // Its own name: the other tests note "thumb", and the noted icons outlive a test.
+        Glyph thumb = new Glyph("counted thumb");
+        assertEquals("the count went with the switch off", "12", LikeButtonFaces.likeText(thumb, "12"));
+
+        Settings.HIDE_POST_REACTIONS.save(true);
+        assertTrue("the builders don't note the Like icon for Hide the reaction preview on posts",
+                LikeButtonFaces.remembering());
+        assertEquals("an icon no builder noted lost its count", "12", LikeButtonFaces.likeText(thumb, "12"));
+        LikeButtonFaces.remember(thumb, new Face());
+        assertEquals("the Like button kept its count", "", LikeButtonFaces.likeText(thumb, "12"));
+        assertEquals("the count's own rebuild of the icon kept it", "", LikeButtonFaces.likeText(new Glyph("counted thumb"), "1.2K"));
+        assertTrue("the count left out wasn't counted", statusLine().contains(PostPrompts.COUNT_HIDDEN));
+        assertEquals("the Comment button lost its count", "3", LikeButtonFaces.likeText(new Glyph("comment"), "3"));
+        assertEquals("the Like label changed", "Like", LikeButtonFaces.likeText(thumb, "Like"));
+        assertEquals("an empty text changed", "", LikeButtonFaces.likeText(thumb, ""));
+        assertNull("no text turned into one", LikeButtonFaces.likeText(thumb, null));
+        assertEquals("no icon took the count", "12", LikeButtonFaces.likeText(null, "12"));
+
+        Settings.REACTIONS_ON_LIKE_BUTTON.save(true);
+        assertEquals("with Show reactions on the Like button on too, the count came back", "",
+                LikeButtonFaces.likeText(thumb, "12"));
+        assertNull("the overruled switch still gave faces", LikeButtonFaces.facesFor(thumb, ""));
+        Settings.REACTIONS_ON_LIKE_BUTTON.save(false);
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook left the count out", "12", LikeButtonFaces.likeText(thumb, "12"));
+        PauseForTests.resume();
+        Settings.HIDE_POST_REACTIONS.save(false);
+        assertEquals("the count stayed out with the switch off", "12", LikeButtonFaces.likeText(thumb, "12"));
     }
 
     @Test

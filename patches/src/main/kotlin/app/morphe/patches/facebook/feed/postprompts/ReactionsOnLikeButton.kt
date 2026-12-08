@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
@@ -103,6 +104,8 @@ internal const val LIKE_BUTTON_FACES = "$EXTENSION_PACKAGE/feed/LikeButtonFaces;
 internal const val FACES_REMEMBERING = "$LIKE_BUTTON_FACES->remembering()Z"
 internal const val FACES_REMEMBER = "$LIKE_BUTTON_FACES->remember(Ljava/lang/Object;$DRAWABLE)V"
 internal const val FACES_FOR = "$LIKE_BUTTON_FACES->facesFor(Ljava/lang/Object;Ljava/lang/String;)$DRAWABLE"
+/** The text a finished Like look keeps: its own, or none in place of a count Hide the reaction preview leaves out. */
+internal const val LIKE_TEXT = "$LIKE_BUTTON_FACES->likeText(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;"
 internal const val FACES_IS = "$LIKE_BUTTON_FACES->isFaces($DRAWABLE)Z"
 internal const val FACES_WIDTH = "$LIKE_BUTTON_FACES->widthBits(${DRAWABLE}F)J"
 /** The plugin's helper that hands the extension a Like look's icon. */
@@ -264,46 +267,69 @@ internal fun facesHelper(found: LikeLook) = ImmutableMethod(
 }
 
 /**
- * The finished-look helper added to the plugin: (look) -> look. Asks the extension about the look's
- * icon and text, and given faces back, returns a copy of the look with a drawable icon of them.
- * Anything else returns the look it was given.
+ * The finished-look helper added to the plugin: (look) -> look. Asks the extension for the text the
+ * look shows ([LIKE_TEXT]: its own, or none in place of a Like count Hide the reaction preview leaves
+ * out, #483), then for faces for its icon and that text. Given faces, it returns a copy of the look
+ * with a drawable icon of them; given only another text, a copy with that text; otherwise the look it
+ * was given. Each copy is built on its own path, so no register carries two types into the constructor.
  */
-internal fun facesLook(found: LikeLook) = ImmutableMethod(
-    LIKE_BUTTON_PLUGIN,
-    FACES_LOOK,
-    listOf(ImmutableMethodParameter(found.look.type, null, null)),
-    found.look.type,
-    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-    null,
-    null,
-    MutableMethodImplementation(7),
-).toMutable().apply {
-    // v3 to v5 hold the look's other fields, in the constructor's order, around v2's new icon.
+internal fun facesLook(found: LikeLook): MutableMethod {
+    // v3 on hold the look's other fields, in the constructor's order, around v2's icon; the text the
+    // extension answered sits in the register after them.
+    val others = found.lookFields.size - 2
+    val shown = "v${3 + others}"
     var next = 3
     val reads = StringBuilder()
     val args = found.lookFields.mapIndexed { slot, field ->
-        if (slot == found.iconSlot) "v2" else "v${next++}".also { reads.append("iget-object $it, p0, ${field.smali()}\n") }
+        when (slot) {
+            found.iconSlot -> "v2"
+            found.lookFields.lastIndex -> shown
+            else -> "v${next++}".also { reads.append("iget-object $it, p0, ${field.smali()}\n") }
+        }
     }
-    addInstructionsWithLabels(
-        0,
-        """
-            if-eqz p0, :keep
-            iget-object v0, p0, ${found.lookFields[found.iconSlot].smali()}
-            iget-object v1, p0, ${found.lookFields.last().smali()}
-            invoke-static { v0, v1 }, $FACES_FOR
-            move-result-object v1
-            if-eqz v1, :keep
-            new-instance v2, ${found.drawableIcon}
-            const/16 v3, 0x541
-            invoke-direct { v2, v1, v3 }, ${found.drawableIconInit}
-            $reads
-            new-instance v0, ${found.look.type}
-            invoke-direct { v0, ${args.joinToString(", ")} }, ${found.lookInit}
-            return-object v0
-            :keep
-            return-object p0
-        """,
-    )
+    val icon = found.lookFields[found.iconSlot].smali()
+    val text = found.lookFields.last().smali()
+    return ImmutableMethod(
+        LIKE_BUTTON_PLUGIN,
+        FACES_LOOK,
+        listOf(ImmutableMethodParameter(found.look.type, null, null)),
+        found.look.type,
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        null,
+        null,
+        MutableMethodImplementation(3 + others + 2),
+    ).toMutable().apply {
+        addInstructionsWithLabels(
+            0,
+            """
+                if-eqz p0, :keep
+                iget-object v0, p0, $icon
+                iget-object v1, p0, $text
+                invoke-static { v0, v1 }, $LIKE_TEXT
+                move-result-object $shown
+                invoke-static { v0, $shown }, $FACES_FOR
+                move-result-object v1
+                if-eqz v1, :plain
+                new-instance v2, ${found.drawableIcon}
+                const/16 v0, 0x541
+                invoke-direct { v2, v1, v0 }, ${found.drawableIconInit}
+                $reads
+                new-instance v0, ${found.look.type}
+                invoke-direct { v0, ${args.joinToString(", ")} }, ${found.lookInit}
+                return-object v0
+                :plain
+                iget-object v1, p0, $text
+                if-eq $shown, v1, :keep
+                iget-object v2, p0, $icon
+                $reads
+                new-instance v0, ${found.look.type}
+                invoke-direct { v0, ${args.joinToString(", ")} }, ${found.lookInit}
+                return-object v0
+                :keep
+                return-object p0
+            """,
+        )
+    }
 }
 
 /** The register a method's parameter [index] arrives in (an instance method's this comes before them). */

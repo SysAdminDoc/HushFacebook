@@ -171,9 +171,21 @@ class ReactionsOnLikeButtonFixtureTest {
                 assertNotNull("$name: the plugin has no $FACES_LOOK", lookHelper)
                 assertTrue("$name: the finished-look helper isn't static", AccessFlags.STATIC.isSet(lookHelper!!.accessFlags))
                 assertEquals("$name: the finished-look helper's shape", facesLookRef(found), lookHelper.smali())
-                val lookCalls = lookHelper.implementation!!.instructions.mapNotNull { it.methodRef()?.toString() }
-                assertEquals("$name: the finished-look helper doesn't ask for faces first", FACES_FOR, lookCalls.first())
+                val lookCode = lookHelper.implementation!!.instructions.toList()
+                val lookCalls = lookCode.mapNotNull { it.methodRef()?.toString() }
+                assertEquals("$name: the finished-look helper doesn't ask about the Like button's text first (#483)",
+                    LIKE_TEXT, lookCalls.first())
+                assertEquals("$name: the finished-look helper doesn't ask for faces next", FACES_FOR, lookCalls[1])
                 assertTrue("$name: the finished-look helper builds no drawable icon", found.drawableIconInit.toString() in lookCalls)
+                val asked = lookCode.indexOfFirst { it.methodRef()?.toString() == LIKE_TEXT }
+                val shown = (lookCode[asked + 1] as OneRegisterInstruction).registerA
+                assertEquals("$name: the faces aren't asked for with the text the button shows", shown,
+                    lookCode.first { it.methodRef()?.toString() == FACES_FOR }.callRegisters()[1])
+                val rebuilt = lookCode.filter { it.methodRef()?.toString() == found.lookInit.toString() }
+                assertEquals("$name: one look rebuilt for faces and one for a count left out", 2, rebuilt.size)
+                for (call in rebuilt) {
+                    assertEquals("$name: a rebuilt look doesn't show the extension's text", shown, call.callRegisters().last())
+                }
 
                 // Each of the renderer's constructors taking a look swaps it first thing.
                 val inits = rendererInits(found, rendererClass)
@@ -316,7 +328,7 @@ class ReactionsOnLikeButtonFixtureTest {
     fun `the extension has the hooks`() {
         val type = LIKE_BUTTON_FACES
         val methods = ExtensionDex.classDef(type).methods
-        for (wanted in listOf(FACES_REMEMBERING, FACES_REMEMBER, FACES_FOR, FACES_IS, FACES_WIDTH, FACES_STORY, FACES_CLEAR, FACES_GLYPH)) {
+        for (wanted in listOf(FACES_REMEMBERING, FACES_REMEMBER, FACES_FOR, LIKE_TEXT, FACES_IS, FACES_WIDTH, FACES_STORY, FACES_CLEAR, FACES_GLYPH)) {
             val hook = methods.singleOrNull { it.smali() == wanted }
             assertNotNull("the extension has no $wanted", hook)
             assertTrue("$wanted isn't public and static", AccessFlags.STATIC.isSet(hook!!.accessFlags) &&

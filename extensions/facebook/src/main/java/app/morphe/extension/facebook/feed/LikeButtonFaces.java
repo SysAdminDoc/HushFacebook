@@ -63,7 +63,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Until a row's faces turn up, and in a row whose end shows something else, the button shows
  * Facebook's own icon at one face's size: the thumb glyph, plain until the viewer likes the post,
  * which {@link #glyph} draws, or the face of the viewer's reaction. Hide the reaction preview on posts overrules this
- * switch. Off, paused, before the settings are ready or on a throw, every hook answers as Facebook does.
+ * switch, and in the row that puts the counts inside the buttons it also leaves the Like button's count
+ * out ({@link #likeText}, #483). Off, paused, before the settings are ready or on a throw, every hook
+ * answers as Facebook does.
  *
  * <p>A Like button with no count, on a post nobody reacted to or one whose count is hidden, gets a
  * {@link #NO_COUNT} button: the same icon at the same one face's size in a box one face wide, so it
@@ -75,6 +77,8 @@ public final class LikeButtonFaces {
     }
 
     static final String BUTTON = "reactions on the Like button";
+    /** The hook's name for the count left off the Like button by Hide the reaction preview on posts. */
+    static final String LIKE_COUNT = "Like button count";
     /** Counted under the patch's name each time a row's faces are held back for its Like button. */
     static final String MOVED = "Reaction faces moved to the Like button";
     /** Each face's share of the box, in icon heights: the facepile's own face size. */
@@ -298,11 +302,14 @@ public final class LikeButtonFaces {
                 && !Settings.HIDE_POST_REACTIONS.get();
     }
 
-    /** The hook first thing in the Like button's builders: whether to note the icon they built. */
+    /**
+     * The hook first thing in the Like button's builders: whether to note the icon they built, for
+     * faces or for {@link #likeText} to tell the Like button from the others.
+     */
     public static boolean remembering() {
         try {
             HookStatus.invoked(FAMILY);
-            return on();
+            return on() || Utils.settingsReady() && Settings.HIDE_POST_REACTIONS.get();
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, BUTTON, failure);
             return false;
@@ -344,6 +351,32 @@ public final class LikeButtonFaces {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, BUTTON, failure);
             return null;
+        }
+    }
+
+    /**
+     * The hook as a button's renderer is made, before {@link #facesFor}, handed the button's finished
+     * icon and text. In the row that puts the counts inside the buttons, a Like button's text is its
+     * reaction count ("12"), which Hide the reaction preview on posts leaves out: an icon a Like
+     * button's builders noted gets an empty text, the one Facebook builds for a post nobody reacted
+     * to, so the button keeps its icon and its tap (#483). The Comment and Share buttons, a text
+     * without a count, and everything with the switch off, paused or on a throw keep their own.
+     */
+    @Nullable
+    public static String likeText(@Nullable Object icon, @Nullable String text) {
+        try {
+            if (icon == null || !hasCount(text) || !Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get()) {
+                return text;
+            }
+            synchronized (likeIcons) {
+                if (!likeIcons.containsKey(icon)) return text;
+            }
+            HookStatus.bound(FAMILY, LIKE_COUNT);
+            HookStatus.counted(FAMILY, PostPrompts.COUNT_HIDDEN);
+            return "";
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, LIKE_COUNT, failure);
+            return text;
         }
     }
 
