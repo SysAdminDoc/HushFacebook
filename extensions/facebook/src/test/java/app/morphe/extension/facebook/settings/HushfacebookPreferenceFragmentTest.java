@@ -1344,8 +1344,8 @@ public class HushfacebookPreferenceFragmentTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             // Right under the status card, the section jump, Switches that are on and the two backup
-            // rows (#608): the heading, the opening pause and its length, Take breaks with its two
-            // lists and its snooze, the switch, then the list.
+            // rows (#608): the heading, the opening pause with its length and title, Take breaks with
+            // its two lists and its snooze, the switch, then the list.
             assertEquals("Jump to a section", String.valueOf(page.getPreferenceScreen().getPreference(1).getTitle()));
             assertEquals("Switches that are on", String.valueOf(page.getPreferenceScreen().getPreference(2).getTitle()));
             assertEquals("Export settings", String.valueOf(page.getPreferenceScreen().getPreference(3).getTitle()));
@@ -1354,16 +1354,18 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals(Settings.OPENING_PAUSE.key, rows.get(5).getKey());
             assertTrue(rows.get(6) instanceof ValueRows.PauseLengthRow);
             assertFalse("the length works with the pause off", rows.get(6).isEnabled());
-            assertEquals(Settings.TAKE_BREAKS.key, rows.get(7).getKey());
-            assertEquals(Settings.BREAK_AFTER.key, rows.get(8).getKey());
-            assertEquals(Settings.BREAK_LENGTH.key, rows.get(9).getKey());
-            assertFalse("the break lists work with Take breaks off", rows.get(8).isEnabled() || rows.get(9).isEnabled());
-            assertEquals(Settings.BREAK_SNOOZE.key, rows.get(10).getKey());
-            assertFalse("the snooze works with Take breaks off", rows.get(10).isEnabled());
-            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(11).getKey());
-            assertEquals("Open on a chosen tab", String.valueOf(rows.get(11).getTitle()));
-            assertTrue(rows.get(12) instanceof ValueRows.StartTabRow);
-            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(12);
+            assertEquals(Settings.OPENING_PAUSE_TITLE.key, rows.get(7).getKey());
+            assertFalse("the title works with the pause off", rows.get(7).isEnabled());
+            assertEquals(Settings.TAKE_BREAKS.key, rows.get(8).getKey());
+            assertEquals(Settings.BREAK_AFTER.key, rows.get(9).getKey());
+            assertEquals(Settings.BREAK_LENGTH.key, rows.get(10).getKey());
+            assertFalse("the break lists work with Take breaks off", rows.get(9).isEnabled() || rows.get(10).isEnabled());
+            assertEquals(Settings.BREAK_SNOOZE.key, rows.get(11).getKey());
+            assertFalse("the snooze works with Take breaks off", rows.get(11).isEnabled());
+            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(12).getKey());
+            assertEquals("Open on a chosen tab", String.valueOf(rows.get(12).getTitle()));
+            assertTrue(rows.get(13) instanceof ValueRows.StartTabRow);
+            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(13);
             assertEquals(Settings.START_TAB.key, start.getKey());
             assertEquals("Tab to open on", String.valueOf(start.getTitle()));
 
@@ -1422,9 +1424,9 @@ public class HushfacebookPreferenceFragmentTest {
             controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
-            assertTrue(rows.get(12) instanceof ValueRows.StartTabRow);
-            assertTrue(rows.get(13) instanceof ValueRows.FeedsSubtabRow);
-            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(13);
+            assertTrue(rows.get(13) instanceof ValueRows.StartTabRow);
+            assertTrue(rows.get(14) instanceof ValueRows.FeedsSubtabRow);
+            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(14);
             assertEquals(Settings.FEEDS_SUBTAB.key, subtab.getKey());
             assertEquals("Feeds opens on", String.valueOf(subtab.getTitle()));
 

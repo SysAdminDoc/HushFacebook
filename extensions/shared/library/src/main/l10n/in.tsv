@@ -3600,3 +3600,14 @@ Allow 5 more minutes	Izinkan 5 menit lagi
 Your break is back in 5 minutes.	Istirahatmu kembali dalam 5 menit.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Menambahkan tombol 5 menit lagi di layar istirahat. Tombol ini berfungsi sekali per istirahat, lalu istirahat kembali dengan durasi penuh.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Judul jeda
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Kata-katamu sendiri di bagian atas jeda saat membuka, hingga %1$d karakter. Biarkan kosong untuk pertanyaan biasanya.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	Jeda menanyakan apakah kamu masih mau membuka Facebook. Ketik kata-katamu sendiri untuk menampilkannya sebagai gantinya.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	Jeda menampilkan %1$s di bagian atas.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Kamu sudah membuka Facebook %1$d kali hari ini.
+You've opened Facebook %1$d times today.	Kamu sudah membuka Facebook %1$d kali hari ini.

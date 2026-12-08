@@ -3654,3 +3654,16 @@ Allow 5 more minutes	Разрешить еще 5 минут
 Your break is back in 5 minutes.	Перерыв вернется через 5 минут.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Добавляет на экран перерыва кнопку «Еще 5 минут». Она работает один раз за перерыв, после чего перерыв возвращается полностью.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Заголовок задержки
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Ваш собственный текст вверху задержки перед открытием, до %1$d символов. Оставьте пустым, чтобы показывать обычный вопрос.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	Задержка спрашивает, хотите ли вы все еще открыть Facebook. Введите свой текст, чтобы показывать его вместо вопроса.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	Вверху задержки написано %1$s.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Сегодня вы открыли Facebook %1$d раз.
+You've opened Facebook %1$d times today.	Сегодня вы открыли Facebook %1$d раза.
+You've opened Facebook %1$d times today.|few	Сегодня вы открыли Facebook %1$d раза.
+You've opened Facebook %1$d times today.|many	Сегодня вы открыли Facebook %1$d раз.

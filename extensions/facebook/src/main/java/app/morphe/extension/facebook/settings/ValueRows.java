@@ -1072,8 +1072,8 @@ final class ValueRows {
     }
 
     /**
-     * Home header text's row (#230). Its summary follows its text, whoever sets it, and says what
-     * the top of Home shows.
+     * Home header text's row (#230), and the emoji's and the opening pause title's. Its summary
+     * follows its text, whoever sets it, and says what the text shows.
      */
     static final class HeaderTextRow extends EditTextPreference {
         /** What the summary says for the text, the header's words or the emoji after the logo. */

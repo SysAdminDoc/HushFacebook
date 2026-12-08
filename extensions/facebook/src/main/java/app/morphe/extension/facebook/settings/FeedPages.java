@@ -19,6 +19,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.postAgeRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.info;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.pauseLengthRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.pauseTitleRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reactionCeilingRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.seenKeepRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.startTabRow;
@@ -76,18 +77,22 @@ final class FeedPages {
             Set<PatchFamily> build) {
         // First: it's what happens before anything the other rows change comes on screen.
         PreferenceCategory opening = category(screen, L10n.t("Opening Facebook"));
-        // The length follows the switch and is greyed out until it's on, as the seen posts time is.
+        // The length and the title follow the switch and are greyed out until it's on, as the seen posts time is.
         SwitchPreference pause = toggle(context, Settings.OPENING_PAUSE,
                 L10n.t("Opening Facebook from its icon shows a short countdown first, so you can change your mind. "
                         + "Links, notifications and shares open it straight away, and so does coming back within a minute."));
         Preference pauseLength = pauseLengthRow(context);
+        Preference pauseTitle = pauseTitleRow(context);
         pauseLength.setEnabled(Settings.OPENING_PAUSE.savedValue());
+        pauseTitle.setEnabled(Settings.OPENING_PAUSE.savedValue());
         pause.setOnPreferenceChangeListener((preference, value) -> {
             pauseLength.setEnabled(Boolean.TRUE.equals(value));
+            pauseTitle.setEnabled(Boolean.TRUE.equals(value));
             return true;
         });
         opening.addPreference(pause);
         opening.addPreference(pauseLength);
+        opening.addPreference(pauseTitle);
         // Take breaks (#248), the settings entry's own too, with its two lists following its switch.
         SwitchPreference breaks = toggle(context, Settings.TAKE_BREAKS,
                 L10n.t("After the time you pick on Home, Feeds, Video and Reels, they're covered for a break. "

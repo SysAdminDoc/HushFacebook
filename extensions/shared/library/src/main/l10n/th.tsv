@@ -3600,3 +3600,14 @@ Allow 5 more minutes	อนุญาตให้ใช้ต่ออีก 5 �
 Your break is back in 5 minutes.	การหยุดพักจะกลับมาในอีก 5 นาที
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	เพิ่มปุ่มขออีก 5 นาทีในหน้าจอหยุดพัก ใช้ได้ครั้งเดียวต่อการหยุดพักหนึ่งครั้ง แล้วการหยุดพักจะกลับมาเต็มเวลา
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	หัวข้อของการหยุดพัก
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	ข้อความของคุณเองที่ด้านบนของการหยุดพักก่อนเปิด ยาวได้ถึง %1$d ตัวอักษร เว้นว่างไว้เพื่อใช้คำถามตามปกติ
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	การหยุดพักจะถามว่าคุณยังต้องการเปิด Facebook หรือไม่ พิมพ์ข้อความของคุณเองเพื่อแสดงแทน
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	การหยุดพักจะแสดง %1$s ที่ด้านบน
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	วันนี้คุณเปิด Facebook ไปแล้ว %1$d ครั้ง
+You've opened Facebook %1$d times today.	วันนี้คุณเปิด Facebook ไปแล้ว %1$d ครั้ง

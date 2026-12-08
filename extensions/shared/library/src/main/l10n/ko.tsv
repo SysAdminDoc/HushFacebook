@@ -3600,3 +3600,14 @@ Allow 5 more minutes	5분 더 허용
 Your break is back in 5 minutes.	5분 뒤에 휴식이 다시 시작돼요.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	휴식 화면에 5분 더 버튼을 추가해요. 휴식마다 한 번만 쓸 수 있고, 그 뒤 휴식이 처음 길이 그대로 다시 시작돼요.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	멈춤 화면 제목
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	열기 전 잠시 멈춤 화면 맨 위에 표시할 문구예요. 최대 %1$d자까지 입력할 수 있어요. 비워 두면 기본 질문이 표시돼요.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	멈춤 화면에서 그래도 Facebook을 열지 물어봐요. 원하는 문구를 입력하면 대신 표시돼요.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	멈춤 화면 맨 위에 %1$s 문구가 표시돼요.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	오늘 Facebook을 %1$d번 열었어요.
+You've opened Facebook %1$d times today.	오늘 Facebook을 %1$d번 열었어요.

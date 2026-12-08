@@ -3595,3 +3595,14 @@ Allow 5 more minutes	允许再用 5 分钟
 Your break is back in 5 minutes.	5 分钟后继续休息.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	在休息界面加一个“再用 5 分钟”按钮。每次休息只能用一次，之后休息会以完整时长重新开始.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	暂停标题
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	显示在打开前暂停界面顶部的你自己的文字，最多 %1$d 个字符。留空则显示原来的问题.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	暂停界面会问你是否还想打开 Facebook。输入你自己的文字即可替换它.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	暂停界面顶部显示 %1$s.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	你今天已打开 Facebook %1$d 次.
+You've opened Facebook %1$d times today.	你今天已打开 Facebook %1$d 次.

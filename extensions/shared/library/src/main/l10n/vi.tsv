@@ -3600,3 +3600,14 @@ Allow 5 more minutes	Cho phép thêm 5 phút
 Your break is back in 5 minutes.	Giờ nghỉ sẽ quay lại sau 5 phút.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Thêm nút Thêm 5 phút vào màn hình nghỉ. Nút chỉ dùng được một lần mỗi lần nghỉ, sau đó giờ nghỉ quay lại đủ thời lượng.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Tiêu đề tạm dừng
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Chữ của riêng bạn ở đầu màn hình tạm dừng khi mở, tối đa %1$d ký tự. Để trống để giữ câu hỏi thường lệ.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	Màn hình tạm dừng hỏi bạn có còn muốn mở Facebook không. Nhập chữ của riêng bạn để hiện thay vào đó.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	Màn hình tạm dừng hiện %1$s ở đầu.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Hôm nay bạn đã mở Facebook %1$d lần.
+You've opened Facebook %1$d times today.	Hôm nay bạn đã mở Facebook %1$d lần.

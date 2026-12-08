@@ -9,6 +9,7 @@ import android.app.Application;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -28,9 +29,11 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.ShimmerTitle;
@@ -52,12 +55,26 @@ import app.morphe.extension.shared.Utils;
  * <p>A pause that's owed stays owed until Open now, a link or the switch going off, so closing
  * Facebook and opening it again starts the count over. While the app lock covers Facebook the
  * pause waits, and comes up after the unlock.
+ *
+ * <p>The cover's title is your own line where one is saved ({@link Settings#OPENING_PAUSE_TITLE}),
+ * and under it the cover says how many times Facebook was opened today: each return that owes a
+ * pause counts once, in this phone's own preferences, and the count starts over each local day.
  */
 public final class OpeningPause {
     /** How long Facebook can be away from the screen and come back without a pause. */
     static final long AWAY_MS = 60_000;
 
     private static final long NEVER = -1;
+
+    /** The most characters your own title keeps. */
+    public static final int TITLE_MOST = 60;
+
+    /** Where today's opens are counted. Nothing reads it but the cover, and it never leaves the phone. */
+    static final String OPENS_STORE = "hushfacebook_opens";
+    private static final String OPENS_DAY = "day", OPENS = "opens";
+
+    /** The phone's local date now, the opens' day; tests set their own. */
+    static Supplier<LocalDate> today = LocalDate::now;
 
     /** How long the cover counts down. */
     public enum Length {
@@ -101,6 +118,8 @@ public final class OpeningPause {
     private static long leftAt = NEVER;
     /** When Open now starts working, by uptimeMillis, or NEVER before a cover counts down. */
     private static long readyAt = NEVER;
+    /** Opens today, this one included, as the last return that owed a pause counted them; 0 before one. */
+    private static int opensToday;
     private static final Map<Activity, Cover> covers = new WeakHashMap<>();
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final Runnable tick = OpeningPause::tick;
@@ -171,7 +190,7 @@ public final class OpeningPause {
 
     static void resumed(Activity activity) {
         try {
-            if (deciding) decide();
+            if (deciding) decide(activity);
             if (!pending) {
                 if (!covers.isEmpty()) closeCovers();
                 return;
@@ -189,7 +208,7 @@ public final class OpeningPause {
         }
     }
 
-    private static void decide() {
+    private static void decide(Activity activity) {
         deciding = false;
         boolean link = straightIn, restart = restarting;
         straightIn = false;
@@ -202,6 +221,8 @@ public final class OpeningPause {
         if (!pending) {
             opened = true;
             leftAt = NEVER;
+        } else {
+            opensToday = countOpen(activity);
         }
         boolean owed = pending;
         Logger.printDebug(() -> "Opening pause: " + (owed ? "a pause is owed"
@@ -237,6 +258,30 @@ public final class OpeningPause {
         } catch (Throwable failure) {
             Logger.printException(() -> "Opening pause: could not cover after the unlock", failure);
         }
+    }
+
+    /**
+     * One more open today, and how many that makes. A count from another day, the clock moved
+     * back included, starts over.
+     */
+    static int countOpen(Context context) {
+        SharedPreferences store = context.getApplicationContext().getSharedPreferences(OPENS_STORE, Context.MODE_PRIVATE);
+        long day = today.get().toEpochDay();
+        int opens = store.getLong(OPENS_DAY, Long.MIN_VALUE) == day ? Math.max(0, store.getInt(OPENS, 0)) : 0;
+        if (opens < Integer.MAX_VALUE) opens++;
+        store.edit().putLong(OPENS_DAY, day).putInt(OPENS, opens).apply();
+        return opens;
+    }
+
+    /** What the cover's title says: your own line, or with none saved, the question it always asked. */
+    public static String title() {
+        String own = cleanTitle(Settings.OPENING_PAUSE_TITLE.get());
+        return own.isEmpty() ? L10n.t("Still want to open Facebook?") : own;
+    }
+
+    /** [typed] as the title shows it: one line, trimmed, without invisible characters, at most {@link #TITLE_MOST} long. */
+    public static String cleanTitle(@Nullable String typed) {
+        return HeaderText.cleanTo(typed, TITLE_MOST);
     }
 
     /** Whether a pause cover is up. */
@@ -319,7 +364,7 @@ public final class OpeningPause {
             column.setBackgroundColor(Color.BLACK);
 
             TextView title = new TextView(activity);
-            title.setText(L10n.t("Still want to open Facebook?"));
+            title.setText(OpeningPause.title());
             ShimmerTitle.wear(title, Color.BLACK);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             title.setGravity(Gravity.CENTER);
@@ -327,6 +372,17 @@ public final class OpeningPause {
             column.addView(title);
             // What a screen reader speaks as the cover comes up, rather than the app's name.
             setTitle(title.getText());
+
+            if (opensToday > 0) {
+                TextView opens = new TextView(activity);
+                opens.setText(L10n.quantity(opensToday, "You've opened Facebook %1$d time today.",
+                        "You've opened Facebook %1$d times today.", opensToday));
+                opens.setTextColor(0xFFB0B3B8);
+                opens.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                opens.setGravity(Gravity.CENTER);
+                opens.setPadding(0, gap / 2, 0, 0);
+                column.addView(opens);
+            }
 
             left = new TextView(activity);
             left.setTextColor(0xFFB0B3B8);
@@ -405,6 +461,8 @@ public final class OpeningPause {
         pending = false;
         leftAt = NEVER;
         readyAt = NEVER;
+        opensToday = 0;
+        today = LocalDate::now;
         main.removeCallbacks(tick);
         closeCovers();
     }

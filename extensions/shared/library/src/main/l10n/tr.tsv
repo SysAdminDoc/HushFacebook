@@ -3600,3 +3600,14 @@ Allow 5 more minutes	5 dakika daha izin ver
 Your break is back in 5 minutes.	Molan 5 dakika sonra geri gelecek.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Mola ekranına 5 dakika daha düğmesi ekler. Her molada bir kez çalışır, sonra mola tam süresiyle geri gelir.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Mola başlığı
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Açılış molasının üstünde kendi sözlerin, en fazla %1$d karakter. Her zamanki soru için boş bırak.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	Mola, Facebook'u yine de açmak isteyip istemediğini sorar. Bunun yerine göstermek için kendi sözlerini yaz.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	Molanın üstünde %1$s yazar.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Bugün Facebook'u %1$d kez açtın.
+You've opened Facebook %1$d times today.	Bugün Facebook'u %1$d kez açtın.

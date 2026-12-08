@@ -1778,6 +1778,41 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return L10n.f("Open now works after %1$s.", pauseLengthLabel(length));
     }
 
+    /**
+     * Your own line at the top of the opening pause. Like the header text row, what's typed is kept
+     * as the cover shows it: one line, trimmed, at most {@link OpeningPause#TITLE_MOST} characters.
+     */
+    static HeaderTextRow pauseTitleRow(Context context) {
+        HeaderTextRow row = new HeaderTextRow(context, HushfacebookPreferenceFragment::pauseTitleSummary);
+        row.setKey(Settings.OPENING_PAUSE_TITLE.key);
+        String title = L10n.t("Pause title");
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setDialogMessage(L10n.f("Your own words at the top of the opening pause, up to %1$d characters. "
+                + "Leave it blank for the usual question.", OpeningPause.TITLE_MOST));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        keepEditorInDialog(field, false);
+        field.setHint(L10n.t("Still want to open Facebook?"));
+        row.setText(Settings.OPENING_PAUSE_TITLE.savedValue());
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString();
+            String clean = OpeningPause.cleanTitle(raw);
+            if (clean.equals(raw)) return true;
+            ((HeaderTextRow) preference).setText(clean);
+            return false;
+        });
+        return row;
+    }
+
+    /** What the Pause title row says for [text]. */
+    static String pauseTitleSummary(String text) {
+        String shown = OpeningPause.cleanTitle(text);
+        if (shown.isEmpty()) return L10n.t("The pause asks if you still want to open Facebook. Type your own words to show them instead.");
+        return L10n.f("The pause says %1$s at the top.", L10n.isolate(shown));
+    }
+
     /** How long Take breaks lets browsing go. Its values are the setting's own names. */
     static BreakRow breakAfterRow(Context context) {
         BreakRow row = new BreakRow(context, value -> breakAfterSummary(breakAfter(value)));

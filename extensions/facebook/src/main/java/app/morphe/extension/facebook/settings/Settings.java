@@ -4825,6 +4825,14 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_opening_pause_length", OpeningPause.Length.FIVE_SECONDS,
                     Setting.parent(OPENING_PAUSE));
 
+    /**
+     * Your own words at the top of {@link #OPENING_PAUSE}'s cover, in place of "Still want to open
+     * Facebook?", which blank keeps ({@link OpeningPause#title}). It stays on this phone, out of
+     * settings files. It isn't a switch.
+     */
+    public static final StringSetting OPENING_PAUSE_TITLE =
+            new StringSetting("hushfacebook_opening_pause_title", "", Setting.parent(OPENING_PAUSE));
+
     /** How long {@link #TAKE_BREAKS} lets browsing go before a break. It isn't a switch. */
     public static final EnumSetting<BreakTimer.Use> BREAK_AFTER =
             new EnumSetting<>("hushfacebook_break_after", BreakTimer.Use.THIRTY_MINUTES,

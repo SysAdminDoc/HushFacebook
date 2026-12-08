@@ -125,11 +125,16 @@ public final class HeaderText {
      * characters, trimmed, and at most {@link #MAX_LENGTH} characters. Empty keeps the wordmark.
      */
     public static String clean(@Nullable String typed) {
+        return cleanTo(typed, MAX_LENGTH);
+    }
+
+    /** [typed] cleaned as {@link #clean} does, kept to at most [most] characters. */
+    static String cleanTo(@Nullable String typed, int most) {
         if (typed == null) return "";
         StringBuilder line = new StringBuilder();
         boolean space = false;
         int count = 0;
-        for (int at = 0; at < typed.length() && count < MAX_LENGTH; ) {
+        for (int at = 0; at < typed.length() && count < most; ) {
             int point = typed.codePointAt(at);
             at += Character.charCount(point);
             int type = Character.getType(point);
@@ -143,7 +148,7 @@ public final class HeaderText {
             }
             if (space) {
                 // A space needs room for the character after it, so the text never ends on one.
-                if (count + 1 >= MAX_LENGTH) break;
+                if (count + 1 >= most) break;
                 line.append(' ');
                 count++;
                 space = false;

@@ -2678,3 +2678,18 @@ Allow 5 more minutes	السماح بـ 5 دقائق إضافية
 Your break is back in 5 minutes.	ستعود استراحتك بعد 5 دقائق.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	يضيف زر 5 دقائق إضافية إلى شاشة الاستراحة. يعمل مرة واحدة في كل استراحة، ثم تعود الاستراحة بطولها الكامل.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	عنوان الإيقاف المؤقت
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	كلماتك الخاصة في أعلى شاشة الإيقاف المؤقت عند الفتح، حتى %1$d حرفًا. اتركه فارغًا لعرض السؤال المعتاد.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	يسألك الإيقاف المؤقت إن كنت لا تزال تريد فتح فيسبوك. اكتب كلماتك الخاصة لعرضها بدلًا منه.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	يعرض الإيقاف المؤقت %1$s في الأعلى.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	فتحت فيسبوك %1$d مرة اليوم.
+You've opened Facebook %1$d times today.	فتحت فيسبوك %1$d مرات اليوم.
+You've opened Facebook %1$d times today.|few	فتحت فيسبوك %1$d مرات اليوم.
+You've opened Facebook %1$d times today.|many	فتحت فيسبوك %1$d مرة اليوم.
+You've opened Facebook %1$d times today.|two	فتحت فيسبوك مرتين اليوم (%1$d).
+You've opened Facebook %1$d times today.|zero	فتحت فيسبوك %1$d مرة اليوم.

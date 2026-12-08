@@ -14,6 +14,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.app.KeyguardManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -39,6 +40,7 @@ import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowSystemClock;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -87,6 +89,7 @@ public class OpeningPauseTest {
         AppLock.forgetForTests();
         Settings.OPENING_PAUSE.save(true);
         screenOn(true);
+        opensStore().edit().clear().commit();
     }
 
     @After
@@ -96,8 +99,14 @@ public class OpeningPauseTest {
         PauseForTests.resume();
         Settings.OPENING_PAUSE.resetToDefault();
         Settings.OPENING_PAUSE_LENGTH.resetToDefault();
+        Settings.OPENING_PAUSE_TITLE.resetToDefault();
         Settings.APP_LOCK.resetToDefault();
         for (ActivityController<?> controller : controllers) controller.close();
+    }
+
+    /** Where the opens are counted. */
+    private static android.content.SharedPreferences opensStore() {
+        return RuntimeEnvironment.getApplication().getSharedPreferences(OpeningPause.OPENS_STORE, Context.MODE_PRIVATE);
     }
 
     private static void screenOn(boolean on) {
@@ -400,6 +409,81 @@ public class OpeningPauseTest {
         ShadowLooper.idleMainLooper();
         assertFalse(AppLock.covering());
         assertTrue("the pause didn't come after the unlock", OpeningPause.covering());
+    }
+
+    @Test
+    public void yourOwnTitleTakesTheQuestionsPlaceAndBlankKeepsIt() {
+        Settings.OPENING_PAUSE_TITLE.save("  Go for a walk" + (char) 10 + " instead  ");
+        opens(fromIcon(), null);
+        assertTrue("the cover didn't show your title as one trimmed line", shows("Go for a walk instead"));
+        assertFalse(shows("Still want to open Facebook?"));
+        assertEquals("Go for a walk instead", String.valueOf(OpeningPause.title()));
+
+        Settings.OPENING_PAUSE_TITLE.save(" " + (char) 9 + " ");
+        assertEquals("Still want to open Facebook?", OpeningPause.title());
+        Settings.OPENING_PAUSE_TITLE.resetToDefault();
+        assertEquals("Still want to open Facebook?", OpeningPause.title());
+
+        StringBuilder typed = new StringBuilder();
+        for (int i = 0; i < 100; i++) typed.append('x');
+        assertEquals(OpeningPause.TITLE_MOST, OpeningPause.cleanTitle(typed.toString()).length());
+    }
+
+    @Test
+    public void theCoverCountsTodaysOpensAndStartsOverAtMidnight() {
+        LocalDate[] day = {LocalDate.of(2026, 12, 7)};
+        OpeningPause.today = () -> day[0];
+        Screen screen = fromIcon();
+        opens(screen, null);
+        assertTrue(shows("You've opened Facebook 1 time today."));
+        pass(5_000);
+        button("Open now").performClick();
+
+        // A quick return and a link open straight away and aren't counted.
+        away(screen, Duration.ofSeconds(30));
+        front(screen);
+        assertFalse(OpeningPause.covering());
+        away(screen, Duration.ofMinutes(5));
+        OpeningPause.started(screen);
+        OpeningPause.newIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.facebook.com/groups/1")));
+        OpeningPause.resumed(screen);
+        ShadowLooper.idleMainLooper();
+        assertFalse(OpeningPause.covering());
+
+        away(screen, Duration.ofMinutes(2));
+        front(screen);
+        assertTrue(shows("You've opened Facebook 2 times today."));
+        // A resume that isn't a return doesn't count again.
+        OpeningPause.resumed(screen);
+        ShadowLooper.idleMainLooper();
+        assertTrue(shows("You've opened Facebook 2 times today."));
+        assertEquals(2, opensStore().getInt("opens", 0));
+
+        // Facebook starting a new process keeps today's count.
+        OpeningPause.forgetForTests();
+        OpeningPause.today = () -> day[0];
+        opens(fromIcon(), null);
+        assertTrue("a restart of Facebook lost today's count", shows("You've opened Facebook 3 times today."));
+
+        day[0] = LocalDate.of(2026, 12, 8);
+        OpeningPause.forgetForTests();
+        OpeningPause.today = () -> day[0];
+        opens(fromIcon(), null);
+        assertTrue("the count didn't start over on a new day", shows("You've opened Facebook 1 time today."));
+
+        day[0] = LocalDate.of(2026, 12, 7);
+        OpeningPause.forgetForTests();
+        OpeningPause.today = () -> day[0];
+        opens(fromIcon(), null);
+        assertTrue("moving the clock back kept the count", shows("You've opened Facebook 1 time today."));
+    }
+
+    @Test
+    public void nothingIsCountedWithThePauseOff() {
+        Settings.OPENING_PAUSE.save(false);
+        opens(fromIcon(), null);
+        assertFalse(OpeningPause.covering());
+        assertFalse(opensStore().contains("opens"));
     }
 
     @Test

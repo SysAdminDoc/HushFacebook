@@ -197,6 +197,9 @@ public class SettingsBackupTest {
         out.put("hushfacebook_app_icon",
                 "it picks this phone's home screen icon (#467), which a settings file opened on another phone would swap "
                         + "the next time Facebook goes to the background, without anyone picking it there.");
+        out.put("hushfacebook_opening_pause_title",
+                "it's a line in your own words that the opening pause shows the person on this phone, like the "
+                        + "local profile counts. It stays here and isn't something to share in a settings file.");
         return Collections.unmodifiableMap(out);
     }
 

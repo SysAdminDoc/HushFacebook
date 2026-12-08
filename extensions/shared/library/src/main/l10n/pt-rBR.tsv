@@ -3486,3 +3486,14 @@ Allow 5 more minutes	Permitir mais 5 minutos
 Your break is back in 5 minutes.	Sua pausa volta em 5 minutos.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Adiciona um botão Mais 5 minutos à tela de pausa. Funciona uma vez por pausa, e depois a pausa volta com a duração completa.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Título da pausa
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Suas próprias palavras no topo da pausa ao abrir, até %1$d caracteres. Deixe em branco para a pergunta de sempre.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	A pausa pergunta se você ainda quer abrir o Facebook. Digite suas próprias palavras para mostrá-las no lugar.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	A pausa mostra %1$s no topo.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Você abriu o Facebook %1$d vez hoje.
+You've opened Facebook %1$d times today.	Você abriu o Facebook %1$d vezes hoje.

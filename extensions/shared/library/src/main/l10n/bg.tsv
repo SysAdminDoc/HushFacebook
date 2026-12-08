@@ -3600,3 +3600,14 @@ Allow 5 more minutes	Разреши още 5 минути
 Your break is back in 5 minutes.	Почивката ти се връща след 5 минути.
 # context: summary of the Allow 5 more minutes switch
 Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Добавя бутон „Още 5 минути“ на екрана за почивка. Работи веднъж на почивка, а после почивката се връща с пълната си дължина.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Заглавие на паузата
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Твои думи най-горе на паузата при отваряне, до %1$d знака. Остави празно за обичайния въпрос.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	Паузата пита дали още искаш да отвориш Facebook. Напиши свои думи, за да се показват вместо това.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	Най-горе на паузата пише %1$s.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Днес си отворил Facebook %1$d път.
+You've opened Facebook %1$d times today.	Днес си отворил Facebook %1$d пъти.
