@@ -3507,3 +3507,7 @@ Make each reels break longer	Cada pausa de reels mais longa
 Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Cada pausa iniciada pelos reels dura uma duração de pausa a mais que a anterior, até uma hora. Fechar o Facebook por completo recomeça a contagem.
 # context: settings file import preview; %1$d is 10, 20, 30 or 50
 With Also break after reels on, a break will start after %1$d reels.	Com Pausa também após reels ativado, uma pausa vai começar depois de %1$d reels.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	Ocultar anúncios só com envio
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Oculta do feed e dos resultados de busca do Marketplace os anúncios que você só recebe por envio, os que mostram um valor de frete abaixo do preço. Um anúncio que você também pode retirar continua.

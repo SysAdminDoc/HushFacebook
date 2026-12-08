@@ -53,8 +53,8 @@ val hideSponsoredMarketplaceListingsPatch = patch(
         "of what people are selling. Listings people post stay. It also reads rules typed into Marketplace " +
         "search: \"word\" keeps titles with the word, -word hides titles with it and in:place keeps " +
         "listings in that place, and an Adv. Filters button writes them for you. The search rules, the " +
-        "button and a switch that hides the whole feed are off until you turn them on in Hushfacebook " +
-        "settings > Marketplace.",
+        "button and the switches that hide the whole feed or listings that only ship are off until you " +
+        "turn them on in Hushfacebook settings > Marketplace.",
     default = true,
 ) {
     category("Ads")

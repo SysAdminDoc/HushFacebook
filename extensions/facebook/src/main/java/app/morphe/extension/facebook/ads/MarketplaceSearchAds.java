@@ -71,6 +71,22 @@ final class MarketplaceSearchAds {
     /** Why a home feed listing was taken out, as the counter and the log tell it (#643). */
     static final String FEED_REMOVED = "feed listings hidden";
 
+    /** Why a listing that can only be shipped was taken out, as the counter and the log tell it (D#31). */
+    static final String SHIPS_ONLY = "listings that only ship";
+
+    /**
+     * A listing's ways to be had, as Facebook's delivery types: the S22's captures of 583's home and
+     * search answers (2026-10-20) carried this list on their listings.
+     */
+    static final String DELIVERY_TYPES = "delivery_types";
+
+    /**
+     * What a shipping delivery type starts with. 589's delivery type enum (LX/0tTn) holds SHIPPING_OFFSITE
+     * and SHIPPING_ONSITE beside the local ones: DOOR_DROPOFF, DOOR_PICKUP, DROP_OFF, IN_PERSON,
+     * IN_PERSON_HOLDS, LOCAL_DELIVERY, LOW_CONTACT_EXCHANGE, PUBLIC_MEETUP and STORE_PICKUP.
+     */
+    static final String SHIPPING = "SHIPPING";
+
     /** What an ad story's type name ends with in Facebook's schema. */
     static final String AD_STORY = "AdStory";
 
@@ -136,6 +152,11 @@ final class MarketplaceSearchAds {
          * listing says there's no next page.
          */
         private final boolean listings;
+        /**
+         * Whether listings that can only be shipped come out, wherever they are, with Hide listings
+         * that only ship on (D#31). The rest of the answer stays, its next pages too.
+         */
+        private final boolean shipping;
 
         Answer(String query, boolean reading) {
             this(query, reading, null);
@@ -146,26 +167,46 @@ final class MarketplaceSearchAds {
         }
 
         Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything) {
-            this(query, ads, filter, everything, false);
+            this(query, ads, filter, everything, false, false);
         }
 
         private Answer(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean everything,
-                boolean listings) {
+                boolean listings, boolean shipping) {
             this.query = query;
             this.ads = ads;
             this.filter = filter;
             this.everything = everything;
             this.listings = listings;
-            this.reading = ads || filter != null || everything || listings;
+            this.shipping = shipping && !everything && !listings;
+            this.reading = ads || filter != null || everything || listings || this.shipping;
             if (!reading) log(query + " answer went on unread, the switch is off.");
             else if (everything) log(query + " answer: its listings come out, Hide the Marketplace feed is on.");
             else if (listings) log(query + " answer: its listings come out and the rest stays, Hide the Marketplace feed is on.");
             else if (filter != null) log(query + " answer: titles filtered by " + filter.describe() + (ads ? "" : ", ads left in") + ".");
+            if (this.shipping) log(query + " answer: listings that only ship come out.");
         }
 
         /** A home answer's reading that takes out only its listings (#643). */
         static Answer listingsOnly(String query) {
-            return new Answer(query, false, null, false, true);
+            return new Answer(query, false, null, false, true, false);
+        }
+
+        /**
+         * A search answer's reading: its ads out with [ads], its titles held to [filter] when there
+         * is one, and listings that only ship out with [shipping].
+         */
+        static Answer search(String query, boolean ads, @Nullable MarketplaceSearchSyntax.Filter filter, boolean shipping) {
+            return new Answer(query, ads, filter, false, false, shipping);
+        }
+
+        /** A home answer's reading with the feed kept, that takes out only listings that only ship (D#31). */
+        static Answer homeShipping(String query) {
+            return new Answer(query, false, null, false, false, true);
+        }
+
+        /** Whether this answer's log lines speak of listings rather than ads: a home answer's. */
+        private boolean listingWords() {
+            return everything || listings || shipping && !ads && filter == null;
         }
 
         /**
@@ -180,6 +221,7 @@ final class MarketplaceSearchAds {
                 String ad = adReason(s, result);
                 if (ad != null) return ad;
             }
+            if (shipping && shipsOnly(s, result)) return SHIPS_ONLY;
             if (filter == null) return null;
             String title = MarketplaceSearchSyntax.title(s, result);
             if (title == null) return null;
@@ -188,7 +230,7 @@ final class MarketplaceSearchAds {
 
         /** What the counter says [why] took a result out for. */
         private String counted(String why) {
-            if (why.equals(FEED_REMOVED)) return FEED_REMOVED;
+            if (why.equals(FEED_REMOVED) || why.equals(SHIPS_ONLY)) return why;
             return why.startsWith(MarketplaceSearchSyntax.RULE) ? MarketplaceSearchSyntax.REMOVED : REMOVED;
         }
 
@@ -348,7 +390,8 @@ final class MarketplaceSearchAds {
             // In a home answer, a bare product item streamed into a unit's array is a listing too (#643).
             if (path != null && at != null && !at.isEmpty() && at.get(at.size() - 1) instanceof Integer
                     && data != null && data.kind == '{'
-                    && (data.member(s, "node") != null || (listings || everything) && listingType(s, data) != null)) {
+                    && (data.member(s, "node") != null
+                            || (listings || everything || shipping) && listingType(s, data) != null)) {
                 String list = key(at, at.size() - 1);
                 int index = (Integer) at.get(at.size() - 1);
                 TreeSet<Integer> out = listOf(list);
@@ -373,12 +416,12 @@ final class MarketplaceSearchAds {
                 if (moved != index) path.items.get(at.size() - 1).replace(Integer.toString(moved));
                 if (removing) clean(s, data, at, part);
                 log(query + " answer, part " + parts + ": streamed listing " + index
-                        + (moved != index ? ", now " + moved : "") + part.said(false, everything || listings) + ".");
+                        + (moved != index ? ", now " + moved : "") + part.said(false, listingWords()) + ".");
                 return;
             }
             if (path != null && at != null) renumber(path, at);
             if (data != null && removing) clean(s, data, at, part);
-            log(query + " answer, part " + parts + ": " + (removing ? part.said(true, everything || listings) : "only its indices were read") + ".");
+            log(query + " answer, part " + parts + ": " + (removing ? part.said(true, listingWords()) : "only its indices were read") + ".");
         }
 
         /** Moves each index of [at], a deferred payload's path, the way its list's results moved. */
@@ -430,15 +473,17 @@ final class MarketplaceSearchAds {
                 int took = 0;
                 int titles = 0;
                 int feed = 0;
+                int shipped = 0;
                 for (int i = 0; i < value.items.size(); i++) {
                     Value item = value.items.get(i);
                     if (item.kind != '{') continue;
                     seen++;
                     String why = why(s, item);
                     if (why == null) {
-                        if (!listings) continue;
+                        if (!listings && !shipping) continue;
                         int inside = inside(s, item, at == null ? null : with(with(at, i), "node"), part);
-                        feed += inside;
+                        if (listings) feed += inside;
+                        else shipped += inside;
                         out += inside;
                         if (item.gone && list != null) list.add(i);
                         continue;
@@ -449,6 +494,7 @@ final class MarketplaceSearchAds {
                     String counter = counted(why);
                     if (REMOVED.equals(counter)) took++;
                     else if (FEED_REMOVED.equals(counter)) feed++;
+                    else if (SHIPS_ONLY.equals(counter)) shipped++;
                     else titles++;
                     part.took(why);
                 }
@@ -457,7 +503,8 @@ final class MarketplaceSearchAds {
                 FeedFilterCounters.removed(ROUTE, took, REMOVED);
                 if (titles > 0) FeedFilterCounters.removed(ROUTE, titles, MarketplaceSearchSyntax.REMOVED);
                 if (feed > 0) FeedFilterCounters.removed(ROUTE, feed, FEED_REMOVED);
-            } else if (everything || listings) {
+                if (shipped > 0) FeedFilterCounters.removed(ROUTE, shipped, SHIPS_ONLY);
+            } else if (everything || listings || shipping) {
                 out += bare(s, value, at, part);
             }
             for (int i = 0; i < value.items.size(); i++) {
@@ -474,7 +521,8 @@ final class MarketplaceSearchAds {
          * bare product items with no node around them (S22, 2026-12-02: the home's one unit held
          * every pick under Today's picks). They come out of those arrays, and [result] leaves its
          * list too when every array that held a listing is left empty, so no heading stands over
-         * nothing. [at] is where the node lies, or null. Answers how many listings came out.
+         * nothing. With only listings that only ship coming out (D#31), the rest of the listings
+         * stay. [at] is where the node lies, or null. Answers how many listings came out.
          */
         private int inside(String s, Value result, @Nullable List<Object> at, Part part) {
             Value node = result.member(s, "node");
@@ -487,15 +535,18 @@ final class MarketplaceSearchAds {
                 TreeSet<Integer> list = null;
                 int listed = 0;
                 int kept = 0;
+                boolean held = false;
                 for (int j = 0; j < array.items.size(); j++) {
                     Value item = array.items.get(j);
-                    if (item.kind != '{' || listingType(s, item) == null) {
+                    if (item.kind == '{' && listingType(s, item) != null) held = true;
+                    String why = bareWhy(s, item);
+                    if (why == null) {
                         kept++;
                         continue;
                     }
                     listed++;
                     item.remove();
-                    part.took(FEED_REMOVED);
+                    part.took(why);
                     if (at == null) continue;
                     if (list == null) {
                         List<Object> where = with(at, s.substring(node.names.get(k)[0], node.names.get(k)[1]));
@@ -504,7 +555,7 @@ final class MarketplaceSearchAds {
                     list.add(j);
                 }
                 took += listed;
-                if (listed > 0 && kept > 0) left = true;
+                if (held && kept > 0) left = true;
             }
             if (took == 0) return 0;
             part.listings += took;
@@ -518,7 +569,8 @@ final class MarketplaceSearchAds {
          * product items with no edge or node around them, as the rows over Today's picks may (S22,
          * 2026-12-02: six tiles stood there after the home's own unit was emptied). Those listings
          * come out of [array], which lies at [at], or somewhere unknown when null, and the rest of
-         * it stays. Answers how many came out.
+         * it stays. With Hide listings that only ship on instead (D#31), only those listings come
+         * out. Answers how many came out.
          */
         private int bare(String s, Value array, @Nullable List<Object> at, Part part) {
             TreeSet<Integer> list = null;
@@ -526,10 +578,11 @@ final class MarketplaceSearchAds {
             for (int i = 0; i < array.items.size(); i++) {
                 Value item = array.items.get(i);
                 // A unit's array that inside() emptied comes here too, its listings already gone.
-                if (item.gone || item.kind != '{' || listingType(s, item) == null) continue;
+                String why = item.gone ? null : bareWhy(s, item);
+                if (why == null) continue;
                 item.remove();
                 took++;
-                part.took(FEED_REMOVED);
+                part.took(why);
                 if (at == null) continue;
                 if (list == null) list = listOf(key(at, at.size()));
                 list.add(i);
@@ -537,8 +590,21 @@ final class MarketplaceSearchAds {
             if (took == 0) return 0;
             part.listings += took;
             FeedFilterCounters.sawList(ROUTE, took);
-            FeedFilterCounters.removed(ROUTE, took, FEED_REMOVED);
+            FeedFilterCounters.removed(ROUTE, took, everything || listings ? FEED_REMOVED : SHIPS_ONLY);
             return took;
+        }
+
+        /**
+         * Why [item], a listing in an array with no edge or node around it, comes out, or null when
+         * it stays or isn't a listing: every listing with the feed hidden (#643), and one that only
+         * ships with Hide listings that only ship on (D#31).
+         */
+        @Nullable
+        private String bareWhy(String s, Value item) {
+            if (item.kind != '{' || listingType(s, item) == null) return null;
+            if (everything || listings) return FEED_REMOVED;
+            if (shipping && shipsOnly(s, item)) return SHIPS_ONLY;
+            return null;
         }
 
         /** [object]'s has_next_page, when it says true, turned to false. */
@@ -608,6 +674,38 @@ final class MarketplaceSearchAds {
         Value listing = item.member(s, "listing");
         String inner = listing != null && listing.kind == '{' ? typeName(s, listing) : null;
         return inner != null && LISTING_TYPES.contains(inner) ? inner : null;
+    }
+
+    /**
+     * Whether the listing of [result], an edge, its node or a bare listing, can only be shipped
+     * (D#31): its {@link #DELIVERY_TYPES} hold at least one shipping type and nothing else, no
+     * pickup or meetup. That's the listing Marketplace shows "Ships for" under the price of, where a
+     * listing near you shows its place. The list is found through objects only, so an edge that
+     * holds other listings is never judged by theirs. A listing with no delivery types, or with one
+     * that isn't a string, stays. No price is read.
+     */
+    static boolean shipsOnly(String s, Value result) {
+        Value types = deliveryTypes(s, result, 0);
+        if (types == null) return false;
+        boolean ships = false;
+        for (Value type : types.items) {
+            if (type.kind != '"' || !s.startsWith(SHIPPING, type.start + 1)) return false;
+            ships = true;
+        }
+        return ships;
+    }
+
+    /** The first {@link #DELIVERY_TYPES} list under [value], looking through objects only, or null. */
+    @Nullable
+    private static Value deliveryTypes(String s, Value value, int depth) {
+        if (value.kind != '{' || depth > 6) return null;
+        Value types = value.member(s, DELIVERY_TYPES);
+        if (types != null && types.kind == '[') return types;
+        for (Value child : value.items) {
+            Value found = deliveryTypes(s, child, depth + 1);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     @Nullable

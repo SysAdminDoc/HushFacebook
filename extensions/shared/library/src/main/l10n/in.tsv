@@ -3621,3 +3621,7 @@ Make each reels break longer	Tiap istirahat reel lebih lama
 Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Setiap istirahat yang dimulai reel berlangsung satu lama istirahat lebih panjang dari sebelumnya, hingga satu jam. Menutup Facebook sepenuhnya mengulangnya dari awal.
 # context: settings file import preview; %1$d is 10, 20, 30 or 50
 With Also break after reels on, a break will start after %1$d reels.	Dengan Istirahat juga setelah reel aktif, istirahat akan dimulai setelah %1$d reel.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	Sembunyikan listing yang hanya dikirim
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Menyembunyikan listing yang hanya bisa dikirim, yang menampilkan ongkos kirim di bawah harga, dari feed dan hasil pencarian Marketplace. Listing yang juga bisa diambil langsung tetap tampil.

@@ -366,6 +366,10 @@ final class AppPages {
             marketplace.addPreference(toggle(context, Settings.HIDE_MARKETPLACE_FEED,
                     L10n.t("Marketplace opens without the feed of listings it picks for you, so you go straight to "
                             + "searching. Search results still show.")));
+            // Read as each answer of the feed or a search starts, so a change shows the next time one loads (D#31).
+            marketplace.addPreference(toggle(context, Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS,
+                    L10n.t("Hides listings you can only have shipped, the ones with \"Ships for\" under the price, from "
+                            + "Marketplace's feed and search results. A listing you can also pick up stays.")));
         }
         if (build.contains(PatchFamily.SELLER_VIEW_PROFILE)) {
             // Read as a seller's page opens, so a change shows on the next one.

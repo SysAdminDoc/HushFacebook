@@ -3621,3 +3621,7 @@ Make each reels break longer	릴스 휴식마다 더 길게
 Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	릴스로 시작된 휴식은 매번 이전보다 휴식 시간만큼 더 길어지며, 최대 1시간이에요. Facebook을 완전히 닫으면 처음부터 다시 시작돼요.
 # context: settings file import preview; %1$d is 10, 20, 30 or 50
 With Also break after reels on, a break will start after %1$d reels.	"릴스 시청 후에도 휴식"이 켜져 있으면 릴스 %1$d개 후에 휴식이 시작돼요.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	배송만 되는 상품 숨기기
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	배송으로만 받을 수 있는 상품(가격 아래에 배송비가 표시된 상품)을 Marketplace 피드와 검색 결과에서 숨깁니다. 직접 가져갈 수도 있는 상품은 그대로 표시됩니다.

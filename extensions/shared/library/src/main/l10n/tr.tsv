@@ -3621,3 +3621,7 @@ Make each reels break longer	Her reel molası daha uzun
 Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Reel'lerin başlattığı her mola, bir öncekinden bir mola süresi kadar uzun sürer, en fazla bir saat. Facebook'u tamamen kapatmak bunu baştan başlatır.
 # context: settings file import preview; %1$d is 10, 20, 30 or 50
 With Also break after reels on, a break will start after %1$d reels.	Reel'lerden sonra da mola açıkken bir mola %1$d reel'den sonra başlar.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	Yalnızca kargolu ilanları gizle
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Yalnızca kargoyla alabileceğin ilanları (fiyatın altında kargo ücreti gösterenleri) Marketplace akışından ve arama sonuçlarından gizler. Elden de teslim alabileceğin bir ilan kalır.

@@ -893,6 +893,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_marketplace_feed", FALSE);
 
     /**
+     * Listings that can only be shipped, the ones with "Ships for" under the price, leave
+     * Marketplace's home feed and search results (D#31): a listing whose delivery types are all
+     * shipping ({@link app.morphe.extension.facebook.ads.MarketplaceSearchAds#shipsOnly}). One that
+     * also offers pickup or a meetup stays. Read as each answer starts, so a change shows the next
+     * time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_SHIPPED_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_shipped_marketplace_listings", FALSE);
+
+    /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
      * Facebook profile ({@link app.morphe.extension.facebook.navigation.MarketplaceSellerProfile}).
      * Off or paused, the page asks Facebook's experiment flag again, which shows it to some accounts.

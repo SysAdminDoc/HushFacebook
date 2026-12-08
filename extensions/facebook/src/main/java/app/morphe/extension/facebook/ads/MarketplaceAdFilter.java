@@ -359,9 +359,9 @@ public final class MarketplaceAdFilter {
             synchronized (answers) {
                 if (answers.containsKey(request)) {
                     answer = answers.get(request);
-                    // A home feed answer that began with its switch off goes on unread to its end.
+                    // A home feed answer that began with its switches off goes on unread to its end.
                     if (answer == null) return piece;
-                } else if (feed != null && !hidesFeed()) {
+                } else if (feed != null && !readsHome()) {
                     answers.put(request, null);
                     return piece;
                 } else {
@@ -395,7 +395,7 @@ public final class MarketplaceAdFilter {
             }
             String query = searchQuery(trackingName);
             String feed = query == null ? homeQuery(trackingName) : null;
-            if (query == null && (feed == null || !hidesFeed())) return text;
+            if (query == null && (feed == null || !readsHome())) return text;
             MarketplaceSearchAds.Answer answer = feed != null ? newFeedAnswer(feed) : newAnswer(query);
             String read = answer.read(text);
             String rest = answer.rest();
@@ -467,8 +467,8 @@ public final class MarketplaceAdFilter {
      * answer Facebook fetched ahead of time. [queryHash] is the module's key for it, which names
      * the query ("_SKIP_QUERY_PARAMS_MarketplacePlainHomeAppQuery"). Whether to answer as if nothing
      * was fetched under it, so Relay fetches the query itself and its answer passes the response
-     * hooks: yes for a Marketplace home query while Hide the Marketplace feed is on (#643). The home
-     * fetched ahead never passed them, so its listings filled Today's picks. Never throws.
+     * hooks: yes for a Marketplace home query while {@link #readsHome} says so (#643, D#31). The
+     * home fetched ahead never passed them, so its listings filled Today's picks. Never throws.
      */
     public static boolean holdsPrefetch(@Nullable String queryHash) {
         try {
@@ -504,10 +504,10 @@ public final class MarketplaceAdFilter {
      * getter of Marketplace's own disk cache (588 `LX/0BPW;->A01`, behind PrimedStorageModule.getItem
      * and the warmup's read when Facebook's flag sends it there), whose keys carry a
      * "MarketplaceDiskCache:" start. Answers [key] itself, or for a key Facebook saves Marketplace's
-     * home under while Hide the Marketplace feed is on, one with nothing saved under it, so the read
+     * home under while {@link #readsHome} says so, one with nothing saved under it, so the read
      * answers the key as missing. Every answer the home's screen then gets passes the response
-     * hooks, so a fresh open no longer draws Today's picks from the copy saved last time (#643).
-     * Never throws.
+     * hooks, so a fresh open no longer draws Today's picks from the copy saved last time (#643,
+     * D#31). Never throws.
      */
     @Nullable
     public static String storedKey(@Nullable String key) {
@@ -517,7 +517,7 @@ public final class MarketplaceAdFilter {
                 noteReadAsItWas(key);
                 return key;
             }
-            if (!inBuild() || !hidesFeed()) return key;
+            if (!inBuild() || !readsHome()) return key;
             HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, SAVED_HOME);
             log("left Facebook's saved home (" + saved + ") unread, so Today's picks waits for an answer.");
             return key + HELD_KEY;
@@ -528,7 +528,7 @@ public final class MarketplaceAdFilter {
     }
 
     /**
-     * Notes, once each and only while the feed is hidden, a Marketplace key either store read as it
+     * Notes, once each and only while the home is read, a Marketplace key either store read as it
      * was, its digits left out: what a device check reads to find a copy of the home no prefix
      * names yet.
      */
@@ -537,7 +537,7 @@ public final class MarketplaceAdFilter {
         int name = key.lastIndexOf(':') + 1;
         if (!key.regionMatches(true, 0, "marketplace", 0, 11)
                 && !key.regionMatches(true, name, "marketplace", 0, 11)) return;
-        if (!inBuild() || !hidesFeed()) return;
+        if (!inBuild() || !readsHome()) return;
         String shown = key.replaceAll("[0-9]+", "#");
         if (readAsItWas.add(shown)) log("read " + shown + " as it was.");
     }
@@ -568,7 +568,7 @@ public final class MarketplaceAdFilter {
     private static String heldPrefetch(@Nullable String queryHash) {
         if (queryHash == null || !inBuild()) return null;
         String query = prefetchedQuery(queryHash);
-        if (query == null || !hidesFeed()) return null;
+        if (query == null || !readsHome()) return null;
         return query;
     }
 
@@ -619,14 +619,15 @@ public final class MarketplaceAdFilter {
             throw failure;
         }
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, SEARCH_ANSWER);
-        return new MarketplaceSearchAds.Answer(query, switchedOn(),
-                advancedSearch() ? MarketplaceSearchSyntax.active() : null);
+        return MarketplaceSearchAds.Answer.search(query, switchedOn(),
+                advancedSearch() ? MarketplaceSearchSyntax.active() : null, hidesShipping());
     }
 
     /**
-     * A home answer's reading (#643), only made while Hide the Marketplace feed is on: a home feed
-     * answer loses every result, while the home's own answer, which also carries what isn't a
-     * listing, loses only its listings.
+     * A home answer's reading, only made while {@link #readsHome} says so. With Hide the
+     * Marketplace feed on (#643), a home feed answer loses every result, while the home's own
+     * answer, which also carries what isn't a listing, loses only its listings. Otherwise only the
+     * listings that only ship come out (D#31).
      */
     private static MarketplaceSearchAds.Answer newFeedAnswer(String query) {
         HookStatus.invoked(FamilyNames.SPONSORED_MARKETPLACE);
@@ -636,6 +637,7 @@ public final class MarketplaceAdFilter {
             throw failure;
         }
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER);
+        if (!hidesFeed()) return MarketplaceSearchAds.Answer.homeShipping(query);
         if (homeFeedQuery(RELAY + query) == null) return MarketplaceSearchAds.Answer.listingsOnly(query);
         return new MarketplaceSearchAds.Answer(query, false, null, true);
     }
@@ -651,6 +653,29 @@ public final class MarketplaceAdFilter {
             HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "feed switch read", failure);
             return false;
         }
+    }
+
+    /**
+     * Whether listings that only ship come out of the home feed and search (D#31). Out while
+     * paused or before the settings are ready.
+     */
+    static boolean hidesShipping() {
+        try {
+            return Utils.settingsReady() && !HushfacebookPause.isPaused()
+                    && Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "shipping switch read", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether the home's answers are read on their way to React Native: while the feed is hidden
+     * (#643), or while listings that only ship come out of it (D#31). Then the home Facebook saved
+     * or fetched ahead is passed over too, so every tile it draws comes through the hooks.
+     */
+    static boolean readsHome() {
+        return hidesFeed() || hidesShipping();
     }
 
     /**
