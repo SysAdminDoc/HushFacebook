@@ -3592,3 +3592,11 @@ Fewest likes	최소 좋아요 수
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	좋아요가 적은 릴스 숨기기가 켜져 있으면 좋아요 수가 이 숫자보다 적은 릴스가 릴스 탭에서 빠집니다. %1$s부터 %2$s까지 입력하세요. 비워 두면 %3$s입니다.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	좋아요가 %1$s개 미만인 릴스는 릴스 탭에서 빠집니다.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	5분 더 허용
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	5분 더
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	5분 뒤에 휴식이 다시 시작돼요.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	휴식 화면에 5분 더 버튼을 추가해요. 휴식마다 한 번만 쓸 수 있고, 그 뒤 휴식이 처음 길이 그대로 다시 시작돼요.

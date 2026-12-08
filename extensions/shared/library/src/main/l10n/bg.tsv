@@ -3592,3 +3592,11 @@ Fewest likes	Най-малко харесвания
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Клиповете с по-малко харесвания от това число изчезват от раздела Reels, докато „Скриване на Reels с малко харесвания“ е включено, от %1$s до %2$s. Оставете празно за %3$s.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	Клиповете с по-малко от %1$s харесвания изчезват от раздела Reels.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	Разреши още 5 минути
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	Още 5 минути
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	Почивката ти се връща след 5 минути.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Добавя бутон „Още 5 минути“ на екрана за почивка. Работи веднъж на почивка, а после почивката се връща с пълната си дължина.

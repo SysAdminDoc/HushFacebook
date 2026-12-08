@@ -3592,3 +3592,11 @@ Fewest likes	Mindestzahl an Reaktionen
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Reels mit weniger Reaktionen als dieser Zahl verschwinden aus dem Reels-Tab, solange „Reels mit wenigen Reaktionen ausblenden“ an ist, von %1$s bis %2$s. Leer lassen für %3$s.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	Reels mit weniger als %1$s Reaktionen verschwinden aus dem Reels-Tab.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	5 Minuten mehr erlauben
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	Noch 5 Minuten
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	Deine Pause kommt in 5 Minuten wieder.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Fügt dem Pausenbildschirm eine Schaltfläche „Noch 5 Minuten“ hinzu. Sie wirkt einmal pro Pause, danach kommt die Pause in voller Länge wieder.

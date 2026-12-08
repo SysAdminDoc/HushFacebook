@@ -107,6 +107,10 @@ final class FeedPages {
         opening.addPreference(breaks);
         opening.addPreference(breakAfter);
         opening.addPreference(breakLength);
+        opening.addPreference(toggle(context, Settings.BREAK_SNOOZE,
+                L10n.t("Adds a 5 more minutes button to the break screen. It works once per break, and the break "
+                        + "then comes back at full length."))
+                .needs(Settings.TAKE_BREAKS));
         if (build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
             // Reels are counted from that family's player hook.
             opening.addPreference(toggle(context, Settings.BREAK_AFTER_REELS,

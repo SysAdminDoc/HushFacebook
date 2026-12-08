@@ -29,6 +29,15 @@ public final class BreakTimerForTests {
      * nothing on disk, after.
      */
     public static boolean aBreakCovers() {
+        return onABreak(BreakTimer::covering);
+    }
+
+    /** Whether a break, put up as {@link #aBreakCovers} puts one, offers 5 more minutes. */
+    public static boolean aBreakOffersASnooze() {
+        return onABreak(() -> BreakTimer.covering() && BreakTimer.snoozeOffered());
+    }
+
+    private static boolean onABreak(java.util.function.BooleanSupplier answer) {
         BreakTimer.forgetForTests();
         BreakTimer.feedScreen = activity -> true;
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
@@ -37,7 +46,7 @@ public final class BreakTimerForTests {
             try {
                 BreakTimer.resumed(activity);
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(Settings.BREAK_AFTER.get().minutes).plusSeconds(1));
-                return BreakTimer.covering();
+                return answer.getAsBoolean();
             } finally {
                 BreakTimer.forgetForTests();
                 activity.getSharedPreferences(BreakTimer.STORE, Context.MODE_PRIVATE).edit().clear().commit();

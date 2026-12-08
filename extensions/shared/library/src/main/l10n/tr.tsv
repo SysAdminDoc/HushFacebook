@@ -3592,3 +3592,11 @@ Fewest likes	En az tepki
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Az tepki alan Reels videolarını gizle açıkken bu sayıdan az tepki alan videolar Reels sekmesinden çıkar, %1$s ile %2$s arası. %3$s için boş bırakın.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	%1$s tepkiden az alan videolar Reels sekmesinden çıkar.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	5 dakika daha izin ver
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	5 dakika daha
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	Molan 5 dakika sonra geri gelecek.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Mola ekranına 5 dakika daha düğmesi ekler. Her molada bir kez çalışır, sonra mola tam süresiyle geri gelir.

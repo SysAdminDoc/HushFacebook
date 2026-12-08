@@ -91,6 +91,7 @@ public class BreakTimerTest {
         Settings.BREAK_AFTER.resetToDefault();
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_AFTER_REELS.resetToDefault();
+        Settings.BREAK_SNOOZE.resetToDefault();
         for (ActivityController<?> controller : controllers) controller.close();
     }
 
@@ -571,6 +572,77 @@ public class BreakTimerTest {
         for (String label : Arrays.asList("Go to the Menu", "Close Facebook", "Break settings")) {
             assertTrue(label + " is under 48dp", button(label).getMinHeight() >= Math.round(48 * density));
         }
+    }
+
+    @Test
+    public void fiveMoreMinutesIsntOfferedWithItsSwitchOff() {
+        assertFalse("the snooze switch starts on", Settings.BREAK_SNOOZE.get());
+        onABreak();
+        assertEquals(View.GONE, button("5 more minutes").getVisibility());
+        assertFalse(BreakTimer.snoozeOffered());
+    }
+
+    @Test
+    public void fiveMoreMinutesHoldsTheBreakOffOnceThenItComesBackWhole() {
+        Settings.BREAK_SNOOZE.save(true);
+        Feed feed = onABreak();
+        Button snooze = button("5 more minutes");
+        assertEquals(View.VISIBLE, snooze.getVisibility());
+        float density = feed.getResources().getDisplayMetrics().density;
+        assertTrue("5 more minutes is under 48dp", snooze.getMinHeight() >= Math.round(48 * density));
+        snooze.performClick();
+        assertFalse("the cover stayed up", BreakTimer.covering());
+        assertEquals(0, coversShowing());
+        assertEquals("Your break is back in 5 minutes.", ShadowToast.getTextOfLatestToast());
+
+        pass(Duration.ofMinutes(5).minusSeconds(1).toMillis());
+        assertFalse("the break came back early", BreakTimer.covering());
+        pass(1_000);
+        assertTrue("the break didn't come back", BreakTimer.covering());
+        assertTrue("the break came back short", shows("5:00"));
+        assertEquals("a break was snoozed twice", View.GONE, button("5 more minutes").getVisibility());
+
+        pass(Duration.ofMinutes(5).toMillis());
+        assertFalse(BreakTimer.covering());
+        assertEquals("Your break is over.", ShadowToast.getTextOfLatestToast());
+
+        // The next break can be snoozed again.
+        pass(Duration.ofMinutes(10).toMillis());
+        assertTrue(BreakTimer.covering());
+        assertEquals(View.VISIBLE, button("5 more minutes").getVisibility());
+    }
+
+    @Test
+    public void aSnoozeHoldsAcrossARestartOfFacebook() {
+        bootCount(7);
+        Settings.BREAK_SNOOZE.save(true);
+        onABreak();
+        button("5 more minutes").performClick();
+        pass(60_000);
+        restartFacebook();
+        BreakTimer.resumed(screen(Feed.class));
+        pass(1_000);
+        assertFalse("a restart brought the break back early", BreakTimer.covering());
+        pass(Duration.ofMinutes(4).toMillis());
+        assertTrue("a restart lost the snoozed break", BreakTimer.covering());
+        assertEquals("a restart offered a second snooze", View.GONE, button("5 more minutes").getVisibility());
+    }
+
+    @Test
+    public void takeBreaksOffEndsASnooze() {
+        Settings.BREAK_SNOOZE.save(true);
+        onABreak();
+        button("5 more minutes").performClick();
+        Settings.TAKE_BREAKS.save(false);
+        BreakTimer.switched();
+        shadowOf(Looper.getMainLooper()).idle();
+        Settings.TAKE_BREAKS.save(true);
+        BreakTimer.switched();
+        pass(Duration.ofMinutes(9).toMillis());
+        assertFalse("the snoozed break came back after the switch was off", BreakTimer.covering());
+        pass(Duration.ofMinutes(1).toMillis());
+        assertTrue(BreakTimer.covering());
+        assertEquals(View.VISIBLE, button("5 more minutes").getVisibility());
     }
 
     @Test

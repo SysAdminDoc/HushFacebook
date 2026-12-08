@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* `Allow 5 more minutes` under Opening Facebook puts a 5 more minutes button on the break screen. Tap it and the break goes away, then comes back 5 minutes later at its full length with no button this time. You get one per break, and the switch starts off.
 * `Hide reels with few likes` under Reels and Watch leaves reels with fewer likes than you pick out of the Reels tab, starting with the next batch Facebook loads. Set the number in `Fewest likes` right under it, anywhere from 1 to 999,999, or leave it blank for 100. It starts off. (#693)
 * `App icon in recent apps` under Appearance puts your home screen icon on Facebook's card in the recent apps screen, where Facebook shows its gray logo. It follows the icon you picked under App icon, or the one you patched with, and shows from the next screen Facebook opens. It starts off. (#697)
 * `View-only comments` under Comments and writing turns comments into something you just read. Like, Reply and the thumbs-down leave the row under each comment, and the comment box goes away. Holding a comment still offers Copy and Share, but no reactions or Reply. It starts off. (#694)

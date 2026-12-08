@@ -564,6 +564,7 @@ public final class SettingsBackup {
             Settings.OPENING_PAUSE,
             Settings.TAKE_BREAKS,
             Settings.BREAK_AFTER_REELS,
+            Settings.BREAK_SNOOZE,
             Settings.HIDE_BLOCKED_LIST_PICTURES,
             Settings.MARKETPLACE_ONLY,
             Settings.EVENTS_ONLY,

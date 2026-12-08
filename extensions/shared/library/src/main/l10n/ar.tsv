@@ -2670,3 +2670,11 @@ Fewest likes	أقل عدد من الإعجابات
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	تغادر المقاطع التي لديها إعجابات أقل من هذا العدد تبويب ريلز أثناء تشغيل إخفاء مقاطع ريلز ذات الإعجابات القليلة، من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	تغادر المقاطع التي لديها أقل من %1$s إعجاب تبويب ريلز.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	السماح بـ 5 دقائق إضافية
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	5 دقائق إضافية
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	ستعود استراحتك بعد 5 دقائق.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	يضيف زر 5 دقائق إضافية إلى شاشة الاستراحة. يعمل مرة واحدة في كل استراحة، ثم تعود الاستراحة بطولها الكامل.

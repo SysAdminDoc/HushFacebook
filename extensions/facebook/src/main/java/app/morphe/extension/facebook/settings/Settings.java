@@ -3494,6 +3494,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting BREAK_AFTER_REELS =
             new BooleanSetting("hushfacebook_break_after_reels", FALSE, Setting.parent(TAKE_BREAKS));
 
+    /**
+     * {@link #TAKE_BREAKS}'s cover offers "5 more minutes" once a break: the cover goes, and the
+     * break comes back 5 minutes later with no snooze on it. The settings entry's own, like Take
+     * breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_SNOOZE =
+            new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
+
     static {
         // The crash handler is the shared library's, which can't name this class.
         CrashFile.useSwitch(SAVE_CRASH_FILE);

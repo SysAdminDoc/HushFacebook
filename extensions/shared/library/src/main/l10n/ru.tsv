@@ -3646,3 +3646,11 @@ Fewest likes	Минимум реакций
 Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Ролики, у которых реакций меньше этого числа, уходят со вкладки Reels, пока включено «Скрывать Reels с малым числом реакций», от %1$s до %2$s. Оставьте пустым для %3$s.
 # context: summary of the Fewest likes row; %1$s is the number of likes
 Reels with fewer than %1$s likes leave the Reels tab.	Ролики, у которых меньше %1$s реакций, уходят со вкладки Reels.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	Разрешить еще 5 минут
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	Еще 5 минут
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	Перерыв вернется через 5 минут.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Добавляет на экран перерыва кнопку «Еще 5 минут». Она работает один раз за перерыв, после чего перерыв возвращается полностью.

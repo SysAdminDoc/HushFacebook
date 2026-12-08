@@ -464,7 +464,7 @@ public enum PatchFamily {
      * The switches of the settings entry itself, which no family owns: every build with this screen
      * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Free
      * stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
-     * Close Facebook when you leave it, the Opening pause, Take breaks and the two looks of this
+     * Close Facebook when you leave it, the Opening pause, Take breaks and its snooze, the two looks of this
      * screen (tiles, descriptions behind an "i"). Pause turns them off like a family's switches, so
      * the screen draws them above the Pause row with the rest, but for Lock Facebook, the three ways
      * into the settings and the two looks, which a pause leaves as they are.
@@ -476,7 +476,7 @@ public enum PatchFamily {
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
-                    Settings.TAKE_BREAKS, Settings.HIDE_BLOCKED_LIST_PICTURES));
+                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.HIDE_BLOCKED_LIST_PICTURES));
 
     /**
      * The switches the download patches share and none of them owns: each shapes what every
