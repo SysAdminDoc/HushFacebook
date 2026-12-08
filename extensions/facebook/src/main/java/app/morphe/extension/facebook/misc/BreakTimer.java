@@ -422,7 +422,7 @@ public final class BreakTimer {
             if (endsAt != NEVER) {
                 if (now < endsAt) {
                     onBreak(activity, now);
-                    main.postDelayed(tick, TICK_MS);
+                    main.postDelayed(tick, nextTickMs(now));
                     return;
                 }
                 breakOver(activity, now);
@@ -435,10 +435,21 @@ public final class BreakTimer {
             } else {
                 countedAt = NEVER;
             }
-            main.postDelayed(tick, TICK_MS);
+            main.postDelayed(tick, nextTickMs(now));
         } catch (Throwable failure) {
             Logger.printException(() -> "Breaks: could not count", failure);
         }
+    }
+
+    /**
+     * A second from [now], or less where the break or the snooze ends before then: a snooze taken
+     * between two ticks would otherwise bring its break back up to a second late and a second short.
+     */
+    private static long nextTickMs(long now) {
+        long next = TICK_MS;
+        if (endsAt != NEVER) next = Math.min(next, endsAt - now);
+        if (snoozeEndsAt != NEVER) next = Math.min(next, snoozeEndsAt - now);
+        return Math.max(1, next);
     }
 
     private static void count(Activity activity, long now) {
