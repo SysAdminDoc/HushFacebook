@@ -307,7 +307,9 @@ public final class TabBarScrollAway {
      * than the row, as Facebook itself reads it, wherever the bars sit; the height last seen that
      * way for a row of this height under the same bar switches, kept across starts for the rows
      * made before the list is laid out; with none kept for the switches of the moment, the window's
-     * height where the laid out list will fill it ({@link #pageFillsWindow}, #503); where the Reels tab runs its reel
+     * height where the laid out list will fill it ({@link #pageFillsWindow}, #503), and otherwise at
+     * least the list that's coming, from the status bar down to the navigation bar ({@link
+     * #listToCome}, #642); where the Reels tab runs its reel
      * under the bars once it shows, with the tabs at the top, the padding Facebook handed the list
      * for the tab bar ({@link #tabPadding}), or on the Reels tab, the padding {@link #pagesTop}
      * dropped. Anywhere else, in a picture in picture window, for a screen over the main one such as
@@ -538,6 +540,13 @@ public final class TabBarScrollAway {
             Logger.printDebug(() -> "Top bars: the Reels tab's list of " + list + " is its row, not the "
                     + stale + " kept for it");
         }
+        // A row made before the list is laid out, with none kept for this row and these switches,
+        // gets at least the list that's coming (#642).
+        int ahead = list > 0 || keptForRow ? 0 : listToCome(window, tabsOnTop, under);
+        if (ahead > height) {
+            Logger.printDebug(() -> "Top bars: the Reels list isn't laid out yet, and from the status bar to the"
+                    + " navigation bar it runs " + ahead);
+        }
         // A list laid out while another tab shows is laid out for that tab. With the tab bar kept on
         // screen under See-through bars, Home leaves the Reels list its whole height, only pushed
         // down below the status bar's strip, so the strip's room was counted twice: the first reel
@@ -568,7 +577,9 @@ public final class TabBarScrollAway {
                 // less the navigation bar ran that much past it (#646, S22: 2274 in a 2199 list).
                 grown = Math.max(grown, window - ReelsTabBarHidden.navigationStrip() - ReelsTabBarHidden.pageTop());
             }
-            wanted = grown;
+            wanted = Math.max(grown, ahead);
+        } else if (ahead > height) {
+            wanted = ahead;
         } else {
             return height;
         }
@@ -590,6 +601,49 @@ public final class TabBarScrollAway {
     private static boolean pageFillsWindow() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && ReelsStatusBar.wanted()
                 && TranslucentBars.stretchesPages() && !topBarKept(tabsOnTop()) && !ReelsTabBarHidden.on();
+    }
+
+    /**
+     * How tall the Reels list will run once it's laid out, for a row Facebook makes before then, or
+     * 0 where that can't be told yet (#642). Facebook 589 hands the list's maker no tab bar padding
+     * ({@link #tabPadding} reads -1) and makes rows ahead on Home, and again as the Reels tab first
+     * shows, before the list is laid out. On the first start after a bar switch changes, with no
+     * list kept for the new switches, those rows kept Facebook's height, so the first reels stopped
+     * short and the next one showed under them until a swipe (S22: 2075 in a list of 2199 with
+     * gesture navigation, 1982 in 2106 with three buttons, 2041 in 2199 with See-through bars; a
+     * Xiaomi 13 on Android 14: 2098 in 2252). Where it runs under the bars, the list reaches at
+     * least from the status bar's bottom to the navigation bar's top: with the tabs at the top it
+     * ends there ({@link #pastNavigationBar}), and with the tabs at the bottom, where See-through bars
+     * or Rounded tab bar run the page under the tab bar, it can run further, into the strip behind
+     * the status bar or under the navigation bar ({@link #pageFillsWindow}), so a row only grows to
+     * it. A kept top bar may sit over the list, the hidden Reels tab bar is its own case (#566), a
+     * screen on its side keeps its own heights (#680), and solid bars with the tabs at the bottom
+     * end the list at the tab bar, so those answer 0, as do Android 10 and older, where the status
+     * bar's showing can't be read, and a main screen with no insets to read.
+     */
+    static int listToCome(int window, boolean tabsOnTop, boolean under) {
+        if (window <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.R || wide()) return 0;
+        if (tabsOnTop && !Settings.BOTTOM_TAB_BAR.get()) {
+            if (!under) return 0;
+        } else if (!TranslucentBars.stretchesPages() || topBarKept(tabsOnTop) || ReelsTabBarHidden.on()) {
+            return 0;
+        }
+        WindowInsets insets = mainScreenInsets();
+        if (insets == null) return 0;
+        int status = insets.isVisible(WindowInsets.Type.statusBars())
+                ? Math.max(0, insets.getInsets(WindowInsets.Type.statusBars()).top) : 0;
+        return Math.max(0, window - status - RoundedTabBar.navigationBottom(insets));
+    }
+
+    /** The main screen's window insets, {@link #listInsetsForTests} in tests, or null before its window can say. */
+    @Nullable
+    private static WindowInsets mainScreenInsets() {
+        WindowInsets insets = listInsetsForTests;
+        if (insets != null) return insets;
+        Activity screen = mainScreen.get();
+        Window window = screen == null ? null : screen.getWindow();
+        View decor = window == null ? null : window.peekDecorView();
+        return decor == null ? null : decor.getRootWindowInsets();
     }
 
     /**
