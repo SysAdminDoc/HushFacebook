@@ -83,6 +83,25 @@ public class AppIconRecentsTest {
         Settings.APP_ICON_IN_RECENTS.resetToDefault();
     }
 
+    /** For PausedHooksTest: with the switch on, Facebook's task picture becomes the home screen icon. */
+    public static boolean aTaskTakesTheHomeScreenIcon() {
+        AppIcon.forgetForTests();
+        Context context = RuntimeEnvironment.getApplication();
+        ComponentName entry = AppIcon.alias(context.getPackageName(), AppIconChoice.AS_PATCHED);
+        ShadowPackageManager packages = shadowOf(context.getPackageManager());
+        IntentFilter main = new IntentFilter(Intent.ACTION_MAIN);
+        main.addCategory(Intent.CATEGORY_LAUNCHER);
+        packages.addActivityIfNotPresent(entry);
+        packages.addIntentFilterForActivity(entry, main);
+        packages.addActivityIcon(entry, new ColorDrawable(Color.RED));
+        Bitmap facebooks = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+        try {
+            return AppIcon.taskIcon(facebooks) != facebooks;
+        } finally {
+            AppIcon.forgetForTests();
+        }
+    }
+
     private int size() {
         return ((ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE)).getLauncherLargeIconSize();
     }
