@@ -903,6 +903,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_shipped_marketplace_listings", FALSE);
 
     /**
+     * eBay's listings, the ones Facebook shows in Marketplace as partner listings, leave its home
+     * feed and search results (#699), known by
+     * {@link app.morphe.extension.facebook.ads.MarketplaceSearchAds#fromEbay}. Read as each answer
+     * starts, so a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_EBAY_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_ebay_marketplace_listings", FALSE);
+
+    /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
      * Facebook profile ({@link app.morphe.extension.facebook.navigation.MarketplaceSellerProfile}).
      * Off or paused, the page asks Facebook's experiment flag again, which shows it to some accounts.

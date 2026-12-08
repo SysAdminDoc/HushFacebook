@@ -3625,3 +3625,7 @@ With Also break after reels on, a break will start after %1$d reels.	Mit Auch na
 Hide listings that only ship	Nur-Versand-Angebote ausblenden
 # context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
 Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Blendet Angebote, die du nur per Versand bekommst (die mit Versandkosten unter dem Preis), im Marketplace-Feed und in Suchergebnissen aus. Ein Angebot, das du auch abholen kannst, bleibt.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	eBay-Angebote in Marketplace ausblenden
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Blendet die Angebote, die Facebook von eBay holt, im Marketplace-Feed und in Suchergebnissen aus. Angebote, die Leute auf Facebook einstellen, bleiben.

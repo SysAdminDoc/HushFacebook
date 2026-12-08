@@ -370,6 +370,10 @@ final class AppPages {
             marketplace.addPreference(toggle(context, Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS,
                     L10n.t("Hides listings you can only have shipped, the ones with \"Ships for\" under the price, from "
                             + "Marketplace's feed and search results. A listing you can also pick up stays.")));
+            // Read as each answer of the feed or a search starts, so a change shows the next time one loads (#699).
+            marketplace.addPreference(toggle(context, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS,
+                    L10n.t("Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. "
+                            + "Listings people post on Facebook stay.")));
         }
         if (build.contains(PatchFamily.SELLER_VIEW_PROFILE)) {
             // Read as a seller's page opens, so a change shows on the next one.

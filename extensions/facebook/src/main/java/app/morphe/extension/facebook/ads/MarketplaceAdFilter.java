@@ -620,14 +620,14 @@ public final class MarketplaceAdFilter {
         }
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, SEARCH_ANSWER);
         return MarketplaceSearchAds.Answer.search(query, switchedOn(),
-                advancedSearch() ? MarketplaceSearchSyntax.active() : null, hidesShipping());
+                advancedSearch() ? MarketplaceSearchSyntax.active() : null, hidesShipping(), hidesEbay());
     }
 
     /**
      * A home answer's reading, only made while {@link #readsHome} says so. With Hide the
      * Marketplace feed on (#643), a home feed answer loses every result, while the home's own
      * answer, which also carries what isn't a listing, loses only its listings. Otherwise only the
-     * listings that only ship come out (D#31).
+     * listings that only ship (D#31) or came from eBay (#699) come out, as their switches say.
      */
     private static MarketplaceSearchAds.Answer newFeedAnswer(String query) {
         HookStatus.invoked(FamilyNames.SPONSORED_MARKETPLACE);
@@ -637,7 +637,7 @@ public final class MarketplaceAdFilter {
             throw failure;
         }
         HookStatus.bound(FamilyNames.SPONSORED_MARKETPLACE, FEED_ANSWER);
-        if (!hidesFeed()) return MarketplaceSearchAds.Answer.homeShipping(query);
+        if (!hidesFeed()) return MarketplaceSearchAds.Answer.homePicked(query, hidesShipping(), hidesEbay());
         if (homeFeedQuery(RELAY + query) == null) return MarketplaceSearchAds.Answer.listingsOnly(query);
         return new MarketplaceSearchAds.Answer(query, false, null, true);
     }
@@ -670,12 +670,27 @@ public final class MarketplaceAdFilter {
     }
 
     /**
+     * Whether eBay's listings come out of the home feed and search (#699). Out while paused or
+     * before the settings are ready.
+     */
+    static boolean hidesEbay() {
+        try {
+            return Utils.settingsReady() && !HushfacebookPause.isPaused()
+                    && Settings.HIDE_EBAY_MARKETPLACE_LISTINGS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SPONSORED_MARKETPLACE, "eBay switch read", failure);
+            return false;
+        }
+    }
+
+    /**
      * Whether the home's answers are read on their way to React Native: while the feed is hidden
-     * (#643), or while listings that only ship come out of it (D#31). Then the home Facebook saved
-     * or fetched ahead is passed over too, so every tile it draws comes through the hooks.
+     * (#643), or while listings that only ship (D#31) or came from eBay (#699) come out of it. Then
+     * the home Facebook saved or fetched ahead is passed over too, so every tile it draws comes
+     * through the hooks.
      */
     static boolean readsHome() {
-        return hidesFeed() || hidesShipping();
+        return hidesFeed() || hidesShipping() || hidesEbay();
     }
 
     /**

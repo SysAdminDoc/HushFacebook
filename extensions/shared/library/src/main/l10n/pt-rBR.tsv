@@ -3511,3 +3511,7 @@ With Also break after reels on, a break will start after %1$d reels.	Com Pausa t
 Hide listings that only ship	Ocultar anúncios só com envio
 # context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
 Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Oculta do feed e dos resultados de busca do Marketplace os anúncios que você só recebe por envio, os que mostram um valor de frete abaixo do preço. Um anúncio que você também pode retirar continua.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	Ocultar anúncios do eBay no Marketplace
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Oculta do feed e dos resultados de busca do Marketplace os anúncios que o Facebook traz do eBay. Os anúncios que as pessoas publicam no Facebook continuam.

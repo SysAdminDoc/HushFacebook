@@ -3625,3 +3625,7 @@ With Also break after reels on, a break will start after %1$d reels.	"릴스 시
 Hide listings that only ship	배송만 되는 상품 숨기기
 # context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
 Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	배송으로만 받을 수 있는 상품(가격 아래에 배송비가 표시된 상품)을 Marketplace 피드와 검색 결과에서 숨깁니다. 직접 가져갈 수도 있는 상품은 그대로 표시됩니다.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	Marketplace에서 eBay 상품 숨기기
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Facebook이 eBay에서 가져오는 상품을 Marketplace 피드와 검색 결과에서 숨깁니다. 사람들이 Facebook에 올린 상품은 그대로 표시됩니다.

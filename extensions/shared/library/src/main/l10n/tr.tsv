@@ -3625,3 +3625,7 @@ With Also break after reels on, a break will start after %1$d reels.	Reel'lerden
 Hide listings that only ship	Yalnızca kargolu ilanları gizle
 # context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
 Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Yalnızca kargoyla alabileceğin ilanları (fiyatın altında kargo ücreti gösterenleri) Marketplace akışından ve arama sonuçlarından gizler. Elden de teslim alabileceğin bir ilan kalır.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	Marketplace'te eBay ilanlarını gizle
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Facebook'un eBay'den getirdiği ilanları Marketplace akışından ve arama sonuçlarından gizler. İnsanların Facebook'ta paylaştığı ilanlar kalır.
