@@ -29,7 +29,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
-* Restart in Hushfacebook settings no longer hangs on "isn't responding". Facebook's crash reporter still caught the kill a restart ends with and held the screen while it wrote a crash report. The restart now ends Facebook in a way the reporter doesn't catch, and away from the screen you tapped. (#612)
+* Restart in Hushfacebook settings no longer hangs on "isn't responding" or drops you on your home screen. Facebook's crash reporter caught the kill a restart ends with and wrote a crash report first. While it did, Facebook started opening again inside the copy that was closing, and the kill took that with it. The restart now ends Facebook from a small helper process the reporter can't catch, before Facebook opens again. (#612)
 * Typing in the Hushfacebook settings search keeps up better, most of all in a language with accents or another alphabet. Each letter got every row's text ready for searching all over again. Now each text is done once. (#612)
 * With `Frosted post menu` on, the feed behind the menu is blurred now, not pixelated. The blur only reached the top half of the screen, so the part behind the menu showed as big square pixels. A low `Blur strength` looked the same way, and now it blurs the menu a little instead. With the blur at 0 the feed shows through sharp. (#641)
 * In dark mode the options in `Frosted post menu` no longer sit on a dark box. Each option's card got a second dark coat over the menu's own, and now the frost shows through a card as much as beside it. (#641)

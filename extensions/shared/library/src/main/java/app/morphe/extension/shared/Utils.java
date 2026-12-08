@@ -65,7 +65,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Callable;
-import java.util.concurrent.Executor;
 import java.util.concurrent.Future;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeoutException;
@@ -462,41 +461,91 @@ public class Utils {
         // Killed rather than System.exit (#612): exit runs the app's native exit handlers, and
         // Facebook's crash reporter can wait in there past Android's five seconds, which hung the
         // restart on "isn't responding". Settings are already committed by now.
-        restartKiller.execute(Utils::killThisProcess);
+        // And killed here, on the thread that asked, before it returns. Android hands the new
+        // screen to this process's main thread as soon as that's free, so a kill left to another
+        // thread let the new screen open in the process about to die, and the kill took it along:
+        // Facebook closed to the home screen (S22, 589: the crash reporter held the kill 0.7 s,
+        // the main screen resumed in the old process, then "app died, no saved state").
+        killThisProcess();
     }
 
-    /**
-     * Where a restart's kill runs (#612): a thread of its own, so the main thread is back to
-     * Android's input at once whatever the kill waits on. Tests swap it.
-     */
-    static Executor restartKiller = kill -> new Thread(kill, "Hushfacebook restart").start();
-
-    /** Sends this process its kill. Tests swap it. */
+    /** One way of sending this process SIGKILL. A way that comes back didn't end it. Tests swap them. */
     interface ProcessKiller {
-        void kill(int pid) throws ErrnoException;
+        void kill(int pid) throws Exception;
     }
 
     /**
-     * SIGKILL through libcore's kill, not Process.killProcess (#612). Facebook's native crash
-     * reporter takes over Process.sendSignal, where killProcess ends: a process sending itself
-     * SIGKILL gets a crash dump first, and the sending thread waits on the dump's child in
-     * waitpid. On the main thread that ran past Android's five seconds, so the restart hung on
-     * "isn't responding" (589's traces: sendSignal into libbreakpad.so, then wait4), even with the
-     * reporter uninstalled first as 0.27.0 did.
+     * The first way: SIGKILL sent from a child process, the system's kill command (#612).
+     * Facebook's native crash reporter takes over the kill calls made in its own process,
+     * Process.sendSignal and libcore's kill alike: a process sending itself SIGKILL gets a crash
+     * dump first (589's traces: sendSignal into libbreakpad.so, then wait4; and "Cloned at crash
+     * time" on the thread that called Os.kill). A child process runs none of Facebook's code, so
+     * its kill lands at once and the reporter never sees it.
      */
-    static ProcessKiller processKiller = pid -> Os.kill(pid, OsConstants.SIGKILL);
+    static ProcessKiller processKiller = Utils::killFromAnotherProcess;
 
-    /** Ends this process: a plain SIGKILL, or Process.killProcess when that fails. */
+    /**
+     * The second way, when no child process could do it: SIGKILL through libcore's kill. The crash
+     * reporter writes its dump first, on this thread, so the main thread stays held until the end.
+     */
+    static ProcessKiller signalKiller = Utils::signalThisProcess;
+
+    /** How long the child process's kill gets before the next way is tried. */
+    static final long OUTSIDE_KILL_WAIT_MILLIS = 2_000;
+
+    /** Ends this process: from a child process, then by its own signal, and Process.killProcess when both fail. */
     static void killThisProcess() {
         int pid = Process.myPid();
-        try {
-            processKiller.kill(pid);
-            // A SIGKILL to this process doesn't come back; only a stand-in for it does.
-            return;
-        } catch (Throwable failure) {
-            Logger.printDebug(() -> "Restart: the plain kill failed (" + failure + "), so Process kills it");
+        for (ProcessKiller killer : new ProcessKiller[]{processKiller, signalKiller}) {
+            try {
+                killer.kill(pid);
+                // A SIGKILL to this process doesn't come back; only a stand-in for it does.
+                return;
+            } catch (Throwable failure) {
+                Logger.printDebug(() -> "Restart: a kill failed (" + failure + "), so the next way tries");
+            }
         }
         Process.killProcess(pid);
+    }
+
+    /** Sends [pid] SIGKILL from a child process running the system's kill command. */
+    static void killFromAnotherProcess(int pid) throws Exception {
+        requireOneProcess(pid);
+        runKill(new String[]{"/system/bin/kill", "-9", String.valueOf(pid)}, OUTSIDE_KILL_WAIT_MILLIS);
+    }
+
+    /** Sends [pid] SIGKILL through libcore's kill. */
+    static void signalThisProcess(int pid) throws ErrnoException {
+        requireOneProcess(pid);
+        Os.kill(pid, OsConstants.SIGKILL);
+    }
+
+    /**
+     * Refuses a pid that names more than one process: a kill sent to 0 reaches the whole process
+     * group and one sent to -1 every process it may signal. Android never gives an app either, but
+     * a JVM test run does (Robolectric's pid is 0), and there such a kill would take the test run's
+     * own processes with it.
+     */
+    static void requireOneProcess(int pid) {
+        if (pid <= 0) throw new IllegalArgumentException("not one process: " + pid);
+    }
+
+    /**
+     * Runs [command] to end this process, waiting up to [waitMillis] for it. Coming back at all is
+     * a failure: the command finished with this process still running, or ran out of time and was
+     * stopped.
+     */
+    static void runKill(String[] command, long waitMillis) throws Exception {
+        java.lang.Process kill = new ProcessBuilder(command).redirectErrorStream(true).start();
+        try {
+            if (!kill.waitFor(waitMillis, TimeUnit.MILLISECONDS)) {
+                throw new TimeoutException(command[0] + " didn't finish in " + waitMillis + " ms");
+            }
+            throw new IllegalStateException(command[0] + " finished with " + kill.exitValue()
+                    + " and this process still runs");
+        } finally {
+            kill.destroy();
+        }
     }
 
     public static Resources getResources() {

@@ -6,7 +6,7 @@ package app.morphe.extension.shared;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -14,7 +14,6 @@ import android.app.Application;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.os.Looper;
 import android.os.Process;
 import android.system.ErrnoException;
 import android.system.OsConstants;
@@ -29,30 +28,35 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowPackageManager;
 import org.robolectric.shadows.ShadowProcess;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.TimeoutException;
 
 /**
- * The settings screen's restart (#612). Facebook's native crash reporter takes over
- * Process.sendSignal, where Process.killProcess ends: a process sending itself SIGKILL gets a crash
- * dump first, and the sending thread waits on the dump's child. On the main thread that ran past
- * Android's five seconds, so the restart hung on "isn't responding", in 0.26.0 and in 0.27.0, which
- * uninstalled the reporter first. The restart now sends SIGKILL through libcore's kill from a thread
- * of its own, and falls back to Process.killProcess only when that fails.
+ * The settings screen's restart (#612). It starts the app again, then ends the process, and the
+ * order matters. Facebook's crash reporter catches a kill this process sends itself and writes a
+ * crash report first, which takes most of a second. When that kill ran on a thread of its own, the
+ * main thread was free all that time, Android handed it the new screen, and the kill then took the
+ * new screen with the old process: Facebook closed to the home screen. The process now ends on the
+ * thread that asked for the restart, before the restart returns, so the new screen opens in a new
+ * process. The kill comes from a child process first, where the crash reporter can't catch it,
+ * then from the process's own signal, and Process.killProcess only when both fail.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
 public class RestartAppTest {
     private Application app;
-    private Executor killer;
-    private Utils.ProcessKiller kill;
-    private final List<Runnable> queued = new ArrayList<>();
-    private final List<Integer> signalled = new ArrayList<>();
+    private Utils.ProcessKiller outside;
+    private Utils.ProcessKiller signal;
+    private final List<String> steps = Collections.synchronizedList(new ArrayList<>());
+    private final List<Thread> senders = Collections.synchronizedList(new ArrayList<>());
+    private final CountDownLatch triedToKill = new CountDownLatch(1);
 
     @Before
     public void launchEntry() {
@@ -63,60 +67,112 @@ public class RestartAppTest {
         IntentFilter launcher = new IntentFilter(Intent.ACTION_MAIN);
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);
         packages.addIntentFilterForActivity(main, launcher);
-        killer = Utils.restartKiller;
-        kill = Utils.processKiller;
-        Utils.restartKiller = queued::add;
-        Utils.processKiller = signalled::add;
+        outside = Utils.processKiller;
+        signal = Utils.signalKiller;
+        Utils.processKiller = pid -> tried("outside", pid);
+        Utils.signalKiller = pid -> tried("signal", pid);
     }
 
     @After
-    public void reset() {
-        Utils.restartKiller = killer;
-        Utils.processKiller = kill;
+    public void reset() throws InterruptedException {
+        // A kill handed to another thread reaches its stand-in before the real one is put back.
+        triedToKill.await(5, TimeUnit.SECONDS);
+        Utils.processKiller = outside;
+        Utils.signalKiller = signal;
+    }
+
+    /** A stand-in kill: notes which way ran, for which process, from where, and whether the app was started first. */
+    private void tried(String way, int pid) {
+        senders.add(Thread.currentThread());
+        boolean started = shadowOf(app).peekNextStartedActivity() != null;
+        steps.add(way + " " + pid + (started ? " after the start" : " before the start"));
+        triedToKill.countDown();
     }
 
     @Test
-    public void theMainThreadStartsTheAppAgainAndLeavesTheKillToAnotherThread() {
+    public void theProcessEndsBeforeTheRestartReturns() throws InterruptedException {
+        Utils.restartApp(app);
+        List<String> atReturn = new ArrayList<>(steps);
+        List<Thread> sentFrom = new ArrayList<>(senders);
+        triedToKill.await(5, TimeUnit.SECONDS);
+        assertEquals("the kill was left for later, so the main thread was free to open the new screen in the process about to die",
+                Collections.singletonList("outside " + Process.myPid() + " after the start"), atReturn);
+        assertEquals("the kill ran away from the thread that asked for the restart",
+                Collections.singletonList(Thread.currentThread()), sentFrom);
+    }
+
+    @Test
+    public void theAppIsStartedAgainAsANewTaskBeforeTheProcessEnds() {
         Utils.restartApp(app);
         Intent started = shadowOf(app).getNextStartedActivity();
         assertEquals(app.getPackageName(), started.getPackage());
-        assertEquals("the restart's kill wasn't handed off", 1, queued.size());
-        assertTrue("the main thread sent the kill itself", signalled.isEmpty());
-        assertFalse("the main thread killed the process itself", ShadowProcess.wasKilled(Process.myPid()));
+        assertEquals(app.getPackageName() + ".Main", started.getComponent().getClassName());
+        assertNotEquals("the old task stayed under the new screen", 0, started.getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        assertTrue(started.hasCategory(Intent.CATEGORY_LAUNCHER));
+        assertFalse("a working kill still went on to Process.killProcess", ShadowProcess.wasKilled(Process.myPid()));
     }
 
     @Test
-    public void theKillIsAPlainSignalNotProcessKillProcess() {
-        Utils.restartApp(app);
-        queued.get(0).run();
-        assertEquals(Collections.singletonList(Process.myPid()), signalled);
-        assertFalse("the kill went through Process.sendSignal, which the crash reporter takes over",
-                ShadowProcess.wasKilled(Process.myPid()));
-    }
-
-    @Test
-    public void aSignalThatFailsStillRestarts() {
+    public void anOutsideKillThatFailsFallsBackToTheProcesssOwnSignalOnTheSameThread() {
         Utils.processKiller = pid -> {
+            tried("outside", pid);
+            throw new IOException("no kill command");
+        };
+        Utils.restartApp(app);
+        int pid = Process.myPid();
+        assertEquals(Arrays.asList("outside " + pid + " after the start", "signal " + pid + " after the start"), steps);
+        assertEquals(Arrays.asList(Thread.currentThread(), Thread.currentThread()), senders);
+        assertFalse("a working signal still went on to Process.killProcess", ShadowProcess.wasKilled(pid));
+    }
+
+    @Test
+    public void whenNeitherKillWorksProcessKillsIt() {
+        Utils.processKiller = pid -> {
+            tried("outside", pid);
+            throw new IOException("no kill command");
+        };
+        Utils.signalKiller = pid -> {
+            tried("signal", pid);
             throw new ErrnoException("kill", OsConstants.EPERM);
         };
         Utils.restartApp(app);
-        queued.get(0).run();
-        assertTrue("a failed signal stopped the restart", ShadowProcess.wasKilled(Process.myPid()));
+        assertEquals(2, steps.size());
+        assertTrue("two failed kills stopped the restart", ShadowProcess.wasKilled(Process.myPid()));
     }
 
     @Test
-    public void theKillRunsOnAThreadOfItsOwn() throws InterruptedException {
-        Utils.restartKiller = killer;
-        AtomicReference<Thread> sender = new AtomicReference<>();
-        CountDownLatch sent = new CountDownLatch(1);
-        Utils.processKiller = pid -> {
-            sender.set(Thread.currentThread());
-            sent.countDown();
-        };
-        Utils.restartApp(app);
-        assertTrue("the kill never ran", sent.await(5, TimeUnit.SECONDS));
-        assertNotSame(Looper.getMainLooper().getThread(), sender.get());
-        assertNotSame(Thread.currentThread(), sender.get());
-        assertEquals("Hushfacebook restart", sender.get().getName());
+    public void aKillCommandThatComesBackCountsAsFailed() {
+        File bin = new File(System.getProperty("java.home"), "bin");
+        File java = new File(bin, "java.exe").isFile() ? new File(bin, "java.exe") : new File(bin, "java");
+        String[] command = {java.getPath(), "-version"};
+        Exception finished = failureOf(command, 60_000);
+        assertTrue("a command that finished with this process alive: " + finished, finished instanceof IllegalStateException);
+        Exception late = failureOf(command, 0);
+        assertTrue("a command still running at the deadline: " + late, late instanceof TimeoutException);
+    }
+
+    @Test
+    public void noKillGoesToAWholeProcessGroup() {
+        for (int pid : new int[]{0, -1}) {
+            for (Utils.ProcessKiller way : new Utils.ProcessKiller[]{Utils::killFromAnotherProcess, Utils::signalThisProcess}) {
+                try {
+                    way.kill(pid);
+                    throw new AssertionError("a kill went to " + pid);
+                } catch (IllegalArgumentException refused) {
+                    // 0 is the whole process group, -1 every process; never sent.
+                } catch (Exception other) {
+                    throw new AssertionError("a kill to " + pid + " got past the check: " + other);
+                }
+            }
+        }
+    }
+
+    private static Exception failureOf(String[] command, long waitMillis) {
+        try {
+            Utils.runKill(command, waitMillis);
+        } catch (Exception failure) {
+            return failure;
+        }
+        throw new AssertionError("the kill came back without failing");
     }
 }
