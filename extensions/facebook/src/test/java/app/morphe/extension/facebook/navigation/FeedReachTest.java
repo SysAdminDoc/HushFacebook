@@ -13,6 +13,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
@@ -49,11 +50,36 @@ import app.morphe.extension.shared.settings.PauseForTests;
  * on Android 15: the content view padded down by the status bar with Facebook's strip in that gap,
  * the main screen below it, the top bar over the view holding the tab pager, and Home's list in the
  * pager's first page, inside a view that fills the page. The list pads its first post clear of the
- * top bar.
+ * top bar, and keeps its posts where they are when its padding changes, as Facebook's does.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class FeedReachTest {
+    /**
+     * Lays its rows out one under another the way AndroidX's linear layout manager does: from its top
+     * padding the first time, and after that from where its first row is, so a change of padding
+     * moves no row. A gap the first row left below the top padding is closed.
+     */
+    static final class AnchoredList extends RecyclerView {
+        private boolean laidOut;
+
+        AnchoredList(Context context) {
+            super(context, true);
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int y = getPaddingTop();
+            if (laidOut && getChildCount() > 0) y = Math.min(getChildAt(0).getTop(), getPaddingTop());
+            laidOut = true;
+            for (int i = 0, n = getChildCount(); i < n; i++) {
+                View child = getChildAt(i);
+                child.layout(getPaddingLeft(), y, getPaddingLeft() + child.getMeasuredWidth(), y + child.getMeasuredHeight());
+                y += child.getMeasuredHeight();
+            }
+        }
+    }
+
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WIDE = 720;
     private static final int TALL = 1600;
@@ -96,7 +122,7 @@ public class FeedReachTest {
         page = new FrameLayout(activity);
         other = new FrameLayout(activity);
         wrap = new FrameLayout(activity);
-        list = new RecyclerView(activity, true);
+        list = new AnchoredList(activity);
         row = new View(activity);
         row.setBackground(new ColorDrawable(Color.WHITE));
         list.setPadding(0, TOP, 0, 0);
@@ -220,6 +246,43 @@ public class FeedReachTest {
         assertEquals("another tab's page keeps to its own", new Rect(0, 0, WIDE, TALL), other.getClipBounds());
         assertEquals(new Rect(0, 0, WIDE, TOP), topHolder.getClipBounds());
         assertEquals("Facebook's strip keeps to its own", new Rect(0, 0, WIDE, STATUS), strip.getClipBounds());
+    }
+
+    @Test
+    public void theFramesItRunsUpAndGoesBackInShowNoJump() {
+        assertEquals(STATUS, reach.reach(topHolder, STATUS, now));
+        assertEquals("drawn before the next layout, the feed is already up", 0, windowTop(list));
+        assertEquals("with its first post where it was", STATUS + TOP, windowTop(row));
+        layout();
+        assertEquals(STATUS + TOP, windowTop(row));
+
+        reach.retreat();
+        assertEquals("put back, the frame before the next layout has the feed down again", STATUS, windowTop(list));
+        assertEquals("with its first post where it was", STATUS + TOP, windowTop(row));
+        assertLeftAlone();
+    }
+
+    @Test
+    public void aFeedScrolledDownStaysPutOnScreenBothWays() {
+        View[] rows = new View[5];
+        rows[0] = row;
+        for (int i = 1; i < rows.length; i++) {
+            rows[i] = new View(row.getContext());
+            list.addView(rows[i], new FrameLayout.LayoutParams(MATCH, ROW));
+        }
+        layout();
+        int scrolled = 2 * ROW + 100;
+        for (View each : rows) each.offsetTopAndBottom(-scrolled);
+        layout();
+        int third = windowTop(rows[2]);
+        assertEquals("scrolled down, the third post is near the top", STATUS + TOP - scrolled + 2 * ROW, third);
+
+        assertEquals(STATUS, frame());
+        assertEquals("the posts on screen don't move as the feed runs up", third, windowTop(rows[2]));
+        reach.retreat();
+        layout();
+        assertEquals("or as it goes back", third, windowTop(rows[2]));
+        assertEquals(TOP, list.getPaddingTop());
     }
 
     @Test

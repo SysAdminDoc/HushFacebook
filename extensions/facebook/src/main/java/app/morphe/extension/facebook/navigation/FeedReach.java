@@ -34,9 +34,10 @@ import app.morphe.extension.shared.settings.Setting;
  *
  * <p>Home's list sits in its page of the tab pager, in the view the top bar is drawn over. The view
  * holding the list inside Home's page, or the one under the top bar when there's no pager, is
- * pulled up by the status bar's height, the list is padded by it so the first post starts where it
- * did under the top bar, and every parent from the pulled view's up to the content view at the
- * window's top stops clipping its children. Each of those parents is clipped to its own box opened
+ * pulled up by the status bar's height, the list is padded by it and its posts are moved down by it
+ * in the same frame, so the first post starts where it did under the top bar (D#674), and every
+ * parent from the pulled view's up to the content view at the window's top stops clipping its
+ * children. Each of those parents is clipped to its own box opened
  * that far up instead, and every other child of theirs to its own box cut off at the parent's top,
  * so nothing else draws anywhere it didn't: the top bar sliding away on scroll still goes out of
  * sight at the top of the screen, not behind the clock. The strip over the posts is {@link
@@ -154,10 +155,12 @@ final class FeedReach {
         margin = params.topMargin;
         params.topMargin -= inset;
         pull.setLayoutParams(params);
+        pull.offsetTopAndBottom(-inset);
         padding = home.getPaddingTop();
         listClips = !(home instanceof ViewGroup) || ((ViewGroup) home).getClipToPadding();
         home.setPadding(home.getPaddingLeft(), padding + inset, home.getPaddingRight(), home.getPaddingBottom());
         if (home instanceof ViewGroup) ((ViewGroup) home).setClipToPadding(false);
+        shiftRows(home, inset);
         source.getLocationInWindow(at);
         panelTop = at[1];
         pulled = new WeakReference<>(pull);
@@ -366,10 +369,12 @@ final class FeedReach {
             if (params.topMargin == margin - gap) {
                 params.topMargin = margin;
                 pull.setLayoutParams(params);
+                pull.offsetTopAndBottom(gap);
             }
         }
         View home = list.get();
         if (home != null) {
+            shiftRows(home, -gap);
             if (home.getPaddingTop() == padding + gap) {
                 home.setPadding(home.getPaddingLeft(), padding, home.getPaddingRight(), home.getPaddingBottom());
             }
@@ -389,6 +394,18 @@ final class FeedReach {
         list = new WeakReference<>(null);
         panel = new WeakReference<>(null);
         gap = 0;
+    }
+
+    /**
+     * Moves every post in [home] by [dy], in the frame its padding changes. A list keeps its first
+     * post where it is when its padding changes (AndroidX's layout managers anchor on it), so the
+     * padding alone left the first post, Home's composer, up under the top bar (D#674). Moved with
+     * the padding, the posts stay where they were on screen, at the top or scrolled down.
+     */
+    private static void shiftRows(View home, int dy) {
+        if (!(home instanceof ViewGroup) || dy == 0) return;
+        ViewGroup rows = (ViewGroup) home;
+        for (int i = 0, n = rows.getChildCount(); i < n; i++) rows.getChildAt(i).offsetTopAndBottom(dy);
     }
 
     /** Home's list while the feed runs up behind the status bar, null otherwise. */
