@@ -264,6 +264,9 @@ final class FeedPages {
                                 : L10n.t("Hides the row of groups to join between posts. Posts from groups you're in stay.")));
                 feed.addPreference(toggle(context, Settings.HIDE_GROUPS_DISCOVER,
                         L10n.t("Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.")));
+                feed.addPreference(toggle(context, Settings.HIDE_GROUPS_DISCOVER_BUTTON,
+                        L10n.t("Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, "
+                                + "it opens on the first button left.")));
                 feed.addPreference(toggle(context, Settings.HIDE_GROUP_POSTS_NOT_JOINED,
                         L10n.t("Hides posts from groups you haven't joined, like a friend's post in a public group, and a "
                                 + "group post a friend commented on or shared. Posts from your groups stay.")));

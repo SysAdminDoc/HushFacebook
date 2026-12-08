@@ -3685,3 +3685,7 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Скрыть объявления eBay в Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Скрывает из ленты и результатов поиска Marketplace объявления, которые Facebook берёт с eBay. Объявления, которые люди публикуют на Facebook, остаются.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	Скрывать кнопку «Обзор» в разделе «Группы»
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Убирает «Обзор» из кнопок вверху вкладки «Группы». Если вкладка открывалась на «Обзоре», она откроется на первой оставшейся кнопке.

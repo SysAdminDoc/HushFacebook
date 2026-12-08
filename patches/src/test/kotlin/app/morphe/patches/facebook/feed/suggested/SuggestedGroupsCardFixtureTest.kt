@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -267,8 +268,143 @@ class SuggestedGroupsCardFixtureTest {
     }
 
     @Test
+    fun `each declared build hands the Groups tab's saved sub-tabs to the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val loaders = FixtureDex.classesHolding(bundle, SUBTAB_CONFIG_LOAD).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
+                val infos = FixtureDex.classesHolding(bundle, SUBTAB_IDENTIFIER_LABEL).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
+                val built = loaders.flatMap { it.methods }.filter { it.implementation != null }.flatMap { method ->
+                    method.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                        .filter { it.name == "<init>" }.map { it.definingClass }
+                }.toSet()
+                val classes = (loaders + infos + FixtureDex.classes(bundle, built).values).distinctBy { it.type }
+                val context = PatchContexts.of(classes)
+                val configs = context.subtabConfigConstructors()
+                assertEquals("$name: Groups tab sub-tab configs", 1, configs.size)
+                val config = configs.single()
+                // Positive control: the loader builds the config from what it read back under the two keys
+                // Facebook saves the sub-tabs with.
+                val loader = loaders.flatMap { it.methods }.filter { it.implementation != null }.single { method ->
+                    method.code().any { it.string() == SUBTAB_CONFIG_LOAD }
+                }
+                for (key in listOf("groups_tab_default_landing_subtab_identifier", "groups_tab_eligible_subtabs")) {
+                    assertTrue("$name: the loader doesn't read $key", loader.code().any { it.string() == key })
+                }
+                assertTrue("$name: the loader doesn't build ${config.definingClass}", loader.code().any {
+                    it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == config.definingClass
+                })
+                val owner = classes.single { it.type == config.definingClass }
+                assertEquals("$name: the config holds an identifier and a list", listOf("Ljava/lang/String;", "Ljava/util/List;"),
+                    owner.instanceFields.map { it.type }.sorted())
+                // The identifier field, read off GroupsTabSubtabInfo's toString, is one of its text fields.
+                val fields = context.subtabIdentifierFields()
+                assertEquals("$name: sub-tab identifier fields", 1, fields.size)
+                val info = classes.single { it.type == SUBTAB_INFO }
+                assertTrue("$name: ${fields.single()} isn't a text field of $SUBTAB_INFO", info.instanceFields.any {
+                    it.name == fields.single() && it.type == "Ljava/lang/String;"
+                })
+                val code = config.code()
+
+                context.hookGroupsSubtabConfig()
+                val patched = context.mutableClassDefBy(config.definingClass).methods
+                    .single { patchedMethod ->
+                        patchedMethod.name == config.name &&
+                            patchedMethod.parameterTypes.map(CharSequence::toString) == config.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                assertEquals("$name: five instructions added", code.size + 5, patched.size)
+                assertEquals("$name: the hand-over",
+                    listOf(Opcode.CONST_STRING, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT),
+                    patched.take(5).map { it.opcode })
+                assertEquals("$name: the identifier field passed", fields.single(), patched[0].string())
+                assertEquals("$name: where the tab opens asked first", PICKS_GROUPS_LANDING,
+                    ((patched[1] as ReferenceInstruction).reference as MethodReference).toString())
+                assertEquals("$name: then the sub-tabs", FILTERS_GROUPS_SUBTABS,
+                    ((patched[3] as ReferenceInstruction).reference as MethodReference).toString())
+                // The constructor's own arguments: this, then the identifier and the list in the last two registers.
+                val registers = config.implementation!!.registerCount
+                val landing = registers - 2
+                val subtabs = registers - 1
+                val askLanding = patched[1] as FiveRegisterInstruction
+                assertEquals("$name: the landing call's arguments",
+                    listOf(landing, subtabs, (patched[0] as OneRegisterInstruction).registerA),
+                    listOf(askLanding.registerC, askLanding.registerD, askLanding.registerE))
+                assertEquals("$name: the answer goes back where the identifier was", landing, (patched[2] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the list handed over", subtabs, (patched[3] as FiveRegisterInstruction).registerC)
+                assertEquals("$name: the answer goes back where the list was", subtabs, (patched[4] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the rest is Facebook's", code.map { it.opcode }, patched.drop(5).map { it.opcode })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `each declared build hands the Groups tab's own sub-tab names to the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val classes = (FixtureDex.classesHolding(bundle, CLIENT_SUBTABS_FALLBACK) + FixtureDex.classesHolding(bundle, DISCOVER_SUBTAB_NAME))
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val context = PatchContexts.of(classes)
+                val helpers = context.clientSubtabHelpers()
+                assertEquals("$name: plink helpers with a list of sub-tab names", 1, helpers.size)
+                val helper = helpers.single()
+                // Positive control: the helper checks its list against the map of buttons it built, and its
+                // class builds Discover's button by its sub-tab name.
+                assertTrue("$name: ${helper.definingClass} doesn't check its list against its buttons",
+                    helper.code().any { it.string() == "All plinks in the list must be present in the map" })
+                assertTrue("$name: ${helper.definingClass} builds no Discover button",
+                    classes.single { it.type == helper.definingClass }.methods.filter { it.implementation != null }.any { method -> method.code().any { it.string() == DISCOVER_SUBTAB_NAME } })
+                val source = clientSubtabSource(helper)
+                assertNotNull("$name: the helper's list comes from no static call", source)
+                val states = context.clientSubtabStates(source!!)
+                assertEquals("$name: Groups tab states reading the same list", 1, states.size)
+                val state = states.single()
+                // Positive control: the state maps the client's sub-tab names to its buttons, For you and Discover included,
+                // and keeps those buttons in a map the tab's row reads.
+                for (subtab in listOf("FOR_YOU", DISCOVER_SUBTAB_NAME)) {
+                    assertTrue("$name: ${state.definingClass} doesn't name $subtab", state.code().any { it.string() == subtab })
+                }
+                assertTrue("$name: ${state.definingClass} keeps no map of buttons",
+                    classes.single { it.type == state.definingClass }.instanceFields.any { it.type == "Ljava/util/Map;" })
+                val before = listOf(helper, state).map { row -> Triple(row, row.code(), clientSubtabNamesCast(row)!!) }
+
+                context.hookClientGroupsSubtabs()
+                for ((row, code, at) in before) {
+                    val names = (code[at] as OneRegisterInstruction).registerA
+                    val patched = context.mutableClassDefBy(row.definingClass).methods
+                        .single { patchedMethod ->
+                            patchedMethod.name == row.name &&
+                                patchedMethod.parameterTypes.map(CharSequence::toString) == row.parameterTypes.map(CharSequence::toString)
+                        }.code()
+                    val where = "$name: ${row.definingClass}->${row.name}"
+                    assertEquals("$where: two instructions added", code.size + 2, patched.size)
+                    assertEquals("$where: Facebook's code up to the cast", code.take(at + 1).map { it.opcode }, patched.take(at + 1).map { it.opcode })
+                    val added = patched.subList(at + 1, at + 3)
+                    assertEquals("$where: the hand-over", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT), added.map { it.opcode })
+                    assertEquals("$where: the extension asked", FILTERS_GROUPS_SUBTABS,
+                        ((added[0] as ReferenceInstruction).reference as MethodReference).toString())
+                    assertEquals("$where: the names handed over", names, (added[0] as FiveRegisterInstruction).registerC)
+                    assertEquals("$where: the answer goes back where the names were", names, (added[1] as OneRegisterInstruction).registerA)
+                    assertEquals("$where: the rest is Facebook's", code.drop(at + 1).map { it.opcode }, patched.drop(at + 3).map { it.opcode })
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
     fun `the extension has the hooks`() {
-        for (reference in listOf(HIDES_GROUPS_CARD, HIDES_GROUPS_TAB_SUGGESTIONS, FILTERS_DISCOVER_PAGE, HIDES_DISCOVER_SUBTAB)) {
+        for (reference in listOf(HIDES_GROUPS_CARD, HIDES_GROUPS_TAB_SUGGESTIONS, FILTERS_DISCOVER_PAGE, HIDES_DISCOVER_SUBTAB,
+            FILTERS_GROUPS_SUBTABS, PICKS_GROUPS_LANDING)) {
             val type = reference.substringBefore("->")
             val name = reference.substringAfter("->").substringBefore("(")
             val hook = ExtensionDex.classDef(type).methods.singleOrNull { it.name == name }
@@ -281,5 +417,6 @@ class SuggestedGroupsCardFixtureTest {
 
     private companion object {
         const val END_OF_FEED = "ENGAGE_END_OF_FEED"
+        const val SUBTAB_INFO = "Lcom/facebook/groups/tab/subtabs/config/GroupsTabSubtabInfo;"
     }
 }

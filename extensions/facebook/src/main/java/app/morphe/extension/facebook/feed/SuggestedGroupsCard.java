@@ -6,6 +6,11 @@ package app.morphe.extension.facebook.feed;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
+
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -33,6 +38,11 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * nothing to lay out, which is what it shows before the page has loaded (#625). The Discover
  * subtab draws its "Suggested for you" grid with a component of its own, which asks
  * {@link #hideDiscoverSubtab} first and lays out nothing on a yes.
+ *
+ * <p>An empty Discover page is still a button at the top of the Groups tab. Hide the Discover button
+ * takes Discover's entry out of the sub-tabs the tab is built with ({@link #groupsSubtabs}, #701),
+ * and when the tab would have opened on Discover, {@link #groupsLanding} opens it on the first
+ * button left.
  *
  * <p>Off, paused, before the settings are ready, or when anything here fails, the card is Facebook's
  * own.
@@ -104,6 +114,121 @@ public final class SuggestedGroupsCard {
     public static boolean hideDiscoverSubtab() {
         return decide(Settings.HIDE_GROUPS_DISCOVER, DISCOVER_SUBTAB_HOOK, DISCOVER_SUBTAB_HIDDEN,
                 "Groups tab Discover subtab");
+    }
+
+    /** Counted each time the Groups tab's buttons are built without Discover. */
+    static final String DISCOVER_BUTTON_HIDDEN = "Groups tab Discover button left out";
+
+    private static final String DISCOVER_BUTTON_HOOK = "Groups tab buttons";
+
+    /**
+     * The names Facebook gives Discover's sub-tab: the client's own kind for it (GroupsTabSubtabInfo's
+     * client subtab type) and its GraphQLGroupsSubTab name, which the client's built-in row uses.
+     */
+    private static final String DISCOVER_KIND = "DISCOVER";
+
+    private static final String DISCOVER_SUBTAB = "DISCOVER_MAIN";
+
+    /**
+     * Injection point, first thing where the Groups tab's sub-tabs are built (#701): the server's
+     * list of sub-tab infos, saved or fresh, and the client's own list of sub-tab names when it falls
+     * back to its built-in row. With Hide the Discover button on, answers [subtabs] without
+     * Discover's entry, so the row at the top of the tab has no Discover button. A list that's only
+     * Discover stays whole, since the tab needs one sub-tab to open on. Never throws.
+     *
+     * @return the sub-tabs to build the tab with.
+     */
+    @Nullable
+    public static List<?> groupsSubtabs(@Nullable List<?> subtabs) {
+        try {
+            HookStatus.invoked(FAMILY);
+            if (subtabs == null || !Utils.settingsReady() || !Settings.HIDE_GROUPS_DISCOVER_BUTTON.get()) return subtabs;
+            List<Object> kept = withoutDiscover(subtabs);
+            if (kept == null) return subtabs;
+            HookStatus.bound(FAMILY, DISCOVER_BUTTON_HOOK);
+            HookStatus.counted(FAMILY, DISCOVER_BUTTON_HIDDEN);
+            Logger.printDebug(() -> "Groups tab Discover button: left out");
+            return kept;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, DISCOVER_BUTTON_HOOK, failure);
+            Logger.printException(() -> "Groups tab Discover button: could not leave it out", failure);
+            return subtabs;
+        }
+    }
+
+    /**
+     * Injection point, in the same place just before {@link #groupsSubtabs}: the identifier of the
+     * sub-tab the Groups tab opens on. When that's Discover's and the switch is on, answers the first
+     * other sub-tab's, read off its [identifierField], so the tab opens on the first button left.
+     * Never throws.
+     *
+     * @return the identifier of the sub-tab to open on.
+     */
+    @Nullable
+    public static String groupsLanding(@Nullable String landing, @Nullable List<?> subtabs, @Nullable String identifierField) {
+        try {
+            if (landing == null || subtabs == null || identifierField == null) return landing;
+            if (!Utils.settingsReady() || !Settings.HIDE_GROUPS_DISCOVER_BUTTON.get()) return landing;
+            List<Object> kept = withoutDiscover(subtabs);
+            if (kept == null) return landing;
+            for (Object subtab : subtabs) {
+                if (subtab == null || containsSame(kept, subtab)) continue;
+                if (!landing.equals(identifier(subtab, identifierField))) continue;
+                String first = identifier(kept.get(0), identifierField);
+                Logger.printDebug(() -> "Groups tab opens on " + first + " instead of Discover");
+                return first == null ? landing : first;
+            }
+            return landing;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, DISCOVER_BUTTON_HOOK, failure);
+            Logger.printException(() -> "Groups tab Discover button: could not pick where the tab opens", failure);
+            return landing;
+        }
+    }
+
+    /**
+     * [subtabs] without Discover's, or null when there's none to leave out or nothing else would be
+     * left. A sub-tab name is Discover's when it's "DISCOVER_MAIN" or "DISCOVER"; a sub-tab info is
+     * when one of its text fields is, which is its client kind or its legacy sub-tab name. Its label
+     * reads "Discover", which never matches.
+     */
+    @Nullable
+    static List<Object> withoutDiscover(List<?> subtabs) throws IllegalAccessException {
+        List<Object> kept = new ArrayList<>(subtabs.size());
+        for (Object subtab : subtabs) {
+            if (!isDiscover(subtab)) kept.add(subtab);
+        }
+        if (kept.size() == subtabs.size() || kept.isEmpty()) return null;
+        return kept;
+    }
+
+    private static boolean isDiscover(@Nullable Object subtab) throws IllegalAccessException {
+        if (subtab == null) return false;
+        if (subtab instanceof String) return isDiscoverName((String) subtab);
+        for (Field field : subtab.getClass().getFields()) {
+            if (field.getType() != String.class || Modifier.isStatic(field.getModifiers())) continue;
+            if (isDiscoverName((String) field.get(subtab))) return true;
+        }
+        return false;
+    }
+
+    private static boolean isDiscoverName(@Nullable String name) {
+        return DISCOVER_KIND.equals(name) || DISCOVER_SUBTAB.equals(name);
+    }
+
+    @Nullable
+    private static String identifier(@Nullable Object subtab, String identifierField) throws ReflectiveOperationException {
+        if (subtab == null) return null;
+        if (subtab instanceof String) return (String) subtab;
+        Object value = subtab.getClass().getField(identifierField).get(subtab);
+        return value instanceof String ? (String) value : null;
+    }
+
+    private static boolean containsSame(List<Object> list, Object wanted) {
+        for (Object item : list) {
+            if (item == wanted) return true;
+        }
+        return false;
     }
 
     private static boolean decide(String hook, String counted, String what) {

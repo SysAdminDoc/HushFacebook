@@ -246,6 +246,18 @@ val hideSuggestedPostsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Hide suggested groups in Discover leaves the Discover subtab as it is.")
         }
+        // The Groups tab's row of buttons comes from the server's saved list of sub-tabs (#701).
+        try {
+            hookGroupsSubtabConfig()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide the Discover button in Groups leaves the Groups tab's buttons as they are.")
+        }
+        // Without a saved list, the tab builds its row from the client's own list of sub-tab names (#701).
+        try {
+            hookClientGroupsSubtabs()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide the Discover button in Groups leaves the Groups tab's built-in buttons as they are.")
+        }
         // A friend's post in a group you're not in is an ordinary story; its group's join state tells it apart (#195).
         try {
             if (fillGroupJoinStubs().targetGroup == null) {

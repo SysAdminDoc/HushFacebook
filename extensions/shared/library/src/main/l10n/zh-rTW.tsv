@@ -3633,3 +3633,7 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	在 Marketplace 中隱藏 eBay 商品
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	在 Marketplace 動態和搜尋結果中隱藏 Facebook 從 eBay 引入的商品。使用者在 Facebook 上發布的商品會保留。
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	隱藏社團中的「探索」按鈕
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	從社團分頁頂端的按鈕中移除「探索」。如果分頁原本開在「探索」，就會改開在剩下的第一個按鈕。

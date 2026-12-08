@@ -3629,3 +3629,7 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Marketplace에서 eBay 상품 숨기기
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Facebook이 eBay에서 가져오는 상품을 Marketplace 피드와 검색 결과에서 숨깁니다. 사람들이 Facebook에 올린 상품은 그대로 표시됩니다.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	그룹의 둘러보기 버튼 숨기기
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	그룹 탭 위쪽 버튼에서 둘러보기를 없애요. 탭이 둘러보기로 열렸다면 남은 첫 번째 버튼으로 열려요.

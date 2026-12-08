@@ -4,10 +4,15 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -37,6 +42,7 @@ public class SuggestedGroupsCardTest {
         PauseForTests.resume();
         Settings.HIDE_SUGGESTED_GROUPS.resetToDefault();
         Settings.HIDE_GROUPS_DISCOVER.resetToDefault();
+        Settings.HIDE_GROUPS_DISCOVER_BUTTON.resetToDefault();
         HookStatus.clear();
     }
 
@@ -151,5 +157,130 @@ public class SuggestedGroupsCardTest {
         PauseForTests.resume();
         SettingsContextRule.withoutContext(() -> assertFalse(SuggestedGroupsCard.hideDiscoverSubtab()));
         assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_SUBTAB_HIDDEN));
+    }
+
+    /**
+     * Facebook's GroupsTabSubtabInfo as 589 lays it out: five public text fields, the bloks root
+     * type, the client kind, the label, the legacy sub-tab name and the identifier.
+     */
+    public static final class Info {
+        public final String A00;
+        public final String A01;
+        public final String A02;
+        public final String A03;
+        public final String A04;
+
+        Info(String root, String kind, String label, String legacy, String identifier) {
+            A00 = root;
+            A01 = kind;
+            A02 = label;
+            A03 = legacy;
+            A04 = identifier;
+        }
+    }
+
+    private static final String IDENTIFIER = "A04";
+
+    private static Info info(String kind, String label, String legacy, String identifier) {
+        return new Info("NONE", kind, label, legacy, identifier);
+    }
+
+    /** The server's row: For you, Your groups, Discover, Posts. */
+    private static List<Info> serverRow() {
+        return Arrays.asList(
+                info("FOR_YOU", "For you", "FOR_YOU", "for_you"),
+                info("YOUR_GROUPS", "Your groups", "YOUR_GROUPS", "your_groups"),
+                info("DISCOVER", "Discover", "DISCOVER_MAIN", "discover"),
+                info("POSTS", "Posts", "POSTS", "posts"));
+    }
+
+    /** The Discover button starts as Facebook's: the switch starts off (#701). */
+    @Test
+    public void theDiscoverButtonStartsAsFacebooks() {
+        assertFalse(Settings.HIDE_GROUPS_DISCOVER_BUTTON.defaultValue);
+        List<Info> row = serverRow();
+        assertSame(row, SuggestedGroupsCard.groupsSubtabs(row));
+        assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", row, IDENTIFIER));
+        assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_BUTTON_HIDDEN));
+    }
+
+    @Test
+    public void itsSwitchTakesDiscoverOutOfTheServersSubtabsAndCountsIt() {
+        Settings.HIDE_GROUPS_DISCOVER_BUTTON.save(true);
+        List<Info> row = serverRow();
+        List<?> kept = SuggestedGroupsCard.groupsSubtabs(row);
+        assertEquals(Arrays.asList(row.get(0), row.get(1), row.get(3)), kept);
+        String line = statusLine();
+        assertTrue(line, line.contains(SuggestedGroupsCard.DISCOVER_BUTTON_HIDDEN + " 1"));
+        assertFalse(line, line.contains(SuggestedGroupsCard.DISCOVER_SUBTAB_HIDDEN));
+    }
+
+    /** Either name marks Discover's entry: its client kind or its legacy sub-tab name. Its label never does. */
+    @Test
+    public void discoverIsKnownByItsKindOrItsSubtabNameButNotItsLabel() {
+        Settings.HIDE_GROUPS_DISCOVER_BUTTON.save(true);
+        Info forYou = info("FOR_YOU", "For you", "FOR_YOU", "for_you");
+        Info byKind = info("DISCOVER", "Discover", "GROUPS_DISCOVER", "discover");
+        Info byName = info("BLOKS", "Discover", "DISCOVER_MAIN", "discover_bloks");
+        Info labelOnly = info("BLOKS", "Discover", "UNKNOWN", "feeds");
+        assertEquals(Arrays.asList(forYou), SuggestedGroupsCard.groupsSubtabs(Arrays.asList(forYou, byKind, byName)));
+        List<Info> row = Arrays.asList(forYou, labelOnly);
+        assertSame(row, SuggestedGroupsCard.groupsSubtabs(row));
+    }
+
+    /** The client's own row, when the server sends none, is a list of sub-tab names. */
+    @Test
+    public void itsSwitchTakesDiscoverOutOfTheClientsOwnRow() {
+        Settings.HIDE_GROUPS_DISCOVER_BUTTON.save(true);
+        List<String> names = Arrays.asList("FOR_YOU", "YOUR_GROUPS", "POSTS", "DISCOVER_MAIN");
+        assertEquals(Arrays.asList("FOR_YOU", "YOUR_GROUPS", "POSTS"), SuggestedGroupsCard.groupsSubtabs(names));
+    }
+
+    @Test
+    public void aTabThatOpenedOnDiscoverOpensOnTheFirstButtonLeft() {
+        Settings.HIDE_GROUPS_DISCOVER_BUTTON.save(true);
+        List<Info> row = serverRow();
+        assertEquals("for_you", SuggestedGroupsCard.groupsLanding("discover", row, IDENTIFIER));
+        assertEquals("your_groups", SuggestedGroupsCard.groupsLanding("your_groups", row, IDENTIFIER));
+        List<Info> discoverFirst = Arrays.asList(row.get(2), row.get(3), row.get(0));
+        assertEquals("posts", SuggestedGroupsCard.groupsLanding("discover", discoverFirst, IDENTIFIER));
+    }
+
+    /** A row with no Discover, or only Discover, stays as it is: the tab needs a sub-tab to open on. */
+    @Test
+    public void aRowWithNothingElseToOpenOnStaysWhole() {
+        Settings.HIDE_GROUPS_DISCOVER_BUTTON.save(true);
+        List<Info> onlyDiscover = Collections.singletonList(serverRow().get(2));
+        assertSame(onlyDiscover, SuggestedGroupsCard.groupsSubtabs(onlyDiscover));
+        assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", onlyDiscover, IDENTIFIER));
+        List<Info> noDiscover = Arrays.asList(serverRow().get(0), serverRow().get(3));
+        assertSame(noDiscover, SuggestedGroupsCard.groupsSubtabs(noDiscover));
+        assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_BUTTON_HIDDEN));
+    }
+
+    @Test
+    public void theDiscoverButtonStaysWhenPausedOrNotReady() {
+        Settings.HIDE_GROUPS_DISCOVER_BUTTON.save(true);
+        List<Info> row = serverRow();
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(row, SuggestedGroupsCard.groupsSubtabs(row));
+        assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", row, IDENTIFIER));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> {
+            assertSame(row, SuggestedGroupsCard.groupsSubtabs(row));
+            assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", row, IDENTIFIER));
+        });
+        assertFalse(statusLine().contains(SuggestedGroupsCard.DISCOVER_BUTTON_HIDDEN));
+    }
+
+    /** Nothing stays nothing, and a field the entries don't have leaves where the tab opens alone. */
+    @Test
+    public void missingPiecesLeaveTheTabAsFacebookBuiltIt() {
+        Settings.HIDE_GROUPS_DISCOVER_BUTTON.save(true);
+        assertNull(SuggestedGroupsCard.groupsSubtabs(null));
+        assertNull(SuggestedGroupsCard.groupsLanding(null, serverRow(), IDENTIFIER));
+        assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", null, IDENTIFIER));
+        assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", serverRow(), null));
+        assertEquals("discover", SuggestedGroupsCard.groupsLanding("discover", serverRow(), "A99"));
     }
 }

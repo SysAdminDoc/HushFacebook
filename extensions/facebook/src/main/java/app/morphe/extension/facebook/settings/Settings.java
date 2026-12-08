@@ -115,6 +115,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_groups_discover", FALSE);
 
     /**
+     * The Discover button in the row at the top of the Groups tab, left out of the sub-tabs the tab
+     * is built with ({@link app.morphe.extension.facebook.feed.SuggestedGroupsCard#groupsSubtabs},
+     * #701). A tab that opened on Discover opens on the first button left. Starts off. Read each
+     * time the Groups tab loads its sub-tabs.
+     */
+    public static final BooleanSetting HIDE_GROUPS_DISCOVER_BUTTON =
+            new BooleanSetting("hushfacebook_hide_groups_discover_button", FALSE);
+
+    /**
      * Posts from groups you aren't in, such as a friend's post in a public group, found by the join
      * state Facebook's own Join button reads off the group the story was posted to (#195), or off
      * the group of the post it wraps when a friend commented on or shared a group post. Posts from

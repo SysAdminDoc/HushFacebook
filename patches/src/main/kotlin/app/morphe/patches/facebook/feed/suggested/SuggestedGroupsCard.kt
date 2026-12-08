@@ -20,13 +20,16 @@ import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /*
  * The "Suggested for you" groups card with "Discover more groups" under it on the Groups tab (#347).
@@ -310,4 +313,205 @@ internal fun BytecodePatchContext.hookGroupsDiscoverPage() {
             check-cast v$page, $type
         """,
     )
+}
+
+/*
+ * The row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover; #701, read
+ * from 589 on 2026-12-08) is built from a list of sub-tabs the server sends with
+ * GroupsTabSubtabConfigQuery. The client saves that answer, the identifier of the sub-tab to open on
+ * and the list of GroupsTabSubtabInfo, and every load, the first one after a fresh answer included,
+ * reads it back into one config (LX/050Q; on arm64, built only by the loader that reports
+ * "..._load_subtab_config_partial_null"), whose constructor takes the identifier and the list. The
+ * Groups tab's row and its pages are made from that config. The hook goes first in that constructor
+ * and hands both to the extension, which leaves Discover's entry out of the list and, when the tab
+ * opened on Discover, answers the first other entry's identifier. GroupsTabSubtabInfo's fields are
+ * Redex names, so the patch reads which one is the identifier from its toString, the field appended
+ * after ", subtabIdentifier=", and passes that name along.
+ *
+ * Without a saved answer the tab falls back to the client's own list of GraphQLGroupsSubTab names, a
+ * pair a static call hands out (LX/04vi;->A00(): a MobileConfig's list, or FOR_YOU, YOUR_GROUPS,
+ * POSTS and DISCOVER_MAIN). Two places read it. The plink helper (LX/076w;, which reports
+ * "tab_plink_helper_fallback_to_eligible_subtabs_from_client") builds the row when the tab isn't
+ * server-driven; its constructor builds a map of buttons from that list and throws when the two
+ * disagree. The tab's state (LX/04vf;, which names DISCOVER_MAIN in its map of sub-tab names) builds
+ * the server-driven row from the saved config and, when nothing was saved yet, from that same list.
+ * In both the hook goes right after the list is cast out of its pair, before anything is built from
+ * it, so neither row has Discover. Both open on the MobileConfig's sub-tab when the row has it and on
+ * the first entry when not.
+ */
+
+/** The legacy name of Discover's sub-tab, which the tab's state maps to its button. */
+internal const val DISCOVER_SUBTAB_NAME = "DISCOVER_MAIN"
+
+/** What the loader of the Groups tab's saved sub-tabs reports when only one of their two parts is saved. */
+internal const val SUBTAB_CONFIG_LOAD = "groups_tab_subtab_config_persistence_manager_load_subtab_config_partial_null"
+
+/** What the Groups tab's own row reports when it falls back to the client's list of sub-tabs. */
+internal const val CLIENT_SUBTABS_FALLBACK = "tab_plink_helper_fallback_to_eligible_subtabs_from_client"
+
+/** The label GroupsTabSubtabInfo's toString puts in front of the sub-tab's identifier. */
+internal const val SUBTAB_IDENTIFIER_LABEL = ", subtabIdentifier="
+
+internal const val FILTERS_GROUPS_SUBTABS =
+    "$EXTENSION_PACKAGE/feed/SuggestedGroupsCard;->groupsSubtabs(Ljava/util/List;)Ljava/util/List;"
+
+internal const val PICKS_GROUPS_LANDING =
+    "$EXTENSION_PACKAGE/feed/SuggestedGroupsCard;->groupsLanding(Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Ljava/lang/String;"
+
+private val SUBTAB_CONFIG_PARAMETERS = listOf("Ljava/lang/String;", "Ljava/util/List;")
+
+private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+
+/**
+ * The Groups tab's sub-tab configs: the constructor taking an identifier and a list, of each class
+ * a method naming [SUBTAB_CONFIG_LOAD] builds.
+ */
+internal fun BytecodePatchContext.subtabConfigConstructors(): List<Method> {
+    val built = methodsNaming(SUBTAB_CONFIG_LOAD) { true }.flatMap { loader ->
+        loader.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.filter { call ->
+            call.name == "<init>" && call.returnType == "V" &&
+                call.parameterTypes.map(CharSequence::toString) == SUBTAB_CONFIG_PARAMETERS
+        }.map { it.definingClass }
+    }.toSet()
+    return built.mapNotNull { type ->
+        classDefByOrNull(type)?.methods?.singleOrNull { method ->
+            method.name == "<init>" && method.implementation != null &&
+                method.parameterTypes.map(CharSequence::toString) == SUBTAB_CONFIG_PARAMETERS
+        }
+    }
+}
+
+private fun Instruction.isStringAppend(): Boolean {
+    if (opcode != Opcode.INVOKE_VIRTUAL) return false
+    val call = (this as ReferenceInstruction).reference as MethodReference
+    return call.definingClass == "Ljava/lang/StringBuilder;" && call.name == "append" &&
+        call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+}
+
+/**
+ * The name of the field [toString] appends right after [SUBTAB_IDENTIFIER_LABEL]: a text field of its
+ * own class, read off `this`. Null when it doesn't read that way.
+ */
+internal fun subtabIdentifierField(toString: Method): String? {
+    val code = toString.code()
+    val label = code.indexOfFirst { it.opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) && it.literal() == SUBTAB_IDENTIFIER_LABEL }
+    if (label < 0) return null
+    val appends = (label + 1 until code.size).filter { code[it].isStringAppend() }
+    if (appends.size < 2) return null
+    if ((code[appends[0]] as FiveRegisterInstruction).registerD != (code[label] as OneRegisterInstruction).registerA) return null
+    val register = (code[appends[1]] as FiveRegisterInstruction).registerD
+    val read = (0 until appends[1]).lastOrNull { code[it].writes(register) } ?: return null
+    if (code[read].opcode != Opcode.IGET_OBJECT) return null
+    val field = (code[read] as ReferenceInstruction).reference as FieldReference
+    if (field.definingClass != toString.definingClass || field.type != "Ljava/lang/String;") return null
+    return field.name
+}
+
+/** The identifier fields of the sub-tab infos naming [SUBTAB_IDENTIFIER_LABEL] in their toString. */
+internal fun BytecodePatchContext.subtabIdentifierFields(): List<String> =
+    methodsNaming(SUBTAB_IDENTIFIER_LABEL) { method ->
+        method.name == "toString" && method.parameterTypes.isEmpty() && method.returnType == "Ljava/lang/String;"
+    }.mapNotNull(::subtabIdentifierField).distinct()
+
+/**
+ * First thing in the Groups tab's sub-tab config: hands the identifier to open on and the list of
+ * sub-tabs to the extension, which can leave Discover out (#701). Refuses unless one config and one
+ * identifier field fit.
+ */
+internal fun BytecodePatchContext.hookGroupsSubtabConfig() {
+    val configs = subtabConfigConstructors()
+    val config = configs.singleOrNull()
+        ?: throw PatchException("expected one Groups tab sub-tab config built where $SUBTAB_CONFIG_LOAD is reported, found ${configs.size}")
+    val fields = subtabIdentifierFields()
+    val field = fields.singleOrNull()
+        ?: throw PatchException("expected one Groups tab sub-tab info naming its identifier after \"$SUBTAB_IDENTIFIER_LABEL\", found ${fields.size}")
+    mutableClassDefBy(config.definingClass).findMutableMethodOf(config).apply {
+        requireLocals(PATCH, 1)
+        addInstructions(
+            0,
+            """
+                const-string v0, "$field"
+                invoke-static { p1, p2, v0 }, $PICKS_GROUPS_LANDING
+                move-result-object p1
+                invoke-static { p2 }, $FILTERS_GROUPS_SUBTABS
+                move-result-object p2
+            """,
+        )
+    }
+}
+
+/**
+ * Where [constructor] casts its pair's first half to the list of sub-tab names: the index of that
+ * `check-cast`, right after an `iget-object` of the pair's `first`. Null when there's none.
+ */
+internal fun clientSubtabNamesCast(constructor: Method): Int? {
+    val code = constructor.code()
+    for (index in 0 until code.size - 1) {
+        val read = code[index]
+        if (read.opcode != Opcode.IGET_OBJECT) continue
+        val field = (read as ReferenceInstruction).reference as FieldReference
+        if (field.name != "first" || field.type != "Ljava/lang/Object;") continue
+        val cast = code[index + 1]
+        if (cast.opcode != Opcode.CHECK_CAST) continue
+        if (((cast as ReferenceInstruction).reference as TypeReference).type != "Ljava/util/List;") continue
+        if ((cast as OneRegisterInstruction).registerA != (read as TwoRegisterInstruction).registerA) continue
+        return index + 1
+    }
+    return null
+}
+
+/**
+ * The no-argument static call whose pair [method] casts its list of sub-tab names out of, the client's
+ * list. Null when the cast [clientSubtabNamesCast] finds doesn't read a pair that call just answered.
+ */
+internal fun clientSubtabSource(method: Method): MethodReference? {
+    val at = clientSubtabNamesCast(method) ?: return null
+    if (at < 3) return null
+    val code = method.code()
+    val pair = (code[at - 1] as TwoRegisterInstruction).registerB
+    val answer = code[at - 2]
+    if (answer.opcode != Opcode.MOVE_RESULT_OBJECT || (answer as OneRegisterInstruction).registerA != pair) return null
+    val call = code[at - 3]
+    if (call.opcode != Opcode.INVOKE_STATIC) return null
+    return ((call as ReferenceInstruction).reference as MethodReference).takeIf { it.parameterTypes.isEmpty() }
+}
+
+private fun Method.key() = "$definingClass->$name${parameterTypes.map(CharSequence::toString)}"
+
+/** The plink helper's constructors: naming [CLIENT_SUBTABS_FALLBACK], with a list [clientSubtabSource] traces. */
+internal fun BytecodePatchContext.clientSubtabHelpers(): List<Method> =
+    methodsNaming(CLIENT_SUBTABS_FALLBACK) { it.name == "<init>" && clientSubtabSource(it) != null }.distinctBy { it.key() }
+
+/** The Groups tab's states: methods naming [DISCOVER_SUBTAB_NAME] that read their sub-tab names from [source] too. */
+internal fun BytecodePatchContext.clientSubtabStates(source: MethodReference): List<Method> =
+    methodsNaming(DISCOVER_SUBTAB_NAME) { clientSubtabSource(it)?.toString() == source.toString() }.distinctBy { it.key() }
+
+/**
+ * Right after the plink helper and the tab's state cast out the client's list of sub-tab names, hands
+ * the list to [FILTERS_GROUPS_SUBTABS] and keeps what that answers (#701). Refuses unless one of each
+ * fits.
+ */
+internal fun BytecodePatchContext.hookClientGroupsSubtabs() {
+    val helpers = clientSubtabHelpers()
+    val helper = helpers.singleOrNull()
+        ?: throw PatchException("expected one Groups tab row reporting $CLIENT_SUBTABS_FALLBACK with a list of sub-tab names, found ${helpers.size}")
+    val source = clientSubtabSource(helper)!!
+    val states = clientSubtabStates(source)
+    val state = states.singleOrNull()
+        ?: throw PatchException("expected one Groups tab state naming $DISCOVER_SUBTAB_NAME with sub-tab names from $source, found ${states.size}")
+    val rows = listOf(helper, state).map { row ->
+        val at = clientSubtabNamesCast(row)!!
+        val names = (row.code()[at] as OneRegisterInstruction).registerA
+        if (names > 15) throw PatchException("${row.definingClass} holds its sub-tab names in v$names, past what a call can pass")
+        Triple(row, at, names)
+    }
+    for ((row, at, names) in rows) {
+        mutableClassDefBy(row.definingClass).findMutableMethodOf(row).addInstructions(
+            at + 1,
+            """
+                invoke-static { v$names }, $FILTERS_GROUPS_SUBTABS
+                move-result-object v$names
+            """,
+        )
+    }
 }

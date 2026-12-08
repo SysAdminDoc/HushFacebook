@@ -3629,3 +3629,7 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Ẩn tin từ eBay trong Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Ẩn các tin Facebook lấy từ eBay khỏi bảng feed và kết quả tìm kiếm của Marketplace. Tin mọi người đăng trên Facebook vẫn được giữ lại.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	Ẩn nút Khám phá trong Nhóm
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Bỏ Khám phá khỏi các nút ở đầu tab Nhóm. Nếu tab từng mở ở Khám phá, tab sẽ mở ở nút đầu tiên còn lại.
