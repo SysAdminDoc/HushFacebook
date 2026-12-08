@@ -87,6 +87,7 @@ import app.morphe.extension.facebook.reels.FeedVideoAlone;
 import app.morphe.extension.facebook.reels.GrayReels;
 import app.morphe.extension.facebook.reels.LandscapeFill;
 import app.morphe.extension.facebook.reels.SavedChain;
+import app.morphe.extension.facebook.reels.SpeakerSpot;
 import app.morphe.extension.facebook.reels.ViewerTopBar;
 import app.morphe.extension.facebook.stories.StorySeenButton;
 import app.morphe.extension.facebook.stories.StoryTaps;
@@ -199,6 +200,8 @@ public final class SettingsEntry {
             if (SettingsStatus.returnRefresh()) HomeBack.watch(context);
             // Keep feed videos muted: a sound left on goes off again when Facebook comes back (#465).
             if (SettingsStatus.keepFeedVideosMuted()) FeedSound.watch(context);
+            // The speaker over a paused video, lined up with its buttons (#665, #594), once the patch is in.
+            SpeakerSpot.watch(context);
             // Video buffer: a paused video still loading rests while no Facebook screen is started (#548).
             if (SettingsStatus.videoBuffer()) VideoBuffer.watch(context);
             // Hide the video comment box: the seek bar goes down only in the Shorts viewer's screen (#552).

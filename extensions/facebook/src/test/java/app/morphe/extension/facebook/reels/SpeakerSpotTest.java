@@ -1,0 +1,210 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.reels;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.view.View;
+import android.widget.FrameLayout;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushfacebookPause;
+import app.morphe.extension.shared.settings.PauseForTests;
+
+/**
+ * The speaker over a paused reel (#665, #594), on the views the S22 showed with 589 (2026-12-07): with
+ * Speaker above the play button on it sits a few dp over the play button, centered on it, and with
+ * the switch off the corner's speaker is centered under the side column.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30)
+public class SpeakerSpotTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    private static final int WINDOW = 2316;
+
+    private Context context;
+    private FrameLayout window;
+    private FrameLayout page;
+    private FrameLayout controls;
+    private View speaker;
+    private View play;
+    private View rewind;
+    private View forward;
+    private FrameLayout corner;
+    private View column;
+    private View cornerSpeaker;
+    private int gap;
+
+    @Before
+    public void build() {
+        context = RuntimeEnvironment.getApplication();
+        gap = Math.round(SpeakerSpot.GAP_DP * context.getResources().getDisplayMetrics().density);
+        PausedReelButtons.controlsSpeakerHookedForTests = true;
+        window = group(null, 0, 0, 1080, WINDOW);
+        page = group(window, 0, 76, 1080, 2116);
+        group(page, 0, 0, 1080, 2040);
+        controls = group(page, 0, 0, 1080, 2040);
+        rewind = view(controls, 287, 961, 405, 1079);
+        play = view(controls, 450, 931, 630, 1111);
+        forward = view(controls, 675, 961, 793, 1079);
+        corner = group(page, 0, 936, 1080, 2040);
+        FrameLayout details = group(corner, 0, 0, 1080, 978);
+        group(details, 0, 760, 945, 944);
+        FrameLayout side = group(details, 945, 0, 1080, 944);
+        column = group(side, 0, 0, 135, 944);
+        group(corner, 0, 624, 1080, 905);
+        group(corner, 0, 905, 1080, 1104);
+    }
+
+    @After
+    public void restore() {
+        PauseForTests.resume();
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.resetToDefault();
+        Settings.HIDE_REEL_SOUND_BUTTON.resetToDefault();
+        PausedReelButtons.controlsSpeakerHookedForTests = false;
+        HookStatus.clear();
+    }
+
+    /** The controls' speaker, as the S22 had it: 481,844-599,962 on screen, 45 px over the play button. */
+    private void controlsSpeaker() {
+        speaker = view(controls, 481, 768, 599, 886);
+    }
+
+    /** The corner's speaker, as the S22 had it with the switch off: 933,1937-1057,2061 on screen. */
+    private void cornerSpeaker() {
+        cornerSpeaker = view(corner, 933, 1001, 1057, 1125);
+    }
+
+    private FrameLayout group(FrameLayout parent, int left, int top, int right, int bottom) {
+        FrameLayout group = new FrameLayout(context);
+        if (parent != null) parent.addView(group);
+        group.layout(left, top, right, bottom);
+        return group;
+    }
+
+    private View view(FrameLayout parent, int left, int top, int right, int bottom) {
+        View view = new View(context);
+        parent.addView(view);
+        view.layout(left, top, right, bottom);
+        return view;
+    }
+
+    private SpeakerSpot frame() {
+        SpeakerSpot spot = new SpeakerSpot();
+        spot.find(window, WINDOW);
+        spot.place();
+        return spot;
+    }
+
+    @Test
+    public void theSpeakerSitsAFewDpOverThePlayButtonCenteredOnIt() {
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        controlsSpeaker();
+        SpeakerSpot spot = frame();
+        assertEquals("the speaker's bottom isn't " + SpeakerSpot.GAP_DP + " dp over the play button's top",
+                play.getTop() - gap, speaker.getBottom());
+        assertEquals("the speaker isn't centered on the play button", play.getLeft() + play.getWidth() / 2,
+                speaker.getLeft() + speaker.getWidth() / 2);
+        assertEquals("the speaker changed size", 118, speaker.getHeight());
+        assertEquals("the play button moved", 931, play.getTop());
+        assertEquals("rewind moved", 287, rewind.getLeft());
+        assertEquals("forward moved", 961, forward.getTop());
+
+        spot.place();
+        assertEquals("a second frame moved it again", play.getTop() - gap, speaker.getBottom());
+        speaker.layout(481, 768, 599, 886);
+        spot.place();
+        assertEquals("Facebook's next layout of it wasn't followed", play.getTop() - gap, speaker.getBottom());
+        play.layout(450, 1031, 630, 1211);
+        spot.place();
+        assertEquals("the speaker didn't follow the play button's own place", 1031 - gap, speaker.getBottom());
+    }
+
+    @Test
+    public void withTheSkipsHiddenThePlayButtonStillPlacesIt() {
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        controls.removeView(rewind);
+        controls.removeView(forward);
+        controlsSpeaker();
+        frame();
+        assertEquals(play.getTop() - gap, speaker.getBottom());
+    }
+
+    @Test
+    public void theCornersSpeakerIsCenteredUnderTheSideColumnWithTheSwitchOff() {
+        cornerSpeaker();
+        frame();
+        int columnMiddle = 945 + 135 / 2;
+        assertEquals("the corner's speaker isn't centered under the side column", columnMiddle,
+                cornerSpeaker.getLeft() + cornerSpeaker.getWidth() / 2);
+        assertEquals("the corner's speaker moved up or down", 1001, cornerSpeaker.getTop());
+        assertEquals("the corner's speaker changed size", 124, cornerSpeaker.getWidth());
+        assertEquals("the side column moved", 0, column.getLeft());
+    }
+
+    @Test
+    public void nothingMovesPausedOrWithTheSpeakerHidden() {
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        controlsSpeaker();
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        frame();
+        assertEquals("paused, the speaker moved", 886, speaker.getBottom());
+        PauseForTests.resume();
+
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(false);
+        Settings.HIDE_REEL_SOUND_BUTTON.save(true);
+        cornerSpeaker();
+        frame();
+        assertEquals("with Hide the speaker button on, the corner's speaker moved", 933, cornerSpeaker.getLeft());
+
+        Settings.HIDE_REEL_SOUND_BUTTON.save(false);
+        PausedReelButtons.controlsSpeakerHookedForTests = false;
+        frame();
+        assertEquals("on a build without the patch, the corner's speaker moved", 933, cornerSpeaker.getLeft());
+    }
+
+    @Test
+    public void theSwitchPicksWhichSpeakerMoves() {
+        controlsSpeaker();
+        frame();
+        assertEquals("with the switch off, the controls' speaker moved", 886, speaker.getBottom());
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        cornerSpeaker();
+        SpeakerSpot spot = frame();
+        assertEquals("with the switch on, the corner's speaker moved", 933, cornerSpeaker.getLeft());
+        assertEquals(play.getTop() - gap, speaker.getBottom());
+
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(false);
+        int bottom = speaker.getBottom();
+        spot.place();
+        assertEquals("turned off, the held speaker kept moving", bottom, speaker.getBottom());
+        assertTrue("turned off, the speaker is still held", spot.held.isEmpty());
+    }
+
+    @Test
+    public void aShortPlayerKeepsItsButtons() {
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        FrameLayout feed = group(window, 0, 400, 1080, 1000);
+        View feedPlay = view(feed, 450, 250, 630, 430);
+        View feedSpeaker = view(feed, 481, 100, 599, 218);
+        frame();
+        assertEquals("a feed video's button moved", 218, feedSpeaker.getBottom());
+        assertEquals(250, feedPlay.getTop());
+    }
+}
