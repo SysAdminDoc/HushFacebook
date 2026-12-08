@@ -1,0 +1,159 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.patches.facebook.media.taptoplay
+
+import app.morphe.ExtensionDex
+import app.morphe.Fixtures
+import app.morphe.PatchContexts
+import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * A held video story's profile picture (#651) on every Facebook build the bundle declares: one story
+ * launch built by the ringed picture's component, and one tap that checks for the "unknown" surface,
+ * compares the picture's ring with the ring enum's STORIES_RING_SEEN on its way to the component's
+ * action, and opens the stories with the profile's id. Then the hook, run on those classes: the
+ * extension's answer goes into the ring register right before that compare, and the stories' open
+ * label tells the extension whose stories open, with every branch still landing where it did and
+ * the rest of the method as it was. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and
+ * skips without it.
+ */
+class StoryPicturePromptFixtureTest {
+    private fun kind(instruction: Instruction): Opcode = when (instruction.opcode) {
+        Opcode.GOTO_16, Opcode.GOTO_32 -> Opcode.GOTO
+        else -> instruction.opcode
+    }
+
+    private fun signature(instruction: Instruction): String {
+        val call = (instruction as ReferenceInstruction).reference as MethodReference
+        return "${call.definingClass}->${call.name}(${call.parameterTypes.joinToString("")})${call.returnType}"
+    }
+
+    private fun arguments(instruction: Instruction): List<Int> = (instruction as FiveRegisterInstruction).let {
+        listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount)
+    }
+
+    @Test
+    fun `each declared build's picture tap asks the extension which ring it goes by`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = fixture.name
+                val components = FixtureDex.classesHolding(fixture, STORY_RING_SURFACE)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val launches = components.flatMap(::storyPictureLaunches)
+                assertEquals("$name: story launches built by a picture holding \"$STORY_RING_SURFACE\"", 1, launches.size)
+                val launch = launches.single()
+
+                val tapMethods = FixtureDex.methodsWhere(
+                    fixture,
+                    { dex -> dex.stringSection.any { it == UNKNOWN_SURFACE } && dex.typeSection.any { it == launch.definingClass } },
+                ) { pictureTaps(it, launch).isNotEmpty() }
+                assertEquals("$name: picture taps checking for the \"$UNKNOWN_SURFACE\" surface", 1, tapMethods.size)
+                val tap = pictureTaps(tapMethods.single(), launch).single()
+                val tapType = tap.method.definingClass
+                val holders = FixtureDex.classes(fixture, setOf(tapType, tap.ringType))
+                val tapClass = holders.getValue(tapType)
+                val original = tapClass.methods.single {
+                    it.name == tap.method.name && it.parameterTypes.map(CharSequence::toString) ==
+                        tap.method.parameterTypes.map(CharSequence::toString)
+                }.implementation!!.instructions.toList()
+
+                // The compare goes by the ring enum's own STORIES_RING_SEEN, read from the enum's setup.
+                val seenRead = (original[tap.seenCompare - 1] as ReferenceInstruction).reference as FieldReference
+                val ringEnum = holders.getValue(tap.ringType)
+                val setup = ringEnum.methods.single { it.name == "<clinit>" }.implementation!!.instructions.toList()
+                val seenName = setup.indexOfFirst {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "STORIES_RING_SEEN"
+                }
+                assertTrue("$name: ${tap.ringType} names no STORIES_RING_SEEN", seenName >= 0)
+                val stored = setup.drop(seenName).first { it.opcode == Opcode.SPUT_OBJECT }
+                assertEquals("$name: the compare's ring", ((stored as ReferenceInstruction).reference as FieldReference).name,
+                    seenRead.name)
+                // A seen ring lands on the component's action; the surface check's false branch opens the stories.
+                val action = (original[tap.prompt] as ReferenceInstruction).reference as FieldReference
+                assertEquals("$name: the prompt's action", listOf(launch.definingClass, "Lkotlin/jvm/functions/Function0;"),
+                    listOf(action.definingClass, action.type))
+                val launchAt = (tap.open until original.size).first {
+                    val call = (original[it] as? ReferenceInstruction)?.reference as? MethodReference
+                    original[it].opcode == Opcode.INVOKE_STATIC && call?.name == launch.name && call.definingClass == launch.definingClass
+                }
+                assertEquals("$name: the profile is the launch's second argument", tap.owner, arguments(original[launchAt])[1])
+                val landings = branchesOf(original)
+                val toOpen = landings.filter { it.second == tap.open }.map { it.first }
+                assertTrue("$name: only ${toOpen.size} ways into the stories", toOpen.size >= 2)
+
+                val context = PatchContexts.of(components + tapClass + ExtensionDex.classDef(STORY_PICTURE_PROMPT))
+                context.hookStoryPicturePrompt()
+
+                val patchedCode = context.mutableClassDefBy(tapType).methods.single {
+                    it.name == tap.method.name && it.parameterTypes.map(CharSequence::toString) ==
+                        tap.method.parameterTypes.map(CharSequence::toString)
+                }.implementation!!.instructions.toList()
+                val at = tap.seenCompare
+                val ask = patchedCode[at]
+                assertEquals("$name: the ring hook's opcode", Opcode.INVOKE_STATIC, ask.opcode)
+                assertEquals("$name: the ring hook's target", PICTURE_RING, signature(ask))
+                assertEquals("$name: the ring hook's arguments", listOf(tap.owner, tap.ring, tap.seen), arguments(ask))
+                assertEquals("$name: the answer", listOf(Opcode.MOVE_RESULT_OBJECT, tap.ring),
+                    listOf(patchedCode[at + 1].opcode, (patchedCode[at + 1] as OneRegisterInstruction).registerA))
+                assertEquals("$name: the answer's cast", listOf(Opcode.CHECK_CAST, tap.ring, tap.ringType),
+                    listOf(patchedCode[at + 2].opcode, (patchedCode[at + 2] as OneRegisterInstruction).registerA,
+                        ((patchedCode[at + 2] as ReferenceInstruction).reference as TypeReference).type))
+                val compare = patchedCode[at + 3]
+                assertEquals("$name: the compare follows", Opcode.IF_EQ, compare.opcode)
+                assertEquals("$name: the compare's registers",
+                    (original[at] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) },
+                    (compare as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+                assertEquals("$name: a seen ring still reaches the action", tap.prompt + 3,
+                    (compare as BuilderOffsetInstruction).target.location.index)
+
+                // The stories' open label: three in from the ring hook, then the extension hears whose they are.
+                val open = tap.open + 3
+                val told = patchedCode[open]
+                assertEquals("$name: the open hook's opcode", Opcode.INVOKE_STATIC, told.opcode)
+                assertEquals("$name: the open hook's target", PICTURE_OPENED, signature(told))
+                assertEquals("$name: the open hook's argument", listOf(tap.owner), arguments(told))
+                assertEquals("$name: the stories still open after it", original[tap.open].opcode, patchedCode[open + 1].opcode)
+
+                // Every branch lands where it did, the ways into the stories on the open hook.
+                fun moved(index: Int) = when {
+                    index < at -> index
+                    index <= tap.open -> index + 3
+                    else -> index + 4
+                }
+                val patchedLandings = patchedCode.withIndex().filter { it.value is BuilderOffsetInstruction }
+                    .associate { (index, branch) -> index to (branch as BuilderOffsetInstruction).target.location.index }
+                for ((from, to) in landings) {
+                    if (original[from].opcode == Opcode.PACKED_SWITCH || original[from].opcode == Opcode.SPARSE_SWITCH) continue
+                    val landed = if (to == tap.open) open else moved(to)
+                    assertEquals("$name: the branch at $from", landed, patchedLandings[moved(from)])
+                }
+                val added = setOf(at, at + 1, at + 2, open)
+                val stock = original.filter { it.opcode != Opcode.NOP }.map(::kind)
+                val kept = patchedCode.filterIndexed { index, _ -> index !in added }.filter { it.opcode != Opcode.NOP }.map(::kind)
+                assertEquals("$name: the rest of the method", stock, kept)
+                checked += version
+            }
+        }
+        assertEquals("builds checked", versions, checked)
+    }
+}

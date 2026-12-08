@@ -82,6 +82,12 @@ val tapToPlayPatch = patch(
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on, and full screen videos open as Facebook lays them out.")
         }
+        try {
+            hookStoryPicturePrompt()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on, and a profile picture whose held video story " +
+                "never played opens that story again.")
+        }
         val checker = hookAutoplaySetting()
         val reelCheck = hookReelPlayButton(checker)
         hookReelPlayback()

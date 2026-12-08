@@ -1,0 +1,155 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.media;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import android.os.SystemClock;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import app.morphe.extension.facebook.media.TapToPlayForTests.Trigger;
+import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushfacebookPause;
+import app.morphe.extension.shared.settings.PauseForTests;
+
+/**
+ * #651: a profile picture whose story is a video held by Video stories wait for a tap shows Facebook's
+ * prompt on the next tap, instead of opening that story again, and nothing is marked seen.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30)
+public class StoryPicturePromptTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    private static final String PAGE = "100064";
+
+    @Before
+    public void start() {
+        SystemClock.sleep(60_000);
+        TapToPlayForTests.forget();
+        HookStatus.clear();
+    }
+
+    @After
+    public void restore() {
+        PauseForTests.resume();
+        Settings.TAP_TO_PLAY_STORIES.resetToDefault();
+        TapToPlayForTests.forget();
+        HookStatus.clear();
+    }
+
+    @Test
+    public void aPictureWhoseStoryWasHeldShowsThePrompt() {
+        Object player = new Object();
+        long now = SystemClock.uptimeMillis();
+        StoryPicturePrompt.openedAt(PAGE, now);
+        StoryPicturePrompt.held(player, now + 700);
+        assertFalse("with the switch off, the picture's tap changed", StoryPicturePrompt.prompt(PAGE));
+
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        StoryPicturePrompt.openedAt(PAGE, now);
+        assertFalse("a picture whose story hasn't been held yet showed the prompt", StoryPicturePrompt.prompt(PAGE));
+        StoryPicturePrompt.held(player, now + 700);
+        assertTrue("the held story opened again instead of the prompt", StoryPicturePrompt.prompt(PAGE));
+        assertTrue("the prompt wasn't counted",
+                HookStatus.report().toString().contains(StoryPicturePrompt.PROMPTED));
+        assertTrue("a second tap opened the story", StoryPicturePrompt.prompt(PAGE));
+        assertFalse("another profile's picture showed the prompt", StoryPicturePrompt.prompt("200077"));
+        assertFalse("no profile showed the prompt", StoryPicturePrompt.prompt(null));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, the picture showed the prompt", StoryPicturePrompt.prompt(PAGE));
+        PauseForTests.resume();
+        Settings.TAP_TO_PLAY_STORIES.save(false);
+        assertFalse("turned off, the picture still showed the prompt", StoryPicturePrompt.prompt(PAGE));
+    }
+
+    /** The hook itself: the picture goes by the seen ring, so Facebook shows its prompt. */
+    @Test
+    public void theHeldStorysPictureGoesByTheSeenRing() {
+        Object unseen = new Object();
+        Object seen = new Object();
+        Object player = new Object();
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        long now = SystemClock.uptimeMillis();
+        StoryPicturePrompt.openedAt(PAGE, now);
+        assertSame("a picture whose story wasn't held changed its ring", unseen,
+                StoryPicturePrompt.pictureRing(PAGE, unseen, seen));
+        StoryPicturePrompt.held(player, now + 700);
+        assertSame("the held story's picture kept its unseen ring", seen,
+                StoryPicturePrompt.pictureRing(PAGE, unseen, seen));
+        assertSame("another profile's picture changed its ring", unseen,
+                StoryPicturePrompt.pictureRing("200077", unseen, seen));
+        assertSame("with no seen ring to go by, the ring changed", unseen,
+                StoryPicturePrompt.pictureRing(PAGE, unseen, null));
+        boolean reported = false;
+        for (String line : HookStatus.report()) {
+            reported |= line.startsWith(FamilyNames.TAP_TO_PLAY + ": invoked ") && line.contains(", 1 found");
+        }
+        assertTrue("the hook wasn't reported found: " + HookStatus.report(), reported);
+        StoryPicturePrompt.played(player);
+        assertSame("the story played and the picture still went by the seen ring", unseen,
+                StoryPicturePrompt.pictureRing(PAGE, unseen, seen));
+    }
+
+    @Test
+    public void onlyAStoryHeldRightAfterThePictureOpensItCounts() {
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        long now = SystemClock.uptimeMillis();
+        StoryPicturePrompt.openedAt(PAGE, now);
+        StoryPicturePrompt.held(new Object(), now + StoryPicturePrompt.OPEN_WINDOW_MS + 1);
+        assertFalse("a story held long after the picture opened counted as its", StoryPicturePrompt.prompt(PAGE));
+
+        StoryPicturePrompt.openedAt(PAGE, now);
+        StoryPicturePrompt.held(new Object(), now + 300);
+        StoryPicturePrompt.held(new Object(), now + 900);
+        assertTrue(StoryPicturePrompt.prompt(PAGE));
+        StoryPicturePrompt.openedAt("200077", now + 5_000);
+        assertTrue("another picture's stories took the first one's prompt away", StoryPicturePrompt.prompt(PAGE));
+    }
+
+    @Test
+    public void playingTheHeldStoryTakesThePromptOff() {
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        Object player = new Object();
+        long now = SystemClock.uptimeMillis();
+        StoryPicturePrompt.openedAt(PAGE, now);
+        StoryPicturePrompt.held(player, now + 500);
+        StoryPicturePrompt.played(player);
+        assertFalse("a story that played kept the prompt", StoryPicturePrompt.prompt(PAGE));
+        StoryPicturePrompt.held(player, now + 60_000);
+        assertTrue("the next video story held on that player didn't put it back", StoryPicturePrompt.prompt(PAGE));
+        StoryPicturePrompt.openedAt(PAGE, now + 70_000);
+        assertFalse("opening the stories again kept the old hold", StoryPicturePrompt.prompt(PAGE));
+    }
+
+    /** The rule Video stories wait for a tap runs, holding and playing a story the picture opened. */
+    @Test
+    public void videoStoriesWaitForATapTellsThePicture() {
+        Object story = new Object();
+        TapToPlay.origins = player -> player == story ? "fb_stories_video_view::fb_stories_tray" : "newsfeed";
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        StoryPicturePrompt.opened(PAGE);
+        TapToPlayForTests.tapEnded(100);
+        assertFalse("the tap that opened the story played it", TapToPlay.allowStart(story, Trigger.BY_AUTOPLAY));
+        assertTrue("the held story will open again from its picture", StoryPicturePrompt.prompt(PAGE));
+        SystemClock.sleep(2_000);
+        TapToPlayForTests.tapEnded(10);
+        assertTrue("a touch on the story didn't play it", TapToPlay.allowStart(story, Trigger.BY_AUTOPLAY));
+        assertFalse("the story played and the picture still shows the prompt", StoryPicturePrompt.prompt(PAGE));
+    }
+}

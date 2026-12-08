@@ -896,10 +896,15 @@ public final class TapToPlay {
         boolean tapped = waiting && sinceTap >= 0 && sinceTap <= TAP_WINDOW_MS && now - sinceTap > heldStoryAt;
         boolean allowed = armed || control || tapped;
         if (allowed && (!armed || control)) ARMED.arm(player, now);
-        if (allowed && waiting) heldStory = new WeakReference<>(null);
+        if (allowed && waiting) {
+            heldStory = new WeakReference<>(null);
+            StoryPicturePrompt.played(player);
+        }
         if (!allowed && !waiting) {
             heldStory = new WeakReference<>(player);
             heldStoryAt = now;
+            // A profile picture that opened this story shows its prompt next time (#651).
+            StoryPicturePrompt.held(player, now);
         }
         logDecision(allowed, trigger, sinceTap, armed, path + (tapped ? " (a story you tapped)" : " (a story)"));
         return allowed;
@@ -1114,6 +1119,7 @@ public final class TapToPlay {
         reelRun = false;
         heldStory = new WeakReference<>(null);
         heldStoryAt = 0;
+        StoryPicturePrompt.forget();
         origins = FeedVideoControls::playerOrigin;
         views = FeedVideoControls::playerView;
         forgetWindow();
