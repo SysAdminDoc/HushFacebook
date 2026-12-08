@@ -3635,3 +3635,7 @@ Hide the Discover button in Groups	Gruplar'daki Keşfet düğmesini gizle
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Keşfet'i Gruplar sekmesinin üstündeki düğmelerden kaldırır. Sekme Keşfet'te açılıyorsa kalan ilk düğmede açılır.
 # context: toast as Save all photos starts on an album Facebook sent only part of
 Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	%1$d fotoğraf kaydediliyor. Facebook diğer %2$d fotoğrafı gönderiyle birlikte yüklemedi, onları kaydetmek için albümü aç.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	Video hikayeyi 2x için basılı tut
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	Bir video hikayenin sağ tarafını basılı tutmak, bırakana kadar onu iki kat hızda oynatır. 2x'te kalması için bırakmadan önce aşağı çekin, sonra geri dönmek için hikayeye dokunun. Dokunmak yine hikaye değiştirir, başka bir yeri basılı tutmak da yine duraklatır.

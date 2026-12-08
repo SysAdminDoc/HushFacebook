@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.media.reelspeed.originGetters
 import app.morphe.patches.facebook.media.reelspeed.speedSetters
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
+import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.media.taptoplay.grootPlays
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -740,5 +741,44 @@ class HoldReelFor2xFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+    }
+
+    /**
+     * Hold a video story for 2x (#700) adds no hook of its own: a story's touches reach the feed video
+     * touch hook in FbFragmentActivity's dispatch because StoryViewerActivity extends it and its own
+     * dispatchTouchEvent hands every event on to that one, unless Facebook is taking no touches, on every declared build.
+     */
+    @Test
+    fun `the story viewer hands each touch to the hooked dispatch on each declared build`() {
+        val checked = mutableSetOf<String>()
+        for ((version, bundles) in declaredBundles()) {
+            for (bundle in bundles) {
+                val name = bundle.name
+                val viewer = FixtureDex.classes(bundle, setOf(STORY_VIEWER_ACTIVITY)).values.single()
+                assertEquals("$name: the story viewer's parent", FRAGMENT_ACTIVITY, viewer.superclass)
+                val dispatch = viewer.methods.single {
+                    it.name == "dispatchTouchEvent" && it.parameterTypes.map { type -> type.toString() } == listOf(MOTION_EVENT)
+                }
+                val code = dispatch.code()
+                val handedOn = code.filter { it.opcode == Opcode.INVOKE_SUPER || it.opcode == Opcode.INVOKE_SUPER_RANGE }
+                    .mapNotNull { it.call }.filter { it.name == "dispatchTouchEvent" }
+                assertEquals("$name: the story viewer's calls to its parent's dispatch",
+                    listOf("$FRAGMENT_ACTIVITY->dispatchTouchEvent($MOTION_EVENT)Z"), handedOn.map { it.toString() })
+                // The one way around it (589: a return of true once LX/0f9T;->A00 is set) is
+                // Facebook's own while it takes no touch at all, so no story hold is lost to it.
+                val handOn = code.indexOfFirst { it.call?.name == "dispatchTouchEvent" }
+                val before = code.subList(0, handOn)
+                assertEquals("$name: the story viewer's returns before its parent's dispatch", 1, before.count { it.opcode in RETURNS })
+                assertEquals("$name: the flags the story viewer reads before its parent's dispatch", 1,
+                    before.count { it.opcode == Opcode.IGET_BOOLEAN })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+    }
+
+    private companion object {
+        const val STORY_VIEWER_ACTIVITY = "Lcom/facebook/stories/viewer/activity/StoryViewerActivity;"
+        val RETURNS = setOf(Opcode.RETURN, Opcode.RETURN_VOID, Opcode.RETURN_OBJECT, Opcode.RETURN_WIDE)
     }
 }

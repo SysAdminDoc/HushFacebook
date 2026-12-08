@@ -93,7 +93,10 @@ internal val reelLiftGuardPatch = patch {
  * from [reelLiftGuardPatch], which Keep the reel speed brings too; this patch adds the rest.
  *
  * Its second switch, Hold a feed video for 2x, times a hold on a video playing in a feed itself, since
- * a feed video has no long press: see [applyFeedVideoHold].
+ * a feed video has no long press: see [applyFeedVideoHold]. Hold a video story for 2x (#700) is the
+ * same hold in the story viewer, whose StoryViewerActivity extends FbFragmentActivity and hands its
+ * touches to it, so it needs no hook of its own: the extension tells the story viewer apart by its
+ * activity and a story's player by its origin.
  */
 @Suppress("unused")
 val holdReelFor2xPatch = patch(
@@ -102,7 +105,8 @@ val holdReelFor2xPatch = patch(
     description = "Hold a reel to play it at double speed, and let go to go back to normal. Handy for skimming. " +
         "The reel's more button still opens Facebook's long-press menu. A second switch does the same for videos " +
         "playing in the feed and in Watch, and a third keeps the plain 2x pill without Facebook's \"Pull down to lock " +
-        "2x speed\" hint. All start off. Turn them on in Hushfacebook settings > Reels and Watch.",
+        "2x speed\" hint. All start off. Turn them on in Hushfacebook settings > Reels and Watch. Hold a video story " +
+        "for 2x, under Stories, does it for the right side of a video story.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, reelLiftGuardPatch)

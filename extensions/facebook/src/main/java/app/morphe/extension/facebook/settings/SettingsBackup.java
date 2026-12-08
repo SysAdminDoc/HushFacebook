@@ -260,6 +260,7 @@ public final class SettingsBackup {
             Settings.STORIES_TRAY_CIRCLES,
             Settings.STORY_PLAY_BUTTON,
             Settings.STORY_DOUBLE_TAP,
+            Settings.HOLD_STORY_FOR_2X,
             Settings.HIDE_STORY_CREDITS,
             Settings.HIDE_STORY_REPLY_SUGGESTIONS,
             Settings.HIDE_STORY_SUBSCRIBE,

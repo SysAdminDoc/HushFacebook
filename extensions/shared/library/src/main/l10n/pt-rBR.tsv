@@ -3521,3 +3521,7 @@ Hide the Discover button in Groups	Ocultar o botão Descobrir em Grupos
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Tira Descobrir dos botões no topo da aba Grupos. Se a aba abria em Descobrir, ela abre no primeiro botão que sobrou.
 # context: toast as Save all photos starts on an album Facebook sent only part of
 Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	Salvando %1$d fotos. O Facebook não carregou as outras %2$d com a publicação, então abra o álbum para salvá-las.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	Segurar um story em vídeo para 2x
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	Segurar o lado direito de um story em vídeo o reproduz em velocidade dupla até você soltar. Puxe para baixo antes de soltar para mantê-lo em 2x e depois toque no story para voltar. Um toque ainda troca de story, e segurar em qualquer outro lugar ainda pausa.

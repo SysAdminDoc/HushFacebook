@@ -3639,3 +3639,7 @@ Hide the Discover button in Groups	隱藏社團中的「探索」按鈕
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	從社團分頁頂端的按鈕中移除「探索」。如果分頁原本開在「探索」，就會改開在剩下的第一個按鈕。
 # context: toast as Save all photos starts on an album Facebook sent only part of
 Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	正在儲存 %1$d 張相片。Facebook 沒有隨貼文載入另外 %2$d 張，請開啟相簿儲存這些相片。
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	按住影片限時動態以 2 倍速播放
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	按住影片限時動態的右側時，會以兩倍速度播放，放開後恢復。放開前向下拉可維持 2x，再輕觸限時動態即可恢復。輕觸仍會切換限時動態，按住其他位置仍會暫停。

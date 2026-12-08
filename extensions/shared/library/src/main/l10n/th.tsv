@@ -3635,3 +3635,7 @@ Hide the Discover button in Groups	ซ่อนปุ่มค้นพบใน
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	เอาค้นพบออกจากปุ่มด้านบนของแท็บกลุ่ม ถ้าแท็บเคยเปิดที่ค้นพบ จะเปิดที่ปุ่มแรกที่เหลืออยู่แทน
 # context: toast as Save all photos starts on an album Facebook sent only part of
 Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	กำลังบันทึกรูปภาพ %1$d รูป Facebook ไม่ได้โหลดอีก %2$d รูปมาพร้อมกับโพสต์ โปรดเปิดอัลบั้มเพื่อบันทึกรูปเหล่านั้น
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	แตะค้างที่สตอรี่วิดีโอเพื่อเล่น 2x
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	การแตะค้างที่ด้านขวาของสตอรี่วิดีโอจะเล่นด้วยความเร็วสองเท่าจนกว่าคุณจะปล่อยมือ ลากลงก่อนปล่อยมือเพื่อคงไว้ที่ 2x แล้วแตะสตอรี่เพื่อกลับ การแตะยังคงเปลี่ยนสตอรี่ และการแตะค้างที่อื่นยังคงหยุดชั่วคราว

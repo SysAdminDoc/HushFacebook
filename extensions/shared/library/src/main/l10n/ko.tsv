@@ -3635,3 +3635,7 @@ Hide the Discover button in Groups	그룹의 둘러보기 버튼 숨기기
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	그룹 탭 위쪽 버튼에서 둘러보기를 없애요. 탭이 둘러보기로 열렸다면 남은 첫 번째 버튼으로 열려요.
 # context: toast as Save all photos starts on an album Facebook sent only part of
 Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	사진 %1$d장을 저장하는 중이에요. Facebook이 나머지 %2$d장은 게시물과 함께 불러오지 않았으니 앨범을 열어 저장하세요.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	동영상 스토리를 길게 눌러 2배속
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	동영상 스토리의 오른쪽을 누르고 있는 동안 2배속으로 재생해요. 손을 떼기 전에 아래로 당기면 2배속이 유지되고, 원래대로 돌아가려면 스토리를 탭하세요. 탭하면 여전히 스토리가 바뀌고, 다른 곳을 길게 누르면 여전히 일시정지돼요.

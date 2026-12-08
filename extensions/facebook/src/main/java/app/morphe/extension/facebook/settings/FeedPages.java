@@ -946,7 +946,8 @@ final class FeedPages {
                 || build.contains(PatchFamily.STORY_MUSIC_LENGTH) || build.contains(PatchFamily.STORIES_TRAY_CIRCLES)
                 || build.contains(PatchFamily.STORY_TAPS) || build.contains(PatchFamily.STORY_VIEWER_CLEANUP)
                 || build.contains(PatchFamily.STORY_RINGS) || build.contains(PatchFamily.PINCH_TO_ZOOM)
-                || build.contains(PatchFamily.ASK_BEFORE_LIKE) || storyNamesBoxed(build)) {
+                || build.contains(PatchFamily.ASK_BEFORE_LIKE) || build.contains(PatchFamily.REEL_HOLD)
+                || storyNamesBoxed(build)) {
             PreferenceCategory stories = category(screen, L10n.t("Stories"));
             if (build.contains(PatchFamily.SPONSORED_STORIES)) {
                 stories.addPreference(toggle(context, Settings.HIDE_SPONSORED_STORIES,
@@ -1059,6 +1060,13 @@ final class FeedPages {
                         L10n.t("Stories change only on a double tap, the left side for the one before and anywhere else "
                                 + "for the next. A single tap pauses or plays the story, or shows the play button when "
                                 + "that's on.")));
+            }
+            if (build.contains(PatchFamily.REEL_HOLD)) {
+                // Asked as each finger lands, so a change shows from the next hold.
+                stories.addPreference(toggle(context, Settings.HOLD_STORY_FOR_2X,
+                        L10n.t("Holding the right side of a video story plays it at double speed until you let go. Pull "
+                                + "down before you let go to keep it at 2x, then tap the story to go back. A tap still "
+                                + "changes stories, and a hold anywhere else still pauses.")));
             }
             if (build.contains(PatchFamily.ASK_BEFORE_LIKE)) {
                 // Read on each tap, so a change shows on the next one.

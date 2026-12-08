@@ -3635,3 +3635,7 @@ Hide the Discover button in Groups	Скриване на бутона „Отк�
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Премахва „Откриване“ от бутоните в горната част на раздела „Групи“. Ако разделът се отваряше на „Откриване“, ще се отваря на първия останал бутон.
 # context: toast as Save all photos starts on an album Facebook sent only part of
 Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	Запазват се %1$d снимки. Facebook не зареди другите %2$d с публикацията, затова отвори албума, за да ги запазиш.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	Задържане на видеоистория за 2x
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	Задържането на дясната страна на видеоистория я пуска с двойна скорост, докато не пуснете. Плъзнете надолу, преди да пуснете, за да остане на 2x, след това докоснете историята, за да се върнете. Докосването пак сменя историите, а задържането другаде пак ги поставя на пауза.

@@ -1897,6 +1897,17 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hold_feed_video_for_2x", FALSE);
 
     /**
+     * A video story plays at double speed while you hold the right third of the story viewer, and
+     * goes back to its speed when you let go; a pull down before the lift keeps it at 2x until a tap
+     * on the story (#700). A tap still changes stories and a hold anywhere else still pauses, as
+     * Facebook does. Same hold as {@link #HOLD_FEED_VIDEO_FOR_2X}
+     * ({@link app.morphe.extension.facebook.reels.FeedVideoHold}), and works without it. Starts off.
+     * Off or paused, a hold on a story is Facebook's.
+     */
+    public static final BooleanSetting HOLD_STORY_FOR_2X =
+            new BooleanSetting("hushfacebook_hold_story_for_2x", FALSE);
+
+    /**
      * The 2x pill a held video shows stays the plain 2x pill, without Facebook's "Pull down to lock
      * 2x speed" hint and its unlock and first-time versions
      * ({@link app.morphe.extension.facebook.reels.LockHint}). Pulling down still locks 2x. Works
