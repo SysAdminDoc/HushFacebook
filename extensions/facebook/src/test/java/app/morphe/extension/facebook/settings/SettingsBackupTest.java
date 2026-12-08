@@ -268,6 +268,7 @@ public class SettingsBackupTest {
         Settings.OPENING_PAUSE_LENGTH.resetToDefault();
         Settings.BREAK_AFTER.resetToDefault();
         Settings.BREAK_LENGTH.resetToDefault();
+        Settings.BREAK_REELS.resetToDefault();
         Settings.TEXT_SIZE.resetToDefault();
         Settings.NEW_ROW_MARK.resetToDefault();
         Settings.REFRESH_RATE.resetToDefault();
@@ -357,7 +358,7 @@ public class SettingsBackupTest {
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
                 Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
-                Settings.BREAK_LENGTH, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
+                Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
         assertEquals(Settings.SAVE_TO, SettingsBackup.TO);
         assertEquals(Settings.HIDDEN_WORDS, SettingsBackup.HIDDEN);
         assertEquals(Settings.KEPT_WORDS, SettingsBackup.KEPT);
@@ -3353,6 +3354,57 @@ public class SettingsBackupTest {
                 SettingsBackupPreference.breakAfterSentence(BreakTimer.Use.THIRTY_MINUTES));
         assertEquals("With Take breaks on, a break will last 10 minutes.",
                 SettingsBackupPreference.breakLengthSentence(BreakTimer.Length.TEN_MINUTES));
+    }
+
+    @Test
+    public void theReelCountRoundTripsAndTheGrowingWaitTravelsAsASwitch() throws Exception {
+        assertTrue(SettingsBackup.ALLOWLIST.contains(Settings.BREAK_REELS_LONGER));
+        for (BreakTimer.Reels choice : BreakTimer.Reels.values()) {
+            BreakTimer.Reels other = choice == BreakTimer.Reels.TWENTY ? BreakTimer.Reels.TEN : BreakTimer.Reels.TWENTY;
+            Settings.BREAK_REELS.save(choice);
+            String file = SettingsBackup.create();
+            assertEquals(choice.fileValue, new JSONObject(file).getJSONObject("settings").get(SettingsBackup.BREAK_REELS.key));
+            Settings.BREAK_REELS.save(other);
+
+            SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+            assertEquals(choice, snapshot.breakReels);
+            Map<Setting<?>, Object> expected = new LinkedHashMap<>();
+            expected.put(SettingsBackup.BREAK_REELS, choice);
+            assertEquals(expected, snapshot.changes());
+            assertEquals(1, SettingsBackup.apply(snapshot));
+            assertEquals(choice, Settings.BREAK_REELS.savedValue());
+            assertEquals("a file read back is the file", file, SettingsBackup.create());
+        }
+
+        Settings.BREAK_REELS.save(BreakTimer.Reels.FIFTY);
+        String file = SettingsBackup.create();
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"FIFTY", "50", "40_reels", "", 50, true, JSONObject.NULL}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(SettingsBackup.BREAK_REELS.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with a reel count of " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        // A file from before the count was carried leaves it alone.
+        SettingsBackup.Snapshot older = SettingsBackup.parse(fileWith(Settings.HIDE_SUGGESTED_POSTS, false));
+        assertNull(older.breakReels);
+        SettingsBackup.apply(older);
+        assertEquals(BreakTimer.Reels.FIFTY, Settings.BREAK_REELS.savedValue());
+
+        // A preview kept across a rebuild keeps it, and only a count this build offers comes back.
+        Bundle state = SettingsBackup.parse(file).toBundle();
+        assertEquals(BreakTimer.Reels.FIFTY, SettingsBackup.Snapshot.fromBundle(state).breakReels);
+        state.putString("break_reels", "FIFTY");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).breakReels);
+
+        assertEquals("With Also break after reels on, a break will start after 10 reels.",
+                SettingsBackupPreference.breakReelsSentence(BreakTimer.Reels.TEN));
     }
 
     /**

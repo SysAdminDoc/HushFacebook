@@ -68,7 +68,6 @@
 7 days	7 أيام
 90 days	90 يومًا
 A bold font with serifs, like a newspaper's.	خط عريض له زخارف حروف، كما في الصحف.
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	تبدأ الاستراحة أيضًا بعد مشاهدة 20 ريل، إن جاء ذلك أولًا. يُحسب الريل بعد تشغيله 3 ثوانٍ، ولا تُحسب الإعلانات والفيديوهات المباشرة.
 A break starts after %1$s of Home, Feeds, Video and Reels.	تبدأ الاستراحة بعد %1$s من الرئيسية والخلاصات والفيديو والريلز.
 A change shows the next time you pull down to refresh.	يظهر التغيير في المرة التالية التي تسحب فيها للأسفل للتحديث.
 A color code (#RRGGBB) for dark mode's backgrounds, like #0D1117. Grays up to about %1$s work. Leave it blank for %2$s, the color Hushfacebook was patched with.	رمز لون (#RRGGBB) لخلفيات الوضع الداكن، مثل #0D1117. تعمل درجات الرمادي حتى نحو %1$s. اتركه فارغًا لـ %2$s، اللون الذي عُدّل به Hushfacebook.
@@ -239,7 +238,6 @@ All	الكل
 All comments	كل التعليقات
 Allow screenshots	السماح بلقطات الشاشة
 Already in the reel queue	موجود بالفعل في قائمة انتظار الريل
-Also after 20 reels	أيضًا بعد 20 ريل
 Also hide posts labeled as AI	إخفاء المنشورات الموسومة بالذكاء الاصطناعي أيضًا
 Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	يخفي أيضًا المنشورات التي وسمها ناشرها بأنها مصنوعة بالذكاء الاصطناعي، لا فقط التي يكتشفها فيسبوك بنفسه. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.
 Always use Clean mode	استخدم الوضع النظيف دائمًا
@@ -2693,3 +2691,17 @@ You've opened Facebook %1$d times today.|few	فتحت فيسبوك %1$d مرات
 You've opened Facebook %1$d times today.|many	فتحت فيسبوك %1$d مرة اليوم.
 You've opened Facebook %1$d times today.|two	فتحت فيسبوك مرتين اليوم (%1$d).
 You've opened Facebook %1$d times today.|zero	فتحت فيسبوك %1$d مرة اليوم.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	أيضًا بعد عدد من الريل
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	تبدأ الاستراحة أيضًا بعد مشاهدة عدد الريل الذي تختاره، إن جاء ذلك أولًا. يُحسب الريل بعد تشغيله 3 ثوانٍ، ولا تُحسب الإعلانات والفيديوهات المباشرة.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	عدد الريل قبل الاستراحة
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	تبدأ الاستراحة بعد مشاهدة %1$d من مقاطع الريل المختلفة.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	إطالة كل استراحة للريل
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	كل استراحة يبدؤها الريل تدوم طول استراحة إضافيًا عن السابقة، حتى ساعة. إغلاق فيسبوك تمامًا يعيدها من البداية.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	مع تشغيل أيضًا بعد عدد من الريل، ستبدأ الاستراحة بعد %1$d من مقاطع الريل.

@@ -2579,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	휴식 시작 시간
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	휴식 시간
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	릴스 20개 후에도
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	릴스 20개를 먼저 시청하면 그때도 휴식이 시작돼요. 릴스는 3초 이상 재생되어야 계산되며, 광고와 라이브 방송은 계산되지 않아요.
 # context: a choice in those lists
 10 minutes	10분
 # context: a choice in those lists
@@ -3611,3 +3607,17 @@ The pause says %1$s at the top.	멈춤 화면 맨 위에 %1$s 문구가 표시�
 # context: line under the opening pause's title; %1$d is today's opens, this one included
 You've opened Facebook %1$d time today.	오늘 Facebook을 %1$d번 열었어요.
 You've opened Facebook %1$d times today.	오늘 Facebook을 %1$d번 열었어요.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	릴스 시청 후에도 휴식
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	선택한 개수만큼 릴스를 먼저 시청하면 그때도 휴식이 시작돼요. 릴스는 3초 이상 재생되어야 계산되며, 광고와 라이브 방송은 계산되지 않아요.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	휴식 전 릴스 개수
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	서로 다른 릴스 %1$d개를 시청하면 휴식이 시작돼요.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	릴스 휴식마다 더 길게
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	릴스로 시작된 휴식은 매번 이전보다 휴식 시간만큼 더 길어지며, 최대 1시간이에요. Facebook을 완전히 닫으면 처음부터 다시 시작돼요.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	"릴스 시청 후에도 휴식"이 켜져 있으면 릴스 %1$d개 후에 휴식이 시작돼요.

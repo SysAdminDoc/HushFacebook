@@ -8,6 +8,7 @@ package app.morphe.extension.facebook.settings;
 
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakAfterRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakLengthRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakReelsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.category;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentOrderRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentsHeightRow;
@@ -119,9 +120,15 @@ final class FeedPages {
         if (build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
             // Reels are counted from that family's player hook.
             opening.addPreference(toggle(context, Settings.BREAK_AFTER_REELS,
-                    L10n.t("A break also starts once you've watched 20 reels, if that comes first. "
+                    L10n.t("A break also starts once you've watched the number of reels you pick, if that comes first. "
                             + "A reel counts once it's played for 3 seconds, and ads and live videos don't count."))
                     .needs(Settings.TAKE_BREAKS));
+            // Greyed out by the shared page while either switch above is off.
+            opening.addPreference(breakReelsRow(context));
+            opening.addPreference(toggle(context, Settings.BREAK_REELS_LONGER,
+                    L10n.t("Each break the reels start lasts one more break length than the last, up to an hour. "
+                            + "Closing Facebook all the way starts it over."))
+                    .needs(Settings.TAKE_BREAKS, Settings.BREAK_AFTER_REELS));
         }
         if (build.contains(PatchFamily.MARKETPLACE_ONLY)) {
             // Facebook builds the tab bar once, and the hook is asked then and not again.

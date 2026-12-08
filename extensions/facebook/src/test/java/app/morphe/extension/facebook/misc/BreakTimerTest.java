@@ -92,6 +92,8 @@ public class BreakTimerTest {
         Settings.BREAK_LENGTH.resetToDefault();
         Settings.BREAK_AFTER_REELS.resetToDefault();
         Settings.BREAK_SNOOZE.resetToDefault();
+        Settings.BREAK_REELS.resetToDefault();
+        Settings.BREAK_REELS_LONGER.resetToDefault();
         for (ActivityController<?> controller : controllers) controller.close();
     }
 
@@ -413,6 +415,92 @@ public class BreakTimerTest {
     }
 
     @Test
+    public void thePickedCountStartsTheBreakSoTheNextReelPlaysUnderTheCover() {
+        for (BreakTimer.Reels picked : BreakTimer.Reels.values()) {
+            restartFacebook();
+            Settings.BREAK_REELS.save(picked);
+            reelsCounted();
+            watchReels(0, picked.count - 1);
+            assertFalse("a break came before reel " + picked.count, BreakTimer.covering());
+            watchReels(picked.count - 1, 1);
+            assertTrue(picked.count + " reels didn't start a break", BreakTimer.covering());
+            reel("reel" + picked.count, true);
+            pass(BreakTimer.REEL_WATCHED_AFTER_MS);
+            assertTrue("reel " + (picked.count + 1) + " played uncovered", BreakTimer.covering());
+            pass(Duration.ofMinutes(5).toMillis());
+            assertFalse("the break outlasted its length", BreakTimer.covering());
+        }
+    }
+
+    @Test
+    public void byDefaultTwentyReelsStartABreakAndEveryReelsBreakLastsTheBreakLength() {
+        assertEquals(BreakTimer.Reels.TWENTY, Settings.BREAK_REELS.get());
+        assertFalse("the growing wait starts on", Settings.BREAK_REELS_LONGER.get());
+        reelsCounted();
+        for (int round = 0; round < 3; round++) {
+            watchReels(round * 20, 19);
+            assertFalse(BreakTimer.covering());
+            watchReels(round * 20 + 19, 1);
+            assertTrue(BreakTimer.covering());
+            assertTrue("reels break " + (round + 1) + " grew with the switch off", shows("5:00"));
+            pass(Duration.ofMinutes(5).toMillis());
+            assertFalse(BreakTimer.covering());
+        }
+    }
+
+    @Test
+    public void theGrowingWaitMakesTheSecondReelsBreakLongerUntilAColdStart() {
+        Settings.BREAK_REELS_LONGER.save(true);
+        Settings.BREAK_REELS.save(BreakTimer.Reels.TEN);
+        Page reels = reelsCounted();
+        watchReels(0, 10);
+        assertTrue(BreakTimer.covering());
+        assertTrue("the first reels break wasn't the break length", shows("5:00"));
+        pass(Duration.ofMinutes(5).toMillis());
+        assertFalse(BreakTimer.covering());
+
+        watchReels(10, 10);
+        assertTrue(BreakTimer.covering());
+        assertTrue("the second reels break wasn't longer", shows("10:00"));
+        pass(Duration.ofMinutes(10).minusSeconds(1).toMillis());
+        assertTrue("the second reels break ended at the first one's length", BreakTimer.covering());
+        pass(1_000);
+        assertFalse(BreakTimer.covering());
+
+        BreakTimer.paused(reels);
+        restartFacebook();
+        BreakTimer.resumed(screen(Page.class));
+        watchReels(20, 10);
+        assertTrue(BreakTimer.covering());
+        assertTrue("a cold start didn't start the wait over", shows("5:00"));
+    }
+
+    @Test
+    public void theGrowingWaitStopsAtAnHourAndASnoozedBreakKeepsItsLength() {
+        Settings.BREAK_REELS_LONGER.save(true);
+        Settings.BREAK_REELS.save(BreakTimer.Reels.TEN);
+        Settings.BREAK_LENGTH.save(BreakTimer.Length.THIRTY_MINUTES);
+        Settings.BREAK_SNOOZE.save(true);
+        reelsCounted();
+        watchReels(0, 10);
+        assertTrue(shows("30:00"));
+        pass(Duration.ofMinutes(30).toMillis());
+        assertFalse(BreakTimer.covering());
+
+        watchReels(10, 10);
+        assertTrue(shows("60:00"));
+        button("5 more minutes").performClick();
+        pass(Duration.ofMinutes(5).toMillis());
+        assertTrue("the snoozed break didn't come back", BreakTimer.covering());
+        assertTrue("the snoozed break came back at the plain break length", shows("60:00"));
+        pass(Duration.ofMinutes(60).toMillis());
+        assertFalse(BreakTimer.covering());
+
+        watchReels(20, 10);
+        assertTrue("the wait grew past an hour", shows("60:00"));
+    }
+
+    @Test
     public void reelsArentCountedWithTheirSwitchOff() {
         assertFalse("the reel switch starts on", Settings.BREAK_AFTER_REELS.get());
         BreakTimer.resumed(screen(Page.class));
@@ -527,7 +615,7 @@ public class BreakTimerTest {
     @Test
     public void reelsFromThePlayersOwnThreadAreCountedOnTheMainThread() throws Exception {
         Page reels = reelsCounted();
-        for (int i = 0; i < BreakTimer.REELS_BEFORE_BREAK; i++) {
+        for (int i = 0; i < Settings.BREAK_REELS.get().count; i++) {
             String id = "reel" + i;
             Thread player = new Thread(() -> reel(id, true));
             player.start();
@@ -659,7 +747,10 @@ public class BreakTimerTest {
         for (BreakTimer.Length length : BreakTimer.Length.values()) {
             assertEquals(length, BreakTimer.Length.fromFile(length.fileValue));
         }
+        for (BreakTimer.Reels reels : BreakTimer.Reels.values()) assertEquals(reels, BreakTimer.Reels.fromFile(reels.fileValue));
         assertEquals(null, BreakTimer.Use.fromFile("TEN_MINUTES"));
         assertEquals(null, BreakTimer.Length.fromFile(5));
+        assertEquals(null, BreakTimer.Reels.fromFile("TWENTY"));
+        assertEquals(null, BreakTimer.Reels.fromFile(20));
     }
 }

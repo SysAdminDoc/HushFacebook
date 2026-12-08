@@ -2579,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Nghỉ sau
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Thời lượng nghỉ
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	Cả sau 20 reel
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Một lần nghỉ cũng bắt đầu khi bạn đã xem 20 reel, nếu điều đó đến trước. Một reel được tính sau khi phát 3 giây, quảng cáo và video trực tiếp không được tính.
 # context: a choice in those lists
 10 minutes	10 phút
 # context: a choice in those lists
@@ -3611,3 +3607,17 @@ The pause says %1$s at the top.	Màn hình tạm dừng hiện %1$s ở đầu.
 # context: line under the opening pause's title; %1$d is today's opens, this one included
 You've opened Facebook %1$d time today.	Hôm nay bạn đã mở Facebook %1$d lần.
 You've opened Facebook %1$d times today.	Hôm nay bạn đã mở Facebook %1$d lần.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Nghỉ cả sau reel
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Một lần nghỉ cũng bắt đầu khi bạn đã xem số reel bạn chọn, nếu điều đó đến trước. Một reel được tính sau khi phát 3 giây, quảng cáo và video trực tiếp không được tính.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Số reel trước khi nghỉ
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Một lần nghỉ bắt đầu khi bạn đã xem %1$d reel khác nhau.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Mỗi lần nghỉ do reel dài hơn
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Mỗi lần nghỉ do reel bắt đầu kéo dài hơn lần trước thêm một thời lượng nghỉ, tối đa một giờ. Đóng hẳn Facebook sẽ tính lại từ đầu.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	Khi bật Nghỉ cả sau reel, một lần nghỉ sẽ bắt đầu sau %1$d reel.

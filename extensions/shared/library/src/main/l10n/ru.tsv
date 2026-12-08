@@ -2629,10 +2629,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Перерыв после
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Длительность перерыва
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	Также после 20 Reels
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Перерыв также начнется, когда вы посмотрите 20 Reels, если это случится раньше. Reels засчитывается после 3 секунд воспроизведения, реклама и прямые эфиры не засчитываются.
 # context: a choice in those lists
 10 minutes	10 минут
 # context: a choice in those lists
@@ -3667,3 +3663,17 @@ You've opened Facebook %1$d time today.	Сегодня вы открыли Faceb
 You've opened Facebook %1$d times today.	Сегодня вы открыли Facebook %1$d раза.
 You've opened Facebook %1$d times today.|few	Сегодня вы открыли Facebook %1$d раза.
 You've opened Facebook %1$d times today.|many	Сегодня вы открыли Facebook %1$d раз.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Перерыв и после Reels
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Перерыв также начнется, когда вы посмотрите выбранное число Reels, если это случится раньше. Reels засчитывается после 3 секунд воспроизведения, реклама и прямые эфиры не засчитываются.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Reels до перерыва
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Перерыв начнется после просмотра разных Reels: %1$d.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Удлинять перерывы после Reels
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Каждый перерыв, начатый из-за Reels, длится на одну длительность перерыва дольше предыдущего, но не больше часа. Полное закрытие Facebook сбрасывает это.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	Если включена настройка «Перерыв и после Reels», перерыв начнется после Reels: %1$d.

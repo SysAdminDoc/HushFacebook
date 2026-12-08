@@ -69,11 +69,13 @@ import app.morphe.extension.shared.Utils;
  * clock can only shorten it. Time away from browsing at least as long as a break counts as one and
  * starts the use time over. The switch off, or Hushfacebook paused, ends a break and the count.
  *
- * <p>With {@link Settings#BREAK_AFTER_REELS} on, {@link #REELS_BEFORE_BREAK} different reels start a
- * break too, whichever comes first. A reel counts once in a count when it has played on for
- * {@link #REEL_WATCHED_AFTER_MS}; ads, live videos, GIFs and audio don't. A break, time away as
- * long as one, the switch off or a pause starts the reels over, and they're kept on disk with the
- * use time.
+ * <p>With {@link Settings#BREAK_AFTER_REELS} on, the {@link Settings#BREAK_REELS} count of different
+ * reels (20 unless picked) starts a break too, whichever comes first. A reel counts once in a count
+ * when it has played on for {@link #REEL_WATCHED_AFTER_MS}; ads, live videos, GIFs and audio don't. A
+ * break, time away as long as one, the switch off or a pause starts the reels over, and they're kept
+ * on disk with the use time. With {@link Settings#BREAK_REELS_LONGER} on too, each break the reels
+ * start lasts one more Break length than the last one this process started, up to
+ * {@link #LONGEST_BREAK_MS}; a cold start of Facebook starts that over.
  *
  * <p>With {@link Settings#BREAK_SNOOZE} on, the cover offers "5 more minutes" once a break: the
  * cover goes, nothing counts for {@link #SNOOZE_MS}, and then the break starts over at its full
@@ -100,8 +102,8 @@ public final class BreakTimer {
     /** How long "5 more minutes" holds a break off. */
     static final long SNOOZE_MS = 5 * 60_000L;
 
-    /** How many different reels start a break with {@link Settings#BREAK_AFTER_REELS} on. */
-    static final int REELS_BEFORE_BREAK = 20;
+    /** The longest a break gets, a growing reels break included. */
+    static final long LONGEST_BREAK_MS = 60 * 60_000L;
 
     /** How long after its start a reel is checked, and counted if it played on. */
     static final long REEL_WATCHED_AFTER_MS = 3000;
@@ -176,6 +178,34 @@ public final class BreakTimer {
         }
     }
 
+    /** How many different reels start a break with {@link Settings#BREAK_AFTER_REELS} on. */
+    public enum Reels {
+        TEN(10, "10_reels"),
+        TWENTY(20, "20_reels"),
+        THIRTY(30, "30_reels"),
+        FIFTY(50, "50_reels");
+
+        public final int count;
+
+        /** What a settings file holds for this choice. It never changes once written. */
+        public final String fileValue;
+
+        Reels(int count, String fileValue) {
+            this.count = count;
+            this.fileValue = fileValue;
+        }
+
+        /** The choice a settings file names, or null for anything else. */
+        @Nullable
+        public static Reels fromFile(@Nullable Object value) {
+            if (!(value instanceof String)) return null;
+            for (Reels reels : values()) {
+                if (reels.fileValue.equals(value)) return reels;
+            }
+            return null;
+        }
+    }
+
     /** Browsing counted toward the next break. */
     private static long usedMs;
     /** When browsing last counted, by the clock, or NEVER. */
@@ -196,6 +226,10 @@ public final class BreakTimer {
     private static long snoozeEndsAt = NEVER;
     /** Whether the break owed or under way had its snooze, so its cover offers none. */
     private static boolean snoozed;
+    /** How long the break under way or snoozed lasts, or NEVER where this process didn't start it. */
+    private static long breakLengthMs = NEVER;
+    /** The breaks the reels started in this process, which a cold start of Facebook starts over. */
+    private static int reelBreaks;
 
     /** The resumed screen, while there is one. */
     private static WeakReference<Activity> front = new WeakReference<>(null);
@@ -314,7 +348,7 @@ public final class BreakTimer {
         }
     }
 
-    /** Counts reel [videoId] once, and starts a break at {@link #REELS_BEFORE_BREAK}. */
+    /** Counts reel [videoId] once, and starts a break at the picked count. */
     private static void reelWatched(String videoId, long generation) {
         try {
             Activity activity = front.get();
@@ -322,8 +356,10 @@ public final class BreakTimer {
             load(activity);
             if (endsAt != NEVER || snoozeEndsAt != NEVER || !reelsWatched.add(videoId)) return;
             long now = clock.getAsLong();
-            if (reelsWatched.size() >= REELS_BEFORE_BREAK) {
-                startBreak(activity, now, REELS_BEFORE_BREAK + " reels watched");
+            int count = Settings.BREAK_REELS.get().count;
+            if (reelsWatched.size() >= count) {
+                reelBreaks++;
+                startBreak(activity, now, reelBreakMs(), count + " reels watched, reels break " + reelBreaks);
             } else {
                 save(activity);
             }
@@ -415,15 +451,16 @@ public final class BreakTimer {
         countedAt = now;
         browsedAt = now;
         if (usedMs >= useMs()) {
-            startBreak(activity, now, "use time is up");
+            startBreak(activity, now, breakMs(), "use time is up");
         } else if (savedAt == NEVER || now - savedAt >= SAVE_EVERY_MS) {
             save(activity);
         }
     }
 
-    /** A break starts now, and the use time and reels start over. [why] goes in the debug log. */
-    private static void startBreak(Activity activity, long now, String why) {
-        endsAt = now + breakMs();
+    /** A break of [length] starts now, and the use time and reels start over. [why] goes in the debug log. */
+    private static void startBreak(Activity activity, long now, long length, String why) {
+        endsAt = now + length;
+        breakLengthMs = length;
         snoozed = false;
         usedMs = 0;
         countedAt = NEVER;
@@ -478,7 +515,7 @@ public final class BreakTimer {
      * toward it, and the use time and reels start over as at any break.
      */
     private static void snoozeOver(Activity activity) {
-        endsAt = snoozeEndsAt + breakMs();
+        endsAt = snoozeEndsAt + (breakLengthMs != NEVER ? breakLengthMs : breakMs());
         snoozeEndsAt = NEVER;
         usedMs = 0;
         countedAt = NEVER;
@@ -512,6 +549,16 @@ public final class BreakTimer {
 
     private static long breakMs() {
         return Settings.BREAK_LENGTH.get().minutes * 60_000L;
+    }
+
+    /**
+     * How long the reels break this process just counted lasts: Break length, or with
+     * {@link Settings#BREAK_REELS_LONGER} on that many times it, up to {@link #LONGEST_BREAK_MS}.
+     */
+    private static long reelBreakMs() {
+        long length = breakMs();
+        if (!Settings.BREAK_REELS_LONGER.get()) return length;
+        return Math.min(length * Math.max(1, reelBreaks), Math.max(length, LONGEST_BREAK_MS));
     }
 
     /** Whether a break cover is up. */
@@ -549,6 +596,7 @@ public final class BreakTimer {
         endsAt = NEVER;
         snoozeEndsAt = NEVER;
         snoozed = false;
+        breakLengthMs = NEVER;
         countedAt = NEVER;
         forgetReels();
     }
@@ -580,7 +628,7 @@ public final class BreakTimer {
         long now = clock.getAsLong();
         int boot = boot(context);
         boolean sameBoot = boot != -1 && stored.getInt(BOOT, -1) == boot;
-        long longest = Length.THIRTY_MINUTES.minutes * 60_000L;
+        long longest = LONGEST_BREAK_MS;
         if (sameBoot) {
             long ends = stored.getLong(ENDS_AT, NEVER);
             long browsed = stored.getLong(BROWSED_AT, NEVER);
@@ -788,6 +836,7 @@ public final class BreakTimer {
     /** Forgets this process's count, break, screens and covers. */
     static void forgetForTests() {
         reset();
+        reelBreaks = 0;
         savedAt = NEVER;
         loaded = false;
         front = new WeakReference<>(null);

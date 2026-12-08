@@ -252,7 +252,7 @@ public enum PatchFamily {
             Settings.STORY_SEEK_BAR_TIMES),
     RESUME_LONG_VIDEOS(FamilyNames.RESUME_LONG_VIDEOS, "resumeLongVideos", null,
             Settings.RESUME_LONG_VIDEOS, Settings.RECENTLY_WATCHED, Settings.RECENTLY_WATCHED_MENU_ROW,
-            Settings.BREAK_AFTER_REELS),
+            Settings.BREAK_AFTER_REELS, Settings.BREAK_REELS_LONGER),
     FRAME_STEP(FamilyNames.FRAME_STEP, "frameStep", null,
             Settings.FRAME_STEP),
     PLAYBACK_QUALITY(FamilyNames.PLAYBACK_QUALITY, "defaultPlaybackQuality", null,

@@ -22,6 +22,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* `Also after 20 reels` under Take breaks is now `Also break after reels`, and `Reels before a break` right under it lets you pick 10, 20, 30 or 50 reels. It stays at 20 until you change it. A new `Make each reels break longer` switch makes every break the reels start one break length longer than the last, up to an hour, and closing Facebook all the way starts it over. It starts off, so nothing changes unless you turn it on.
+
 * A settings file can now be up to 112 KB, up from 104 KB, so a backup with every list full still fits now that there are more switches. (#689)
 * `Hide See translation on posts` is now called `Hide See translation on posts and comments`, and it takes the See translation link off comments too. With `Translate every comment` on, comments keep the link, since that switch uses it to translate them as they load. (#638)
 * The highlight in `Glass tab bar` moves more like Instagram's glass tab bar now. It slides to the tab you pick in about a quarter of a second and slows down as it lands, stretching out along the way and getting a little thinner, then settles back into its round shape. On Android 10 and newer the icons it passes over grow slightly, as if seen through a lens. It follows your phone's animation speed, so changing that in Developer options makes it slower or quicker, and with animations off it still just jumps. (#640)

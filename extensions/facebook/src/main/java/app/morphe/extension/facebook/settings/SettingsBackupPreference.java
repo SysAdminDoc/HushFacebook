@@ -532,6 +532,9 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.breakLength != null && snapshot.changes().containsKey(SettingsBackup.BREAK_LENGTH)) {
                 parts.add(breakLengthSentence(snapshot.breakLength));
             }
+            if (snapshot.breakReels != null && snapshot.changes().containsKey(SettingsBackup.BREAK_REELS)) {
+                parts.add(breakReelsSentence(snapshot.breakReels));
+            }
             if (snapshot.watchedKeep != null && snapshot.changes().containsKey(SettingsBackup.WATCHED_KEEP)) {
                 parts.add(watchedKeepSentence(snapshot.watchedKeep));
             }
@@ -826,6 +829,11 @@ public class SettingsBackupPreference extends Preference {
     static String breakLengthSentence(BreakTimer.Length length) {
         return L10n.f("With Take breaks on, a break will last %1$s.",
                 HushfacebookPreferenceFragment.minutesLabel(length.minutes));
+    }
+
+    /** The sentence that says how many reels start a break, after an import. */
+    static String breakReelsSentence(BreakTimer.Reels reels) {
+        return L10n.f("With Also break after reels on, a break will start after %1$d reels.", reels.count);
     }
 
     /** The sentence that says how long Recently watched keeps an entry, after an import. */
@@ -1343,6 +1351,8 @@ public class SettingsBackupPreference extends Preference {
                             : " " + breakAfterSentence(snapshot.breakAfter))
                     + (snapshot.breakLength == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_LENGTH) ? ""
                             : " " + breakLengthSentence(snapshot.breakLength))
+                    + (snapshot.breakReels == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_REELS) ? ""
+                            : " " + breakReelsSentence(snapshot.breakReels))
                     + (snapshot.watchedKeep == null || !snapshot.changes().containsKey(SettingsBackup.WATCHED_KEEP) ? ""
                             : " " + watchedKeepSentence(snapshot.watchedKeep));
             accepted =Utils.runOnBackgroundThread(() -> {

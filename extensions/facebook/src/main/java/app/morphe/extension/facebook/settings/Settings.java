@@ -3487,9 +3487,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_take_breaks", FALSE);
 
     /**
-     * {@link #TAKE_BREAKS} also starts a break once 20 different reels have each played on for
-     * three seconds, whichever comes first (#248). Counted from Resume long videos' player hook, so
-     * it's in that family. Off by default.
+     * {@link #TAKE_BREAKS} also starts a break once {@link #BREAK_REELS} different reels (20 unless
+     * picked) have each played on for three seconds, whichever comes first (#248). Counted from
+     * Resume long videos' player hook, so it's in that family. Off by default.
      */
     public static final BooleanSetting BREAK_AFTER_REELS =
             new BooleanSetting("hushfacebook_break_after_reels", FALSE, Setting.parent(TAKE_BREAKS));
@@ -3501,6 +3501,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting BREAK_SNOOZE =
             new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
+     * Each break {@link #BREAK_AFTER_REELS} starts lasts one more {@link #BREAK_LENGTH} than the
+     * last one it started since Facebook's cold start, up to an hour. In Resume long videos' family
+     * with the reel count. Off by default.
+     */
+    public static final BooleanSetting BREAK_REELS_LONGER =
+            new BooleanSetting("hushfacebook_break_reels_longer", FALSE,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
 
     static {
         // The crash handler is the shared library's, which can't name this class.
@@ -4842,6 +4851,11 @@ public class Settings extends BaseSettings {
     public static final EnumSetting<BreakTimer.Length> BREAK_LENGTH =
             new EnumSetting<>("hushfacebook_break_length", BreakTimer.Length.FIVE_MINUTES,
                     Setting.parent(TAKE_BREAKS));
+
+    /** How many different reels start a {@link #BREAK_AFTER_REELS} break. It isn't a switch. */
+    public static final EnumSetting<BreakTimer.Reels> BREAK_REELS =
+            new EnumSetting<>("hushfacebook_break_reels", BreakTimer.Reels.TWENTY,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
 
     static {
         // The lock guards the phone's owner rather than changing Facebook, so no pause opens it: not

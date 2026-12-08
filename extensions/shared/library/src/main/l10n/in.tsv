@@ -2579,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Istirahat setelah
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Lama istirahat
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	Juga setelah 20 reel
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Istirahat juga dimulai setelah kamu menonton 20 reel, jika itu terjadi lebih dulu. Reel dihitung setelah diputar selama 3 detik, dan iklan serta video siaran langsung tidak dihitung.
 # context: a choice in those lists
 10 minutes	10 menit
 # context: a choice in those lists
@@ -3611,3 +3607,17 @@ The pause says %1$s at the top.	Jeda menampilkan %1$s di bagian atas.
 # context: line under the opening pause's title; %1$d is today's opens, this one included
 You've opened Facebook %1$d time today.	Kamu sudah membuka Facebook %1$d kali hari ini.
 You've opened Facebook %1$d times today.	Kamu sudah membuka Facebook %1$d kali hari ini.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Istirahat juga setelah reel
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Istirahat juga dimulai setelah kamu menonton jumlah reel yang kamu pilih, jika itu terjadi lebih dulu. Reel dihitung setelah diputar selama 3 detik, dan iklan serta video siaran langsung tidak dihitung.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Reel sebelum istirahat
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Istirahat dimulai setelah kamu menonton %1$d reel berbeda.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Tiap istirahat reel lebih lama
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Setiap istirahat yang dimulai reel berlangsung satu lama istirahat lebih panjang dari sebelumnya, hingga satu jam. Menutup Facebook sepenuhnya mengulangnya dari awal.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	Dengan Istirahat juga setelah reel aktif, istirahat akan dimulai setelah %1$d reel.

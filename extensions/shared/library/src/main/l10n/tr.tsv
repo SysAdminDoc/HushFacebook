@@ -2579,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Moladan önceki süre
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Mola süresi
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	20 reel'den sonra da
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Önce hangisi gelirse, 20 reel izlediğinde de bir mola başlar. Bir reel 3 saniye oynatıldığında sayılır, reklamlar ve canlı videolar sayılmaz.
 # context: a choice in those lists
 10 minutes	10 dakika
 # context: a choice in those lists
@@ -3611,3 +3607,17 @@ The pause says %1$s at the top.	Molanın üstünde %1$s yazar.
 # context: line under the opening pause's title; %1$d is today's opens, this one included
 You've opened Facebook %1$d time today.	Bugün Facebook'u %1$d kez açtın.
 You've opened Facebook %1$d times today.	Bugün Facebook'u %1$d kez açtın.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Reel'lerden sonra da mola
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Önce hangisi gelirse, seçtiğin sayıda reel izlediğinde de bir mola başlar. Bir reel 3 saniye oynatıldığında sayılır, reklamlar ve canlı videolar sayılmaz.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Moladan önceki reel sayısı
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	%1$d farklı reel izlediğinde bir mola başlar.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Her reel molası daha uzun
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Reel'lerin başlattığı her mola, bir öncekinden bir mola süresi kadar uzun sürer, en fazla bir saat. Facebook'u tamamen kapatmak bunu baştan başlatır.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	Reel'lerden sonra da mola açıkken bir mola %1$d reel'den sonra başlar.

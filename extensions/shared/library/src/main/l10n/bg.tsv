@@ -2579,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Почивка след
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Продължителност на почивката
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	И след 20 клипа
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Почивка започва и след като изгледаш 20 клипа, ако това стане по-рано. Клипът се брои, след като е вървял 3 секунди, а рекламите и видеата на живо не се броят.
 # context: a choice in those lists
 10 minutes	10 минути
 # context: a choice in those lists
@@ -3611,3 +3607,17 @@ The pause says %1$s at the top.	Най-горе на паузата пише %1$
 # context: line under the opening pause's title; %1$d is today's opens, this one included
 You've opened Facebook %1$d time today.	Днес си отворил Facebook %1$d път.
 You've opened Facebook %1$d times today.	Днес си отворил Facebook %1$d пъти.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Почивка и след клипове
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Почивка започва и след като изгледаш избрания брой клипове, ако това стане по-рано. Клипът се брои, след като е вървял 3 секунди, а рекламите и видеата на живо не се броят.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Клипове преди почивка
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Почивка започва, след като изгледаш %1$d различни клипа.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Всяка почивка от клипове по-дълга
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Всяка почивка, започната от клиповете, трае с една продължителност на почивката повече от предишната, до един час. Пълното затваряне на Facebook я връща в началото.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	При включено „Почивка и след клипове“ почивката ще започне след %1$d клипа.

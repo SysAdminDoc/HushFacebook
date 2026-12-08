@@ -565,6 +565,7 @@ public final class SettingsBackup {
             Settings.TAKE_BREAKS,
             Settings.BREAK_AFTER_REELS,
             Settings.BREAK_SNOOZE,
+            Settings.BREAK_REELS_LONGER,
             Settings.HIDE_BLOCKED_LIST_PICTURES,
             Settings.MARKETPLACE_ONLY,
             Settings.EVENTS_ONLY,
@@ -909,12 +910,14 @@ public final class SettingsBackup {
     static final EnumSetting<OpeningPause.Length> PAUSE_LENGTH = Settings.OPENING_PAUSE_LENGTH;
 
     /**
-     * How long Take breaks lets browsing go and how long a break lasts, held in a file as their
-     * {@link BreakTimer.Use#fileValue} and {@link BreakTimer.Length#fileValue}. Anything else refuses
-     * the whole file, as a pause length does. The time used and a break under way never go in a file.
+     * How long Take breaks lets browsing go, how long a break lasts and how many reels start one,
+     * held in a file as their {@link BreakTimer.Use#fileValue}, {@link BreakTimer.Length#fileValue}
+     * and {@link BreakTimer.Reels#fileValue}. Anything else refuses the whole file, as a pause length
+     * does. The time used, the reels counted and a break under way never go in a file.
      */
     static final EnumSetting<BreakTimer.Use> BREAK_AFTER = Settings.BREAK_AFTER;
     static final EnumSetting<BreakTimer.Length> BREAK_LENGTH = Settings.BREAK_LENGTH;
+    static final EnumSetting<BreakTimer.Reels> BREAK_REELS = Settings.BREAK_REELS;
 
     /**
      * How long a Recently watched entry stays, held in a file as its
@@ -1094,7 +1097,7 @@ public final class SettingsBackup {
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
             Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
-                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
+                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
 
     /** The longest name or value a file holds that isn't a word list, far past a package name. */
@@ -1200,6 +1203,7 @@ public final class SettingsBackup {
         private static final String PAUSE_LENGTH_NAME = "opening_pause_length";
         private static final String BREAK_AFTER_NAME = "break_after";
         private static final String BREAK_LENGTH_NAME = "break_length";
+        private static final String BREAK_REELS_NAME = "break_reels";
         private static final String WATCHED_KEEP_NAME = "recently_watched_keep";
         private static final String TEXT_SIZE_NAME = "text_size";
         private static final String ACCENT_NAME = "accent_color";
@@ -1326,6 +1330,9 @@ public final class SettingsBackup {
         /** How long the file says a break lasts, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Length breakLength;
+        /** How many reels the file says start a break, or null when it names none. Set once, as it's read. */
+        @Nullable
+        BreakTimer.Reels breakReels;
         /** How long the file says a Recently watched entry stays, or null when it names none. Set once, as it's read. */
         @Nullable
         RecentlyWatched.Keep watchedKeep;
@@ -1632,6 +1639,7 @@ public final class SettingsBackup {
             if (pauseLength != null && pauseLength != PAUSE_LENGTH.savedValue()) changes.put(PAUSE_LENGTH, pauseLength);
             if (breakAfter != null && breakAfter != BREAK_AFTER.savedValue()) changes.put(BREAK_AFTER, breakAfter);
             if (breakLength != null && breakLength != BREAK_LENGTH.savedValue()) changes.put(BREAK_LENGTH, breakLength);
+            if (breakReels != null && breakReels != BREAK_REELS.savedValue()) changes.put(BREAK_REELS, breakReels);
             if (watchedKeep != null && watchedKeep != WATCHED_KEEP.savedValue()) changes.put(WATCHED_KEEP, watchedKeep);
             TextSize.Scale textSizeChange = textSizeChange();
             if (textSizeChange != null) changes.put(TEXT_SIZE, textSizeChange);
@@ -2161,6 +2169,7 @@ public final class SettingsBackup {
             if (pauseLength != null) state.putString(PAUSE_LENGTH_NAME, pauseLength.fileValue);
             if (breakAfter != null) state.putString(BREAK_AFTER_NAME, breakAfter.fileValue);
             if (breakLength != null) state.putString(BREAK_LENGTH_NAME, breakLength.fileValue);
+            if (breakReels != null) state.putString(BREAK_REELS_NAME, breakReels.fileValue);
             if (watchedKeep != null) state.putString(WATCHED_KEEP_NAME, watchedKeep.fileValue);
             if (shareItems != null) state.putString(SHARE_ITEMS_NAME, shareItems);
             if (postMenuItems != null) state.putString(POST_MENU_ITEMS_NAME, postMenuItems);
@@ -2252,6 +2261,7 @@ public final class SettingsBackup {
             read.pauseLength = OpeningPause.Length.fromFile(state.get(PAUSE_LENGTH_NAME));
             read.breakAfter = BreakTimer.Use.fromFile(state.get(BREAK_AFTER_NAME));
             read.breakLength = BreakTimer.Length.fromFile(state.get(BREAK_LENGTH_NAME));
+            read.breakReels = BreakTimer.Reels.fromFile(state.get(BREAK_REELS_NAME));
             read.watchedKeep = RecentlyWatched.Keep.fromFile(state.get(WATCHED_KEEP_NAME));
             Object shareItems = state.get(SHARE_ITEMS_NAME);
             read.shareItems = shareItems instanceof String && ShareSheetItems.isClean((String) shareItems)
@@ -2385,6 +2395,7 @@ public final class SettingsBackup {
             switches.put(PAUSE_LENGTH.key, of(PAUSE_LENGTH).fileValue);
             switches.put(BREAK_AFTER.key, of(BREAK_AFTER).fileValue);
             switches.put(BREAK_LENGTH.key, of(BREAK_LENGTH).fileValue);
+            switches.put(BREAK_REELS.key, of(BREAK_REELS).fileValue);
             switches.put(WATCHED_KEEP.key, of(WATCHED_KEEP).fileValue);
             switches.put(SEEN_KEEP.key, of(SEEN_KEEP).fileValue);
             switches.put(TEXT_SIZE.key, of(TEXT_SIZE).fileValue);
@@ -2558,6 +2569,7 @@ public final class SettingsBackup {
         OpeningPause.Length pauseLength = null;
         BreakTimer.Use breakAfter = null;
         BreakTimer.Length breakLength = null;
+        BreakTimer.Reels breakReels = null;
         RecentlyWatched.Keep watchedKeep = null;
         TextSize.Scale textSize = null;
         AccentColor.Preset accent = null;
@@ -2873,6 +2885,11 @@ public final class SettingsBackup {
                 if (breakLength == null) throw new Rejected(Reason.VALUE, "Not a break length: " + name);
                 continue;
             }
+            if (BREAK_REELS.key.equals(name)) {
+                breakReels = BreakTimer.Reels.fromFile(values.opt(name));
+                if (breakReels == null) throw new Rejected(Reason.VALUE, "Not a reel count before a break: " + name);
+                continue;
+            }
             if (WATCHED_KEEP.key.equals(name)) {
                 watchedKeep = RecentlyWatched.Keep.fromFile(values.opt(name));
                 if (watchedKeep == null) throw new Rejected(Reason.VALUE, "Not a watched entries time: " + name);
@@ -3031,6 +3048,7 @@ public final class SettingsBackup {
         read.pauseLength = pauseLength;
         read.breakAfter = breakAfter;
         read.breakLength = breakLength;
+        read.breakReels = breakReels;
         read.watchedKeep = watchedKeep;
         read.shareItems = shareItems;
         read.postMenuItems = postMenuItems;

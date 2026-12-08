@@ -2579,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Pausa dopo
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Durata della pausa
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	Anche dopo 20 reel
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Una pausa inizia anche dopo che hai guardato 20 reel, se succede prima. Un reel conta dopo 3 secondi di riproduzione, e le inserzioni e le dirette non contano.
 # context: a choice in those lists
 10 minutes	10 minuti
 # context: a choice in those lists
@@ -3611,3 +3607,17 @@ The pause says %1$s at the top.	In cima alla pausa c'è scritto %1$s.
 # context: line under the opening pause's title; %1$d is today's opens, this one included
 You've opened Facebook %1$d time today.	Oggi hai aperto Facebook %1$d volta.
 You've opened Facebook %1$d times today.	Oggi hai aperto Facebook %1$d volte.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Pausa anche dopo i reel
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Una pausa inizia anche dopo che hai guardato il numero di reel che scegli, se succede prima. Un reel conta dopo 3 secondi di riproduzione, e le inserzioni e le dirette non contano.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Reel prima di una pausa
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Una pausa inizia dopo che hai guardato %1$d reel diversi.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Ogni pausa dei reel più lunga
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Ogni pausa avviata dai reel dura una durata della pausa in più della precedente, fino a un'ora. Chiudere del tutto Facebook la fa ripartire da capo.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	Con Pausa anche dopo i reel attivo, una pausa inizierà dopo %1$d reel.
