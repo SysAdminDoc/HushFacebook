@@ -33,11 +33,15 @@ pluginManagement {
     }
 }
 
-// app.morphe:morphe-patches-gradle-plugin 2.1.0 brings kotlin-gradle-plugin 2.4.21.
+// software.morphe:morphe-patches-gradle-plugin 2.3.0 brings kotlin-gradle-plugin 2.4.21.
 // CVE-2026-53914 (GHSA-r937-wjx7-w2jp), a deserialisation flaw in the Kotlin build cache, covers
 // every release before 2.4.20, so Kotlin needs no force here any more;
 // gradle/verification-metadata.xml says which version actually resolved. kotlin-stdlib and
-// kotlin-reflect on this classpath resolve to 2.4.21, the copies Gradle 9.9.2 ships and pins.
+// kotlin-reflect on this classpath resolve to 2.4.21, the copies Gradle 9.9.3 ships and pins.
+// 2.2.0 moved the Android Gradle plugin from 9.1.0 to 9.5.3, and 2.3.0 changed the plugin ID from
+// app.morphe.patches to software.morphe.patches and comes from the Gradle Plugin Portal. It still
+// reads the patcher from the catalog's app.morphe:morphe-patcher entry, which resolves from
+// GitHub Packages with the credentials above.
 //
 // The same classpath brings Bouncy Castle 1.79, the version AGP's apkzlib, builder and
 // sdk-common ask for (the plugin itself asks for 1.77), and 1.79 is inside six of the
@@ -70,7 +74,7 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
     .getOrElse(false)
 
 plugins {
-    id("app.morphe.patches") version "2.1.0"
+    id("software.morphe.patches") version "2.3.0"
 }
 
 // The plugin is resolved here, before any project's build script. A project buildEnvironment

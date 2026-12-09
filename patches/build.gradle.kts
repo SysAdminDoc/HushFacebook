@@ -220,6 +220,13 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long, source: BuildSourceSnap
     metadata.mainAttributes.putValue("Hushfacebook-Input-SHA256", source.inputs)
     contents[manifestName] = ByteArrayOutputStream().also { metadata.write(it) }.toByteArray()
 
+    // Every entry takes the manifest entry's time. Gradle writes the jar's entries at one fixed
+    // time, but the patches plugin (2.2.0 and later) adds META-INF/morphe/patch-classes to the
+    // finished jar stamped with the clock, which would keep the build time in the bundle and give
+    // two builds of one commit different hashes.
+    val entryTime = times.getValue(manifestName)
+    for (name in names) times[name] = entryTime
+
     // Keep this framing in agreement with BundleIdentity.payloadSha256, which verifies the
     // actual loaded bundle at patch time. Source fields are covered, only the digest is excluded.
     val identityName = "META-INF/hushfacebook-build.identity"
@@ -747,8 +754,11 @@ abstract class WriteReleaseSbom : DefaultTask() {
 
         // Written by the plugin itself: the manifest by the jar task, which leaves every library's
         // own out, and classes.dex by buildAndroid. Every library jar has a manifest too, so a
-        // library would otherwise count as carried on the strength of a file that isn't its.
-        val generated = setOf("META-INF/MANIFEST.MF", "META-INF/hushfacebook-build.identity", "classes.dex")
+        // library would otherwise count as carried on the strength of a file that isn't its. The
+        // plugin (2.2.0 and later) also writes META-INF/morphe/patch-classes, its index of this
+        // module's own patch classes, into the finished jar.
+        val generated = setOf("META-INF/MANIFEST.MF", "META-INF/hushfacebook-build.identity", "classes.dex",
+            "META-INF/morphe/patch-classes")
         val own = ownOutput.files.filter { it.isDirectory }.flatMap { root ->
             root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
         }.toSet()
