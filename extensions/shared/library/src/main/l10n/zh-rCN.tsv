@@ -3634,3 +3634,7 @@ Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open t
 Hold a video story for 2x	按住视频快拍以 2 倍速播放
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
 Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	按住视频快拍的右侧会以两倍速播放，直到你松手。松手前向下拉可保持 2x，再点按快拍即可恢复。点按仍会切换快拍，按住其他位置仍会暂停。
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	双指缩放 Reels
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	开启双指缩放后，在 Reels 标签页或全屏打开的 Reels 上用双指张开，即可在播放时放大。松手后恢复原样，单指的所有操作都和以前一样。开启让 Reels 填满屏幕后，这个缩放会取代显示完整 Reels 的捏合手势。

@@ -33,6 +33,7 @@ import org.robolectric.annotation.Config;
 
 import java.time.Duration;
 
+import app.morphe.extension.facebook.media.PinchZoomForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -79,7 +80,10 @@ public class ReelFitPinchTest {
     public void restore() {
         PauseForTests.resume();
         ReelFitPinch.resetForTests();
+        PinchZoomForTests.inBuild(null);
         Settings.FILL_REELS.resetToDefault();
+        Settings.PINCH_TO_ZOOM.resetToDefault();
+        Settings.PINCH_TO_ZOOM_REELS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -159,6 +163,31 @@ public class ReelFitPinchTest {
     }
 
     /** Facebook laying the video out again, as when the comments close, keeps the reel whole at the new size. */
+    /** With Pinch to zoom reels on (#707), a pinch on a reel zooms it, so this one leaves the reel as it was. */
+    @Test
+    public void pinchToZoomReelsTakesThePinch() {
+        PinchZoomForTests.inBuild(true);
+        Settings.PINCH_TO_ZOOM.save(true);
+        Settings.PINCH_TO_ZOOM_REELS.save(true);
+        assertEquals(MotionEvent.ACTION_MOVE, pinch(0.6f));
+        assertFalse(ReelFitPinch.keeping(video));
+        assertEquals(1f, video.getScaleX(), 0.001f);
+        // With Pinch to zoom off, the pinch fits the reel again.
+        Settings.PINCH_TO_ZOOM.save(false);
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(0.6f));
+        assertTrue(ReelFitPinch.keeping(video));
+    }
+
+    /** A build without Pinch to zoom never steps aside, whatever its switches say. */
+    @Test
+    public void withoutPinchToZoomInTheBuildThePinchFitsTheReel() {
+        PinchZoomForTests.inBuild(false);
+        Settings.PINCH_TO_ZOOM.save(true);
+        Settings.PINCH_TO_ZOOM_REELS.save(true);
+        assertEquals(MotionEvent.ACTION_CANCEL, pinch(0.6f));
+        assertTrue(ReelFitPinch.keeping(video));
+    }
+
     @Test
     public void aNewLayoutKeepsTheReelWhole() {
         pinch(0.6f);

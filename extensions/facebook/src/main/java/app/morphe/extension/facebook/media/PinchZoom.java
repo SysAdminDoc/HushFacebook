@@ -51,8 +51,10 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.feed.PhotoCarousel;
 import app.morphe.extension.facebook.reels.FeedVideoControls;
+import app.morphe.extension.facebook.reels.ReelFitPinch;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -128,6 +130,16 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Facebook's menu. A second touch that turns out not to be a tap is handed on from its own start.
  * The story viewer is left out, where a tap moves the story on and mustn't wait. A lone tap on a
  * double tap zoom does nothing, so the second tap of the pair that lets it go never reaches Facebook.
+ *
+ * <p>With Pinch to zoom reels on (#707), two fingers on a reel in a reel viewer, the Reels tab's or a
+ * reel open full screen, zoom it too: the video surface {@link ReelFitPinch#videoUnder} finds under
+ * them, when its player is one Tap to play knows a reel viewer's origin for. The zoom follows the
+ * video, so the reel plays on, and it springs back once fewer than two fingers are down, Stay zoomed
+ * or not, since a reel left zoomed would keep the swipe to the next one. A first finger held past
+ * the long-press time before the second lands is a hold for 2x, Facebook's own or Hold a reel for
+ * 2x's, and stays theirs. One finger is never this one's on a reel, so a swipe, a tap and a double
+ * tap reach Facebook as they came. A reel opened from the feed keeps zooming as a feed video while
+ * Pinch to zoom reels is off, and becomes a reel viewer's with it on.
  */
 public final class PinchZoom {
     private static final String FAMILY = FamilyNames.PINCH_TO_ZOOM;
@@ -149,6 +161,11 @@ public final class PinchZoom {
     static final long FRAME_MILLIS = 33;
     /** A screen whose HDR to SDR ratio is past this shows light above SDR white. Android eases the ratio, so a hair over 1 is still SDR. */
     static final float LIFTED = 1.01f;
+    /** Counted each time a pinch zooms a reel (#707). */
+    static final String REEL_ZOOMED = "reel zoomed";
+
+    /** Whether this build carries the patch, for tests. Null asks SettingsStatus. */
+    @Nullable static volatile Boolean inBuildForTests;
 
     /** The root views ProfileFragment made, weakly held. Main thread. */
     private static final Map<View, Boolean> profiles = new WeakHashMap<>();
@@ -181,8 +198,10 @@ public final class PinchZoom {
     interface Players {
         List<Object> known();
         @Nullable View view(Object player);
-        /** Whether [player] plays in a feed, a page's, a group's or a profile's included. */
+        /** Whether [player] plays in a feed, a page's, a group's or a profile's included, and not in a reel viewer. */
         boolean inFeed(Object player);
+        /** Whether [player] plays in a reel viewer, the Reels tab's or a reel open full screen. */
+        boolean inReels(Object player);
         boolean playing(Object player);
         void command(Object player, boolean play);
     }
@@ -190,7 +209,13 @@ public final class PinchZoom {
     private static final Players PATCHED_PLAYERS = new Players() {
         public List<Object> known() { return FeedVideoControls.knownPlayers(); }
         public View view(Object player) { return FeedVideoControls.playerView(player); }
-        public boolean inFeed(Object player) { return FeedVideoControls.feedPlayer(player); }
+        public boolean inFeed(Object player) {
+            // A reel opened from the feed keeps the feed's origin, so it zooms as a feed video until
+            // Pinch to zoom reels takes it (#707).
+            return FeedVideoControls.feedPlayer(player)
+                    && !(Settings.PINCH_TO_ZOOM_REELS.get() && FeedVideoControls.reelPlayer(player));
+        }
+        public boolean inReels(Object player) { return FeedVideoControls.reelPlayer(player); }
         public boolean playing(Object player) { return FeedVideoControls.isPlaying(player); }
         public void command(Object player, boolean play) {
             // Tap to play holds back a start it didn't arm, so a video a hold paused is armed first.
@@ -328,14 +353,23 @@ public final class PinchZoom {
         float x = (event.getX(0) + event.getX(1)) / 2f;
         float y = (event.getY(0) + event.getY(1)) / 2f;
         View target = places.target(activity, root, x, y);
+        boolean reel = false;
+        if (target == null && Settings.PINCH_TO_ZOOM_REELS.get()) {
+            // A first finger down past the long-press time holds the reel for 2x, which stays Facebook's.
+            if (event.getEventTime() - event.getDownTime() >= ViewConfiguration.getLongPressTimeout()) return false;
+            target = reelUnder(root, x, y);
+            reel = target != null;
+        }
         if (target == null) return false;
         Rect area = area(root, target);
         if (area == null) return false;
         HookStatus.bound(FAMILY, "pinch");
+        if (reel) HookStatus.counted(FAMILY, REEL_ZOOMED);
         Zoom started = new Zoom((ViewGroup) root, area, event);
-        started.keep = Settings.PINCH_TO_ZOOM_KEEP.get();
+        // A reel left zoomed would keep the swipe to the next one, so it always springs back.
+        started.keep = !reel && Settings.PINCH_TO_ZOOM_KEEP.get();
         started.darkest = darkest();
-        started.source = liveSource(target);
+        started.source = reel ? target : liveSource(target);
         started.story = storyViewer(activity);
         started.window = window;
         started.wide = wide(window, target);
@@ -688,6 +722,28 @@ public final class PinchZoom {
     static View liveSource(View target) {
         if (!Settings.PINCH_TO_ZOOM_LIVE.get()) return null;
         return target instanceof TextureView || target instanceof SurfaceView ? target : null;
+    }
+
+    /**
+     * The video surface of a reel under ([x], [y]) in [root], as Fill the screen with reels finds one,
+     * when its player is one Tap to play knows plays in a reel viewer. Otherwise null.
+     */
+    @Nullable
+    static View reelUnder(View root, float x, float y) {
+        View video = ReelFitPinch.videoUnder(root, x, y, root.getWidth(), root.getHeight());
+        Object player = playerOf(video);
+        return player != null && players.inReels(player) ? video : null;
+    }
+
+    /**
+     * Whether a pinch on a reel is this zoom's (#707): the patch is in, the settings are ready, and
+     * Pinch to zoom and Pinch to zoom reels are both on, which a pause answers off. Fill the screen
+     * with reels' own pinch steps aside then. Never throws.
+     */
+    public static boolean zoomsReels() {
+        Boolean forced = inBuildForTests;
+        boolean inBuild = forced != null ? forced : SettingsStatus.pinchToZoom();
+        return inBuild && Utils.settingsReady() && Settings.PINCH_TO_ZOOM.get() && Settings.PINCH_TO_ZOOM_REELS.get();
     }
 
     /** The player Tap to play knows whose view is [source] or holds it, or null for none. */
@@ -1076,6 +1132,7 @@ public final class PinchZoom {
         players = PATCHED_PLAYERS;
         headroom = PinchZoom::screenHeadroom;
         wideFailed = false;
+        inBuildForTests = null;
     }
 
     /** One zoom: the layer over the window and where the fingers started. */

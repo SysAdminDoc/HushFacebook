@@ -1335,6 +1335,7 @@ public class PinchZoomTest {
             public List<Object> known() { return known; }
             public View view(Object player) { return video; }
             public boolean inFeed(Object player) { return false; }
+            public boolean inReels(Object player) { return false; }
             public boolean playing(Object player) { return ((Video) player).playing; }
             public void command(Object player, boolean play) {
                 ((Video) player).playing = play;
@@ -1565,6 +1566,7 @@ public class PinchZoomTest {
             public List<Object> known() { return Arrays.asList(known); }
             public View view(Object which) { return player; }
             public boolean inFeed(Object which) { return fromFeed[0]; }
+            public boolean inReels(Object which) { return false; }
             public boolean playing(Object which) { return true; }
             public void command(Object which, boolean play) { }
         };

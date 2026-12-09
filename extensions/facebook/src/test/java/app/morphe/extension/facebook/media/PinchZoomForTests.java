@@ -21,6 +21,11 @@ public final class PinchZoomForTests {
     private PinchZoomForTests() {
     }
 
+    /** Answers whether the build carries Pinch to zoom, or [inBuild] null to ask SettingsStatus again. */
+    public static void inBuild(Boolean inBuild) {
+        PinchZoom.inBuildForTests = inBuild;
+    }
+
     /** Whether two fingers landing on a profile's photo started a zoom. */
     public static boolean zoomsAPhoto() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();

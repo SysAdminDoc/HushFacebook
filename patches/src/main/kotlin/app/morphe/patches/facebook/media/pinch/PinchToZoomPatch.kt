@@ -47,7 +47,8 @@ internal fun profileViewCreated(fragment: ClassDef): List<Method> = fragment.met
  * ends: a yes from it returns true before Facebook sees the event. Everything else it leaves as it
  * was. The news feed has its own pinch for a post's photos, so the extension zooms only in the story
  * viewer, inside a profile, whose root view ProfileFragment.onViewCreated hands it, on a feed video
- * whose player Tap to play knows, and on a photo in Photo carousel's row.
+ * whose player Tap to play knows, and on a photo in Photo carousel's row. With Pinch to zoom reels
+ * on (#707), it zooms a reel in a reel viewer too, through the same dispatch, so no other hook goes in.
  */
 @Suppress("unused")
 val pinchToZoomPatch = patch(
@@ -56,7 +57,8 @@ val pinchToZoomPatch = patch(
         "in, like you can on other photos in the feed. It goes back when you let go, unless you turn on Stay zoomed " +
         "under it, which keeps the zoom until you tap or press Back. Keep videos playing while zoomed, another switch " +
         "under it, lets a video play on while you zoom, stories included, and with Stay zoomed you press and hold to " +
-        "pause it. Starts off. Turn it on in Hushfacebook settings > Stories.",
+        "pause it. Pinch to zoom reels zooms a reel on the Reels tab or open full screen while it plays. Starts off. " +
+        "Turn it on in Hushfacebook settings > Stories.",
     default = true,
 ) {
     category("Stories")

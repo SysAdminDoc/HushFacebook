@@ -1158,6 +1158,13 @@ final class FeedPages {
                                 + "To zoom a story on a still frame, hold it first and then pinch. "
                                 + "With Stay zoomed on too, press and hold the zoom to pause the video, and again to play it."))
                         .needs(Settings.PINCH_TO_ZOOM));
+                // Asked as each second finger lands on a reel (#707).
+                stories.addPreference(toggle(context, Settings.PINCH_TO_ZOOM_REELS,
+                        L10n.t("With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in "
+                                + "while it plays. It goes back when you let go, and anything you do with one finger works "
+                                + "as before. With Fill the screen with reels on, this zoom takes over the pinch that shows "
+                                + "a reel whole."))
+                        .needs(Settings.PINCH_TO_ZOOM));
             }
         }
     }

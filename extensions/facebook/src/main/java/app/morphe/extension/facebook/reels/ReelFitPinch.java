@@ -43,7 +43,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * closed far enough to count, and the pinch changes how the reel shows, Facebook gets a cancel and
  * none of the rest of that gesture. Until then it sees everything. Off, paused, settings that aren't
  * ready, the story viewer (Pinch to zoom has that one) or a failure here, and the touch goes to
- * Facebook as it was.
+ * Facebook as it was. With Pinch to zoom reels on (#707), a pinch on a reel zooms it instead, so
+ * this one steps aside.
  */
 public final class ReelFitPinch {
     /** The hook's name in the diagnostics report. */
@@ -110,6 +111,8 @@ public final class ReelFitPinch {
             if (event.getPointerCount() != 2) return false;
             if (!Utils.settingsReady() || !Settings.FILL_REELS.get()) return false;
             if (PinchZoom.storyViewer(activity)) return false;
+            // Pinch to zoom reels zooms the reel with this pinch instead (#707).
+            if (PinchZoom.zoomsReels()) return false;
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             HookStatus.bound(FamilyNames.REEL_DECLUTTER, HOOK);
             Window window = activity.getWindow();
@@ -185,10 +188,11 @@ public final class ReelFitPinch {
     /**
      * The video surface, a SurfaceView or TextureView, that's shown at {@code x}, {@code y} in a
      * reel about the size of a {@code screenWidth} by {@code screenHeight} window, or null. Its
-     * parent is the reel, since the view itself hangs over it when it fills.
+     * parent is the reel, since the view itself hangs over it when it fills. Pinch to zoom reels
+     * finds a reel to zoom with it too.
      */
     @Nullable
-    static View videoUnder(View view, float x, float y, int screenWidth, int screenHeight) {
+    public static View videoUnder(View view, float x, float y, int screenWidth, int screenHeight) {
         if (view.getVisibility() != View.VISIBLE) return null;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;

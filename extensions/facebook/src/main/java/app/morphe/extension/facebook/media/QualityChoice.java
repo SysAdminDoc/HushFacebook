@@ -228,7 +228,7 @@ public final class QualityChoice {
     }
 
     /** Whether [subOrigin] is a reel viewer's, such as fb_shorts_viewer. */
-    private static boolean reelViewer(@Nullable String subOrigin) {
+    static boolean reelViewer(@Nullable String subOrigin) {
         return startsWith(subOrigin, "fb_shorts") && subOrigin.toLowerCase(Locale.US).endsWith("_viewer");
     }
 

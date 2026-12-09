@@ -2281,6 +2281,13 @@ public final class FeedVideoControls {
         return origin != null && FeedVideoAlone.fromFeed(origin.toString());
     }
 
+    /** Whether [player] plays in a reel viewer, the Reels tab's or a reel open full screen, by its origin (#707). */
+    public static boolean reelPlayer(@Nullable Object player) {
+        if (player == null) return false;
+        Object origin = access.origin(player);
+        return origin != null && TapToPlay.isReelViewerOrigin(origin.toString());
+    }
+
     /** Every player that has attached a video and not been dropped yet, for Pause reels while comments are open. */
     public static List<Object> knownPlayers() {
         List<Object> found = new ArrayList<>();

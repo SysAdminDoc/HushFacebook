@@ -3639,3 +3639,7 @@ Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open t
 Hold a video story for 2x	동영상 스토리를 길게 눌러 2배속
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
 Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	동영상 스토리의 오른쪽을 누르고 있는 동안 2배속으로 재생해요. 손을 떼기 전에 아래로 당기면 2배속이 유지되고, 원래대로 돌아가려면 스토리를 탭하세요. 탭하면 여전히 스토리가 바뀌고, 다른 곳을 길게 누르면 여전히 일시정지돼요.
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	릴스 두 손가락으로 확대
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	두 손가락으로 확대가 켜져 있으면 릴스 탭이나 전체 화면으로 연 릴스를 두 손가락으로 벌려 재생 중에 확대할 수 있어요. 손을 떼면 원래대로 돌아가고, 한 손가락으로 하는 동작은 모두 그대로예요. 릴스로 화면 채우기가 켜져 있으면 이 확대가 릴스를 전체로 보여 주는 동작을 대신해요.
