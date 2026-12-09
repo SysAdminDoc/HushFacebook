@@ -131,6 +131,7 @@ import app.morphe.extension.facebook.comments.LiveCommentBar;
 import app.morphe.extension.facebook.comments.MetaAiSummaries;
 import app.morphe.extension.facebook.comments.ReactorBlock;
 import app.morphe.extension.facebook.composer.TagSuggestionsForTests;
+import app.morphe.extension.facebook.media.AudioDelay;
 import app.morphe.extension.facebook.media.HdrBrightnessForTests;
 import app.morphe.extension.facebook.media.BackgroundPlayForTests;
 import app.morphe.extension.facebook.media.PictureInPictureForTests;
@@ -1452,6 +1453,15 @@ public class PausedHooksTest {
                 HdrBrightnessForTests::drawsVideosWithTheScreen));
         // A sink's sound starts with its silent parts skipped.
         probes.put(PatchFamily.SKIP_SILENCE, Collections.singletonList(() -> SkipSilence.skipSilence(false)));
+        // An audio renderer's clock read comes back moved by the delay.
+        probes.put(PatchFamily.AUDIO_DELAY, Collections.singletonList(() -> {
+            Settings.AUDIO_DELAY_MS.save("100");
+            try {
+                return AudioDelay.shift(5_000_000L) != 5_000_000L;
+            } finally {
+                Settings.AUDIO_DELAY_MS.resetToDefault();
+            }
+        }));
         // A new session starts muted, a sound-on that isn't the user's keeps the feed muted, and an
         // opened video's long watch with sound puts the feed's own sound back.
         probes.put(PatchFamily.KEEP_FEED_VIDEOS_MUTED, Arrays.asList(() -> !FeedSound.sessionSound(true),

@@ -50,6 +50,7 @@ import app.morphe.extension.facebook.feed.FeedTypeNames;
 import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.menu.MenuTiles;
+import app.morphe.extension.facebook.media.AudioDelay;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.RecentlyWatched;
@@ -511,6 +512,7 @@ public final class SettingsBackup {
             Settings.PREFER_SDR_RENDITIONS,
             Settings.DRAW_VIDEOS_WITH_THE_SCREEN,
             Settings.SKIP_SILENT_PARTS,
+            Settings.AUDIO_DELAY,
             Settings.KEEP_FEED_VIDEOS_MUTED,
             Settings.MUTE_STORIES,
             Settings.RESTORE_FEED_SOUND,
@@ -1059,11 +1061,13 @@ public final class SettingsBackup {
     static final StringSetting COMMENT_PICTURE_SIZE = Settings.COMMENT_PICTURE_SIZE;
     static final StringSetting REEL_PICTURE_SIZE = Settings.REEL_PICTURE_SIZE;
     static final StringSetting BOX_DARKNESS = Settings.TEXT_BOX_DARKNESS;
+    /** Audio delay's Sound delay (#696), the one number row that takes a minus sign, as {@link AudioDelay#clean} keeps it. */
+    static final StringSetting SOUND_DELAY = Settings.AUDIO_DELAY_MS;
 
     /** Those number rows, in the order Settings declares them. */
     static final List<StringSetting> NUMBERS = Collections.unmodifiableList(
             Arrays.asList(TRAY_SIZE, LIKE_FLOOR, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
-                    COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS));
+                    COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS, SOUND_DELAY));
 
     /** The most digits a number row's field takes. */
     static final int MAX_NUMBER_DIGITS = 3;
@@ -1071,21 +1075,30 @@ public final class SettingsBackup {
     /** The most digits Fewest likes takes, a count of likes and not a size (#693). */
     static final int LIKE_FLOOR_DIGITS = 6;
 
-    /** The most digits [number]'s row takes. */
+    /** The most characters [number]'s row takes, Sound delay's minus sign included. */
     static int digitsOf(StringSetting number) {
+        if (number == SOUND_DELAY) return AudioDelay.MAX_CHARS;
         return number == LIKE_FLOOR ? LIKE_FLOOR_DIGITS : MAX_NUMBER_DIGITS;
     }
 
-    /** Whether [value] is a number as [number]'s row stores it: blank, or digits with no leading zero. */
+    /** [text] as [number]'s row would store it: Sound delay keeps a minus sign, every other row digits only. */
+    private static String cleanFor(StringSetting number, @Nullable String text) {
+        return number == SOUND_DELAY ? AudioDelay.clean(text) : LocalProfileCounts.clean(text);
+    }
+
+    /**
+     * Whether [value] is a number as [number]'s row stores it: blank, or digits with no leading zero,
+     * after a minus sign for Sound delay.
+     */
     static boolean isNumber(StringSetting number, @Nullable Object value) {
         if (!(value instanceof String)) return false;
         String text = (String) value;
-        return text.length() <= digitsOf(number) && text.equals(LocalProfileCounts.clean(text));
+        return text.length() <= digitsOf(number) && text.equals(cleanFor(number, text));
     }
 
     /** [saved] the way a file holds it for [number], blank for one its row wouldn't store. */
     static String fileNumber(StringSetting number, @Nullable String saved) {
-        String clean = LocalProfileCounts.clean(saved);
+        String clean = cleanFor(number, saved);
         return clean.length() <= digitsOf(number) ? clean : "";
     }
 
@@ -1101,7 +1114,7 @@ public final class SettingsBackup {
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
             Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
-                    FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
+                    FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
 

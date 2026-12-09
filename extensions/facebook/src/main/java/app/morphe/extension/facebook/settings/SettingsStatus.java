@@ -222,6 +222,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean audioDelay() {
+        return false;
+    }
+
     public static boolean keepFeedVideosMuted() {
         return false;
     }

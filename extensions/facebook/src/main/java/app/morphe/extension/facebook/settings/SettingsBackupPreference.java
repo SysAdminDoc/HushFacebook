@@ -942,7 +942,7 @@ public class SettingsBackupPreference extends Preference {
 
     /**
      * The sentence that says what a row taking a typed number ({@link SettingsBackup#NUMBERS}) will hold
-     * after an import, [value] blank or digits (#589).
+     * after an import, [value] blank or digits, with a minus sign for Sound delay (#589, #696).
      */
     static String numberSentence(StringSetting row, String value) {
         String title = numberTitle(row);
@@ -963,6 +963,7 @@ public class SettingsBackupPreference extends Preference {
         if (row == SettingsBackup.COMMENT_PICTURE_SIZE) return L10n.t("Picture size on comments");
         if (row == SettingsBackup.REEL_PICTURE_SIZE) return L10n.t("Picture size on reels");
         if (row == SettingsBackup.BOX_DARKNESS) return L10n.t("Box darkness");
+        if (row == SettingsBackup.SOUND_DELAY) return L10n.t("Sound delay");
         throw new IllegalArgumentException("Not a number row: " + row.key);
     }
 

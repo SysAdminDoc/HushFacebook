@@ -72,6 +72,7 @@ import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.feed.TopicPacks;
 import app.morphe.extension.facebook.feed.TranslateLanguages;
 import app.morphe.extension.facebook.feed.SeenPosts;
+import app.morphe.extension.facebook.media.AudioDelay;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.RecentlyWatched;
@@ -3323,6 +3324,39 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What the Fewest likes row says for [text], the digits typed there. */
     static String likeFloorSummary(String text) {
         return L10n.f("Reels with fewer than %1$s likes leave the Reels tab.", ReelLikes.floor(text));
+    }
+
+    /**
+     * Audio delay's Sound delay row (#696): milliseconds, with a minus sign for a sound that comes
+     * first, blank for none. What's typed is kept the way {@link AudioDelay#clean} keeps it, and a
+     * number past {@link AudioDelay#MAX_MS} is saved as that.
+     */
+    static ValueRows.PercentRow audioDelayRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.AUDIO_DELAY_MS, L10n.t("Sound delay"),
+                L10n.f("How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in "
+                        + "front to play the sound that much before the picture instead. Leave it blank for 0.",
+                        AudioDelay.MAX_MS),
+                0, HushfacebookPreferenceFragment::audioDelaySummary);
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(AudioDelay.MAX_CHARS)});
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString().trim();
+            String clean = AudioDelay.clean(raw);
+            if (!clean.isEmpty()) clean = String.valueOf(AudioDelay.ms(clean));
+            if (clean.equals(raw)) return true;
+            ((ValueRows.PercentRow) preference).setText(clean);
+            return false;
+        });
+        return row;
+    }
+
+    /** What the Sound delay row says for [text], the number typed there. */
+    static String audioDelaySummary(String text) {
+        int ms = AudioDelay.ms(text);
+        if (ms > 0) return L10n.f("The sound plays %1$s ms after the picture.", ms);
+        if (ms < 0) return L10n.f("The sound plays %1$s ms before the picture.", -ms);
+        return L10n.t("The sound plays with the picture.");
     }
 
     /** See-through bars' Bar opacity row (#425). */

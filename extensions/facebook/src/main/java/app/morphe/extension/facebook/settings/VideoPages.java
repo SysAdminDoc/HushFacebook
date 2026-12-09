@@ -592,7 +592,7 @@ final class VideoPages {
                 || build.contains(PatchFamily.PLAYBACK_QUALITY) || build.contains(PatchFamily.PICTURE_IN_PICTURE)
                 || build.contains(PatchFamily.BACKGROUND_PLAY) || build.contains(PatchFamily.HDR_BRIGHTNESS) || build.contains(PatchFamily.SKIP_SILENCE)
                 || build.contains(PatchFamily.KEEP_FEED_VIDEOS_MUTED) || build.contains(PatchFamily.PROGRESS_BAR)
-                || build.contains(PatchFamily.VIDEO_BUFFER)) {
+                || build.contains(PatchFamily.VIDEO_BUFFER) || build.contains(PatchFamily.AUDIO_DELAY)) {
             PreferenceCategory playback = category(screen, L10n.t("Video and audio"));
             subheading(playback, L10n.t("Autoplay and resume"));
             if (build.contains(PatchFamily.TAP_TO_PLAY)) {
@@ -731,6 +731,14 @@ final class VideoPages {
                 playback.addPreference(toggle(context, Settings.SKIP_SILENT_PARTS,
                         L10n.t("Videos, reels and stories jump past the quiet stretches in their sound, so talks and "
                                 + "how-tos get to the point sooner.")));
+            }
+            if (build.contains(PatchFamily.AUDIO_DELAY)) {
+                // Asked at each read of a player's clock, so a change shows on the video that's playing (#696).
+                playback.addPreference(toggle(context, Settings.AUDIO_DELAY,
+                        L10n.t("Plays the sound of videos and reels later or earlier than the picture, by the delay "
+                                + "below, for a video whose sound doesn't match what you see. A change shows on the "
+                                + "video that's playing. Off by default.")));
+                playback.addPreference(HushfacebookPreferenceFragment.audioDelayRow(context));
             }
             if (build.contains(PatchFamily.KEEP_FEED_VIDEOS_MUTED)) {
                 // Asked as each session starts and each time something turns the sound on, so a restart shows it.

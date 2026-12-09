@@ -269,6 +269,8 @@ public enum PatchFamily {
             Settings.SKIP_SILENT_PARTS),
     /** Set by its list, which starts at Facebook's choice (#526). */
     VIDEO_BUFFER(FamilyNames.VIDEO_BUFFER, "videoBuffer", Settings.VIDEO_BUFFER),
+    AUDIO_DELAY(FamilyNames.AUDIO_DELAY, "audioDelay", null,
+            Settings.AUDIO_DELAY),
     KEEP_FEED_VIDEOS_MUTED(FamilyNames.KEEP_FEED_VIDEOS_MUTED, "keepFeedVideosMuted", null,
             Settings.KEEP_FEED_VIDEOS_MUTED, Settings.MUTE_STORIES, Settings.RESTORE_FEED_SOUND),
     PROGRESS_BAR(FamilyNames.PROGRESS_BAR, "keepProgressBar", null,

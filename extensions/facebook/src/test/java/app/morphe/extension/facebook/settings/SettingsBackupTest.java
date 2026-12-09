@@ -305,6 +305,7 @@ public class SettingsBackupTest {
         Settings.POST_PICTURE_SIZE.resetToDefault();
         Settings.COMMENT_PICTURE_SIZE.resetToDefault();
         Settings.REEL_PICTURE_SIZE.resetToDefault();
+        Settings.AUDIO_DELAY_MS.resetToDefault();
         Settings.SEEN_MENU_TILES.resetToDefault();
         Settings.SEEN_SHARE_ITEMS.resetToDefault();
         Settings.HIDDEN_POST_MENU_ITEMS.resetToDefault();
@@ -356,7 +357,7 @@ public class SettingsBackupTest {
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
-                Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.QUIET_HOURS_FROM,
+                Settings.REELS_PLAYBACK_QUALITY, Settings.STORIES_PLAYBACK_QUALITY, Settings.VIDEO_BUFFER, Settings.AUDIO_DELAY_MS, Settings.QUIET_HOURS_FROM,
                 Settings.QUIET_HOURS_UNTIL, Settings.APP_LOCK_AFTER, Settings.OPENING_PAUSE_LENGTH, Settings.BREAK_AFTER,
                 Settings.BREAK_LENGTH, Settings.BREAK_REELS, Settings.TEXT_SIZE, Settings.REELS_TEXT_SIZE, Settings.REFRESH_RATE, Settings.NEW_ROW_MARK, Settings.ACCENT_COLOR, Settings.ACCENT_CUSTOM, Settings.LOGO_EMOJI, Settings.BADGE_COLOR, Settings.LOGO_COLOR, Settings.TAB_COLOR), SettingsBackup.VALUES);
         assertEquals(Settings.SAVE_TO, SettingsBackup.TO);
@@ -1817,6 +1818,54 @@ public class SettingsBackupTest {
         assertEquals("40", SettingsBackup.Snapshot.fromBundle(state).numbers.get(SettingsBackup.OPACITY));
         state.putString(Settings.SEE_THROUGH_OPACITY.key, "040");
         assertNull(SettingsBackup.Snapshot.fromBundle(state).numbers.get(SettingsBackup.OPACITY));
+    }
+
+    /**
+     * Sound delay (#696) is the one number row with a minus sign: a delay either way goes out and
+     * comes back as the row keeps it, and a sign or number the row wouldn't keep refuses the file.
+     */
+    @Test
+    public void theSoundDelayRoundTripsWithItsSign() throws Exception {
+        Settings.AUDIO_DELAY.save(true);
+        Settings.AUDIO_DELAY_MS.save("-250");
+        String file = SettingsBackup.create();
+        JSONObject carried = new JSONObject(file).getJSONObject("settings");
+        assertEquals("-250", carried.get(Settings.AUDIO_DELAY_MS.key));
+        assertTrue(carried.getBoolean(Settings.AUDIO_DELAY.key));
+        Settings.AUDIO_DELAY.resetToDefault();
+        Settings.AUDIO_DELAY_MS.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals("-250", snapshot.numberChanges().get(SettingsBackup.SOUND_DELAY));
+        SettingsBackup.apply(snapshot);
+        assertEquals("-250", Settings.AUDIO_DELAY_MS.savedValue());
+        assertTrue(Settings.AUDIO_DELAY.savedValue());
+        assertEquals("The Sound delay row will be set to -250.",
+                SettingsBackupPreference.numberSentence(SettingsBackup.SOUND_DELAY, "-250"));
+
+        // A delay saved some other way goes out as the row would keep it.
+        Settings.AUDIO_DELAY_MS.save(" -0080 ");
+        assertEquals("-80", new JSONObject(SettingsBackup.create()).getJSONObject("settings")
+                .get(Settings.AUDIO_DELAY_MS.key));
+        Settings.AUDIO_DELAY_MS.save("-250");
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"+250", "--5", "-", "-0", "-080", "250ms", "-10000", -250, JSONObject.NULL}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(Settings.AUDIO_DELAY_MS.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with the Sound delay " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+        for (String kept : new String[]{"", "0", "1000", "-1000"}) {
+            JSONObject fine = new JSONObject(file);
+            fine.getJSONObject("settings").put(Settings.AUDIO_DELAY_MS.key, kept);
+            assertEquals(kept, SettingsBackup.parse(fine.toString()).numbers.get(SettingsBackup.SOUND_DELAY));
+        }
     }
 
     /**

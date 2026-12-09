@@ -4860,6 +4860,20 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_video_buffer", BufferSize.FACEBOOK);
 
     /**
+     * Audio delay (#696, {@link app.morphe.extension.facebook.media.AudioDelay}): plays the sound of
+     * videos and reels {@link #AUDIO_DELAY_MS} later or earlier than the picture. Off by default.
+     */
+    public static final BooleanSetting AUDIO_DELAY = new BooleanSetting("hushfacebook_audio_delay", FALSE);
+
+    /**
+     * Audio delay's Sound delay row: how many milliseconds the sound plays after the picture, with a
+     * minus sign for before it, as {@link app.morphe.extension.facebook.media.AudioDelay#clean} keeps
+     * it. Blank for none. It isn't a switch.
+     */
+    public static final StringSetting AUDIO_DELAY_MS =
+            new StringSetting("hushfacebook_audio_delay_ms", "");
+
+    /**
      * The hour quiet hours start while {@link #NOTIFICATION_QUIET_HOURS} is on, 10 PM until someone
      * picks another. It isn't a switch.
      */

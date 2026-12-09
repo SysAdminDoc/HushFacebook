@@ -3643,3 +3643,17 @@ Holding the right side of a video story plays it at double speed until you let g
 Pinch to zoom reels	릴스 두 손가락으로 확대
 # context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
 With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	두 손가락으로 확대가 켜져 있으면 릴스 탭이나 전체 화면으로 연 릴스를 두 손가락으로 벌려 재생 중에 확대할 수 있어요. 손을 떼면 원래대로 돌아가고, 한 손가락으로 하는 동작은 모두 그대로예요. 릴스로 화면 채우기가 켜져 있으면 이 확대가 릴스를 전체로 보여 주는 동작을 대신해요.
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	오디오 지연
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	아래 지연 시간만큼 동영상과 릴스의 소리를 화면보다 늦게 또는 빠르게 재생해요. 소리가 화면과 맞지 않는 동영상에 쓰세요. 재생 중인 동영상에 바로 적용돼요. 기본값은 꺼짐이에요.
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	소리 지연
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	소리가 화면보다 몇 밀리초 늦게 나올지 정해요. 최대 %1$s까지예요. 앞에 빼기 기호를 넣으면 그만큼 소리가 화면보다 먼저 나와요. 비워 두면 0이에요.
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	소리가 화면보다 %1$s ms 늦게 나와요.
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	소리가 화면보다 %1$s ms 먼저 나와요.
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	소리가 화면과 함께 나와요.

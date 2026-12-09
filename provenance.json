@@ -1476,6 +1476,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/AudioDelay.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/media/audiodelay/AudioDelayPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Audio delay, for issue #696, from Facebook 589. Facebook's players time the picture by the sound: each audio renderer is the player's clock and reads it from its audio output. The patch looks in the classes that call the kept name isEnded for a method calling Math.max that asks isEnded, hands the answer to an interface method taking a boolean and answering a long, moves the long out and compares it with Long.MIN_VALUE, which is each renderer's clock read (on 589 the MediaCodec audio renderer's updateCurrentPosition and the other two renderers' getPositionUs and onStopped). Every read is checked for a jump past its move before any is changed, then the position goes to the extension right after the move and the answer takes its place. The extension's AudioDelay adds the delay, held to a second either way, so a positive delay shows the picture earlier and the sound comes after it, and hands back Long.MIN_VALUE, every read while the switch is off or paused, before the settings are ready, or when anything in it fails, as it came."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/FeedSound.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/media/feedsound/KeepFeedVideosMutedPatch.kt"
       ],

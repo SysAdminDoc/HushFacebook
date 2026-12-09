@@ -3643,3 +3643,17 @@ Holding the right side of a video story plays it at double speed until you let g
 Pinch to zoom reels	Pellizcar para hacer zoom en reels
 # context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
 With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	Con Pellizcar para hacer zoom activado, pellizca un reel en la pestaña Reels o uno abierto en pantalla completa para ampliarlo mientras se reproduce. Vuelve a su tamaño al soltar, y todo lo que haces con un dedo funciona como antes. Con Llenar la pantalla con los reels activado, este zoom reemplaza el pellizco que muestra el reel completo.
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	Retraso de audio
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	Reproduce el sonido de los videos y reels más tarde o más temprano que la imagen, según el retraso de abajo, para un video cuyo sonido no coincide con lo que ves. El cambio se nota en el video que se está reproduciendo. Desactivado de forma predeterminada.
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	Retraso del sonido
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	Cuántos milisegundos suena el audio después de la imagen, hasta %1$s. Pon un signo menos delante para que el sonido vaya esa cantidad antes de la imagen. Déjalo en blanco para 0.
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	El sonido va %1$s ms después de la imagen.
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	El sonido va %1$s ms antes de la imagen.
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	El sonido va con la imagen.

@@ -3643,3 +3643,17 @@ Holding the right side of a video story plays it at double speed until you let g
 Pinch to zoom reels	Chụm để thu phóng Reels
 # context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
 With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	Khi bật Chụm để thu phóng, hãy chụm trên một thước phim ở tab Reels hoặc thước phim đang mở toàn màn hình để phóng to khi nó vẫn phát. Thước phim trở lại như cũ khi bạn thả tay, và mọi thao tác bằng một ngón tay vẫn như trước. Khi bật Cho Reels lấp đầy màn hình, thao tác thu phóng này thay cho thao tác chụm để xem toàn bộ thước phim.
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	Độ trễ âm thanh
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	Phát âm thanh của video và thước phim muộn hơn hoặc sớm hơn hình ảnh theo độ trễ bên dưới, dành cho video có âm thanh không khớp với hình. Thay đổi áp dụng ngay cho video đang phát. Tắt theo mặc định.
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	Độ lệch âm thanh
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	Số mili giây âm thanh phát sau hình ảnh, tối đa %1$s. Thêm dấu trừ ở đầu để âm thanh phát trước hình ảnh chừng ấy. Để trống để dùng 0.
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	Âm thanh phát sau hình ảnh %1$s ms.
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	Âm thanh phát trước hình ảnh %1$s ms.
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	Âm thanh phát cùng lúc với hình ảnh.
