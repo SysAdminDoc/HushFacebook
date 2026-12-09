@@ -3659,3 +3659,19 @@ The sound plays %1$s ms before the picture.	Suara diputar %1$s ms sebelum gambar
 The sound plays with the picture.	Suara diputar bersamaan dengan gambar.
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Hitam, atau warna latar pilihan kamu, di mode gelap. Matikan untuk kembali ke abu-abu gelap bawaan Facebook tanpa tambal ulang. Mulai ulang Facebook untuk melihat perubahannya.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Urutan menu titik tiga postingan
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Urutan menu titik tiga reel
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Seperti di Facebook. Ketuk untuk memilih item yang berada di atas, dengan urutan yang Anda inginkan.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Di atas, dengan urutan ini: %1$s. Setiap item berpindah di bagian menunya sendiri, dan sisanya tetap memakai urutan Facebook.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Ketuk item untuk menaruhnya di atas. Ketuk lagi untuk memindahkannya ke atas.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	Unduh, Simpan foto, Cari foto, dan Buka di aplikasi lain
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Menu titik tiga Anda akan tetap memakai urutan Facebook.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Menu titik tiga Anda akan menaruh item yang Anda pilih di atas.

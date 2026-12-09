@@ -633,6 +633,9 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.FROSTED_POST_MENU,
                         L10n.t("A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark "
                                 + "mode and light. It uses the same Bar opacity and Blur strength as See-through bars.")));
+                // Each menu reads the order as it opens, so a change shows on the next one (#705).
+                feed.addPreference(MenuOrderRow.row(page, context, false));
+                feed.addPreference(MenuOrderRow.row(page, context, true));
             }
         }
     }

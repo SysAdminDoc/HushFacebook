@@ -3659,3 +3659,19 @@ The sound plays %1$s ms before the picture.	소리가 화면보다 %1$s ms 먼�
 The sound plays with the picture.	소리가 화면과 함께 나와요.
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	다크 모드를 검은색이나 직접 고른 배경색으로 바꿔요. 끄면 다시 패치하지 않고도 Facebook의 짙은 회색으로 돌아가요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	게시물 점 3개 메뉴 순서
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	릴스 점 3개 메뉴 순서
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Facebook 기본값. 탭해서 맨 위에 둘 항목을 원하는 순서로 고르세요.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	맨 위, 이 순서로: %1$s. 각 항목은 메뉴의 자기 영역 안에서만 옮겨지고, 나머지는 Facebook 순서를 유지해요.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	항목을 탭하면 맨 위로 가요. 다시 탭하면 한 칸 위로 옮겨져요.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	다운로드, 사진 저장, 사진 검색, 다른 앱에서 열기
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	점 3개 메뉴가 Facebook 기본 순서를 유지해요.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	점 3개 메뉴에서 고른 항목이 맨 위에 와요.

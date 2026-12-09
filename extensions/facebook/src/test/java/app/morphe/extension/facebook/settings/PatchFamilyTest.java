@@ -555,10 +555,14 @@ public class PatchFamilyTest {
                         + "hushfacebook_hide_share_group_buttons=on, hushfacebook_hide_share_people_row=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.SHARE_SHEET_ITEMS), true).get(0));
         Settings.HIDE_SHARE_GROUP_BUTTONS.resetToDefault();
-        // Post menu items is set by its list, and Open the full post menu and Frosted post menu are saved beside it (#629, #641).
+        // Post menu items is set by its list, and 3-dot menu order, Open the full post menu and Frosted post menu are
+        // saved beside it (#705, #629, #641).
+        Settings.MENU_ORDER.save("DOWNLOAD;COPY_CAPTION");
         assertEquals("Post menu items: set by its list (hushfacebook_hidden_post_menu_items=, "
+                        + "hushfacebook_menu_order=DOWNLOAD;COPY_CAPTION, "
                         + "hushfacebook_full_post_menu=off, hushfacebook_frosted_post_menu=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.POST_MENU_ITEMS), false).get(0));
+        Settings.MENU_ORDER.resetToDefault();
         // Fold long text is set by its lists, and the comments' and reel captions' lists are saved beside the posts' (#497, #506).
         assertEquals("Fold long text: set by its list (hushfacebook_fold_post_text=FACEBOOK, hushfacebook_fold_comments=FACEBOOK, "
                         + "hushfacebook_fold_reel_captions=FACEBOOK)",

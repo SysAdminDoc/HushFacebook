@@ -140,6 +140,12 @@ public final class PostMenuItems {
     /** What a post menu opened whole counts as in the debug report (#629). */
     static final String FULL_MENU = "Post menu opened whole";
 
+    /** Counted for each list of a post's menu 3-dot menu order changed (#705). */
+    static final String ORDERED = "Post menu part put in your order";
+
+    /** Counted for each group of a reel's More sheet 3-dot menu order changed (#705). */
+    static final String REEL_ORDERED = "Reel menu group put in your order";
+
     /** At most this many kinds are written down, so a renamed enum can't grow the setting forever. */
     static final int SEEN_LIMIT = 100;
 
@@ -233,6 +239,18 @@ public final class PostMenuItems {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.VIDEO_DOWNLOAD, "post menu Download on the first page", failure);
         }
+        try {
+            // Last, so the rows moved to the first page above take their place in the list (#705).
+            if (PatchFamily.POST_MENU_ITEMS.inBuild()) {
+                List<String> order = MenuOrder.postOrder();
+                if (!order.isEmpty()) {
+                    if (read == null) read = shapeOf(holder, metadata, kindField, firstPage);
+                    order(holder, read, order);
+                }
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "post menu order", failure);
+        }
         // The sheet shows after this, and its window gets the frost once it's up (#641).
         if (PatchFamily.POST_MENU_ITEMS.inBuild()) GlassSheet.menuSorted();
     }
@@ -241,7 +259,7 @@ public final class PostMenuItems {
      * The hook in front of each return of the method that lists the rows of a reel More sheet's
      * section, handed the list it answers, the class of a row's model (Java's name for it) and the
      * model's id method. Answers the list to return: [rows] itself, or a copy without the rows of a
-     * picked kind. Never throws.
+     * picked kind and in the order 3-dot menu order lists (#705). Never throws.
      */
     public static List<?> reelRows(@Nullable List<?> rows, @Nullable String model, @Nullable String idMethod) {
         // PatchFamily names Settings, which mustn't load before the extension has its context.
@@ -253,7 +271,10 @@ public final class PostMenuItems {
             HookStatus.invoked(FAMILY);
             Class<?> modelClass = reelModel(model, idMethod);
             Set<String> hidden = parse(Settings.HIDDEN_POST_MENU_ITEMS.get());
+            List<String> order = MenuOrder.reelOrder();
             List<String> kinds = new ArrayList<>();
+            // Each row left's kind for the order, Hushfacebook's own rows by their ids.
+            List<String> places = order.isEmpty() ? null : new ArrayList<>();
             List<Object> kept = null;
             StringBuilder section = debugging() ? new StringBuilder() : null;
             for (int i = 0; i < rows.size(); i++) {
@@ -270,23 +291,30 @@ public final class PostMenuItems {
                 if (kind != null) kinds.add(kind);
                 if (kind != null && hidden.contains(kind)) {
                     if (kept == null) kept = new ArrayList<>(rows.subList(0, i));
-                } else if (kept != null) {
-                    kept.add(row);
+                    continue;
                 }
+                if (kept != null) kept.add(row);
+                if (places != null) places.add(kind != null ? kind : MenuOrder.reelOwnKind(id));
             }
             remember(kinds);
             if (section != null && sectionsLogged.size() < MAX_SECTIONS_LOGGED && sectionsLogged.add(section.toString())) {
                 String line = SECTION + section;
                 Logger.printDebug(() -> line);
             }
-            if (kept == null) return rows;
-            HookStatus.bound(FAMILY, "reel menu items");
-            for (int i = kept.size(); i < rows.size(); i++) HookStatus.counted(FAMILY, REEL_HIDDEN);
-            if (!logged) {
-                logged = true;
-                Logger.printDebug(() -> "Post menu items: kept a row out of a reel's More sheet");
+            if (kept != null) {
+                HookStatus.bound(FAMILY, "reel menu items");
+                for (int i = kept.size(); i < rows.size(); i++) HookStatus.counted(FAMILY, REEL_HIDDEN);
+                if (!logged) {
+                    logged = true;
+                    Logger.printDebug(() -> "Post menu items: kept a row out of a reel's More sheet");
+                }
             }
-            return kept;
+            List<?> shown = kept != null ? kept : rows;
+            List<?> sorted = places == null ? null : MenuOrder.sorted(shown, places, order);
+            if (sorted == null) return shown;
+            HookStatus.bound(FAMILY, "reel menu order");
+            HookStatus.counted(FAMILY, REEL_ORDERED);
+            return sorted;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel menu items", failure);
             return rows;
@@ -716,6 +744,43 @@ public final class PostMenuItems {
         firstPage.addAll(at, moved);
         HookStatus.bound(FamilyNames.VIDEO_DOWNLOAD, "post menu Download on the first page");
         for (int i = 0; i < moved.size(); i++) HookStatus.counted(FamilyNames.VIDEO_DOWNLOAD, DOWNLOAD_MOVED);
+    }
+
+    /**
+     * Puts each of [holder]'s lists in the order 3-dot menu order lists (#705): the rows of a listed
+     * kind first, in the list's order, the rest after them as Facebook had them. A row moves only
+     * within its own list, and the rows of the top card stay where they are.
+     */
+    private static void order(Object holder, Shape read, List<String> order) throws IllegalAccessException {
+        int changed = 0;
+        for (Field field : read.lists) {
+            Object value = field.get(holder);
+            if (!(value instanceof List)) continue;
+            @SuppressWarnings("unchecked")
+            List<Object> rows = (List<Object>) value;
+            List<String> kinds = new ArrayList<>(rows.size());
+            for (Object row : rows) kinds.add(orderKind(read, row));
+            List<Object> sorted = MenuOrder.sorted(rows, kinds, order);
+            if (sorted == null) continue;
+            MenuOrder.rewrite(rows, sorted);
+            changed++;
+        }
+        if (changed == 0) return;
+        HookStatus.bound(FAMILY, "post menu order");
+        for (int i = 0; i < changed; i++) HookStatus.counted(FAMILY, ORDERED);
+    }
+
+    /**
+     * [row]'s kind for the order: Facebook's kind, or for one of Hushfacebook's own rows the kind it
+     * was added as, Playback speed's row by the object Keep the reel speed keeps. Null for any other.
+     */
+    @Nullable
+    private static String orderKind(Shape read, @Nullable Object row) throws IllegalAccessException {
+        String kind = read.kind(row);
+        if (kind != null) return kind;
+        String own = MenuOrder.ownKindOf(row);
+        if (own != null) return own;
+        return PostMenuSpeed.isRow(row) ? MenuOrder.PLAYBACK_SPEED : null;
     }
 
     /** How a holder of [holder]'s class is read, worked out once for the class. */

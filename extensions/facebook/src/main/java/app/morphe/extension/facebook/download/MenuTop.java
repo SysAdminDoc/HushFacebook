@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import app.morphe.extension.facebook.misc.MenuOrder;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Utils;
@@ -48,8 +49,17 @@ public final class MenuTop {
     /** The rows put on top of Facebook's post menu lately, oldest first, held weakly. */
     private static final List<WeakReference<Object>> ROWS = new ArrayList<>();
 
-    /** Adds [title] to [menu], on top when the switch is on and below Facebook's rows otherwise. */
+    /**
+     * Adds [title] to [menu], on top when the switch is on and below Facebook's rows otherwise. The
+     * row is kept as one of the Download rows 3-dot menu order places (#705).
+     */
     static MenuItem add(Menu menu, CharSequence title) {
+        MenuItem row = placed(menu, title);
+        MenuOrder.ownRow(row, MenuOrder.DOWNLOAD);
+        return row;
+    }
+
+    private static MenuItem placed(Menu menu, CharSequence title) {
         if (!Settings.POST_MENU_DOWNLOAD_FIRST.get()) return menu.add(title);
         if (androids(menu)) return menu.add(Menu.NONE, Menu.NONE, FIRST_CATEGORY, title);
         int lowest = 0;

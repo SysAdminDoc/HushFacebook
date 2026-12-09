@@ -59,6 +59,7 @@ import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.HeaderText;
 import app.morphe.extension.facebook.misc.LogoEmoji;
+import app.morphe.extension.facebook.misc.MenuOrder;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.PostMenuItems;
@@ -1024,6 +1025,13 @@ public final class SettingsBackup {
     static final StringSetting POST_MENU_ITEMS = Settings.HIDDEN_POST_MENU_ITEMS;
 
     /**
+     * The 3-dot menu order (#705), held in a file exactly as its rows store it: the post menu's
+     * kinds, a semicolon, the reel menu's, commas between kinds. A value {@link MenuOrder#clean}
+     * would change refuses the whole file, as a list of 3-dot menu rows to hide does.
+     */
+    static final StringSetting MENU_ORDER = Settings.MENU_ORDER;
+
+    /**
      * The Menu tiles to hide, held in a file exactly as their row stores them: the first word of each
      * tile's deep link, commas between. A key this build doesn't list is carried like any other. A list
      * {@link MenuTiles#clean} would change refuses the whole file, as a share items list does.
@@ -1114,7 +1122,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
@@ -1230,6 +1238,7 @@ public final class SettingsBackup {
         private static final String POST_AGE_NAME = "hide_posts_older_than";
         private static final String SHARE_ITEMS_NAME = "hidden_share_items";
         private static final String POST_MENU_ITEMS_NAME = "hidden_post_menu_items";
+        private static final String MENU_ORDER_NAME = "menu_order";
         private static final String MENU_TILES_NAME = "hidden_menu_tiles";
         private static final String FEED_TYPES_NAME = "hidden_feed_types";
         private static final String TAB_ORDER_NAME = "tab_order";
@@ -1361,6 +1370,9 @@ public final class SettingsBackup {
         /** The clean list of 3-dot menu rows to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String postMenuItems;
+        /** The clean 3-dot menu order the file holds, or null when it names none. Set once, as it's read. */
+        @Nullable
+        String menuOrder;
         /** The clean list of Menu tiles to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String menuTiles;
@@ -1672,6 +1684,8 @@ public final class SettingsBackup {
             if (shareItemsChange != null) changes.put(SHARE_ITEMS, shareItemsChange);
             String postMenuItemsChange = postMenuItemsChange();
             if (postMenuItemsChange != null) changes.put(POST_MENU_ITEMS, postMenuItemsChange);
+            String menuOrderChange = menuOrderChange();
+            if (menuOrderChange != null) changes.put(MENU_ORDER, menuOrderChange);
             String menuTilesChange = menuTilesChange();
             if (menuTilesChange != null) changes.put(MENU_TILES, menuTilesChange);
             String feedTypesChange = feedTypesChange();
@@ -1939,6 +1953,13 @@ public final class SettingsBackup {
             return postMenuItems.equals(PostMenuItems.clean(POST_MENU_ITEMS.savedValue())) ? null : postMenuItems;
         }
 
+        /** The 3-dot menu order this file sets, or null when it names none or the one already set. */
+        @Nullable
+        String menuOrderChange() {
+            if (menuOrder == null) return null;
+            return menuOrder.equals(MenuOrder.clean(MENU_ORDER.savedValue())) ? null : menuOrder;
+        }
+
         /** The Menu tiles to hide this file sets, or null when it names none or the ones already set. */
         @Nullable
         String menuTilesChange() {
@@ -2192,6 +2213,7 @@ public final class SettingsBackup {
             if (watchedKeep != null) state.putString(WATCHED_KEEP_NAME, watchedKeep.fileValue);
             if (shareItems != null) state.putString(SHARE_ITEMS_NAME, shareItems);
             if (postMenuItems != null) state.putString(POST_MENU_ITEMS_NAME, postMenuItems);
+            if (menuOrder != null) state.putString(MENU_ORDER_NAME, menuOrder);
             if (menuTiles != null) state.putString(MENU_TILES_NAME, menuTiles);
             if (feedTypes != null) state.putString(FEED_TYPES_NAME, feedTypes);
             if (tabOrder != null) state.putString(TAB_ORDER_NAME, tabOrder);
@@ -2288,6 +2310,9 @@ public final class SettingsBackup {
             Object postMenuItems = state.get(POST_MENU_ITEMS_NAME);
             read.postMenuItems = postMenuItems instanceof String && PostMenuItems.isClean((String) postMenuItems)
                     ? (String) postMenuItems : null;
+            Object menuOrder = state.get(MENU_ORDER_NAME);
+            read.menuOrder = menuOrder instanceof String && MenuOrder.isClean((String) menuOrder)
+                    ? (String) menuOrder : null;
             Object menuTiles = state.get(MENU_TILES_NAME);
             read.menuTiles = menuTiles instanceof String && MenuTiles.isClean((String) menuTiles)
                     ? (String) menuTiles : null;
@@ -2433,6 +2458,7 @@ public final class SettingsBackup {
             switches.put(SOURCES.key, PostSources.clean(of(SOURCES)));
             switches.put(SHARE_ITEMS.key, ShareSheetItems.clean(of(SHARE_ITEMS)));
             switches.put(POST_MENU_ITEMS.key, PostMenuItems.clean(of(POST_MENU_ITEMS)));
+            switches.put(MENU_ORDER.key, MenuOrder.clean(of(MENU_ORDER)));
             switches.put(MENU_TILES.key, MenuTiles.clean(of(MENU_TILES)));
             switches.put(FEED_TYPES.key, FeedTypeNames.clean(of(FEED_TYPES)));
             switches.put(TAB_ORDER.key, TabOrder.clean(of(TAB_ORDER)));
@@ -2596,6 +2622,7 @@ public final class SettingsBackup {
         PostAge postAge = null;
         String shareItems = null;
         String postMenuItems = null;
+        String menuOrder = null;
         String menuTiles = null;
         String feedTypes = null;
         String tabOrder = null;
@@ -2988,6 +3015,14 @@ public final class SettingsBackup {
                 postMenuItems = (String) value;
                 continue;
             }
+            if (MENU_ORDER.key.equals(name)) {
+                Object value = values.opt(name);
+                if (!(value instanceof String) || !MenuOrder.isClean((String) value)) {
+                    throw new Rejected(Reason.VALUE, "Not one clean 3-dot menu order: " + name);
+                }
+                menuOrder = (String) value;
+                continue;
+            }
             if (MENU_TILES.key.equals(name)) {
                 Object value = values.opt(name);
                 if (!(value instanceof String) || !MenuTiles.isClean((String) value)) {
@@ -3071,6 +3106,7 @@ public final class SettingsBackup {
         read.watchedKeep = watchedKeep;
         read.shareItems = shareItems;
         read.postMenuItems = postMenuItems;
+        read.menuOrder = menuOrder;
         read.menuTiles = menuTiles;
         read.feedTypes = feedTypes;
         read.tabOrder = tabOrder;

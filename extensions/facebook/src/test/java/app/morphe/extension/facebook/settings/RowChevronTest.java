@@ -82,7 +82,8 @@ public class RowChevronTest {
             "Ads in the feed", "Ads on profiles", "Ads in Stories", "Ads in Reels", "Ads in search results",
             "Ads in Marketplace", "Ads in Instant Games", "Usage statistics uploads", "Reel watch history", "Text size", "Accent color", "Badge color", "Logo color", "Selected tab color","Hide posts with more reactions than", "Hide posts older than",
             "Export settings", "Import settings", "App icon",
-            "Export diagnostic report", "Facebook's Whitehat settings", "Mark new settings", "Source code and issues", "Licenses"));
+            "Export diagnostic report", "Facebook's Whitehat settings", "Mark new settings", "Source code and issues", "Licenses",
+            "3-dot menu order for posts", "3-dot menu order for reels"));
 
     /** Built by the first show(), after a test has set the text size it wants. */
     private ActivityController<Activity> controller;

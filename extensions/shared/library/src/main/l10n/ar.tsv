@@ -2743,3 +2743,19 @@ The sound plays %1$s ms before the picture.	يُشغَّل الصوت قبل ا�
 The sound plays with the picture.	يُشغَّل الصوت مع الصورة.
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	أسود، أو لون الخلفية الذي اخترته، في الوضع الداكن. أوقفه لتعود إلى رمادي فيسبوك الداكن دون أن تعدّل مرة أخرى. أعد تشغيل فيسبوك لترى التغيير.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	ترتيب قائمة النقاط الثلاث للمنشورات
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	ترتيب قائمة النقاط الثلاث للريلز
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	كما في فيسبوك. اضغط لاختيار العناصر التي تظهر في الأعلى، بالترتيب الذي تريده.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	في الأعلى، بهذا الترتيب: %1$s. يتحرك كل عنصر داخل جزئه من القائمة، ويبقى الباقي بترتيب فيسبوك.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	اضغط على عنصر لوضعه في الأعلى. اضغط عليه مرة أخرى لنقله للأعلى.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	تنزيل وحفظ صورة وبحث عن صورة وفتح في تطبيق آخر
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	ستحتفظ قوائم النقاط الثلاث بترتيب فيسبوك.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	ستضع قوائم النقاط الثلاث العناصر التي اخترتها في الأعلى.

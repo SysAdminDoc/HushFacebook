@@ -3659,3 +3659,19 @@ The sound plays %1$s ms before the picture.	Âm thanh phát trước hình ảnh
 The sound plays with the picture.	Âm thanh phát cùng lúc với hình ảnh.
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Màu đen, hoặc màu nền bạn chọn, trong chế độ tối. Tắt đi để quay về màu xám đậm của Facebook mà không cần vá lại. Khởi động lại Facebook để thấy thay đổi.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Thứ tự menu ba chấm của bài viết
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Thứ tự menu ba chấm của thước phim
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Như Facebook mặc định. Nhấn để chọn các mục nằm trên cùng, theo thứ tự bạn muốn.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Trên cùng, theo thứ tự này: %1$s. Mỗi mục chỉ di chuyển trong phần của nó trong menu, các mục còn lại giữ thứ tự của Facebook.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Nhấn vào một mục để đưa nó lên trên cùng. Nhấn lần nữa để đưa nó lên trên.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	Tải xuống, Lưu ảnh, Tìm bằng ảnh và Mở trong ứng dụng khác
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Menu ba chấm của bạn sẽ giữ thứ tự của Facebook.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Menu ba chấm của bạn sẽ đưa các mục bạn chọn lên trên cùng.

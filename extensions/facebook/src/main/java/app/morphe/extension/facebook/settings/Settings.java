@@ -3138,6 +3138,15 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_seen_post_menu_items", "");
 
     /**
+     * 3-dot menu order (#705): the rows a person puts on top of a post's three-dot menu, then after a
+     * semicolon the ones for a reel's More sheet, each list as kinds separated by commas in the order
+     * picked. Rides on Post menu items' hooks. Empty, or paused, and every menu keeps Facebook's
+     * order ({@link app.morphe.extension.facebook.misc.MenuOrder}).
+     */
+    public static final StringSetting MENU_ORDER =
+            new StringSetting("hushfacebook_menu_order", "");
+
+    /**
      * A post's three-dot menu opens whole, with the rows Facebook keeps behind More options under
      * Save post, in place of the short sheet of Save post and More options (#629). It rides on Post
      * menu items' sheet hook. Off, paused, or a build where the sheet moved, and the menu opens the

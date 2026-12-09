@@ -3715,3 +3715,19 @@ The sound plays %1$s ms before the picture.	Звук идёт на %1$s мс р�
 The sound plays with the picture.	Звук идёт вместе с изображением.
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Черный цвет или выбранный цвет фона в темном режиме. Выключите, чтобы вернуть темно-серый цвет Facebook без повторного патчинга. Перезапустите Facebook, чтобы увидеть изменения.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Порядок меню с тремя точками у публикаций
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Порядок меню с тремя точками у Reels
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Как в Facebook. Нажмите, чтобы выбрать пункты, которые будут сверху, в нужном порядке.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Сверху, в таком порядке: %1$s. Каждый пункт перемещается только в своей части меню, остальные сохраняют порядок Facebook.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Нажмите на пункт, чтобы поставить его наверх. Нажмите ещё раз, чтобы поднять его выше.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	Скачать, Сохранить фото, Найти по фото и Открыть в другом приложении
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Меню с тремя точками сохранят порядок Facebook.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Меню с тремя точками покажут выбранные пункты сверху.

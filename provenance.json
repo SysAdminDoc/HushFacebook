@@ -420,6 +420,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/MenuOrder.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/MenuOrderRow.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for issue #705: 3-dot menu order, a list for a post's three-dot menu and one for a reel's More sheet. It rides on Post menu items' hooks, the post menu sheet's holder and each reel sheet section's list, and puts the rows of the kinds listed first in each list, in the list's order, the rest after them in Facebook's order. Hushfacebook's own rows are placed by the ids their patches give them on a reel and by the MenuItem each one adds to a post's menu. The rows to pick use Tab order's tap control."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetItems.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetGroups.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/ShareSheetPeople.java",

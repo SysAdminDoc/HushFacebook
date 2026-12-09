@@ -3659,3 +3659,19 @@ The sound plays %1$s ms before the picture.	Ses görüntüden %1$s ms önce geli
 The sound plays with the picture.	Ses görüntüyle birlikte gelir.
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Karanlık modda siyah ya da seçtiğiniz arka plan rengi. Yeniden yamalamadan Facebook'un koyu grisine dönmek için kapatın. Değişikliği görmek için Facebook'u yeniden başlatın.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Gönderilerin üç nokta menüsü sırası
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Reels videolarının üç nokta menüsü sırası
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Facebook'ta olduğu gibi. Üstte duracak öğeleri istediğiniz sırayla seçmek için dokunun.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Üstte, bu sırayla: %1$s. Her öğe menünün kendi bölümünde yer değiştirir, gerisi Facebook'un sırasını korur.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Bir öğeyi üste koymak için ona dokunun. Yukarı taşımak için yeniden dokunun.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	İndir, Fotoğrafı kaydet, Fotoğrafla ara ve Başka uygulamada aç
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Üç nokta menüleriniz Facebook'un sırasını koruyacak.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Üç nokta menüleriniz seçtiğiniz öğeleri üste koyacak.

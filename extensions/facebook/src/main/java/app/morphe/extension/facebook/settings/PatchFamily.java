@@ -659,6 +659,10 @@ public enum PatchFamily {
                 saved.append(", ").append(Settings.FOLD_REEL_CAPTIONS.key).append('=')
                         .append(Settings.FOLD_REEL_CAPTIONS.savedValue());
             }
+            // Post menu items has a second list, 3-dot menu order (#705).
+            if (this == POST_MENU_ITEMS) {
+                saved.append(", ").append(Settings.MENU_ORDER.key).append('=').append(Settings.MENU_ORDER.savedValue());
+            }
             for (BooleanSetting setting : switches) {
                 saved.append(", ").append(setting.key).append(setting.savedValue() ? "=on" : "=off");
             }

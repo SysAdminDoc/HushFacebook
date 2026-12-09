@@ -3659,3 +3659,19 @@ The sound plays %1$s ms before the picture.	เสียงเล่นก่อ
 The sound plays with the picture.	เสียงเล่นพร้อมภาพ
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	ใช้สีดำหรือสีพื้นหลังที่คุณเลือกในโหมดมืด ปิดเพื่อกลับไปใช้สีเทาเข้มของ Facebook โดยไม่ต้องแพตช์ใหม่ เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	ลำดับเมนูจุดสามจุดของโพสต์
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	ลำดับเมนูจุดสามจุดของ Reels
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	ตามที่ Facebook กำหนด แตะเพื่อเลือกรายการที่จะอยู่ด้านบน ตามลำดับที่คุณต้องการ
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	อยู่ด้านบนตามลำดับนี้: %1$s แต่ละรายการจะย้ายได้เฉพาะในส่วนของตัวเองในเมนู และรายการที่เหลือจะคงลำดับของ Facebook ไว้
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	แตะรายการเพื่อวางไว้ด้านบน แตะอีกครั้งเพื่อเลื่อนขึ้น
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	ดาวน์โหลด บันทึกรูปภาพ ค้นหารูปภาพ และเปิดในแอปอื่น
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	เมนูจุดสามจุดของคุณจะคงลำดับของ Facebook ไว้
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	เมนูจุดสามจุดของคุณจะวางรายการที่คุณเลือกไว้ด้านบน

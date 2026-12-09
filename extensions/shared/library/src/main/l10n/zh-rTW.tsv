@@ -3663,3 +3663,19 @@ The sound plays %1$s ms before the picture.	聲音比畫面早 %1$s 毫秒。
 The sound plays with the picture.	聲音與畫面同步。
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	深色模式使用黑色或你選的背景顏色。關閉後不必重新修補即可恢復 Facebook 的深灰色。重新啟動 Facebook 後生效。
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	貼文三點選單的順序
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Reels 三點選單的順序
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	依 Facebook 原有設定。輕觸即可選擇要放在最上方的項目，依你想要的順序排列。
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	放在最上方，依此順序：%1$s。每個項目只會在選單中自己的區塊內移動，其餘項目維持 Facebook 的順序。
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	輕觸項目即可放到最上方。再輕觸一次即可往上移。
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	下載、儲存相片、以圖搜尋和在其他應用程式開啟
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	你的三點選單會維持 Facebook 的順序。
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	你的三點選單會把你選的項目放在最上方。

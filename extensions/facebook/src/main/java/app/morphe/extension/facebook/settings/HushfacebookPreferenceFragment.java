@@ -975,7 +975,11 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         for (TabBarChoices.Pair pair : TabBarChoices.Pair.values()) {
             if (getPreferenceScreen() != null) TabBarChoices.showSaved(findPreference(pair.rowKey), pair);
         }
-        if (getPreferenceScreen() != null) TabOrderRow.showSaved(findPreference(TabOrderRow.ROW));
+        if (getPreferenceScreen() != null) {
+            TabOrderRow.showSaved(findPreference(TabOrderRow.ROW));
+            MenuOrderRow.showSaved(findPreference(MenuOrderRow.POST_ROW), false);
+            MenuOrderRow.showSaved(findPreference(MenuOrderRow.REEL_ROW), true);
+        }
         if (refreshWaysIn != null) refreshWaysIn.run();
     }
 

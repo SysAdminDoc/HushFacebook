@@ -3654,3 +3654,19 @@ The sound plays %1$s ms before the picture.	声音比画面早 %1$s 毫秒。
 The sound plays with the picture.	声音与画面同步。
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	深色模式使用黑色或你选的背景颜色。关闭后无需重新修补即可恢复 Facebook 的深灰色。重启 Facebook 后可看到更改。
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	帖子三点菜单的顺序
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Reels 三点菜单的顺序
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	按 Facebook 的设置。点按选择要放在顶部的项目，按你想要的顺序。
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	放在顶部，按此顺序：%1$s。每个项目只在菜单中自己的部分内移动，其余项目保持 Facebook 的顺序。
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	点按一个项目把它放到顶部。再点按一次把它上移。
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	下载、保存照片、以图搜索和用其他应用打开
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	你的三点菜单将保持 Facebook 的顺序。
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	你的三点菜单将把你选的项目放在顶部。

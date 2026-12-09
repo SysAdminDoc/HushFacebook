@@ -3659,3 +3659,19 @@ The sound plays %1$s ms before the picture.	El sonido va %1$s ms antes de la ima
 The sound plays with the picture.	El sonido va con la imagen.
 # context: summary of the AMOLED black theme switch under Appearance (#704)
 Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Negro, o tu color de fondo, en el modo oscuro. Desactívalo para volver al gris oscuro de Facebook sin volver a parchear. Reinicia Facebook para ver el cambio.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Orden del menú de tres puntos de publicaciones
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Orden del menú de tres puntos de reels
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Como lo tiene Facebook. Toca para elegir las opciones que van arriba, en el orden que quieras.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Arriba, en este orden: %1$s. Cada opción se mueve dentro de su parte del menú y el resto mantiene el orden de Facebook.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Toca una opción para ponerla arriba. Tócala otra vez para subirla.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	Descargar, Guardar foto, Buscar foto y Abrir en otra app
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Tus menús de tres puntos mantendrán el orden de Facebook.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Tus menús de tres puntos pondrán arriba las opciones que elegiste.

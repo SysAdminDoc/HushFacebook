@@ -29,7 +29,8 @@ import app.morphe.util.executeBytecode
 val postMenuItemsPatch = patch(
     name = "Post menu items",
     description = "Lets you hide rows you never use from the three-dot menu of posts and reels, such as " +
-        "Interested, Not interested or Cast, so you can't tap them by accident. Nothing is hidden until you pick. " +
+        "Interested, Not interested or Cast, so you can't tap them by accident, and put the rows you use most " +
+        "on top. Nothing changes until you pick. " +
         "Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. " +
         "They're all in Hushfacebook settings > News feed.",
 ) {

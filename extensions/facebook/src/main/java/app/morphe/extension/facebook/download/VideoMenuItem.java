@@ -18,6 +18,7 @@ import java.util.Set;
 
 import app.morphe.extension.facebook.media.PostMenuSpeed;
 import app.morphe.extension.facebook.media.SkipSilence;
+import app.morphe.extension.facebook.misc.MenuOrder;
 import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -130,6 +131,7 @@ public final class VideoMenuItem {
             String quiet = silence ? SkipSilence.rowFor(video.id) : null;
             if (quiet != null && !PostMenuItems.keepsOut(PostMenuItems.SKIP_SILENT_PARTS)) {
                 MenuItem entry = menu.add(SkipSilence.rowTitle(quiet));
+                MenuOrder.ownRow(entry, PostMenuItems.SKIP_SILENT_PARTS);
                 if (entry != null) {
                     entry.setOnMenuItemClickListener(tapped -> {
                         SkipSilence.flip(context, quiet);
