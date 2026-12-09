@@ -210,8 +210,15 @@ val showFullPostTextPatch = patch(
                 patchLog.warning("${missing.message}, so the dark box behind story names isn't in this build")
             }
             viewerDates?.let { (dates, wrap, style) ->
+                // The box fitting the date is a nicety, as it is for the caption (#706).
+                val align = try {
+                    findAlignSelf(wrap.style, dates.first().place.method.definingClass)
+                } catch (missing: PatchException) {
+                    patchLog.warning("${missing.message}, so the box behind the date under a full-screen video's caption spans the caption")
+                    null
+                }
                 try {
-                    addViewerDateBoxes(dates, wrap, style)
+                    addViewerDateBoxes(dates, wrap, style, align)
                 } catch (missing: PatchException) {
                     patchLog.warning("${missing.message}, so the date under a full-screen video's caption keeps Facebook's look")
                 }

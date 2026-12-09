@@ -181,9 +181,11 @@ internal fun BytecodePatchContext.findViewerDates(caption: Method, wrap: StyleWr
 /**
  * Boxes the date under a full-screen video's caption (#490): a helper on the details' class asks
  * [CAPTION_BACKDROP] for a box and, given one, lays the date out in a background style made from it
- * ([wrap]); right before each of [dates] goes into its list, the date goes through that helper.
+ * ([wrap]); right before each of [dates] goes into its list, the date goes through that helper. With
+ * [align], the style also sets the date's alignSelf to FLEX_START, so the box hugs the date instead of
+ * spanning the caption's column (#706, "1 day ago" at x37-177 in a box from x21 to x898 on the S22).
  */
-internal fun BytecodePatchContext.addViewerDateBoxes(dates: List<ViewerDate>, wrap: StyleWrap, style: BoxStyle) {
+internal fun BytecodePatchContext.addViewerDateBoxes(dates: List<ViewerDate>, wrap: StyleWrap, style: BoxStyle, align: AlignSelf? = null) {
     val host = dates.map { it.place.method.definingClass }.toSet().single()
     requireReachable(style, host)
     if (style.background.substringAfterLast(')') != wrap.style) refuse("the box's style isn't the one $host wraps a component in")
@@ -201,6 +203,14 @@ internal fun BytecodePatchContext.addViewerDateBoxes(dates: List<ViewerDate>, wr
             invoke-static { p0, v1, v2 }, ${wrap.call}
         """
     } ?: "invoke-static { p0, p1, v1 }, ${wrap.call}"
+    // FLEX_START on the box's style: the date's column stretches its children to its width otherwise.
+    val hug = align?.let {
+        """
+            sget-object v2, ${it.flexStart}
+            invoke-static { v1, v2 }, ${it.method}
+            move-result-object v1
+        """
+    }.orEmpty()
     owner.methods.add(
         ImmutableMethod(
             host,
@@ -221,6 +231,7 @@ internal fun BytecodePatchContext.addViewerDateBoxes(dates: List<ViewerDate>, wr
                     sget-object v1, ${style.emptyStyle}
                     invoke-static { v0, v1 }, ${style.background}
                     move-result-object v1
+                    $hug
                     $wrapped
                     move-result-object p0
                     :facebook

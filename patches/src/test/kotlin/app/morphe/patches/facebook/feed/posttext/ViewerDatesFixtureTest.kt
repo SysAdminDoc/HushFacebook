@@ -175,7 +175,16 @@ class ViewerDatesFixtureTest {
                 val callees = FixtureDex.classes(bundle, calls.map { it.definingClass }.filter { it.startsWith("LX/") }.toSet() - base.keys)
                 val returned = calls.map { it.returnType }.filter { it.startsWith("LX/") }.toSet()
                     .flatMap { hierarchy(bundle, it).entries }.associate { it.key to it.value }
-                val classes = callees + returned + dateChain + viewers + base
+                // Every static style call taking the style and one more app type: alignSelf among them (#706).
+                val styleTypes = backgroundStyles.map { it.returnType }.toSet()
+                val aligners = FixtureDex.methodsWhere(bundle, { true }) { method ->
+                    !method.definingClass.startsWith(EXTENSION_CLASSES) && AccessFlags.STATIC.isSet(method.accessFlags) &&
+                        method.returnType in styleTypes && method.parameterTypes.size == 2 &&
+                        method.parameterTypes[0].toString() == method.returnType && method.parameterTypes[1].toString().startsWith("LX/")
+                }
+                val alignClasses = FixtureDex.classes(bundle, aligners.map { it.definingClass }.toSet() +
+                    aligners.map { it.parameterTypes[1].toString() } - base.keys)
+                val classes = callees + returned + dateChain + viewers + alignClasses + base
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
                 val style = context.findBoxStyle(builderType)
@@ -211,8 +220,9 @@ class ViewerDatesFixtureTest {
                 }
 
                 val original = viewer.code()
-                context.addViewerDateBoxes(dates, wrap, style)
                 val host = viewer.definingClass
+                val align = context.findAlignSelf(styleType, host)
+                context.addViewerDateBoxes(dates, wrap, style, align)
 
                 // The helper asks the extension and, given a box, wraps the date in a style made from it.
                 val helper = context.mutableClassDefBy(host).methods.singleOrNull { it.name == VIEWER_DATE_HELPER }
@@ -225,15 +235,22 @@ class ViewerDatesFixtureTest {
                 assertEquals("$name: a null answer leaves the date alone", Opcode.IF_EQZ, helperCode[2].opcode)
                 assertTrue("$name: the empty style under the background", helperCode[3].names(style.emptyStyle))
                 assertTrue("$name: the background style is made", helperCode[4].names(style.background))
+                // #706: FLEX_START goes on that style, so the box hugs the date instead of spanning the caption's column.
+                assertTrue("$name: FLEX_START", helperCode[6].names(align.flexStart))
+                assertTrue("$name: alignSelf on the background style", helperCode[7].names(align.method))
+                assertEquals("$name: handed the style and FLEX_START", listOf(1, 2),
+                    (helperCode[7] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+                assertEquals("$name: the aligned style goes on in its register", Opcode.MOVE_RESULT_OBJECT to 1,
+                    helperCode[8].opcode to (helperCode[8] as OneRegisterInstruction).registerA)
                 val maker = wrap.maker
                 if (maker != null) {
-                    assertTrue("$name: the wrap's value is made from the context", helperCode[6].names(maker.toString()))
-                    assertTrue("$name: the date is wrapped", helperCode[8].names(wrap.call.toString()))
+                    assertTrue("$name: the wrap's value is made from the context", helperCode[9].names(maker.toString()))
+                    assertTrue("$name: the date is wrapped", helperCode[11].names(wrap.call.toString()))
                 } else {
                     // The wrap takes the context itself, after the date and before the style.
-                    assertTrue("$name: the date is wrapped", helperCode[6].names(wrap.call.toString()))
+                    assertTrue("$name: the date is wrapped", helperCode[9].names(wrap.call.toString()))
                     assertEquals("$name: the date, the context and the style handed over", listOf(helper.implementation!!.registerCount - 2,
-                        helper.implementation!!.registerCount - 1, 1), (helperCode[6] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
+                        helper.implementation!!.registerCount - 1, 1), (helperCode[9] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
                 }
                 assertEquals(Opcode.RETURN_OBJECT, helperCode.last().opcode)
 

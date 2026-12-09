@@ -36,6 +36,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Hide suggested stories` on, the Stories tray no longer stays a row of gray tiles when every story Facebook sends is one it hides. Once Facebook stops loading more, the row ends at your last story, or at Create story when none are left, the next time the tray loads. A pull to refresh does it right away. The gray tiles come back to load more as soon as a page brings a story you keep. (#717)
 * With `Keep the progress bar` on, letting go of the bar after you drag it no longer drops a reel's caption onto the time for a moment. (#690)
 * With `Show the post date on reels` and `Post date after the caption` both on, a reel with no caption shows its date once instead of twice. The date after a caption now follows `Show the post date as` too, so it reads "3 weeks ago" like your other reel dates, or the day it went up. Facebook wrote it its own way there, like "October 19". (#706)
+* The dark box behind the date under a reel's caption hugs the date now instead of running the whole width of the caption. A long open caption you scroll keeps the box's rounded corners at the edge where it's cut off, too. (#706)
 
 ## 0.28.0 (2026-12-12)
 

@@ -25,6 +25,10 @@ import android.text.TextUtils;
 import android.text.style.LineBackgroundSpan;
 import android.text.style.ReplacementSpan;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.ViewTreeObserver;
+import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -230,6 +234,7 @@ public final class CaptionBackdrop {
                 }
             });
     private static volatile boolean loggedReach;
+    private static volatile boolean loggedScrollWindow;
     private static volatile boolean loggedStory;
     private static volatile boolean loggedReel;
     private static volatile boolean loggedMedia;
@@ -336,7 +341,8 @@ public final class CaptionBackdrop {
                 FOLDED_BOX.set(box);
                 return box;
             }
-            return box();
+            // A long open caption scrolls in a window of its own, so its box is one that keeps its corners there (#706).
+            return box(true);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, BACKDROP, failure);
             return null;
@@ -1038,17 +1044,146 @@ public final class CaptionBackdrop {
         return right;
     }
 
+    /**
+     * The window a ScrollView holding [host] shows, in [host]'s own coordinates, or null when none holds
+     * it. A long open caption scrolls in one of its own (S22 [34,1528][900,2010]), which cut its box off
+     * square where the caption ran past it (#706). Only a ScrollView counts, never the Reels pager,
+     * whose edges a box only crosses on its way out.
+     */
+    @Nullable
+    static Rect scrollWindow(@Nullable View host) {
+        if (host == null) return null;
+        ViewParent parent = host.getParent();
+        while (parent instanceof View) {
+            View view = (View) parent;
+            // androidx's NestedScrollView names itself a ScrollView too.
+            CharSequence kind = view.getAccessibilityClassName();
+            if (view instanceof ScrollView || (kind != null && "android.widget.ScrollView".contentEquals(kind))) {
+                int[] at = new int[2];
+                int[] window = new int[2];
+                host.getLocationInWindow(at);
+                view.getLocationInWindow(window);
+                boolean clipsPadding = view instanceof ViewGroup && ((ViewGroup) view).getClipToPadding();
+                return windowIn(at, window, view.getWidth(), view.getHeight(), clipsPadding ? new Rect(view.getPaddingLeft(),
+                        view.getPaddingTop(), view.getPaddingRight(), view.getPaddingBottom()) : new Rect());
+            }
+            parent = view.getParent();
+        }
+        return null;
+    }
+
+    /**
+     * A scroller's window in its child's coordinates: the scroller at [window] in the screen's window,
+     * [width] by [height] less its [padding], seen from a child at [at].
+     */
+    static Rect windowIn(int[] at, int[] window, int width, int height, Rect padding) {
+        int left = window[0] - at[0];
+        int top = window[1] - at[1];
+        return new Rect(left + padding.left, top + padding.top, left + width - padding.right, top + height - padding.bottom);
+    }
+
+    /**
+     * Where a box with [bounds] draws: the part [window] shows, so its corners stay round where a
+     * ScrollView cuts it (#706), or all of [bounds] with no window or none of it in sight.
+     */
+    static void shownPart(Rect bounds, @Nullable Rect window, RectF out) {
+        out.set(bounds);
+        if (window == null) return;
+        if (!out.intersect(window.left, window.top, window.right, window.bottom)) out.set(bounds);
+    }
+
+    /** The view a drawable draws into, through any drawable wrapping it, or null. */
+    @Nullable
+    static View hostOf(Drawable box) {
+        Drawable.Callback callback = box.getCallback();
+        for (int depth = 0; callback instanceof Drawable && depth < 4; depth++) callback = ((Drawable) callback).getCallback();
+        return callback instanceof View ? (View) callback : null;
+    }
+
+    /**
+     * Redraws a box as the ScrollView holding it scrolls, so its round corners follow the window's edge;
+     * a scroll moves the caption without drawing it again. Lets go once the box leaves its view.
+     */
+    static final class ScrollWatch implements ViewTreeObserver.OnScrollChangedListener {
+        private final WeakReference<Drawable> box;
+        private final WeakReference<View> host;
+        private final ViewTreeObserver observer;
+        private final Rect last = new Rect();
+
+        ScrollWatch(Drawable box, View host, Rect window) {
+            this.box = new WeakReference<>(box);
+            this.host = new WeakReference<>(host);
+            this.observer = host.getViewTreeObserver();
+            last.set(window);
+        }
+
+        /** Starts watching [host]'s scrolls for [box], once per box and view. */
+        @Nullable
+        static ScrollWatch start(@Nullable ScrollWatch watch, Drawable box, View host, Rect window) {
+            if (watch != null && watch.host.get() == host && watch.observer.isAlive()) return watch;
+            if (watch != null) watch.stop();
+            ScrollWatch started = new ScrollWatch(box, host, window);
+            if (!started.observer.isAlive()) return null;
+            started.observer.addOnScrollChangedListener(started);
+            return started;
+        }
+
+        void stop() {
+            if (observer.isAlive()) observer.removeOnScrollChangedListener(this);
+        }
+
+        @Override
+        public void onScrollChanged() {
+            try {
+                Drawable drawable = box.get();
+                View view = host.get();
+                if (drawable == null || view == null || hostOf(drawable) != view || !view.isAttachedToWindow()) {
+                    stop();
+                    return;
+                }
+                Rect window = scrollWindow(view);
+                if (window == null) {
+                    stop();
+                    drawable.invalidateSelf();
+                    return;
+                }
+                if (window.equals(last)) return;
+                last.set(window);
+                drawable.invalidateSelf();
+            } catch (Throwable failure) {
+                stop();
+            }
+        }
+    }
+
+    /** The window a box's view scrolls it in, watched for scrolls, or null when it has none. */
+    @Nullable
+    private static Rect watchedWindow(Drawable box, @Nullable ScrollWatch[] watch) {
+        View host = hostOf(box);
+        Rect window = scrollWindow(host);
+        if (window != null && watch != null) watch[0] = ScrollWatch.start(watch[0], box, host, window);
+        if (window != null && !loggedScrollWindow) {
+            loggedScrollWindow = true;
+            Logger.printDebug(() -> "Full post text: a scrolling caption's box keeps its round corners at its window's edge");
+        }
+        return window;
+    }
+
     /** The flat box behind a folded caption, which ends where the drawn text does ({@link #fittedRight}). */
     static final class FittedBox extends GradientDrawable {
         volatile Reach reach;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
+        private final ScrollWatch[] watch = new ScrollWatch[1];
 
         @Override
         public void draw(@NonNull Canvas canvas) {
             Rect bounds = getBounds();
             int right = fittedRight(this, reach, bounds);
-            if (right >= bounds.right) {
+            Rect window = watchedWindow(this, watch);
+            shownPart(bounds, window, rect);
+            boolean whole = rect.left == bounds.left && rect.top == bounds.top && rect.right == bounds.right && rect.bottom == bounds.bottom;
+            if (right >= bounds.right && whole) {
                 super.draw(canvas);
                 return;
             }
@@ -1057,7 +1192,7 @@ public final class CaptionBackdrop {
             fill.setColor(color);
             fill.setAlpha(Math.round((color >>> 24) * getAlpha() / 255f));
             fill.setColorFilter(getColorFilter());
-            rect.set(bounds.left, bounds.top, right, bounds.bottom);
+            rect.right = Math.min(rect.right, right);
             float corner = getCornerRadius();
             canvas.drawRoundRect(rect, corner, corner, fill);
         }
@@ -1075,6 +1210,7 @@ public final class CaptionBackdrop {
         private final RectF rect = new RectF();
         /** A folded caption's, for its box to end where its text does (#490); null for every other box. */
         volatile Reach reach;
+        private final ScrollWatch[] watch = new ScrollWatch[1];
 
         SoftBox(int color, float corner, float blur) {
             this.corner = corner;
@@ -1088,8 +1224,12 @@ public final class CaptionBackdrop {
         @Override
         public void draw(@NonNull Canvas canvas) {
             Rect bounds = getBounds();
-            rect.set(bounds);
-            rect.right = fittedRight(this, reach, bounds);
+            int right = fittedRight(this, reach, bounds);
+            shownPart(bounds, watchedWindow(this, watch), rect);
+            // Where a window cuts the box, its fade starts inside the window, where it shows.
+            if (rect.top > bounds.top) rect.top += blur;
+            if (rect.bottom < bounds.bottom) rect.bottom -= blur;
+            rect.right = Math.min(rect.right, right);
             canvas.drawRoundRect(rect, corner, corner, paint);
         }
 
