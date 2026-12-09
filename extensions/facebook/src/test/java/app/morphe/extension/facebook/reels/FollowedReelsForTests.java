@@ -59,6 +59,12 @@ public final class FollowedReelsForTests {
         return FollowedReels.followedSections(page, MODEL, STATUSES);
     }
 
+    /** Forgets every viewer and every reel a player opened on, for a test in another package. */
+    public static void forgetOpenings() {
+        FollowedReels.forgetViewers();
+        FeedVideoAlone.forgetForTests();
+    }
+
     /**
      * Hands the filter a page with a followed author's reel and one whose author could be followed.
      * True when the second came off, which is the switch changing what Facebook would have done.

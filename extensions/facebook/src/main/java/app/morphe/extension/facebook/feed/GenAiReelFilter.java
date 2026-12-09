@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import app.morphe.extension.facebook.reels.FollowedReels;
 import app.morphe.extension.facebook.reels.ReelSections;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -184,10 +185,13 @@ public final class GenAiReelFilter {
 
             boolean countItems = PAGES_ROUTE.equals(route);
             Readers readers = readers(modelClassName);
+            // The reel a link, chat or feed tap opened the player on stays, flagged or not (#710).
+            FollowedReels.noteOpening(page, modelClassName, route);
             ArrayList<Object> kept = new ArrayList<>(page.size());
             int dropped = 0;
             for (Object item : page) {
-                if (countItems ? hides(item, readers, finder, storyAccessor) : flagged(read(item, readers, finder, storyAccessor))) dropped++;
+                if (!FollowedReels.isOpenedReel(item, modelClassName)
+                        && (countItems ? hides(item, readers, finder, storyAccessor) : flagged(read(item, readers, finder, storyAccessor)))) dropped++;
                 else kept.add(item);
             }
             if (dropped == 0) return page;
@@ -225,7 +229,9 @@ public final class GenAiReelFilter {
             if (page == null || page.isEmpty() || !switchedOn()) return page;
 
             Readers readers = readers(modelClassName);
-            ReelSections.Result result = ReelSections.strip(page, item -> hides(item, readers, finder, storyAccessor),
+            FollowedReels.noteOpeningSections(page, modelClassName, SECTIONS_ROUTE);
+            ReelSections.Result result = ReelSections.strip(page,
+                    item -> !FollowedReels.isOpenedReel(item, modelClassName) && hides(item, readers, finder, storyAccessor),
                     FamilyNames.AI_DETECTED_REELS, SOURCE);
             if (result.dropped == 0) return page;
 

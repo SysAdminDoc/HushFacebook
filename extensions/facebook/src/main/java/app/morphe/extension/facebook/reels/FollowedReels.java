@@ -240,6 +240,45 @@ public final class FollowedReels {
         }
     }
 
+    /**
+     * For another rule's page of reels (#710): while a player opened lately, keeps [page]'s first
+     * reel as the one it opened on, the same record this rule's own pages fill, counted on [route].
+     * Whichever rule sees the opening's page first records it, and both spare it through
+     * {@link #isOpenedReel}. Never throws.
+     */
+    public static void noteOpening(@Nullable Collection<?> page, String modelClassName, String route) {
+        try {
+            if (page != null && !page.isEmpty() && playerOpenedLately()) {
+                keepOpeningReel(firstReel(page, modelClassName), modelClassName, route);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel a player opened on", failure);
+        }
+    }
+
+    /** {@link #noteOpening} for a page of sections, with the first reel of any section. Never throws. */
+    public static void noteOpeningSections(@Nullable List<?> page, String modelClassName, String route) {
+        try {
+            if (page != null && !page.isEmpty() && playerOpenedLately()) {
+                keepOpeningReel(ReelSections.firstItem(page, reels(modelClassName)), modelClassName, route);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel a player opened on", failure);
+        }
+    }
+
+    /**
+     * Whether [item] holds a reel a player lately opened on, from a link, a chat, Saved or a feed
+     * tap, so a page rule leaves it where Facebook put it. Never throws.
+     */
+    public static boolean isOpenedReel(@Nullable Object item, String modelClassName) {
+        try {
+            return openedOn(item, modelClassName);
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
     /** [item]'s reel model, or null when it holds none or can't be read. Never throws. */
     @Nullable
     private static Object modelOf(@Nullable Object item, String modelClassName) {

@@ -14,6 +14,7 @@ import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphservice.tree.TreeJNI;
 
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -28,6 +29,8 @@ import java.util.List;
 
 import app.morphe.extension.facebook.feed.FeedGuardForTests.ReelItem;
 import app.morphe.extension.facebook.feed.FeedGuardForTests.ReelModel;
+import app.morphe.extension.facebook.reels.FeedVideoAlone;
+import app.morphe.extension.facebook.reels.FollowedReelsForTests;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -94,8 +97,15 @@ public class GenAiReelFilterTest {
         }
     }
 
+    @Before
+    public void start() {
+        // A player another test opened would keep the next page's first reel.
+        FollowedReelsForTests.forgetOpenings();
+    }
+
     @After
     public void restore() {
+        FollowedReelsForTests.forgetOpenings();
         PauseForTests.resume();
         Settings.HIDE_AI_DETECTED_REELS.resetToDefault();
         StoryFlag.cachedMembers = null;
@@ -282,6 +292,31 @@ public class GenAiReelFilterTest {
                 + "was_detected_as_ai_generated. Removed: was_detected_as_ai_generated 2", line(GenAiReelFilter.SECTIONS_ROUTE));
         assertEquals(GenAiReelFilter.ITEMS_ROUTE + ": 3 lists, 3 items, 2 removed. Last reason: flag true. "
                 + "Removed: flag true 2. Kinds: flag true 2, flag false 1", line(GenAiReelFilter.ITEMS_ROUTE));
+    }
+
+    /**
+     * The reel a link, a chat or a feed tap opened the player on stays even when it's flagged, on a
+     * page, on the listener walk and in a section, and the rest of its page is filtered as usual
+     * (#710). Each opening is taken once, so the next page loses its flagged first reel.
+     */
+    @Test
+    public void theReelAPlayerOpenedOnStaysEvenWhenFlagged() {
+        Settings.HIDE_AI_DETECTED_REELS.save(true);
+        FeedVideoAlone.feedVideoTapped();
+        ReelItem linked = reel(attribution(true));
+        ReelItem flagged = reel(attribution(true));
+        ReelItem plain = reel(attribution(false));
+
+        assertEquals(Arrays.asList(linked, plain), new ArrayList<>(filter(page(linked, flagged, plain))));
+        assertTrue("the listener walk keeps it too", GenAiReelFilter.withoutAiReels(page(linked), MODEL, FINDER,
+                NO_STORY_INFO, GenAiReelFilter.ANNOUNCED_ROUTE).contains(linked));
+        assertTrue("a later page loses its flagged first reel", filter(page(reel(attribution(true)))).isEmpty());
+
+        FeedVideoAlone.feedVideoTapped();
+        ReelItem shared = reel(attribution(true));
+        Section first = new Section(new ArrayList<>(Arrays.asList(shared, reel(attribution(true)))));
+        GenAiReelFilter.withoutAiSections(Collections.singletonList(first), MODEL, FINDER, NO_STORY_INFO);
+        assertEquals(Collections.singletonList(shared), first.items);
     }
 
     /**
