@@ -3633,3 +3633,5 @@ Hides the listings Facebook brings in from eBay from Marketplace's feed and sear
 Hide the Discover button in Groups	Schaltfläche „Entdecken“ in Gruppen ausblenden
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Entfernt „Entdecken“ aus den Schaltflächen oben im Gruppen-Tab. Hat sich der Tab bei „Entdecken“ geöffnet, öffnet er sich jetzt bei der ersten übrigen Schaltfläche.
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	%1$d Fotos werden gespeichert. Facebook hat die anderen %2$d nicht mit dem Beitrag geladen, öffne also das Album, um sie zu speichern.

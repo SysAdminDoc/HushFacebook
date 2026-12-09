@@ -3628,3 +3628,5 @@ Hides the listings Facebook brings in from eBay from Marketplace's feed and sear
 Hide the Discover button in Groups	隐藏小组中的“发现”按钮
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	从小组标签页顶部的按钮中去掉“发现”。如果标签页原本打开在“发现”，就会改为打开剩下的第一个按钮。
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	正在保存 %1$d 张照片。Facebook 没有随帖子加载另外 %2$d 张，请打开相册保存这些照片。

@@ -3633,3 +3633,5 @@ Hides the listings Facebook brings in from eBay from Marketplace's feed and sear
 Hide the Discover button in Groups	ซ่อนปุ่มค้นพบในกลุ่ม
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	เอาค้นพบออกจากปุ่มด้านบนของแท็บกลุ่ม ถ้าแท็บเคยเปิดที่ค้นพบ จะเปิดที่ปุ่มแรกที่เหลืออยู่แทน
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	กำลังบันทึกรูปภาพ %1$d รูป Facebook ไม่ได้โหลดอีก %2$d รูปมาพร้อมกับโพสต์ โปรดเปิดอัลบั้มเพื่อบันทึกรูปเหล่านั้น

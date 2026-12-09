@@ -3633,3 +3633,5 @@ Hides the listings Facebook brings in from eBay from Marketplace's feed and sear
 Hide the Discover button in Groups	그룹의 둘러보기 버튼 숨기기
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	그룹 탭 위쪽 버튼에서 둘러보기를 없애요. 탭이 둘러보기로 열렸다면 남은 첫 번째 버튼으로 열려요.
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	사진 %1$d장을 저장하는 중이에요. Facebook이 나머지 %2$d장은 게시물과 함께 불러오지 않았으니 앨범을 열어 저장하세요.

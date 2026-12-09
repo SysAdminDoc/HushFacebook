@@ -60,6 +60,17 @@ public final class PhotoMenuItem {
     /** The most photos one tap saves, so a huge album can't keep a save running for long. */
     static final int MAX_PHOTOS = 50;
 
+    /**
+     * An attachment's whole list of photos, which Facebook's builder copies with the attachment and
+     * its collage tap reads: how many the album holds, and the ones sent with the post as nodes,
+     * each holding its photo as media. The feed's own subattachments stop at the first photos of a
+     * big album (#702).
+     */
+    static final int ALL_SUBATTACHMENTS = "all_subattachments".hashCode();
+    static final int NODES = "nodes".hashCode();
+    static final int COUNT = "count".hashCode();
+    static final int MEDIA = "media".hashCode();
+
     /** One photo of the post: its biggest image and what the file name can say of it. */
     static final class Photo {
         final String url;
@@ -69,6 +80,11 @@ public final class PhotoMenuItem {
             this.url = url;
             this.details = details;
         }
+    }
+
+    /** The photos {@link #photosOf} found, and how many more the post's albums count than it sent. */
+    static final class Album extends ArrayList<Photo> {
+        int notSent;
     }
 
     /**
@@ -161,8 +177,10 @@ public final class PhotoMenuItem {
     static Thread save(Context context, List<Photo> photos, String where) {
         try {
             Context application = context == null ? Utils.getContext() : context.getApplicationContext();
+            int notSent = photos instanceof Album ? ((Album) photos).notSent : 0;
             Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE,
-                () -> "Save photo tapped " + where + ", " + photos.size() + " photo(s)");
+                () -> "Save photo tapped " + where + ", " + photos.size() + " photo(s)"
+                    + (notSent > 0 ? ", " + notSent + " more counted but not sent with the post" : ""));
             if (MediaDownload.busy(application)) return null;
             List<String> urls = new ArrayList<>();
             List<PostDetails> details = new ArrayList<>();
@@ -173,6 +191,11 @@ public final class PhotoMenuItem {
             Thread saves = MediaDownload.savePhotos(application, urls, details);
             if (saves == null) {
                 Feedback.show(application, L10n.t(application, "Couldn't save this post's photos. Try again in a moment."), true);
+            } else if (notSent > 0) {
+                // Say it rather than finish quietly short (#702).
+                Feedback.show(application, L10n.f(application,
+                    "Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.",
+                    photos.size(), notSent), true);
             }
             return saves;
         } catch (Throwable t) {
@@ -186,7 +209,9 @@ public final class PhotoMenuItem {
     /**
      * The photos of [item], in the order the post shows them, at most {@link #MAX_PHOTOS}: for each
      * attachment of the post, its own attachments' photos when it lists some, or else its own
-     * media when that's a photo. A post sharing another post is followed to the shared one first,
+     * media when that's a photo. An album whose whole list sent more nodes than the feed's list
+     * gets every node's photo, and one that counts more photos than were sent says how many in
+     * {@link Album#notSent} (#702). A post sharing another post is followed to the shared one first,
      * as Facebook's own menu finds a post's media. An attachment's menu reads that attachment only.
      * Media that isn't a photo, and a photo with no image address, are left out.
      */
@@ -218,16 +243,33 @@ public final class PhotoMenuItem {
             if (list instanceof List) attachments.addAll((List<?>) list);
         }
 
-        List<Photo> photos = new ArrayList<>();
+        Album photos = new Album();
         for (Object attachment : attachments) {
             if (attachment == null) continue;
-            Object subattachments = call(attachment, subattachmentsGetter);
-            if (subattachments instanceof List && !((List<?>) subattachments).isEmpty()) {
-                for (Object sub : (List<?>) subattachments) {
+            Object listed = call(attachment, subattachmentsGetter);
+            List<?> subattachments = listed instanceof List ? (List<?>) listed : Collections.emptyList();
+            // Only a save reads the whole list: the row check runs as each post is drawn.
+            Object all = details ? PostDetails.tree(attachment, ALL_SUBATTACHMENTS) : null;
+            List<?> nodes = all == null ? null : PostDetails.trees(all, NODES);
+            int sent = Math.max(subattachments.size(), nodes == null ? 0 : nodes.size());
+            if (nodes != null && nodes.size() > subattachments.size()) {
+                for (Object node : nodes) {
+                    if (node != null) addPhoto(photos, PostDetails.tree(node, MEDIA), story, max, details);
+                }
+            } else if (!subattachments.isEmpty()) {
+                for (Object sub : subattachments) {
                     if (sub != null) addPhoto(photos, call(sub, mediaGetter), story, max, details);
                 }
             } else {
                 addPhoto(photos, call(attachment, mediaGetter), story, max, details);
+            }
+            long counted = all == null ? -1 : PostDetails.count(all, COUNT);
+            if (counted > sent) photos.notSent += (int) Math.min(counted - sent, MAX_PHOTOS);
+            if (details && all != null) {
+                final int listedCount = subattachments.size();
+                final int nodeCount = nodes == null ? -1 : nodes.size();
+                Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "album attachment: "
+                    + listedCount + " listed, " + nodeCount + " nodes, count " + counted);
             }
             if (photos.size() >= max) break;
         }
