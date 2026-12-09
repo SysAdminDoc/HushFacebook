@@ -1647,6 +1647,13 @@
       "changes": "Written for Hushfacebook, for issue #214: the AMOLED theme's Background color row, which changes the dark background after patching. AmoledBackground is the patch's Background colour option rule in Java, so the row takes the colours the option takes and gives each the same surfaces. AmoledResources gives each activity's resources a colour table for the colour resources the patch wrote its background over, listed by the patch, through a ResourcesLoader on the Resources Accent color's route five keeps for the same assets, so views inflated from layout XML take the row's colour too."
     },
     {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/theme/AmoledSwitch.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook, for issue #704: the AMOLED theme's switch, which gives dark mode Facebook's own gray back without patching again. It's read once per start, like Material You's switch from discussion #527, and with it off every AMOLED route answers Facebook's colour, the fields route three reads (one per grey, named for it) take Facebook's greys back, and AmoledResources puts Facebook's colours back where route two wrote, from a list the patch writes beside them."
+    },
+    {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/theme/AmoledLightBackground.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/theme/FdsTokens.java"

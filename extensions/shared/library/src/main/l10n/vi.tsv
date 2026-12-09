@@ -3657,3 +3657,5 @@ The sound plays %1$s ms after the picture.	Âm thanh phát sau hình ảnh %1$s 
 The sound plays %1$s ms before the picture.	Âm thanh phát trước hình ảnh %1$s ms.
 # context: summary of the Sound delay row when it's blank or 0
 The sound plays with the picture.	Âm thanh phát cùng lúc với hình ảnh.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Màu đen, hoặc màu nền bạn chọn, trong chế độ tối. Tắt đi để quay về màu xám đậm của Facebook mà không cần vá lại. Khởi động lại Facebook để thấy thay đổi.

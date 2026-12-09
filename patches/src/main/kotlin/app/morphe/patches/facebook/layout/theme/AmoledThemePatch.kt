@@ -29,6 +29,7 @@ import app.morphe.util.executeBytecode
 import app.morphe.util.onResources
 import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
@@ -48,6 +49,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableIntEncodedValue
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
 import app.morphe.patches.facebook.feed.refresh.enumConstant
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -335,6 +339,7 @@ private fun amoledThemeResourcePatch(background: () -> Int) = patch {
             val wrote = mutableSetOf<String>()
             val wroteAtNight = mutableSetOf<String>()
             val literals = mutableMapOf<String, Int>()
+            val nightLiterals = mutableMapOf<String, Int>()
 
             // Patcher 2.0 decodes only the files a patch asks for: an undecoded file does not exist yet.
             // Every configuration's colours and the default styles, for light mode's surfaces below.
@@ -350,6 +355,7 @@ private fun amoledThemeResourcePatch(background: () -> Int) = patch {
                             val value = color.textContent.trim()
                             if (path == DEFAULT_COLORS && value.startsWith("@color/")) references[name] = value.removePrefix("@color/")
                             if (path == DEFAULT_COLORS) argb(value)?.let { literals[name] = it }
+                            if (path == NIGHT_COLORS) argb(value)?.let { nightLiterals[name] = it }
                             val text = routeTwoValue(value, written) ?: continue
                             if (path == DEFAULT_COLORS) rewritten[name] = checkNotNull(argb(value)) else rewrittenAtNight += name
                             if (argb(value) != BLACK) {
@@ -398,12 +404,40 @@ private fun amoledThemeResourcePatch(background: () -> Int) = patch {
             writtenColours = writtenColoursTable(wrote, wroteAtNight, literals, references) { name ->
                 resourceIds.getOrNull(ResourceType.COLOR, name) ?: decodedColourId(name)
             }
+            // The colours Facebook had there, which the theme's switch puts back (#704).
+            originalColours = originalColoursTable(wrote, wroteAtNight, literals, nightLiterals, references) { name ->
+                resourceIds.getOrNull(ResourceType.COLOR, name) ?: decodedColourId(name)
+            }
         }
     }
 }
 
 /** The resources route two wrote its colour over, for AmoledResources.writtenColours ([writtenColoursTable]). */
 internal var writtenColours = ""
+
+/** Facebook's colours where route two wrote, for AmoledResources.originalColours ([originalColoursTable]). */
+internal var originalColours = ""
+
+/**
+ * AmoledResources.originalColours's table (#704): each colour resource route two wrote its colour
+ * over ([wrote] by default, [wroteAtNight] at night), as `"id=D[/N];..."` in hex and sorted by id,
+ * with the colours Facebook gave it. D is the default colour, read through one `@color/` reference,
+ * and N the night colour where route two wrote that one too. With the theme switched off the
+ * resources take these back. A resource whose colours can't be read that way is left out, since
+ * the table must give each colour it changes.
+ */
+internal fun originalColoursTable(
+    wrote: Set<String>,
+    wroteAtNight: Set<String>,
+    literals: Map<String, Int>,
+    nightLiterals: Map<String, Int>,
+    references: Map<String, String>,
+    id: (String) -> Long?,
+): String = (wrote + wroteAtNight).mapNotNull { name ->
+    val default = literals[name] ?: references[name]?.let { literals[it] } ?: return@mapNotNull null
+    val night = if (name in wroteAtNight) "/%08x".format(nightLiterals[name] ?: return@mapNotNull null) else ""
+    id(name)?.let { it to "%08x%s".format(default, night) }
+}.sortedBy { it.first }.joinToString(";") { (id, entry) -> "%x=%s".format(id, entry) }
 
 /**
  * AmoledResources.writtenColours's table: each colour resource route two wrote its colour over
@@ -589,8 +623,9 @@ val amoledThemePatch = patch(
         "save battery on OLED screens. Cards and menus stay a shade lighter than the page. Turn on Black cards in " +
         "Hushfacebook settings > Appearance to make them black too, and Lines between posts there for a thin gray " +
         "line between posts in the feed. Light background color there gives light mode a soft color in place of " +
-        "white. Turn on dark mode in Facebook first. It isn't " +
-        "selected by default because undoing it means patching again. Turn on Expert mode in Manager to pick it.",
+        "white. Turn on dark mode in Facebook first. A switch there turns the black off without patching again " +
+        "on Android 11 and newer. It isn't selected by default because it turns dark mode black as soon as it's " +
+        "patched in. Turn on Expert mode in Manager to pick it.",
     default = false,
 ) {
     category("Theme")
@@ -658,9 +693,11 @@ val amoledThemePatch = patch(
         // Route three. The palette tables, the top bar of the feed and each Litho component that
         // draws its own chrome all write a colour instead of asking for one, so no resolver and no
         // resource reaches them.
-        // Each reads AmoledTheme's page colour, so the Background color row reaches it (#214).
-        checkPageFields()
-        check(blackenColourLiterals() > 0) { "No dark colour written in code, so the chrome would stay grey" }
+        // Each reads a field of AmoledTheme's named for its grey, so the Background color row reaches
+        // it (#214) and the theme's switch can put the grey back (#704).
+        val greys = mutableSetOf<String>()
+        check(blackenColourLiterals(greys) > 0) { "No dark colour written in code, so the chrome would stay grey" }
+        addGreyFields(greys, background())
 
         // The colours Facebook writes for its dark theme only, past route three's greys: the Create
         // story tile's #333334 stayed grey with Black cards on (#191). Material You reads the same
@@ -698,6 +735,12 @@ val amoledThemePatch = patch(
             patchLog.warning("No colour route two wrote has a resource id, so the Background color row leaves layouts the patched colour")
         } else {
             fillWrittenColours(writtenColours)
+        }
+        // And the colours Facebook had there, which the resources take back with the switch off (#704).
+        if (originalColours.isEmpty()) {
+            patchLog.warning("No colour route two wrote has Facebook's own on record, so the AMOLED switch leaves layouts black")
+        } else {
+            fillOriginalColours(originalColours)
         }
         // And light mode's surfaces, which take the Light background color row's colour the same way.
         if (lightSurfaceColours.isEmpty()) {
@@ -1237,31 +1280,53 @@ internal fun BytecodePatchContext.hookFdsColorsResolvers(target: String) {
 }
 
 /**
- * Where route three reads the page's colour (issue #214): AmoledTheme's fields, which hold the
- * Background colour option's colour until the Background color row puts another in as Facebook
- * starts. A colour Facebook keeps in a long reads the long one.
+ * Where route three reads the page's colour: an AmoledTheme field per grey Facebook wrote, named
+ * these and the grey in hex ([greyField]), the same names AmoledTheme.GREY and GREY_WIDE give.
+ * Each holds the Background colour option's colour until the Background color row puts another in
+ * as Facebook starts (issue #214), or the grey its name gives with the theme switched off (#704). A
+ * colour Facebook keeps in a long reads a long field.
  */
-internal const val PAGE_FIELD = "$AMOLED->PAGE:I"
-internal const val PAGE_WIDE_FIELD = "$AMOLED->PAGE_WIDE:J"
+internal const val GREY_FIELD = "GREY_"
+internal const val GREY_WIDE_FIELD = "GREY_WIDE_"
 
-/** Checks AmoledTheme has the static fields [blackenColourLiterals] reads, as Material You checks its own. */
-internal fun BytecodePatchContext.checkPageFields() {
-    val fields = classDefBy(AMOLED).fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) }.map { "${it.name}:${it.type}" }
-    listOf(PAGE_FIELD, PAGE_WIDE_FIELD).map { it.substringAfter("->") }.forEach { field ->
-        if (field !in fields) throw PatchException("$AMOLED has no static $field for route three to read")
+/** The field route three reads in place of [colour], as `Lclass;->name:type`: a long one where Facebook kept it [wide]. */
+internal fun greyField(colour: Int, wide: Boolean): String =
+    if (wide) "$AMOLED->$GREY_WIDE_FIELD%08X:J".format(colour) else "$AMOLED->$GREY_FIELD%08X:I".format(colour)
+
+/**
+ * Adds each field of [greys] ([greyField]) that AmoledTheme hasn't got yet, public, static and
+ * volatile, starting with [colour], the patch's, so a class Facebook sets up before the extension
+ * reads its settings draws what the patch wrote, as it did with the colour itself in place.
+ */
+internal fun BytecodePatchContext.addGreyFields(greys: Set<String>, colour: Int) {
+    val theme = mutableClassDefBy(AMOLED)
+    val known = theme.staticFields.map { "${it.name}:${it.type}" }.toMutableSet()
+    for (grey in greys.sorted()) {
+        val field = grey.substringAfter("->")
+        if (!known.add(field)) continue
+        val type = field.substringAfter(':')
+        val start = if (type == "J") ImmutableLongEncodedValue(colour.toLong()) else ImmutableIntEncodedValue(colour)
+        theme.staticFields.add(
+            ImmutableField(
+                AMOLED, field.substringBefore(':'), type,
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.VOLATILE.value,
+                start, null, null,
+            ).toMutable(),
+        )
     }
 }
 
 /**
- * Route three over the whole app: each dark grey written in code reads the page's colour instead
- * ([PAGE_FIELD]), except in the [systemBarColourMethods]. The sweep reads every class and rewrites
- * only the classes that hold one, which takes about 30 seconds. Answers how many it rewrote.
+ * Route three over the whole app: each dark grey written in code reads a field holding the page's
+ * colour instead ([greyField]), except in the [systemBarColourMethods]. The sweep reads every class
+ * and rewrites only the classes that hold one, which takes about 30 seconds. Answers how many it
+ * rewrote, and adds each field it read to [greys] for [addGreyFields].
  *
  * The extension is skipped: its greys are its own, set a step above the page on purpose. Swept,
  * Lines between posts drew its #1D1E23 as black on black on the S22 (#206), and Black cards' button
  * fill, #262627, became the page's colour (#191).
  */
-internal fun BytecodePatchContext.blackenColourLiterals(): Int {
+internal fun BytecodePatchContext.blackenColourLiterals(greys: MutableSet<String> = mutableSetOf()): Int {
     val handsToBar = systemBarColourMethods()
     val owners = mutableSetOf<String>()
     classDefForEach { classDef ->
@@ -1269,7 +1334,7 @@ internal fun BytecodePatchContext.blackenColourLiterals(): Int {
         if (classDef.methods.any { it.hasDarkColor() }) owners += classDef.type
     }
     return owners.sumOf { type ->
-        mutableClassDefByOrNull(type)?.methods?.sumOf { if (handsToBar(it)) 0 else it.blackenDarkColors() } ?: 0
+        mutableClassDefByOrNull(type)?.methods?.sumOf { if (handsToBar(it)) 0 else it.blackenDarkColors(greys) } ?: 0
     }
 }
 
@@ -1392,6 +1457,14 @@ internal fun BytecodePatchContext.fillWrittenColours(table: String) {
     stub.returnEarly(table)
 }
 
+/** Puts [table] ([originalColoursTable]) in AmoledResources.originalColours, for the theme's switch (#704). */
+internal fun BytecodePatchContext.fillOriginalColours(table: String) {
+    val stub = mutableClassDefBy(AMOLED_RESOURCES).methods.singleOrNull {
+        it.name == "originalColours" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+    } ?: throw PatchException("AmoledResources has no originalColours() for the AMOLED switch")
+    stub.returnEarly(table)
+}
+
 /** Puts [table] ([lightSurfacesTable]) in AmoledResources.lightSurfaces, for the Light background color row. */
 internal fun BytecodePatchContext.fillLightSurfaces(table: String) {
     val stub = mutableClassDefBy(AMOLED_RESOURCES).methods.singleOrNull {
@@ -1449,26 +1522,28 @@ internal fun Method.hasDarkColor(): Boolean =
 
 /**
  * Replaces each dark grey that this method writes with a read of the page's colour, into the same
- * register. Answers how many it replaced.
+ * register, from the field named for that grey ([greyField]), which it adds to [greys]. Answers how
+ * many it replaced.
  *
  * A `const-wide/32` carries its value as a narrow literal too, so a colour kept in a long matches.
- * It reads [PAGE_WIDE_FIELD] with `sget-wide`: an int in its place leaves the long's upper register
+ * It reads a long field with `sget-wide`: an int in its place leaves the long's upper register
  * unset, and ART rejects the whole class ("register v0 has type IntegerConstant but expected
  * Long (Low Half)", a static initializer on 580 with every patch on). The long holds the colour as
  * `const-wide/32` sign-extends it. A `const` and a `const-wide/32` have an 8-bit register, and so do
  * both reads, and none of them branches, so nothing around it moves, as with Material You's reads.
  */
-internal fun MutableMethod.blackenDarkColors(): Int {
+internal fun MutableMethod.blackenDarkColors(greys: MutableSet<String>? = null): Int {
     val sites = (implementation ?: return 0).instructions.withIndex()
         .filter { it.value.isDarkColor() }
-        .map { Triple(it.index, (it.value as OneRegisterInstruction).registerA, it.value.opcode) }
+        .map { Triple(it.index, it.value, it.value.opcode) }
 
-    sites.asReversed().forEach { (index, register, opcode) ->
-        val page = when (opcode) {
-            Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32 -> "sget-wide v$register, $PAGE_WIDE_FIELD"
-            else -> "sget v$register, $PAGE_FIELD"
-        }
-        replaceInstruction(index, page)
+    sites.asReversed().forEach { (index, instruction, opcode) ->
+        val register = (instruction as OneRegisterInstruction).registerA
+        val colour = (instruction as NarrowLiteralInstruction).narrowLiteral
+        val wide = opcode == Opcode.CONST_WIDE_16 || opcode == Opcode.CONST_WIDE_32
+        val field = greyField(colour, wide)
+        greys?.add(field)
+        replaceInstruction(index, if (wide) "sget-wide v$register, $field" else "sget v$register, $field")
     }
     return sites.size
 }

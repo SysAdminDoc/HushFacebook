@@ -578,14 +578,22 @@ public class PatchFamilyTest {
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.VIDEO_BUFFER), true).get(0));
         Settings.VIDEO_BUFFER.resetToDefault();
         // The theme runs with its switches off, and paused: only Black cards and the lines step back.
-        assertEquals("AMOLED black theme: on (hushfacebook_amoled_flat_cards=off, hushfacebook_amoled_feed_gaps=off); "
-                        + "stays in while paused: AMOLED black theme",
+        assertEquals("AMOLED black theme: on (hushfacebook_amoled_black=on, hushfacebook_amoled_flat_cards=off, "
+                        + "hushfacebook_amoled_feed_gaps=off); stays in while paused: AMOLED black theme",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.AMOLED_THEME), false).get(0));
         Settings.AMOLED_FLAT_CARDS.save(true);
-        assertEquals("AMOLED black theme: on, its switches off while paused (saved hushfacebook_amoled_flat_cards=on, "
-                        + "hushfacebook_amoled_feed_gaps=off); stays in while paused: AMOLED black theme",
+        assertEquals("AMOLED black theme: on, its other switches off while paused (saved hushfacebook_amoled_black=on, "
+                        + "hushfacebook_amoled_flat_cards=on, hushfacebook_amoled_feed_gaps=off); stays in while paused: "
+                        + "AMOLED black theme",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.AMOLED_THEME), true).get(0));
         Settings.AMOLED_FLAT_CARDS.resetToDefault();
+        // Its own switch gives Facebook's dark gray back at the next start (#704), paused or not.
+        Settings.AMOLED_BLACK.save(false);
+        assertEquals("AMOLED black theme: disabled by its switch (hushfacebook_amoled_black=off, "
+                        + "hushfacebook_amoled_flat_cards=off, hushfacebook_amoled_feed_gaps=off); stays in while paused: "
+                        + "AMOLED black theme",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.AMOLED_THEME), false).get(0));
+        Settings.AMOLED_BLACK.resetToDefault();
         // The reel button has a switch now, so the report says what it's set to.
         assertEquals("Download any reel: on (hushfacebook_download_reels=on, hushfacebook_show_reel_download_button=on, "
                         + "hushfacebook_reel_cast_button=off, hushfacebook_copy_reel_caption=on, "

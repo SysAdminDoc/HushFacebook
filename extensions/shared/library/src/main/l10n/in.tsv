@@ -3657,3 +3657,5 @@ The sound plays %1$s ms after the picture.	Suara diputar %1$s ms setelah gambar.
 The sound plays %1$s ms before the picture.	Suara diputar %1$s ms sebelum gambar.
 # context: summary of the Sound delay row when it's blank or 0
 The sound plays with the picture.	Suara diputar bersamaan dengan gambar.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Hitam, atau warna latar pilihan kamu, di mode gelap. Matikan untuk kembali ke abu-abu gelap bawaan Facebook tanpa tambal ulang. Mulai ulang Facebook untuk melihat perubahannya.

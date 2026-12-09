@@ -3657,3 +3657,5 @@ The sound plays %1$s ms after the picture.	Le son passe %1$s ms après l'image.
 The sound plays %1$s ms before the picture.	Le son passe %1$s ms avant l'image.
 # context: summary of the Sound delay row when it's blank or 0
 The sound plays with the picture.	Le son passe en même temps que l'image.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Du noir, ou votre couleur de fond, en mode sombre. Désactivez l'option pour revenir au gris foncé de Facebook sans patcher à nouveau. Redémarrez Facebook pour voir le changement.

@@ -39,6 +39,11 @@ import app.morphe.extension.shared.Logger;
  * lists Facebook's colours in {@link #lightSurfaces}. With the row set, the table gives each the
  * row's fill of that colour ({@link AmoledLightBackground#fill}), in the default configuration only:
  * the dark style sets each of those surfaces itself, so dark mode never reads them.
+ *
+ * <p>With the theme switched off (issue #704, {@link AmoledSwitch}) the same resources take back
+ * the colours Facebook gave them, which the patch lists in {@link #originalColours}, by default and
+ * at night, so dark mode is Facebook's own gray again with no new patch. The Light background color
+ * row's surfaces still join them.
  */
 public final class AmoledResources {
 
@@ -62,6 +67,9 @@ public final class AmoledResources {
     }
 
     private static volatile Table table = parse(writtenColours());
+
+    /** {@link #originalColours} read once: index 0 to 3 the ids, default colours, night colours and whether each has one. */
+    private static volatile int[][] originals = parseOriginals(originalColours());
 
     /**
      * The start of the name of each colour resource the patch adds for a light surface, before
@@ -98,6 +106,70 @@ public final class AmoledResources {
     @Nullable
     public static String writtenColours() {
         return null;
+    }
+
+    /**
+     * Filled in by the patch (#704): each colour resource route two wrote its colour over, as
+     * {@code "id=D[/N];..."} in hex, with the colours Facebook gave it: {@code D} by default and
+     * {@code N} at night where route two wrote that one too, eight hex digits each.
+     */
+    @Nullable
+    public static String originalColours() {
+        return null;
+    }
+
+    /**
+     * {@link #originalColours}' entries, sorted by id: index 0 to 3 of the answer are the ids, the
+     * default colours, the night colours and, as 0 or 1, whether each has one. An entry it can't read
+     * is left out, as in {@link #parse}, and so is a second one for the same id.
+     */
+    static int[][] parseOriginals(@Nullable String text) {
+        String[] entries = text == null || text.isEmpty() ? new String[0] : text.split(";");
+        long[] order = new long[entries.length];
+        int[] ids = new int[entries.length];
+        int[] defaults = new int[entries.length];
+        int[] nights = new int[entries.length];
+        int[] hasNight = new int[entries.length];
+        int count = 0;
+        for (String entry : entries) {
+            int equals = entry.indexOf('=');
+            if (equals <= 0) continue;
+            try {
+                int id = (int) Long.parseLong(entry.substring(0, equals), 16);
+                String[] values = entry.substring(equals + 1).split("/", -1);
+                if (values.length > 2) continue;
+                defaults[count] = (int) Long.parseLong(values[0], 16);
+                nights[count] = values.length == 2 ? (int) Long.parseLong(values[1], 16) : 0;
+                hasNight[count] = values.length == 2 ? 1 : 0;
+                // An app's resource ids are positive, so the id in the high half sorts by id.
+                order[count] = ((long) id) << 32 | count;
+                ids[count] = id;
+                count++;
+            } catch (NumberFormatException unreadable) {
+                Logger.printInfo(() -> "AMOLED: left out an unreadable original colour entry", unreadable);
+            }
+        }
+        long[] sorted = Arrays.copyOf(order, count);
+        Arrays.sort(sorted);
+        int[][] kept = new int[4][count];
+        int size = 0;
+        for (long pair : sorted) {
+            int at = (int) pair;
+            if (size > 0 && kept[0][size - 1] == ids[at]) continue;
+            kept[0][size] = ids[at];
+            kept[1][size] = defaults[at];
+            kept[2][size] = nights[at];
+            kept[3][size] = hasNight[at];
+            size++;
+        }
+        return new int[][] {Arrays.copyOf(kept[0], size), Arrays.copyOf(kept[1], size), Arrays.copyOf(kept[2], size),
+                Arrays.copyOf(kept[3], size)};
+    }
+
+    /** Package-visible for tests: puts a list of {@link #originalColours}'s form in use. */
+    static void useOriginals(@Nullable String text) {
+        originals = parseOriginals(text);
+        loader = null;
     }
 
     /**
@@ -186,11 +258,14 @@ public final class AmoledResources {
     /**
      * Whether a table is wanted: the Background color row has a colour in place of the patch's and
      * route two wrote resources for it, or the Light background color row has one and the build has
-     * light surfaces for it.
+     * light surfaces for it. With the theme switched off, Facebook's colours go back where the patch
+     * listed them (#704).
      */
     static boolean inUse() {
-        return (AmoledTheme.background() != AmoledTheme.written() && table.ids.length > 0)
-                || (AmoledTheme.lightBackground() != 0 && lightColours.length > 0);
+        boolean dark = AmoledSwitch.off()
+                ? originals[0].length > 0
+                : AmoledTheme.background() != AmoledTheme.written() && table.ids.length > 0;
+        return dark || (AmoledTheme.lightBackground() != 0 && lightColours.length > 0);
     }
 
     /**
@@ -315,14 +390,17 @@ public final class AmoledResources {
     /**
      * The loader for the rows' colours, made the first time: route two's resources while the
      * Background color row has a colour of its own, and the light surfaces while the Light
-     * background color row has one.
+     * background color row has one. With the theme switched off, Facebook's colours take route
+     * two's resources back instead (#704).
      */
     @Nullable
     private static ResourcesLoader loader(Context context) throws Exception {
         ResourcesLoader known = loader;
         if (known != null) return known;
         int colour = AmoledTheme.background();
-        int[][] given = colour == AmoledTheme.written() || table.ids.length == 0
+        boolean off = AmoledSwitch.off();
+        int[][] given = off ? originals
+                : colour == AmoledTheme.written() || table.ids.length == 0
                 ? new int[][] {new int[0], new int[0], new int[0], new int[0]}
                 : colours(table, colour, AmoledTheme.pageColour(context));
         int row = AmoledTheme.lightBackground();
@@ -340,8 +418,8 @@ public final class AmoledResources {
         ResourcesLoader made = maker.make(bytes);
         loader = made;
         int lightCount = light;
-        Logger.printDebug(() -> "AMOLED: " + (ids.length - lightCount) + " colour resources take the Background color, "
-                + lightCount + " the Light background color");
+        String takes = off ? " colour resources take Facebook's colours back, " : " colour resources take the Background color, ";
+        Logger.printDebug(() -> "AMOLED: " + (ids.length - lightCount) + takes + lightCount + " the Light background color");
         return made;
     }
 

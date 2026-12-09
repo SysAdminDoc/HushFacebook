@@ -46,11 +46,13 @@ public final class CommentTimeColour {
 
     /** The time's colour, as the row was about to draw it. Gives the colour to draw. */
     public static int commentTime(int color) {
-        boolean amoled = SettingsStatus.amoledTheme();
+        boolean dark = DarkMode.on();
+        // Switched off, AMOLED leaves dark mode to Facebook; light mode's row still stands (#704).
+        boolean amoled = SettingsStatus.amoledTheme() && !(dark && AmoledSwitch.off());
         boolean materialYou = MaterialYouSwitch.on();
         if (!amoled && !materialYou) return color;
         HookStatus.invoked(amoled ? FamilyNames.AMOLED_THEME : FamilyNames.MATERIAL_YOU_THEME);
-        return commentTime(color, amoled, materialYou, DarkMode.on());
+        return commentTime(color, amoled, materialYou, dark);
     }
 
     /** {@link #commentTime(int)} with the themes in the build and Facebook's dark answer given. */

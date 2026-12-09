@@ -4,7 +4,9 @@
  */
 package app.morphe.extension.facebook.theme;
 
-/** The AMOLED theme's Background colour, set from tests in other packages. */
+import app.morphe.extension.facebook.settings.Settings;
+
+/** The AMOLED theme's Background colour and its switch, set from tests in other packages. */
 public final class AmoledForTests {
     private AmoledForTests() {
     }
@@ -19,9 +21,18 @@ public final class AmoledForTests {
         AmoledTheme.useLight(colour);
     }
 
-    /** Back to the black the patch fills in, and no Light background color. */
+    /** Saves the theme's switch as {@code on} with the theme in the build, read afresh as a new start reads it (#704). */
+    public static void switchTo(boolean on) {
+        Settings.AMOLED_BLACK.save(on);
+        AmoledSwitch.forgetForTests();
+        AmoledSwitch.inBuildForTests = true;
+    }
+
+    /** Back to the black the patch fills in, no Light background color, and the switch as it starts. */
     public static void reset() {
         AmoledTheme.useBackground(0xFF000000);
         AmoledTheme.useLight(0);
+        Settings.AMOLED_BLACK.resetToDefault();
+        AmoledSwitch.forgetForTests();
     }
 }

@@ -36,6 +36,7 @@ import app.morphe.extension.facebook.media.SurfaceQuality;
 import app.morphe.extension.facebook.navigation.FeedsSubtab;
 import app.morphe.extension.facebook.navigation.HiddenTabs;
 import app.morphe.extension.facebook.navigation.StartTab;
+import app.morphe.extension.facebook.theme.MaterialYouSwitch;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -190,6 +191,13 @@ public class HushfacebookPreferenceFragmentTest {
             // the downloads share.
             for (BooleanSetting setting : PatchFamily.ENTRY_SWITCHES) switchKeys.add(setting.key);
             for (BooleanSetting setting : PatchFamily.DOWNLOAD_SWITCHES) switchKeys.add(setting.key);
+            // Material You, on by default, needs the black page, so the AMOLED switch hides while it
+            // runs (#704). SettingsNavigationTest shows it with Material You out.
+            assertTrue(MaterialYouSwitch.switchedOn());
+            assertTrue(switchKeys.remove(Settings.AMOLED_BLACK.key));
+            for (Preference row : rows) {
+                assertFalse("the AMOLED switch shows while Material You runs", Settings.AMOLED_BLACK.key.equals(row.getKey()));
+            }
             Set<String> shown = new HashSet<>();
             Preference stays = null;
             for (Preference row : rows) {

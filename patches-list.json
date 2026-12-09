@@ -6,7 +6,7 @@
   "patches": [
     {
       "name": "AMOLED black theme",
-      "description": "Makes Facebook's dark mode black, or a dark color you pick, instead of dark gray, which can save battery on OLED screens. Cards and menus stay a shade lighter than the page. Turn on Black cards in Hushfacebook settings > Appearance to make them black too, and Lines between posts there for a thin gray line between posts in the feed. Light background color there gives light mode a soft color in place of white. Turn on dark mode in Facebook first. It isn't selected by default because undoing it means patching again. Turn on Expert mode in Manager to pick it.",
+      "description": "Makes Facebook's dark mode black, or a dark color you pick, instead of dark gray, which can save battery on OLED screens. Cards and menus stay a shade lighter than the page. Turn on Black cards in Hushfacebook settings > Appearance to make them black too, and Lines between posts there for a thin gray line between posts in the feed. Light background color there gives light mode a soft color in place of white. Turn on dark mode in Facebook first. A switch there turns the black off without patching again on Android 11 and newer. It isn't selected by default because it turns dark mode black as soon as it's patched in. Turn on Expert mode in Manager to pick it.",
       "category": "Theme",
       "use": false,
       "dependencies": [
@@ -3683,7 +3683,7 @@
     },
     {
       "name": "Post menu items",
-      "description": "Lets you hide rows you never use from the three-dot menu of posts and reels, such as Interested, Not interested or Cast, so you can't tap them by accident. Nothing is hidden until you pick. Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. They're all in Hushfacebook settings > News feed.",
+      "description": "Lets you hide rows you never use from the three-dot menu of posts and reels, such as Interested, Not interested or Cast, so you can't tap them by accident, and put the rows you use most on top. Nothing changes until you pick. Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. They're all in Hushfacebook settings > News feed.",
       "category": "Interface",
       "use": true,
       "dependencies": [

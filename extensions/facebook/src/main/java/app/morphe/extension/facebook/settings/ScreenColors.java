@@ -39,6 +39,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import app.morphe.extension.facebook.theme.AmoledSwitch;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.ForceDarkMode;
 import app.morphe.extension.facebook.theme.MaterialYouSwitch;
@@ -230,7 +231,8 @@ final class ScreenColors {
      * the Background row while that theme is switched on, so a colour saved before it doesn't count then.
      */
     static ScreenColors black() {
-        if (!PatchFamily.AMOLED_THEME.inBuild() || materialYou()) return DEFAULT;
+        // Switched off, dark mode is Facebook's gray, so the page needn't match a Background color (#704).
+        if (!PatchFamily.AMOLED_THEME.inBuild() || materialYou() || AmoledSwitch.off()) return DEFAULT;
         int[] surfaces = AmoledTheme.surfaces();
         if (surfaces[0] == Color.BLACK) return DEFAULT;
         ScreenColors colors = tinted;

@@ -3657,3 +3657,5 @@ The sound plays %1$s ms after the picture.	Ses görüntüden %1$s ms sonra gelir
 The sound plays %1$s ms before the picture.	Ses görüntüden %1$s ms önce gelir.
 # context: summary of the Sound delay row when it's blank or 0
 The sound plays with the picture.	Ses görüntüyle birlikte gelir.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Karanlık modda siyah ya da seçtiğiniz arka plan rengi. Yeniden yamalamadan Facebook'un koyu grisine dönmek için kapatın. Değişikliği görmek için Facebook'u yeniden başlatın.

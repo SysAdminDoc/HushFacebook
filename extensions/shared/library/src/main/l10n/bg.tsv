@@ -3657,3 +3657,5 @@ The sound plays %1$s ms after the picture.	Звукът върви %1$s ms сл�
 The sound plays %1$s ms before the picture.	Звукът върви %1$s ms преди картината.
 # context: summary of the Sound delay row when it's blank or 0
 The sound plays with the picture.	Звукът върви заедно с картината.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Черно или избраният от теб цвят на фона в тъмния режим. Изключи го, за да се върнеш към тъмносивото на Facebook, без да пачваш отново. Рестартирай Facebook, за да видиш промяната.

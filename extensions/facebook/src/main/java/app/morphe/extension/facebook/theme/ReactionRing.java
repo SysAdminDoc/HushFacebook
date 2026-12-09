@@ -5,7 +5,6 @@
 package app.morphe.extension.facebook.theme;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
-import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
@@ -36,7 +35,8 @@ public final class ReactionRing {
 
     /** The ring colour the facepile was about to be made with. Gives the colour to make it with. */
     public static int ring(int color) {
-        boolean amoled = SettingsStatus.amoledTheme();
+        // Switched off, AMOLED leaves dark mode to Facebook (#704).
+        boolean amoled = AmoledSwitch.on();
         boolean materialYou = MaterialYouSwitch.on();
         if (!amoled && !materialYou) return color;
         HookStatus.invoked(amoled ? FamilyNames.AMOLED_THEME : FamilyNames.MATERIAL_YOU_THEME);
@@ -63,7 +63,8 @@ public final class ReactionRing {
      * mode and a build with neither theme come back as they were.
      */
     public static int pile(int color) {
-        boolean amoled = SettingsStatus.amoledTheme();
+        // Switched off, AMOLED leaves dark mode to Facebook (#704).
+        boolean amoled = AmoledSwitch.on();
         boolean materialYou = MaterialYouSwitch.on();
         if (!amoled && !materialYou) return color;
         HookStatus.invoked(amoled ? FamilyNames.AMOLED_THEME : FamilyNames.MATERIAL_YOU_THEME);

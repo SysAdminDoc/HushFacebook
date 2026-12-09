@@ -405,9 +405,10 @@ public enum PatchFamily {
     AD_PREFETCH(FamilyNames.AD_PREFETCH, "adPrefetch", "No ads downloaded in advance"),
     AD_TELEMETRY(FamilyNames.AD_TELEMETRY, "adTelemetry", "No ad tracking"),
     AUDIENCE_NETWORK(FamilyNames.AUDIENCE_NETWORK, "audienceNetwork", "No Facebook ads in other apps"),
-    // The theme is written into the APK and stays; Pause takes Black cards back to near black and the lines away.
-    AMOLED_THEME(FamilyNames.AMOLED_THEME, "amoledTheme", FamilyNames.AMOLED_THEME, Settings.AMOLED_FLAT_CARDS,
-            Settings.AMOLED_FEED_GAPS),
+    // Written into the APK; its switch puts Facebook's dark gray back at the next start (#704), but a
+    // pause keeps it as saved. Pause takes Black cards back to near black and the lines away.
+    AMOLED_THEME(FamilyNames.AMOLED_THEME, "amoledTheme", FamilyNames.AMOLED_THEME, Settings.AMOLED_BLACK,
+            Settings.AMOLED_FLAT_CARDS, Settings.AMOLED_FEED_GAPS),
     // Written into the APK too, but its switch puts Facebook's colours back at the next start (D#527), and Pause with it.
     MATERIAL_YOU_THEME(FamilyNames.MATERIAL_YOU_THEME, "materialYouTheme", null, Settings.MATERIAL_YOU),
     // No switch: a list picks the accent, and Pause makes it read Facebook's blue, so nothing stays in.
@@ -645,8 +646,8 @@ public enum PatchFamily {
     /**
      * "on", "disabled by its switch" or "disabled while paused", then the saved switches. A
      * family with independent switches is on while either is. Options need their main switch. A
-     * family set by its list says so, with its switches saved beside the list. The AMOLED theme is
-     * on either way, its switches being options on it.
+     * family set by its list says so, with its switches saved beside the list. The AMOLED theme
+     * follows its own switch alone, paused or not, its other switches being options on it.
      */
     private String reportLine(boolean paused) {
         StringBuilder line = new StringBuilder(patchName).append(": ");
@@ -711,9 +712,11 @@ public enum PatchFamily {
         if (this == BOTTOM_TAB_BAR) {
             anyOn |= !Settings.TOP_BAR_COLOR.savedValue().isEmpty() || !Settings.HOME_FEED_PICTURE.savedValue().isEmpty();
         }
-        // The theme runs with its switches off and while paused: they only flatten the cards and draw the lines.
+        // The theme runs while paused and with its other switches off: they only flatten the cards and
+        // draw the lines. Its own switch gives Facebook's dark gray back, paused or not (#704).
         if (this == AMOLED_THEME) {
-            line.append(paused ? "on, its switches off while paused (saved " : "on (");
+            line.append(!Settings.AMOLED_BLACK.savedValue() ? "disabled by its switch ("
+                    : paused ? "on, its other switches off while paused (saved " : "on (");
         } else {
             line.append(paused ? "disabled while paused (saved " : anyOn ? "on (" : "disabled by its switch (");
         }
@@ -775,7 +778,8 @@ public enum PatchFamily {
         LogBufferManager.registerReportSection(NetworkUsage.REPORT);
         LogBufferManager.registerReportSection(VideoStarts.REPORT);
         for (PatchFamily family : values()) {
-            // The theme's hooks run paused too: only Black cards, its one switch, steps back.
+            // The theme's hooks run paused too: only Black cards and the lines step back, and its own
+            // switch keeps what was saved (#704).
             if ((family.switches.isEmpty() && family.choice == null) || family == AMOLED_THEME) {
                 HookStatus.runsWhilePaused(family.patchName);
             }

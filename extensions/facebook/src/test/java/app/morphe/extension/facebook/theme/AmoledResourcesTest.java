@@ -159,13 +159,11 @@ public class AmoledResourcesTest {
         assertEquals(0xFF000000, AmoledTheme.apply(0xFF000000, Token.WASH));
     }
 
-    /** Route three reads PAGE and PAGE_WIDE, and a long holds the colour as const-wide/32 sign-extends it. */
+    /** The row's colour stands in for the patch's, which stays known (AmoledSwitchTest has route three's fields). */
     @Test
     public void theRowsColourGoesWhereRouteThreeReadsIt() {
         AmoledTheme.useBackground(0xFF000000);
         AmoledTheme.use(NAVY, AmoledBackground.lightestStep(NAVY));
-        assertEquals(NAVY, AmoledTheme.PAGE);
-        assertEquals((long) NAVY, AmoledTheme.PAGE_WIDE);
         assertEquals(NAVY, AmoledTheme.background());
         assertEquals("the patch's colour stays what the row stands in for", 0xFF000000, AmoledTheme.written());
     }

@@ -3661,3 +3661,5 @@ The sound plays %1$s ms after the picture.	聲音比畫面晚 %1$s 毫秒。
 The sound plays %1$s ms before the picture.	聲音比畫面早 %1$s 毫秒。
 # context: summary of the Sound delay row when it's blank or 0
 The sound plays with the picture.	聲音與畫面同步。
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	深色模式使用黑色或你選的背景顏色。關閉後不必重新修補即可恢復 Facebook 的深灰色。重新啟動 Facebook 後生效。

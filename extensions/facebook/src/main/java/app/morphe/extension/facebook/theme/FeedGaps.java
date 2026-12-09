@@ -76,10 +76,11 @@ public final class FeedGaps {
 
     /**
      * Whether lines are drawn: the switch on, the settings ready and Facebook's dark mode said on.
-     * Said, since its light feed has a gray gap of its own and a dark line there would show.
+     * Said, since its light feed has a gray gap of its own and a dark line there would show. Not
+     * with the theme switched off, where the page is Facebook's gray again (#704).
      */
     static boolean on() {
-        return Utils.settingsReady() && Settings.AMOLED_FEED_GAPS.get() && DarkMode.saidOn();
+        return Utils.settingsReady() && Settings.AMOLED_FEED_GAPS.get() && DarkMode.saidOn() && !AmoledSwitch.off();
     }
 
     /** The line's colour: {@link #LINE_STEP} above the page's colour. */

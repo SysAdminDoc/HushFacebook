@@ -4137,6 +4137,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_amoled_flat_cards", FALSE, true);
 
     /**
+     * With the AMOLED black theme in the build, whether it runs (#704). Off, dark mode keeps
+     * Facebook's own dark gray with no new patch ({@link app.morphe.extension.facebook.theme.AmoledSwitch}),
+     * and light mode's Light background color still works. Its resources go back as Facebook starts,
+     * so a change brings up the restart row. Starts on: picking the patch in Manager asked for the
+     * theme. A pause leaves it as saved, as the theme stayed in while paused before it had a switch.
+     */
+    public static final BooleanSetting AMOLED_BLACK =
+            new BooleanSetting("hushfacebook_amoled_black", TRUE, true);
+
+    /**
      * With the Material You theme in the build, whether it runs (D#527). Off, Facebook keeps the
      * colours it has without the theme, AMOLED's with that one in the build, with no new patch
      * ({@link app.morphe.extension.facebook.theme.MaterialYouSwitch}). Its resources go back as

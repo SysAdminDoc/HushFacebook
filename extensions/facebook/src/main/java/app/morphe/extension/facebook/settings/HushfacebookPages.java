@@ -45,6 +45,7 @@ import app.morphe.extension.facebook.settings.SettingsRows.ExportRow;
 import app.morphe.extension.facebook.settings.SettingsRows.FontRow;
 import app.morphe.extension.facebook.settings.SettingsRows.PictureRow;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
+import app.morphe.extension.facebook.theme.AmoledSwitch;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.MarkColors;
 import app.morphe.extension.facebook.theme.MaterialYouSwitch;
@@ -256,6 +257,13 @@ final class HushfacebookPages {
                             + "switch. Restart Facebook to see the change.")));
         }
         if (build.contains(PatchFamily.AMOLED_THEME)) {
+            // Its resources go back as Facebook starts, which needs Android 11's resource loaders, and
+            // Material You running keeps it on, as it recolours the same greys (#704).
+            if (!materialYou && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                appearance.addPreference(toggle(context, Settings.AMOLED_BLACK,
+                        L10n.t("Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray "
+                                + "without patching again. Restart Facebook to see the change.")));
+            }
             // Read once as Facebook starts (#214). Material You recolours the same greys, light mode's too,
             // so it has neither row while it's switched on.
             if (!materialYou) {
@@ -401,7 +409,8 @@ final class HushfacebookPages {
     static void patched(HushfacebookPreferenceFragment page, PreferenceScreen screen, Context context,
             Set<PatchFamily> build) {
         if (build.contains(PatchFamily.AD_PREFETCH) || build.contains(PatchFamily.AD_TELEMETRY)
-                || build.contains(PatchFamily.AUDIENCE_NETWORK) || build.contains(PatchFamily.AMOLED_THEME)
+                || build.contains(PatchFamily.AUDIENCE_NETWORK)
+                || (build.contains(PatchFamily.AMOLED_THEME) && !AmoledSwitch.off())
                 || build.contains(PatchFamily.RESTORE_TRUST)
                 || build.contains(PatchFamily.INSTALL_BESIDE_META_APPS) || build.contains(PatchFamily.OPEN_IN_FACEBOOK)) {
             PreferenceCategory patched = category(screen, L10n.t("Built-in changes"));
@@ -417,7 +426,8 @@ final class HushfacebookPages {
                 patched.addPreference(mark(info(context, L10n.t(PatchFamily.AUDIENCE_NETWORK.staysWhilePaused),
                         L10n.t("Facebook doesn't show its ads inside other apps on this phone.")), SettingsIcons.NETWORK));
             }
-            if (build.contains(PatchFamily.AMOLED_THEME)) {
+            // Switched off for this start, the theme isn't a change in effect (#704).
+            if (build.contains(PatchFamily.AMOLED_THEME) && !AmoledSwitch.off()) {
                 patched.addPreference(mark(info(context, L10n.t(PatchFamily.AMOLED_THEME.staysWhilePaused),
                         amoledSummary(AmoledTheme.background())), SettingsIcons.MOON));
             }

@@ -2506,6 +2506,32 @@ public class SettingsNavigationTest {
         }
     }
 
+    /**
+     * Issue #704: with AMOLED in the build, Appearance has its switch, on by default, so going back
+     * to Facebook's own dark gray needs no new patch. Material You keeps the theme on and hides the
+     * switch, and a build without the theme has none.
+     */
+    @Test
+    public void appearanceHasTheAmoledSwitchWithoutMaterialYou() {
+        page.navigation.navigate("Appearance");
+        Preference amoled = page.findPreference(Settings.AMOLED_BLACK.key);
+        assertNotNull("the AMOLED switch", amoled);
+        assertEquals("AMOLED black theme", amoled.getTitle().toString());
+        assertTrue(amoled.getSummary().toString(), amoled.getSummary().toString().contains("Facebook's own dark gray"));
+        assertTrue("on by default", ((SwitchPreference) amoled).isChecked());
+
+        PatchFamily.inBuildForTests.add(PatchFamily.MATERIAL_YOU_THEME);
+        recreate();
+        page.navigation.navigate("Appearance");
+        assertNull("Material You keeps the theme on", page.findPreference(Settings.AMOLED_BLACK.key));
+
+        PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
+        PatchFamily.inBuildForTests.remove(PatchFamily.AMOLED_THEME);
+        recreate();
+        page.navigation.navigate("Appearance");
+        assertNull("a build without the theme", page.findPreference(Settings.AMOLED_BLACK.key));
+    }
+
     private void recreate() {
         controller.recreate();
         ShadowLooper.idleMainLooper();

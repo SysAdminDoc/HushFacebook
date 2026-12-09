@@ -20,8 +20,8 @@ import org.junit.Test
 class DefaultSelectionPolicyTest {
     /** The patches left out of the default selection, and why each one is. */
     private val keptOptIn = mapOf(
-        "AMOLED black theme" to "It has no switch: it writes black into Facebook's dark mode resources and code " +
-            "when you patch, so taking it back out means patching again.",
+        "AMOLED black theme" to "Its switch starts on, since picking the theme asks for it, so it would turn " +
+            "everyone's dark mode black as soon as it's patched in. Turning it off later needs no repatch (#704).",
         "Material You theme" to "Its switch starts on, since picking the theme asks for it, so it would recolour " +
             "everyone's Facebook as soon as it's patched in. Turning it off later needs no repatch (D#527).",
         "Disable Play Store updates" to "It raises the version code in the manifest, so a later build without it " +

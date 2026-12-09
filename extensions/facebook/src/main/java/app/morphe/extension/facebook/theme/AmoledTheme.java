@@ -14,6 +14,8 @@ import android.graphics.Color;
 
 import androidx.annotation.Nullable;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -52,9 +54,15 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>The Background color row in Hushfacebook's settings swaps that colour once Facebook is running
  * (issue #214, {@link #load}). The patch wrote its colour into resources and code, so route three
- * reads {@link #PAGE} where the patch wrote one, {@link AmoledResources} gives the resources the
- * row's colour as each activity is created, and route one and the colour resource reads take the
- * patch's colour ({@link #written}) wherever it still comes through as the row's.
+ * reads a field of this class where the patch wrote one ({@link #GREY}), {@link AmoledResources}
+ * gives the resources the row's colour as each activity is created, and route one and the colour
+ * resource reads take the patch's colour ({@link #written}) wherever it still comes through as the
+ * row's.
+ *
+ * <p>The theme's switch turns all of it off with no new patch (issue #704, {@link AmoledSwitch}):
+ * off, each route answers Facebook's own colour in dark mode, route three's fields take back the
+ * greys Facebook wrote, and the resources take back Facebook's colours as Facebook starts. Light
+ * mode's Light background color row works either way.
  *
  * <p>{@link #apply} runs for each colour on each layout pass. Thus it makes no object and writes no
  * log. The one thing it adds is a count in Hook status, a hash lookup and an increment once the
@@ -314,15 +322,17 @@ public final class AmoledTheme {
     private static int background = written;
 
     /**
-     * Route three's colour. Each dark grey Facebook writes in its code reads this field where the
-     * patch once wrote its colour, so the Background color row reaches them too (issue #214). It's
-     * {@link #written} until {@link #load} reads the row, so a class Facebook sets up before that
-     * keeps the patch's colour.
+     * Route three's fields. Each dark grey Facebook writes in its code reads a static field of this
+     * class where the patch once wrote its colour, so the Background color row reaches them too
+     * (issue #214). The patch adds one field per grey, named this and the grey Facebook wrote in
+     * hex ({@code GREY_FF252728}), each holding {@link #written} until {@link #load} reads the row,
+     * so a class Facebook sets up before that keeps the patch's colour. Named for the grey, a field
+     * can give it back once the switch is off (issue #704, {@link #setGreys}).
      */
-    public static volatile int PAGE = written;
+    static final String GREY = "GREY_";
 
-    /** {@link #PAGE} as the long a {@code const-wide/32} gave, sign extended the same way. */
-    public static volatile long PAGE_WIDE = written;
+    /** {@link #GREY}'s counterpart for a grey Facebook keeps in a long, which {@code const-wide/32} gave sign extended. */
+    static final String GREY_WIDE = "GREY_WIDE_";
 
     /**
      * How far above the background its lightest surface sits: {@link #lightestStep} as the patch
@@ -380,7 +390,7 @@ public final class AmoledTheme {
      * smaller ({@link #scaled}) and a text role comes back lifted ({@link #foreground}). With Black
      * cards on, a raised surface comes back as the background colour and a secondary button's fill
      * as {@link #buttonFill}. In light mode a Light background color takes Facebook's whites
-     * ({@link #light}).
+     * ({@link #light}). With the theme switched off, dark mode keeps Facebook's colour (#704).
      */
     public static int apply(int color, Object token) {
         HookStatus.invoked(FamilyNames.AMOLED_THEME);
@@ -388,6 +398,7 @@ public final class AmoledTheme {
         if (lightBackground != 0 && !DarkMode.on()) {
             return token instanceof Enum ? light(color, ((Enum<?>) token).name()) : color;
         }
+        if (AmoledSwitch.off()) return color;
         // A background whose resource still holds the patch's colour, read past AmoledResources'
         // table, takes the row's (#214). Before the grey test: the patch's colour needn't be grey.
         // Not when the patch wrote black: Facebook's own black reads the same, and stays black.
@@ -452,10 +463,12 @@ public final class AmoledTheme {
      * <p>Only a Background colour the patch let through with a smaller step ({@link #lightestStep})
      * gets this. On black and every colour that keeps Facebook's own text readable, each colour
      * comes back as it came, as it does for any other token, a translucent colour, and text darker
-     * than the surface. Material You asks the same after it recolours a text role.
+     * than the surface. Material You asks the same after it recolours a text role. Switched off, the
+     * theme's surfaces are Facebook's, so its text is too (#704).
      */
     static int foreground(int color, String token) {
         if (step >= LIGHTEST_STEP || (color >>> 24) != 0xFF || !TEXT_TOKENS.contains(token)) return color;
+        if (AmoledSwitch.off()) return color;
         double needs = TEXT_CONTRAST * (textSurface + 0.05) - 0.05;
         double luminance = TonePalette.luminance(color);
         if (luminance >= needs || luminance <= textSurface) return color;
@@ -646,7 +659,7 @@ public final class AmoledTheme {
      */
     public static int flexBanner(int color) {
         HookStatus.invoked(FamilyNames.AMOLED_THEME);
-        if (!DarkMode.on() || (color >>> 24) != 0xFF) return color;
+        if (!DarkMode.on() || (color >>> 24) != 0xFF || AmoledSwitch.off()) return color;
         if (isDarkNeutral(color, MAX_CHANNEL)) return background;
         int red = ((color >> 16) & 0xFF) - ((background >> 16) & 0xFF);
         int green = ((color >> 8) & 0xFF) - ((background >> 8) & 0xFF);
@@ -674,7 +687,10 @@ public final class AmoledTheme {
      */
     public static int darkBranch(int color) {
         HookStatus.invoked(FamilyNames.AMOLED_THEME);
-        if (color == BLACK || !isDarkNeutral(color, MAX_SERVER_CARD_CHANNEL) || !DarkMode.on() || !flatCards()) return color;
+        if (color == BLACK || !isDarkNeutral(color, MAX_SERVER_CARD_CHANNEL) || !DarkMode.on() || !flatCards()
+                || AmoledSwitch.off()) {
+            return color;
+        }
         return background;
     }
 
@@ -700,7 +716,9 @@ public final class AmoledTheme {
      * when the build has no {@link #PAGE_COLOUR}.
      */
     public static int tokenResource(int id, @Nullable Context context, Object token) {
-        if (id == 0 || context == null || !(token instanceof Enum) || !DarkMode.on() || !flatCards()) return id;
+        if (id == 0 || context == null || !(token instanceof Enum) || !DarkMode.on() || !flatCards() || AmoledSwitch.off()) {
+            return id;
+        }
         if (!BACKGROUND_TOKENS.contains(((Enum<?>) token).name())) return id;
         int color;
         try {
@@ -808,10 +826,11 @@ public final class AmoledTheme {
     /**
      * Whether route four's rule takes [color] as one of AMOLED's, black and the Background colour
      * included, even where it gives the colour back as it came. With a Background colour of
-     * #212121 a card's #333334 comes back as #333334, so only this says AMOLED decided it.
+     * #212121 a card's #333334 comes back as #333334, so only this says AMOLED decided it. Never
+     * with the theme switched off (#704).
      */
     static boolean ownsWithoutToken(int color) {
-        return isDarkNeutral(color, MAX_SERVER_CARD_CHANNEL) && DarkMode.on();
+        return isDarkNeutral(color, MAX_SERVER_CARD_CHANNEL) && DarkMode.on() && !AmoledSwitch.off();
     }
 
     /** Route four's rule for a colour that comes with no token. With Black cards on, a card's grey takes the page's colour too. */
@@ -857,8 +876,9 @@ public final class AmoledTheme {
     public static int getColor(TypedArray array, int index, int fallback) {
         int color = array.getColor(index, fallback);
         if (color != background && color != written) return color;
-        // In dark mode only the patch's colour under the row's needs the id.
-        if (DarkMode.on() && (color != written || background == written)) return color;
+        // In dark mode only the patch's colour under the row's needs the id, or any of route two's
+        // with the theme switched off.
+        if (DarkMode.on() && (color != written || background == written) && !AmoledSwitch.off()) return color;
         return resourceColour(color, array.getResourceId(index, 0));
     }
 
@@ -866,11 +886,12 @@ public final class AmoledTheme {
      * Resource {@code id}'s colour as it should read: Facebook's own in light mode where route two
      * wrote {@code color} there ({@link #lightMode}), and in dark mode the Background color row's
      * where the resource still holds the patch's colour, as resources AmoledResources' table hasn't
-     * reached do (issue #214).
+     * reached do (issue #214). With the theme switched off, Facebook's own in dark mode too, where
+     * AmoledResources hasn't put it back yet (#704).
      */
     static int resourceColour(int color, int id) {
         if (color != background && color != written) return color;
-        if (!DarkMode.on()) return lightMode(color, id);
+        if (!DarkMode.on() || AmoledSwitch.off()) return facebooks(color, id);
         return color == written && background != written && (AmoledResources.wrote(id) || (id != 0 && id == pageColourId))
                 ? background
                 : color;
@@ -882,6 +903,11 @@ public final class AmoledTheme {
      */
     static int lightMode(int color, int id) {
         if ((color != background && color != written) || DarkMode.on()) return color;
+        return facebooks(color, id);
+    }
+
+    /** Facebook's colour for resource {@code id} where route two wrote over it, from {@link #routeTwoColours}, or {@code color}. */
+    private static int facebooks(int color, int id) {
         int at = Arrays.binarySearch(rewrittenIds, id);
         return at >= 0 ? facebookColours[at] : color;
     }
@@ -920,6 +946,10 @@ public final class AmoledTheme {
      * aren't this table's.
      * The Light background color row is read here too ({@link #loadLight}), and the application's
      * resources take either row's colour once both are read.
+     *
+     * <p>With the theme switched off (#704) the Background color row has nothing to colour: route
+     * three's fields take back the greys Facebook wrote ({@link #setGreys}) and the resources take
+     * back Facebook's colours ({@link AmoledResources}), light mode's row aside.
      */
     public static void load() {
         try {
@@ -930,7 +960,12 @@ public final class AmoledTheme {
                 // Its own catch, so a failure here still leaves the Background color row read.
                 Logger.printException(() -> "AMOLED: could not read the Light background color row", failure);
             }
-            loadBackground();
+            if (AmoledSwitch.off()) {
+                int greys = setGreys(AmoledTheme.class, 0, true);
+                Logger.printDebug(() -> "AMOLED: switched off, so " + greys + " greys in code are Facebook's again");
+            } else {
+                loadBackground();
+            }
             Context context = Utils.getContext();
             if (context != null) AmoledResources.recolour(context);
         } catch (Throwable failure) {
@@ -990,8 +1025,45 @@ public final class AmoledTheme {
         background = colour;
         step = lightest;
         textSurface = textSurface(colour, lightest);
-        PAGE = colour;
-        PAGE_WIDE = colour;
+        setGreys(AmoledTheme.class, colour, false);
+    }
+
+    /**
+     * Sets route three's fields on {@code owner} ({@link #GREY}, which the patch adds to this class):
+     * each to {@code colour}, or with {@code facebooks} to the grey its name gives, which is what
+     * Facebook wrote there. A long field holds the colour sign extended, as {@code const-wide/32}
+     * did. A field whose name isn't a colour is left. Answers how many it set. Package-visible for
+     * tests, which hand a class of their own: the extension as built has none of the fields.
+     */
+    static int setGreys(Class<?> owner, int colour, boolean facebooks) {
+        int set = 0;
+        for (Field field : owner.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers())) continue;
+            String name = field.getName();
+            boolean wide = name.startsWith(GREY_WIDE);
+            if (!wide && !name.startsWith(GREY)) continue;
+            String hex = name.substring(wide ? GREY_WIDE.length() : GREY.length());
+            if (hex.length() != 8) continue;
+            int value;
+            try {
+                value = facebooks ? (int) Long.parseLong(hex, 16) : colour;
+            } catch (NumberFormatException notAColour) {
+                continue;
+            }
+            try {
+                if (wide && field.getType() == long.class) {
+                    field.setLong(null, value);
+                } else if (!wide && field.getType() == int.class) {
+                    field.setInt(null, value);
+                } else {
+                    continue;
+                }
+                set++;
+            } catch (IllegalAccessException unreachable) {
+                Logger.printException(() -> "AMOLED: could not set " + name, unreachable);
+            }
+        }
+        return set;
     }
 
     /** The colour the patch wrote, which the Background color row can stand in for. */
@@ -1074,7 +1146,7 @@ public final class AmoledTheme {
      */
     public static int statusBar(int color, boolean dark) {
         HookStatus.invoked(FamilyNames.AMOLED_THEME);
-        return dark && color != BLACK && isDarkNeutral(color, MAX_BAR_CHANNEL) ? background : color;
+        return dark && color != BLACK && isDarkNeutral(color, MAX_BAR_CHANNEL) && !AmoledSwitch.off() ? background : color;
     }
 
     /**
@@ -1091,7 +1163,7 @@ public final class AmoledTheme {
      */
     public static int navigationBar(int color, boolean dark) {
         HookStatus.invoked(FamilyNames.AMOLED_THEME);
-        return dark && color != BLACK && isDarkNeutral(color, MAX_CHANNEL) ? background : color;
+        return dark && color != BLACK && isDarkNeutral(color, MAX_CHANNEL) && !AmoledSwitch.off() ? background : color;
     }
 
     /** True for an opaque grey with each channel at or below {@code maxChannel}. */

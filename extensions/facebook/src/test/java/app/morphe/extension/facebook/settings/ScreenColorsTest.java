@@ -269,6 +269,20 @@ public class ScreenColorsTest {
     }
 
     /**
+     * Issue #704: with the AMOLED switch off, dark mode is Facebook's own gray, so the settings page
+     * doesn't take the Background color either. Switched back on, it does again.
+     */
+    @Test
+    public void theAmoledSwitchOffKeepsTheBlackPage() {
+        PatchFamily.inBuildForTests = EnumSet.complementOf(EnumSet.of(PatchFamily.MATERIAL_YOU_THEME));
+        AmoledForTests.useBackground(NAVY);
+        AmoledForTests.switchTo(false);
+        assertSame(ScreenColors.DEFAULT, ScreenColors.black());
+        AmoledForTests.switchTo(true);
+        assertEquals(NAVY, ScreenColors.black().background);
+    }
+
+    /**
      * The settings screen over navy: its page, its bars, the card under each row and a dialog. A
      * dark phone, since a light one gets the light page (#559).
      */

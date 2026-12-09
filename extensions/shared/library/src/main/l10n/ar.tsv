@@ -2741,3 +2741,5 @@ The sound plays %1$s ms after the picture.	يُشغَّل الصوت بعد ال
 The sound plays %1$s ms before the picture.	يُشغَّل الصوت قبل الصورة بـ %1$s مللي ثانية.
 # context: summary of the Sound delay row when it's blank or 0
 The sound plays with the picture.	يُشغَّل الصوت مع الصورة.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	أسود، أو لون الخلفية الذي اخترته، في الوضع الداكن. أوقفه لتعود إلى رمادي فيسبوك الداكن دون أن تعدّل مرة أخرى. أعد تشغيل فيسبوك لترى التغيير.
