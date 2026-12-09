@@ -332,37 +332,6 @@ internal fun storyField(method: Method, storyType: String): FieldReference? = me
 }.distinctBy(FieldReference::toString).singleOrNull()
 
 /**
- * Where the reel's story arrives in [method] and in which register: right after the one read of its
- * own field of [storyType], or first thing in its one parameter of that type when it reads none
- * (588's Android 9 footer takes the story as a parameter). Null otherwise.
- */
-internal fun storyArrival(method: Method, storyType: String): Pair<Int, Int>? {
-    val code = method.code
-    val reads = code.indices.filter { index ->
-        val field = (code[index] as? ReferenceInstruction)?.reference as? FieldReference ?: return@filter false
-        code[index].opcode == Opcode.IGET_OBJECT && field.definingClass == method.definingClass && field.type == storyType
-    }
-    if (reads.isEmpty()) return parameterRegister(method, storyType)?.let { 0 to it }
-    val read = reads.singleOrNull() ?: return null
-    if (landedOn(method, read + 1)) return null
-    return read + 1 to (code[read] as TwoRegisterInstruction).registerA
-}
-
-internal const val FOOTER_STORY = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->footerStory(Ljava/lang/Object;)V"
-
-/**
- * Hands the reel footer's story to the extension where the footer gets it, ahead of the date row,
- * the recommendation reason and New for you, so their hooks know whether this reel's date shows
- * under the author or after its caption (#490).
- */
-internal fun BytecodePatchContext.keepFooterStory(storyType: String) {
-    val method = reelFooter()
-    val (at, story) = storyArrival(method, storyType)
-        ?: throw PatchException("$PATCH: the reel footer in ${method.definingClass} gets no story of $storyType in one place")
-    method.addInstructions(at, "invoke-static/range { v$story .. v$story }, $FOOTER_STORY")
-}
-
-/**
  * The reel footer's server flag that leaves a recommendation reason alone under the author (#496).
  * The footer builder lists the post date and one label per attribution, slots the reason in, and
  * with this flag on swaps the whole list for the reason, so a reel with one showed no date and the
@@ -1164,3 +1133,83 @@ internal fun BytecodePatchContext.dropCaptionDate() {
 
 /** An open-caption test: the flag it tests, the free register the extension's answer goes to, where a no skips to. */
 private class OpenTest(val open: Int, val answer: Int, val skip: Instruction)
+
+/*
+ * How the date after a reel's caption reads (#706, read from 589, 2026-12-09, arm64).
+ *
+ * - The row the caption's render adds (589 `LX/0egw;`, the (FbUserSession, long) object [captionDateReads]
+ *   finds) words the time in its own render, through a (Context, FbUserSession, long) to String formatter
+ *   (`LX/0fGS;->A00`): "1 day ago", then "October 19" past a week. The line under the author follows
+ *   Show the post date as, so with the date moved after the caption one reel read "October 19" and the
+ *   rest "N days ago".
+ * - The formatter's words go to [CAPTION_DATE_TEXT] with the time, and its answer takes their place. The
+ *   render writes the words over the time's low register (`move-result-object v2` after `{.., v2, v3}`),
+ *   so the time is copied right before the call into two registers nothing reads there.
+ */
+internal const val CAPTION_DATE_TEXT = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->captionDateText(Ljava/lang/String;J)Ljava/lang/String;"
+
+/** The classes of the date rows [render] adds after a reel's caption: what each [captionDateReads] read is handed to. */
+internal fun captionDateTypes(render: Method): Set<String> {
+    val code = render.code
+    return captionDateReads(render).mapNotNull { read ->
+        (read + 2..minOf(read + 6, code.lastIndex)).firstNotNullOfOrNull { at ->
+            constructed(code[at])?.takeIf { it.params() == listOf(USER_SESSION, "J") }?.definingClass
+        }
+    }.toSet()
+}
+
+/** Where [method] words a time: the one (Context, FbUserSession, long) to String call a move-result-object follows, or -1. */
+internal fun captionDateFormat(method: Method): Int {
+    val code = method.code
+    return code.indices.filter { formatsTime(code[it]) && code.getOrNull(it + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT }
+        .singleOrNull() ?: -1
+}
+
+/**
+ * The lowest register of three in a row that the words and the time of the formatter call at [at] in
+ * [method] can go through: none of them read past the call or its move-result, none handed to the call,
+ * none the words' own, and the first two reachable by a from16 move. Null when there's no such three.
+ */
+internal fun captionDateScratch(method: Method, at: Int, liveness: RegisterLiveness = RegisterLiveness.of(method)): Int? {
+    val code = method.code
+    val words = (code[at + 1] as OneRegisterInstruction).registerA
+    val taken = liveness.liveInto(at) + liveness.liveInto(at + 2) + code[at].namedRegisters() + words
+    val registers = method.implementation!!.registerCount
+    return (0..minOf(254, registers - 3)).firstOrNull { base -> (base..base + 2).none { it in taken } }
+}
+
+/**
+ * Hands the words of each caption date row's formatter to [CAPTION_DATE_TEXT] with the time they were
+ * made from, and puts its answer in their place.
+ */
+internal fun BytecodePatchContext.wordCaptionDates() {
+    val types = captionDateTypes(captionRender())
+    if (types.isEmpty()) throw PatchException("$PATCH: the reel caption's render adds no date row of its own")
+    types.forEach { type ->
+        if (classDefByOrNull(type) == null) throw PatchException("$PATCH: the caption date row $type isn't in this build")
+        val owner = mutableClassDefBy(type)
+        val worded = owner.methods.filter { captionDateFormat(it) >= 0 }
+        val method = worded.singleOrNull()
+            ?: throw PatchException("$PATCH: expected one method of $type to word its date, found ${worded.size}")
+        val at = captionDateFormat(method)
+        // A branch onto the call would skip the time's copy, and one past the move-result the words' hook.
+        if (landedOn(method, at) || landedOn(method, at + 2)) {
+            throw PatchException("$PATCH: something in $type branches onto where its date is worded")
+        }
+        val call = method.code[at]
+        val time = call.namedRegisters().getOrNull(if (call.opcode in STATICS) 2 else 3)
+            ?: throw PatchException("$PATCH: $type words its date without the time")
+        val words = (method.code[at + 1] as OneRegisterInstruction).registerA
+        val scratch = captionDateScratch(method, at)
+            ?: throw PatchException("$PATCH: no three free registers in a row where $type words its date")
+        method.addInstructions(
+            at + 2,
+            """
+                move-object/from16 v$scratch, v$words
+                invoke-static/range { v$scratch .. v${scratch + 2} }, $CAPTION_DATE_TEXT
+                move-result-object v$words
+            """,
+        )
+        method.addInstructions(at, "move-wide/from16 v${scratch + 1}, v$time")
+    }
+}

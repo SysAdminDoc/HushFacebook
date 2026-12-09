@@ -894,7 +894,6 @@ public class ReelDeclutterTest {
         assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_MOVED_OFF_AUTHOR));
         assertSame("the song got the date in front of it as well", song, ReelDeclutter.audioLineText(song, story));
         assertTrue("the song held still for a date it doesn't carry", ReelDeclutter.audioLineScrolls(1));
-        ReelDeclutter.footerStory(story);
         assertTrue("the reason lost its line to a date that isn't on it", ReelDeclutter.reasonAlone(true));
         assertEquals("New for you moved for a date that isn't on the line", "[nfy, date, song]", slotted(0));
         Settings.HIDE_REEL_AUDIO_LINE.save(true);
@@ -913,67 +912,46 @@ public class ReelDeclutterTest {
     }
 
     /**
-     * #490: Facebook draws no row after a caption a reel doesn't have, so with Post date after the
-     * caption on, a reel without one showed no date anywhere. Its date stays under the author: the
-     * helper's line, in front of the song with the song held still, beside the reason and ahead of
-     * New for you, and on a hidden audio line. A caption of spaces is none. The next reel on the
-     * thread with a caption has its date after that again, a story that can't be read follows the
-     * switches, and with the date under the author anyway or the post date off a caption changes
-     * nothing.
+     * #706: with Show the post date on reels and Post date after the caption both on, a reel with no
+     * caption showed its date twice on the S22 (pass 27: two of six reels, MikeKris Cramer and Walking
+     * With Hope), under the author and again in the row Facebook draws after the caption, which every
+     * caption gets now, an empty one too ({@link ReelDeclutter#captionDateOpen}). Every reel's date
+     * goes after its caption: the line under the author leaves it out with a caption or without one,
+     * a caption of spaces too, so the song, the reason, New for you and a hidden audio line go as they
+     * do for a captioned reel. With the date under the author, or the post date off, a caption
+     * changes nothing either.
      */
     @Test
-    public void aReelWithNoCaptionKeepsItsDateUnderTheAuthor() {
+    public void aReelWithNoCaptionShowsItsDateOnceAfterTheCaption() {
         String song = "Some Band" + ReelDeclutter.DOT + "Original audio";
         long posted = System.currentTimeMillis() / 1000 - 21L * 24 * 60 * 60;
         TreeJNI bare = new TreeJNI().with("creation_time", posted);
         TreeJNI blank = new TreeJNI().with("creation_time", posted).with("message", new TreeJNI().with("text", "   "));
         TreeJNI captioned = new TreeJNI().with("creation_time", posted)
                 .with("message", new TreeJNI().with("text", "Sunset at the lake"));
-        assertFalse(ReelDeclutter.hasCaption(bare));
-        assertFalse("a caption of spaces", ReelDeclutter.hasCaption(blank));
-        assertFalse("a message with no words", ReelDeclutter.hasCaption(new TreeJNI().with("message", new TreeJNI())));
-        assertTrue(ReelDeclutter.hasCaption(captioned));
-        assertFalse(ReelDeclutter.hasCaption(null));
-        assertFalse(ReelDeclutter.hasCaption("story"));
 
         Settings.SHOW_REEL_POST_DATE.save(true);
         Settings.REEL_POST_DATE_AFTER_CAPTION.save(true);
-        for (TreeJNI story : new TreeJNI[]{bare, blank}) {
-            assertTrue("the date under the author went with no caption to go after", ReelDeclutter.showsPostDate(true, story));
-            assertTrue("and where the server left it out", ReelDeclutter.showsPostDate(false, story));
-            assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, story));
-            assertFalse("the dated song still scrolled", ReelDeclutter.audioLineScrolls(1));
-            ReelDeclutter.footerStory(story);
-            assertFalse("the reason took the date's line", ReelDeclutter.reasonAlone(true));
-            assertEquals("New for you went ahead of the date", "[date, song, nfy]", slotted(0));
+        assertTrue("an empty caption got no row for the date", ReelDeclutter.captionDateOpen(false));
+        assertTrue(ReelDeclutter.captionDateShows(false));
+        for (TreeJNI story : new TreeJNI[]{bare, blank, captioned}) {
+            assertFalse("the date under the author showed beside the caption's", ReelDeclutter.showsPostDate(true, story));
+            assertFalse("and where the server left it out", ReelDeclutter.showsPostDate(false, story));
+            assertSame("the song carried a second date", song, ReelDeclutter.audioLineText(song, story));
+            assertTrue("the song held still for a date it doesn't carry", ReelDeclutter.audioLineScrolls(1));
+            assertTrue("the reason kept a date the line doesn't show", ReelDeclutter.reasonAlone(true));
+            assertEquals("[nfy, date, song]", slotted(0));
             Settings.HIDE_REEL_AUDIO_LINE.save(true);
-            assertFalse("the hidden line took the date with it", ReelDeclutter.hideAudioLine(story));
-            assertEquals("3 weeks ago", ReelDeclutter.audioLineText(song, story));
+            assertTrue("the hidden line was drawn for a date that goes after the caption", ReelDeclutter.hideAudioLine(story));
             Settings.HIDE_REEL_AUDIO_LINE.save(false);
         }
-        assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_NO_CAPTION));
-
-        assertFalse("the next reel's caption lost its date", ReelDeclutter.showsPostDate(true, captioned));
-        assertSame(song, ReelDeclutter.audioLineText(song, captioned));
-        assertTrue("the last reel's still song held this one", ReelDeclutter.audioLineScrolls(1));
-        ReelDeclutter.footerStory(captioned);
-        assertTrue(ReelDeclutter.reasonAlone(true));
-        assertEquals("[nfy, date, song]", slotted(0));
-        Settings.HIDE_REEL_AUDIO_LINE.save(true);
-        assertTrue(ReelDeclutter.hideAudioLine(captioned));
-        Settings.HIDE_REEL_AUDIO_LINE.save(false);
-
-        TreeJNI released = new TreeJNI().with("creation_time", posted).releasedTree();
-        assertFalse("a released story", ReelDeclutter.showsPostDate(true, released));
-        assertFalse("a story that isn't a tree", ReelDeclutter.showsPostDate(true, "story"));
-        assertFalse("no story", ReelDeclutter.showsPostDate(true, null));
-        ReelDeclutter.footerStory(null);
-        assertTrue("no footer story", ReelDeclutter.reasonAlone(true));
 
         Settings.REEL_POST_DATE_AFTER_CAPTION.save(false);
-        assertTrue(ReelDeclutter.showsPostDate(false, captioned));
-        assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, captioned));
-        assertFalse(ReelDeclutter.audioLineScrolls(1));
+        for (TreeJNI story : new TreeJNI[]{bare, captioned}) {
+            assertTrue(ReelDeclutter.showsPostDate(false, story));
+            assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, story));
+            assertFalse(ReelDeclutter.audioLineScrolls(1));
+        }
         Settings.SHOW_REEL_POST_DATE.save(false);
         assertFalse(ReelDeclutter.showsPostDate(false, bare));
         assertSame(song, ReelDeclutter.audioLineText(song, bare));
@@ -1130,6 +1108,51 @@ public class ReelDeclutterTest {
         SettingReadsForTests.breakReads(Settings.SHOW_REEL_POST_DATE);
         try {
             assertEquals("a failing read reworded the date", "2d", ReelDeclutter.postDateText("2d", threeWeeks));
+        } finally {
+            SettingReadsForTests.mend(Settings.SHOW_REEL_POST_DATE);
+        }
+    }
+
+    /**
+     * #706: Facebook words the date after a reel's caption its own way, "October 19" past a week, so
+     * with the date moved there one reel read "October 19" and the rest "N days ago". While the post
+     * date is on, that row reads the way the date style says, like the line under the author.
+     */
+    @Test
+    public void theDateAfterACaptionFollowsTheDateStyle() {
+        long threeWeeks = System.currentTimeMillis() / 1000 - 21L * 24 * 60 * 60;
+        assertEquals("Facebook's words went with the post date off", "October 19",
+                ReelDeclutter.captionDateText("October 19", threeWeeks));
+        assertNull(ReelDeclutter.captionDateText(null, threeWeeks));
+        Settings.REEL_POST_DATE_STYLE.save(ReelDateStyle.DATE);
+        assertEquals("the date style alone reworded Facebook's row", "October 19",
+                ReelDeclutter.captionDateText("October 19", threeWeeks));
+        assertNull(line(ReelDeclutter.DATE_ROUTE));
+
+        Settings.REEL_POST_DATE_STYLE.save(ReelDateStyle.AGO);
+        Settings.SHOW_REEL_POST_DATE.save(true);
+        Settings.REEL_POST_DATE_AFTER_CAPTION.save(true);
+        assertEquals("the caption's date kept Facebook's day among the others' ago", "3 weeks ago",
+                ReelDeclutter.captionDateText("October 19", threeWeeks));
+        assertEquals("a blank row stayed blank", "3 weeks ago", ReelDeclutter.captionDateText(null, threeWeeks));
+        assertEquals("the same words as under the author", ReelDeclutter.postDateText("October 19", threeWeeks),
+                ReelDeclutter.captionDateText("October 19", threeWeeks));
+        Settings.REEL_POST_DATE_STYLE.save(ReelDateStyle.DATE);
+        String day = ReelDeclutter.captionDateText("1 day ago", threeWeeks);
+        assertNotNull(day);
+        assertFalse(day, day.contains("ago") || day.equals("October 19"));
+        assertEquals("the same day as under the author", ReelDeclutter.postDateText("2d", threeWeeks), day);
+        assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_CAPTION_WORDED));
+        assertEquals("a time that can't be right reworded the row", "October 19", ReelDeclutter.captionDateText("October 19", 0));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("the row was reworded while paused", "October 19", ReelDeclutter.captionDateText("October 19", threeWeeks));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("reworded before the settings were ready", "October 19",
+                ReelDeclutter.captionDateText("October 19", threeWeeks)));
+        SettingReadsForTests.breakReads(Settings.SHOW_REEL_POST_DATE);
+        try {
+            assertEquals("a failing read reworded the row", "October 19", ReelDeclutter.captionDateText("October 19", threeWeeks));
         } finally {
             SettingReadsForTests.mend(Settings.SHOW_REEL_POST_DATE);
         }

@@ -204,12 +204,6 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a dated song line still scrolls the date out of sight.")
         }
-        // #490: the footer's story, so the hooks below know where this reel's date shows.
-        try {
-            keepFooterStory(storyType)
-        } catch (exception: PatchException) {
-            patchLog.warning("${exception.message}, so a reel with no caption loses its date beside New for you while the date goes after captions.")
-        }
         // #496: and where a recommendation reason would push the date and every label off that line.
         keepPostDateBesideReason()
         // #503: and the line under the author holds on the date instead of flipping to a location or New for you.
@@ -223,6 +217,12 @@ val cleanUpReelsPatch = patch(
             dropCaptionDate()
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so accounts in Facebook's caption date test still see the date after the caption too.")
+        }
+        // #706: and that date reads the way Show the post date as says, like the one under the author.
+        try {
+            wordCaptionDates()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so the date after a reel's caption keeps Facebook's wording.")
         }
         // #496: and in front of a silent reel's "Reel has no sound", which takes the song line's place.
         try {

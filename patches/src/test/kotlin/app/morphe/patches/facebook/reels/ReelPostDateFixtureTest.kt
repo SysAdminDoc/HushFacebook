@@ -21,6 +21,7 @@ import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -33,6 +34,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
@@ -784,38 +786,10 @@ class ReelPostDateFixtureTest {
         val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
-        val captionRender = "FbShortsViewerDescriptionComponentSpec_Text_Component_"
-        val creationTime = "creation_time".hashCode()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val holders = FixtureDex.classesHolding(bundle, captionRender)
-                // Read off the dex itself: each (FbUserSession, long) constructor handed a creation_time read.
-                fun rowsOf(method: Method): List<Int> {
-                    val code = method.code()
-                    return code.indices.filter { at ->
-                        val made = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
-                        code[at].opcode == Opcode.INVOKE_DIRECT && made != null && made.name == "<init>" &&
-                            made.parameterTypes.map(CharSequence::toString) == listOf("Lcom/facebook/auth/usersession/FbUserSession;", "J") &&
-                            (maxOf(0, at - 6) until at).any { read ->
-                                val call = (code[read] as? ReferenceInstruction)?.reference as? MethodReference
-                                call?.name == "getTimeValue" && code.subList(maxOf(0, read - 3), read).any {
-                                    it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction)
-                                        .narrowLiteral == creationTime
-                                }
-                            }
-                    }
-                }
-                // 588's Android 9 build asks a string table for the name, from a render in another class.
-                val classes = if (holders.any { owner -> owner.methods.any { rowsOf(it).isNotEmpty() } }) holders else {
-                    val tables = holders.filter { owner -> owner.methods.any { isStringTable(it) && holdsString(it, captionRender) } }
-                        .associateBy { it.type }
-                    val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
-                    val asking = if (tables.isEmpty()) emptySet() else FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in tables } }) {
-                        !isStringTable(it) && !holdsString(it, captionRender) && namesString(it, captionRender, resolve)
-                    }.map { it.definingClass }.toSet()
-                    (holders + FixtureDex.classes(bundle, asking).values).distinctBy { it.type }
-                }
+                val classes = captionClasses(bundle)
                 val renders = classes.flatMap { owner -> owner.methods.filter { rowsOf(it).isNotEmpty() } }
                 assertEquals("$name: one caption render dates its caption", 1, renders.size)
                 val render = renders.single()
@@ -895,62 +869,99 @@ class ReelPostDateFixtureTest {
         assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
     }
 
+    private val captionRenderName = "FbShortsViewerDescriptionComponentSpec_Text_Component_"
+
+    /** Read off the dex itself: each (FbUserSession, long) constructor in [method] handed a creation_time read. */
+    private fun rowsOf(method: Method): List<Int> {
+        val creationTime = "creation_time".hashCode()
+        val code = method.code()
+        return code.indices.filter { at ->
+            val made = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+            code[at].opcode == Opcode.INVOKE_DIRECT && made != null && made.name == "<init>" &&
+                made.parameterTypes.map(CharSequence::toString) == listOf("Lcom/facebook/auth/usersession/FbUserSession;", "J") &&
+                (maxOf(0, at - 6) until at).any { read ->
+                    val call = (code[read] as? ReferenceInstruction)?.reference as? MethodReference
+                    call?.name == "getTimeValue" && code.subList(maxOf(0, read - 3), read).any {
+                        it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == creationTime
+                    }
+                }
+        }
+    }
+
+    /** The classes of [bundle] naming the reel caption's render, and the one asking a string table for it. */
+    private fun captionClasses(bundle: File): List<ClassDef> {
+        val holders = FixtureDex.classesHolding(bundle, captionRenderName)
+        // 588's Android 9 build asks a string table for the name, from a render in another class.
+        if (holders.any { owner -> owner.methods.any { rowsOf(it).isNotEmpty() } }) return holders
+        val tables = holders.filter { owner -> owner.methods.any { isStringTable(it) && holdsString(it, captionRenderName) } }
+            .associateBy { it.type }
+        val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
+        val asking = if (tables.isEmpty()) emptySet() else FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in tables } }) {
+            !isStringTable(it) && !holdsString(it, captionRenderName) && namesString(it, captionRenderName, resolve)
+        }.map { it.definingClass }.toSet()
+        return (holders + FixtureDex.classes(bundle, asking).values).distinctBy { it.type }
+    }
+
     /**
-     * #490: each declared build's reel footer gets the reel's story in one place, ahead of the post
-     * date helper's row, the reason-alone flag and New for you, and that story goes to the extension
-     * right there, the footer's other hooks all still landing after it.
+     * #706: each declared build's caption date row words its date in one call of a (Context,
+     * FbUserSession, long) formatter. The time is copied right before that call into the second and
+     * third of three registers nothing reads there, the words go into the first right after, the three
+     * go to the extension, and its answer takes the words' place.
      */
     @Test
-    fun `each declared build hands the footer's story to the extension`() {
+    fun `each declared build hands the caption date's words to the extension`() {
         val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val helper = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate).single()
-                val storyType = helper.parameterTypes[1].toString()
-                val holders = FixtureDex.classesHolding(bundle, REASON_ALONE_FLAG)
-                val footer = holders.flatMap { owner -> owner.methods.filter { reasonAloneRead(it) >= 0 } }.single()
-                val original = footer.code()
-                val arrival = storyArrival(footer, storyType)
-                assertNotNull("$name: the footer gets its story in one place", arrival)
-                val (at, story) = arrival!!
-                if (at > 0) {
-                    val read = original[at - 1]
-                    assertEquals("$name: a read of a field", Opcode.IGET_OBJECT, read.opcode)
-                    val field = (read as ReferenceInstruction).reference as FieldReference
-                    assertEquals("$name: of the footer's own class", footer.definingClass, field.definingClass)
-                    assertEquals("$name: holding the story", storyType, field.type)
-                    assertEquals("$name: into the register handed over", story, (read as TwoRegisterInstruction).registerA)
-                } else {
-                    val params = footer.parameterTypes.map(CharSequence::toString)
-                    assertEquals("$name: one story parameter", 1, params.count { it == storyType })
+                val classes = captionClasses(bundle)
+                val render = classes.flatMap { owner -> owner.methods.filter { rowsOf(it).isNotEmpty() } }.single()
+                val types = captionDateTypes(render)
+                assertEquals("$name: one class of caption date row", 1, types.size)
+                val rows = FixtureDex.classes(bundle, types).values.toList()
+                assertThrows("$name: a date row's class missing must refuse the patch", PatchException::class.java) {
+                    PatchContexts.of(classes).wordCaptionDates()
                 }
-                val asked = original.indices.filter {
-                    ((original[it] as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->
-                        call.definingClass == helper.definingClass && call.name == helper.name
-                    } == true
-                }
-                assertTrue("$name: the story arrives before the footer asks for its date row", asked.isNotEmpty() && at <= asked.min())
-                assertTrue("$name: and before the reason-alone flag", at <= reasonAloneRead(footer))
-                assertTrue("$name: and before New for you", newForYouInserts(footer).all { at <= it })
-                assertThrows("$name: no footer must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(emptyList()).keepFooterStory(storyType)
-                }
-                val context = PatchContexts.of(holders)
-                context.keepFooterStory(storyType)
-                context.keepPostDateBesideReason()
-                val patched = patchedOf(context, footer)
-                val hooks = patched.calling(FOOTER_STORY)
-                assertEquals("$name: one story hook", 1, hooks.size)
-                val hook = patched[hooks.single()] as RegisterRangeInstruction
-                assertEquals("$name: where the story arrives", at, hooks.single())
-                assertEquals("$name: handed the story", story, hook.startRegister)
-                assertEquals("$name: and only the story", 1, hook.registerCount)
-                assertEquals("$name: the reason's hook still lands", 1, patched.calling(REASON_ALONE).size)
-                assertEquals("$name: one instruction added, and the reason's two",
-                    original.count { it.opcode != Opcode.NOP } + 3, patched.count { it.opcode != Opcode.NOP })
+                val method = rows.single().methods.single { captionDateFormat(it) >= 0 }
+                val at = captionDateFormat(method)
+                val original = method.code()
+                val call = original[at]
+                val formatter = (call as ReferenceInstruction).reference as MethodReference
+                assertEquals("$name: the row's formatter takes a Context, the session and the time",
+                    listOf("Landroid/content/Context;", "Lcom/facebook/auth/usersession/FbUserSession;", "J"),
+                    formatter.parameterTypes.map(CharSequence::toString))
+                val time = call.namedRegisters()[if (call.opcode == Opcode.INVOKE_STATIC || call.opcode == Opcode.INVOKE_STATIC_RANGE) 2 else 3]
+                val words = (original[at + 1] as OneRegisterInstruction).registerA
+                val liveness = RegisterLiveness.of(method)
+
+                val context = PatchContexts.of((classes + rows).distinctBy { it.type })
+                context.wordCaptionDates()
+                val patched = patchedOf(context, method)
+                val hook = patched.calling(CAPTION_DATE_TEXT).single()
+                assertEquals("$name: the hook right after the words and their copy", at + 4, hook)
+                val copy = patched[at] as TwoRegisterInstruction
+                assertEquals("$name: the time copied right before the call", Opcode.MOVE_WIDE_FROM16, patched[at].opcode)
+                assertEquals("$name: from the time's register", time, copy.registerB)
+                assertEquals("$name: the formatter still called", formatter.toString(),
+                    ((patched[at + 1] as ReferenceInstruction).reference as MethodReference).toString())
+                assertEquals("$name: its words taken where they were", words, (patched[at + 2] as OneRegisterInstruction).registerA)
+                val start = (patched[hook] as RegisterRangeInstruction).startRegister
+                assertEquals("$name: three handed over", 3, (patched[hook] as RegisterRangeInstruction).registerCount)
+                assertEquals("$name: the words copied first", Opcode.MOVE_OBJECT_FROM16, patched[at + 3].opcode)
+                assertEquals("$name: from where they landed", listOf(start, words),
+                    (patched[at + 3] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+                assertEquals("$name: the time right after them", start + 1, copy.registerA)
+                assertEquals("$name: the answer comes back", Opcode.MOVE_RESULT_OBJECT, patched[hook + 1].opcode)
+                assertEquals("$name: in the words' place", words, (patched[hook + 1] as OneRegisterInstruction).registerA)
+                assertTrue("$name: the three held nothing still needed or handed to the call", (start..start + 2).none {
+                    it in liveness.liveInto(at) || it in liveness.liveInto(at + 2) || it in call.namedRegisters() || it == words
+                })
+                assertTrue("$name: only the instruction before reaches the call or what follows its words",
+                    jumpsInto(method, at) == 0 && jumpsInto(method, at + 2) == 0)
+                assertEquals("$name: four instructions added", original.count { it.opcode != Opcode.NOP } + 4,
+                    patched.count { it.opcode != Opcode.NOP })
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")
             }
@@ -986,8 +997,8 @@ class ReelPostDateFixtureTest {
             "soundLabelText" to SOUND_LABEL_TEXT, "soundStory" to SOUND_STORY, "soundTickerText" to SOUND_TICKER_TEXT,
             "slotNewForYou" to SLOT_NEW_FOR_YOU, "groupPosterText" to GROUP_POSTER_TEXT,
             "audioLineScrolls" to AUDIO_LINE_SCROLLS, "footerDateRow" to FOOTER_DATE_ROW, "footerRows" to FOOTER_ROWS,
-            "captionDateShows" to CAPTION_DATE_SHOWS, "footerStory" to FOOTER_STORY, "hideAudioLine" to HIDE_AUDIO_LINE,
-            "captionDateOpen" to CAPTION_DATE_OPEN,
+            "captionDateShows" to CAPTION_DATE_SHOWS, "hideAudioLine" to HIDE_AUDIO_LINE,
+            "captionDateOpen" to CAPTION_DATE_OPEN, "captionDateText" to CAPTION_DATE_TEXT,
         )) {
             val sound = ExtensionDex.classDef(type).methods.singleOrNull { it.name == method }
             assertNotNull("the extension has no ReelDeclutter.$method", sound)
