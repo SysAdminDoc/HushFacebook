@@ -167,7 +167,7 @@ public final class ProgressBar {
     /** The name of the footer status a playing reel's footer has: Facebook's enum value. */
     static final String STATUS_HIDDEN = "HIDDEN";
 
-    /** The name of the footer status a dragged bar's footer has, which lays its caption out itself. */
+    /** The name of the footer status a dragged bar's footer has, kept for a frame or two after the drag ends (#690). */
     static final String STATUS_DRAGGING = "DRAGGING";
 
     /** The name of the footer status a paused reel's footer has, which Facebook lifts itself. */
@@ -1984,7 +1984,10 @@ public final class ProgressBar {
      * caption and buttons get {@link #playingRoomDp} of it. With the time on a long reel's footer
      * stays VISIBLE and Facebook lifts it, but a short reel's never turns VISIBLE, so its caption
      * kept the playing layout and the kept time drew over its last line (#646, S22: reels of 30 s or
-     * less). Any status there but a dragged bar's, none included, gets the whole paused lift.
+     * less). Any status there but VISIBLE, none included, gets the whole paused lift. A dragged bar's
+     * gets it with the time off too, since a drag shows Facebook's time either way: let go of the
+     * bar and the footer comes back in its DRAGGING layout for a frame or two before it settles, and
+     * with no lift there the time drew over the caption (#690, S22: "0:00 / 1:06" over its last line).
      * Anything else, Facebook's 0.
      *
      * <p>The footer builder asks too, for its own pause caption lift, which is the one the S22's
@@ -2001,8 +2004,8 @@ public final class ProgressBar {
             }
             boolean time = Settings.KEEP_PROGRESS_BAR_TIME.get();
             float room = 0f;
-            if (time) {
-                if (!STATUS_DRAGGING.equals(status) && !STATUS_VISIBLE.equals(status)) {
+            if (time || STATUS_DRAGGING.equals(status)) {
+                if (!STATUS_VISIBLE.equals(status)) {
                     HookStatus.bound(FAMILY, FOOTER_ROOM_HOOK);
                     HookStatus.counted(FAMILY, FOOTER_TIME_ROOM);
                     room = lift;

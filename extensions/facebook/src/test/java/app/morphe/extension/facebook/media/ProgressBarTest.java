@@ -283,12 +283,13 @@ public class ProgressBarTest {
             ProgressBar.footerStatus(FooterStatus.VISIBLE);
             assertEquals("a paused reel's footer that Facebook doesn't lift was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
             ProgressBar.footerStatus(FooterStatus.DRAGGING);
-            assertEquals("a dragged bar's footer was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
+            assertEquals("a dragged bar's footer, which shows the time, sat under it", 45f, ProgressBar.playingRoom(45f), 0f);
             ProgressBar.footerStatus(FooterStatus.HIDDEN);
             ProgressBar.footerStatus(null);
             assertEquals("a status after a playing one that isn't playing was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
             String line = statusLine();
-            assertTrue(line, line.contains("1 found") && line.endsWith(ProgressBar.FOOTER_BAR_ROOM + " 3"));
+            assertTrue(line, line.contains("1 found") && line.contains(ProgressBar.FOOTER_BAR_ROOM + " 3")
+                    && line.contains(ProgressBar.FOOTER_TIME_ROOM + " 1"));
         } finally {
             Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         }
@@ -310,7 +311,7 @@ public class ProgressBarTest {
         } finally {
             Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         }
-        assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_BAR_ROOM + " 3"));
+        assertTrue(statusLine(), statusLine().contains(ProgressBar.FOOTER_BAR_ROOM + " 3,"));
     }
 
     /**
@@ -334,11 +335,11 @@ public class ProgressBarTest {
             assertEquals("a footer with no status yet sat under the time", 45f, ProgressBar.playingRoom(45f), 0f);
             assertEquals("a zero the status hook didn't see first is Facebook's", 0f, ProgressBar.playingRoom(45f), 0f);
             ProgressBar.footerStatus(FooterStatus.DRAGGING);
-            assertEquals("a dragged bar's footer was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
+            assertEquals("a dragged bar's footer sat under its time", 45f, ProgressBar.playingRoom(45f), 0f);
             ProgressBar.footerStatus(FooterStatus.VISIBLE);
             assertEquals("a footer Facebook lifts itself was lifted again", 0f, ProgressBar.playingRoom(45f), 0f);
             String line = statusLine();
-            assertTrue(line, line.endsWith(ProgressBar.FOOTER_TIME_ROOM + " 3"));
+            assertTrue(line, line.endsWith(ProgressBar.FOOTER_TIME_ROOM + " 4"));
 
             Settings.KEEP_PROGRESS_BAR.save(false);
             ProgressBar.footerStatus(FooterStatus.HIDDEN);
@@ -352,10 +353,35 @@ public class ProgressBarTest {
                 ProgressBar.footerStatus(FooterStatus.HIDDEN);
                 assertEquals("before the settings were ready, Facebook's", 0f, ProgressBar.playingRoom(45f), 0f);
             });
-            assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_TIME_ROOM + " 3"));
+            assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_TIME_ROOM + " 4"));
         } finally {
             Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         }
+    }
+
+    /**
+     * #690: let go of a dragged bar and the footer comes back in its DRAGGING layout for a frame or two
+     * before it settles HIDDEN, and with no lift there the time drew over the caption's last line (S22
+     * pass 27, 1080 by 2316: log "footer DRAGGING, gets 0.0 dp" of the paused lift of 45 dp, "0:00 /
+     * 1:06" over the caption, then the HIDDEN layout's 45 dp a frame later). A drag shows the time
+     * with Show a reel's time on or off, so the dragged footer gets the whole paused lift either way.
+     */
+    @Test
+    public void aFooterBackFromADragKeepsItsCaptionAboveTheTime() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        for (boolean time : new boolean[] {true, false}) {
+            Settings.KEEP_PROGRESS_BAR_TIME.save(time);
+            try {
+                ProgressBar.footerStatus(FooterStatus.DRAGGING);
+                assertEquals("time " + time + ": the dragged footer's caption sat under the time", 45f,
+                        ProgressBar.playingRoom(45f), 0f);
+                ProgressBar.footerStatus(FooterStatus.DRAGGING);
+                assertEquals("time " + time + ": a taller paused lift is the one", 55f, ProgressBar.playingRoom(55f), 0f);
+            } finally {
+                Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+            }
+        }
+        assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_TIME_ROOM + " 4"));
     }
 
     /**

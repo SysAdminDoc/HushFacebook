@@ -4212,8 +4212,9 @@ private fun liftArgument(instruction: Instruction): Int? = when (instruction.opc
  * to [FOOTER_STATUS] ahead of its test against VISIBLE, and the zero becomes the column's paused lift,
  * from Facebook's own call with the same context, handed to [PLAYING_ROOM], whose answer is what the
  * column adds: Facebook's 0 unless the bar is kept and, with the time off, the status was a playing
- * reel's HIDDEN, or with the time on, it was anything but DRAGGING, as a short reel's footer never
- * turns VISIBLE (#646). The test still lands on the zero's place, and the paused lift's jump back still lands
+ * reel's HIDDEN, or with the time on, it was anything but VISIBLE, as a short reel's footer never
+ * turns VISIBLE (#646). A dragged bar's DRAGGING gets the lift with the time off too, since a drag
+ * shows the time and the footer comes back from one in that layout (#690). The test still lands on the zero's place, and the paused lift's jump back still lands
  * on the add, now after the hook.
  *
  * In the footer builder the `move` and subtraction after the zero would empty the answer, and

@@ -34,6 +34,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Fixed
 
 * With `Hide suggested stories` on, the Stories tray no longer stays a row of gray tiles when every story Facebook sends is one it hides. Once Facebook stops loading more, the row ends at your last story, or at Create story when none are left, the next time the tray loads. A pull to refresh does it right away. The gray tiles come back to load more as soon as a page brings a story you keep. (#717)
+* With `Keep the progress bar` on, letting go of the bar after you drag it no longer drops a reel's caption onto the time for a moment. (#690)
 
 ## 0.28.0 (2026-12-12)
 
