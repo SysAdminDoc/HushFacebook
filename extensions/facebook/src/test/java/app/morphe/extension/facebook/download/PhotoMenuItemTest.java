@@ -19,6 +19,7 @@ import android.view.View;
 import com.facebook.graphql.model.GraphQLMedia;
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphql.model.GraphQLStoryAttachment;
+import com.facebook.graphql.modelutil.BaseModelWithTree;
 import com.facebook.graphservice.tree.TreeJNI;
 
 import org.junit.After;
@@ -184,6 +185,39 @@ public class PhotoMenuItemTest {
         for (int i = 0; i < sent; i++) nodes.add(new TreeJNI("StoryAttachment").with("media", PhotoMenuItemForTests.photo(i + 1)));
         attachment.with("all_subattachments", new TreeJNI("StoryAttachmentsConnection").number("count", counted).with("nodes", nodes));
         return new GraphQLStory(null, attachment);
+    }
+
+    /**
+     * The same album as the phone hands it over: the feed copies the attachment through a builder,
+     * so the copy has no native tree and its whole list, that list's nodes and its count sit only in
+     * the models' own field caches, where Facebook's getters read them first.
+     */
+    private static GraphQLStory copiedAlbum(int listed, int sent, int counted) {
+        GraphQLStoryAttachment[] each = new GraphQLStoryAttachment[listed];
+        for (int i = 0; i < listed; i++) each[i] = new GraphQLStoryAttachment(PhotoMenuItemForTests.photo(i + 1));
+        GraphQLStoryAttachment attachment = new GraphQLStoryAttachment(null, each);
+        List<TreeJNI> nodes = new ArrayList<>();
+        for (int i = 0; i < sent; i++) nodes.add(new TreeJNI("StoryAttachment").with("media", PhotoMenuItemForTests.photo(i + 1)));
+        BaseModelWithTree whole = new BaseModelWithTree(0);
+        whole.putToCache("nodes".hashCode(), nodes);
+        whole.putToCache("count".hashCode(), counted);
+        whole.released();
+        attachment.putToCache("all_subattachments".hashCode(), whole);
+        attachment.released();
+        return new GraphQLStory(null, attachment);
+    }
+
+    /** #702 on the S22: 12 of 24 saved with no word, since only the copy's cache held the whole list. */
+    @Test
+    public void aCopiedAlbumReadsItsWholeListFromTheCopysCache() {
+        List<PhotoMenuItem.Photo> whole = PhotoMenuItem.photosOf(copiedAlbum(12, 24, 24), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals("every photo the copy's whole list holds", 24, whole.size());
+        assertEquals(PhotoMenuItemForTests.image(24), whole.get(23).url);
+        assertEquals(0, ((PhotoMenuItem.Album) whole).notSent);
+
+        List<PhotoMenuItem.Photo> part = PhotoMenuItem.photosOf(copiedAlbum(12, 0, 24), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals(12, part.size());
+        assertEquals("the copy's count says what didn't come", 12, ((PhotoMenuItem.Album) part).notSent);
     }
 
     /**

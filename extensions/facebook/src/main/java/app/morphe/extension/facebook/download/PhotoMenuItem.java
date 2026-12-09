@@ -249,12 +249,13 @@ public final class PhotoMenuItem {
             Object listed = call(attachment, subattachmentsGetter);
             List<?> subattachments = listed instanceof List ? (List<?>) listed : Collections.emptyList();
             // Only a save reads the whole list: the row check runs as each post is drawn.
-            Object all = details ? PostDetails.tree(attachment, ALL_SUBATTACHMENTS) : null;
-            List<?> nodes = all == null ? null : PostDetails.trees(all, NODES);
+            // The feed copies a big album's attachment, so its fields can sit only in the copy's cache.
+            Object all = details ? PostDetails.cachedTree(attachment, ALL_SUBATTACHMENTS) : null;
+            List<?> nodes = all == null ? null : PostDetails.cachedTrees(all, NODES);
             int sent = Math.max(subattachments.size(), nodes == null ? 0 : nodes.size());
             if (nodes != null && nodes.size() > subattachments.size()) {
                 for (Object node : nodes) {
-                    if (node != null) addPhoto(photos, PostDetails.tree(node, MEDIA), story, max, details);
+                    if (node != null) addPhoto(photos, PostDetails.cachedTree(node, MEDIA), story, max, details);
                 }
             } else if (!subattachments.isEmpty()) {
                 for (Object sub : subattachments) {
@@ -263,12 +264,15 @@ public final class PhotoMenuItem {
             } else {
                 addPhoto(photos, call(attachment, mediaGetter), story, max, details);
             }
-            long counted = all == null ? -1 : PostDetails.count(all, COUNT);
+            long counted = all == null ? -1 : PostDetails.cachedCount(all, COUNT);
             if (counted > sent) photos.notSent += (int) Math.min(counted - sent, MAX_PHOTOS);
-            if (details && all != null) {
+            if (details) {
+                final boolean live = PostDetails.isLiveTree(attachment);
+                final boolean whole = all != null;
                 final int listedCount = subattachments.size();
                 final int nodeCount = nodes == null ? -1 : nodes.size();
                 Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "album attachment: "
+                    + (live ? "live" : "copied") + ", whole list " + (whole ? "found" : "missing") + ", "
                     + listedCount + " listed, " + nodeCount + " nodes, count " + counted);
             }
             if (photos.size() >= max) break;

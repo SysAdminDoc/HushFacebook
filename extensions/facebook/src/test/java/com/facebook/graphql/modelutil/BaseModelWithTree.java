@@ -72,6 +72,16 @@ public class BaseModelWithTree extends TreeJNI {
      */
     private final Map<Integer, Object> cache = new HashMap<>();
 
+    /** Facebook's public cache write: a builder copy holds the fields it was given this way. */
+    public final void putToCache(int field, Object value) {
+        cache.put(field, value);
+    }
+
+    /** Facebook's private cache read: what the slot for [field] holds, or [fallback] when there's none. */
+    private Object getFromCache(int field, Object fallback) {
+        return cache.containsKey(field) ? cache.get(field) : fallback;
+    }
+
     /** The model's own cache of a string field: no native read, so safe on a released model. */
     public final String getCachedString(int field) {
         Object kept = cache.get(field);

@@ -35,6 +35,13 @@ public final class PostDetails {
     /** The class every GraphQL model extends, kept by Redex, and the kept names read on it. */
     static final String TREE = "com.facebook.graphservice.tree.TreeJNI";
     private static final String VALID = "isValidGraphServicesJNIModel";
+    private static final String FROM_CACHE = "getFromCache";
+
+    /** The default handed to {@code getFromCache}, which no model's cache holds, so it marks a miss. */
+    private static final Object NOT_CACHED = new Object();
+
+    /** {@code BaseModelWithTree.getFromCache}, once found. */
+    private static volatile Method fromCache;
 
     /** The fields read, as the hash Facebook's models look a field up by: the Java hash of its GraphQL name. */
     static final int OWNER = "owner".hashCode();
@@ -266,6 +273,66 @@ public final class PostDetails {
         if (!isLiveTree(model)) return null;
         Object value = call(model, "getTreeList", field);
         return value instanceof List ? (List<?>) value : null;
+    }
+
+    /**
+     * The tree in [model]'s [field] the way Facebook's kept {@code getCachedModel} reads it: the
+     * model's own field cache first, then its native tree. A model Facebook copies through a builder,
+     * as the feed does with a big album's attachment, holds what it was given only in that cache and
+     * has no native tree behind it, so {@link #tree} alone finds nothing there (#702).
+     */
+    public static Object cachedTree(Object model, int field) {
+        Object kept = fromCache(model, field);
+        return isTree(kept) ? kept : tree(model, field);
+    }
+
+    /** The trees in [model]'s list [field], read like {@link #cachedTree}. */
+    public static List<?> cachedTrees(Object model, int field) {
+        Object kept = fromCache(model, field);
+        return kept instanceof List ? (List<?>) kept : trees(model, field);
+    }
+
+    /** The whole number in [model]'s [field], read like {@link #cachedTree}, or -1 as {@link #count}. */
+    public static long cachedCount(Object model, int field) {
+        Object kept = fromCache(model, field);
+        return kept instanceof Integer && (Integer) kept >= 0 ? (Integer) kept : count(model, field);
+    }
+
+    /**
+     * What [model]'s field cache holds for [field], read through the private {@code getFromCache}
+     * of {@code BaseModelWithTree}, a class Redex keeps, or null when the slot is empty, the model
+     * has no such cache, or the read fails. Only the cache is read, never the native tree, so it's
+     * safe on a model whose tree is gone. Facebook's marker for a field it knows is empty comes back
+     * as itself, which no caller takes for a tree, a list or a number.
+     */
+    static Object fromCache(Object model, int field) {
+        if (!isTree(model)) return null;
+        Method method = fromCacheOf(model.getClass());
+        if (method == null) return null;
+        try {
+            Object value = method.invoke(model, field, NOT_CACHED);
+            return value == NOT_CACHED ? null : value;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Method fromCacheOf(Class<?> type) {
+        Method known = fromCache;
+        if (known != null && known.getDeclaringClass().isAssignableFrom(type)) return known;
+        for (Class<?> at = type; at != null; at = at.getSuperclass()) {
+            try {
+                Method method = at.getDeclaredMethod(FROM_CACHE, int.class, Object.class);
+                method.setAccessible(true);
+                fromCache = method;
+                return method;
+            } catch (NoSuchMethodException e) {
+                // Declared further up the chain.
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+        return null;
     }
 
     /** The string field [field] of [model], or null when it holds none or the read fails. */
