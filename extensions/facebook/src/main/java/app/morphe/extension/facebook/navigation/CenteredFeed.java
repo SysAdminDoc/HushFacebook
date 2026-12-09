@@ -1,15 +1,20 @@
 /*
  * Copyright 2026 Hushfacebook contributors
  * https://github.com/SysAdminDoc/Hushfacebook
+ *
+ * The tablet layout here, the wider column and the Home Reels shelf kept to a phone's cards
+ * included, follows Arnab11's pull request 680 (#531, #680), reworked so phones keep their layout.
  */
 package app.morphe.extension.facebook.navigation;
 
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
+import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -53,7 +58,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * {@link #MAX_COLUMN_DP} ({@link #columnDp}), so a window up to 900 dp wide keeps the 600 dp column
  * and a big tablet's feed doesn't sit in a narrow strip with most of the screen blank beside it.
  * Story tiles Facebook sizes from the window's width are sized for a 600 dp screen instead
- * ({@link #tileInColumn}), so they keep one size whichever way the tablet is held.
+ * ({@link #tileInColumn}), so they keep one size whichever way the tablet is held. The Home feed's
+ * Reels shelf makes its cards from a phone's width ({@link #shelfWidth}), so a tablet's cards are a
+ * phone's and the column shows more of them. Keeping the shelf near a phone's size on a tablet is
+ * Arnab11's idea from pull request 680, done here through the width Facebook sizes the cards from.
  *
  * <p>A list that pages, as the Reels viewer does, keeps the whole screen, and so does a list that
  * scrolls sideways. The Reels viewer is known by its view id too ({@link TabBarScrollAway#isReelsList}),
@@ -83,6 +91,8 @@ public final class CenteredFeed {
      * reached on a window 1380 dp wide.
      */
     static final int MAX_COLUMN_DP = 920;
+    /** The width in dp of the phone whose Reels shelf cards a big screen keeps: a Pixel's, held upright. */
+    static final int SHELF_PHONE_DP = 411;
     /** How far below the window's top view a list can sit. The Home feed is about twenty down. */
     static final int MAX_DEPTH = 40;
     /** How soon after a centering Facebook setting its padding again counts as it wanting its own. */
@@ -100,6 +110,8 @@ public final class CenteredFeed {
     static final String LEFT_ALONE = "Centered list left as Facebook has it";
     /** Counted each time a list padded itself and its rows ran past the padding, so it was left wide. */
     static final String ROWS_STAY_WIDE = "Centered list left wide, its rows ignore padding";
+    /** Counted each time the Home feed's Reels shelf is sized from a phone's width. */
+    static final String SHELF_AS_ON_A_PHONE = "Reels shelf cards sized as on a phone";
 
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
 
@@ -145,6 +157,51 @@ public final class CenteredFeed {
         int windowDp = Math.round(metrics.widthPixels / metrics.density);
         if (windowDp <= COLUMN_DP) return width;
         return Math.max(1, Math.round(width * (float) COLUMN_DP / windowDp));
+    }
+
+    /**
+     * [width], the width in dp Facebook sizes the cards of the Home feed's Reels shelf from in
+     * [context], as a phone {@link #SHELF_PHONE_DP} wide has it while lists are centered on a tablet
+     * or an unfolded phone (#531). Facebook fits two and a quarter cards across that width (or one
+     * and a half) and makes each one 16 by 9 tall, so on a Xiaomi Pad 8 the cards came out about
+     * 460 dp wide and 820 dp tall, and taller than the window with the tablet on its side (#680,
+     * which scaled the shelf down to 0.4). From a phone's width they're a phone's cards, and the
+     * column decides how many show side by side. The screen is the whole display, not the window,
+     * so a tablet in split screen keeps them too. [width] as it is on a phone, held either way,
+     * with the switch off, or without the tab bar patch in the build.
+     */
+    public static int shelfWidth(Context context, int width) {
+        if (width <= SHELF_PHONE_DP || context == null || !watching || !on()) return width;
+        try {
+            int sized = shelfWidthOn(width, screenShortDp(context));
+            if (sized != width) HookStatus.counted(FAMILY, SHELF_AS_ON_A_PHONE);
+            return sized;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "Reels shelf cards", failure);
+            return width;
+        }
+    }
+
+    /**
+     * [width] in dp no wider than {@link #SHELF_PHONE_DP} on a screen whose short side is
+     * [screenShortDp], when that's {@link #COLUMN_DP} or more: a tablet or an unfolded phone.
+     */
+    static int shelfWidthOn(int width, int screenShortDp) {
+        if (screenShortDp < COLUMN_DP) return width;
+        return Math.min(width, SHELF_PHONE_DP);
+    }
+
+    /** The short side in dp of the display [context] shows on, however much of it the window has. */
+    private static int screenShortDp(Context context) {
+        DisplayMetrics screen = new DisplayMetrics();
+        DisplayManager displays = context.getSystemService(DisplayManager.class);
+        Display display = displays == null ? null : displays.getDisplay(Display.DEFAULT_DISPLAY);
+        if (display != null) {
+            display.getRealMetrics(screen);
+        } else {
+            screen = context.getResources().getDisplayMetrics();
+        }
+        return Math.round(Math.min(screen.widthPixels, screen.heightPixels) / screen.density);
     }
 
     /** The columns of [window], made once and asked again at each check. */

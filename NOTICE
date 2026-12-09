@@ -74,9 +74,11 @@ strings added since were translated to match.
 The tablet layout of Center the feed on big screens follows Arnab11's pull
 request 680, from commit 6ffe3057a0a929c1a15647bddda2a6e979bcbef3 of the
 repository above: the wider column, story tiles sized for the column, the
-Reels viewer known by its id so it keeps the whole width, and the column
-stopping at a pager so the tabs beside it keep theirs. It was reworked so
-phones keep their layout.
+Reels viewer known by its id so it keeps the whole width, the column
+stopping at a pager so the tabs beside it keep theirs, and the Home Reels
+shelf kept near a phone's size. It was reworked so phones keep their
+layout, and the shelf's cards are sized from a phone's width where Facebook
+works them out, in place of scaling the shelf's views down.
 
 
 Morphe: Project Name Restriction

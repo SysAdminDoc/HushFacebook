@@ -137,6 +137,13 @@ val bottomTabBarPatch = patch(
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on without Hold the profile tab for Activity log.")
         }
+        // The Home feed's Reels shelf keeps a phone's cards on a big screen (#531). A moved shelf
+        // only leaves its cards as Facebook sizes them, so the rest of the patch goes on.
+        try {
+            hookReelsShelfCards(reelsShelfWidthSite())
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on with the Reels shelf's cards as Facebook sizes them.")
+        }
         enableStatus("bottomTabBar")
     }
 }

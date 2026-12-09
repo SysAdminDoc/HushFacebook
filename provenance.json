@@ -2255,6 +2255,13 @@
       "changes": "Written for Hushfacebook: Hide the tab bar on the Reels tab, a switch of the tab bar patch. In Facebook 586 one static (fragment, tab bar holder, TabTag, Boolean) method restyles the tab bar for each selected tab and ends by storing a flag on the TabBarContainerLayout. Right before that store the extension is handed the container and the TabTag, and hides the bar on the Video tab and shows it again elsewhere. The scroll-away content manager, the class tracing ScrollAwayNavigationContentFragmentManager.maybeSetupScrollableContentPadding, adds the bottom scroll-away entries' height to a page's bottom padding in a no-argument int method; that height goes through the extension, which answers 0 while it has the bar hidden."
     },
     {
+      "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/ReelsShelfCards.kt"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #531, after Arnab11's pull request 680, which scaled the Home Reels shelf's views down on a tablet. In Facebook 589 the shelf's section builder, the method naming the ifu_tray_hscroll_perf trace, takes the cards' size as a class of two floats, and one lambda makes it from the screen's width turned into dp by a static (Context, float) helper. Right after that helper answers, the width goes to Center the feed on big screens with the same Context, which answers a phone's 411 dp on a tablet or an unfolded phone, so the cards come out as a phone has them."
+    },
+    {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/RoundedTabBar.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/GlassLook.java"
