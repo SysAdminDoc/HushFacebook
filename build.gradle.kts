@@ -3,8 +3,8 @@ plugins {
 }
 
 // One Bouncy Castle version across every module, because the request arrives in more places
-// than any single module can see. The patcher pins 1.77 and the Android build tools ask for
-// 1.79, and both are inside advisories gradle/libs.versions.toml lists; the reviewed release is
+// than any single module can see. The patcher pins 1.77 and the Android build tools (AGP 9.5.3) ask
+// for 1.80.2, and both are inside advisories gradle/libs.versions.toml lists; the reviewed release is
 // the one it pins, and it says why it is that one. None of this reaches the payload injected
 // into Facebook. It is the build and signing classpath, and the repository's rule is that a
 // known-affected component does not stay in a reproducible graph.
@@ -14,21 +14,13 @@ plugins {
 // makes for itself. The settings classpath is forced separately in settings.gradle.kts, which
 // resolves before this file exists.
 val reviewedBouncyCastle = libs.versions.bouncycastle.get()
-// These two AGP test-tool configurations carry gRPC 1.57.2 and 1.69.1. Keep their
-// standard Netty modules aligned without changing native tcnative/incubator versions.
-val utpNettyScopes = setOf(
-    "_internal-unified-test-platform-core",
-    "_internal-unified-test-platform-android-test-plugin-host-emulator-control",
-)
-val reviewedNettyModules = setOf(
-    "netty-buffer", "netty-codec", "netty-codec-http", "netty-codec-http2",
-    "netty-codec-socks", "netty-common", "netty-handler", "netty-handler-proxy",
-    "netty-resolver", "netty-transport", "netty-transport-native-unix-common",
-)
+// AGP 9.5's unified test platform resolves one graph per module (unified-test-platform-gradle-work-action)
+// with no gRPC, Netty or HttpClient in it, so the Netty alignment AGP 9.1's UTP graphs needed is gone.
+// Lint's tool graph (androidLintTool) asks for HttpClient and HttpMime 4.5.6, inside CVE-2020-13956;
+// scripts/test-tooling-classpaths.ps1 checks both rewrites at release.
 allprojects {
     configurations.configureEach {
-        val alignUtpNetty = name in utpNettyScopes
-        val alignUtpHttp = name == "_internal-unified-test-platform-android-test-plugin-result-listener-gradle"
+        val alignLintHttp = name == "androidLintTool"
         resolutionStrategy.eachDependency {
             if (requested.group == "org.bouncycastle") {
                 useVersion(reviewedBouncyCastle)
@@ -39,14 +31,10 @@ allprojects {
                 "org.apache.commons:commons-lang3" -> useVersion("3.21.0")
                 "org.bitbucket.b_c:jose4j" -> useVersion("0.9.6")
             }
-            if (alignUtpNetty && requested.group == "io.netty" && requested.name in reviewedNettyModules) {
-                useVersion("4.1.138.Final")
-                because("AGP's internal gRPC tooling must use the reviewed Netty security release.")
-            }
-            if (alignUtpHttp && requested.group == "org.apache.httpcomponents" &&
+            if (alignLintHttp && requested.group == "org.apache.httpcomponents" &&
                 requested.name in setOf("httpclient", "httpmime")) {
                 useVersion("4.5.14")
-                because("UTP result-listener requests must not use HttpClient's affected URI authority parser.")
+                because("Lint's tool graph must not use HttpClient's affected URI authority parser.")
             }
         }
     }

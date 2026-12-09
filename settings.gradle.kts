@@ -43,8 +43,8 @@ pluginManagement {
 // reads the patcher from the catalog's app.morphe:morphe-patcher entry, which resolves from
 // GitHub Packages with the credentials above.
 //
-// The same classpath brings Bouncy Castle 1.79, the version AGP's apkzlib, builder and
-// sdk-common ask for (the plugin itself asks for 1.77), and 1.79 is inside six of the
+// The same classpath brings Bouncy Castle 1.80.2, the version AGP 9.5.3's apkzlib, builder and
+// sdk-common ask for (the plugin itself asks for 1.77), and 1.80.2 is inside three of the
 // advisories gradle/libs.versions.toml lists.
 // :patches and :extensions:facebook each force their own graphs to
 // the reviewed release, but neither reaches this one: a force on a project configuration cannot
