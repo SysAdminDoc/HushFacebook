@@ -6,6 +6,8 @@ package app.morphe.extension.facebook.feed;
 
 import android.os.Looper;
 
+import app.morphe.extension.facebook.reels.FollowedReelsForTests;
+
 import com.facebook.graphql.model.GraphQLMedia;
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphql.model.GraphQLStoryAttachment;
@@ -52,15 +54,20 @@ public final class FeedGuardForTests {
         return new ReelModel(new TreeJNI(GenAiReelFilter.ATTRIBUTION_TYPE).holding(GenAiReelFilter.DETECTED_FLAG, flagged));
     }
 
-    /** Whether the reel page filter, with the patch's finder standing in, takes [item] out of a page. */
+    /**
+     * Whether the reel page filter, with the patch's finder standing in, takes [item] out of a page
+     * no player opened on. A probe run earlier may have opened one, and the reel it opened on stays.
+     */
     public static boolean hidesAiReel(Object item) {
+        FollowedReelsForTests.forgetOpenings();
         Collection<?> kept = GenAiReelFilter.withoutAiReels(Arrays.asList(new Object(), item), ReelModel.class.getName(),
                 model -> ((ReelModel) model).attribution, GenAiLabel.PATCHED);
         return !kept.contains(item);
     }
 
-    /** The reel section filter with the patch's finder standing in, over [page]. */
+    /** The reel section filter with the patch's finder standing in, over [page], no player opened on. */
     public static List<?> aiReelSections(List<?> page) {
+        FollowedReelsForTests.forgetOpenings();
         return GenAiReelFilter.withoutAiSections(page, ReelModel.class.getName(),
                 model -> ((ReelModel) model).attribution, GenAiLabel.PATCHED);
     }
