@@ -3,7 +3,10 @@ package app.morphe.patches.facebook.chats
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -14,9 +17,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * The search screen row's Meta AI gate. The hook goes right before the button's test, so the gate
- * is refused when a jump lands on that test: the path through the jump would skip the hook. And the
- * Meta AI tap that names the row, by the entry's literal or a string table's.
+ * The search screen row's Meta AI gate. The hook goes in at the button's test's label, so a jump that
+ * lands on that test runs it too. And the Meta AI tap that names the row, by the entry's literal or a
+ * string table's.
  */
 class PickerButtonGateTest {
     private val tap = "Lfixture/Tap;"
@@ -52,26 +55,36 @@ class PickerButtonGateTest {
         assertEquals(listOf(2, 6, 0), listOf(gate?.set, gate?.test, gate?.register))
     }
 
+    /**
+     * 590 jumps onto the button's test (past an add the row skips), so the hook goes in at the test's
+     * label: the jump and the fall-through both run it before the test.
+     */
     @Test
-    fun `a jump landing on the button's test refuses the gate`() {
-        val gate = pickerButtonGate(
-            smali("""
-                const/4 v0, 0x0
-                if-eqz p0, :test
-                const/4 v0, 0x1
-                if-eqz v0, :nomargin
-                const/4 v1, 0x2
-                :nomargin
-                const/4 v1, 0x3
-                :test
-                if-eqz v0, :done
-                new-instance v2, $tap
-                :done
-                return-void
-            """),
-            tap,
-        )
-        assertNull(gate)
+    fun `a jump landing on the button's test runs through the hook too`() {
+        val row = smali("""
+            const/4 v0, 0x0
+            if-eqz p0, :test
+            const/4 v0, 0x1
+            if-eqz v0, :nomargin
+            const/4 v1, 0x2
+            :nomargin
+            const/4 v1, 0x3
+            :test
+            if-eqz v0, :done
+            new-instance v2, $tap
+            :done
+            return-void
+        """)
+        val gate = pickerButtonGate(row, tap)
+        assertEquals(listOf(2, 6, 0), listOf(gate?.set, gate?.test, gate?.register))
+        row.lowerMetaAiFlagWhileHidden(gate!!)
+        val after = row.implementation!!.instructions.toList()
+        assertEquals(PICKER_META_AI_HOOK, ((after[6] as ReferenceInstruction).reference as MethodReference).toString())
+        assertEquals(Opcode.MOVE_RESULT, after[7].opcode)
+        assertEquals("the button's test follows the hook", Opcode.IF_EQZ, after[8].opcode)
+        assertEquals("the jump lands on the hook", 6, (after[1] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("the margin's test still lands before it", 5, (after[3] as BuilderOffsetInstruction).target.location.index)
+        assertEquals("the button's test still skips the button", 10, (after[8] as BuilderOffsetInstruction).target.location.index)
     }
 
     private val strings = "Lfixture/Strings;"

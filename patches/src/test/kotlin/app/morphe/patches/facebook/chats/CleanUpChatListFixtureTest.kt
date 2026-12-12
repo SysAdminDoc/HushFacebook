@@ -93,15 +93,6 @@ class CleanUpChatListFixtureTest {
         }
     }
 
-    /** How often the picker row writes its Meta AI flag's register before the button's test, by build and ABI. */
-    private val flagWrites = mapOf(
-        "589.0.0.103.55" to mapOf(
-            "arm64-v8a" to 2,
-            "armeabi-v7a" to 2,
-            "arm64-v8a-minapi28-storeless" to 2,
-        ),
-    )
-
     private fun patched(context: BytecodePatchContext, method: Method): Method =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.returnType == method.returnType &&
@@ -213,21 +204,16 @@ class CleanUpChatListFixtureTest {
                 }
                 assertEquals("$name: the flag gives the search box its end margin, then builds the button", 2, tests.size)
                 assertEquals("$name: the gate is the button's test", gate.test, tests.last())
-                // Up to the button's test, the flag's register is written twice on 586 (0 at the start and
-                // Facebook's 1) and three times on 587's phone builds and all of 588's, whose extra write is a move in the
-                // search branch, which returns before the test. Only the 0 and Facebook's 1 reach the
-                // test, so the hook before it only ever sees a 0 or a 1. Inside the button block Facebook
-                // reuses the register for other values, which the hook never touches.
-                val writes = (0 until tests.last()).filter {
-                    pickerStock[it].opcode.setsRegister() && (pickerStock[it] as? OneRegisterInstruction)?.registerA == flag
-                }
-                val abi = name.substringAfter("-$version-").substringBefore(".apkm")
-                assertEquals("$name: writes to the flag before the button's test",
-                    flagWrites.getValue(version)[abi] ?: throw AssertionError("$name has no pin for the flag's writes"), writes.size)
-                assertEquals("$name: the first puts 0", 0, (pickerStock[writes[0]] as NarrowLiteralInstruction).narrowLiteral)
-                assertTrue("$name: Facebook's 1 is among them", gate.set in writes)
-                assertEquals("$name: the writes reaching the button's test", listOf(writes[0], gate.set).sorted(),
-                    gate.method.writersReaching(tests.last(), flag).sorted())
+                // Only a 0 and Facebook's 1 reach the button's test, so the hook before it only ever sees a
+                // 0 or a 1. Earlier, 587 to 589 write the register in a search branch that returns before
+                // the test, and 590 uses it for other values before it holds the flag; inside the button
+                // block Facebook reuses it too, which the hook never touches.
+                val reaching = gate.method.writersReaching(tests.last(), flag).sorted()
+                assertEquals("$name: two writes reach the button's test", 2, reaching.size)
+                assertTrue("$name: Facebook's 1 is one of them", gate.set in reaching)
+                val zero = pickerStock[reaching.single { it != gate.set }]
+                assertTrue("$name: the other is a literal", zero.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST))
+                assertEquals("$name: the other puts 0", 0, (zero as NarrowLiteralInstruction).narrowLiteral)
 
                 // The patch on those classes.
                 val context = PatchContexts.of(
@@ -383,13 +369,12 @@ class CleanUpChatListFixtureTest {
                 assertEquals("$screen: lands in the flag", flag, (pickerHooked[t + 1] as OneRegisterInstruction).registerA)
                 assertEquals("$screen: the button's test reads it", flag, (pickerHooked[t + 2] as OneRegisterInstruction).registerA)
                 assertEquals("$screen: stock code from the test on", pickerStock.drop(t).map { it.opcode to it.target() }, pickerHooked.drop(t + 2).map { it.opcode to it.target() })
-                // Nothing jumps to the button's test, so every way there runs the hook first, and every
-                // other branch still lands on the instruction it did.
-                assertTrue("$screen: no branch lands on the button's test", branches(pickerStock).none { it.second == t })
+                // A jump onto the button's test (590's, past an add) lands on the hook, so every way there
+                // runs it first, and every other branch still lands on the instruction it did.
                 val moved = { at: Int -> if (at >= t) at + 2 else at }
                 assertEquals(
-                    "$screen: branches land where they did",
-                    branches(pickerStock).map { (from, to) -> moved(from) to moved(to) },
+                    "$screen: branches land where they did, onto the button's test at the hook",
+                    branches(pickerStock).map { (from, to) -> moved(from) to (if (to == t) t else moved(to)) },
                     branches(pickerHooked),
                 )
                 checked += version
