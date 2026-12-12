@@ -1714,8 +1714,10 @@ private fun buildsBarInfo(instruction: Instruction, type: String): Boolean {
 
 /**
  * The scrubber base's builder of a reel's bar info (583 `LX/9gJ;->A04`, building `LX/AOM;`): the one
- * static method of [base] that asks [lengthCheck] and returns an object it makes with a bar info
- * constructor ([BAR_INFO_PARAMETERS]). That constructor's first boolean says whether the reel has a
+ * method of [base] that asks [lengthCheck] and returns an object it makes with a bar info
+ * constructor ([BAR_INFO_PARAMETERS]). Up to 589 it's static; 590 makes it an instance method of the
+ * base taking the player's params (`LX/0A8Y;->A1N`, building `LX/09lQ;`), and the hook reads only
+ * the registers the constructor is handed, so either kind takes it. That constructor's first boolean says whether the reel has a
  * bar at all (583 `LX/AOM;->A04`), and on no the scrubber picks the invisible look before anything
  * else. Facebook works it out from the reel, and an ad, the viewer's config and a few kinds of reel
  * it flags on its servers get none, so a kept bar was missing from some reels (#73). The builder
@@ -1737,13 +1739,13 @@ internal fun barInfo(base: ClassDef, lengthCheck: Method?): BarInfo {
     } == true
     fun Method.checksLengthItself() = implementation?.instructions?.any { it.reference() == LENGTH_CHECK_SURFACE } == true
     val builders = base.methods.filter { method ->
-        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
+        method.implementation != null && method.returnType.startsWith("L") &&
             (if (lengthCheck != null) method.asksLengthCheck() else method.checksLengthItself()) &&
             method.implementation!!.instructions.any { buildsBarInfo(it, method.returnType) }
     }
     val builder = builders.singleOrNull()
         ?: refuse(
-            "${base.type} has ${builders.size} static method(s) ${if (lengthCheck != null) "asking its length check" else "checking a reel's length"} " +
+            "${base.type} has ${builders.size} method(s) ${if (lengthCheck != null) "asking its length check" else "checking a reel's length"} " +
                 "and building a bar info, expected one",
         )
     val where = "${base.type}->${builder.name}"
