@@ -63,7 +63,7 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "app.hushfacebook.unpacker"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.hushfacebook.unpacker"
