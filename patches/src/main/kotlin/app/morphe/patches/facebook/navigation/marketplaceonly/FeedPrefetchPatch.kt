@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -121,10 +122,10 @@ private fun screenOnGuard(method: Method): PrefetchGuard? {
     val args = code[cas].callRegisters()
     if (args.size != 3) return null
     // The scheduler's pending flag is consumed, not set or merely read. 589 loads the true once at
-    // the top of the body and reuses it, so each operand is read from the one constant reaching it.
+    // the top of the body and reuses it, so each operand is read from the one constant reaching it;
+    // 590 copies that true into the operand first (`move/from16`).
     for ((register, value) in listOf(args[1] to 1L, args[2] to 0L)) {
-        val writer = method.writersReaching(cas, register).singleOrNull()?.takeIf { it >= 0 } ?: return null
-        if (code[writer].opcode !in CONSTANTS || (code[writer] as? WideLiteralInstruction)?.wideLiteral != value) return null
+        if (constantReaching(method, code, cas, register) != value) return null
     }
     if (code[cas + 1].opcode != Opcode.MOVE_RESULT) return null
     val result = (code[cas + 1] as OneRegisterInstruction).registerA
@@ -150,6 +151,21 @@ private fun screenOnGuard(method: Method): PrefetchGuard? {
 }
 
 private fun Instruction.registerA() = (this as OneRegisterInstruction).registerA
+
+private val PLAIN_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+
+/**
+ * The literal of the one constant reaching [register] at [at] in [method], through at most three
+ * plain copies, or null when more than one write or anything but a constant or a copy reaches it.
+ */
+private fun constantReaching(method: Method, code: List<Instruction>, at: Int, register: Int, copies: Int = 0): Long? {
+    val writer = method.writersReaching(at, register).singleOrNull()?.takeIf { it >= 0 } ?: return null
+    val write = code[writer]
+    if (write.opcode in PLAIN_MOVES) {
+        return if (copies < 3) constantReaching(method, code, writer, (write as TwoRegisterInstruction).registerB, copies + 1) else null
+    }
+    return if (write.opcode in CONSTANTS) (write as? WideLiteralInstruction)?.wideLiteral else null
+}
 
 /** Hidden dependency: the single Marketplace switch owns these guards too. */
 internal val marketplaceFeedPrefetchPatch = patch {
