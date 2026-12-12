@@ -15,6 +15,9 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireParameterIntact
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
+import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
@@ -46,6 +49,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -1038,7 +1043,7 @@ internal fun BytecodePatchContext.hookFeedGaps() {
 internal fun BytecodePatchContext.hookColourResolvers(mig: String, fds: String) {
     DarkSchemeResolveFingerprint.method.hookColorReturns(tokenParameterIndex = 0, target = mig)
     hookFdsColorsResolvers(target = fds)
-    fdsThemeResolver().hookColorReturns(tokenParameterIndex = 1, target = fds)
+    hookFdsThemeColours(target = fds)
 }
 
 /**
@@ -1073,28 +1078,181 @@ internal fun BytecodePatchContext.fdsViewResolver(): MutableMethod {
 }
 
 /**
- * The FDS theme resolver: the one method the [fdsViewResolver] calls that answers an int, taking the
- * same Context and token. The view resolver only checks the context and returns its answer, and
- * most of the view code calls it directly, the code that makes the system bars' own views on
+ * Route one's hooks on FDS's theme: the [fdsThemeResolver]'s answers, and the colours the
+ * [fdsViewResolver] and the [fdsColorDataReaders] take from a token's own ColorData without asking
+ * it (590's fast paths), each through [target] with the token. Every colour the view resolver gives
+ * goes through [target] once.
+ */
+internal fun BytecodePatchContext.hookFdsThemeColours(target: String) {
+    val theme = fdsThemeResolver()
+    theme.hookColorReturns(tokenParameterIndex = 1, target = target)
+    val view = fdsViewResolver()
+    val token = view.parameterTypes[1].toString()
+    view.hookColorDataAnswers(token, target)
+    fdsColorDataReaders(view, theme).forEach { it.hookColorDataAnswers(token, target) }
+}
+
+private fun Method.signature() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+/**
+ * The methods beside the [view] resolver that read a colour off a token's ColorData and ask the
+ * [theme] resolver for the rest. 590's view resolver hands the work to a traced lambda
+ * (`LX/03EZ;->invoke`) when its trace check says so, and the lambda reads the ColorData itself, with
+ * the token in a field. None up to 589.
+ */
+internal fun BytecodePatchContext.fdsColorDataReaders(view: Method, theme: Method): List<MutableMethod> {
+    val asked = theme.signature()
+    val skipped = view.signature()
+    val found = mutableListOf<Pair<String, String>>()
+    classDefForEachReferencing(types = listOf(FDS_COLOR_DATA)) { classDef ->
+        classDef.methods.forEach { method ->
+            val calls = method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                ?: return@forEach
+            if (method.signature() == skipped || calls.none { it.toString() == asked }) return@forEach
+            if (calls.none { it.definingClass == FDS_COLOR_DATA && it.returnType == "I" }) return@forEach
+            found += classDef.type to method.signature()
+        }
+    }
+    return found.map { (type, signature) -> mutableClassDefBy(type).methods.single { it.signature() == signature } }
+}
+
+/**
+ * The FDS theme resolver: the one method the [fdsViewResolver] asks for an int with the same Context
+ * and token. Up to 589 the view resolver only checked the context and returned its answer; 590
+ * also asks it from a cache miss, unboxes cached answers and reads some tokens' colours off their
+ * ColorData, so the view resolver asks several methods for an int, and the theme resolver from two
+ * places. Most of the view code calls it directly, the code that makes the system bars' own views on
  * Android 15 and newer included: the navigation bar is made with NAV_BAR_BACKGROUND's colour from
  * here (on 577, through a static that returns its answer). So route one hooks this and not the
- * view resolver, and every colour the view resolver gave still goes through the hook, once.
+ * view resolver's return, which would recolour its answer twice.
  */
 internal fun BytecodePatchContext.fdsThemeResolver(): MutableMethod {
     val viewResolver = fdsViewResolver()
+    val parameters = viewResolver.parameterTypes.map(CharSequence::toString)
     val calls = viewResolver.implementation!!.instructions
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .filter { it.returnType == "I" }
-    val resolver = calls.singleOrNull() ?: throw PatchException(
-        "The FDS view resolver calls ${calls.size} methods that answer an int, expected the theme resolver",
+    val asked = calls.filter { it.parameterTypes.map(CharSequence::toString) == parameters }.distinctBy { it.toString() }
+    val resolver = asked.singleOrNull() ?: throw PatchException(
+        if (asked.isEmpty()) {
+            "None of the ${calls.size} methods the FDS view resolver asks for an int takes the view resolver's $parameters"
+        } else {
+            "The FDS view resolver calls ${asked.size} methods that answer an int for its $parameters, expected the theme resolver: $asked"
+        },
     )
-    val parameters = viewResolver.parameterTypes.map(CharSequence::toString)
-    if (resolver.parameterTypes.map(CharSequence::toString) != parameters) {
-        throw PatchException("The FDS theme resolver $resolver doesn't take the view resolver's $parameters")
-    }
     return mutableClassDefBy(resolver.definingClass.toString()).methods.single {
         it.name == resolver.name && it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == parameters
     }
+}
+
+/** The colour a design-system token carries itself, light and dark, which 590's view resolver reads without the theme resolver. */
+internal const val FDS_COLOR_DATA = "Lcom/facebook/dsp/core/ColorData;"
+
+private const val COLOUR_TOKEN_HOOK = "Colour token hook"
+
+/**
+ * Sends each colour this method takes from a [FDS_COLOR_DATA] through [target] with its token, of
+ * [tokenType], right after it's kept and after any hook an earlier patch put there, so the last
+ * patch to run has the last word, as at a hooked return. The insert goes in front of the next
+ * instruction, which nothing may jump onto. The token is the one the ColorData was looked up by
+ * ([colourToken]). Answers how many it hooked: none up to 589, which had no such read.
+ */
+internal fun MutableMethod.hookColorDataAnswers(tokenType: String, target: String): Int {
+    val code = implementation!!.instructions.toList()
+    val reads = code.indices.filter { at ->
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        call?.definingClass == FDS_COLOR_DATA && call.returnType == "I"
+    }
+    if (reads.isEmpty()) return 0
+    val landings = branchTargets(code)
+    val sites = reads.map { at ->
+        val result = code.getOrNull(at + 1)
+        if (result?.opcode != Opcode.MOVE_RESULT) throw PatchException("$definingClass->$name never keeps the colour it reads at $at")
+        val register = (result as OneRegisterInstruction).registerA
+        var next = at + 2
+        while (true) {
+            val hook = colourHookLength(code, next, register)
+            if (hook == 0) break
+            next += hook
+        }
+        if (register > 15) throw PatchException("$definingClass->$name keeps the colour it reads at $at in v$register, past invoke-static's v15")
+        if (next in landings) throw PatchException("$definingClass->$name: something jumps onto $next, right after a colour it reads")
+        Triple(next, register, colourToken(code, at, next, tokenType))
+    }
+    sites.asReversed().forEach { (next, register, token) ->
+        val (held, load) = token
+        addInstructions(next, "${load}invoke-static { v$register, v$held }, $target\nmove-result v$register")
+    }
+    return sites.size
+}
+
+/**
+ * The register the hook after the ColorData read at [at] hands on as the token, and the code that
+ * puts it there first, if any. The token is the one the ColorData was looked up by: the receiver of
+ * the `ordinal()` that indexes the ColorData table (590's view resolver, the token parameter), or the
+ * [tokenType] argument of the call that answered it (590's traced lambda). When that register still
+ * holds the same value at [next], it's used as it is. The lambda keeps the colour in the token's
+ * register, so there the token is read again from the field of this it was cast from, into a local
+ * nothing reads afterwards.
+ */
+private fun Method.colourToken(code: List<Instruction>, at: Int, next: Int, tokenType: String): Pair<Int, String> {
+    val where = "$definingClass->$name"
+    val lookup = writersReaching(at, (code[at] as FiveRegisterInstruction).registerC).singleOrNull()?.takeIf { it >= 1 }
+        ?: throw PatchException("$where reads the ColorData at $at from no single lookup")
+    val (asked, register) = when (code[lookup].opcode) {
+        Opcode.AGET_OBJECT -> {
+            val index = (code[lookup] as ThreeRegisterInstruction).registerC
+            val ordinal = writersReaching(lookup, index).singleOrNull()
+                ?.takeIf { it >= 1 && code[it].opcode == Opcode.MOVE_RESULT }?.minus(1)
+                ?.takeIf { (code[it] as? ReferenceInstruction)?.reference?.toString() == "Ljava/lang/Enum;->ordinal()I" }
+                ?: throw PatchException("$where indexes the ColorData it reads at $at by something other than a token's ordinal")
+            ordinal to (code[ordinal] as FiveRegisterInstruction).registerC
+        }
+        Opcode.MOVE_RESULT_OBJECT -> {
+            val call = code[lookup - 1]
+            val reference = (call as? ReferenceInstruction)?.reference as? MethodReference
+            val parameter = reference?.parameterTypes?.map(CharSequence::toString)?.indexOf(tokenType) ?: -1
+            if (reference?.returnType != FDS_COLOR_DATA || parameter < 0 || call !is FiveRegisterInstruction) {
+                throw PatchException("$where reads the ColorData at $at from $reference, not a lookup by $tokenType")
+            }
+            val receiver = if (call.opcode == Opcode.INVOKE_STATIC) 0 else 1
+            (lookup - 1) to listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG)[receiver + parameter]
+        }
+        else -> throw PatchException("$where reads the ColorData at $at from ${code[lookup].opcode}, neither a token table nor a lookup")
+    }
+    if (register > 15) throw PatchException("$where keeps the token of the ColorData it reads at $at in v$register, past invoke-static's v15")
+    val before = writersReaching(asked, register)
+    if (writersReaching(next, register) == before) return register to ""
+
+    // The register was reused: read the token again from the field of this it came from.
+    val source = before.singleOrNull()?.let { if (it >= 0 && code[it].opcode == Opcode.CHECK_CAST) writersReaching(it, register).singleOrNull() else it }
+    val load = source?.takeIf { it >= 0 && code[it].opcode == Opcode.IGET_OBJECT }
+    val self = localRegisterCount()
+    val read = load?.let { code[it] as TwoRegisterInstruction }
+    if (read == null || AccessFlags.STATIC.isSet(accessFlags) || read.registerB != self) {
+        throw PatchException("$where reuses the register of the token it reads a ColorData by at $at, and the token is no field of this to read again")
+    }
+    if (self > 15) throw PatchException("$where keeps this in v$self, past iget-object's v15")
+    requireThisIntact(COLOUR_TOKEN_HOOK, listOf(next))
+    val scratch = freeLocalsAt(COLOUR_TOKEN_HOOK, next, 1).single()
+    return scratch to "iget-object v$scratch, v$self, ${(read as ReferenceInstruction).reference}\n"
+}
+
+/**
+ * How long the colour hook starting at [at] on [register] is, or 0 when none starts there: a static
+ * call taking it and a token as an Object and answering an int, its answer moved back into it, with
+ * the read of the token from a field in front when the hook needed one.
+ */
+private fun colourHookLength(code: List<Instruction>, at: Int, register: Int): Int {
+    val load = if (code.getOrNull(at)?.opcode == Opcode.IGET_OBJECT) 1 else 0
+    val call = code.getOrNull(at + load) as? FiveRegisterInstruction ?: return 0
+    val result = code.getOrNull(at + load + 1) as? OneRegisterInstruction ?: return 0
+    val reference = (call as ReferenceInstruction).reference as? MethodReference ?: return 0
+    val hook = call.opcode == Opcode.INVOKE_STATIC && call.registerCount == 2 && call.registerC == register &&
+        reference.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/Object;") && reference.returnType == "I" &&
+        result.opcode == Opcode.MOVE_RESULT && result.registerA == register &&
+        (load == 0 || (code[at] as OneRegisterInstruction).registerA == call.registerD)
+    return if (hook) load + 2 else 0
 }
 
 /**

@@ -62,6 +62,6 @@ val markColorsPatch = patch(
         // First, so a build without the selected tab's reads fails before any hook goes in.
         selectedTabColourHook()()
         hookFdsColorsResolvers(target = MARK_FDS)
-        fdsThemeResolver().hookColorReturns(tokenParameterIndex = 1, target = MARK_FDS)
+        hookFdsThemeColours(target = MARK_FDS)
     }
 }
