@@ -155,6 +155,19 @@ public class SettingsSearchIndexTest {
         assertTrue("found nothing they name: " + missed, missed.isEmpty());
     }
 
+    /**
+     * #690 asked for a tray of friends' stories only, without the Pages', which Hide stories from
+     * Pages already does. What they'd type for it finds that switch.
+     */
+    @Test public void friendsStoriesOnlyFindsHideStoriesFromPages() {
+        row = page.findPreference(Settings.HIDE_PAGE_STORIES.key);
+        assertNotNull(row);
+        for (String words : new String[] {"friends stories", "only friends", "stories from friends", "friend"}) {
+            page.navigation.search(words);
+            assertTrue("\"" + words + "\" didn't find Hide stories from Pages", containsRow());
+        }
+    }
+
     /** Whether the results hold the row keyed or titled [wanted]. */
     private boolean found(String wanted) {
         for (int i = 0; i < page.navigation.getCount(); i++) {

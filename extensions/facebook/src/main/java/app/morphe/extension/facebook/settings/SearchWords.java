@@ -86,6 +86,7 @@ final class SearchWords {
             new Same("Hide reels with few likes", "criteria", "minimum"),
             new Same("Hide posts from groups you're not in", "unfollowed"),
             new Same("Hide \"Suggested for you\" posts", "unfollowed"),
+            new Same("Hide stories from Pages", "friend", "friends"),
     };
 
     /**
