@@ -250,7 +250,9 @@ internal fun BytecodePatchContext.findCommentTranslationLink(
     val dispatch = dispatches.singleOrNull()
         ?: refuseLink("expected one $handler dispatch called from $bodyType, found ${dispatches.size}")
 
-    val sites = body.methods.flatMap { method ->
+    // 590 wraps the builder in a static of the body (`LX/09eS;->A0B`) that answers the handler
+    // itself: its own call is the builder's, not a render's.
+    val sites = body.methods.filter { it.returnType != handler }.flatMap { method ->
         val code = method.implementation?.instructions?.toList().orEmpty()
         code.indices.filter { code[it].opcode in LINK_INVOKES && linkMethodOf(code[it])?.returnType == handler }
             .map { method to it }
