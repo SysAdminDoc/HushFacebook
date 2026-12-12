@@ -81,9 +81,27 @@ class ColourResolverFixtureTest {
         val named = FixtureDex.classes(bundle, setOf(DARK_COLOR_SCHEME, FDS_COLOR_SCHEME)) + (colors.type to colors)
         val view = viewResolver(named.getValue(FDS_COLOR_SCHEME))
         val viewClass = FixtureDex.classes(bundle, setOf(view.definingClass))
-        val asked = intCalls(viewClass.getValue(view.definingClass).methods.single { it.descriptor() == view.toString() }).single()
-        return named + viewClass + FixtureDex.classes(bundle, setOf(asked.definingClass))
+        val viewMethod = viewClass.getValue(view.definingClass).methods.single { it.descriptor() == view.toString() }
+        // 590's view resolver also unboxes cached answers and reads some tokens' ColorData, and asks
+        // the theme resolver from two places: the one it asks with its own context and token.
+        val asked = intCalls(viewMethod).filter { it.parameterTypes.map(CharSequence::toString) == viewMethod.parameterTypes.map(CharSequence::toString) }
+            .distinctBy { it.toString() }.single()
+        // 590's traced lambda reads a token's ColorData and asks the same theme resolver.
+        val theme = asked.toString()
+        val lambdas = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.toString() == theme } }) { method ->
+            val calls = method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.orEmpty()
+            method.definingClass != view.definingClass && calls.any { it.toString() == theme } &&
+                calls.any { it.definingClass == FDS_COLOR_DATA && it.returnType == "I" }
+        }.map { it.definingClass }.toSet()
+        return named + viewClass + FixtureDex.classes(bundle, setOf(asked.definingClass) + lambdas)
     }
+
+    /**
+     * Route one's resolvers and hooked returns per declared build: Mig's dark scheme, FDSColors' and
+     * the theme resolver, and from 590 the view resolver and its traced lambda too, for the colour
+     * each reads off a token's ColorData without asking the theme resolver.
+     */
+    private val routeOneHooks = mapOf("589.0.0.103.55" to (3 to 4), "590.1.0.55.111" to (5 to 6))
 
     @Test
     fun `route one hooks three resolvers and four returns, each token intact, on each declared build`() =
@@ -113,8 +131,9 @@ class ColourResolverFixtureTest {
                         } ?: 0)
                     }
                     .filterValues { it > 0 }
-                assertEquals("${bundle.name}: resolvers hooked, $hooked", 3, hooked.size)
-                assertEquals("${bundle.name}: returns hooked, $hooked", 4, hooked.values.sum())
+                val (resolvers, returns) = routeOneHooks[version] ?: throw AssertionError("${bundle.name}: route one's hooks have no pin for $version")
+                assertEquals("${bundle.name}: resolvers hooked, $hooked", resolvers, hooked.size)
+                assertEquals("${bundle.name}: returns hooked, $hooked", returns, hooked.values.sum())
 
                 // FDS's resolver is hooked, and the step reading a palette's colour has no other caller,
                 // so no palette colour gets past the hook (#141).
