@@ -46,7 +46,7 @@ internal fun <T : Method> pageConstructorOf(methods: Iterable<T>, superclass: St
     }
     val page = shaped.singleOrNull() ?: throw PatchException(
         "$patch: expected one search results page constructor taking a header, the modules, two more lists, " +
-            "four strings and two flags, found ${shaped.size} among ${constructors.size}",
+            "four strings and one or two flags, found ${shaped.size} among ${constructors.size}",
     )
     val parameters = page.parameterTypes.map { it.toString() }
     // 585 adds a shorter constructor that hands everything to the full one: hold every other to that.

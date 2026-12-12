@@ -43,7 +43,8 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * that one question right before it and skip the page on no.
  *
  * The Meta AI modules among the results. Every page of results is one object built by a
- * constructor that takes a header, the page's modules, two more lists, four strings and two flags.
+ * constructor that takes a header, the page's modules, two more lists, four strings and two flags
+ * (one flag on 590).
  * A module is built from a result edge, and it reads its role, a constant of Facebook's
  * GraphQLGraphSearchResultRole enum, from the edge's result_role field (key "result_role".hashCode())
  * or from its node's module_role. The enum is the class loaded where Facebook logs "Failed to parse
@@ -246,14 +247,19 @@ internal fun roleAccessors(module: ClassDef, role: String): List<Method> = modul
         AccessFlags.PUBLIC.isSet(it.accessFlags) && !isStatic(it)
 }
 
-/** The page constructor's arguments after the header: the modules, two more lists, four strings, two flags. */
+/**
+ * The page constructor's arguments after the header: the modules, two more lists, four strings and
+ * two flags. 590.1.0.55.111 (arm64 `LX/0E0A;`, read 2026-12-12) keeps one flag, so [PAGE_TAIL]
+ * without its last flag is the page's shape too. The modules and the name stay where they were.
+ */
 private val PAGE_TAIL = listOf(IMMUTABLE_LIST, IMMUTABLE_LIST, IMMUTABLE_LIST, STRING, STRING, STRING, STRING, "Z", "Z")
 
-/** Whether [constructor] is a results page's constructor: a header object, then [PAGE_TAIL]. */
+/** Whether [constructor] is a results page's constructor: a header object, then [PAGE_TAIL] with one flag or two. */
 internal fun isPageConstructor(constructor: MethodReference): Boolean {
     val parameters = constructor.parameters()
-    return constructor.name == "<init>" && constructor.returnType == "V" && parameters.size == 1 + PAGE_TAIL.size &&
-        parameters[0].startsWith("L") && parameters.drop(1) == PAGE_TAIL
+    val tail = parameters.drop(1)
+    return constructor.name == "<init>" && constructor.returnType == "V" && parameters.firstOrNull()?.startsWith("L") == true &&
+        (tail == PAGE_TAIL || tail == PAGE_TAIL.dropLast(1))
 }
 
 /**

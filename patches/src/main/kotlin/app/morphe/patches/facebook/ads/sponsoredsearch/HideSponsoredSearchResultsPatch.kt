@@ -179,7 +179,7 @@ private fun BytecodePatchContext.fillModuleStubs(search: SearchPages) {
 
 /**
  * Throws unless [constructor] is the page constructor the shared hook reads: the header, then the
- * module list, two more lists, four strings with the page's name sixth, and two flags, with the
+ * module list, two more lists, four strings with the page's name sixth, and two flags (one on 590), with the
  * module list the parameter the builders fill with the module converter's list. Hide Meta AI in
  * search holds the same shape, so both patches hand the hook the same two arguments.
  */
