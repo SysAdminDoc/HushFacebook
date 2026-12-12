@@ -44,7 +44,8 @@ import org.junit.Test
  * v18. 588 (2026-11-18, `LX/039B;->A04` on both ABIs) collects (type, item) pairs in v16 and reuses
  * the state's register before it seals anything, so the hook moved to the end of that walk. 588's
  * store-less build (`LX/03AA;->A01`, read 2026-11-19) collects them in v20 through an outlined helper
- * (`LX/01CB;->A1P`) that makes the pair and adds it. None of those names is used here.
+ * (`LX/01CB;->A1P`) that makes the pair and adds it. 590 (`LX/03rQ;->A03`, read 2026-12-12) adds the
+ * items themselves to v18 and wraps the whole list. None of those names is used here.
  */
 class PostActionButtonsFixtureTest {
     private val versions = Fixtures.versions()
@@ -58,7 +59,14 @@ class PostActionButtonsFixtureTest {
             "armeabi-v7a" to 16,
             "arm64-v8a-minapi28-storeless" to 16,
         ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to 18,
+            "armeabi-v7a" to 18,
+        ),
     )
+
+    /** Per build, whether the row's list holds (type, item) pairs; 590's (`LX/03rQ;->A03`) holds the items themselves. */
+    private val collectsPairs = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to false)
 
     private fun holds(method: com.android.tools.smali.dexlib2.iface.Method, string: String) =
         method.implementation?.instructions?.any {
@@ -149,7 +157,9 @@ class PostActionButtonsFixtureTest {
                 assertEquals("$name: with every argument", row.itemInit.parameterTypes.size + 1,
                     (built as RegisterRangeInstruction).registerCount)
                 assertTrue("$name: and joins the list", references.any { it.toString() == "$LIST->add($OBJECT)Z" })
-                assertTrue("$name: as a pair like Facebook's", references.any { it.toString() == end.pair.toString() })
+                assertEquals("$name: the row's list holds pairs", collectsPairs.getValue(version), end.pair != null)
+                val pairsMade = references.count { it is MethodReference && it.name == "<init>" && it.definingClass == end.pair?.definingClass }
+                assertEquals("$name: as a pair like Facebook's, or as it is like 590's", if (end.pair != null) 1 else 0, pairsMade)
                 assertTrue("$name: tagged as ours", code.any {
                     (it as? ReferenceInstruction)?.reference?.let { reference ->
                         reference is com.android.tools.smali.dexlib2.iface.reference.StringReference &&
