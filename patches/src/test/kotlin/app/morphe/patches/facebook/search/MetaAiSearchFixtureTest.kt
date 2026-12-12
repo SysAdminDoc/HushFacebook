@@ -55,21 +55,31 @@ class MetaAiSearchFixtureTest {
     private val aiModeStart = "start_in_ai_mode_new_thread"
     private val metaAiTabModule = "search_meta_ai_answer_module"
 
-    private val strings = listOf(ANSWER_PAGE, ROLE_PARSE_FAILURE, META_AI_TAB, KEYWORD_TYPE_FAILURE, aiModeStart, metaAiTabModule)
+    private val strings = listOf(ANSWER_PAGE, ROLE_PARSE_FAILURE, META_AI_TAB, KEYWORD_TYPE_FAILURE, aiModeStart, metaAiTabModule,
+        HIDDEN_ROLES.first())
+
+    /** Whether the build logs [ROLE_PARSE_FAILURE] where it loads the role enum, per build: 590 logs it nowhere. */
+    private val logsRoleParse = mapOf(
+        "589.0.0.103.55" to true,
+        "590.1.0.55.111" to false,
+    )
 
     /**
      * Whether the answer page builder calls the full page constructor itself, per build: 585 went
      * through its short one, 586 calls it, and so does 587 (armeabi-v7a `LX/0cfH;->A00` builds
-     * `LX/0E8l;` with its ten-argument constructor in place).
+     * `LX/0E8l;` with its ten-argument constructor in place). 590's (arm64 `LX/0VVQ;->A00`) calls
+     * its nine-argument one.
      */
     private val directPageCall = mapOf(
         "586.0.0.52.53" to true,
         "589.0.0.103.55" to true,
+        "590.1.0.55.111" to true,
     )
 
     /** Whether the parser reads the route flag through the suggestion model's accessor, per build: 585 does, not TreeJNI itself. */
     private val readThroughModel = mapOf(
         "589.0.0.103.55" to true,
+        "590.1.0.55.111" to true,
     )
 
     private val Instruction.call: MethodReference?
@@ -106,8 +116,13 @@ class MetaAiSearchFixtureTest {
                 assertEquals("$name: answer page builders", 1, builders.size)
                 val builder = builders.single()
                 val roleParsers = held(ROLE_PARSE_FAILURE)
-                val roles = roleParsers.flatMap { methodsHolding(it, ROLE_PARSE_FAILURE) }.mapNotNull(::roleEnumType).distinct()
-                assertEquals("$name: result role enums", 1, roles.size)
+                val parsed = roleParsers.flatMap { methodsHolding(it, ROLE_PARSE_FAILURE) }.mapNotNull(::roleEnumType).distinct()
+                assertEquals("$name: logs the role parse failure", logsRoleParse.getValue(version), parsed.isNotEmpty())
+                // Without the log (590) the patch takes the one enum building every hidden role, and
+                // where the log is there that enum is the class it loads.
+                val roles = held(HIDDEN_ROLES.first()).filter(::isResultRoleEnum).map { it.type }.distinct()
+                assertEquals("$name: enums building every hidden role", 1, roles.size)
+                if (parsed.isNotEmpty()) assertEquals("$name: the role parser's enum", roles, parsed)
                 val role = roles.single()
 
                 // A second pass for the builder's callers and the result module.
