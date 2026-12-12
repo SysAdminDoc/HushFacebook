@@ -32,6 +32,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -45,7 +46,8 @@ import java.util.BitSet
  *
  * The thumbs-down under a comment is a component whose class the dislike plugin's builder
  * ([COMMENT_DOWNVOTE]) returns (585 arm64 LX/09zR), or that 589 makes in a switch case ([dislikeBuild]). Its `render` draws an icon constant of an icon
- * enum, HAND_THUMBS_DOWN, and builds a label-and-click pair with `<init>(String, Function1)`.
+ * enum, HAND_THUMBS_DOWN, and builds a label-and-click pair with `<init>(String, Function1)`, or
+ * on 590 with a static factory taking the two (`LX/0Aiu;->A0K`, read 2026-12-12).
  * Its click is a case of a shared lambda class, the static method of two objects that loads
  * "CommentsDownvotePluginKComponent.undoReactionThenDownvote" (LX/0azF;->A06). 585's Android 9
  * build keeps that case inline, an arm of the lambda's own invoke(Object) switch (LX/0faE;->invoke),
@@ -148,15 +150,21 @@ internal fun commentBlockSites(
     val iconRegister = (icon.value as OneRegisterInstruction).registerA
     if (scratch == iconRegister || scratch > 255 || iconRegister > 255) refuse("no free register at $THUMBS_DOWN")
 
-    // The label: the (String, Function1) pair the button builds.
-    val labels = code.withIndex().filter { (_, instruction) ->
-        if (instruction.opcode != Opcode.INVOKE_DIRECT) return@filter false
-        val call = (instruction as ReferenceInstruction).reference as? MethodReference ?: return@filter false
-        call.name == "<init>" && call.parameterTypes.map { it.toString() } ==
-            listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function1;")
+    // The label: the (String, Function1) pair the button builds, with its constructor up to 589 and
+    // with a static factory returning it on 590 (`LX/0Aiu;->A0K` in `LX/0AkE;->render`).
+    val pair = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function1;")
+    fun pairCall(instruction: Instruction, opcode: Opcode): Boolean {
+        if (instruction.opcode != opcode) return false
+        val call = (instruction as ReferenceInstruction).reference as? MethodReference ?: return false
+        if (call.parameterTypes.map { it.toString() } != pair) return false
+        return if (opcode == Opcode.INVOKE_DIRECT) call.name == "<init>" else call.returnType.startsWith("L")
     }
+    val constructed = code.withIndex().filter { (_, instruction) -> pairCall(instruction, Opcode.INVOKE_DIRECT) }
+    val labels = constructed.ifEmpty { code.withIndex().filter { (_, instruction) -> pairCall(instruction, Opcode.INVOKE_STATIC) } }
     val label = labels.singleOrNull() ?: refuse("expected one label and click pair in ${render.name}, found ${labels.size}")
-    val labelRegister = (label.value as? FiveRegisterInstruction)?.registerD ?: refuse("the label call isn't a five-register call")
+    val labelCall = label.value as? FiveRegisterInstruction ?: refuse("the label call isn't a five-register call")
+    // The constructor's first register is the pair itself; the factory's is the label.
+    val labelRegister = if (label.value.opcode == Opcode.INVOKE_DIRECT) labelCall.registerD else labelCall.registerC
 
     // The click: a static method of two objects, or on 585's Android 9 build, where the lambda
     // class keeps its cases inline, one arm of its invoke(Object).
