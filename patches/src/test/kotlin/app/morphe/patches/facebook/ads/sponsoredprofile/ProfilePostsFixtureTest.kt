@@ -36,13 +36,18 @@ class ProfilePostsFixtureTest {
     /**
      * Registers of the render method, and the declared parameter it takes the unit as (null when it
      * reads a field of its component, as up to 584 did and 586 does again), per build and then by
-     * ABI. 586's Android 9 build gives it two registers more.
+     * ABI. 586's Android 9 build gives it two registers more. 590's render (arm64 `LX/0CDW;`, read
+     * 2026-12-12) names itself only in its log, and reads the unit from its field `A02`.
      */
     private val expected = mapOf<String, Map<String, Pair<Int, Int?>>>(
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to (37 to null),
             "armeabi-v7a" to (37 to null),
             "arm64-v8a-minapi28-storeless" to (39 to null),
+        ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to (41 to null),
+            "armeabi-v7a" to (41 to null),
         ),
     )
 

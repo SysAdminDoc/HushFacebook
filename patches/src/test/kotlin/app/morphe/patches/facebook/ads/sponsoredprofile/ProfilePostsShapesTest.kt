@@ -72,6 +72,8 @@ class ProfilePostsShapesTest {
     @Test
     fun `the render method holds both test tags and the component's name, and answers an object`() {
         assertTrue(isTimelineStoryRender(render()))
+        // 590 names its rows' log instead of the component.
+        assertTrue(isTimelineStoryRender(render(literals = listOf(COMPONENT_LOG_NAME, ORGANIC_TEST_KEY, SPONSORED_TEST_KEY))))
         // Negative controls: the organic tag or the name missing, static, and void.
         assertFalse(isTimelineStoryRender(render(literals = listOf(COMPONENT_NAME, SPONSORED_TEST_KEY))))
         assertFalse(isTimelineStoryRender(render(literals = listOf(ORGANIC_TEST_KEY, SPONSORED_TEST_KEY))))
