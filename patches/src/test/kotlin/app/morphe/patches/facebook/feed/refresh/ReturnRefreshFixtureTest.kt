@@ -62,8 +62,9 @@ class ReturnRefreshFixtureTest {
 
     /**
      * Per build, the methods of the executor's class that ask the hot-start check and hand the executor
-     * its decision, by their parameters and answer. 587 had one; 588 and 589 have none again, since
-     * NewsFeedFragment's onSetUserVisibleHint calls both itself.
+     * its decision, by their parameters and answer. 587 had one; 588, 589 and 590 have none again,
+     * since NewsFeedFragment's onSetUserVisibleHint calls both itself (590 arm64 `LX/02ey;`, with the
+     * pause worker `LX/08eu;` the executor's only other caller).
      */
     private val relayShapes = mapOf(
         "589.0.0.103.55" to mapOf(
@@ -71,13 +72,24 @@ class ReturnRefreshFixtureTest {
             "armeabi-v7a" to emptyList(),
             "arm64-v8a-minapi28-storeless" to emptyList(),
         ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to emptyList(),
+            "armeabi-v7a" to emptyList(),
+        ),
     )
 
-    /** Per build, whether onBackPressed makes a merged lambda that refreshes at the top (589) rather than logging it itself. */
-    private val backInLambda = mapOf("589.0.0.103.55" to true)
+    /**
+     * Per build, whether onBackPressed makes a merged lambda that refreshes at the top (589 and 590)
+     * rather than logging it itself. 590's lambda (arm64 `LX/0Nnx;`) does it inline in a case of its
+     * invoke rather than in a method of its own.
+     */
+    private val backInLambda = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
 
-    /** Per build, whether the hot-start check asks the warm-start check through an interface its class implements (589). */
-    private val checkThroughInterface = mapOf("589.0.0.103.55" to true)
+    /**
+     * Per build, whether the hot-start check asks the warm-start check through an interface its class
+     * implements (589, and 590's arm64 `LX/02iE;->A0G` through `LX/03Vg;->JXH`).
+     */
+    private val checkThroughInterface = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
 
     private fun versionOf(name: String) = backInLambda.keys.firstOrNull { name.contains("-$it-") } ?: throw AssertionError("$name has no pin")
 
