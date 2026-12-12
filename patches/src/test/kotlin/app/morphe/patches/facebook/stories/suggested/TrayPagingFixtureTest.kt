@@ -42,11 +42,16 @@ class TrayPagingFixtureTest {
             // The leaving method keeps no string here: the story tile LX/03sm; names it.
             "arm64-v8a-minapi28-storeless" to listOf("LX/02nS;", "Jty", "LX/04Lg;->Kga"),
         ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to listOf("LX/02gT;", "K5W", "LX/04GC;->Ksg"),
+            "armeabi-v7a" to listOf("LX/02gT;", "K5W", "LX/04GC;->Ksg"),
+        ),
     )
 
     /** The placeholder-load flag the handler reads, per build (587's was 0x101029600042008, 586's 0x101029900041fab). */
     private val flagKeys = mapOf(
         "589.0.0.103.55" to 0x101028d00042055L,
+        "590.1.0.55.111" to 0x101028b0004205dL,
     )
 
     private fun <T> Map<String, Map<String, T>>.pin(version: String, bundle: File): T =
