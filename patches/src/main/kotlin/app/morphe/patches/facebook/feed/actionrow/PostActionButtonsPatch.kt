@@ -144,9 +144,10 @@ internal fun BytecodePatchContext.hookDownload(row: ActionRow) {
 /**
  * `static void hushfacebookDownloadButton(List items, <state> state)`, adding the item when it
  * applies, as a [pair] like Facebook's own. A pair's first half is the type it was built for, which
- * only the split around Share compares; Download has none.
+ * only the split around Share compares; Download has none. With no [pair] (590's list holds the
+ * items themselves) the item goes in as it is.
  */
-private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodReference): MutableMethod {
+private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodReference?): MutableMethod {
     val itemParameters = row.itemInit.parameters()
     val last = 16 + itemParameters.size
     val locals = last + 1
@@ -171,6 +172,13 @@ private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodRe
         }
         "move-object/from16 v${17 + index}, $source"
     }.joinToString("\n")
+
+    // The item in v2 joins the list in a pair like Facebook's, or as it is where Facebook adds its own so (590).
+    val add = if (pair == null) {
+        "invoke-interface { v15, v2 }, $LIST->add($OBJECT)Z"
+    } else {
+        "new-instance v3, ${pair.definingClass}\ninvoke-direct { v3, v10, v2 }, $pair\ninvoke-interface { v15, v3 }, $LIST->add($OBJECT)Z"
+    }
 
     return ImmutableMethod(
         row.owner,
@@ -221,9 +229,7 @@ private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodRe
                 $moves
                 invoke-direct/range { v16 .. v${last} }, ${row.itemInit}
                 move-object/from16 v2, v16
-                new-instance v3, ${pair.definingClass}
-                invoke-direct { v3, v10, v2 }, $pair
-                invoke-interface { v15, v3 }, $LIST->add($OBJECT)Z
+                $add
                 :none
                 return-void
             """,

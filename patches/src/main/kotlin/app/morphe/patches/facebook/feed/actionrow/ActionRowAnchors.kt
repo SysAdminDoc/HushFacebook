@@ -210,13 +210,16 @@ private fun saveTag(code: List<Instruction>, saveAt: Int): MethodReference? {
  * 588's store-less build (`LX/03AA;->A01`) outlines the pair and its add into a static helper
  * (`LX/01CB;->A1P(Object, Object, AbstractCollection)V`), which [resolve] finds, so a walk may add its
  * pair through one call to such a helper ([outlinedPair]).
+ *
+ * 590 (`LX/03rQ;->A03`) adds each item itself, with no pair, and builds its result from the whole
+ * list ([collectedItem]): [pair] is null there.
  */
-internal class RowEnd(val head: Int, val index: Int, val list: Int, val state: Int, val pair: MethodReference)
+internal class RowEnd(val head: Int, val index: Int, val list: Int, val state: Int, val pair: MethodReference?)
 
 internal fun ActionRow.rowEnd(resolve: (MethodReference) -> Method? = { null }): RowEnd {
     val code = items.code()
     val state = (code[stateRead] as TwoRegisterInstruction).registerB
-    val walks = code.indices.mapNotNull { collectedPair(code, it) ?: outlinedPair(code, it, resolve) }
+    val walks = code.indices.mapNotNull { collectedPair(code, it) ?: outlinedPair(code, it, resolve) ?: collectedItem(code, it) }
         .filter { it.head < stateRead && stateRead < it.init }
     val walk = walks.singleOrNull() ?: refuse("${items.name} doesn't collect its items in one walk, found ${walks.size}")
     if (items.writersReaching(walk.exit, state).toSet() != items.writersReaching(stateRead, state).toSet()) {
@@ -225,7 +228,35 @@ internal fun ActionRow.rowEnd(resolve: (MethodReference) -> Method? = { null }):
     return RowEnd(walk.head, walk.exit, walk.list, state, walk.pair)
 }
 
-private class CollectedPair(val head: Int, val init: Int, val exit: Int, val list: Int, val pair: MethodReference)
+private class CollectedPair(val head: Int, val init: Int, val exit: Int, val list: Int, val pair: MethodReference?)
+
+/** Whether [code] at [at] adds one object to a list: `add(Object)Z` on a list or collection. */
+private fun addsOne(code: List<Instruction>, at: Int): Boolean {
+    val add = code.getOrNull(at) ?: return false
+    val added = add.methodReference() ?: return false
+    return (add.opcode == Opcode.INVOKE_VIRTUAL || add.opcode == Opcode.INVOKE_INTERFACE) && added.name == "add" &&
+        added.returnType == "Z" && added.parameters() == listOf(OBJECT) && add.namedRegisters().size == 2
+}
+
+/**
+ * The walk that adds the item at [at] to a list as it is and goes round again (590): an add whose
+ * list may be copied in just before, then a goto back onto the walk's `hasNext`. An add of a pair
+ * built just before is [collectedPair]'s, not this.
+ */
+private fun collectedItem(code: List<Instruction>, at: Int): CollectedPair? {
+    if (!addsOne(code, at)) return null
+    val (target, item) = code[at].namedRegisters()
+    val copy = code.getOrNull(at - 1)?.takeIf { it.opcode in OBJECT_MOVES } as TwoRegisterInstruction?
+    val built = (at - 2 until at).mapNotNull { code.getOrNull(it) }.any { before ->
+        val init = before.methodReference()
+        before.opcode == Opcode.INVOKE_DIRECT && init?.name == "<init>" && init.parameters() == listOf(OBJECT, OBJECT) &&
+            before.namedRegisters().first() == item
+    }
+    if (built) return null
+    val list = copy?.takeIf { it.registerA == target }?.registerB ?: target
+    val (head, exit) = walkBack(code, at + 1, at) ?: return null
+    return CollectedPair(head, at, exit, list, null)
+}
 
 /** The walk that adds the pair built at [init] to a list and goes round again, when [init] builds one. */
 private fun collectedPair(code: List<Instruction>, init: Int): CollectedPair? {
