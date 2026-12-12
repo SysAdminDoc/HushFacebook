@@ -46,6 +46,11 @@ import app.morphe.extension.shared.settings.BooleanSetting;
  * results under it. The search ones start off. A search result's post that isn't an ad comes with
  * no story on 588, so the words its card shows go by the same lists and the same web address rule.
  *
+ * <p>Groups also take two rules of their own (#715), each off until picked: Hide posts from people,
+ * Pages and sites, with its switch for groups ({@link PostSources#sourcesKind}), and Hide group
+ * shares from Pages you don't follow ({@link PostSources#pageShareKind}). They read a row only after
+ * the words and link rules have kept it.
+ *
  * <p>It fails open: switches off, a pause, settings that aren't ready, a unit that isn't a story or
  * can't be read, a list it can't name, or any failure in here, and Facebook draws the row. Each row
  * read is counted on the rule's route under what the read found, each list a switch saw is counted
@@ -63,6 +68,14 @@ public final class TimelineWords {
         String name(@Nullable Object environment);
     }
 
+    /**
+     * What the people, Pages and sites list makes of a group row (#715); [acrossGroups] on the
+     * Groups tab, where the group a post is in counts too.
+     */
+    interface SourcesReader {
+        String kind(@Nullable Object story, boolean acrossGroups);
+    }
+
     /** One rule on a surface: its switch, the surface's own switch, its route and what takes a row off. */
     static final class Rule {
         final String route;
@@ -75,6 +88,11 @@ public final class TimelineWords {
             this.setting = setting;
             this.place = place;
             this.hides = hides;
+        }
+
+        /** A rule with one switch, which is its own place. */
+        Rule(String route, BooleanSetting setting, Predicate<String> hides) {
+            this(route, setting, setting, hides);
         }
 
         boolean switchedOn() {
@@ -100,6 +118,10 @@ public final class TimelineWords {
             Settings.POST_WORDS_IN_GROUPS, PostWords::storyHides);
     static final Rule GROUP_LINKS = new Rule("Group posts with links", Settings.HIDE_LINK_POSTS,
             Settings.LINK_POSTS_IN_GROUPS, PostTypes::captionLinkHides);
+    static final Rule GROUP_SOURCES = new Rule("Group posts from your people, Pages and sites",
+            Settings.HIDE_POSTS_FROM_SOURCES, Settings.SOURCES_IN_GROUPS, PostSources::listed);
+    static final Rule GROUP_PAGE_SHARES = new Rule("Group shares from Pages you don't follow",
+            Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS, PostSources::unfollowedPageShare);
     static final Rule SEARCH_WORDS = new Rule("Search posts with your words", Settings.HIDE_POSTS_WITH_WORDS,
             Settings.POST_WORDS_IN_SEARCH, PostWords::storyHides);
     static final Rule SEARCH_LINKS = new Rule("Search posts with links", Settings.HIDE_LINK_POSTS,
@@ -120,6 +142,13 @@ public final class TimelineWords {
     static final Set<String> GROUP_LISTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             "GROUPS", "GROUPS_PINNED", "GROUPS_MEMBER_BIO_FEED", "CROSS_GROUP_FEED", "GROUP_SET_FEED")));
 
+    /**
+     * The group lists that hold every group's posts at once (the Groups tab's feed, a set of
+     * groups), where a group on the people, Pages and sites list loses its posts too (#715).
+     */
+    static final Set<String> ACROSS_GROUPS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "CROSS_GROUP_FEED", "GROUP_SET_FEED")));
+
     /** The list of posts a search turns up, by Facebook's own name for it. */
     static final Set<String> SEARCH_LISTS = Collections.singleton("SEARCH_RESULTS");
 
@@ -139,6 +168,11 @@ public final class TimelineWords {
 
     static final Reader WORDS_READER = TimelineWords::wordsKind;
     static final Reader LINKS_READER = TimelineWords::linksKind;
+    static final SourcesReader SOURCES_READER = (story, acrossGroups) -> PostSources.sourcesKind(story,
+            PostSources.ACTORS, PostSources.ATTACHMENTS, PostText.ATTACHED,
+            acrossGroups ? PostSources.GROUP : PostSources.NO_GROUP, Settings.HIDDEN_SOURCES.get());
+    static final Reader PAGE_SHARES_READER = story -> PostSources.pageShareKind(story, PostSources.ACTORS,
+            PostText.ATTACHED);
     static final ListReader LIST_READER = TimelineWords::listNameOf;
     static final ModuleReader MODULE_READER = TimelineWords::searchPostOf;
 
@@ -176,18 +210,26 @@ public final class TimelineWords {
      * @param environment the row's feed environment, which knows the list the row is in.
      */
     public static boolean hideInList(Object story, Object environment) {
-        return hideInList(story, environment, LIST_READER, WORDS_READER, LINKS_READER);
+        return hideInList(story, environment, LIST_READER, WORDS_READER, LINKS_READER, SOURCES_READER,
+                PAGE_SHARES_READER);
     }
 
     /** {@link #hideInList(Object, Object)} with the readers passed in, so a test can name the list. */
     static boolean hideInList(@Nullable Object story, @Nullable Object environment, ListReader lists,
                               Reader words, Reader links) {
+        return hideInList(story, environment, lists, words, links, SOURCES_READER, PAGE_SHARES_READER);
+    }
+
+    /** {@link #hideInList(Object, Object)} with every reader passed in, the group rules' too (#715). */
+    static boolean hideInList(@Nullable Object story, @Nullable Object environment, ListReader lists,
+                              Reader words, Reader links, SourcesReader sources, Reader shares) {
         try {
             HookStatus.invoked(FamilyNames.POST_WORDS);
             if (!Utils.settingsReady()) return false;
             // The story component draws every post, the News feed's included, so nothing is read
             // until a switch is on.
-            boolean groups = GROUP_WORDS.switchedOn() || GROUP_LINKS.switchedOn();
+            boolean groups = GROUP_WORDS.switchedOn() || GROUP_LINKS.switchedOn() || GROUP_SOURCES.switchedOn()
+                    || GROUP_PAGE_SHARES.switchedOn();
             boolean search = SEARCH_WORDS.switchedOn() || SEARCH_LINKS.switchedOn();
             if (!groups && !search) return false;
             String list = lists.name(environment);
@@ -195,7 +237,8 @@ public final class TimelineWords {
             FeedFilterCounters.sawKind(LISTS, list == null ? UNNAMED_LIST : list);
             if (list == null) return false;
             if (groups && GROUP_LISTS.contains(list)) {
-                return judge(story, GROUP_WORDS, GROUP_LINKS, words, links, "Group feed row");
+                return judge(story, GROUP_WORDS, GROUP_LINKS, words, links, "Group feed row")
+                        || judgeGroup(story, ACROSS_GROUPS.contains(list), sources, shares);
             }
             if (search && SEARCH_LISTS.contains(list)) {
                 return judge(story, SEARCH_WORDS, SEARCH_LINKS, words, links, "Search result row");
@@ -269,6 +312,23 @@ public final class TimelineWords {
         }
         if (linksRule.switchedOn() && linksRule.hides(unit, links)) {
             Logger.printDebug(() -> where + ": hid a link post");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a group feed row comes off by the list ([sources], the group itself counting
+     * [acrossGroups]), or else as a share of a Page you don't follow.
+     */
+    private static boolean judgeGroup(@Nullable Object unit, boolean acrossGroups, SourcesReader sources,
+                                      Reader shares) {
+        if (GROUP_SOURCES.switchedOn() && GROUP_SOURCES.hides(unit, story -> sources.kind(story, acrossGroups))) {
+            Logger.printDebug(() -> "Group feed row: hid a post from your list");
+            return true;
+        }
+        if (GROUP_PAGE_SHARES.switchedOn() && GROUP_PAGE_SHARES.hides(unit, shares)) {
+            Logger.printDebug(() -> "Group feed row: hid a share from a Page you don't follow");
             return true;
         }
         return false;

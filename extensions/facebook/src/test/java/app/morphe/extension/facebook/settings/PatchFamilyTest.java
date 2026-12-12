@@ -255,6 +255,20 @@ public class PatchFamilyTest {
     }
 
     @Test
+    public void groupPageSharesAloneCountsAsTheFamilyBeingOn() {
+        assertFalse("starts off", Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.defaultValue);
+        assertFalse("starts off", Settings.SOURCES_IN_GROUPS.defaultValue);
+        try {
+            Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.save(true);
+            String line = PatchFamily.reportLines(EnumSet.of(PatchFamily.POST_WORDS), false).get(0);
+            assertTrue(line, line.startsWith(FamilyNames.POST_WORDS + ": on ("));
+            assertTrue(line, line.contains(Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.key + "=on"));
+        } finally {
+            Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.resetToDefault();
+        }
+    }
+
+    @Test
     public void everyStatusFlagBelongsToExactlyOneFamily() {
         Set<String> flags = new TreeSet<>();
         for (Method method : SettingsStatus.class.getDeclaredMethods()) {

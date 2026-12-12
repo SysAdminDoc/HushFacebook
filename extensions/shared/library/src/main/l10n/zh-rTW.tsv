@@ -3693,3 +3693,11 @@ Show them	查看
 Turn them all off	全部關閉
 None of them are on.	沒有開著的開關。
 Switches Meta can see are off.	Meta 看得到的開關已關閉。
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	社團中的指定人物、粉絲專頁與網站
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	也會隱藏社團動態和社團分頁中，來自清單上人物、粉絲專頁或網站的貼文，包括分享。清單上的社團會從社團分頁消失，但打開該社團時仍會顯示它自己的貼文。
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	隱藏社團中分享的未追蹤粉絲專頁貼文
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	在社團動態和社團分頁中，隱藏分享了你未追蹤粉絲專頁貼文的貼文。分享你追蹤的粉絲專頁的貼文會保留，無法判斷是哪個粉絲專頁的也會保留。預設停用，因為尚未在實際動態消息中測試。

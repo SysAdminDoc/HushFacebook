@@ -3689,3 +3689,11 @@ Show them	보기
 Turn them all off	모두 끄기
 None of them are on.	켜진 스위치가 없습니다.
 Switches Meta can see are off.	Meta가 볼 수 있는 스위치를 껐습니다.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	그룹의 사람, 페이지, 사이트
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	그룹 피드와 그룹 탭에서도 목록에 있는 사람, 페이지, 사이트의 게시물을 공유된 것까지 숨겨요. 목록에 있는 그룹은 그룹 탭에서 사라지지만, 그룹을 열면 자체 게시물은 그대로 보여요.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	팔로우하지 않는 페이지의 그룹 공유 숨기기
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	그룹 피드와 그룹 탭에서, 팔로우하지 않는 페이지의 게시물을 공유한 게시물을 숨겨요. 팔로우하는 페이지의 공유와 어느 페이지인지 알 수 없는 공유는 그대로 남아요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.

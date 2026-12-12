@@ -3684,3 +3684,11 @@ Show them	查看
 Turn them all off	全部关闭
 None of them are on.	没有开着的开关。
 Switches Meta can see are off.	Meta 能看到的开关已关闭。
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	小组中的用户、公共主页和网站
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	同样隐藏小组动态和“小组”标签页中来自你列表里的用户、公共主页或网站的帖子，包括分享。列表中的小组会从“小组”标签页消失，但打开该小组时仍会显示它自己的帖子。
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	隐藏小组中分享的未关注公共主页帖子
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	在小组动态和“小组”标签页中，隐藏分享了你未关注公共主页帖子的帖子。分享你关注的公共主页的帖子保留，无法判断是哪个公共主页的也保留。默认关闭，因为尚未在真实动态上试过。

@@ -21,6 +21,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Next reel in the window` on, a reel that plays again in the picture-in-picture window because no next reel was ready keeps fitting the window. From its second play on it used to grow to about three times the window's size, so you only saw the middle of it. (#578)
 * **Tooling:** With Debug logging on, the log names the top bar entry Facebook moved each time Hushfacebook changes its mind about the tabs sitting at the top, for the reel corner that ran under the tab bar on the S22. (#594)
 * `3-dot menu items to hide` under News feed takes rows out of a story's 3-dot menu too, like Share, Mute, Not interested or Copy link. Open a story's menu once and its rows show up in the list marked "Stories:", so you can tick the ones you never use. Only the rows you tick go, and the Save photo row from `Save any story` always stays. (#475)
+* `People, Pages and sites in groups` under News feed, right under the list of `Hide posts from people, Pages and sites`, takes posts by people and Pages on your list, or linking to a site on it, out of group feeds and the Groups tab too, shares of them included. A site on the list matches its subdomains, so `example.com` covers `news.example.com`. On the Groups tab a group on the list loses its posts, but opening the group still shows them. It starts off. (#715)
+* `Hide group shares from Pages you don't follow` under News feed takes a post out of a group's feed and the Groups tab when it shares a post from a Page you don't follow. Shares of Pages you follow stay, and so does a share when it can't tell whose it is. It starts off. (#715)
 
 ### Changed
 

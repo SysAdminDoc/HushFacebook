@@ -122,6 +122,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_AI_CHARACTER_POSTS) return L10n.t("Hide AI character posts");
         if (setting == Settings.HIDE_POSTS_WITH_WORDS) return L10n.t("Hide posts with words you choose");
         if (setting == Settings.HIDE_POSTS_FROM_SOURCES) return L10n.t("Hide posts from people, Pages and sites");
+        if (setting == Settings.SOURCES_IN_GROUPS) return L10n.t("People, Pages and sites in groups");
         if (setting == Settings.POST_WORDS_WHOLE_WORDS) return L10n.t("Match whole words");
         if (setting == Settings.POST_WORDS_ON_FEED) return L10n.t("Your words on Home");
         if (setting == Settings.POST_WORDS_ON_REELS) return L10n.t("Your words on the Reels tab");
@@ -139,6 +140,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_BACKGROUND_POSTS) return L10n.t("Hide posts on a colored background");
         if (setting == Settings.HIDE_REPOSTS) return L10n.t("Hide reposts");
         if (setting == Settings.HIDE_PAGE_POSTS) return L10n.t("Hide posts from Pages");
+        if (setting == Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS) return L10n.t("Hide group shares from Pages you don't follow");
         if (setting == Settings.ONLY_FRIENDS_POSTS) return L10n.t("Only friends' posts");
         if (setting == Settings.HIDE_OTHER_LANGUAGES) return L10n.t("Hide posts in other languages");
         if (setting == Settings.HIDE_SPONSORED_STORIES) return L10n.t("Hide sponsored stories");

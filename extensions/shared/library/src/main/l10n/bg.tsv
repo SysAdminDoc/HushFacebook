@@ -3689,3 +3689,11 @@ Show them	Покажи ги
 Turn them all off	Изключи всички
 None of them are on.	Нито един не е включен.
 Switches Meta can see are off.	Превключвателите, които Meta вижда, са изключени.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Хора, страници и сайтове в групите
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Скрива и публикации в емисията на група и в раздела „Групи“ от хора, страници или сайтове от списъка ти, включително споделяния. Група от списъка изчезва от раздела „Групи“, но все още показва своите публикации, когато я отвориш.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Скриване на споделяния в групи от страници, които не следваш
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	В емисията на група и в раздела „Групи“ скрива публикация, която споделя публикация на страница, която не следваш. Споделянията на страници, които следваш, остават, както и тези, чиято страница не може да се определи. Изключено по подразбиране, понеже още не е изпробвано с истински новини.

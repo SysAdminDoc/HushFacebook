@@ -2773,3 +2773,11 @@ Show them	عرضها
 Turn them all off	إيقافها كلها
 None of them are on.	لا شيء منها مفعّل.
 Switches Meta can see are off.	المفاتيح التي يمكن لـ Meta رؤيتها متوقفة.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	الأشخاص والصفحات والمواقع في المجموعات
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	يخفي أيضًا المنشورات في موجز المجموعة وفي تبويب المجموعات من الأشخاص أو الصفحات أو المواقع الموجودة في قائمتك، بما في ذلك المشاركات. المجموعة الموجودة في القائمة تختفي من تبويب المجموعات لكنها تظل تعرض منشوراتها عند فتحها.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	إخفاء مشاركات المجموعات من صفحات لا تتابعها
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	في موجز المجموعة وتبويب المجموعات، يخفي المنشور الذي يشارك منشور صفحة لا تتابعها. مشاركات الصفحات التي تتابعها تبقى، وكذلك المشاركة التي لا يمكن معرفة صفحتها. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.

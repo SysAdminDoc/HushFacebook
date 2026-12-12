@@ -3689,3 +3689,11 @@ Show them	Anzeigen
 Turn them all off	Alle ausschalten
 None of them are on.	Keiner davon ist an.
 Switches Meta can see are off.	Schalter, die Meta sieht, sind aus.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Personen, Seiten und Websites in Gruppen
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Blendet auch Beiträge im Feed einer Gruppe und im Gruppen-Tab von Personen, Seiten oder Websites auf deiner Liste aus, auch geteilte. Eine Gruppe auf der Liste verschwindet aus dem Gruppen-Tab, zeigt ihre eigenen Beiträge aber weiter, wenn du sie öffnest.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Geteilte Beiträge von Seiten, denen du nicht folgst, in Gruppen ausblenden
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Blendet im Feed einer Gruppe und im Gruppen-Tab einen Beitrag aus, der den Beitrag einer Seite teilt, der du nicht folgst. Geteilte Beiträge von Seiten, denen du folgst, bleiben, ebenso einer, dessen Seite sich nicht erkennen lässt. Standardmäßig aus, weil es auf einem echten Feed noch nicht ausprobiert wurde.

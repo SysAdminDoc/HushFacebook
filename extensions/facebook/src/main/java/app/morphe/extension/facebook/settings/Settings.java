@@ -340,6 +340,15 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_hidden_sources", "");
 
     /**
+     * {@link #HIDE_POSTS_FROM_SOURCES} in a group's feed, on the Groups tab and in a member's posts
+     * in a group as well (#715): a post by someone on the list or linking to a site on it, or a share
+     * of one. The group a post is in counts only on the Groups tab, so a listed group still shows its
+     * own feed. Starts off.
+     */
+    public static final BooleanSetting SOURCES_IN_GROUPS =
+            new BooleanSetting("hushfacebook_sources_in_groups", FALSE, Setting.parent(HIDE_POSTS_FROM_SOURCES));
+
+    /**
      * The feed unit type names picked in Feed types to hide, as GraphQL names them
      * ({@code FriendsLocationsFeedUnit}), separated by commas. Empty, no unit is hidden by name.
      * A paused Facebook reads it as empty.
@@ -397,6 +406,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_PAGE_POSTS =
             new BooleanSetting("hushfacebook_hide_page_posts", FALSE);
+
+    /**
+     * In a group's feed, on the Groups tab and in a member's posts in a group, a post that shares a
+     * Page's post you don't follow (#715), read from the shared post's authors and their follow
+     * status ({@link app.morphe.extension.facebook.feed.PostSources#pageShareKind}). Shares of Pages
+     * you follow, and ones whose follow status can't be read, stay. Off by default.
+     */
+    public static final BooleanSetting HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS =
+            new BooleanSetting("hushfacebook_hide_unfollowed_page_shares_in_groups", FALSE);
 
     /**
      * Only friends' posts (#406): the feed keeps a post when one of its own authors is a friend

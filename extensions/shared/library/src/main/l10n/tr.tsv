@@ -3689,3 +3689,11 @@ Show them	Göster
 Turn them all off	Hepsini kapat
 None of them are on.	Hiçbiri açık değil.
 Switches Meta can see are off.	Meta'nın görebildiği anahtarlar kapalı.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Gruplarda kişiler, sayfalar ve siteler
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Listenizdeki kişilerin, sayfaların veya sitelerin bir grubun akışındaki ve Gruplar sekmesindeki gönderilerini de paylaşımlar dahil gizler. Listedeki bir grup Gruplar sekmesinden kalkar ama onu açtığınızda kendi gönderilerini göstermeye devam eder.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Gruplarda takip etmediğiniz sayfalardan paylaşımları gizle
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Bir grubun akışında ve Gruplar sekmesinde, takip etmediğiniz bir sayfanın gönderisini paylaşan gönderiyi gizler. Takip ettiğiniz sayfalardan paylaşımlar kalır, sayfası anlaşılamayanlar da kalır. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.

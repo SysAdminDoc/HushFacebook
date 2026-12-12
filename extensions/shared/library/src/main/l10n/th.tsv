@@ -3689,3 +3689,11 @@ Show them	แสดง
 Turn them all off	ปิดทั้งหมด
 None of them are on.	ไม่มีสวิตช์ไหนเปิดอยู่
 Switches Meta can see are off.	ปิดสวิตช์ที่ Meta มองเห็นได้แล้ว
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	บุคคล เพจ และเว็บไซต์ในกลุ่ม
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	ซ่อนโพสต์ในฟีดของกลุ่มและในแท็บกลุ่มจากบุคคล เพจ หรือเว็บไซต์ในรายการของคุณด้วย รวมถึงการแชร์ กลุ่มที่อยู่ในรายการจะหายไปจากแท็บกลุ่ม แต่ยังแสดงโพสต์ของตัวเองเมื่อคุณเปิดกลุ่มนั้น
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	ซ่อนการแชร์ในกลุ่มจากเพจที่คุณไม่ได้ติดตาม
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	ในฟีดของกลุ่มและแท็บกลุ่ม ซ่อนโพสต์ที่แชร์โพสต์ของเพจที่คุณไม่ได้ติดตาม การแชร์จากเพจที่คุณติดตามจะยังอยู่ รวมถึงการแชร์ที่ระบุเพจไม่ได้ ปิดใช้งานเป็นค่าเริ่มต้นเนื่องจากยังไม่ได้รับการทดสอบกับฟีดจริง

@@ -79,6 +79,9 @@ public class TimelineWordsTest {
         Settings.LINK_POSTS_IN_SEARCH.resetToDefault();
         Settings.HIDDEN_WORDS.resetToDefault();
         Settings.KEPT_WORDS.resetToDefault();
+        Settings.HIDE_POSTS_FROM_SOURCES.resetToDefault();
+        Settings.SOURCES_IN_GROUPS.resetToDefault();
+        Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.resetToDefault();
         PostWordsForTests.forget();
         FeedFilterCounters.clear();
         HookStatus.clear();
@@ -235,6 +238,132 @@ public class TimelineWordsTest {
         assertTrue(linksRow, linksRow.contains("Removed: " + PostWordsForTests.CAPTION_LINK + " 1"));
         assertTrue(line(TimelineWords.LISTS), line(TimelineWords.LISTS).contains("GROUPS 4"));
         assertNull("profile routes stay apart", line(TimelineWords.WORDS.route));
+    }
+
+    /** What the people, Pages and sites list makes of each story, no line matched for one missing here. */
+    private final Map<Object, String> sourceKinds = new IdentityHashMap<>();
+
+    /** Each read of the list, true when the group a post is in counted. */
+    private final List<Boolean> acrossGroupsSeen = new java.util.ArrayList<>();
+
+    private final TimelineWords.SourcesReader sources = (story, acrossGroups) -> {
+        acrossGroupsSeen.add(acrossGroups);
+        String kind = sourceKinds.get(story);
+        return kind == null ? FeedFilter.NO_SOURCE_MATCH : kind;
+    };
+
+    /** What the Page share rule makes of each story, not a share for one missing here. */
+    private final Map<Object, String> shareKinds = new IdentityHashMap<>();
+
+    private final TimelineWords.Reader shares = story -> {
+        String kind = shareKinds.get(story);
+        return kind == null ? PostSources.NOT_A_SHARE : kind;
+    };
+
+    private boolean groupHides(String list, Object story) {
+        return TimelineWords.hideInList(story, environment(list), lists, words, links, sources, shares);
+    }
+
+    private GraphQLStory fromSources(String message, String kind) {
+        GraphQLStory story = post(message);
+        sourceKinds.put(story, kind);
+        return story;
+    }
+
+    private GraphQLStory sharing(String kind) {
+        GraphQLStory story = post(PLAIN);
+        shareKinds.put(story, kind);
+        return story;
+    }
+
+    /**
+     * #715: both group rules ship off. The people, Pages and sites switch alone, on for Home, reads
+     * no group row, and nor does a list with no switch of its own.
+     */
+    @Test
+    public void groupRulesStartOffAndReadNothing() {
+        assertFalse(Settings.SOURCES_IN_GROUPS.defaultValue);
+        assertFalse(Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.defaultValue);
+        GraphQLStory listed = fromSources(PLAIN, FeedFilter.SOURCES_REASON + " 1");
+        GraphQLStory share = sharing(PostSources.UNFOLLOWED_PAGE_SHARE);
+
+        assertFalse(groupHides("GROUPS", listed));
+        assertFalse(groupHides("GROUPS", share));
+        Settings.HIDE_POSTS_FROM_SOURCES.save(true);
+        assertFalse("Home's switch alone keeps group rows", groupHides("GROUPS", listed));
+        Settings.SOURCES_IN_GROUPS.save(true);
+        Settings.HIDE_POSTS_FROM_SOURCES.save(false);
+        assertFalse("the group switch needs the list's own switch", groupHides("GROUPS", listed));
+        assertTrue("nothing was read", acrossGroupsSeen.isEmpty());
+        assertNull(line(TimelineWords.GROUP_SOURCES.route));
+    }
+
+    /**
+     * #715: with both switches on, a group row by someone on the list, linking to a site on it or
+     * sharing either goes, counted under its line. In a group's own feed the group itself doesn't
+     * count; on the Groups tab it does. Home, profiles and search aren't this rule's.
+     */
+    @Test
+    public void groupSourcesTakeListedPosts() {
+        Settings.HIDE_POSTS_FROM_SOURCES.save(true);
+        Settings.SOURCES_IN_GROUPS.save(true);
+        String listed = FeedFilter.SOURCES_REASON + " 2";
+
+        assertTrue(groupHides("GROUPS", fromSources(PLAIN, listed)));
+        assertFalse(groupHides("GROUPS", fromSources(PLAIN, FeedFilter.NO_SOURCE_MATCH)));
+        assertFalse("a row it couldn't read stays", groupHides("GROUPS", fromSources(PLAIN, FeedFilter.NO_SOURCES)));
+        assertEquals("a group's own feed leaves the group out", Arrays.asList(false, false, false), acrossGroupsSeen);
+
+        acrossGroupsSeen.clear();
+        assertTrue(groupHides("CROSS_GROUP_FEED", fromSources(PLAIN, listed)));
+        assertTrue(groupHides("GROUP_SET_FEED", fromSources(PLAIN, listed)));
+        assertTrue(groupHides("GROUPS_PINNED", fromSources(PLAIN, listed)));
+        assertEquals("the Groups tab counts the group", Arrays.asList(true, true, false), acrossGroupsSeen);
+
+        acrossGroupsSeen.clear();
+        assertFalse(groupHides("NEWS_FEED", fromSources(PLAIN, listed)));
+        assertFalse(groupHides("SEARCH_RESULTS", fromSources(PLAIN, listed)));
+        assertTrue("other lists aren't read", acrossGroupsSeen.isEmpty());
+
+        String row = line(TimelineWords.GROUP_SOURCES.route);
+        assertNotNull(FeedFilterCounters.report().toString(), row);
+        assertTrue(row, row.contains("Removed: " + listed + " 4"));
+    }
+
+    /** #715: a row the words rule takes is never read again by the list. */
+    @Test
+    public void groupWordsGoFirst() {
+        Settings.HIDE_POSTS_WITH_WORDS.save(true);
+        Settings.HIDE_POSTS_FROM_SOURCES.save(true);
+        Settings.SOURCES_IN_GROUPS.save(true);
+
+        assertTrue(groupHides("GROUPS", fromSources(SPOILER, FeedFilter.SOURCES_REASON + " 1")));
+        assertTrue("the list wasn't read", acrossGroupsSeen.isEmpty());
+        assertTrue(groupHides("GROUPS", fromSources(PLAIN, FeedFilter.SOURCES_REASON + " 1")));
+        assertEquals(1, acrossGroupsSeen.size());
+    }
+
+    /**
+     * #715: on, a group row sharing a Page's post you don't follow goes. A share of a Page you
+     * follow, one whose follow status wasn't read, a share of a person's post and a post that
+     * shares nothing stay.
+     */
+    @Test
+    public void groupPageSharesTakeUnfollowedOnes() {
+        Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.save(true);
+
+        assertTrue(groupHides("GROUPS", sharing(PostSources.UNFOLLOWED_PAGE_SHARE)));
+        assertTrue(groupHides("CROSS_GROUP_FEED", sharing(PostSources.UNFOLLOWED_PAGE_SHARE)));
+        assertFalse(groupHides("GROUPS", sharing(PostSources.FOLLOWED_PAGE_SHARE)));
+        assertFalse(groupHides("GROUPS", sharing(PostSources.FOLLOW_UNKNOWN)));
+        assertFalse(groupHides("GROUPS", sharing(PostSources.NOT_A_PAGE_SHARE)));
+        assertFalse(groupHides("GROUPS", post(PLAIN)));
+        assertFalse("Home isn't this rule's", groupHides("NEWS_FEED", sharing(PostSources.UNFOLLOWED_PAGE_SHARE)));
+        assertTrue("the list rule stayed off", acrossGroupsSeen.isEmpty());
+
+        String row = line(TimelineWords.GROUP_PAGE_SHARES.route);
+        assertNotNull(FeedFilterCounters.report().toString(), row);
+        assertTrue(row, row.contains("Removed: " + PostSources.UNFOLLOWED_PAGE_SHARE + " 2"));
     }
 
     /**

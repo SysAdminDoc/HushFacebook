@@ -3689,3 +3689,11 @@ Show them	Hiện
 Turn them all off	Tắt tất cả
 None of them are on.	Không có công tắc nào đang bật.
 Switches Meta can see are off.	Đã tắt các công tắc Meta có thể thấy.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Người, Trang và trang web trong nhóm
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Cũng ẩn bài viết trong bảng tin của nhóm và trên tab Nhóm từ người, Trang hoặc trang web trong danh sách của bạn, kể cả bài chia sẻ. Nhóm có trong danh sách sẽ biến khỏi tab Nhóm nhưng vẫn hiện bài viết của nhóm khi bạn mở nhóm đó.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Ẩn bài chia sẻ trong nhóm từ Trang bạn không theo dõi
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Trong bảng tin của nhóm và tab Nhóm, ẩn bài viết chia sẻ bài của Trang bạn không theo dõi. Bài chia sẻ từ Trang bạn theo dõi vẫn giữ nguyên, cả bài không xác định được Trang cũng vậy. Mặc định tắt vì chưa được thử trên bảng tin thật.

@@ -54,6 +54,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * one answers, or by what a Page that Facebook types as a person reads in its person fields
  * ({@link #authorType}).
  *
+ * <p>In a group's feed (#715), the list can hide posts too ({@link #sourcesKind}), and a share of a
+ * Page's post goes when you don't follow that Page ({@link #pageShareKind}), going by the follow
+ * status the shared post's authors read.
+ *
  * <p>Nothing here keeps, logs or reports a name, an id or a link. The report counts rules by number.
  */
 public final class PostSources {
@@ -663,6 +667,96 @@ public final class PostSources {
     /** Whether what {@link #friendKind} found takes the post out under Only friends' posts. */
     static boolean notAFriend(@Nullable String kind) {
         return kind != null && kind.startsWith(NOT_A_FRIEND);
+    }
+
+    /** The follow status of a Page you follow, and of one you could follow but don't. */
+    static final String FOLLOWING = "IS_SUBSCRIBED";
+    static final String NOT_FOLLOWING = "CAN_SUBSCRIBE";
+    /** What {@link #pageShareKind} finds of a share of a Page's post you don't follow, the kind that hides it. */
+    static final String UNFOLLOWED_PAGE_SHARE = "share of a Page you don't follow";
+    static final String FOLLOWED_PAGE_SHARE = "share of a Page you follow";
+    static final String NOT_A_SHARE = "not a share";
+    static final String NOT_A_PAGE_SHARE = "share of a post not a Page's";
+    static final String FOLLOW_UNKNOWN = "share of a Page, follow status unread";
+
+    /**
+     * What Hide group shares from Pages you don't follow reads of a group post (#715):
+     * {@link #UNFOLLOWED_PAGE_SHARE} when the post shares another and every author of the shared
+     * post is a Page by {@link #authorType} whose follow status says you could follow it but don't
+     * ({@code CAN_SUBSCRIBE}). A Page you follow among them, an author who isn't a Page, a follow
+     * status that reads nothing, a post that shares none and one that can't be read each answer
+     * what was found, and the post stays. Who shared it isn't asked: any member can. Never throws.
+     */
+    static String pageShareKind(@Nullable Object feedUnit, StoryFlag.Accessor actors, StoryFlag.Accessor attached) {
+        if (feedUnit == null) return Outcome.NO_UNIT.reason;
+        PostText.Members members = PostText.members();
+        if (members.story == null || members.treeModel == null) return Outcome.NO_READER.reason;
+        if (!members.story.isInstance(feedUnit)) return Outcome.NOT_A_STORY.reason;
+        Object shared;
+        try {
+            shared = attached.model(feedUnit);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.POST_WORDS, "attached story accessor", failure);
+            return Outcome.READ_FAILED.reason;
+        }
+        if (shared == StoryFlag.NOT_PATCHED) {
+            HookStatus.missingMember(FamilyNames.POST_WORDS, "method", StoryFlag.STORY_CLASS,
+                    "the " + PostText.ATTACHED_STORY_FIELD + " accessor");
+            return Outcome.NO_ACCESSOR.reason;
+        }
+        if (shared == null || !members.story.isInstance(shared) || FeedFilter.released(shared)) return NOT_A_SHARE;
+        Object authors;
+        try {
+            authors = actors.model(shared);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.POST_WORDS, "author accessor", failure);
+            return Outcome.READ_FAILED.reason;
+        }
+        if (authors == StoryFlag.NOT_PATCHED) {
+            HookStatus.missingMember(FamilyNames.POST_WORDS, "method", StoryFlag.STORY_CLASS,
+                    "the " + ACTORS_FIELD + " accessor");
+            return Outcome.NO_ACCESSOR.reason;
+        }
+        boolean any = false;
+        boolean unread = false;
+        for (Object author : items(authors)) {
+            if (!members.treeModel.isInstance(author)) continue;
+            any = true;
+            if (!PAGE.equals(authorType(author))) return NOT_A_PAGE_SHARE;
+            String follow = field(author, FOLLOW_KEY);
+            if (FOLLOWING.equals(follow)) return FOLLOWED_PAGE_SHARE;
+            if (!NOT_FOLLOWING.equals(follow)) unread = true;
+        }
+        if (!any) return NO_AUTHORS;
+        return unread ? FOLLOW_UNKNOWN : UNFOLLOWED_PAGE_SHARE;
+    }
+
+    /** Whether what {@link #pageShareKind} found takes the post out. */
+    static boolean unfollowedPageShare(@Nullable String kind) {
+        return UNFOLLOWED_PAGE_SHARE.equals(kind);
+    }
+
+    /**
+     * What the list makes of a post in a group's feed (#715): {@link FeedFilter#SOURCES_REASON} and
+     * the number of the line that matched one of its authors or links, or those of the post it
+     * shares, else {@link FeedFilter#NO_SOURCES}, {@link FeedFilter#NO_SOURCE_MATCH} or why nothing
+     * was read. The group the post is in is matched only through [group]: {@link #GROUP} on the
+     * Groups tab, {@link #NO_GROUP} in a group's own feed, so a group on the list still shows its own
+     * posts when it's opened. Never throws.
+     */
+    static String sourcesKind(@Nullable Object feedUnit, StoryFlag.Accessor actors, StoryFlag.Accessor attachments,
+            StoryFlag.Accessor attached, StoryFlag.Accessor group, @Nullable String stored) {
+        List<Rule> rules = cachedRules(stored);
+        if (rules.isEmpty()) return FeedFilter.NO_SOURCES;
+        Found found = read(feedUnit, actors, attachments, attached, group);
+        if (found.outcome != Outcome.READ) return found.outcome.reason;
+        int line = match(rules, found);
+        return line == 0 ? FeedFilter.NO_SOURCE_MATCH : FeedFilter.SOURCES_REASON + " " + line;
+    }
+
+    /** Whether what {@link #sourcesKind} found takes the post out. */
+    static boolean listed(@Nullable String kind) {
+        return kind != null && kind.startsWith(FeedFilter.SOURCES_REASON + " ");
     }
 
     private static boolean oneOf(@Nullable String value, String[] values) {

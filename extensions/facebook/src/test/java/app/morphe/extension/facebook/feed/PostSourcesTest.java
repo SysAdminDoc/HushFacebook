@@ -371,6 +371,98 @@ public class PostSourcesTest {
     }
 
     @Test
+    public void aGroupFeedReadsTheListWithTheGroupOnlyWhenAsked() {
+        // #715: in a group's own feed every post is in that group, so the group isn't matched there;
+        // on the Groups tab it is.
+        Map<Object, Object> groups = new HashMap<>();
+        StoryFlag.Accessor postedIn = groups::get;
+        StoryFlag.Accessor wrapped = story -> ((GraphQLStory) story).A04();
+        BaseModelWithTree group = typed(GroupPosts.GROUP_TYPE).with("id", "1234567890").with("name", "Cooks Corner");
+        GraphQLStory byAPage = story(null, Arrays.asList(author("4242", "Daily Bugle")), Collections.emptyList());
+        GraphQLStory linking = story(null, Arrays.asList(author("4243", "A Member")),
+                Arrays.asList(link("https://news.other.com/story?id=1")));
+        GraphQLStory sharing = story(linking, Arrays.asList(author("4244", "Another Member")), Collections.emptyList());
+        GraphQLStory plain = story(null, Arrays.asList(author("4245", "A Member")), Collections.emptyList());
+        for (GraphQLStory story : Arrays.asList(byAPage, linking, sharing, plain)) groups.put(story, group);
+        String stored = "other.com\nDaily Bugle\nCooks Corner";
+
+        assertEquals(FeedFilter.NO_SOURCES,
+                PostSources.sourcesKind(byAPage, actors, attachments, wrapped, PostSources.NO_GROUP, ""));
+        assertEquals(FeedFilter.SOURCES_REASON + " 2",
+                PostSources.sourcesKind(byAPage, actors, attachments, wrapped, PostSources.NO_GROUP, stored));
+        assertEquals("a link's site, subdomain too", FeedFilter.SOURCES_REASON + " 1",
+                PostSources.sourcesKind(linking, actors, attachments, wrapped, PostSources.NO_GROUP, stored));
+        assertEquals("a share of a listed site's link", FeedFilter.SOURCES_REASON + " 1",
+                PostSources.sourcesKind(sharing, actors, attachments, wrapped, PostSources.NO_GROUP, stored));
+        assertEquals("the group itself doesn't count in its own feed", FeedFilter.NO_SOURCE_MATCH,
+                PostSources.sourcesKind(plain, actors, attachments, wrapped, PostSources.NO_GROUP, stored));
+        assertEquals("on the Groups tab it does", FeedFilter.SOURCES_REASON + " 3",
+                PostSources.sourcesKind(plain, actors, attachments, wrapped, postedIn, stored));
+        assertEquals(PostSources.Outcome.NOT_A_STORY.reason,
+                PostSources.sourcesKind(new Object(), actors, attachments, wrapped, PostSources.NO_GROUP, stored));
+        assertEquals(PostSources.Outcome.NO_UNIT.reason,
+                PostSources.sourcesKind(null, actors, attachments, wrapped, PostSources.NO_GROUP, stored));
+
+        assertTrue(PostSources.listed(FeedFilter.SOURCES_REASON + " 3"));
+        assertFalse(PostSources.listed(FeedFilter.NO_SOURCE_MATCH));
+        assertFalse(PostSources.listed(FeedFilter.NO_SOURCES));
+        assertFalse(PostSources.listed(null));
+    }
+
+    /** A Page author whose follow status reads [follow]. */
+    private static BaseModelWithTree page(String follow) {
+        return typed(PostSources.PAGE).with(PostSources.FOLLOW_FIELD, follow);
+    }
+
+    private GraphQLStory memberShares(GraphQLStory shared) {
+        return story(shared, Arrays.asList(person("CAN_REQUEST")), Collections.emptyList());
+    }
+
+    @Test
+    public void aGroupShareOfAPageYouDontFollowIsTheOnlyOneTaken() {
+        // #715: a member shares a Page's post into the group; the shared post's own authors say
+        // whether you follow that Page.
+        StoryFlag.Accessor wrapped = story -> ((GraphQLStory) story).A04();
+        List<?> none = Collections.emptyList();
+        GraphQLStory unfollowed = story(null, Arrays.asList(page("CAN_SUBSCRIBE")), none);
+        GraphQLStory typedAsAPerson = story(null, Arrays.asList(person("CANNOT_REQUEST", "NEUTER", "CAN_SUBSCRIBE")), none);
+        GraphQLStory followed = story(null, Arrays.asList(page("IS_SUBSCRIBED")), none);
+        GraphQLStory oneFollowed = story(null, Arrays.asList(page("CAN_SUBSCRIBE"), page("IS_SUBSCRIBED")), none);
+        GraphQLStory unread = story(null, Arrays.asList(typed(PostSources.PAGE)), none);
+        GraphQLStory aPersons = story(null, Arrays.asList(person("CAN_REQUEST")), none);
+        GraphQLStory released = story(null, Arrays.asList(page("CAN_SUBSCRIBE")), none);
+        released.released();
+        GraphQLStory nobody = story(null, none, none);
+
+        assertEquals(PostSources.UNFOLLOWED_PAGE_SHARE, PostSources.pageShareKind(memberShares(unfollowed), actors, wrapped));
+        assertEquals("a Page Facebook types as a person", PostSources.UNFOLLOWED_PAGE_SHARE,
+                PostSources.pageShareKind(memberShares(typedAsAPerson), actors, wrapped));
+        assertEquals(PostSources.FOLLOWED_PAGE_SHARE, PostSources.pageShareKind(memberShares(followed), actors, wrapped));
+        assertEquals(PostSources.FOLLOWED_PAGE_SHARE, PostSources.pageShareKind(memberShares(oneFollowed), actors, wrapped));
+        assertEquals(PostSources.FOLLOW_UNKNOWN, PostSources.pageShareKind(memberShares(unread), actors, wrapped));
+        assertEquals(PostSources.NOT_A_PAGE_SHARE, PostSources.pageShareKind(memberShares(aPersons), actors, wrapped));
+        assertEquals("a released share isn't asked", PostSources.NOT_A_SHARE,
+                PostSources.pageShareKind(memberShares(released), actors, wrapped));
+        assertEquals(PostSources.NO_AUTHORS, PostSources.pageShareKind(memberShares(nobody), actors, wrapped));
+        assertEquals("the Page's own post isn't a share", PostSources.NOT_A_SHARE,
+                PostSources.pageShareKind(unfollowed, actors, wrapped));
+        assertEquals(PostSources.Outcome.NOT_A_STORY.reason, PostSources.pageShareKind(new Object(), actors, wrapped));
+        assertEquals(PostSources.Outcome.NO_UNIT.reason, PostSources.pageShareKind(null, actors, wrapped));
+        assertEquals(PostSources.Outcome.NO_ACCESSOR.reason,
+                PostSources.pageShareKind(memberShares(unfollowed), PostSources.ACTORS, wrapped));
+        assertEquals(PostSources.Outcome.NO_ACCESSOR.reason,
+                PostSources.pageShareKind(memberShares(unfollowed), actors, PostText.ATTACHED));
+        assertEquals(PostSources.Outcome.READ_FAILED.reason, PostSources.pageShareKind(memberShares(unfollowed),
+                actors, story -> {
+                    throw new IllegalStateException("renamed");
+                }));
+
+        assertTrue(PostSources.unfollowedPageShare(PostSources.UNFOLLOWED_PAGE_SHARE));
+        assertFalse(PostSources.unfollowedPageShare(PostSources.FOLLOW_UNKNOWN));
+        assertFalse(PostSources.unfollowedPageShare(null));
+    }
+
+    @Test
     public void aBuildWithoutTheGroupStubsStillReadsTheAuthors() {
         GraphQLStory post = story(null, Arrays.asList(author("4242", "Daily Bugle")), Collections.emptyList());
         assertSame(StoryFlag.NOT_PATCHED, PostSources.postedIn(post));

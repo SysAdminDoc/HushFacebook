@@ -68,11 +68,11 @@ public enum PatchFamily {
     POST_WORDS(FamilyNames.POST_WORDS, "postWords", null,
             Settings.HIDE_POSTS_WITH_WORDS, Settings.POST_WORDS_WHOLE_WORDS, Settings.POST_WORDS_ON_FEED,
             Settings.POST_WORDS_ON_REELS, Settings.POST_WORDS_IN_GROUPS, Settings.POST_WORDS_ON_TIMELINES,
-            Settings.POST_WORDS_IN_SEARCH, Settings.HIDE_POSTS_FROM_SOURCES,
+            Settings.POST_WORDS_IN_SEARCH, Settings.HIDE_POSTS_FROM_SOURCES, Settings.SOURCES_IN_GROUPS,
             Settings.HIDE_PHOTO_POSTS, Settings.HIDE_VIDEO_POSTS, Settings.HIDE_LINK_POSTS,
             Settings.LINK_POSTS_ON_FEED, Settings.LINK_POSTS_ON_REELS, Settings.LINK_POSTS_IN_GROUPS,
             Settings.LINK_POSTS_ON_TIMELINES, Settings.LINK_POSTS_IN_SEARCH, Settings.HIDE_BACKGROUND_POSTS, Settings.HIDE_REPOSTS, Settings.HIDE_PAGE_POSTS,
-            Settings.ONLY_FRIENDS_POSTS, Settings.HIDE_OTHER_LANGUAGES),
+            Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS, Settings.ONLY_FRIENDS_POSTS, Settings.HIDE_OTHER_LANGUAGES),
     POST_PROMPTS(FamilyNames.POST_PROMPTS, "postPrompts", null,
             Settings.HIDE_POST_PROMPTS, Settings.HIDE_POST_FOLLOW_LINK, Settings.HIDE_POST_SUBSCRIBE_LINK,
             Settings.HIDE_POST_JOIN_BUTTON, Settings.HIDE_POST_X,
@@ -713,6 +713,7 @@ public enum PatchFamily {
                     || Settings.HIDE_PHOTO_POSTS.savedValue() || Settings.HIDE_VIDEO_POSTS.savedValue()
                     || Settings.HIDE_LINK_POSTS.savedValue() || Settings.HIDE_BACKGROUND_POSTS.savedValue()
                     || Settings.HIDE_REPOSTS.savedValue() || Settings.HIDE_PAGE_POSTS.savedValue()
+                    || Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.savedValue()
                     || Settings.ONLY_FRIENDS_POSTS.savedValue() || Settings.HIDE_OTHER_LANGUAGES.savedValue();
         }
         // Top bar color runs by its color codes, and Home feed picture by its picture, with every

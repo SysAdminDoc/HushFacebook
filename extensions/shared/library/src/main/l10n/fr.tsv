@@ -3689,3 +3689,11 @@ Show them	Les afficher
 Turn them all off	Tout désactiver
 None of them are on.	Aucune n'est activée.
 Switches Meta can see are off.	Les options que Meta peut voir sont désactivées.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Personnes, Pages et sites dans les groupes
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Masque aussi les publications dans le fil d'un groupe et dans l'onglet Groupes venant de personnes, Pages ou sites de votre liste, partages compris. Un groupe de la liste disparaît de l'onglet Groupes mais affiche toujours ses publications quand vous l'ouvrez.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Masquer dans les groupes les partages de Pages que vous ne suivez pas
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Dans le fil d'un groupe et l'onglet Groupes, masque une publication qui partage celle d'une Page que vous ne suivez pas. Les partages de Pages que vous suivez restent, tout comme ceux dont la Page est inconnue. Désactivé par défaut, car pas encore testé sur un vrai fil.

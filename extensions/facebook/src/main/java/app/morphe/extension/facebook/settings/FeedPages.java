@@ -589,6 +589,11 @@ final class FeedPages {
                         L10n.t("Hides posts by people or Pages on your list below, posted in a group on it, or linking to sites "
                                 + "on it, including shares. Your list stays on this phone unless you export it.")));
                 feed.addPreference(page.sourcesRow(context));
+                feed.addPreference(toggle(context, Settings.SOURCES_IN_GROUPS,
+                        L10n.t("Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your "
+                                + "list, including shares. A group on the list leaves the Groups tab but still shows its "
+                                + "own posts when you open it."))
+                        .needs(Settings.HIDE_POSTS_FROM_SOURCES));
                 feed.addPreference(toggle(context, Settings.HIDE_PHOTO_POSTS,
                         L10n.t("Hides posts with a photo or album, including shares.")));
                 feed.addPreference(toggle(context, Settings.HIDE_VIDEO_POSTS,
@@ -607,6 +612,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_PAGE_POSTS,
                         L10n.t("Hides posts written by Pages, the ones you follow too. Posts from friends and groups "
                                 + "stay, and so does a friend's share of a Page's post.")));
+                feed.addPreference(toggle(context, Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS,
+                        L10n.t("In a group's feed and on the Groups tab, hides a post that shares a Page's post when you "
+                                + "don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it "
+                                + "can't tell. Off by default, since it hasn't been tried on a real feed yet.")));
                 feed.addPreference(toggle(context, Settings.ONLY_FRIENDS_POSTS,
                         L10n.f("Shows only posts your friends wrote and hides Pages, groups, ads, suggested posts and "
                                 + "feed reels. A post whose author it can't tell stays. Turn on %1$s too for the newest "
