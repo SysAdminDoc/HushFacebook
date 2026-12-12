@@ -10,14 +10,18 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -60,6 +64,22 @@ internal fun BytecodePatchContext.hookReactColours() {
 
     val span = reactTextSpan()
     val spanClass = mutableClassDefBy(span)
+    if (spanClass.superclass != FOREGROUND_COLOR_SPAN) {
+        // 590's span is a CharacterStyle of React's own that paints an int field of its own.
+        val draw = spanClass.methods.single(::isDrawState)
+        val paint = paintColourCall(span, draw)
+            ?: throw PatchException("$span's updateDrawState no longer hands a colour of its own to the paint")
+        val colour = (draw.implementation!!.instructions.elementAt(paint) as FiveRegisterInstruction).registerD
+        if (colour > 15) throw PatchException("$span's updateDrawState keeps the colour in v$colour, past invoke-static's v15")
+        draw.addInstructionsAtControlFlowLabel(
+            paint,
+            """
+                invoke-static { v$colour }, $REACT_COLOURS->text(I)I
+                move-result v$colour
+            """,
+        )
+        return
+    }
     if (spanClass.methods.any { it.name == "updateDrawState" }) {
         throw PatchException("$span already paints its own colour, so React's text would keep Facebook's")
     }
@@ -108,9 +128,12 @@ private fun MutableMethod.passThrough(index: Int, invoke: String, moveResult: St
 }
 
 /**
- * React's text colour span: the ForegroundColorSpan subclass the span builders create, found from
- * the text view manager's callback for built text (the interface it implements with one
+ * React's text colour span, the one span the span builders create that paints the text's colour,
+ * found from the text view manager's callback for built text (the interface it implements with one
  * `(Spannable)V` method) and the static builders that take that callback and return the Spannable.
+ * Up to 589 it's a ForegroundColorSpan subclass declaring no method. 590's is a CharacterStyle of
+ * React's own whose updateDrawState hands an int field of its own to the paint's setColor
+ * ([paintColourCall]); its background colour sibling writes the paint's bgColor instead.
  */
 internal fun BytecodePatchContext.reactTextSpan(): String {
     val (callback, builders) = reactTextBuilders()
@@ -118,10 +141,37 @@ internal fun BytecodePatchContext.reactTextSpan(): String {
         builder.implementation?.instructions?.toList().orEmpty()
             .filter { it.opcode == Opcode.NEW_INSTANCE }
             .map { (it as ReferenceInstruction).reference.toString() }
-            .filter { classDefByOrNull(it)?.superclass == FOREGROUND_COLOR_SPAN }
+            .filter { type ->
+                val span = classDefByOrNull(type)
+                span?.superclass == FOREGROUND_COLOR_SPAN ||
+                    (span?.superclass == CHARACTER_STYLE && span.methods.filter(::isDrawState).singleOrNull()?.let { paintColourCall(type, it) } != null)
+            }
     }.toSet()
     return spans.singleOrNull()
-        ?: throw PatchException("React's span builders for $callback create ${spans.size} ForegroundColorSpan types, not one: $spans")
+        ?: throw PatchException("React's span builders for $callback create ${spans.size} text colour span types, not one: $spans")
+}
+
+internal const val CHARACTER_STYLE = "Landroid/text/style/CharacterStyle;"
+
+private fun isDrawState(method: Method) =
+    method.name == "updateDrawState" && method.returnType == "V" && method.implementation != null &&
+        method.parameterTypes.map(CharSequence::toString) == listOf(TEXT_PAINT)
+
+/**
+ * In [draw], a span's updateDrawState, the index of the paint's one setColor call when the colour
+ * it takes is an int field of [span] read right before, or null.
+ */
+internal fun paintColourCall(span: String, draw: Method): Int? {
+    val code = draw.implementation?.instructions?.toList() ?: return null
+    val calls = code.indices.filter { at ->
+        val call = code[at].referenceText()
+        call == "Landroid/graphics/Paint;->setColor(I)V" || call == "$TEXT_PAINT->setColor(I)V"
+    }
+    val paint = calls.singleOrNull() ?: return null
+    val colour = (code[paint] as? FiveRegisterInstruction)?.registerD ?: return null
+    val read = code.getOrNull(paint - 1) as? TwoRegisterInstruction ?: return null
+    val field = (read as? ReferenceInstruction)?.reference as? FieldReference ?: return null
+    return paint.takeIf { read.opcode == Opcode.IGET && read.registerA == colour && field.definingClass == span && field.type == "I" }
 }
 
 /**
