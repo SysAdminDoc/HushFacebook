@@ -17,7 +17,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.util.executeBytecode
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import app.morphe.util.singleOrPatchException
 import app.morphe.util.superclassChain
@@ -169,18 +172,16 @@ internal fun BytecodePatchContext.holdAdBreakFetches() {
         )
     }
 
-    // The idle state runs its own video ad query on the GraphQL executor, which the whole app
-    // shares. Thus only this one executor call changes. The helper call has the same size and
-    // no arguments, so the next move-result gets the failed future.
-    val idleVideoFetch = ReelsVideoAdQueryFingerprint.method
-    val executeIndex = idleExecutorCallIndex(
-        idleVideoFetch.instructions(),
-        "${idleVideoFetch.definingClass}->${idleVideoFetch.name}",
-    )
-    idleVideoFetch.replaceInstruction(
-        executeIndex,
-        "invoke-static { }, ${failedFutureOn(idleVideoFetch.definingClass)}",
-    )
+    // The Reels ads run their own video ad query on the GraphQL executor, which the whole app
+    // shares. Thus only that executor call changes. The helper call has the same size and no
+    // arguments, so the next move-result gets the failed future. A query of the server API that
+    // answers a ListenableFuture already returns the failed future first thing.
+    reelsVideoAdQueries().filterNot { it.definingClass == videoFetcher && it.returnType == LISTENABLE_FUTURE }.forEach { query ->
+        query.replaceInstruction(
+            idleExecutorCallIndex(query.instructions(), "${query.definingClass}->${query.name}"),
+            "invoke-static { }, ${failedFutureOn(query.definingClass)}",
+        )
+    }
 
     // An extended break, the longer ad break a video can queue up, runs its own query on the
     // same shared executor, so its executor call gets the failed future too.
@@ -385,6 +386,29 @@ internal fun idleExecutorCallIndex(
         "$PATCH: $method makes no call returning SettableFuture after \"$literal\"",
     )
     return requireReplaceableExecutorCall(instructions, execute, method)
+}
+
+/**
+ * Every method building the Reels ads' own video ad query: it holds [REELS_VIDEO_AD_QUERY] whole and
+ * makes a call answering a SettableFuture after it ([buildsReelsVideoAdQuery]). 589 builds it in
+ * one void method of the idle state (`LX/06Nk;->A0E`); 590 in two that answer the query's future
+ * (`LX/085B;->A02` and `LX/0AMA;->BOw`). A string table holding the name makes no such call.
+ */
+internal fun BytecodePatchContext.reelsVideoAdQueries(): List<MutableMethod> {
+    val found = classDefByStrings(REELS_VIDEO_AD_QUERY, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        .flatMap { owner -> owner.methods.filter(::buildsReelsVideoAdQuery).map { owner.type to it } }
+    if (found.isEmpty()) {
+        throw PatchException("$PATCH: no method holds \"$REELS_VIDEO_AD_QUERY\" and hands the query to an executor after it")
+    }
+    return found.map { (type, method) -> mutableClassDefBy(type).findMutableMethodOf(method) }
+}
+
+/** Whether [method] holds [REELS_VIDEO_AD_QUERY] whole and makes a call answering a SettableFuture after it. */
+internal fun buildsReelsVideoAdQuery(method: Method): Boolean {
+    val code = method.implementation?.instructions?.toList() ?: return false
+    val query = code.indexOfFirst { it.string == REELS_VIDEO_AD_QUERY }
+    return query >= 0 && (query until code.size).any { code[it].methodReference?.returnType == SETTABLE_FUTURE }
 }
 
 /** [execute], once it's a static call with its answer moved straight after. */

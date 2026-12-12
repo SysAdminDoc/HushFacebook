@@ -78,15 +78,7 @@ internal object AdBreakFetchFingerprint : Fingerprint(
 internal const val BANNER_FETCH_LOG = "Kicking off banner ads fetch"
 internal const val VIDEO_FETCH_LOG = "Kicking off video ad fetch"
 
-/**
- * The idle state of the Reels ads, which builds its own video ad query. The only other method with
- * this literal is a string table, and `void` excludes it.
- */
-internal object ReelsVideoAdQueryFingerprint : Fingerprint(
-    returnType = "V",
-    strings = listOf(REELS_VIDEO_AD_QUERY),
-)
-
+/** The Reels ads' own video ad query, which [reelsVideoAdQueries] finds the builders of. */
 internal const val REELS_VIDEO_AD_QUERY = "FBFetchReelsVideoAdsQuery"
 
 /**
