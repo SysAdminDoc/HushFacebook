@@ -58,7 +58,7 @@ public enum PatchFamily {
     STORIES_TRAY(FamilyNames.STORIES_TRAY, "storiesTray", null,
             Settings.HIDE_TOP_STORIES_TRAY, Settings.HIDE_STORIES_BETWEEN_POSTS, Settings.HIDE_HOME_COMPOSER),
     FEED_REELS(FamilyNames.FEED_REELS, "feedReels", null,
-            Settings.HIDE_FEED_REELS),
+            Settings.HIDE_FEED_REELS, Settings.HIDE_REELS_ROW_TITLE),
     RETURN_REFRESH(FamilyNames.RETURN_REFRESH, "returnRefresh", null,
             Settings.BLOCK_RETURN_REFRESH, Settings.RETURN_REFRESH_NO_LIMIT, Settings.BACK_KEEPS_HOME,
             Settings.HIDE_BACK_REMINDER, Settings.BACK_LEAVES_FACEBOOK),

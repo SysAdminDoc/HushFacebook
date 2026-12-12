@@ -314,6 +314,9 @@ final class FeedPages {
             if (build.contains(PatchFamily.FEED_REELS)) {
                 feed.addPreference(toggle(context, Settings.HIDE_FEED_REELS,
                         L10n.t("Hides rows of reels between posts, and the reels Facebook adds where your feed ends.")));
+                feed.addPreference(toggle(context, Settings.HIDE_REELS_ROW_TITLE,
+                        L10n.t("Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot "
+                                + "menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.")));
             }
             if (build.contains(PatchFamily.POST_PROMPTS)) {
                 feed.addPreference(toggle(context, Settings.HIDE_POST_PROMPTS,

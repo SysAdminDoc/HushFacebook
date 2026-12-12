@@ -213,6 +213,15 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_FEED_REELS =
             new BooleanSetting("hushfacebook_hide_feed_reels", FALSE);
 
+    /**
+     * The "Reels" title over a row of reels in the feed, its icon with it, goes, and the row's
+     * three-dot menu stays ({@link app.morphe.extension.facebook.feed.FeedFilter#reelsRowTitle},
+     * #706). Hide the Reels title only takes it off the Reels tab. Off by default. A change shows on
+     * the rows drawn after it.
+     */
+    public static final BooleanSetting HIDE_REELS_ROW_TITLE =
+            new BooleanSetting("hushfacebook_hide_reels_row_title", FALSE);
+
     /** Keep the current feed when returning to Facebook within ten minutes. */
     public static final BooleanSetting BLOCK_RETURN_REFRESH =
             new BooleanSetting("hushfacebook_block_return_refresh", FALSE);

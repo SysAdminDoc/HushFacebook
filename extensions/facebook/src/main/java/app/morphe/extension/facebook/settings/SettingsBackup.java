@@ -167,6 +167,7 @@ public final class SettingsBackup {
             Settings.HIDE_STORIES_BETWEEN_POSTS,
             Settings.HIDE_HOME_COMPOSER,
             Settings.HIDE_FEED_REELS,
+            Settings.HIDE_REELS_ROW_TITLE,
             Settings.BLOCK_RETURN_REFRESH,
             Settings.RETURN_REFRESH_NO_LIMIT,
             Settings.BACK_KEEPS_HOME,

@@ -552,7 +552,10 @@ public class PausedHooksTest {
         probes.put(PatchFamily.FEED_REELS, Arrays.asList(
                 () -> FeedGuardForTests.hidesReels(Category.FB_SHORTS, new Object()),
                 () -> FeedGuardForTests.hidesShowcaseReels(Category.SHOWCASE, ShowcaseStoryType.SHOWCASE_SHORT_VIDEO),
-                FeedFilter::hidePreEofReels));
+                FeedFilter::hidePreEofReels,
+                // The header over a row of reels is handed an empty title and no icon (#706).
+                () -> FeedFilter.reelsRowTitle("Reels").isEmpty(),
+                () -> FeedFilter.reelsRowIcon(new Object()) == null));
         // The refresh controller's resume callback, the feed's warm-start check and the foreground
         // auto-scroll, each the first check of a return, the feed teardown while away, and the
         // hot-start check, stale-post executor, tab AUTO_REFRESH and the friendly feed's HOT_LOAD a

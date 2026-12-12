@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.feed.hook.HIDES_EDGE
 import app.morphe.patches.facebook.feed.hook.feedFilterHookPatch
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
+import app.morphe.patches.facebook.feed.postprompts.reelsRowSlice
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.shared.AddNewEdgeToCollectionFingerprint
 import app.morphe.patches.facebook.shared.FEED_UNIT_EDGE
@@ -21,8 +22,13 @@ import app.morphe.patches.facebook.shared.admittedAsFeedFunnel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -400,5 +406,83 @@ class FeedReelsShowcaseTest {
         assertFalse("takes the type, caller reads another accessor", rendersByStoryType(takes, accessor, listOf(readsOther)))
         val takesOther = method("renderOther", listOf("Lfixture/Other;"), emptyList())
         assertFalse("takes another type, caller reads the accessor", rendersByStoryType(takesOther, accessor, listOf(handsOver)))
+    }
+
+    /**
+     * #706: on every declared build the Reels row's header reads one title off its model and checks
+     * it, hands it to the newer layout's slot beside an icon, and builds the older layout's icon
+     * behind a null check. The title goes to the extension right after the check, the newer icon
+     * right before its slot is made (cast back to its type) and the older icon right after its read,
+     * each on its own register, and the rest of the render stays as it was.
+     */
+    @Test
+    fun `every declared build hands the Reels row's title and icon to the extension`() {
+        val abis = mutableSetOf<String>()
+        for ((version, bundles) in declaredBundles()) {
+            assertTrue("$version has no fixture", bundles.isNotEmpty())
+            for (bundle in bundles) {
+                val name = bundle.name
+                val context = PatchContexts.of(reelsRowSlice(bundle).distinctBy { it.type })
+                val row = context.findReelsRowTitle()
+                val original = row.render.implementation!!.instructions.toList()
+                val read = original[row.title]
+                assertEquals("$name: the title's type", "Ljava/lang/String;",
+                    ((read as ReferenceInstruction).reference as FieldReference).type)
+                val title = (read as TwoRegisterInstruction).registerA
+                val check = original[row.hookAt - 1]
+                assertEquals("$name: the title's null check", Opcode.INVOKE_STATIC, check.opcode)
+                assertEquals("$name: the null check takes the title", title, (check as FiveRegisterInstruction).registerC)
+                val icon = row.icon
+                assertNotNull("$name: no icon read behind a null check", icon)
+                assertTrue("$name: the icon comes after the title's check", icon!! > row.hookAt)
+                val iconRegister = (original[icon] as TwoRegisterInstruction).registerA
+                val slot = row.slot
+                assertNotNull("$name: no title slot for the newer layout", slot)
+                val slotCall = original[slot!!] as FiveRegisterInstruction
+                assertEquals("$name: the slot is handed the title", title, slotCall.registerF)
+                assertEquals("$name: the slot is made right before it's built", Opcode.NEW_INSTANCE, original[slot - 1].opcode)
+                assertTrue("$name: the slot comes after the title's check and before the older icon", slot > row.hookAt && slot < icon)
+                val slotIcon = slotCall.registerD
+                val iconType = ((slotCall as ReferenceInstruction).reference as MethodReference).parameterTypes[0].toString()
+
+                context.hideReelsRowTitle()
+
+                val patched = context.mutableClassDefBy(row.render.definingClass).methods.single {
+                    it.name == row.render.name &&
+                        it.parameterTypes.map(CharSequence::toString) == row.render.parameterTypes.map(CharSequence::toString)
+                }.implementation!!.instructions.toList()
+                assertEquals("$name: nine instructions added", original.size + 9, patched.size)
+                // Each hook's original index and length; an index moves down by every hook put in at or before it.
+                val inserts = listOf(row.hookAt to 2, slot - 1 to 3, icon + 1 to 2)
+                fun hookAt(at: Int) = at + inserts.filter { it.first < at }.sumOf { it.second }
+                fun moved(at: Int) = at + inserts.filter { it.first <= at }.sumOf { it.second }
+                fun assertHook(at: Int, register: Int, hook: String, what: String) {
+                    val call = patched[at]
+                    assertEquals("$name: the $what call", Opcode.INVOKE_STATIC_RANGE, call.opcode)
+                    assertEquals("$name: the $what call", hook, ((call as ReferenceInstruction).reference as MethodReference).toString())
+                    assertEquals("$name: the $what handed over", register, (call as RegisterRangeInstruction).startRegister)
+                    assertEquals("$name: one register for the $what", 1, call.registerCount)
+                    assertEquals("$name: the $what answer", Opcode.MOVE_RESULT_OBJECT, patched[at + 1].opcode)
+                    assertEquals("$name: the $what answer's register", register, (patched[at + 1] as OneRegisterInstruction).registerA)
+                }
+                assertHook(hookAt(row.hookAt), title, REELS_ROW_TITLE, "title")
+                assertEquals("$name: the render goes on after the title", original[row.hookAt].opcode, patched[moved(row.hookAt)].opcode)
+                val slotHook = hookAt(slot - 1)
+                assertHook(slotHook, slotIcon, REELS_ROW_ICON, "slot's icon")
+                val cast = patched[slotHook + 2]
+                assertEquals("$name: the slot's icon is cast back", Opcode.CHECK_CAST, cast.opcode)
+                assertEquals("$name: the cast's register", slotIcon, (cast as OneRegisterInstruction).registerA)
+                assertEquals("$name: the cast's type", iconType, (cast as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the slot is made after the cast", Opcode.NEW_INSTANCE, patched[moved(slot - 1)].opcode)
+                val built = patched[moved(slot)] as FiveRegisterInstruction
+                assertEquals("$name: the slot gets the answer", slotIcon, built.registerD)
+                assertEquals("$name: the slot still gets the title", title, built.registerF)
+                assertHook(hookAt(icon + 1), iconRegister, REELS_ROW_ICON, "icon")
+                assertEquals("$name: the icon's null check follows", Opcode.IF_EQZ, patched[moved(icon + 1)].opcode)
+                assertEquals("$name: the null check reads the answer", iconRegister, (patched[moved(icon + 1)] as OneRegisterInstruction).registerA)
+                abis += name.substringAfter("-$version-").substringBefore(".apkm")
+            }
+        }
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
     }
 }

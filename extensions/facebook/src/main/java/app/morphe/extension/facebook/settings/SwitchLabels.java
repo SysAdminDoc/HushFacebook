@@ -68,6 +68,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_STORIES_BETWEEN_POSTS) return L10n.t("Hide Stories between posts");
         if (setting == Settings.HIDE_HOME_COMPOSER) return L10n.t("Hide the composer row");
         if (setting == Settings.HIDE_FEED_REELS) return L10n.t("Hide Reels in the feed");
+        if (setting == Settings.HIDE_REELS_ROW_TITLE) return L10n.t("Hide the Reels title in the feed");
         if (setting == Settings.HIDE_POST_PROMPTS) return L10n.t("Hide post prompts");
         if (setting == Settings.HIDE_POST_FOLLOW_LINK) return L10n.t("Hide the Follow link on posts");
         if (setting == Settings.HIDE_POST_SUBSCRIBE_LINK) return L10n.t("Hide the Subscribe link on posts");

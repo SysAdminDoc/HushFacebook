@@ -6,6 +6,8 @@ package app.morphe.extension.facebook.feed;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import com.facebook.graphql.model.GraphQLStory;
@@ -62,6 +64,7 @@ public class FeedReelsTest {
     public void restore() {
         PauseForTests.resume();
         Settings.HIDE_FEED_REELS.resetToDefault();
+        Settings.HIDE_REELS_ROW_TITLE.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         FeedFilterCounters.clear();
         HookStatus.clear();
@@ -351,5 +354,33 @@ public class FeedReelsTest {
         String log = LogBufferManager.buildExportText();
         assertEquals(log, 1, occurrences(log, "Reels in feed: skipped the pre-EOF Reels unit"));
         assertEquals(log, 1, occurrences(log, "Reels in feed: kept the pre-EOF Reels unit"));
+    }
+
+    /**
+     * The "Reels" title over a row of reels in the feed has its own switch, apart from Hide Reels in
+     * the feed and from the Reels tab's title (#706): off, the header keeps its title and icon; on,
+     * it gets no words and no icon, each title counted; paused, both are back.
+     */
+    @Test
+    public void theReelsRowTitleFollowsItsOwnSwitch() {
+        Object icon = new Object();
+        assertFalse("the switch starts on", Settings.HIDE_REELS_ROW_TITLE.defaultValue);
+        assertEquals("Hide Reels in the feed took the title", "Reels", FeedFilter.reelsRowTitle("Reels"));
+        assertSame("Hide Reels in the feed took the icon", icon, FeedFilter.reelsRowIcon(icon));
+        Settings.HIDE_FEED_REELS.save(false);
+        Settings.HIDE_REELS_TAB_TITLE.save(true);
+        assertEquals("the Reels tab's switch took the feed row's title", "Reels", FeedFilter.reelsRowTitle("Reels"));
+
+        Settings.HIDE_REELS_ROW_TITLE.save(true);
+        assertEquals("the title stayed", "", FeedFilter.reelsRowTitle("Reels"));
+        assertNull("the icon stayed", FeedFilter.reelsRowIcon(icon));
+        assertNull("a missing title came back as something", FeedFilter.reelsRowTitle(null));
+        String status = String.join("\n", HookStatus.report());
+        assertTrue(status, status.contains(FeedFilter.REELS_ROW_TITLE_HIDDEN + " 1"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook took the title", "Reels", FeedFilter.reelsRowTitle("Reels"));
+        assertSame("a paused Hushfacebook took the icon", icon, FeedFilter.reelsRowIcon(icon));
+        Settings.HIDE_REELS_TAB_TITLE.resetToDefault();
     }
 }
