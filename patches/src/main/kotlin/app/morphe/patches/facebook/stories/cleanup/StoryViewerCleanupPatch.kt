@@ -446,6 +446,8 @@ private fun Instruction.soleRegister(): Int? = when (this) {
  * follows, and its `Enum.ordinal()` feeds a switch whose fall-through soon jumps back up, the
  * loop's step to its next item. Null unless there's exactly one. 586 (LX/0dVe;) reads a boolean
  * field between the null check and the ordinal and, when it's off, jumps back up to the step too.
+ * 590 (arm64 LX/0XtT;) puts a default type in for a null one (an if-nez over a static read of one
+ * of the enum's own constants into the type's register) where earlier builds skip a null type.
  */
 internal fun pillSwitch(render: Method): PillSwitch? {
     val code = render.implementation?.instructions?.toList() ?: return null
@@ -457,18 +459,32 @@ internal fun pillSwitch(render: Method): PillSwitch? {
         if (ordinalRef.definingClass != "Ljava/lang/Enum;" || ordinalRef.name != "ordinal") return@mapNotNull null
         val type = ordinal.soleRegister() ?: return@mapNotNull null
         val (flag, gate) = code[i - 2] to code[i - 1]
-        val gated = i >= 5 && flag.opcode == Opcode.IGET_BOOLEAN && gate.opcode == Opcode.IF_EQZ &&
-            (gate as OneRegisterInstruction).registerA == (flag as TwoRegisterInstruction).registerA &&
-            at[i - 1] + (gate as OffsetInstruction).codeOffset < at[i - 5]
-        val first = if (gated) i - 5 else i - 3
+        val gated = flag.opcode == Opcode.IGET_BOOLEAN && gate.opcode == Opcode.IF_EQZ &&
+            (gate as OneRegisterInstruction).registerA == (flag as TwoRegisterInstruction).registerA
+        // Where the null check ends: right before the ordinal, or before the flag and its jump.
+        val checked = if (gated) i - 2 else i
+        val defaulted = checked >= 4 && code[checked - 2].opcode == Opcode.IF_NEZ && code[checked - 1].opcode == Opcode.SGET_OBJECT
+        val first = checked - if (defaulted) 4 else 3
+        if (first < 0) return@mapNotNull null
+        if (gated && at[i - 1] + (gate as OffsetInstruction).codeOffset >= at[first]) return@mapNotNull null
         val (read, result, check) = Triple(code[first], code[first + 1], code[first + 2])
         val readRef = (read as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        val nullChecked = if (defaulted) {
+            // if-nez type, past the default; sget-object type, one of the type's own constants.
+            val default = code[first + 3]
+            val field = (default as ReferenceInstruction).reference as? FieldReference
+            check.opcode == Opcode.IF_NEZ && (check as OneRegisterInstruction).registerA == type &&
+                at[first + 2] + (check as OffsetInstruction).codeOffset == at[first + 4] &&
+                (default as OneRegisterInstruction).registerA == type &&
+                field != null && field.definingClass == readRef.returnType && field.type == readRef.returnType
+        } else {
+            check.opcode == Opcode.IF_EQZ && (check as OneRegisterInstruction).registerA == type
+        }
         val (moved, switch) = code[i + 1] to code[i + 2]
         val scratch = (moved as? OneRegisterInstruction)?.registerA ?: return@mapNotNull null
         val shaped = read.opcode in INVOKES && readRef.parameterTypes.isEmpty() && readRef.returnType.startsWith("L") &&
             result.opcode == Opcode.MOVE_RESULT_OBJECT && (result as OneRegisterInstruction).registerA == type &&
-            check.opcode == Opcode.IF_EQZ && (check as OneRegisterInstruction).registerA == type &&
-            moved.opcode == Opcode.MOVE_RESULT && scratch <= 15 &&
+            nullChecked && moved.opcode == Opcode.MOVE_RESULT && scratch <= 15 &&
             (switch.opcode == Opcode.SPARSE_SWITCH || switch.opcode == Opcode.PACKED_SWITCH) &&
             (switch as OneRegisterInstruction).registerA == scratch
         // The step: a jump back above the read, within the few instructions after the switch.
