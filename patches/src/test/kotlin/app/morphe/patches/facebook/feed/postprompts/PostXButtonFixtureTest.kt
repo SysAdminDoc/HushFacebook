@@ -8,6 +8,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.treeFieldKey
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -130,6 +131,47 @@ class PostXButtonFixtureTest {
         }
         assertEquals("a declared build has no fixture", versions, checked)
         assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    /**
+     * Both ways to the Reels row header land on the same class where both still work: on a build whose
+     * header names itself "ShowcaseFbShortsHeaderComponent" (589), the class the main component builds
+     * with (session, row model, *, hide handler) is that one. 590 dropped the name, which is why the
+     * patch goes through the main component. Once no read build names its header, drop this test.
+     */
+    @Test
+    fun `the header the main component builds is the one that named itself`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        val compared = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val context = PatchContexts.of(reelsRowSlice(bundle).distinctBy { it.type })
+                val main = context.findReelsRowMain()
+                val header = context.findReelsRowHeader()
+                val init = main.methods.single { it.name == "<init>" && holdsString(it, REELS_ROW_MAIN) }
+                val params = init.parameterTypes.map { it.toString() }
+                val headerInits = header.methods.filter { it.name == "<init>" }.map { m -> m.parameterTypes.map { it.toString() } }
+                assertTrue("$name: ${header.type} has no (session, row model, *, hide handler) constructor",
+                    headerInits.any { it.size == 4 && it[0] == params[0] && it[1] == params[1] && it[3] == params[4] })
+                val byName = FixtureDex.classesHolding(bundle, OLD_HEADER_NAME)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                    .filter { named -> named.methods.any { it.name == "<init>" && holdsString(it, OLD_HEADER_NAME) } }
+                if (byName.isNotEmpty()) {
+                    assertEquals("$name: the header that names itself", listOf(header.type), byName.map { it.type }.distinct())
+                    compared += version
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertTrue("no read build names its header any more, so this test compares nothing: drop it", compared.isNotEmpty())
+    }
+
+    private companion object {
+        /** The name 589's Reels row header loads in its constructor; 590 has no such string. */
+        const val OLD_HEADER_NAME = "ShowcaseFbShortsHeaderComponent"
     }
 }
 
