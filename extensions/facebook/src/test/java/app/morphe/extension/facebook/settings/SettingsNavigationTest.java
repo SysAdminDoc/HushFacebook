@@ -2532,6 +2532,22 @@ public class SettingsNavigationTest {
         assertNull("a build without the theme", page.findPreference(Settings.AMOLED_BLACK.key));
     }
 
+    /** #683: Search has the group order switch, off, saying it sorts what's loaded so far, only when the patch is in. */
+    @Test
+    public void searchHasTheBiggestGroupsFirstSwitch() {
+        page.navigation.navigate("Search");
+        Preference groups = page.findPreference(Settings.SORT_GROUP_SEARCH.key);
+        assertNotNull("the group order switch", groups);
+        assertEquals("Biggest groups first", groups.getTitle().toString());
+        assertTrue(groups.getSummary().toString(), groups.getSummary().toString().contains("loaded so far"));
+        assertFalse("off by default", ((SwitchPreference) groups).isChecked());
+
+        PatchFamily.inBuildForTests.remove(PatchFamily.GROUP_SEARCH_ORDER);
+        recreate();
+        page.navigation.navigate("Search");
+        assertNull("a build without the patch", page.findPreference(Settings.SORT_GROUP_SEARCH.key));
+    }
+
     private void recreate() {
         controller.recreate();
         ShadowLooper.idleMainLooper();

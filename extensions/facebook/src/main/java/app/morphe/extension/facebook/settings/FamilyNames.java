@@ -133,6 +133,7 @@ public final class FamilyNames {
     public static final String SEARCH_POSTS_TAB = "Search posts tab";
     public static final String SEARCH_SAVED_BUTTON = "Saved button in search";
     public static final String SEARCH_INSIDE_PROFILES = "Search inside profiles";
+    public static final String GROUP_SEARCH_ORDER = "Sort group search results";
     public static final String PROMO_NOTIFICATIONS = "Block promotional notifications";
     public static final String AD_PREFETCH = "Block background ad prefetch";
     public static final String AD_TELEMETRY = "Block ad telemetry";

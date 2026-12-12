@@ -380,6 +380,8 @@ public enum PatchFamily {
             Settings.SEARCH_SAVED_BUTTON),
     SEARCH_INSIDE_PROFILES(FamilyNames.SEARCH_INSIDE_PROFILES, "searchInsideProfiles", null,
             Settings.SEARCH_INSIDE_PROFILES),
+    GROUP_SEARCH_ORDER(FamilyNames.GROUP_SEARCH_ORDER, "groupSearchOrder", null,
+            Settings.SORT_GROUP_SEARCH),
     ANALYTICS_UPLOADS(FamilyNames.ANALYTICS_UPLOADS, "analyticsUploads", null,
             Settings.HOLD_ANALYTICS_UPLOADS, Settings.HOLD_CAMERA_ROLL_PROCESSING, Settings.HOLD_MOTION_SENSORS),
     SCREENSHOTS(FamilyNames.SCREENSHOTS, "allowScreenshots", null,

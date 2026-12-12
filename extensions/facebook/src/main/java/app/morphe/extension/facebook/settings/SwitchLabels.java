@@ -496,6 +496,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_META_AI_SEARCH_TAB) return L10n.t("Hide the Meta AI tab in search");
         if (setting == Settings.SEARCH_SAVED_BUTTON) return L10n.t("Saved button in search");
         if (setting == Settings.SEARCH_INSIDE_PROFILES) return L10n.t("Search inside profiles and Pages");
+        if (setting == Settings.SORT_GROUP_SEARCH) return L10n.t("Biggest groups first");
         if (setting == Settings.HIDE_SPONSORED_SEARCH_RESULTS) return L10n.t("Hide sponsored search results");
         if (setting == Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS) return L10n.t("Hide sponsored Marketplace listings");
         if (setting == Settings.MARKETPLACE_ADVANCED_SEARCH) return L10n.t("Advanced Marketplace search");

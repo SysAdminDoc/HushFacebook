@@ -19,7 +19,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * The one hook first in the constructor of a page of search results, which three patches filter the
  * page's modules through: Hide Meta AI in search ({@link MetaAiSearch#keptResults}), Hide
  * sponsored search results ({@link SearchAdFilter#keptResults}) and Hide posts by words, whose
- * search switches judge each post a page carries ({@link TimelineWords#keptSearchResults}).
+ * search switches judge each post a page carries ({@link TimelineWords#keptSearchResults}). Sort
+ * group search results then puts the group results that stay in member order
+ * ({@link GroupSearchOrder#sorted}).
  *
  * <p>Each patch asks for the hook and it goes in once, so the page is handed over once and each
  * filter that's in this build gets it in turn: Meta AI's first, then the ads filter over what Meta
@@ -47,10 +49,11 @@ public final class SearchResultsPage {
      */
     @Nullable
     public static List<Object> keptModules(@Nullable List<?> modules, @Nullable String page) {
-        return keptModules(modules, page,
+        return pageOf(modules, page,
                 SettingsStatus.metaAiSearch() ? MetaAiSearch::keptResults : null,
                 SettingsStatus.sponsoredSearch() ? SearchAdFilter::keptResults : null,
-                SettingsStatus.postWords() ? TimelineWords::keptSearchResults : null);
+                SettingsStatus.postWords() ? TimelineWords::keptSearchResults : null,
+                SettingsStatus.groupSearchOrder() ? GroupSearchOrder::sorted : null);
     }
 
     /**
@@ -61,11 +64,22 @@ public final class SearchResultsPage {
     @Nullable
     static List<Object> keptModules(@Nullable List<?> modules, @Nullable String page,
                                     @Nullable Filter metaAi, @Nullable Filter ads, @Nullable Filter words) {
+        return pageOf(modules, page, metaAi, ads, words, null);
+    }
+
+    /**
+     * The page with each patch's step run in turn, the filters first and then Sort group search
+     * results' [order] over what they kept (#683), so the groups go in order among the rows that
+     * stay. Null keeps Facebook's list.
+     */
+    @Nullable
+    static List<Object> pageOf(@Nullable List<?> modules, @Nullable String page, @Nullable Filter metaAi,
+                               @Nullable Filter ads, @Nullable Filter words, @Nullable Filter order) {
         if (modules == null) return null;
         try {
             List<?> current = modules;
             List<Object> changed = null;
-            for (Filter filter : new Filter[]{metaAi, ads, words}) {
+            for (Filter filter : new Filter[]{metaAi, ads, words, order}) {
                 if (filter == null) continue;
                 List<Object> kept = filter.kept(current, page);
                 if (kept != null) {
@@ -78,6 +92,7 @@ public final class SearchResultsPage {
             if (metaAi != null) HookStatus.threw(FamilyNames.META_AI_SEARCH, "search results page", failure);
             if (ads != null) HookStatus.threw(FamilyNames.SPONSORED_SEARCH, "search results page", failure);
             if (words != null) HookStatus.threw(FamilyNames.POST_WORDS, "search results page", failure);
+            if (order != null) HookStatus.threw(FamilyNames.GROUP_SEARCH_ORDER, "search results page", failure);
             Logger.printException(() -> "Search results page: could not filter a page", failure);
             return null;
         }

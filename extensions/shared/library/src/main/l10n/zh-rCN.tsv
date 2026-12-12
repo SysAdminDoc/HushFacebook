@@ -3702,3 +3702,7 @@ Select text Facebook doesn't copy	选择 Facebook 不复制的文字
 Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	长按 Facebook 不做任何处理的文字（比如个人主页的简介），会在一个框里打开它，你可以像“选择帖子文字的一部分”那样选择并复制其中一部分。Facebook 有用途的长按仍交给 Facebook。默认关闭，因为尚未在真实手机上试过。
 Hide the Reels title in the feed	隐藏动态中的 Reels 标题
 Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	去掉动态中一排 Reels 顶部的“Reels”字样和图标，三点菜单保留。Reels 标签页由“隐藏 Reels 标题”负责。更改会在之后显示的那几排上生效。
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	成员最多的小组优先
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	搜索结果会先显示成员最多的小组，已加载的结果按 Facebook 发来的批次逐批排序。不显示成员数的小组保持原位。

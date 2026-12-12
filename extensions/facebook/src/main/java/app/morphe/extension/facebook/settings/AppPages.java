@@ -292,7 +292,8 @@ final class AppPages {
                 || build.contains(PatchFamily.SUGGESTED_POSTS) || build.contains(PatchFamily.SEARCH_HISTORY)
                 || build.contains(PatchFamily.SEARCH_DATE_RANGE) || build.contains(PatchFamily.SEARCH_POSTS_TAB)
                 || build.contains(PatchFamily.SEARCH_SAVED_BUTTON)
-                || build.contains(PatchFamily.SEARCH_INSIDE_PROFILES)) {
+                || build.contains(PatchFamily.SEARCH_INSIDE_PROFILES)
+                || build.contains(PatchFamily.GROUP_SEARCH_ORDER)) {
             PreferenceCategory search = category(screen, L10n.t("Search"));
             if (build.contains(PatchFamily.META_AI_SEARCH)) {
                 search.addPreference(toggle(context, Settings.HIDE_META_AI_IN_SEARCH,
@@ -340,6 +341,12 @@ final class AppPages {
                 search.addPreference(toggle(context, Settings.SEARCH_INSIDE_PROFILES,
                         L10n.t("The search button at the top of a profile or Page searches only that profile or "
                                 + "Page, so you can find its older posts without scrolling.")));
+            }
+            if (build.contains(PatchFamily.GROUP_SEARCH_ORDER)) {
+                search.addPreference(toggle(context, Settings.SORT_GROUP_SEARCH,
+                        L10n.t("Search results put the groups with the most members first, sorting the results loaded "
+                                + "so far one batch at a time as Facebook sends them. A group that shows no member count "
+                                + "keeps its place.")));
             }
         }
     }

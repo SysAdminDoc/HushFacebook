@@ -676,6 +676,7 @@ public final class SettingsBackup {
             Settings.HIDE_META_AI_SEARCH_TAB,
             Settings.SEARCH_SAVED_BUTTON,
             Settings.SEARCH_INSIDE_PROFILES,
+            Settings.SORT_GROUP_SEARCH,
             Settings.BLOCK_TRENDING_VIDEO_NOTIFICATIONS,
             Settings.BLOCK_MEMORY_NOTIFICATIONS,
             Settings.BLOCK_BIRTHDAY_NOTIFICATIONS,

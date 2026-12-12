@@ -3367,6 +3367,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_search_in_profiles", FALSE);
 
     /**
+     * The group results of each page of search results go in member order, biggest first, read
+     * off the line under each group's name ({@link app.morphe.extension.facebook.search.GroupSearchOrder},
+     * #683). Off by default. It's read as each page comes in, so it takes no restart.
+     */
+    public static final BooleanSetting SORT_GROUP_SEARCH =
+            new BooleanSetting("hushfacebook_sort_group_search", FALSE);
+
+    /**
      * The For you section of searches Facebook suggests, on the search screen before anything is
      * typed (#80), found by the module name Facebook gives its entry. Recent searches, the search box
      * and the suggestions while typing stay. Part of Hide suggested and promoted posts, off until picked.

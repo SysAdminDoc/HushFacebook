@@ -162,6 +162,32 @@ public class SearchResultsPageTest {
                 line(HookStatus.report(), FamilyNames.POST_WORDS).contains("IllegalStateException"));
     }
 
+    /**
+     * Sort group search results goes after the filters (#683): it orders what they kept, its
+     * answer is the page, and when it moves nothing the filters' list stands.
+     */
+    @Test
+    public void groupOrderSortsWhatTheFiltersKept() {
+        List<List<?>> handed = new java.util.ArrayList<>();
+        SearchResultsPage.Filter order = (modules, name) -> {
+            handed.add(modules);
+            return Arrays.asList(new Object[]{post, person});
+        };
+        assertEquals(Arrays.asList(post, person), SearchResultsPage.pageOf(page, null, META_AI, ADS, null, order));
+        assertEquals("it orders only what the filters left", Arrays.asList(person, post), handed.get(0));
+
+        SearchResultsPage.Filter movesNothing = (modules, name) -> null;
+        assertEquals(Arrays.asList(person, post), SearchResultsPage.pageOf(page, null, META_AI, ADS, null, movesNothing));
+        assertNull(SearchResultsPage.pageOf(Arrays.asList(person, post), null, null, null, null, movesNothing));
+
+        SearchResultsPage.Filter broken = (modules, name) -> {
+            throw new IllegalStateException("order broke");
+        };
+        assertNull(SearchResultsPage.pageOf(page, null, null, null, null, broken));
+        assertTrue(HookStatus.report().toString(),
+                line(HookStatus.report(), FamilyNames.GROUP_SEARCH_ORDER).contains("IllegalStateException"));
+    }
+
     /** The public entry asks SettingsStatus, which answers no patch until the patches switch it on. */
     @Test
     public void unpatchedTheHookKeepsFacebooksList() {

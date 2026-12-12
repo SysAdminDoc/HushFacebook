@@ -1429,6 +1429,9 @@ public class PausedHooksTest {
         // A profile's search button searches inside that profile.
         probes.put(PatchFamily.SEARCH_INSIDE_PROFILES,
                 Collections.singletonList(ProfileSearchTest::aProfileSearchStaysInside));
+        // A page of search results gets its groups in member order.
+        probes.put(PatchFamily.GROUP_SEARCH_ORDER,
+                Collections.singletonList(app.morphe.extension.facebook.search.GroupSearchOrderForTests::sortsAPage));
         // XAnalytics' upload and uploader resume are skipped, and the Papaya job finishes unrun.
         probes.put(PatchFamily.ANALYTICS_UPLOADS, Arrays.asList(
                 AnalyticsUploads::holdXAnalyticsUpload,
