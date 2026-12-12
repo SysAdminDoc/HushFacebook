@@ -348,10 +348,10 @@ internal class PickerButtonGate(val method: Method, val set: Int, val test: Int,
 
 /**
  * The Meta AI gate of [method] when it's the search screen row's render: it creates one tap action
- * of type [opener], the last `if-eqz` before that jumps past it tests the flag, no jump lands on that
- * test, and exactly one literal 1 is put in that register before it. With a [case] (585's merged
- * lambda, see [PickerTap]) only the tap actions built with that literal case count. Null for any
- * other method.
+ * of type [opener], the last `if-eqz` before that jumps past it tests the flag, and exactly one
+ * literal 1 is put in that register before it. A jump may land on the test (590 skips an add onto
+ * it), so the hook goes in at its label. With a [case] (585's merged lambda, see [PickerTap]) only
+ * the tap actions built with that literal case count. Null for any other method.
  */
 internal fun pickerButtonGate(method: Method, opener: String, case: Int? = null): PickerButtonGate? {
     val code = method.implementation?.instructions?.toList() ?: return null
@@ -366,11 +366,6 @@ internal fun pickerButtonGate(method: Method, opener: String, case: Int? = null)
     val gate = (tap - 1 downTo 0).firstOrNull { at ->
         code[at].opcode == Opcode.IF_EQZ && address[at] + (code[at] as OffsetInstruction).codeOffset > address[tap]
     } ?: return null
-    val lands = code.indices.any { at ->
-        val jump = code[at] as? OffsetInstruction
-        jump != null && address[at] + jump.codeOffset == address[gate]
-    }
-    if (lands) return null
     val register = (code[gate] as OneRegisterInstruction).registerA
     val sets = (0 until gate).filter { at ->
         code[at].opcode in LITERAL_CONSTS && (code[at] as OneRegisterInstruction).registerA == register &&

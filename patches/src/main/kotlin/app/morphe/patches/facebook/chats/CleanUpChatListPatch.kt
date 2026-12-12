@@ -221,11 +221,12 @@ internal fun MutableMethod.dropMetaAiButtonWhileHidden(site: MetaAiButtonSite) {
  * Right before the search screen's row tests its Meta AI flag to build the button, the flag goes
  * through the extension, which answers 0 while the switch is on and keeps a 0 a 0. The row's earlier
  * test still sees Facebook's own flag, so the search box keeps the end margin it has beside the
- * button instead of running to the screen's edge. No jump lands on the test, so every way there asks.
+ * button instead of running to the screen's edge. The hook goes in at the test's label, so a jump
+ * that lands on the test (590's) asks too.
  */
 internal fun MutableMethod.lowerMetaAiFlagWhileHidden(gate: PickerButtonGate) {
     val flag = gate.register
-    addInstructions(
+    addInstructionsAtControlFlowLabel(
         gate.test,
         """
             invoke-static/range { v$flag .. v$flag }, $PICKER_META_AI_HOOK
