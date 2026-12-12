@@ -20,15 +20,18 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val STORIES_CIRCLES_PATCH = "Round stories tray"
 
@@ -42,6 +45,7 @@ internal const val TILE_HEIGHT = "$EXTENSION_PACKAGE/stories/StoriesTrayCircles;
 
 private const val SWIPE_REFRESH = "Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;"
 private const val CONTEXT = "Landroid/content/Context;"
+private const val OBJECT = "Ljava/lang/Object;"
 private const val RECYCLER_CONSTRUCTOR =
     "Landroidx/recyclerview/widget/RecyclerView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V"
 
@@ -128,22 +132,45 @@ internal fun trayIdIndex(render: Method): Int {
 }
 
 /**
- * Whether [method] builds a pull-to-refresh wrapper around a new list: a static method taking a
- * Context, answering a class that extends SwipeRefreshLayout, and calling the list's own constructor,
- * or (589, `LX/03fG;->A0Z`) the Context constructor of a class that extends the list.
- * [superOf] answers a class's superclass, or null when the class isn't known.
+ * Whether [method] builds a pull-to-refresh wrapper around a new list: a method taking a Context
+ * that calls the list's own constructor, or (589, `LX/03fG;->A0Z`) the Context constructor of a
+ * class that extends the list. Up to 589 it's static and answers a class that extends
+ * SwipeRefreshLayout. 590.1.0.55.111 (arm64 `LX/0an7;->ACv`, read 2026-12-12) builds it in an
+ * instance method answering an Object, so there every value it returns has to be a wrapper it just
+ * made. [superOf] answers a class's superclass, or null when the class isn't known.
  */
-internal fun isTrayContainerFactory(method: Method, superOf: (String) -> String?): Boolean =
-    AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
-        method.parameterTypes.map(Any::toString) == listOf(CONTEXT) &&
-        superOf(method.returnType) == SWIPE_REFRESH &&
-        method.implementation!!.instructions.any {
-            it.opcode == Opcode.INVOKE_DIRECT && ((it as ReferenceInstruction).reference as? MethodReference)?.let { ref ->
-                "${ref.definingClass}->${ref.name}(${ref.parameterTypes.joinToString("")})${ref.returnType}" == RECYCLER_CONSTRUCTOR ||
-                    (ref.name == "<init>" && ref.parameterTypes.map(Any::toString) == listOf(CONTEXT) &&
-                        superOf(ref.definingClass) == RECYCLER_CONSTRUCTOR.substringBefore("->"))
-            } == true
+internal fun isTrayContainerFactory(method: Method, superOf: (String) -> String?): Boolean {
+    val code = method.implementation?.instructions?.toList() ?: return false
+    if (method.parameterTypes.map(Any::toString) != listOf(CONTEXT)) return false
+    val wraps = if (AccessFlags.STATIC.isSet(method.accessFlags)) {
+        superOf(method.returnType) == SWIPE_REFRESH
+    } else {
+        method.returnType == OBJECT && answersNewWrapper(method, code, superOf)
+    }
+    return wraps && code.any {
+        it.opcode == Opcode.INVOKE_DIRECT && ((it as ReferenceInstruction).reference as? MethodReference)?.let { ref ->
+            "${ref.definingClass}->${ref.name}(${ref.parameterTypes.joinToString("")})${ref.returnType}" == RECYCLER_CONSTRUCTOR ||
+                (ref.name == "<init>" && ref.parameterTypes.map(Any::toString) == listOf(CONTEXT) &&
+                    superOf(ref.definingClass) == RECYCLER_CONSTRUCTOR.substringBefore("->"))
+        } == true
+    }
+}
+
+/**
+ * Whether every `return-object` in [method] answers a SwipeRefreshLayout subclass [method] made
+ * itself with `new-instance`, along every way to the return. A method that never returns one isn't
+ * a factory.
+ */
+private fun answersNewWrapper(method: Method, code: List<Instruction>, superOf: (String) -> String?): Boolean {
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+    return returns.isNotEmpty() && returns.all { at ->
+        val writers = method.writersReaching(at, (code[at] as OneRegisterInstruction).registerA)
+        writers.isNotEmpty() && writers.all { writer ->
+            writer >= 0 && code[writer].opcode == Opcode.NEW_INSTANCE &&
+                superOf(((code[writer] as ReferenceInstruction).reference as TypeReference).type) == SWIPE_REFRESH
         }
+    }
+}
 
 /** Every container factory in the app. */
 internal fun BytecodePatchContext.trayContainerFactories(): List<Method> {
