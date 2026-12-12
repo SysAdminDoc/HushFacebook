@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.stories.tray
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -32,6 +33,16 @@ import org.junit.Test
  */
 class StoriesTrayCirclesFixtureTest {
     private val versions = Fixtures.versions()
+
+    /**
+     * Whether every container factory is an instance method answering an Object, per build. 590's
+     * are (arm64 `LX/0an7;->ACv` and two more build the wrapper `LX/01f1;` around a new list and
+     * answer it), where 589's `LX/03fG;->A0Z` is static and answers the wrapper's own class.
+     */
+    private val instanceFactoriesOnly = mapOf(
+        "589.0.0.103.55" to false,
+        "590.1.0.55.111" to true,
+    )
 
     @Test
     fun `the row reports its list id and each container goes to the extension, on each declared build`() {
@@ -66,6 +77,11 @@ class StoriesTrayCirclesFixtureTest {
                 assertEquals("$name: one row render", 1, renders.size)
                 val factories = classes.flatMap { c -> c.methods.filter { isTrayContainerFactory(it) { type -> supers[type] } } }
                 assertTrue("$name: at least one container factory", factories.isNotEmpty())
+                val instance = factories.filterNot { AccessFlags.STATIC.isSet(it.accessFlags) }
+                assertEquals("$name: every factory is an instance method", instanceFactoriesOnly.getValue(version),
+                    instance.size == factories.size)
+                assertTrue("$name: an instance factory answers something other than an Object",
+                    instance.all { it.returnType == "Ljava/lang/Object;" })
 
                 val render = renders.single()
                 val constIndex = trayIdIndex(render)
