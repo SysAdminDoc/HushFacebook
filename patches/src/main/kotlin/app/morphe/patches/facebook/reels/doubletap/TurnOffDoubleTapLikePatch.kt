@@ -217,7 +217,10 @@ private fun BytecodePatchContext.findFeedPhotoAnchors(): FeedPhotoAnchors {
             "$ANIMATION_POSITION answering a PointF, found ${helpers.size}",
     )
     val like = feedLikes(helper).singleOrNull()
-        ?: refuse("expected the feed's double-tap like helper to have one static like taking a GraphQLFeedback")
+        ?: refuse(
+            "expected the feed's double-tap like helper to have one static like taking a GraphQLFeedback, or one static " +
+                "double tap taking the MotionEvent that asks $ANIMATION_POSITION and sends the like",
+        )
     // The feed components calling the helper make the listener along with their other detectors'.
     val made = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(helper.type)) { owner ->

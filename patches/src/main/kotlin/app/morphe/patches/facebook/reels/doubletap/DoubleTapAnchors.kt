@@ -255,9 +255,24 @@ internal fun reachedOnlyFrom(method: Method, target: Int, from: Int): Boolean {
 internal fun isFeedLikeHelper(owner: ClassDef): Boolean =
     owner.methods.any { it.name == ANIMATION_POSITION && !it.isStatic() && it.returnType == POINT_F }
 
-/** [helper]'s likes: static methods with a body taking a GraphQLFeedback and returning nothing. */
-internal fun feedLikes(helper: ClassDef): List<Method> = helper.methods.filter {
-    it.isStatic() && it.returnType == "V" && it.implementation != null && GRAPHQL_FEEDBACK in it.parameters()
+/**
+ * [helper]'s likes: static methods with a body taking a GraphQLFeedback and returning nothing. 590
+ * has none; its double tap is one static method taking the MotionEvent (arm64 `LX/04YZ;->A01`) that
+ * asks [ANIMATION_POSITION] for the heart and sends the like itself (`LX/08H4;->JZc`, taking the
+ * post's GraphQLFeedback), so on such a build that method is the like, and holding it back holds
+ * back the heart as well.
+ */
+internal fun feedLikes(helper: ClassDef): List<Method> {
+    val likes = helper.methods.filter {
+        it.isStatic() && it.returnType == "V" && it.implementation != null && GRAPHQL_FEEDBACK in it.parameters()
+    }
+    if (likes.isNotEmpty()) return likes
+    return helper.methods.filter { method ->
+        val code = method.code()
+        method.isStatic() && method.returnType == "V" && MOTION_EVENT in method.parameters() &&
+            code.any { it.call?.let { call -> call.definingClass == helper.type && call.name == ANIMATION_POSITION } == true } &&
+            code.any { it.call?.let { call -> call.returnType == "V" && GRAPHQL_FEEDBACK in call.parameterTypes.map(CharSequence::toString) } == true }
+    }
 }
 
 /** Whether any of [owner]'s methods calls a method of [type]. */
