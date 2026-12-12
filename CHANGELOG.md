@@ -20,6 +20,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Plain post text` also takes the bigger size off short posts their writer styled when posting, so they show at the same size as every other post. (#639)
 * With `Next reel in the window` on, a reel that plays again in the picture-in-picture window because no next reel was ready keeps fitting the window. From its second play on it used to grow to about three times the window's size, so you only saw the middle of it. (#578)
 * **Tooling:** With Debug logging on, the log names the top bar entry Facebook moved each time Hushfacebook changes its mind about the tabs sitting at the top, for the reel corner that ran under the tab bar on the S22. (#594)
+* `3-dot menu items to hide` under News feed takes rows out of a story's 3-dot menu too, like Share, Mute, Not interested or Copy link. Open a story's menu once and its rows show up in the list marked "Stories:", so you can tick the ones you never use. Only the rows you tick go, and the Save photo row from `Save any story` always stays. (#475)
+
 ### Changed
 
 * Searching the settings for "friends" or "friends stories" finds `Hide stories from Pages` under Stories. That's the switch that keeps the tray to people's stories, your friends' and your own. It leaves out every Page's stories, the Pages you follow included, and it starts off. (#690)

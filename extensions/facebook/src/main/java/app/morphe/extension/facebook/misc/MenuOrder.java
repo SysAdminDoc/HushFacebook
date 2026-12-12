@@ -241,14 +241,15 @@ public final class MenuOrder {
 
     /**
      * The rows a list offers, for the reel menu when [reel]: Hushfacebook's own first, then the kinds
-     * Post menu items offers, but for Manage your Feed and the ones it keeps out. Skip silent parts
-     * only while its switch is on, the only time a menu has its row (#705).
+     * Post menu items offers, but for Manage your Feed, the ones it keeps out and a story menu's, which
+     * neither menu has (#475). Skip silent parts only while its switch is on, the only time a menu has
+     * its row (#705).
      */
     public static List<String> choices(boolean reel) {
         Set<String> all = new LinkedHashSet<>(reel ? OWN_REEL : OWN_POST);
         Set<String> hidden = PostMenuItems.hidden();
         for (String kind : PostMenuItems.choices()) {
-            if (!MANAGE_FEED.equals(kind) && !hidden.contains(kind)) all.add(kind);
+            if (!MANAGE_FEED.equals(kind) && !hidden.contains(kind) && !PostMenuItems.isStoryKind(kind)) all.add(kind);
         }
         if (!Settings.SKIP_SILENT_PARTS.savedValue()) all.remove(PostMenuItems.SKIP_SILENT_PARTS);
         return new ArrayList<>(all);

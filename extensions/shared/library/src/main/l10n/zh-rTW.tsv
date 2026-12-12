@@ -3077,7 +3077,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	要隱藏的三點選單項目
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	從貼文和 Reels 的三點選單隱藏
+Hide from the 3-dot menus of posts, reels and stories	從貼文、Reels 和限時動態的三點選單隱藏
+Stories: %1$s	限時動態：%1$s
+Mute	設為靜音
+Save photo or video	儲存相片或影片
+Create a story	建立限時動態
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	要隱藏的三點選單項目清單將會清空。
 # context: import preview and toast, one 3-dot menu row will be in that list after the import

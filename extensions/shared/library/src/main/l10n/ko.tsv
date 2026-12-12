@@ -3073,7 +3073,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	숨길 점 3개 메뉴 항목
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	게시물과 릴스의 점 3개 메뉴에서 숨기기
+Hide from the 3-dot menus of posts, reels and stories	게시물, 릴스, 스토리의 점 3개 메뉴에서 숨기기
+Stories: %1$s	스토리: %1$s
+Mute	뮤트
+Save photo or video	사진 또는 동영상 저장
+Create a story	스토리 만들기
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	숨길 점 3개 메뉴 항목 목록이 비게 돼요.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import

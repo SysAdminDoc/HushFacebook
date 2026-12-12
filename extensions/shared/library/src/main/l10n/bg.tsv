@@ -3073,7 +3073,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	Елементи от менюто с три точки за скриване
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	Скриване от менютата с три точки на публикации и клипове
+Hide from the 3-dot menus of posts, reels and stories	Скриване от менютата с три точки на публикации, клипове и истории
+Stories: %1$s	Истории: %1$s
+Mute	Заглушаване
+Save photo or video	Запази снимката или видеото
+Create a story	Създай история
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	Списъкът за скриване от менюто с три точки ще е празен.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import

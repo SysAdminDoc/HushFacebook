@@ -166,8 +166,11 @@ public final class StoryPhoto {
         }
     }
 
-    /** Whether [item] is a Save photo item, rather than Facebook's own Save. */
-    static boolean isOffered(Object item) {
+    /**
+     * Whether [item] is a Save photo item, rather than Facebook's own Save. Post menu items asks too,
+     * so a story's menu never loses it with Facebook's Save (#475).
+     */
+    public static boolean isOffered(Object item) {
         if (item == null) return false;
         synchronized (OFFERED) {
             for (WeakReference<Object> offered : OFFERED) {

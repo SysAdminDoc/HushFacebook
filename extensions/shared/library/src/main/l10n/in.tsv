@@ -3073,7 +3073,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	Item menu titik tiga yang disembunyikan
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	Sembunyikan dari menu titik tiga postingan dan reel
+Hide from the 3-dot menus of posts, reels and stories	Sembunyikan dari menu titik tiga postingan, reel, dan cerita
+Stories: %1$s	Cerita: %1$s
+Mute	Bisukan
+Save photo or video	Simpan foto atau video
+Create a story	Buat cerita
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	Daftar item menu titik tiga yang disembunyikan akan kosong.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import

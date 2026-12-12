@@ -2959,7 +2959,11 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	Itens ocultos do menu de três pontos
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	Ocultar dos menus de três pontos de publicações e reels
+Hide from the 3-dot menus of posts, reels and stories	Ocultar dos menus de três pontos de publicações, reels e stories
+Stories: %1$s	Stories: %1$s
+Mute	Silenciar
+Save photo or video	Salvar foto ou vídeo
+Create a story	Criar story
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	Sua lista de itens ocultos do menu de três pontos ficará vazia.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import

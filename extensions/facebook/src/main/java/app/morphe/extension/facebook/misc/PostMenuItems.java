@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.download.MenuTop;
+import app.morphe.extension.facebook.download.StoryPhoto;
 import app.morphe.extension.facebook.media.PostMenuSpeed;
 import app.morphe.extension.facebook.navigation.GlassSheet;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -68,6 +69,15 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * the same list: Interested and Not interested by the post menu's own names, the rest by the id
  * with its fds_control_ wrapping taken off. So Save, Copy link or Report picked once leave both
  * menus, and the reel's own rows join the list the first time a reel's sheet shows them.
+ *
+ * <p>A story's 3-dot menu has neither kinds nor ids. Facebook builds it as one list of items, each
+ * with an icon (a constant of the icon enum, whose names Redex keeps, such as SHARE, LINK or
+ * DOWNLOAD) and a number for what the item does, the same on 589 and 590. Some icons stand for more
+ * than one item (HIDE for Mute and for several others), and some numbers for more than one icon,
+ * so {@link #storyRows} reads each item as a kind of the same list from both: STORY_SHARE_67 for
+ * Share, STORY_MINUS_CIRCLE_104 for Not interested. A story kind never names a post's or a reel's
+ * row, so a row picked there stays in a story's menu, and the other way round. Hushfacebook's own
+ * Save photo item has no kind; its switch is Save any story's.
  */
 public final class PostMenuItems {
     /** Counted under the patch's name each time a sheet loses a row. */
@@ -75,6 +85,15 @@ public final class PostMenuItems {
 
     /** Counted under the patch's name each time a reel's More sheet loses a row. */
     static final String REEL_HIDDEN = "Reel menu row kept out";
+
+    /** Counted under the patch's name each time a story's 3-dot menu loses a row (#475). */
+    static final String STORY_HIDDEN = "Story menu row kept out";
+
+    /** What every story menu kind starts with, before its icon's name and its number (#475). */
+    static final String STORY = "STORY_";
+
+    /** How each story menu item class reaches its icon and its number: a pair of Fields, or NONE. */
+    private static final Map<Class<?>, Object> storyFields = new ConcurrentHashMap<>();
 
     /** The ids Hushfacebook's own reel rows carry. Each of those has a switch of its own, but one. */
     static final String OWN_ROW = "hushfacebook_";
@@ -146,8 +165,11 @@ public final class PostMenuItems {
     /** Counted for each group of a reel's More sheet 3-dot menu order changed (#705). */
     static final String REEL_ORDERED = "Reel menu group put in your order";
 
-    /** At most this many kinds are written down, so a renamed enum can't grow the setting forever. */
-    static final int SEEN_LIMIT = 100;
+    /**
+     * At most this many kinds are written down, so a renamed enum can't grow the setting forever.
+     * Room for a post's fifty-odd kinds, a reel's twenty-odd and a story's twenty-odd (#475).
+     */
+    static final int SEEN_LIMIT = 150;
 
     /**
      * The longest the list of kinds to keep out gets, in chars, each one byte in a settings file.
@@ -411,6 +433,94 @@ public final class PostMenuItems {
             HookStatus.threw(FAMILY, "post menu items", failure);
             return false;
         }
+    }
+
+    /**
+     * The hook where a story's 3-dot menu has its items, every way the menu builder makes them,
+     * before Facebook draws them (#475). Answers [items] itself, or a copy without the items of a
+     * picked story kind; the patch copies the answer back into an ImmutableList. Hushfacebook's own
+     * Save photo item and an item of another shape have no kind and stay. Never throws.
+     */
+    public static List<?> storyRows(@Nullable List<?> items) {
+        // PatchFamily names Settings, which mustn't load before the extension has its context.
+        if (items == null || items.isEmpty() || !Utils.settingsReady()) return items;
+        try {
+            if (!PatchFamily.POST_MENU_ITEMS.inBuild()) return items;
+            HookStatus.invoked(FAMILY);
+            Set<String> hidden = parse(Settings.HIDDEN_POST_MENU_ITEMS.get());
+            List<String> kinds = new ArrayList<>();
+            List<Object> kept = null;
+            for (int i = 0; i < items.size(); i++) {
+                Object item = items.get(i);
+                String kind = StoryPhoto.isOffered(item) ? null : storyKind(item);
+                if (kind != null) kinds.add(kind);
+                if (kind != null && hidden.contains(kind)) {
+                    if (kept == null) kept = new ArrayList<>(items.subList(0, i));
+                    continue;
+                }
+                if (kept != null) kept.add(item);
+            }
+            remember(kinds);
+            if (kept == null) return items;
+            HookStatus.bound(FAMILY, "story menu items");
+            for (int i = kept.size(); i < items.size(); i++) HookStatus.counted(FAMILY, STORY_HIDDEN);
+            if (!logged) {
+                logged = true;
+                Logger.printDebug(() -> "Post menu items: kept a row out of a story's menu");
+            }
+            return kept;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "story menu items", failure);
+            return items;
+        }
+    }
+
+    /**
+     * The story kind of [item]: {@link #STORY}, its icon's name, an underscore and its number, as
+     * STORY_SHARE_67. Null for an item whose class hasn't exactly one enum field and one int field,
+     * or whose icon is unset.
+     */
+    @Nullable
+    static String storyKind(@Nullable Object item) throws IllegalAccessException {
+        if (item == null) return null;
+        Object way = storyFields.get(item.getClass());
+        if (way == null) {
+            way = wayToStoryKind(item.getClass());
+            storyFields.put(item.getClass(), way);
+        }
+        if (!(way instanceof Field[])) return null;
+        Field[] fields = (Field[]) way;
+        Object icon = fields[0].get(item);
+        if (!(icon instanceof Enum)) return null;
+        String kind = STORY + ((Enum<?>) icon).name() + "_" + fields[1].getInt(item);
+        return KIND.matcher(kind).matches() ? kind : null;
+    }
+
+    /** [type]'s one enum field and one int field, an item's icon and number, or NONE without exactly one of each. */
+    private static Object wayToStoryKind(Class<?> type) {
+        Field icon = null;
+        Field number = null;
+        int icons = 0;
+        int numbers = 0;
+        for (Field field : type.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            if (Enum.class.isAssignableFrom(field.getType())) {
+                icon = field;
+                icons++;
+            } else if (field.getType() == int.class) {
+                number = field;
+                numbers++;
+            }
+        }
+        if (icons != 1 || numbers != 1) return NONE;
+        icon.setAccessible(true);
+        number.setAccessible(true);
+        return new Field[]{icon, number};
+    }
+
+    /** Whether [kind] is a row of a story's menu, which only that menu has. */
+    public static boolean isStoryKind(String kind) {
+        return kind.startsWith(STORY);
     }
 
     /** Whether Debug logging is on, false when that can't be read. */
@@ -950,6 +1060,7 @@ public final class PostMenuItems {
 
     /** What the list calls [kind]: the row's words where they're known, else the kind read out in words. */
     public static String label(String kind) {
+        if (isStoryKind(kind)) return storyLabel(kind);
         switch (kind) {
             case "SEE_MORE": return L10n.t("Interested");
             case "SEE_LESS": return L10n.t("Not interested");
@@ -979,6 +1090,27 @@ public final class PostMenuItems {
             case REMIX: return L10n.t("Remix this reel");
             default: return readable(kind);
         }
+    }
+
+    /**
+     * What the list calls a story menu [kind], marked as a story's: the row's words for the rows #475
+     * named, read off 589's and 590's menu builders, else its icon and number in words, as "Hide 98".
+     */
+    static String storyLabel(String kind) {
+        String row;
+        switch (kind) {
+            case "STORY_MINUS_CIRCLE_104": row = L10n.t("Not interested"); break;
+            case "STORY_SHARE_67": row = L10n.t("Share"); break;
+            case "STORY_HIDE_7": row = L10n.t("Mute"); break;
+            case "STORY_UNFOLLOW_55": row = L10n.t("Unfollow"); break;
+            case "STORY_DOWNLOAD_2": row = L10n.t("Save photo or video"); break;
+            case "STORY_REPORT_1": row = L10n.t("Report"); break;
+            case "STORY_LINK_35": row = L10n.t("Copy link"); break;
+            case "STORY_BUG_31": row = L10n.t("Something went wrong"); break;
+            case "STORY_PLUS_CIRCLE_54": row = L10n.t("Create a story"); break;
+            default: row = readable(kind.substring(STORY.length())); break;
+        }
+        return L10n.f("Stories: %1$s", row);
     }
 
     /**
@@ -1027,6 +1159,7 @@ public final class PostMenuItems {
         reelIcons.clear();
         reelModelClass = null;
         reelIdName = null;
+        storyFields.clear();
     }
 
     /**
