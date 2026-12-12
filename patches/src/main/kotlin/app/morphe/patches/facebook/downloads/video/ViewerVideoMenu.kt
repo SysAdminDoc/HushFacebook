@@ -107,15 +107,52 @@ internal fun BytecodePatchContext.viewerMenu(): ViewerMenu {
         throw PatchException("$where reaches its last return from $entries, so a call can't go right before it")
     }
 
-    // p0 is the builder. The row reads the first five parameters, so none may have been reused.
+    // p0 is the builder. The row reads the first five parameters, so none may have been reused. The
+    // screen alone may be narrowed by a check-cast or dropped to null on the way (590's
+    // `LX/08oy;->A09`), since the helper takes it as an Object and the extension copes with null.
     val firstRegister = method.implementation!!.registerCount - MethodUtil.getParameterRegisterCount(method) + 1
     for (register in firstRegister until firstRegister + VIEWER_PARAMETERS) {
-        if (method.writersReaching(returnIndex, register) != listOf(-1)) {
-            throw PatchException("$where writes over its parameter in v$register before it ends")
+        val kept = if (register == firstRegister + SCREEN_PARAMETER) {
+            screenKept(method, instructions, returnIndex, register)
+        } else {
+            method.writersReaching(returnIndex, register) == listOf(-1)
         }
+        if (!kept) throw PatchException("$where writes over its parameter in v$register before it ends")
     }
 
     return ViewerMenu(owner, method, returnIndex, firstRegister, savePhotoIcon(instructions, action, where))
+}
+
+/** Where the screen sits among the builder's leading parameters. */
+private const val SCREEN_PARAMETER = 2
+
+/** The helper's parameter types: the builder's first five, with the screen as an Object. */
+internal fun viewerHelperParameters(builder: Method): List<String> =
+    builder.parameterTypes.take(VIEWER_PARAMETERS).map(CharSequence::toString)
+        .mapIndexed { index, type -> if (index == SCREEN_PARAMETER) "Ljava/lang/Object;" else type }
+
+/**
+ * Whether [register] holds the screen parameter, a narrower cast of it or null at [at]: every write
+ * reaching there is a check-cast of the register onto itself (whose input is held to the same rule)
+ * or a zero constant, and at least one path carries the parameter itself.
+ */
+internal fun screenKept(method: Method, instructions: List<Instruction>, at: Int, register: Int): Boolean {
+    val seen = mutableSetOf<Int>()
+    var fromEntry = false
+    fun kept(index: Int): Boolean = method.writersReaching(index, register).all { writer ->
+        if (writer == -1) {
+            fromEntry = true
+            return@all true
+        }
+        if (!seen.add(writer)) return@all true
+        val write = instructions[writer]
+        when (write.opcode) {
+            Opcode.CHECK_CAST -> kept(writer)
+            Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST -> (write as NarrowLiteralInstruction).narrowLiteral == 0
+            else -> false
+        }
+    }
+    return kept(at) && fromEntry
 }
 
 /**
@@ -146,10 +183,11 @@ private fun savePhotoIcon(instructions: List<Instruction>, action: Int, where: S
  * Adds the helper to the builder's class and calls it right before the builder's last return, when
  * the menu holds all of Facebook's rows. A builder that returns early has no item to offer. The
  * helper has registers of its own, since the builder's parameters sit too high for a plain call
- * and it has none to spare for the icon.
+ * and it has none to spare for the icon. It takes the screen as an Object, since the builder may
+ * have narrowed it with a cast or set it to null by the end.
  */
 internal fun addViewerVideoItem(menu: ViewerMenu) {
-    val parameters = menu.method.parameterTypes.take(VIEWER_PARAMETERS).map(CharSequence::toString)
+    val parameters = viewerHelperParameters(menu.method)
     val helper = ImmutableMethod(
         menu.owner.type,
         VIEWER_VIDEO_HELPER,
