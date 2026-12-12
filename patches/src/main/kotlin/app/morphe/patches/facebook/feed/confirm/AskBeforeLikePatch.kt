@@ -142,6 +142,8 @@ internal const val COMMENT_REACTION = 13
 
 private const val VIEW = "Landroid/view/View;"
 private const val SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+private const val FEEDBACK = "Lcom/facebook/graphql/model/GraphQLFeedback;"
+private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val UNIT = "Lkotlin/Unit;"
 
@@ -150,7 +152,8 @@ private const val BORROWED = 5
 
 /**
  * The primitive parameters the hook can hand over, each with the class it boxes into: one register
- * wide, so a /range call of that one register boxes it. Replay unboxes them by reflection.
+ * wide, so a /range call of that one register boxes it. Replay unboxes them by reflection. 590's
+ * plugin footer sender takes the touch's position as two floats.
  */
 private val BOXED = mapOf("Z" to "Ljava/lang/Boolean;", "I" to "Ljava/lang/Integer;", "F" to "Ljava/lang/Float;")
 
@@ -270,12 +273,15 @@ internal fun isTwoArgumentLambda(method: Method) =
         method.parameterTypes.map(Any::toString) == listOf(OBJECT, OBJECT)
 
 /**
- * The plugin footer's static helper that sends the like, taking the session: first, with the feedback
- * among its arguments, up to 589; after the touch and the view on 590 (LX/04YZ;->A01), which reads the
- * feedback off the post it's handed and takes the touch's two floats last.
+ * The plugin footer's static helper that sends the like, taking the session: up to 589 the session
+ * first and the feedback among its arguments, on 590 (`LX/04YZ;->A01`) the touch's MotionEvent first,
+ * the view and the session next, reading the feedback off the post itself.
  */
-internal fun isLikeSender(method: Method) =
-    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.any { it.toString() == SESSION }
+internal fun isLikeSender(method: Method): Boolean {
+    val parameters = method.parameterTypes.map(Any::toString)
+    return AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && SESSION in parameters &&
+        ((parameters.first() == SESSION && FEEDBACK in parameters) || parameters.first() == MOTION_EVENT)
+}
 
 /** Whether this instruction calls [method]. */
 private fun Instruction.calls(method: Method): Boolean {
