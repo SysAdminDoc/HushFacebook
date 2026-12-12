@@ -20,6 +20,9 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Plain post text` also takes the bigger size off short posts their writer styled when posting, so they show at the same size as every other post. (#639)
 * With `Next reel in the window` on, a reel that plays again in the picture-in-picture window because no next reel was ready keeps fitting the window. From its second play on it used to grow to about three times the window's size, so you only saw the middle of it. (#578)
 * **Tooling:** With Debug logging on, the log names the top bar entry Facebook moved each time Hushfacebook changes its mind about the tabs sitting at the top, for the reel corner that ran under the tab bar on the S22. (#594)
+### Fixed
+
+* With `Hide suggested stories` on, the Stories tray no longer stays a row of gray tiles when every story Facebook sends is one it hides. Once Facebook stops loading more, the row ends at your last story, or at Create story when none are left, the next time the tray loads. A pull to refresh does it right away. The gray tiles come back to load more as soon as a page brings a story you keep. (#717)
 
 ## 0.28.0 (2026-12-12)
 

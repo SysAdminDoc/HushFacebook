@@ -126,6 +126,7 @@ val hideSuggestedStoriesPatch = patch(
             .single { it.name == parser.name && it.returnType == parser.returnType && it.parameterTypes.map { p -> p.toString() } == parameters }
             .keepOnlyUnsuggestedBuckets(list)
         pageShortTrays(trayPagingAnchors())
+        endRowsWithoutStuckPlaceholders()
         hookPromptCardSkips()
         hideCreateStoryTile()
         enableStatus("suggestedStories")

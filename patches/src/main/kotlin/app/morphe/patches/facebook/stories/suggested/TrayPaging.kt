@@ -10,7 +10,9 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.shared.readsMobileConfig
 import app.morphe.util.singleOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -18,10 +20,14 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -169,6 +175,134 @@ internal fun BytecodePatchContext.pageShortTrays(anchors: TrayPagingAnchors) {
     mutableClassDefBy(anchors.hidden.definingClass).methods.single {
         it.name == anchors.hidden.name && it.parameterTypes.map { p -> p.toString() } == hiddenParameters
     }.addInstructions(0, "invoke-static {}, $PLACEHOLDER_HIDDEN")
+}
+
+internal const val PLACEHOLDER_TILES = "$TRAY_PAGING->placeholderTiles(I)Z"
+
+/** A literal only the tray's tail tile builder holds, in the event it logs once it has added a page's tiles. */
+internal const val APPEND_TAIL_TILES = "ran_append_tail_tiles_"
+
+private const val PLACEHOLDER_LIST_BUILDER = "Lcom/google/common/collect/ImmutableList\$Builder;"
+
+private val BOOLEAN_MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+
+/**
+ * Where one of the tray's tile list builders decides on the gray tiles: the index of the `if-eqz`
+ * that skips the loop adding them when the tray has no next page, the register it tests, the tray
+ * model's boolean field that register holds, and the placeholder tile's class.
+ */
+internal class PlaceholderGate(val method: Method, val index: Int, val register: Int, val field: String, val tile: String)
+
+/*
+ * Issue #717: once paging stops, the three gray tiles never load and stayed in the row for good, so
+ * a tray the filters left with nothing showed as a row of gray tiles. The tray controller builds
+ * its tile list in two places, the one that sets the whole list (logging "ran_set_tile_list_") and
+ * the one that adds a page's tiles at the end (logging "ran_append_tail_tiles_"). Each adds the
+ * placeholders in a loop of new tile(position) plus ImmutableList.Builder.add, behind an if-eqz on
+ * the tray model's "has next page" boolean (590: iget-boolean of the model's flag, moved to v22 in
+ * the first, kept in v7 in the second). The extension answers that boolean before the test.
+ */
+
+/**
+ * The gray tiles' gates in the tray's two tile list builders, the one holding [SET_TILE_LIST] and
+ * the one holding [APPEND_TAIL_TILES], both in the tray controller. Both have to test the same
+ * model field and add the same tile class.
+ */
+internal fun BytecodePatchContext.placeholderGates(): List<PlaceholderGate> {
+    val builders = listOf(SET_TILE_LIST, APPEND_TAIL_TILES).map { literal ->
+        classDefByStrings(literal, StringComparisonType.EQUALS)
+            .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+            .flatMap { classDef -> classDef.methods.filter { method -> trayBody(method).any { it.stringReference() == literal } } }
+            .singleOrPatchException("$PATCH: the tray's tile list builder holding \"$literal\"")
+    }
+    if (builders.map { it.definingClass }.distinct().size != 1) {
+        throw PatchException("$PATCH: the tray's two tile list builders aren't in one class")
+    }
+    val gates = builders.map(::placeholderGate)
+    if (gates.map { it.field }.distinct().size != 1 || gates.map { it.tile }.distinct().size != 1) {
+        throw PatchException("$PATCH: the tile list builders' gray tiles don't hang on one flag and one tile class")
+    }
+    return gates
+}
+
+/**
+ * Reads [method]'s gray tiles: the one `new-instance` whose class is made from an int and handed
+ * straight to ImmutableList.Builder.add, the branch nearest before it, which has to be an `if-eqz`
+ * that jumps past the add and that no branch lands on, so a hook in front of it runs on every path,
+ * and the boolean field its register was read from, through any moves.
+ */
+internal fun placeholderGate(method: Method): PlaceholderGate {
+    val code = trayBody(method)
+    val where = "$PATCH: ${method.definingClass}->${method.name}"
+    fun madeType(index: Int): String? = (code[index] as? ReferenceInstruction)
+        ?.takeIf { code[index].opcode == Opcode.NEW_INSTANCE }?.let { (it.reference as TypeReference).type }
+    val adds = code.indices.filter { index ->
+        val tile = madeType(index) ?: return@filter false
+        val made = code.getOrNull(index + 1)?.methodRef()
+        val added = code.getOrNull(index + 2)?.methodRef()
+        made != null && made.definingClass == tile && made.name == "<init>" &&
+            made.parameterTypes.map { it.toString() } == listOf("I") &&
+            added != null && added.definingClass == PLACEHOLDER_LIST_BUILDER && added.name == "add"
+    }
+    val add = adds.singleOrNull() ?: throw PatchException("$where adds ${adds.size} tiles made from a position, not one")
+    val gate = (add - 1 downTo 0).firstOrNull { code[it] is OffsetInstruction }
+        ?.takeIf { code[it].opcode == Opcode.IF_EQZ }
+        ?: throw PatchException("$where doesn't test a flag right before it adds the gray tiles")
+    if (gate in branchTargets(code)) throw PatchException("$where: a branch lands on the gray tiles' test")
+    val addresses = code.runningFold(0) { address, it -> address + it.codeUnits }
+    if (addresses[gate] + (code[gate] as OffsetInstruction).codeOffset <= addresses[add + 2]) {
+        throw PatchException("$where: the gray tiles' test doesn't skip them")
+    }
+
+    val tested = (code[gate] as OneRegisterInstruction).registerA
+    if (tested > 255) throw PatchException("$where tests the gray tiles' flag in v$tested, past what move-result can name")
+    var register = tested
+    var field: FieldReference? = null
+    for (index in gate - 1 downTo 0) {
+        val instruction = code[index]
+        if (!instruction.opcode.setsRegister() || (instruction as? OneRegisterInstruction)?.registerA != register) continue
+        if (instruction.opcode in BOOLEAN_MOVES) {
+            register = (instruction as TwoRegisterInstruction).registerB
+            continue
+        }
+        if (instruction.opcode == Opcode.IGET_BOOLEAN) field = (instruction as ReferenceInstruction).reference as FieldReference
+        break
+    }
+    val flag = field?.takeIf { it.type == "Z" }
+        ?: throw PatchException("$where doesn't test a boolean field of the tray model before the gray tiles")
+    return PlaceholderGate(method, gate, tested, "${flag.definingClass}->${flag.name}", madeType(add)!!)
+}
+
+/**
+ * Hands the extension each builder's "has next page" answer just before its gray tiles' test, and
+ * tests its answer instead. The gates are read again on the methods being changed, so a hook added
+ * earlier in the same method can't move them.
+ */
+internal fun BytecodePatchContext.leaveOutStuckPlaceholders(gates: List<PlaceholderGate>) {
+    for (found in gates) {
+        val parameters = found.method.parameterTypes.map { it.toString() }
+        val method = mutableClassDefBy(found.method.definingClass).methods.single {
+            it.name == found.method.name && it.returnType == found.method.returnType &&
+                it.parameterTypes.map { p -> p.toString() } == parameters
+        }
+        val gate = placeholderGate(method)
+        method.addInstructions(gate.index, """
+            invoke-static/range { v${gate.register} .. v${gate.register} }, $PLACEHOLDER_TILES
+            move-result v${gate.register}
+        """)
+    }
+}
+
+/**
+ * [leaveOutStuckPlaceholders] on the tray's builders. Anything not found leaves the gray tiles as
+ * Facebook adds them, with a warning, since paging and the filters don't depend on it.
+ */
+internal fun BytecodePatchContext.endRowsWithoutStuckPlaceholders() {
+    try {
+        leaveOutStuckPlaceholders(placeholderGates())
+    } catch (missing: PatchException) {
+        patchLog.warning("${missing.message}. The Stories tray keeps its gray tiles after paging stops in this build")
+    }
 }
 
 private fun trayBody(method: Method): List<Instruction> = method.implementation?.instructions?.toList().orEmpty()

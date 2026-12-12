@@ -5,6 +5,7 @@
 package app.morphe.extension.facebook.stories;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -179,6 +180,64 @@ public class StoriesTrayPagingTest {
         StoriesTrayPaging.sawTray(2, 40);
         settle();
         assertEquals("a page that adds a kept story starts it again", StoriesTrayPaging.MAX_EMPTY_PAGES + 1, handler.loads.size());
+    }
+
+    /** What the tray's tile list builders get when they ask whether to add the three gray tiles. */
+    private static boolean grayTiles() {
+        return StoriesTrayPaging.placeholderTiles(1);
+    }
+
+    @Test public void theReportsTrayOfOnlySuggestionsLosesItsGrayTilesOncePagingStops() {
+        // #717's report: "5 buckets, 0 kept. Kinds: suggested 5", gray tiles in view from 1, Facebook
+        // still loading at every look, then "Facebook still won't load a next page for the gray tiles".
+        StoriesTrayPaging.sawTray(0, 5);
+        assertTrue("while it pages, the row keeps its gray tiles", grayTiles());
+        handler.fetching = true;
+        handler.show(StoriesTrayPaging.PLACEHOLDER, 1);
+        handler.show(StoriesTrayPaging.PLACEHOLDER, 2);
+        handler.show(StoriesTrayPaging.PLACEHOLDER, 3);
+        settle();
+        assertTrue("still loading, still paging", grayTiles());
+        idleRetries(StoriesTrayPaging.MAX_RETRIES + 1);
+        assertFalse("Facebook won't load a next page, so the row is built without gray tiles", grayTiles());
+
+        // The tray loads again every so often with the same five suggestions: still no gray tiles.
+        StoriesTrayPaging.sawTray(0, 5);
+        settle();
+        idleRetries(StoriesTrayPaging.MAX_RETRIES + 1);
+        assertFalse(grayTiles());
+        assertTrue(line(), line().contains(StoriesTrayPaging.NO_GRAY_TILES + " 2"));
+        assertEquals("nothing loaded", List.of(), handler.loads);
+    }
+
+    @Test public void aFewKeptStoriesEndTheRowOnceTenPagesAddNothing() {
+        StoriesTrayPaging.sawTray(2, 13);
+        handler.show("bucket", 1);
+        handler.show("bucket", 2);
+        handler.show(StoriesTrayPaging.PLACEHOLDER, 3);
+        handler.show(StoriesTrayPaging.PLACEHOLDER, 4);
+        handler.show(StoriesTrayPaging.PLACEHOLDER, 5);
+        for (int page = 0; page < StoriesTrayPaging.MAX_EMPTY_PAGES; page++) {
+            assertTrue("page " + page + " still pages", grayTiles());
+            StoriesTrayPaging.sawTray(2, 14 + page);
+            settle();
+        }
+        assertEquals(StoriesTrayPaging.MAX_EMPTY_PAGES, handler.loads.size());
+        assertFalse("ten pages added nothing, so the row ends at its two stories", grayTiles());
+
+        StoriesTrayPaging.sawTray(3, 30);
+        assertTrue("a page that adds a kept story brings the gray tiles back to page on", grayTiles());
+    }
+
+    @Test public void noNextPageMeansNoGrayTilesAndAnUnfilteredTrayKeepsFacebooksAnswer() {
+        assertFalse(StoriesTrayPaging.placeholderTiles(0));
+        StoriesTrayPaging.sawTray(15, 0);
+        handler.fetching = true;
+        showShortRow();
+        idleRetries(StoriesTrayPaging.MAX_RETRIES + 3);
+        assertTrue("the filters left nothing out", grayTiles());
+        assertFalse(StoriesTrayPaging.placeholderTiles(0));
+        assertEquals("", line());
     }
 
     @Test public void theHandlersOwnShowingIsntCountedAsATileInView() {

@@ -40,12 +40,20 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * cold start's first page often settles before that fetch does, so the gray tiles stayed (S22,
  * 2026-10-31). While Facebook doesn't get as far as the flag, {@link #check} looks again every
  * {@link #RETRY_MS}, {@link #MAX_RETRIES} times a page.
+ *
+ * <p>Once paging has stopped, either after the ten asks or after Facebook still wouldn't load a next
+ * page at the last look, the gray tiles never turn into stories, and they stayed in the row for
+ * good: a tray of nothing but suggestions showed as a row of gray tiles (#717). The tray's two tile
+ * list builders ask {@link #placeholderTiles} before they add the three placeholders, and from then
+ * until the kept count changes the row ends at its last story. Facebook still loads its next page
+ * itself when one of the row's last stories comes into view.
  */
 public final class StoriesTrayPaging {
     /** Counted under its own name each time the tray is asked for its next page. */
     static final String ROUTE = "Stories tray paging";
     static final String NEXT_PAGE = "next page";
     static final String GAVE_UP = "stopped, no kept stories";
+    static final String NO_GRAY_TILES = "row built without gray tiles";
 
     /** The bucket id the tray's placeholder tiles hand the tile handler. */
     static final String PLACEHOLDER = "placeholder_bucket_id";
@@ -92,6 +100,12 @@ public final class StoriesTrayPaging {
 
     /** Placeholders shown again since the last page that went nowhere. */
     private static int retries;
+
+    /** Facebook still wouldn't load a next page at the last look, since the kept count last changed. */
+    private static boolean wontLoad;
+
+    /** The row has been built without its gray tiles since the kept count last changed. */
+    private static boolean leftOut;
 
     @Nullable private static Handler main;
     private static final Runnable CHECK = StoriesTrayPaging::check;
@@ -182,9 +196,37 @@ public final class StoriesTrayPaging {
     }
 
     /**
+     * Injection point, in each of the tray's tile list builders, on the tray's "has a next page"
+     * answer just before it adds the three gray placeholder tiles for it. Answers no once paging
+     * has stopped while the filters leave buckets out, so the row ends at its last story instead of
+     * gray tiles that never load (#717), and Facebook's answer otherwise. Never throws.
+     *
+     * @param hasNextPage the tray's answer, non-zero for yes.
+     * @return whether the builder adds the placeholders.
+     */
+    public static boolean placeholderTiles(int hasNextPage) {
+        if (hasNextPage == 0) return false;
+        try {
+            synchronized (StoriesTrayPaging.class) {
+                if (!filtered || !(gaveUp || wontLoad)) return true;
+                FeedFilterCounters.sawKind(ROUTE, NO_GRAY_TILES);
+                if (!leftOut) {
+                    leftOut = true;
+                    final int count = kept;
+                    Logger.printDebug(() -> "Stories tray: paging stopped with " + count + " kept, so the row ends without gray tiles");
+                }
+                return false;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "tray placeholders", failure);
+            return true;
+        }
+    }
+
+    /**
      * The tray filter went through the tray, which holds every page loaded so far. A kept count
-     * that changed starts the ask count again; a page that left buckets out gets the row checked
-     * once it settles. Never throws.
+     * that changed starts the ask count again and lets the row have its gray tiles again; a page
+     * that left buckets out gets the row checked once it settles. Never throws.
      */
     static void sawTray(int keptBuckets, int droppedBuckets) {
         try {
@@ -194,6 +236,8 @@ public final class StoriesTrayPaging {
                     kept = keptBuckets;
                     asks = 0;
                     gaveUp = false;
+                    wontLoad = false;
+                    leftOut = false;
                 }
                 retries = 0;
             }
@@ -240,6 +284,7 @@ public final class StoriesTrayPaging {
                     again = !flagRead && retries < MAX_RETRIES;
                     lastTry = !flagRead && !again;
                     retries = again ? retries + 1 : 0;
+                    if (lastTry) wontLoad = true;
                 }
             }
             if (again) {
@@ -269,6 +314,8 @@ public final class StoriesTrayPaging {
             showing = false;
             flagRead = false;
             retries = 0;
+            wontLoad = false;
+            leftOut = false;
         }
         if (main != null) main.removeCallbacks(CHECK);
     }
