@@ -10,6 +10,7 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.treeFieldKey
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -19,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Hide post prompts' Hide the X on posts hook (#389) on every Facebook build the bundle declares
@@ -42,7 +44,7 @@ class PostXButtonFixtureTest {
                 val companionTypes = helpers.flatMap { helper -> helper.staticFields.map { it.type } }
                     .filter { it.startsWith("L") }.toSet()
                 val companions = FixtureDex.classes(bundle, companionTypes).values.toList()
-                val headers = FixtureDex.classesHolding(bundle, REELS_ROW_HEADER).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val headers = reelsRowSlice(bundle)
                 val context = PatchContexts.of((helpers + companions + headers).distinctBy { it.type })
 
                 val check = context.findPostXCheck()
@@ -79,8 +81,8 @@ class PostXButtonFixtureTest {
     }
 
     /**
-     * The Reels row's header (#389): the class naming itself "ShowcaseFbShortsHeaderComponent" has
-     * one instance-of, the check that decides on its X, and the patch hands that answer to the
+     * The Reels row's header (#389): the class the row's main component builds with (session, row
+     * model, *, hide handler) has one instance-of, the check that decides on its X, and the patch hands that answer to the
      * extension and writes the reply back into the same register before the if-eqz reads it.
      */
     @Test
@@ -91,8 +93,7 @@ class PostXButtonFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val headers = FixtureDex.classesHolding(bundle, REELS_ROW_HEADER).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-                assertFalse("$name: no class holds \"$REELS_ROW_HEADER\"", headers.isEmpty())
+                val headers = reelsRowSlice(bundle)
                 val easyHide = FixtureDex.classesHolding(bundle, EASY_HIDE_TAG).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
                 val companionTypes = easyHide.flatMap { helper -> helper.staticFields.map { it.type } }
                     .filter { it.startsWith("L") }.toSet()
@@ -130,4 +131,17 @@ class PostXButtonFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
         assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
     }
+}
+
+/**
+ * The Reels row's main component and the header it builds, sliced from [bundle] the way the patch
+ * finds them: the class loading "ShowcaseFbShortsMainComponent", then the header type read off it.
+ * 590 no longer names the header itself, so a slice by the header's own name came up empty there.
+ */
+internal fun reelsRowSlice(bundle: File): List<ClassDef> {
+    val mains = FixtureDex.classesHolding(bundle, REELS_ROW_MAIN).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+    assertFalse("${bundle.name}: no class holds \"$REELS_ROW_MAIN\"", mains.isEmpty())
+    val headerTypes = mains.mapNotNull(::reelsRowHeaderType).toSet()
+    assertFalse("${bundle.name}: no main component builds a Reels row header", headerTypes.isEmpty())
+    return mains + FixtureDex.classes(bundle, headerTypes).values
 }
