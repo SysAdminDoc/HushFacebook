@@ -28,12 +28,14 @@ class FeedPrefetchTest {
     private val type = "Lfixture/FeedWarmup;"
 
     private fun screenTask(consumesFlag: Boolean = true, mainFeed: Boolean = true, runnable: Boolean = true,
-                           name: String = SCREEN_ON_PREFETCH): ClassDef {
+                           name: String = SCREEN_ON_PREFETCH, copiesTrue: Boolean = false): ClassDef {
+        // 590 copies a true loaded earlier into the swap's operand (`move/from16 v1, v20`).
+        val loadTrue = if (copiesTrue) "const/4 v2, 0x1\nmove v1, v2" else "const/4 v1, 0x1"
         val run = MutableMethod(ImmutableMethod(type, "run", emptyList(), "V", AccessFlags.PUBLIC.value,
             null, null, ImmutableMethodImplementation(5, emptyList(), null, null))).apply {
             addInstructionsWithLabels(0, """
                 iget-object v0, p0, $type->pending:Ljava/util/concurrent/atomic/AtomicBoolean;
-                const/4 v1, 0x1
+                $loadTrue
                 const/4 v2, ${if (consumesFlag) "0x0" else "0x1"}
                 invoke-virtual {v0, v1, v2}, Ljava/util/concurrent/atomic/AtomicBoolean;->compareAndSet(ZZ)Z
                 move-result v0
@@ -96,6 +98,14 @@ class FeedPrefetchTest {
         assertEquals("the scheduler's flag cleanup must precede the guard", before[cas].opcode, after[cas].opcode)
         assertEquals(Opcode.RETURN_VOID, after[guard.index - 1].opcode)
         return branch to cas
+    }
+
+    @Test
+    fun `a true copied into the swap's operand still consumes the flag`() {
+        val guard = feedPrefetchGuard(screenTask(copiesTrue = true))
+        assertNotNull("590's copied true", guard)
+        assertEquals(guard!!.index - 4 to guard.index - 7, checkInjection(guard, screenOn = true))
+        assertNull("a copied true swapped for a true sets the flag", feedPrefetchGuard(screenTask(copiesTrue = true, consumesFlag = false)))
     }
 
     @Test
