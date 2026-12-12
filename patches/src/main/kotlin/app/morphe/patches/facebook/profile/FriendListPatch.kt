@@ -44,6 +44,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * loaded so far. The event method reads one more boolean of the section, which is true while the
  * list's search box is empty (A08).
  *
+ * 590.1.0.55.111 (2026-12-12) asks the load for the class PaginableList extends (LX/03E5 there), which
+ * holds the same list, hasNextPage and load fields the extension reads, so the read may answer either.
+ *
  * Two hooks: right after that cast the section goes to the extension, and right after the list is
  * read the list does. The extension keeps the list only when the section says it's your own with an
  * empty search, and only once the list has no next page left. Facebook's own code keeps going as
@@ -89,6 +92,15 @@ internal class FriendListSites(
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
+/**
+ * What the list's read may answer: [PAGINABLE_LIST], or the class it extends when it extends one
+ * (590 asks for that), which holds the fields the extension reads.
+ */
+internal fun BytecodePatchContext.listTypes(): Set<String> = setOfNotNull(
+    PAGINABLE_LIST,
+    classDefByOrNull(PAGINABLE_LIST)?.superclass?.takeIf { it != "Ljava/lang/Object;" },
+)
+
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 private fun Instruction.booleanFieldOf(type: String): FieldReference? {
@@ -128,11 +140,12 @@ internal fun BytecodePatchContext.findFriendListSites(): FriendListSites {
         code[it].opcode == Opcode.CHECK_CAST && ((code[it] as ReferenceInstruction).reference as TypeReference).type == type
     } ?: refuse("$where never casts the section before \"$ALL_FRIENDS_LIST\"")
     val sectionRegister = (code[cast] as OneRegisterInstruction).registerA
+    val lists = listTypes()
     val read = (name + 1 until code.size).firstOrNull {
         val call = (code[it] as? ReferenceInstruction)?.reference as? MethodReference
         (code[it].opcode == Opcode.INVOKE_INTERFACE || code[it].opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
-            call?.returnType == PAGINABLE_LIST
-    } ?: refuse("$where never asks for the list's $PAGINABLE_LIST after \"$ALL_FRIENDS_LIST\"")
+            call?.returnType in lists
+    } ?: refuse("$where never asks for the list's ${lists.joinToString(" or ")} after \"$ALL_FRIENDS_LIST\"")
     val result = code.getOrNull(read + 1)
     if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$where drops the list it asked for")
     val page = (result as OneRegisterInstruction).registerA
