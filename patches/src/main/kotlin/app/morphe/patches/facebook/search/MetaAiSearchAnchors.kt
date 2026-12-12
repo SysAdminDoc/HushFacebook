@@ -6,6 +6,7 @@ package app.morphe.patches.facebook.search
 
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.namesString
+import app.morphe.patches.facebook.feed.reels.categoryNames
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -48,9 +49,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * A module is built from a result edge, and it reads its role, a constant of Facebook's
  * GraphQLGraphSearchResultRole enum, from the edge's result_role field (key "result_role".hashCode())
  * or from its node's module_role. The enum is the class loaded where Facebook logs "Failed to parse
- * GraphQLGraphSearchResultRole from type". Among its 548 roles, eight are Meta AI's answer and prompt
- * modules (see the extension's MetaAiSearch.HIDDEN_ROLES). The enum's fields are renamed, but its
- * constants keep their names. On a signed-in 580 (the S22, 2026-09-27) the server sent its answer as
+ * GraphQLGraphSearchResultRole from type" (590 logs that nowhere, see [isResultRoleEnum]). Among its
+ * 548 roles, eight are Meta AI's answer and prompt modules (see the extension's
+ * MetaAiSearch.HIDDEN_ROLES). The enum's fields are renamed, but its constants keep their names. On a signed-in 580 (the S22, 2026-09-27) the server sent its answer as
  * a SEARCH_META_AI_ANSWER module first in the All results even when the question above said no, so
  * the page hook is what takes it off. The results page's Meta AI tab builds its answer as a page of
  * its own, the one page named "search_meta_ai_answer_module" (the name is the page constructor's
@@ -229,6 +230,14 @@ internal fun roleEnumType(parser: Method): String? =
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }
         .distinct()
         .singleOrNull()
+
+/**
+ * Whether [classDef] is an enum whose static initializer builds every one of [HIDDEN_ROLES]: the
+ * result role enum on a build that logs [ROLE_PARSE_FAILURE] nowhere. 590.1.0.55.111 (arm64
+ * `LX/0GRR;`, read 2026-12-12) dropped the log, and its role enum is the one enum naming them.
+ */
+internal fun isResultRoleEnum(classDef: ClassDef): Boolean =
+    classDef.superclass == "Ljava/lang/Enum;" && categoryNames(classDef).containsAll(HIDDEN_ROLES)
 
 /**
  * Whether [method] is a result module's constructor from a result edge: one argument, the key of

@@ -130,15 +130,27 @@ private fun BytecodePatchContext.answerPageBuilder(): Method {
     )
 }
 
-/** The result role enum, held to every role the extension leaves out and to the answer's own role. */
+/**
+ * The result role enum, held to every role the extension leaves out and to the answer's own role:
+ * the one class loaded where Facebook logs [ROLE_PARSE_FAILURE], or on a build that logs it nowhere
+ * (590) the one enum building every role the extension leaves out.
+ */
 private fun BytecodePatchContext.resultRoleEnum(): String {
     val parsers = classDefByStrings(ROLE_PARSE_FAILURE, StringComparisonType.EQUALS)
         .flatMap { methodsHolding(it, ROLE_PARSE_FAILURE) }
-    val types = parsers.mapNotNull(::roleEnumType).distinct()
-    val role = types.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected the method logging \"$ROLE_PARSE_FAILURE\" to load one class, found " +
-            types.joinToString().ifEmpty { "none" },
-    )
+    val role = if (parsers.isEmpty()) {
+        val enums = classDefByStrings(HIDDEN_ROLES.first(), StringComparisonType.EQUALS).filter(::isResultRoleEnum)
+        enums.singleOrNull()?.type ?: throw PatchException(
+            "$PATCH: nothing logs \"$ROLE_PARSE_FAILURE\", and expected one enum building ${HIDDEN_ROLES.joinToString()}, " +
+                "found ${enums.joinToString { it.type }.ifEmpty { "none" }}",
+        )
+    } else {
+        val types = parsers.mapNotNull(::roleEnumType).distinct()
+        types.singleOrNull() ?: throw PatchException(
+            "$PATCH: expected the method logging \"$ROLE_PARSE_FAILURE\" to load one class, found " +
+                types.joinToString().ifEmpty { "none" },
+        )
+    }
     val roleClass = classDefByOrNull(role) ?: throw PatchException("$PATCH: the result role enum $role isn't in this APK")
     if (roleClass.superclass != "Ljava/lang/Enum;") throw PatchException("$PATCH: $role, the result role, isn't an enum")
     val missing = HIDDEN_ROLES.filterNot(categoryNames(roleClass)::contains)
