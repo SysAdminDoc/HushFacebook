@@ -7,7 +7,7 @@ package app.morphe.patches.facebook.downloads.file
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.posttext.methodsWithString
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -16,6 +16,7 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -103,7 +104,7 @@ internal fun BytecodePatchContext.hookFileRequest(file: FileRequest) {
 }
 
 @Suppress("unused")
-val saveFilesToDownloadsPatch = bytecodePatch(
+val saveFilesToDownloadsPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Save files to Downloads",
     description = "Puts a PDF, document or other file you download from a post in your phone's Downloads folder, " +
@@ -114,7 +115,7 @@ val saveFilesToDownloadsPatch = bytecodePatch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    execute {
+    executeBytecode {
         val file = findFileRequest()
         requireStatusMethod("fileDownloads")
         hookFileRequest(file)

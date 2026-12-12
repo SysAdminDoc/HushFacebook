@@ -8,7 +8,7 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
@@ -184,7 +185,7 @@ internal fun BytecodePatchContext.fillFriendListFields(sites: FriendListSites) {
 }
 
 @Suppress("unused")
-val friendListPatch = bytecodePatch(
+val friendListPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Friends no longer on your list",
     description = "Keeps a copy of your friends list on your phone each time you scroll Profile > Friends > All " +
@@ -196,7 +197,7 @@ val friendListPatch = bytecodePatch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    execute {
+    executeBytecode {
         val sites = findFriendListSites()
         requireStatusMethod("friendList")
         fillFriendListFields(sites)
