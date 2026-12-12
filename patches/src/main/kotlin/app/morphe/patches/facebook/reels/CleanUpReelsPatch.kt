@@ -366,7 +366,11 @@ val cleanUpReelsPatch = patch(
     }
 }
 
-/** The chip list builder gets the extension's filter before every return. */
+/**
+ * The chip list builder gets the extension's filter before every return. It's looked for in every
+ * class holding any chip's name itself: 590's builder (`LX/09Rq;->A00`) asks a string table for
+ * [CHIP_ANCHOR] and a few others, so the anchor alone no longer leads to it.
+ */
 private fun BytecodePatchContext.filterChips() {
     val immutableList = classDefByOrNull(IMMUTABLE_LIST)
         ?: throw PatchException("$PATCH: this Facebook build has no $IMMUTABLE_LIST")
@@ -374,7 +378,9 @@ private fun BytecodePatchContext.filterChips() {
         throw PatchException("$PATCH: ImmutableList has no public static copyOf(Object[]) to rebuild the chip list with")
     }
     val tables = { call: MethodReference -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
-    val builders = classDefByStrings(CHIP_ANCHOR, StringComparisonType.EQUALS)
+    val builders = (HIDDEN_CHIPS + SOUNDTRACK_CHIP)
+        .flatMap { chip -> classDefByStrings(chip, StringComparisonType.EQUALS) }
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { owner -> chipListBuilders(owner, tables).map { owner to it } }
     val (owner, builder) = builders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one ImmutableList builder naming every hidden chip (${(HIDDEN_CHIPS + SOUNDTRACK_CHIP).joinToString()}), " +
