@@ -8,6 +8,7 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -237,28 +238,38 @@ internal fun recorderCalls(helper: Method, trigger: String): List<Int> =
         .filter { (_, instruction) -> instruction.call?.let { isRecorder(it, trigger) } == true }
         .map { it.index }
 
+private val objectMoves = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
 /**
  * The name of the player's video id accessor: the one no-argument String method of [player] whose
- * answer is the only value written to the register [helper] hands the recorder at [callIndex] as
- * its video id. Null when that isn't so.
+ * answer is the only value reaching the register [helper] hands the recorder at [callIndex] as its
+ * video id, through any object moves on the way. Up to 589 that answer is the register's one write;
+ * 590 (`LX/06eN;->A05`) reuses the register for an int earlier on and copies the answer into it with
+ * a `move-object/from16` right before the call. Null when that isn't so.
  */
 internal fun videoIdAccessor(helper: Method, callIndex: Int, player: String): String? {
     val instructions = helper.implementation?.instructions?.toList() ?: return null
-    val register = instructions[callIndex].arguments().getOrNull(5) ?: return null
-    val writes = instructions.indices.filter { index ->
-        val instruction = instructions[index]
-        instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == register
+    var at = callIndex
+    var register = instructions[callIndex].arguments().getOrNull(5) ?: return null
+    repeat(4) {
+        val write = helper.writersReaching(at, register).singleOrNull()?.takeIf { it >= 1 } ?: return null
+        val instruction = instructions[write]
+        if (instruction.opcode in objectMoves) {
+            at = write
+            register = (instruction as TwoRegisterInstruction).registerB
+            return@repeat
+        }
+        if (instruction.opcode != Opcode.MOVE_RESULT_OBJECT) return null
+        val source = instructions[write - 1]
+        val call = source.call ?: return null
+        if (source.opcode !in invokeVirtual || call.definingClass != player || call.parameterTypes.isNotEmpty() ||
+            call.returnType != STRING
+        ) {
+            return null
+        }
+        return call.name
     }
-    val write = writes.singleOrNull()?.takeIf { it in 1 until callIndex } ?: return null
-    if (instructions[write].opcode != Opcode.MOVE_RESULT_OBJECT) return null
-    val source = instructions[write - 1]
-    val call = source.call ?: return null
-    if (source.opcode !in invokeVirtual || call.definingClass != player || call.parameterTypes.isNotEmpty() ||
-        call.returnType != STRING
-    ) {
-        return null
-    }
-    return call.name
+    return null
 }
 
 /** The player's field holding Facebook's video state manager, and that manager's current player field. */
