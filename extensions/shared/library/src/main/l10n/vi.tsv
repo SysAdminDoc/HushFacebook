@@ -3697,3 +3697,7 @@ Also hides posts in a group's feed and on the Groups tab by people, Pages or sit
 Hide group shares from Pages you don't follow	Ẩn bài chia sẻ trong nhóm từ Trang bạn không theo dõi
 # context: that switch's summary (#715)
 In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Trong bảng tin của nhóm và tab Nhóm, ẩn bài viết chia sẻ bài của Trang bạn không theo dõi. Bài chia sẻ từ Trang bạn theo dõi vẫn giữ nguyên, cả bài không xác định được Trang cũng vậy. Mặc định tắt vì chưa được thử trên bảng tin thật.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Từ của bạn trong ảnh
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Cũng so từ của bạn với chữ viết trong ảnh, theo cách mô tả ảnh của chính Facebook ghi lại, nên chữ trong quảng cáo dạng ảnh cũng được tính. Chỉ đọc những gì Facebook đã gửi, và không có gì rời khỏi điện thoại. Mặc định tắt vì chưa được thử trên bảng tin thật.

@@ -3697,3 +3697,7 @@ Also hides posts in a group's feed and on the Groups tab by people, Pages or sit
 Hide group shares from Pages you don't follow	Sembunyikan bagikan di grup dari Halaman yang tidak kamu ikuti
 # context: that switch's summary (#715)
 In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Di feed grup dan tab Grup, menyembunyikan postingan yang membagikan postingan Halaman yang tidak kamu ikuti. Bagikan dari Halaman yang kamu ikuti tetap ada, begitu juga yang Halamannya tidak bisa diketahui. Mati secara bawaan, karena belum dicoba di feed sungguhan.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Kata-katamu di gambar
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Juga mencocokkan kata-katamu dengan tulisan di dalam foto, seperti yang disebutkan deskripsi foto Facebook sendiri, jadi teks iklan bergambar ikut dihitung. Hanya membaca apa yang sudah dikirim Facebook, dan tidak ada yang keluar dari ponsel. Mati secara bawaan, karena belum dicoba di feed sungguhan.

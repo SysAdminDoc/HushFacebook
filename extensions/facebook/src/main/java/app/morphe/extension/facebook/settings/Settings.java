@@ -294,6 +294,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_post_words_whole_words", FALSE);
 
     /**
+     * Also matches {@link #HIDDEN_WORDS} and {@link #KEPT_WORDS} against the words Facebook's own
+     * description of a post's photo quotes from the picture ({@link app.morphe.extension.facebook.feed.PostText},
+     * #715). Starts off.
+     */
+    public static final BooleanSetting POST_WORDS_IN_PICTURES =
+            new BooleanSetting("hushfacebook_post_words_in_pictures", FALSE, Setting.parent(HIDE_POSTS_WITH_WORDS));
+
+    /**
      * Where {@link #HIDE_POSTS_WITH_WORDS} hides posts: Home, the Reels tab, groups, and profiles
      * and Pages. Each starts on, so turning the switch on hides everywhere it did before.
      */

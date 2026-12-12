@@ -181,6 +181,7 @@ public final class SettingsBackup {
             Settings.HIDE_POSTS_FROM_SOURCES,
             Settings.SOURCES_IN_GROUPS,
             Settings.POST_WORDS_WHOLE_WORDS,
+            Settings.POST_WORDS_IN_PICTURES,
             Settings.POST_WORDS_ON_FEED,
             Settings.POST_WORDS_ON_REELS,
             Settings.POST_WORDS_IN_GROUPS,

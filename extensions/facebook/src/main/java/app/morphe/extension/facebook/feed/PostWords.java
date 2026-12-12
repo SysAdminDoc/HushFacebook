@@ -619,7 +619,8 @@ public final class PostWords {
         Rules found = rules(Settings.HIDDEN_WORDS.get(), Settings.KEPT_WORDS.get(),
                 Settings.POST_WORDS_WHOLE_WORDS.get());
         if (found.hidesNothing()) return FeedFilter.NO_WORDS;
-        PostText.Read read = PostText.read(story, message, attached, links, actionLinks);
+        PostText.Read read = PostText.read(story, message, attached, links, actionLinks,
+                Settings.POST_WORDS_IN_PICTURES.get());
         if (read.outcome != PostText.Outcome.TEXT) return read.outcome.reason;
         return found.judge(read.texts).reason;
     }

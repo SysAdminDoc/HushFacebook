@@ -582,6 +582,11 @@ final class FeedPages {
                 feed.addPreference(page.wordsRow(context, Settings.KEPT_WORDS, false));
                 feed.addPreference(toggle(context, Settings.POST_WORDS_WHOLE_WORDS,
                         L10n.t("Matches whole words only, in both lists. For example, \"hat\" matches \"hat!\" but not \"what\" or \"hats\".")));
+                feed.addPreference(toggle(context, Settings.POST_WORDS_IN_PICTURES,
+                        L10n.t("Also checks your words against writing inside photos, as Facebook's own photo descriptions "
+                                + "spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, "
+                                + "and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet."))
+                        .needs(Settings.HIDE_POSTS_WITH_WORDS));
                 placeRows(feed, context, Settings.HIDE_POSTS_WITH_WORDS, Settings.POST_WORDS_ON_FEED,
                         Settings.POST_WORDS_ON_REELS, Settings.POST_WORDS_IN_GROUPS, Settings.POST_WORDS_ON_TIMELINES,
                         Settings.POST_WORDS_IN_SEARCH);

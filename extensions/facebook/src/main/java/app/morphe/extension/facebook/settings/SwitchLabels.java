@@ -124,6 +124,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_POSTS_FROM_SOURCES) return L10n.t("Hide posts from people, Pages and sites");
         if (setting == Settings.SOURCES_IN_GROUPS) return L10n.t("People, Pages and sites in groups");
         if (setting == Settings.POST_WORDS_WHOLE_WORDS) return L10n.t("Match whole words");
+        if (setting == Settings.POST_WORDS_IN_PICTURES) return L10n.t("Your words in pictures");
         if (setting == Settings.POST_WORDS_ON_FEED) return L10n.t("Your words on Home");
         if (setting == Settings.POST_WORDS_ON_REELS) return L10n.t("Your words on the Reels tab");
         if (setting == Settings.POST_WORDS_IN_GROUPS) return L10n.t("Your words in groups");

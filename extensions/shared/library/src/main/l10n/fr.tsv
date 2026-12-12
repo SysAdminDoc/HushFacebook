@@ -3697,3 +3697,7 @@ Also hides posts in a group's feed and on the Groups tab by people, Pages or sit
 Hide group shares from Pages you don't follow	Masquer dans les groupes les partages de Pages que vous ne suivez pas
 # context: that switch's summary (#715)
 In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Dans le fil d'un groupe et l'onglet Groupes, masque une publication qui partage celle d'une Page que vous ne suivez pas. Les partages de Pages que vous suivez restent, tout comme ceux dont la Page est inconnue. Désactivé par défaut, car pas encore testé sur un vrai fil.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Vos mots dans les images
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Compare aussi vos mots au texte écrit dans les photos, tel que les descriptions de photos de Facebook le reprennent, pour que le texte d'une pub en image compte aussi. Il ne lit que ce que Facebook a déjà envoyé, et rien ne quitte le téléphone. Désactivé par défaut, car pas encore testé sur un vrai fil.

@@ -91,6 +91,7 @@ public class PostWordsRuleTest {
         Settings.POST_WORDS_ON_FEED.resetToDefault();
         Settings.HIDDEN_WORDS.resetToDefault();
         Settings.KEPT_WORDS.resetToDefault();
+        Settings.POST_WORDS_IN_PICTURES.resetToDefault();
         Settings.HIDE_SPONSORED_POSTS.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         PostText.cachedMembers = null;
@@ -584,5 +585,72 @@ public class PostWordsRuleTest {
         assertTrue(report, report.contains(FamilyNames.POST_WORDS + ": invoked 1, 2 found, 1 missing. "
                 + "First missing: method com.facebook.graphql.modelutil.BaseModelWithTree#getCachedString(int)"));
         assertEquals(FeedFilter.WORDS_ROUTE + ": 1 lists, 1 items, 0 removed. Kinds: reader missing 1", wordsLine());
+    }
+
+    /** A photo attachment whose media carries Facebook's own description [description]. */
+    private static GraphQLStoryAttachment photo(String description) {
+        GraphQLMedia media = new GraphQLMedia(PostText.MEDIA_TYPE_TAG);
+        if (description != null) media.with("accessibility_caption", description);
+        GraphQLStoryAttachment photo = new GraphQLStoryAttachment(media);
+        photo.withModel("media", media);
+        return photo;
+    }
+
+    /** The keys and tag the kept getters pass on 589 and 590, read off their dex (#715). */
+    @Test
+    public void thePictureDescriptionKeysAreTheOnesFacebookAsksFor() {
+        assertEquals(0x62f6fe4, PostText.MEDIA_KEY);
+        assertEquals(0x3b563524, PostText.MEDIA_TYPE_TAG);
+        assertEquals(0xea53d3f5, PostText.PICTURE_DESCRIPTION_KEY);
+    }
+
+    /** Only the words a description quotes from the picture count, never what it says the photo shows. */
+    @Test
+    public void aPictureDescriptionGivesOnlyItsQuotedWords() {
+        assertEquals("BIG SALE 50% OFF", PostText.pictureWords("May be an image of text that says 'BIG SALE 50% OFF'"));
+        assertEquals("it's free", PostText.pictureWords("May be an image of 2 people and text that says 'it's free'."));
+        assertEquals("Gratis", PostText.pictureWords("Kann ein Bild von Text sein " + (char) 0x201E + "Gratis"
+                + (char) 0x201C));
+        assertEquals("Gratuit", PostText.pictureWords("Peut-" + "être une image de texte qui dit " + (char) 0x00AB
+                + " Gratuit " + (char) 0x00BB));
+        assertEquals("Win now", PostText.pictureWords("May be an image of text that says " + (char) 0x201C + "Win now"
+                + (char) 0x201D));
+        assertNull(PostText.pictureWords("May be an image of 2 people and a dog"));
+        assertNull("a closing quote with no opening one", PostText.pictureWords("May be an image of the dogs'"));
+        assertNull(PostText.pictureWords("''"));
+        assertNull(PostText.pictureWords(null));
+    }
+
+    /**
+     * #715: with the switch on, a photo post whose only mention of the word is the writing in the
+     * picture, as Facebook's own description quotes it, goes. Off, as it ships, nothing of the
+     * picture is read.
+     */
+    @Test
+    public void wordsInAPictureCountOnlyWithTheSwitchOn() {
+        listen("crypto giveaway", "");
+        assertFalse(Settings.POST_WORDS_IN_PICTURES.defaultValue);
+        Answers noMessage = new Answers(null);
+        Answers noShare = new Answers(null);
+        GraphQLStory ad = new GraphQLStory();
+        GraphQLStory dog = new GraphQLStory();
+        GraphQLStory blank = new GraphQLStory();
+        Answers links = new Answers(null)
+                .with(ad, Arrays.asList(photo("May be an image of text that says 'FREE CRYPTO GIVEAWAY today only'")))
+                .with(dog, Arrays.asList(photo("May be an image of a dog and crypto giveaway")))
+                .with(blank, Arrays.asList(photo(null)));
+
+        assertNull("off, the picture isn't read", words(ad, noMessage, noShare, links));
+        Settings.POST_WORDS_IN_PICTURES.save(true);
+        assertEquals(FeedFilter.WORDS_REASON, words(ad, noMessage, noShare, links));
+        assertNull("what a photo shows never counts", words(dog, noMessage, noShare, links));
+        assertNull(words(blank, noMessage, noShare, links));
+        GraphQLStory share = new GraphQLStory(ad);
+        assertEquals("a share of the picture", FeedFilter.WORDS_REASON, words(share, noMessage,
+                new Answers(null).with(share, ad), links));
+
+        listen("crypto giveaway", "today only");
+        assertNull("a keep phrase in the picture keeps it", words(ad, noMessage, noShare, links));
+        assertTrue(wordsLine(), wordsLine().startsWith(FeedFilter.WORDS_ROUTE + ": 6 lists, 6 items, 2 removed."));
     }
 }

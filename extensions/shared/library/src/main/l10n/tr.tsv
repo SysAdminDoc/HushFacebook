@@ -3697,3 +3697,7 @@ Also hides posts in a group's feed and on the Groups tab by people, Pages or sit
 Hide group shares from Pages you don't follow	Gruplarda takip etmediğiniz sayfalardan paylaşımları gizle
 # context: that switch's summary (#715)
 In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Bir grubun akışında ve Gruplar sekmesinde, takip etmediğiniz bir sayfanın gönderisini paylaşan gönderiyi gizler. Takip ettiğiniz sayfalardan paylaşımlar kalır, sayfası anlaşılamayanlar da kalır. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Resimlerde sözcükleriniz
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Sözcüklerinizi, Facebook'un kendi fotoğraf açıklamalarında geçtiği şekliyle fotoğrafların içindeki yazılarla da karşılaştırır, böylece resimli bir reklamın metni de sayılır. Yalnızca Facebook'un zaten gönderdiğini okur ve hiçbir şey telefondan çıkmaz. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.

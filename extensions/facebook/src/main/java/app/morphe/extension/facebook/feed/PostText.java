@@ -96,6 +96,27 @@ public final class PostText {
     /** A tree model keys a field by its name's hash code. */
     static final int TEXT_KEY = TEXT_FIELD.hashCode();
 
+    /**
+     * An attachment's picture or video and Facebook's own description of it (#715). The kept
+     * {@code GraphQLStoryAttachment} getter for the media asks for {@code media} as a Media
+     * (0x62f6fe4, 0x3b563524 on 589 and 590), and Facebook's alt text reader (055z.A05 on 589,
+     * 054A.A05 on 590) reads the media's {@code accessibility_caption} (0xea53d3f5).
+     */
+    static final String MEDIA_CLASS = "com.facebook.graphql.model.GraphQLMedia";
+    static final int MEDIA_KEY = "media".hashCode();
+    static final int MEDIA_TYPE_TAG = StoryFlag.typeTag("Media");
+    static final int PICTURE_DESCRIPTION_KEY = "accessibility_caption".hashCode();
+
+    /**
+     * The quotes a picture's description may put around the words it read in the picture, each
+     * opening one beside its closing one: straight, curly, guillemets both ways, German low-high
+     * and CJK corner brackets.
+     */
+    private static final char[] OPENING_QUOTES = {'\'', '"', (char) 0x201C, (char) 0x2018, (char) 0x00AB,
+            (char) 0x00BB, (char) 0x201E, (char) 0x201A, (char) 0x300C, (char) 0x300E};
+    private static final char[] CLOSING_QUOTES = {'\'', '"', (char) 0x201D, (char) 0x2019, (char) 0x00BB,
+            (char) 0x00AB, (char) 0x201C, (char) 0x2018, (char) 0x300D, (char) 0x300F};
+
     static final StoryFlag.Accessor MESSAGE = PostText::message;
     static final StoryFlag.Accessor ATTACHED = PostText::attachedStory;
     static final StoryFlag.Accessor ACTION_LINKS = PostText::actionLinks;
@@ -183,6 +204,17 @@ public final class PostText {
      */
     static Read read(@Nullable Object feedUnit, StoryFlag.Accessor message, StoryFlag.Accessor attached,
             StoryFlag.Accessor links, StoryFlag.Accessor actionLinks) {
+        return read(feedUnit, message, attached, links, actionLinks, false);
+    }
+
+    /**
+     * {@link #read}, with the words each attachment's picture description quotes from the picture
+     * when [pictures] (#715): Facebook describes a photo for screen readers, and one with writing
+     * in it often reads "May be an image of text that says '...'". Only the quoted words count, so
+     * what a photo shows (a dog, two people) never matches. Nothing new is fetched.
+     */
+    static Read read(@Nullable Object feedUnit, StoryFlag.Accessor message, StoryFlag.Accessor attached,
+            StoryFlag.Accessor links, StoryFlag.Accessor actionLinks, boolean pictures) {
         if (feedUnit == null) return Read.of(Outcome.NO_UNIT);
         Members found = members();
         report();
@@ -192,7 +224,7 @@ public final class PostText {
         List<String> texts = new ArrayList<>(4);
         Outcome own = messageText(feedUnit, message, found, texts);
         if (!readable(own)) return Read.of(own);
-        Outcome ownLinks = linkText(feedUnit, links, actionLinks, found, texts);
+        Outcome ownLinks = linkText(feedUnit, links, actionLinks, pictures, found, texts);
         if (!readable(ownLinks)) return Read.of(ownLinks);
 
         Object wrapped;
@@ -210,7 +242,7 @@ public final class PostText {
         if (wrapped != null && found.story.isInstance(wrapped)) {
             Outcome shared = messageText(wrapped, message, found, texts);
             if (!readable(shared)) return Read.of(shared);
-            Outcome sharedLinks = linkText(wrapped, links, actionLinks, found, texts);
+            Outcome sharedLinks = linkText(wrapped, links, actionLinks, pictures, found, texts);
             if (!readable(sharedLinks)) return Read.of(sharedLinks);
         }
 
@@ -324,7 +356,7 @@ public final class PostText {
      * reads less and still answers cleanly, so the words read before #255 judge the post as they did.
      */
     private static Outcome linkText(Object story, StoryFlag.Accessor accessor, StoryFlag.Accessor actionLinks,
-            Members found, List<String> texts) {
+            boolean pictures, Members found, List<String> texts) {
         Object list;
         try {
             list = accessor.model(story);
@@ -348,6 +380,7 @@ public final class PostText {
                         }
                     }
                 }
+                if (pictures) any |= pictureText(texts, found, attachment);
                 if (found.cachedModel == null || found.text == null) continue;
                 any |= addText(texts, found, found.cachedModel.invoke(attachment, LINK_TITLE_TEXT_KEY, found.text, TEXT_TYPE_TAG));
                 any |= addText(texts, found, found.cachedModel.invoke(attachment, LINK_DESCRIPTION_KEY, found.text, TEXT_TYPE_TAG));
@@ -360,6 +393,50 @@ public final class PostText {
             return Outcome.READ_FAILED;
         }
         return any ? Outcome.TEXT : Outcome.NO_TEXT;
+    }
+
+    /**
+     * Adds the words [attachment]'s picture description quotes from the picture to [texts] (#715),
+     * when the build has the media members and the description quotes any.
+     */
+    private static boolean pictureText(List<String> texts, Members found, Object attachment)
+            throws ReflectiveOperationException {
+        if (found.cachedModel == null || found.media == null) return false;
+        Object media = found.cachedModel.invoke(attachment, MEDIA_KEY, found.media, MEDIA_TYPE_TAG);
+        if (!found.media.isInstance(media)) return false;
+        Object description = found.cachedString.invoke(media, PICTURE_DESCRIPTION_KEY);
+        return description instanceof String && add(texts, pictureWords((String) description));
+    }
+
+    /**
+     * The words a picture's description quotes from the picture: what sits between the quote that
+     * ends it (a full stop after it allowed) and the first matching quote that opens a word, so an
+     * apostrophe inside a word isn't taken for one. Null when it quotes nothing, as a description of
+     * what a photo shows ("May be an image of 2 people and a dog") doesn't.
+     */
+    @Nullable
+    static String pictureWords(@Nullable String description) {
+        if (description == null) return null;
+        String trimmed = description.trim();
+        if (trimmed.endsWith(".")) trimmed = trimmed.substring(0, trimmed.length() - 1).trim();
+        if (trimmed.length() < 3) return null;
+        char closing = trimmed.charAt(trimmed.length() - 1);
+        int end = trimmed.length() - 1;
+        for (int at = 0; at < end - 1; at++) {
+            char opening = trimmed.charAt(at);
+            if (!pairs(opening, closing)) continue;
+            if (at > 0 && Character.isLetterOrDigit(trimmed.charAt(at - 1))) continue;
+            String words = trimmed.substring(at + 1, end).trim();
+            return words.isEmpty() ? null : words;
+        }
+        return null;
+    }
+
+    private static boolean pairs(char opening, char closing) {
+        for (int index = 0; index < OPENING_QUOTES.length; index++) {
+            if (OPENING_QUOTES[index] == opening && CLOSING_QUOTES[index] == closing) return true;
+        }
+        return false;
     }
 
     /** Adds the words of [model] to [texts] when it's a TextWithEntities with words that aren't there yet. */
@@ -469,6 +546,8 @@ public final class PostText {
         @Nullable final Method cachedModel;
         /** Only a Bloks-drawn card needs it, so it isn't part of {@link #complete} either. */
         @Nullable final Method debugString;
+        /** Only a picture's description needs it (#715), so it isn't part of {@link #complete} either. */
+        @Nullable final Class<?> media;
 
         Members(@Nullable Class<?> story, @Nullable Class<?> treeModel, @Nullable Method cachedString,
                 @Nullable Field typeTag, @Nullable Class<?> text, @Nullable Method cachedModel) {
@@ -478,6 +557,13 @@ public final class PostText {
         Members(@Nullable Class<?> story, @Nullable Class<?> treeModel, @Nullable Method cachedString,
                 @Nullable Field typeTag, @Nullable Class<?> text, @Nullable Method cachedModel,
                 @Nullable Method debugString) {
+            this(story, treeModel, cachedString, typeTag, text, cachedModel, debugString, null);
+        }
+
+        Members(@Nullable Class<?> story, @Nullable Class<?> treeModel, @Nullable Method cachedString,
+                @Nullable Field typeTag, @Nullable Class<?> text, @Nullable Method cachedModel,
+                @Nullable Method debugString, @Nullable Class<?> media) {
+            this.media = media;
             this.story = story;
             this.treeModel = treeModel;
             this.cachedString = cachedString;
@@ -532,7 +618,7 @@ public final class PostText {
                 // Named in the report.
             }
             return new Members(story, treeModel, cachedString, typeTag, classOrNull(TEXT_CLASS, loader), cachedModel,
-                    debugString);
+                    debugString, classOrNull(MEDIA_CLASS, loader));
         }
 
         /**

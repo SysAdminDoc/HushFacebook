@@ -3753,3 +3753,7 @@ Also hides posts in a group's feed and on the Groups tab by people, Pages or sit
 Hide group shares from Pages you don't follow	Скрывать в группах репосты Страниц, на которые вы не подписаны
 # context: that switch's summary (#715)
 In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	В ленте группы и на вкладке «Группы» скрывает публикацию, которая делится публикацией Страницы, на которую вы не подписаны. Репосты Страниц, на которые вы подписаны, остаются, как и те, чью Страницу не удаётся определить. По умолчанию выключено, поскольку функция еще не проверялась на реальной Ленте.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Ваши слова на картинках
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Также сверяет ваши слова с надписями на фото, как их передают собственные описания фото Facebook, так что текст рекламы с картинкой тоже учитывается. Читает только то, что Facebook уже прислал, и ничего не покидает телефон. По умолчанию выключено, поскольку функция еще не проверялась на реальной Ленте.

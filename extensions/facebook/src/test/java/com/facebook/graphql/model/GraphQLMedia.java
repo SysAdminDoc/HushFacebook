@@ -11,4 +11,9 @@ public class GraphQLMedia extends BaseModelWithTree {
     public GraphQLMedia(String typeName) {
         super(typeName);
     }
+
+    /** A media model tagged as the attachment's media getter asks for it, as a tree holds one. */
+    public GraphQLMedia(int typeTag) {
+        super(typeTag);
+    }
 }
