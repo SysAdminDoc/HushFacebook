@@ -111,7 +111,7 @@ class DefaultCommentOrderFixtureTest {
                 assertTrue("$name: a register past v15: $read", read.all { it <= 15 })
 
                 val handlerOwners = FixtureDex.classesHolding(bundle, PICK_QUERY)
-                val handlers = handlerOwners.flatMap { owner -> owner.methods.filter(::isPickHandler) }
+                val handlers = handlerOwners.flatMap { owner -> owner.methods.filter { isPickHandler(it, owner.methods) } }
                 assertEquals("$name: comment sheet pick handlers", 1, handlers.size)
                 val handler = handlers.single()
                 assertTrue("$name: the pick handler makes no FeedbackParams copy", makesFeedbackParams(handler))
