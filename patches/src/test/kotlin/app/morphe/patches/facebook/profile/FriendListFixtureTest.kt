@@ -26,15 +26,24 @@ import org.junit.Test
 
 /**
  * Issue #597: on each declared build and ABI, the All friends section's event method casts the
- * section, then asks the list's load for its PaginableList in the "all_friends_list" case. After the
- * patch, the section goes to FriendList.section right after the cast, and the list, from the
- * register it moved into, goes to FriendList.allFriendsPage right after it's read, with the rest of
- * the method kept. The own-list flag is the one the build method reads, and the empty-search flag is
- * the event method's other one. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips
- * without it.
+ * section, then asks the list's load for its PaginableList (on 590, the class PaginableList extends)
+ * in the "all_friends_list" case. After the patch, the section goes to FriendList.section right
+ * after the cast, and the list, from the register it moved into, goes to FriendList.allFriendsPage
+ * right after it's read, with the rest of the method kept. The own-list flag is the one the build
+ * method reads, and the empty-search flag is the event method's other one. Reads the fixture
+ * bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class FriendListFixtureTest {
     private val versions = Fixtures.versions()
+
+    /**
+     * Whether the list's load answers the class PaginableList extends rather than PaginableList
+     * itself, per build: 590 (arm64 `LX/0hfe;->A0s`, read 2026-12-12) asks for `LX/03E5;`.
+     */
+    private val readsBaseList = mapOf(
+        "589.0.0.103.55" to false,
+        "590.1.0.55.111" to true,
+    )
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
 
@@ -66,10 +75,12 @@ class FriendListFixtureTest {
                 val name = bundle.name
                 val holders = FixtureDex.classesHolding(bundle, ALL_FRIENDS_SECTION)
                 assertTrue("$name: nothing names \"$ALL_FRIENDS_SECTION\"", holders.isNotEmpty())
-                val context = PatchContexts.of(holders)
+                val paginable = FixtureDex.classes(bundle, setOf(PAGINABLE_LIST)).getValue(PAGINABLE_LIST)
+                val context = PatchContexts.of(holders + paginable)
                 val sites = context.findFriendListSites()
                 val where = "$name ${sites.event.definingClass}->${sites.event.name}"
                 val stock = sites.event.body()
+                val lists = setOf(PAGINABLE_LIST, paginable.superclass)
 
                 // The place: the cast to the section, the list's name, then the read of its PaginableList.
                 assertEquals("$where: the cast is to the section", sites.event.definingClass,
@@ -77,7 +88,10 @@ class FriendListFixtureTest {
                 val named = stock.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == ALL_FRIENDS_LIST }
                 assertTrue("$where: the cast comes before the list's name", sites.cast < named)
                 assertTrue("$where: the read comes after it", sites.read > named)
-                assertEquals("$where: the read answers the list", PAGINABLE_LIST, stock[sites.read].method()!!.returnType)
+                val answers = stock[sites.read].method()!!.returnType
+                assertTrue("$where: the read answers the list, not $answers", answers in lists)
+                assertEquals("$where: the read answers the class PaginableList extends",
+                    readsBaseList.getValue(version), answers == paginable.superclass)
                 assertEquals("$where: the list moves into the hooked register",
                     (stock[sites.read + 1] as OneRegisterInstruction).registerA, sites.page)
                 // The two flags: different fields of the section, the filters' flag being neither.
@@ -102,7 +116,7 @@ class FriendListFixtureTest {
                 assertEquals("$where: from the register it was cast in", sites.section, handed(sectionHook, where))
                 // One instruction went in before the read, so it moved down by one.
                 val read = sites.read + 1
-                assertEquals("$where: the read stays", PAGINABLE_LIST, after[read].method()!!.returnType)
+                assertEquals("$where: the read stays", answers, after[read].method()!!.returnType)
                 assertEquals("$where: and its result", Opcode.MOVE_RESULT_OBJECT, after[read + 1].opcode)
                 val pageHook = after[read + 2]
                 assertEquals("$where: right after, the list goes to FriendList.allFriendsPage", PAGE_HOOK, pageHook.method().toString())
