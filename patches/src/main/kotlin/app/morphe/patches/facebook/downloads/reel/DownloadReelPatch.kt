@@ -1414,7 +1414,10 @@ internal fun resolveMethod(owner: ClassDef, call: MethodReference): Method? = ow
  * call in turn, which [resolve] finds from a call. 585's render calls a static of its class
  * (arm64 LX/0B7e;->A0D, armeabi-v7a LX/0B7h;->A0D) that switches on the button's kind and news up one
  * small class for each, whose method calls the factory (LX/02cD;->A00); the factory is read off
- * those classes' methods, so a kind added or dropped changes nothing here.
+ * those classes' methods, so a kind added or dropped changes nothing here. 590's builder
+ * (arm64 `LX/0AmD;->A16`) calls a static of another class instead (`LX/09Sh;->A00`), which calls
+ * the factory itself, so when neither route finds one the statics the builder calls in other
+ * classes are read too.
  */
 internal fun reachedFactoryCallers(
     builder: Method,
@@ -1423,13 +1426,22 @@ internal fun reachedFactoryCallers(
 ): List<Method> {
     val direct = buttonFactoryCallers(builder, siblings)
     if (direct.isNotEmpty()) return direct
-    return calledStatics(builder, siblings)
+    val kinds = calledStatics(builder, siblings)
         .flatMap { it.instructions() }
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         .mapNotNull { it.methodReference() }
         .distinctBy { it.toString() }
         .mapNotNull(resolve)
         .filter(::callsButtonFactory)
+        .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
+    if (kinds.isNotEmpty()) return kinds
+    return builder.instructions()
+        .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        .mapNotNull { it.methodReference() }
+        .filter { it.definingClass != builder.definingClass && !isButtonFactory(it) }
+        .distinctBy { it.toString() }
+        .mapNotNull(resolve)
+        .filter { AccessFlags.STATIC.isSet(it.accessFlags) && callsButtonFactory(it) }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
 }
 
