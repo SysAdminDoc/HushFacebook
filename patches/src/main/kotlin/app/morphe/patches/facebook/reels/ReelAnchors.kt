@@ -604,6 +604,17 @@ private fun caseSite(lambda: ClassDef, key: Int): CaseSite? {
  */
 internal fun lambdaCase(lambda: ClassDef, key: Int): MethodReference? = caseSite(lambda, key)?.call
 
+/**
+ * Where a Redex-merged Kotlin lambda of class [lambda] writes its case for [key] into a switch: the
+ * switch's method and the index of the case's first instruction, or null when the case calls a
+ * static method ([lambdaCase]) or the lambda has no case for [key].
+ */
+internal fun inlineLambdaCase(lambda: ClassDef, key: Int): Pair<Method, Int>? {
+    val site = caseSite(lambda, key)?.takeIf { it.call == null } ?: return null
+    val index = addressed(site.method).keys.indexOf(site.address).takeIf { it >= 0 } ?: return null
+    return site.method to index
+}
+
 /** How many switches [lambdaCase] follows a key through before it gives up. */
 private const val LAMBDA_SWITCHES = 4
 

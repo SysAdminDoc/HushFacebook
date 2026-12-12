@@ -22,6 +22,7 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.reels.inlineLambdaCase
 import app.morphe.patches.facebook.reels.lambdaCase
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
@@ -746,7 +747,8 @@ private fun isBackPress(method: Method): Boolean =
  * Whether [method] is NewsFeedFragment's onBackPressed on 589, which moved the refresh at the top
  * into a Redex-merged lambda (arm64 `LX/038j;->A05`, made with key 0x18): onBackPressed's shape,
  * and it makes a [lambda] with a constant key whose case is [holder], the lambda's static method
- * that logs [BACK_AT_TOP].
+ * that logs [BACK_AT_TOP]. On 590 (`LX/0Nnx`, key 8) the case is written into the lambda's switch
+ * itself, so [holder] is the switch's method and the case has to reach the log.
  */
 internal fun handsBackAtTopOn(method: Method, lambda: ClassDef, holder: Method): Boolean {
     if (!isBackPress(method)) return false
@@ -761,10 +763,32 @@ internal fun handsBackAtTopOn(method: Method, lambda: ClassDef, holder: Method):
         val writer = method.writersReaching(at, keyRegister).singleOrNull()?.takeIf { it >= 0 } ?: return@any false
         val key = (code[writer] as? NarrowLiteralInstruction)?.takeIf { code[writer].opcode in KEY_CONSTANTS }?.narrowLiteral
             ?: return@any false
-        val case = lambdaCase(lambda, key) ?: return@any false
-        case.definingClass == holder.definingClass && case.name == holder.name &&
-            case.parameterTypes.map { it.toString() } == holder.parameterTypes.map { it.toString() }
+        val case: MethodReference? = lambdaCase(lambda, key)
+        if (case != null) {
+            return@any case.definingClass == holder.definingClass && case.name == holder.name &&
+                case.parameterTypes.map { it.toString() } == holder.parameterTypes.map { it.toString() }
+        }
+        val (switch, start) = inlineLambdaCase(lambda, key) ?: return@any false
+        switch.definingClass == holder.definingClass && switch.name == holder.name &&
+            switch.parameterTypes.map { it.toString() } == holder.parameterTypes.map { it.toString() } &&
+            caseLoads(switch, start, BACK_AT_TOP)
     }
+}
+
+/** Whether the code [method] runs from [start] onward, without throwing, loads [literal]. */
+private fun caseLoads(method: Method, start: Int, literal: String): Boolean {
+    val flow = ControlFlow.of(method)
+    val seen = BooleanArray(flow.instructions.size)
+    val queue = ArrayDeque(listOf(start))
+    while (queue.isNotEmpty()) {
+        val at = queue.removeFirst()
+        if (at !in flow.instructions.indices || seen[at]) continue
+        seen[at] = true
+        val loaded = ((flow.instructions[at] as? ReferenceInstruction)?.reference as? StringReference)?.string
+        if (loaded == literal) return true
+        queue.addAll(flow.normal[at])
+    }
+    return false
 }
 
 private val KEY_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
