@@ -13,6 +13,8 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.namesString
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -25,6 +27,7 @@ import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
  * Facebook's location page, read from 587 on 2026-11-17 (#498). The obfuscated names are for
@@ -62,20 +65,25 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 
 /**
  * The nxx_location_service_client filter: an instance method answering a boolean for (session,
- * trigger, filter, promotion) that holds both [LOCATION_COUNT] and [PASSWORD_CHANGE].
+ * trigger, filter, promotion) that holds [PASSWORD_CHANGE] and names [LOCATION_COUNT], itself or
+ * through a string table [resolve] finds (590 asks `LX/0yBa;->A00(I)` for it).
  */
-internal fun isLocationPromotionFilter(method: Method): Boolean =
+internal fun isLocationPromotionFilter(method: Method, resolve: (MethodReference) -> Method? = { null }): Boolean =
     AccessFlags.STATIC.isSet(method.accessFlags).not() &&
         method.returnType == "Z" &&
         method.parameterTypes.map { it.toString() } == listOf(USER_SESSION, TRIGGER, CONTEXTUAL_FILTER, PROMOTION_DEFINITION) &&
-        holdsString(method, LOCATION_COUNT) &&
-        holdsString(method, PASSWORD_CHANGE)
+        holdsString(method, PASSWORD_CHANGE) &&
+        namesString(method, LOCATION_COUNT, resolve)
 
 /** The one location promotion filter in this build. It refuses when there's none or more than one. */
 internal fun BytecodePatchContext.locationPromotionFilter(): Method {
+    // A table holds the count's key like any other holder, so a table call is looked up among them.
+    val tables = classDefByStrings(LOCATION_COUNT, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
+    val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
     val filters = classDefByStrings(PASSWORD_CHANGE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        .flatMap { owner -> owner.methods.filter(::isLocationPromotionFilter) }
+        .flatMap { owner -> owner.methods.filter { isLocationPromotionFilter(it, resolve) } }
     return filters.singleOrNull()
         ?: refuse("expected one location promotion filter, found ${filters.map { "${it.definingClass}->${it.name}" }}")
 }
