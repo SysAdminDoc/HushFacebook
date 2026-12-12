@@ -6,6 +6,7 @@ package app.morphe.patches.facebook.font
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -14,7 +15,9 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.requireFreeAt
 import app.morphe.patches.facebook.misc.extension.requireLocals
@@ -27,6 +30,7 @@ import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.superclassChain
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -35,6 +39,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.WeakHashMap
 
@@ -419,9 +424,11 @@ private fun BytecodePatchContext.hookVariableFontBuilders(familyType: String) {
  * it for, and at each of its object returns hands the builder and that family to the extension,
  * which notes a builder made for a family the switch leaves alone and hands it back. 587 gives
  * OPTIMISTIC_MONO variable axes, so monospace text reaches the builders too, and their builds
- * would otherwise swap it like the rest. A maker that doesn't take one family, or answers
- * something other than what the factory made, stops the patch: its builders couldn't be told
- * apart. The answer is cast back to the maker's return type. Answers how many makers it hooked.
+ * would otherwise swap it like the rest. A maker that takes no family but makes its builder inline
+ * for one of the family's constants (590's badge view constructor) goes through [hookInlineMaker].
+ * A maker that takes more than one family, or answers something other than what the factory made,
+ * stops the patch: its builders couldn't be told apart. The answer is cast back to the maker's
+ * return type. Answers how many makers it hooked.
  */
 internal fun BytecodePatchContext.hookBuilderMakers(familyType: String): Int {
     val makers = mutableListOf<Method>()
@@ -432,6 +439,10 @@ internal fun BytecodePatchContext.hookBuilderMakers(familyType: String): Int {
     for (maker in makers) {
         val where = "${maker.definingClass}->${maker.name}"
         val families = maker.parameterTypes.withIndex().filter { it.value.toString() == familyType }.map { it.index }
+        if (families.isEmpty()) {
+            hookInlineMaker(maker, familyType)
+            continue
+        }
         if (families.size != 1) {
             throw PatchException("$PATCH: the builder maker $where takes ${families.size} parameter(s) of the family $familyType, needs one")
         }
@@ -456,6 +467,83 @@ internal fun BytecodePatchContext.hookBuilderMakers(familyType: String): Int {
         }
     }
     return makers.size
+}
+
+/** Where an inline maker keeps a builder: the move-result after the factory call, its register, the family constant and the factory's answer type. */
+internal data class InlineBuilder(val kept: Int, val register: Int, val family: FieldReference, val made: String)
+
+/**
+ * The builders [maker] makes inline, with no family parameter: each factory call's family name
+ * must be the asset name read off a constant of [familyType] (`sget-object` then `iget-object` of
+ * a String field of that type), and the builder must be kept by the next instruction in a register
+ * the hook can name. Anything else throws, since its builders couldn't be told apart.
+ */
+internal fun inlineBuilders(maker: Method, familyType: String): List<InlineBuilder> {
+    val where = "${maker.definingClass}->${maker.name}"
+    val code = maker.implementation!!.instructions.toList()
+    return code.indices.filter { callsBuilderFactory(code[it]) }.map { call ->
+        val factory = (code[call] as ReferenceInstruction).reference as MethodReference
+        val types = factory.parameterTypes.map { it.toString() }
+        val name = types.indexOf(STRING)
+        if (name < 0) throw PatchException("$PATCH: the builder maker $where takes no family of $familyType, and its factory call at $call takes no family name")
+        val receiver = if (code[call].opcode == Opcode.INVOKE_STATIC || code[call].opcode == Opcode.INVOKE_STATIC_RANGE) 0 else 1
+        val slot = receiver + types.take(name).sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val nameRegister = factoryArguments(code[call]).getOrNull(slot)
+            ?: throw PatchException("$PATCH: the factory call at $call in $where names no register for its family name")
+        val read = maker.writersReaching(call, nameRegister).singleOrNull()?.takeIf { it >= 0 }
+        val asset = read?.let { (code[it] as? ReferenceInstruction)?.reference as? FieldReference }
+        if (read == null || code[read].opcode != Opcode.IGET_OBJECT || asset?.definingClass != familyType || asset.type != STRING) {
+            throw PatchException(
+                "$PATCH: the builder maker $where takes no family of $familyType, and its factory call at $call names a family it didn't read off one",
+            )
+        }
+        val load = maker.writersReaching(read, (code[read] as TwoRegisterInstruction).registerB).singleOrNull()?.takeIf { it >= 0 }
+        val family = load?.let { (code[it] as? ReferenceInstruction)?.reference as? FieldReference }
+        if (load == null || code[load].opcode != Opcode.SGET_OBJECT || family?.definingClass != familyType || family.type != familyType) {
+            throw PatchException("$PATCH: the family name the factory call at $call in $where reads comes from no constant of $familyType")
+        }
+        val kept = call + 1
+        if (code.getOrNull(kept)?.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$PATCH: $where never keeps the builder made at $call")
+        val register = (code[kept] as OneRegisterInstruction).registerA
+        if (register > 15) throw PatchException("$PATCH: $where keeps the builder made at $call in v$register, past the hook's v15")
+        InlineBuilder(kept, register, family, factory.returnType)
+    }
+}
+
+private fun factoryArguments(call: Instruction): List<Int> = when (call) {
+    is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+    is RegisterRangeInstruction -> List(call.registerCount) { call.startRegister + it }
+    else -> emptyList()
+}
+
+/**
+ * Hands each builder [maker] makes inline to the extension with the family constant it was made
+ * for, read again into a free register, right after the builder is kept, and casts the answer back
+ * to what the factory made. Refuses a spot something jumps onto, which would skip the note.
+ */
+internal fun BytecodePatchContext.hookInlineMaker(maker: Method, familyType: String) {
+    val where = "${maker.definingClass}->${maker.name}"
+    val builders = inlineBuilders(maker, familyType)
+    val landings = jumpTargets(maker)
+    val scratch = builders.associateWith { builder ->
+        val at = builder.kept + 1
+        if (at in landings) throw PatchException("$PATCH: something in $where jumps onto ${builder.kept + 1}, right after its builder is kept")
+        maker.freeLocalsAt(PATCH, at, 1).single()
+    }
+    val mutable = mutableClassDefBy(maker.definingClass).findMutableMethodOf(maker)
+    for (builder in builders.sortedByDescending { it.kept }) {
+        val free = scratch.getValue(builder)
+        val family = builder.family
+        mutable.addInstructions(
+            builder.kept + 1,
+            """
+                sget-object v$free, ${family.definingClass}->${family.name}:${family.type}
+                invoke-static { v${builder.register}, v$free }, $REMEMBER_FAMILY
+                move-result-object v${builder.register}
+                check-cast v${builder.register}, ${builder.made}
+            """,
+        )
+    }
 }
 
 /**
