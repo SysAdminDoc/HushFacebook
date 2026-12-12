@@ -63,6 +63,19 @@ class OwnFontFixtureTest {
             "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
             "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
         ),
+        // 590 keeps the same ten (arm64 LX/05sg;-><clinit>, 2026-12-12).
+        "590.1.0.55.111-arm64-v8a" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
+        "590.1.0.55.111-armeabi-v7a" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
     )
 
     /**
@@ -74,6 +87,8 @@ class OwnFontFixtureTest {
         "589.0.0.103.55-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "589.0.0.103.55-arm64-v8a-minapi28-storeless" to
             listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "590.1.0.55.111-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "590.1.0.55.111-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
     )
 
     /**
@@ -82,6 +97,15 @@ class OwnFontFixtureTest {
      */
     private val builderMakerCount = mapOf(
         "589.0.0.103.55-arm64-v8a" to 2, "589.0.0.103.55-armeabi-v7a" to 2, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 1,
+        // 590 keeps one maker taking the family (LX/05Rk;->A08) and makes the badge view's builder
+        // inline in its constructor (LX/10J5;-><init>), for one constant of the family (2026-12-12).
+        "590.1.0.55.111-arm64-v8a" to 2, "590.1.0.55.111-armeabi-v7a" to 2,
+    )
+
+    /** How many of those makers take no family but make their builder inline for a constant of it. */
+    private val inlineMakerCount = mapOf(
+        "589.0.0.103.55-arm64-v8a" to 0, "589.0.0.103.55-armeabi-v7a" to 0, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 0,
+        "590.1.0.55.111-arm64-v8a" to 1, "590.1.0.55.111-armeabi-v7a" to 1,
     )
 
     /** [bundle]'s declared build: its version and ABI. */
@@ -565,9 +589,10 @@ class OwnFontFixtureTest {
         assertEquals("${bundle.name}: an asset builder and a font file builder", 2, builders.size)
 
         // Every maker of a builder takes the family enum (580 takes it in the repository, 577 looked
-        // it up by name in a helper), so a builder is only ever made for a family. Only families with
-        // variable axes reach it, and since 587 one of those is OPTIMISTIC_MONO, so the patch hooks
-        // each maker to tell the extension which family a builder is for.
+        // it up by name in a helper) or, since 590, makes one inline for a constant of it, so a
+        // builder is only ever made for a family. Only families with variable axes reach it, and
+        // since 587 one of those is OPTIMISTIC_MONO, so the patch hooks each maker to tell the
+        // extension which family a builder is for.
         val makers = FixtureDex.methodsWhere(bundle, dexFilter = { dex ->
             dex.methodSection.any { it.definingClass == TYPEFACE_BUILDERS && it.name == BUILDER_FACTORY }
         }) { method ->
@@ -575,12 +600,16 @@ class OwnFontFixtureTest {
         }
         assertEquals("${bundle.name}: builder makers", builderMakerCount.pinFor(bundle, "the builder makers"), makers.size)
         val familyType = familyType(typefaceResolvers(owner).single())
-        val strangers = makers.filterNot { maker -> maker.parameterTypes.count { it.toString() == familyType } == 1 }
+        val inline = makers.filter { maker -> maker.parameterTypes.none { it.toString() == familyType } }
+            .associateWith { inlineBuilders(it, familyType) }
+        assertEquals("${bundle.name}: makers that make their builder inline", inlineMakerCount.pinFor(bundle, "the inline makers"), inline.size)
+        val strangers = makers.filterNot { maker -> maker in inline || maker.parameterTypes.count { it.toString() == familyType } == 1 }
             .map { "${it.definingClass}->${it.name}" }
         assertEquals("${bundle.name}: makers that don't take the family enum", emptyList<String>(), strangers)
 
         // Through the patcher: each maker hands every builder it returns, and its family, to the
-        // extension and casts the answer back to its own return type.
+        // extension and casts the answer back to its own return type. An inline maker does the
+        // same right after it keeps the builder, with the family constant read again.
         val context = PatchContexts.of(FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet()).values.toList())
         assertEquals("${bundle.name}: builder makers hooked", makers.size, context.hookBuilderMakers(familyType))
         for (maker in makers) {
@@ -588,6 +617,17 @@ class OwnFontFixtureTest {
             val body = context.mutableClassDefBy(maker.definingClass).methods
                 .single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString) }
                 .implementation!!.instructions.toList()
+            for ((shift, kept) in inline[maker].orEmpty().sortedBy { it.kept }.withIndex()) {
+                val at = kept.kept + 4 * shift
+                val load = body[at + 1]
+                assertEquals("$where: the family read again after ${kept.kept}", listOf(Opcode.SGET_OBJECT, kept.family.toString()),
+                    listOf(load.opcode, (load as ReferenceInstruction).reference.toString()))
+                assertEquals("$where: the extension's call after ${kept.kept}", REMEMBER_FAMILY, (body[at + 2] as ReferenceInstruction).reference.toString())
+                assertEquals("$where: the builder kept after ${kept.kept}", listOf(Opcode.MOVE_RESULT_OBJECT, kept.register),
+                    listOf(body[at + 3].opcode, (body[at + 3] as OneRegisterInstruction).registerA))
+                assertEquals("$where: the builder cast after ${kept.kept}", listOf(Opcode.CHECK_CAST, kept.made),
+                    listOf(body[at + 4].opcode, (body[at + 4] as ReferenceInstruction).reference.toString()))
+            }
             val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
             assertEquals("$where: returns", objectReturns(maker).size, returns.size)
             for (at in returns) {

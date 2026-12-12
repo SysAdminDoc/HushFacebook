@@ -255,12 +255,18 @@ class OwnFontHookTest {
         }
     }
 
-    /** A maker that doesn't take the family, or writes over it before a return, stops the patch; nothing calling the factory too. */
+    /**
+     * A maker that doesn't take the family and reads none off a constant, or writes over it before
+     * a return, stops the patch; nothing calling the factory too.
+     */
     @Test
     fun `a builder maker that can't name its family stops the patch`() {
         val noFamily = PatchContexts.of(listOf(fontsClass(fonts, maker(parameters = listOf("Ljava/lang/Object;")))))
         val unnamed = assertThrows(PatchException::class.java) { noFamily.hookBuilderMakers(family) }
-        assertTrue(unnamed.message, unnamed.message.orEmpty().contains("takes 0 parameter(s) of the family"))
+        assertTrue(unnamed.message, unnamed.message.orEmpty().contains("takes no family of $family, and its factory call at 4 takes no family name"))
+        val twice = PatchContexts.of(listOf(fontsClass(fonts, maker(parameters = listOf(family, family)))))
+        val doubled = assertThrows(PatchException::class.java) { twice.hookBuilderMakers(family) }
+        assertTrue(doubled.message, doubled.message.orEmpty().contains("takes 2 parameter(s) of the family"))
 
         val overwritten = PatchContexts.of(listOf(fontsClass(fonts, maker(smali = makerSmali.replace("move-result-object v1", "move-result-object v1\nconst/4 v5, 0x0")))))
         val spoiled = assertThrows(PatchException::class.java) { overwritten.hookBuilderMakers(family) }
@@ -269,6 +275,79 @@ class OwnFontHookTest {
         val none = PatchContexts.of(listOf(fontsClass(fonts, build("const/4 v0, 0x0\nreturn-object v0"))))
         val missing = assertThrows(PatchException::class.java) { none.hookBuilderMakers(family) }
         assertTrue(missing.message, missing.message.orEmpty().contains("calls its $BUILDER_FACTORY"))
+    }
+
+    private val fromAsset =
+        "$TYPEFACE_BUILDERS->$BUILDER_FACTORY(Landroid/content/res/AssetManager;Ljava/lang/String;Ljava/util/List;)$typefaceBuilder"
+
+    /**
+     * 590's badge view constructor, cut down: no family parameter, the builder made inline for one
+     * constant of the family, its asset name read off it, its weight set, and nothing returned. Five
+     * locals, so this is v5 and the asset manager v6. v0 is written again right after the builder
+     * is kept, so it's the free register the hook borrows.
+     */
+    private val inlineSmali = """
+        sget-object v0, $family->MEDIUM:$family
+        iget-object v1, v0, $family->assetFontName:Ljava/lang/String;
+        if-eqz v1, :missing
+        iget-object v0, v0, $family->axes:Ljava/util/List;
+        invoke-static { v6, v1, v0 }, $fromAsset
+        move-result-object v1
+        const/16 v0, 0x258
+        invoke-virtual { v1, v0 }, $typefaceBuilder->weight(I)V
+        :missing
+        return-void
+    """
+
+    private fun inlineMaker(smali: String = inlineSmali, parameters: List<String> = listOf("Landroid/content/res/AssetManager;")) =
+        MutableMethod(
+            ImmutableMethod(
+                fonts, "badge", parameters.map { ImmutableMethodParameter(it, null, null) }, "V",
+                AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(6 + parameters.size, emptyList(), null, null),
+            ),
+        ).apply { addInstructionsWithLabels(0, smali) }
+
+    /**
+     * Through the patcher: right after the builder is kept, the family constant is read again into
+     * the free register and goes to the extension with the builder, whose answer is cast back to
+     * what the factory made. The jump past the builder still lands on the return.
+     */
+    @Test
+    fun `a maker that makes its builder inline for a family constant hands it to the extension`() {
+        val context = PatchContexts.of(listOf(fontsClass(fonts, inlineMaker())))
+        assertEquals("makers hooked", 1, context.hookBuilderMakers(family))
+        val body = context.mutableClassDefBy(fonts).methods.single().implementation!!.instructions.toList()
+        val loaded = body[6] as OneRegisterInstruction
+        assertEquals(listOf(Opcode.SGET_OBJECT, 0, "$family->MEDIUM:$family"),
+            listOf(loaded.opcode, loaded.registerA, (loaded as ReferenceInstruction).reference.toString()))
+        val call = body[7] as FiveRegisterInstruction
+        assertEquals(listOf(REMEMBER_FAMILY, 2, 1, 0),
+            listOf((call as ReferenceInstruction).reference.toString(), call.registerCount, call.registerC, call.registerD))
+        assertEquals(listOf(Opcode.MOVE_RESULT_OBJECT, 1), (body[8] as OneRegisterInstruction).let { listOf(it.opcode, it.registerA) })
+        assertEquals(listOf(Opcode.CHECK_CAST, 1, typefaceBuilder),
+            (body[9] as OneRegisterInstruction).let { listOf(it.opcode, it.registerA, (it as ReferenceInstruction).reference.toString()) })
+        assertEquals("the stock code goes on", Opcode.CONST_16, body[10].opcode)
+        val jump = body.single { it.opcode == Opcode.IF_EQZ } as BuilderOffsetInstruction
+        assertEquals("the jump still lands on the return", Opcode.RETURN_VOID, body[jump.target.location.index].opcode)
+    }
+
+    /** An inline maker whose family name, or its holder, isn't read off a family constant, or whose kept builder something jumps past, stops the patch. */
+    @Test
+    fun `an inline maker that can't name its family stops the patch`() {
+        val fromParameter = inlineSmali.replace("invoke-static { v6, v1, v0 }", "invoke-static { v6, v7, v0 }")
+        val named = assertThrows(PatchException::class.java) {
+            PatchContexts.of(listOf(fontsClass(fonts, inlineMaker(fromParameter, listOf("Landroid/content/res/AssetManager;", "Ljava/lang/String;")))))
+                .hookBuilderMakers(family)
+        }
+        assertTrue(named.message, named.message.orEmpty().contains("names a family it didn't read off one"))
+
+        val fromField = inlineSmali.replace("sget-object v0, $family->MEDIUM:$family", "iget-object v0, v5, $fonts->picked:$family")
+        val held = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(fontsClass(fonts, inlineMaker(fromField)))).hookBuilderMakers(family) }
+        assertTrue(held.message, held.message.orEmpty().contains("comes from no constant of $family"))
+
+        val skipped = inlineSmali.replace("if-eqz v1, :missing", "if-eqz v1, :weight").replace("const/16 v0, 0x258", ":weight\nconst/16 v0, 0x258")
+        val jumped = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(fontsClass(fonts, inlineMaker(skipped)))).hookBuilderMakers(family) }
+        assertTrue(jumped.message, jumped.message.orEmpty().contains("jumps onto 6"))
     }
 
     private val reactUtils = "Lfixture/ReactTypefaceUtils;"
