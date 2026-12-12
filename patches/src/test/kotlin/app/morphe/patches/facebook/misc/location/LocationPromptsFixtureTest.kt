@@ -8,6 +8,8 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.feed.resolveStatic
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -38,8 +40,12 @@ class LocationPromptsFixtureTest {
 
     private fun Instruction.method() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
-    /** Every class of [bundle] holding the password-change key, the only ones the patch looks in. */
-    private fun candidates(bundle: java.io.File): List<ClassDef> = FixtureDex.classesHolding(bundle, PASSWORD_CHANGE)
+    /**
+     * Every class of [bundle] holding the password-change key or the count's key, the only ones the
+     * patch looks in: the filter, and on 590 the string table the filter asks for the count's key.
+     */
+    private fun candidates(bundle: java.io.File): List<ClassDef> =
+        (FixtureDex.classesHolding(bundle, PASSWORD_CHANGE) + FixtureDex.classesHolding(bundle, LOCATION_COUNT)).distinctBy { it.type }
 
     @Test
     fun `the location promotion's filter asks the extension first, on each declared build`() {
@@ -49,7 +55,11 @@ class LocationPromptsFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val classes = candidates(bundle)
-                val filters = classes.flatMap { it.methods.filter(::isLocationPromotionFilter) }
+                val byType = classes.associateBy { it.type }
+                val resolve: (MethodReference) -> Method? = { call -> byType[call.definingClass]?.let { resolveStatic(it, call) } }
+                val filters = classes.flatMap { owner -> owner.methods.filter { isLocationPromotionFilter(it, resolve) } }
+                // Only the password-change holders can be the filter: a table holding the count's key isn't one.
+                assertTrue("$name: the filter holds the password-change key", filters.all { holdsString(it, PASSWORD_CHANGE) })
                 assertEquals("$name: one location promotion filter", 1, filters.size)
                 val filter = filters.single()
                 val body = filter.body()
