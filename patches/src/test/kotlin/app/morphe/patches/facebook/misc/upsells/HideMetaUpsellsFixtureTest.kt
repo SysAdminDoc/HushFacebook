@@ -7,6 +7,9 @@ package app.morphe.patches.facebook.misc.upsells
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.metaai.DROPS_DEFAULT_PILL
@@ -30,8 +33,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -472,5 +478,42 @@ class HideMetaUpsellsFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
+    }
+
+    /** An enum whose static initializer runs [smali], the way Redex builds keep their constants. */
+    private fun enumOf(smali: String): ClassDef {
+        val clinit = MutableMethod(
+            ImmutableMethod(
+                KIND, "<clinit>", emptyList(), "V", AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value,
+                null, null, ImmutableMethodImplementation(4, emptyList(), null, null),
+            ),
+        ).apply { addInstructions(0, smali) }.let(ImmutableMethod::of)
+        return ImmutableClassDef(KIND, AccessFlags.PUBLIC.value or AccessFlags.ENUM.value, "Ljava/lang/Enum;", null, null, null, emptyList(), listOf(clinit))
+    }
+
+    /** One constant made from its name and its name in lower case, stored in [field] when there is one. */
+    private fun constant(name: String, field: String?) = """
+        const-string v0, "$name"
+        const-string v1, "${name.lowercase()}"
+        new-instance v2, $KIND
+        invoke-direct { v2, v0, v1 }, $KIND-><init>(Ljava/lang/String;Ljava/lang/String;)V
+    """.trimIndent() + (field?.let { "\nsput-object v2, $KIND->$it:$KIND" } ?: "")
+
+    /**
+     * 590's enums pass the constant's name in lower case to the constructor as well (`LX/05UU;`), so
+     * that string between the name and the store is the constant's own; another constant's name
+     * still means the store isn't this one's.
+     */
+    @Test
+    fun `an enum constant made from its name in lower case too is still found, and a stranger's store is refused`() {
+        val kind = enumOf(constant("FIRST", "A00") + "\n" + constant("SECOND", null) + "\n" + constant("THIRD", "A01") + "\nreturn-void")
+        assertEquals("$KIND->A00:$KIND", enumConstant(kind, "FIRST").toString())
+        assertEquals("$KIND->A01:$KIND", enumConstant(kind, "THIRD").toString())
+        val refused = assertThrows(PatchException::class.java) { enumConstant(kind, "SECOND") }
+        assertTrue(refused.message, refused.message.orEmpty().contains("loads another string before storing SECOND"))
+    }
+
+    private companion object {
+        const val KIND = "Lfixture/Kind;"
     }
 }
