@@ -206,7 +206,7 @@ public enum PatchFamily {
             Settings.TAP_SHOWS_CONTROLS),
     REEL_GESTURES(FamilyNames.REEL_GESTURES, "reelGestures", null,
             Settings.DOUBLE_TAP_OPENS_COMMENTS, Settings.LONG_PRESS_OPENS_COMMENTS, Settings.SELECT_POST_TEXT,
-            Settings.HOLD_PHOTO_TO_REACT, Settings.HOLD_VIDEO_TO_REACT),
+            Settings.SELECT_HELD_TEXT, Settings.HOLD_PHOTO_TO_REACT, Settings.HOLD_VIDEO_TO_REACT),
     KEEP_REEL_SPEED(FamilyNames.KEEP_REEL_SPEED, "keepReelSpeed", null,
             Settings.KEEP_REEL_SPEED, Settings.KEEP_VIDEO_SPEED, Settings.SLOWER_REEL_SPEEDS,
             Settings.FASTER_REEL_SPEEDS, Settings.SPEED_ON_REPLAYS, Settings.POST_MENU_SPEED,

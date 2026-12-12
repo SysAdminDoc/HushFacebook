@@ -78,6 +78,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * arms {@link PostTextSelect}, which opens the text Facebook's own long press copies. With only
  * that switch on, the hold itself is always left to Facebook.
  *
+ * <p>It also serves Select text Facebook doesn't copy (#715): a hold on text that takes no tap and
+ * no hold, such as a profile's intro, opens that text in the same box ({@link HeldText}) before
+ * anything else is asked of the hold, and the rest of the gesture is taken from Facebook.
+ *
  * <p>The same hold serves Hold a feed photo to react and Hold a feed video to react (#454): with the
  * switch for what the finger is on, a feed video or anything else above the footer, the post's
  * Like, the first button of the footer line, gets the long press instead of Comment getting a click
@@ -186,7 +190,8 @@ public final class PostLongPress {
             stop();
             if (root == null || !Utils.settingsReady()) return;
             boolean select = Settings.SELECT_POST_TEXT.get();
-            if (!select && !Settings.LONG_PRESS_OPENS_COMMENTS.get() && !ReactionHold.on()) return;
+            if (!select && !Settings.SELECT_HELD_TEXT.get() && !Settings.LONG_PRESS_OPENS_COMMENTS.get()
+                    && !ReactionHold.on()) return;
             if (PinchZoom.covers(root)) return;
             HookStatus.invoked(FAMILY);
             if (select) PostTextSelect.listen(root.getContext());
@@ -228,11 +233,18 @@ public final class PostLongPress {
             if (root == null) return;
             boolean comments = Settings.LONG_PRESS_OPENS_COMMENTS.get() || ReactionHold.on();
             boolean select = Settings.SELECT_POST_TEXT.get();
-            if (!comments && !select) return;
+            boolean heldText = Settings.SELECT_HELD_TEXT.get();
+            if (!comments && !select && !heldText) return;
             HookStatus.counted(FAMILY, TIMED);
             // A call, a task switch or a dialog that took the window mid-press leaves it alone.
             if (!root.isAttachedToWindow() || !root.hasWindowFocus()) {
                 passed(LOST_FOCUS, root);
+                return;
+            }
+            // Text that takes no tap and no hold, a profile's intro, opens to select before anything
+            // else is asked of the hold, and the rest of the gesture is taken from Facebook (#715).
+            if (heldText && HeldText.open(root, Math.round(downX), Math.round(downY))) {
+                swallowing = true;
                 return;
             }
             // Facebook copies a post's text on its own long press. Whatever a hold copies opens to
@@ -479,7 +491,7 @@ public final class PostLongPress {
      * leaves a strip of the next reel showing under it: nearly as tall as the list and the very
      * same size as the row next to it.
      */
-    private static boolean isPage(View row, ViewGroup list) {
+    static boolean isPage(View row, ViewGroup list) {
         if (row.getWidth() != list.getWidth()) return false;
         if (row.getHeight() == list.getHeight()) return true;
         if (row.getHeight() > list.getHeight() || row.getHeight() * 10 < list.getHeight() * 9) return false;

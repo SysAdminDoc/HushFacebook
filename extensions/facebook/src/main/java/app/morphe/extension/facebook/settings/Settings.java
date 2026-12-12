@@ -1831,6 +1831,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_select_post_text", FALSE);
 
     /**
+     * A hold on text that takes no tap and no hold, such as a profile's intro, opens that text in the
+     * select box ({@link app.morphe.extension.facebook.reels.HeldText}, #715). Starts off.
+     */
+    public static final BooleanSetting SELECT_HELD_TEXT =
+            new BooleanSetting("hushfacebook_select_held_text", FALSE);
+
+    /**
      * A hold on a feed post's photo, or anywhere above its buttons that isn't a video, does what a
      * hold on its Like button does: opens the reaction tray, or gives {@link #HOLD_REACTION} straight
      * away ({@link app.morphe.extension.facebook.reels.ReactionHold}, #454). Wins over

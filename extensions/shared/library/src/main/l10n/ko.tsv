@@ -3701,3 +3701,7 @@ In a group's feed and on the Groups tab, hides a post that shares a Page's post 
 Your words in pictures	사진에 내 단어 적용
 # context: that switch's summary (#715)
 Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Facebook 자체 사진 설명에 적힌 대로 사진 속 글자에도 내 단어를 적용해서, 사진 광고의 문구도 걸러져요. Facebook이 이미 보낸 내용만 읽고, 휴대폰 밖으로 나가는 것은 없어요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	Facebook이 복사하지 않는 텍스트 선택
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	프로필 소개처럼 Facebook이 아무 동작도 하지 않는 텍스트를 길게 누르면, "게시물 텍스트 일부 선택"처럼 일부를 선택해 복사할 수 있는 상자에서 열려요. Facebook이 다른 동작에 쓰는 길게 누르기는 그대로 Facebook이 처리해요. 아직 실제 휴대폰에서 테스트하지 않아서 기본적으로 꺼져 있어요.

@@ -24,6 +24,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `People, Pages and sites in groups` under News feed, right under the list of `Hide posts from people, Pages and sites`, takes posts by people and Pages on your list, or linking to a site on it, out of group feeds and the Groups tab too, shares of them included. A site on the list matches its subdomains, so `example.com` covers `news.example.com`. On the Groups tab a group on the list loses its posts, but opening the group still shows them. It starts off. (#715)
 * `Hide group shares from Pages you don't follow` under News feed takes a post out of a group's feed and the Groups tab when it shares a post from a Page you don't follow. Shares of Pages you follow stay, and so does a share when it can't tell whose it is. It starts off. (#715)
 * `Your words in pictures` under News feed, with `Hide posts with words you choose`, also checks your words against writing in a post's photos, as Facebook's own photo description spells it out ("May be an image of text that says ..."). That catches image ads whose words are only in the picture. It reads only what Facebook already sent, nothing leaves the phone, and it starts off. (#715)
+* `Select text Facebook doesn't copy` under News feed lets you hold text that Facebook does nothing with, like a profile's intro, and opens it in a box where you can select and copy part of it, the same box `Select part of a post's text` uses. Holds that Facebook uses for something stay Facebook's. It starts off. (#715)
 
 ### Changed
 

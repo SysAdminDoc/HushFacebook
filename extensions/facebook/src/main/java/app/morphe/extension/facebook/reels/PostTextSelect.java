@@ -229,8 +229,26 @@ public final class PostTextSelect {
         return clip.getItemAt(0).getText();
     }
 
-    /** Opens [text] in a box where it can be selected. */
+    /**
+     * Opens [text] in the box on the screen last pressed, for a hold on text nothing else takes
+     * ({@link HeldText}). Says whether it opened: not when that screen is gone or closing.
+     */
+    static boolean showOnScreen(String text) {
+        Activity activity = screen.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        box(activity, text);
+        return true;
+    }
+
+    /** Opens [text], the copy a hold on a post made, in a box where it can be selected. */
     static void show(Activity activity, String text) {
+        box(activity, text);
+        HookStatus.counted(FAMILY, OPENED);
+        Logger.printDebug(() -> "Post text select: " + OPENED + ", " + text.length() + " characters");
+    }
+
+    /** Opens [text] in a box where it can be selected. */
+    private static void box(Activity activity, String text) {
         AlertDialog open = showing.get();
         if (open != null && open.isShowing()) open.dismiss();
         // Not Facebook's dialog theme: it sets android:background, which every view built from it takes,
@@ -257,8 +275,6 @@ public final class PostTextSelect {
         openedAt = SystemClock.uptimeMillis();
         dialog.show();
         ShimmerTitle.wearTitleOf(dialog);
-        HookStatus.counted(FAMILY, OPENED);
-        Logger.printDebug(() -> "Post text select: " + OPENED + ", " + text.length() + " characters");
     }
 
     /**

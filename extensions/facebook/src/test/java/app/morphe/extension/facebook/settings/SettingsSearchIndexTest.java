@@ -146,6 +146,7 @@ public class SettingsSearchIndexTest {
                 {"unfollowed", Settings.HIDE_GROUP_POSTS_NOT_JOINED.key},
                 {"fullscreen", Settings.FEED_VIDEO_TAP_SHOWS_PAUSE.key},
                 {"viewer", Settings.FEED_VIDEO_TAP_SHOWS_PAUSE.key},
+                {"bio", Settings.SELECT_HELD_TEXT.key},
         };
         List<String> missed = new ArrayList<>();
         for (Object[] noun : nouns) {

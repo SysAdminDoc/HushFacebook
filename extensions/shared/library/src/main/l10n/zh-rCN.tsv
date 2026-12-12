@@ -3696,3 +3696,7 @@ In a group's feed and on the Groups tab, hides a post that shares a Page's post 
 Your words in pictures	在图片中使用你的字词
 # context: that switch's summary (#715)
 Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	也会按照 Facebook 自己的照片描述，用你的字词比对照片里的文字，因此图片广告里的文字也算在内。只读取 Facebook 已经发来的内容，任何内容都不会离开手机。默认关闭，因为尚未在真实动态上试过。
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	选择 Facebook 不复制的文字
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	长按 Facebook 不做任何处理的文字（比如个人主页的简介），会在一个框里打开它，你可以像“选择帖子文字的一部分”那样选择并复制其中一部分。Facebook 有用途的长按仍交给 Facebook。默认关闭，因为尚未在真实手机上试过。

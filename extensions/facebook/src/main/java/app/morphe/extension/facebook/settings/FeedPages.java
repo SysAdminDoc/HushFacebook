@@ -466,6 +466,12 @@ final class FeedPages {
                         L10n.t("Holding a post's video opens its reactions too. It comes before Long press opens "
                                 + "comments. With Hold a feed video for 2x on, that one wins and the video plays fast.")));
                 feed.addPreference(holdReactionRow(context));
+                // Read on each hold, so a change shows on the next one.
+                feed.addPreference(toggle(context, Settings.SELECT_HELD_TEXT,
+                        L10n.t("Holding text that Facebook does nothing with, like a profile's intro, opens it in a box "
+                                + "where you can select and copy part of it, the way Select part of a post's text does. "
+                                + "A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't "
+                                + "been tried on a real phone yet.")));
             }
             if (build.contains(PatchFamily.WHO_SHARED)) {
                 feed.addPreference(toggle(context, Settings.SEE_WHO_SHARED,

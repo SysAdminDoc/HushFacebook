@@ -2785,3 +2785,7 @@ In a group's feed and on the Groups tab, hides a post that shares a Page's post 
 Your words in pictures	كلماتك في الصور
 # context: that switch's summary (#715)
 Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	يتحقق أيضًا من كلماتك في الكتابة داخل الصور، كما تذكرها أوصاف فيسبوك للصور، فيُحتسب نص إعلان الصورة أيضًا. يقرأ فقط ما أرسله فيسبوك بالفعل، ولا يغادر شيء الهاتف. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	تحديد النص الذي لا ينسخه فيسبوك
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	الضغط المطوّل على نص لا يفعل به فيسبوك شيئًا، مثل نبذة الملف الشخصي، يفتحه في مربع يمكنك فيه تحديد جزء منه ونسخه، كما يفعل تحديد جزء من نص منشور. الضغط المطوّل الذي يستخدمه فيسبوك لشيء ما يبقى لفيسبوك. متوقف افتراضيًا، لأنه لم يُجرَّب على هاتف حقيقي بعد.

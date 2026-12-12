@@ -89,6 +89,8 @@ final class SearchWords {
             new Same("Hide stories from Pages", "friend", "friends"),
             // #715: feed videos that play where they are instead of opening the viewer on a tap.
             new Same("Tap shows a pause button on feed videos", "fullscreen", "viewer", "inline"),
+            // #715: a profile's intro is what people call its bio.
+            new Same("Select text Facebook doesn't copy", "bio"),
     };
 
     /**
