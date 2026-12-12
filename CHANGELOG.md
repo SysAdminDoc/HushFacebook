@@ -26,6 +26,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Hide listings that only ship` under Marketplace takes listings you can only have shipped, the ones with "Ships for" under the price, out of Marketplace's feed and search results. A listing you can also pick up or meet for stays. With it on, Marketplace's home waits for fresh listings when it opens instead of showing the ones it saved last time. It starts off. (D#31)
 * `Hide eBay listings in Marketplace` under Marketplace takes the listings Facebook brings in from eBay, the ones marked Partner listing that send you to eBay to buy, out of Marketplace's feed and search results. Listings people post on Facebook stay. Like the shipping switch, it makes Marketplace's home load fresh when it opens. It starts off. (#699)
 * `Hide the Discover button in Groups` under News feed takes Discover out of the row of buttons at the top of the Groups tab, so there's no page of groups to join to land on. If the tab used to open on Discover, it opens on the first button left. `Hide suggested groups in Discover` only empties that page and leaves its button. It starts off. (#701)
+* The patch bundle is signed now. Morphe Manager shows `Signed by 18e3 a677 ca5d 26a1` on the Hushfacebook source and won't take an update that key didn't sign, so a changed copy can't pass for one of mine.
 
 ### Changed
 

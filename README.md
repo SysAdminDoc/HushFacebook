@@ -176,6 +176,8 @@ On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`,
 
 Every release ships `SHA256SUMS.txt` beside the bundle, with a line for the `.mpp` and for each file published with it. Hash the `.mpp` you downloaded the same way as above and compare it with that line. The release receipt published beside it names the declared Facebook inputs the patches were applied to, with their hashes.
 
+Releases after 0.27.0 are signed too. Morphe Manager shows `Signed by 18e3 a677 ca5d 26a1` on the Hushfacebook source and won't take an update that key didn't sign.
+
 Hush Unpacker's APK has its own line there too. It's signed with a key whose certificate SHA-256 is `ca3b95a3f00087001c9065a801e6d9a6757f3de605d3b9f74ea2274c8a9d570d`, which `apksigner verify --print-certs hush-unpacker-<version>.apk` prints.
 
 ## Building from source

@@ -1422,9 +1422,13 @@ tasks {
         // itself when that is set, and pinBundleTimestamp throws its comment away. See signBundle.
         // ~/.gradle/gradle.properties reaches every build, a shell opened before the variable was set included.
         // An empty variable (Git Bash's `export X=`) still counts as set, so it falls through to the property.
+        // With neither, the maintainer's key in ~/.ssh signs, but only in a checkout that has
+        // morphe-signing.pub: one made before the key was published stays unsigned instead of failing.
+        val publishedKeyFile = rootProject.file("morphe-signing.pub")
         val signingKeyPath = providers.environmentVariable("HUSHFACEBOOK_SIGNING_KEY_FILE").filter { it.isNotBlank() }
             .orElse(providers.gradleProperty("hushfacebook.signingKeyFile")).orNull?.takeIf { it.isNotBlank() }
-        val publishedKeyFile = rootProject.file("morphe-signing.pub")
+            ?: File(System.getProperty("user.home"), ".ssh/hushfacebook_morphe_signing.key")
+                .takeIf { it.isFile && publishedKeyFile.isFile }?.path
         val repositoryRoot = rootDir
         // A key set or changed is a different bundle, never an up-to-date one.
         inputs.property("signing", listOf(signingKeyPath.orEmpty(),
@@ -1460,7 +1464,7 @@ tasks {
                 signBundle(releaseBundle, File(signingKeyPath), publishedKeyFile, repositoryRoot)
             } else if (publishedKeyFile.isFile) {
                 logger.warn("Neither HUSHFACEBOOK_SIGNING_KEY_FILE nor the hushfacebook.signingKeyFile Gradle " +
-                    "property is set, so $releaseBundleName is unsigned while " +
+                    "property is set and ~/.ssh/hushfacebook_morphe_signing.key isn't there, so $releaseBundleName is unsigned while " +
                     "morphe-signing.pub publishes a key. Manager refuses it from this source, and no release " +
                     "receipt will take it.")
             }
