@@ -40,6 +40,13 @@ class ReactColourFixtureTest {
 
     private val managers = setOf(REACT_BASE_VIEW_MANAGER, REACT_VIEW_MANAGER, REACT_IMAGE_MANAGER, REACT_TEXT_MANAGER)
 
+    /**
+     * Whether each declared build's text colour span paints with an updateDrawState of its own. Up
+     * to 589 it's a ForegroundColorSpan subclass declaring no method; 590's (`LX/08i3`) is a
+     * CharacterStyle whose updateDrawState hands an int field of its own to Paint.setColor.
+     */
+    private val ownDrawState = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to true)
+
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 
     private fun Method.parameters() = parameterTypes.map(CharSequence::toString)
@@ -53,7 +60,7 @@ class ReactColourFixtureTest {
             for (classDef in dex.classes) {
                 if (classDef.type in found) continue
                 val keep = classDef.type in managers ||
-                    classDef.superclass == FOREGROUND_COLOR_SPAN ||
+                    classDef.superclass == FOREGROUND_COLOR_SPAN || classDef.superclass == CHARACTER_STYLE ||
                     (AccessFlags.INTERFACE.isSet(classDef.accessFlags) && classDef.methods.count() == 1) ||
                     classDef.methods.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Landroid/text/Spannable;" }
                 if (keep) found[classDef.type] = ImmutableClassDef.of(classDef)
@@ -80,7 +87,11 @@ class ReactColourFixtureTest {
                 val originals = setters.map { (type, method, _) ->
                     byType.getValue(type).methods.single { it.name == method && it.implementation != null && it.parameters().last() in setOf("I", "Ljava/lang/Integer;") }
                 }
-                val spans = classes.filter { it.superclass == FOREGROUND_COLOR_SPAN }.associate { it.type to it.methods.count() }
+                val spans = classes.filter { it.superclass == FOREGROUND_COLOR_SPAN || it.superclass == CHARACTER_STYLE }
+                    .associate { it.type to it.methods.count() }
+                val stockDraws = classes.associate { classDef ->
+                    classDef.type to classDef.methods.firstOrNull { it.name == "updateDrawState" }?.body().orEmpty()
+                }
 
                 val context = PatchContexts.of(classes)
                 val patched = { index: Int ->
@@ -113,21 +124,46 @@ class ReactColourFixtureTest {
                 }
                 assertEquals("$name: one span paints through ReactColours", 1, painted.size)
                 val span = painted.single()
-                assertEquals("$name: $span declared no method of its own", 0, spans.getValue(span))
                 val methods = context.mutableClassDefBy(span).methods
-                assertEquals("$name: once, after both calls", 1, methods.size)
-                val draw = methods.single()
-                assertEquals("$name: it overrides ForegroundColorSpan's", listOf("Landroid/text/TextPaint;"), draw.parameters())
-                assertEquals("V", draw.returnType)
-                assertTrue("$name: an instance method", !AccessFlags.STATIC.isSet(draw.accessFlags) && AccessFlags.PUBLIC.isSet(draw.accessFlags))
-                val body = draw.body()
-                assertEquals("$name: the span's colour, ReactColours' answer, onto the paint",
-                    listOf("$FOREGROUND_COLOR_SPAN->getForegroundColor()I", "$REACT_COLOURS->text(I)I", "Landroid/text/TextPaint;->setColor(I)V"),
-                    body.mapNotNull { it.reference() })
-                val paint = body.single { it.reference() == "Landroid/text/TextPaint;->setColor(I)V" } as FiveRegisterInstruction
-                assertEquals("$name: onto the paint it was given, in the colour ReactColours gave",
-                    listOf(draw.implementation!!.registerCount - 1, (body[3] as OneRegisterInstruction).registerA),
-                    listOf(paint.registerC, paint.registerD))
+                val ownDraw = ownDrawState[version] ?: throw AssertionError("$name: no pin for how $version's span paints")
+                assertEquals("$name: $span is ${if (ownDraw) "590's CharacterStyle" else "a ForegroundColorSpan"}",
+                    if (ownDraw) CHARACTER_STYLE else FOREGROUND_COLOR_SPAN, byType.getValue(span).superclass)
+                if (ownDraw) {
+                    // 590: the span's own updateDrawState reads its colour field, and ReactColours'
+                    // answer goes onto the paint instead, once after both calls.
+                    assertEquals("$name: no method added", spans.getValue(span), methods.size)
+                    val draw = methods.single { it.name == "updateDrawState" }
+                    val body = draw.body()
+                    val stock = stockDraws.getValue(span)
+                    val ask = body.indexOfFirst { it.reference() == "$REACT_COLOURS->text(I)I" }
+                    assertEquals("$name: one ask", 1, body.count { it.reference() == "$REACT_COLOURS->text(I)I" })
+                    val read = body[ask - 1]
+                    val colour = (read as OneRegisterInstruction).registerA
+                    assertEquals("$name: the span's own int, read right before", listOf(Opcode.IGET, span),
+                        listOf(read.opcode, (read as ReferenceInstruction).reference.toString().substringBefore("->")))
+                    assertEquals("$name: asked about the colour", listOf(colour), (body[ask] as FiveRegisterInstruction).let { listOf(it.registerC) })
+                    assertEquals("$name: back into it", listOf(Opcode.MOVE_RESULT, colour),
+                        (body[ask + 1] as OneRegisterInstruction).let { listOf(it.opcode, it.registerA) })
+                    val paint = body[ask + 2] as FiveRegisterInstruction
+                    assertEquals("$name: onto the paint", "Landroid/graphics/Paint;->setColor(I)V", body[ask + 2].reference())
+                    assertEquals("$name: in the colour ReactColours gave", colour, paint.registerD)
+                    assertEquals("$name: the rest is stock", stock.map { it.opcode }, body.filterIndexed { at, _ -> at != ask && at != ask + 1 }.map { it.opcode })
+                } else {
+                    assertEquals("$name: $span declared no method of its own", 0, spans.getValue(span))
+                    assertEquals("$name: once, after both calls", 1, methods.size)
+                    val draw = methods.single()
+                    assertEquals("$name: it overrides ForegroundColorSpan's", listOf("Landroid/text/TextPaint;"), draw.parameters())
+                    assertEquals("V", draw.returnType)
+                    assertTrue("$name: an instance method", !AccessFlags.STATIC.isSet(draw.accessFlags) && AccessFlags.PUBLIC.isSet(draw.accessFlags))
+                    val body = draw.body()
+                    assertEquals("$name: the span's colour, ReactColours' answer, onto the paint",
+                        listOf("$FOREGROUND_COLOR_SPAN->getForegroundColor()I", "$REACT_COLOURS->text(I)I", "Landroid/text/TextPaint;->setColor(I)V"),
+                        body.mapNotNull { it.reference() })
+                    val paint = body.single { it.reference() == "Landroid/text/TextPaint;->setColor(I)V" } as FiveRegisterInstruction
+                    assertEquals("$name: onto the paint it was given, in the colour ReactColours gave",
+                        listOf(draw.implementation!!.registerCount - 1, (body[3] as OneRegisterInstruction).registerA),
+                        listOf(paint.registerC, paint.registerD))
+                }
 
                 // The span is the one React's text builders create for a colour: they take the text
                 // manager's callback for built text and hand back the Spannable.
