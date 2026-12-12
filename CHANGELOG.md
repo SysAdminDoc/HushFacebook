@@ -28,6 +28,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Changed
 
 * Searching the settings for "friends" or "friends stories" finds `Hide stories from Pages` under Stories. That's the switch that keeps the tray to people's stories, your friends' and your own. It leaves out every Page's stories, the Pages you follow included, and it starts off. (#690)
+* Settings search finds `Tap shows a pause button on feed videos` when you type fullscreen, viewer or inline. That switch keeps a feed video playing where it is when you tap it, instead of opening it full screen. (#715)
 
 ### Fixed
 

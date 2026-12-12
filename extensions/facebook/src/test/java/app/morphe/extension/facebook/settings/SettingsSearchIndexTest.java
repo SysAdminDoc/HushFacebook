@@ -144,6 +144,8 @@ public class SettingsSearchIndexTest {
                 {"criteria", Settings.HIDE_FEW_LIKE_REELS.key},
                 {"minimum", Settings.HIDE_FEW_LIKE_REELS.key},
                 {"unfollowed", Settings.HIDE_GROUP_POSTS_NOT_JOINED.key},
+                {"fullscreen", Settings.FEED_VIDEO_TAP_SHOWS_PAUSE.key},
+                {"viewer", Settings.FEED_VIDEO_TAP_SHOWS_PAUSE.key},
         };
         List<String> missed = new ArrayList<>();
         for (Object[] noun : nouns) {

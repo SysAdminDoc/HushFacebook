@@ -87,6 +87,8 @@ final class SearchWords {
             new Same("Hide posts from groups you're not in", "unfollowed"),
             new Same("Hide \"Suggested for you\" posts", "unfollowed"),
             new Same("Hide stories from Pages", "friend", "friends"),
+            // #715: feed videos that play where they are instead of opening the viewer on a tap.
+            new Same("Tap shows a pause button on feed videos", "fullscreen", "viewer", "inline"),
     };
 
     /**
