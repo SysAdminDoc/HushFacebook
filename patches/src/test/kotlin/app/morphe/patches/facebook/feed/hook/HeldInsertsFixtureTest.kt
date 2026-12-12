@@ -13,8 +13,10 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -40,6 +42,17 @@ class HeldInsertsFixtureTest {
         else -> emptyList()
     }
 
+    /**
+     * How many places applyReadyBatches asks the holder's layout check, per build. 589 (arm64
+     * `LX/01Tj;->A0W`) asks it once, in the loop over a batch's inserts. 590.1.0.55.111 (arm64
+     * `LX/01ez;->A0c`, read 2026-12-12) also asks it in a second loop behind a config flag and of a
+     * batch's only insert, with an if-ne against a 1.
+     */
+    private val siteCounts = mapOf(
+        "589.0.0.103.55" to 1,
+        "590.1.0.55.111" to 3,
+    )
+
     @Test
     fun `each declared build lets a row in that only an accessibility change holds back`() {
         val versions = Fixtures.versions()
@@ -49,15 +62,20 @@ class HeldInsertsFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val owners = FixtureDex.classesHolding(bundle, APPLY_READY_BATCHES)
-                val sites = owners.mapNotNull(::heldInsertSite)
-                assertEquals("$name: RecyclerBinders among ${owners.map { it.type }}", 1, sites.size)
-                val site = sites.single()
+                val candidates = owners.associateWith(::heldInsertCandidates).filterValues { it.isNotEmpty() }
+                assertEquals("$name: RecyclerBinders among ${owners.map { it.type }}", 1, candidates.size)
+                val holderTypes = candidates.values.single().map { it.layoutCheck.definingClass }.toSet()
+                val classes = FixtureDex.classes(bundle, holderTypes + COMPONENT_TREE)
+                val found = heldInsertSites(candidates.values.single(), classes::get, classes.getValue(COMPONENT_TREE))
+                assertNotNull("$name: one layout check among ${candidates.values.single().map { it.layoutCheck }.distinct()}", found)
+                val (sites, parts) = found!!
+                val site = sites.first()
+                assertEquals("$name: every site asks the one check", setOf(site.layoutCheck), sites.map { it.layoutCheck }.toSet())
+                assertEquals("$name: every site is in applyReadyBatches", setOf(site.method), sites.map { it.method }.toSet())
+                assertEquals("$name: every site reads the one holder field", setOf(site.holderField), sites.map { it.holderField }.toSet())
+                assertEquals("$name: places asking the layout check", siteCounts.getValue(version), sites.size)
                 val holderType = site.layoutCheck.definingClass
-                val classes = FixtureDex.classes(bundle, setOf(holderType, COMPONENT_TREE))
                 val holder = classes.getValue(holderType)
-                val parts = laidOutParts(holder, site.layoutCheck, classes.getValue(COMPONENT_TREE))
-                assertNotNull("$name: the helper's reads in ${site.layoutCheck}", parts)
-                parts!!
                 assertEquals("$name: the layouts are the tree's", setOf(COMPONENT_TREE), parts.layouts.map { it.definingClass }.toSet())
                 assertEquals("$name: the size test is the layout's", parts.layouts[0].type, parts.fits.definingClass)
 
@@ -92,23 +110,31 @@ class HeldInsertsFixtureTest {
                         it.parameterTypes.map(CharSequence::toString) == site.method.parameterTypes.map(CharSequence::toString)
                 }
                 val after = patched.body()
-                val added = after.subList(site.index, site.index + 6)
-                assertEquals(
-                    "$name: the hook",
-                    listOf(Opcode.IF_NEZ, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT),
-                    added.map { it.opcode },
-                )
-                assertEquals("$name: the holder read again", site.holderField.toString(), added[1].call())
-                assertEquals("$name: the helper", "$holderType->$LAID_OUT_HELPER($holderType)Z", added[2].call())
-                assertEquals("$name: the extension", LET_IN, added[4].call())
-                assertEquals("$name: one ask", 1, after.count { it.call() == LET_IN })
-                assertEquals("$name: the holder's own if-nez after it", Opcode.IF_NEZ, after[site.index + 6].opcode)
-
-                // A holder with its layout skips the hook and goes straight to its own if-nez.
-                val skip = ControlFlow.of(patched).normal[site.index].single { it != site.index + 1 }
-                assertEquals("$name: where a laid out holder goes", site.index + 6, skip)
+                val flow = ControlFlow.of(patched)
+                // Each hook goes in front of its branch, pushed down by the hooks above it.
+                val starts = sites.sortedBy { it.index }.mapIndexed { above, it -> it to it.index + 6 * above }
+                for ((at, start) in starts) {
+                    val added = after.subList(start, start + 6)
+                    assertEquals(
+                        "$name: the hook at ${at.index}",
+                        listOf(Opcode.IF_NEZ, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT),
+                        added.map { it.opcode },
+                    )
+                    assertEquals("$name: the holder read again at ${at.index}", at.holderField.toString(), added[1].call())
+                    assertEquals("$name: off the operation", at.op, (added[1] as TwoRegisterInstruction).registerB)
+                    assertEquals("$name: the helper", "$holderType->$LAID_OUT_HELPER($holderType)Z", added[2].call())
+                    assertEquals("$name: the extension", LET_IN, added[4].call())
+                    assertEquals("$name: the holder's own branch after it", before[at.index].opcode, after[start + 6].opcode)
+                    assertEquals("$name: on the answer's register", at.answer, (added[0] as OneRegisterInstruction).registerA)
+                    assertEquals("$name: which the extension's answer fills", at.answer, (added[5] as OneRegisterInstruction).registerA)
+                    // A holder with its layout skips the hook and goes straight to its own branch.
+                    val skip = flow.normal[start].single { it != start + 1 }
+                    assertEquals("$name: where a laid out holder goes at ${at.index}", start + 6, skip)
+                }
+                assertEquals("$name: one ask per site", sites.size, after.count { it.call() == LET_IN })
+                val hooks = starts.flatMap { (_, start) -> start until start + 6 }.toSet()
                 assertEquals("$name: the rest of applyReadyBatches", before.map { it.opcode },
-                    after.filterIndexed { index, _ -> index !in site.index until site.index + 6 }.map { it.opcode })
+                    after.filterIndexed { index, _ -> index !in hooks }.map { it.opcode })
 
                 // The tree's helper: the test's own answer, then the size test, then the extension.
                 val committable = context.mutableClassDefBy(COMPONENT_TREE).methods.single { it.name == COMMITTABLE_HELPER }
