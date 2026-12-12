@@ -37,7 +37,7 @@ pluginManagement {
 // CVE-2026-53914 (GHSA-r937-wjx7-w2jp), a deserialisation flaw in the Kotlin build cache, covers
 // every release before 2.4.20, so Kotlin needs no force here any more;
 // gradle/verification-metadata.xml says which version actually resolved. kotlin-stdlib and
-// kotlin-reflect on this classpath resolve to 2.4.21, the copies Gradle 9.9.3 ships and pins.
+// kotlin-reflect on this classpath resolve to 2.4.21, the copies Gradle 9.9.4 ships and pins.
 // 2.2.0 moved the Android Gradle plugin from 9.1.0 to 9.5.3, and 2.3.0 changed the plugin ID from
 // app.morphe.patches to software.morphe.patches and comes from the Gradle Plugin Portal. It still
 // reads the patcher from the catalog's app.morphe:morphe-patcher entry, which resolves from
