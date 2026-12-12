@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -57,6 +58,15 @@ class StorySeenMarkingFixtureTest {
 
     private val com.android.tools.smali.dexlib2.iface.instruction.Instruction.call: MethodReference?
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+    /**
+     * Whether onDataChanged moves the viewer on a copy of `this` rather than `this` itself, per build:
+     * 590 (arm64 `LX/0C8s;->A0J`, read 2026-12-12) copies it into a local first thing.
+     */
+    private val movesOnCopy = mapOf(
+        "589.0.0.103.55" to false,
+        "590.1.0.55.111" to true,
+    )
 
     @Test
     fun `each declared build's seen helper hands each queued card to the extension`() = bundles { bundle ->
@@ -291,6 +301,9 @@ class StorySeenMarkingFixtureTest {
         val navigate = code[swap.navigate].call!!
         if (method.definingClass == delegate.type) {
             assertEquals("$name: the viewer moves on its own delegate", method.definingClass, navigate.definingClass)
+            val version = movesOnCopy.keys.singleOrNull { name.contains("-$it-") } ?: throw AssertionError("$name has no pin")
+            assertEquals("$name: the viewer moves on a copy of this", movesOnCopy.getValue(version),
+                move.registerC != method.localRegisterCount())
         } else {
             assertTrue("$name: the helper is static", AccessFlags.STATIC.isSet(method.accessFlags))
             assertEquals("$name: the helper moves the viewer through the delegate it's handed", Opcode.INVOKE_INTERFACE, code[swap.navigate].opcode)
