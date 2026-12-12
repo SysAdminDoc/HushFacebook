@@ -244,7 +244,11 @@ class MetaAiSearchShapesTest {
     @Test
     fun `the page takes the modules the module class wrapped, as its second argument`() {
         assertTrue(isPageConstructor(pageConstructor))
-        assertFalse(isPageConstructor(ref(page, "<init>", pageParameters.dropLast(1), "V")))
+        // 590's page keeps one flag of the two.
+        assertTrue(isPageConstructor(ref(page, "<init>", pageParameters.dropLast(1), "V")))
+        assertFalse(isPageConstructor(ref(page, "<init>", pageParameters.dropLast(2), "V")))
+        assertFalse(isPageConstructor(ref(page, "<init>", pageParameters + "Z", "V")))
+        assertFalse(isPageConstructor(ref(page, "<init>", pageParameters.dropLast(1) + "I", "V")))
         assertFalse(isPageConstructor(ref(page, "<init>", listOf("I") + pageParameters.drop(1), "V")))
         assertEquals(pageConstructor, answerPageConstructor(pageBuilder(), module))
         // Negative controls: the list wrapped by another class, landing in another register, written
@@ -252,7 +256,7 @@ class MetaAiSearchShapesTest {
         assertNull(answerPageConstructor(pageBuilder(wrapper = ref("Lfixture/Other;", "A01", listOf(IMMUTABLE_LIST), IMMUTABLE_LIST)), module))
         assertNull(answerPageConstructor(pageBuilder(modulesAt = 4), module))
         assertNull(answerPageConstructor(pageBuilder(overwrite = true), module))
-        assertNull(answerPageConstructor(pageBuilder(constructor = ref(page, "<init>", pageParameters.dropLast(1), "V")), module))
+        assertNull(answerPageConstructor(pageBuilder(constructor = ref(page, "<init>", pageParameters.dropLast(2), "V")), module))
     }
 
     /** A builder of the Meta AI tab's page: the name loaded into v6, then the page built from v0 to v10. */

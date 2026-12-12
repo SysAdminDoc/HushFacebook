@@ -34,10 +34,12 @@ class SearchResultsFixtureTest {
     /**
      * Registers of the page constructor, the register of its module list, and how many constructors
      * the page class has (585 added a short one that handed its page to the full one, and 586 drops
-     * it again), per build.
+     * it again), per build. 590's page constructor (arm64 `LX/0E0A;`) takes one flag, not two, so it
+     * has one register less.
      */
     private val expected = mapOf(
         "589.0.0.103.55" to Triple(12, 3, 1),
+        "590.1.0.55.111" to Triple(11, 3, 1),
     )
 
     private fun locals(method: Method): Int {
