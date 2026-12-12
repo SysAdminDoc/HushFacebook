@@ -236,6 +236,19 @@ public final class TranslucentBarsForTests {
         }
     }
 
+    /**
+     * Whether the main screen in [window] got its pill shaper and its bars, as the watch gives each
+     * main screen it sees resume (#706).
+     */
+    public static boolean watched(View window) {
+        synchronized (RoundedTabBar.WINDOWS) {
+            if (!RoundedTabBar.WINDOWS.containsKey(window)) return false;
+        }
+        synchronized (TranslucentBars.WINDOWS) {
+            return TranslucentBars.WINDOWS.containsKey(window);
+        }
+    }
+
     /** Says the tab bar patch is in the build, or with null, asks SettingsStatus again. */
     public static void inBuild(Boolean inBuild) {
         TranslucentBars.inBuildForTests = inBuild;

@@ -200,7 +200,11 @@ public final class TranslucentBars {
 
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
 
-    private static boolean watching;
+    /**
+     * The application whose screens are watched. Per application rather than once per process, so
+     * a start the main screen runs late (#706) watches the application it opened in.
+     */
+    private static WeakReference<Application> watching;
     /**
      * The canvas a frost is copying a view into now, or null, so no frost draws itself into the
      * copy. Only that canvas: a view whose own drawing is rebuilt while the copy draws it rebuilds
@@ -279,9 +283,11 @@ public final class TranslucentBars {
      */
     public static synchronized void watch(Context context) {
         try {
-            if (watching || !(context instanceof Application)) return;
+            if (!(context instanceof Application)) return;
+            WeakReference<Application> watched = watching;
+            if (watched != null && watched.get() == context) return;
             ((Application) context).registerActivityLifecycleCallbacks(new Screens());
-            watching = true;
+            watching = new WeakReference<>((Application) context);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "see-through bars", failure);
         }

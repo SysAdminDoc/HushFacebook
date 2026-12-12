@@ -75,6 +75,7 @@ import app.morphe.extension.facebook.misc.RefreshRate;
 import app.morphe.extension.facebook.misc.ScreenTransitions;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.navigation.CenteredFeed;
+import app.morphe.extension.facebook.navigation.FacebookTabs;
 import app.morphe.extension.facebook.navigation.GroupTabBar;
 import app.morphe.extension.facebook.navigation.HiddenStatusBar;
 import app.morphe.extension.facebook.navigation.MarketplaceFilterButton;
@@ -146,6 +147,10 @@ public final class SettingsEntry {
     private static volatile Context watchingLauncherFor;
     /** A check of the shortcut's place is waiting for the background thread. */
     private static final AtomicBoolean keepFirstQueued = new AtomicBoolean();
+    /** The application the main process's start ran for, so the main screen runs it only when it didn't. */
+    private static volatile WeakReference<Application> mainStart;
+    /** Facebook's start reached {@link #onApplicationCreate} in this process, for the line a late start logs. */
+    private static volatile boolean applicationStartSeen;
 
     private SettingsEntry() {
     }
@@ -164,6 +169,7 @@ public final class SettingsEntry {
      * screen's restart row asked for opens the screen again, on the page it was on.
      */
     public static void onApplicationCreate(Context context) {
+        applicationStartSeen = true;
         try {
             PushDiagnostics.initialize(context);
             if (!Utils.isMainProcess()) {
@@ -174,6 +180,21 @@ public final class SettingsEntry {
                 AppLock.watch(context);
                 return;
             }
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Settings entry: could not start push observations", ex);
+        }
+        startMainProcess(context);
+    }
+
+    /**
+     * The main process's part of the start, after the push observations. Facebook's main screen runs
+     * it too, when it opens in an application this never ran for (#706, {@link #onActivityCreate}).
+     */
+    static void startMainProcess(Context context) {
+        Application application = context instanceof Application ? (Application) context
+                : context.getApplicationContext() instanceof Application ? (Application) context.getApplicationContext() : null;
+        mainStart = new WeakReference<>(application);
+        try {
             // First, so a settings file an audit pushed is saved before anything below reads it.
             AuditMode.onApplicationCreate(context);
             InAppProxy.start(context);
@@ -218,7 +239,7 @@ public final class SettingsEntry {
             // AMOLED's Background color row, for the colours views inflated from XML read themselves (#214).
             if (SettingsStatus.amoledTheme()) AmoledResources.watchActivities(context);
             // See-through bars, a switch of the tab bar patch: each main screen as it resumes.
-            if (SettingsStatus.bottomTabBar()) {
+            if (PatchFamily.BOTTOM_TAB_BAR.inBuild()) {
                 TranslucentBars.watch(context);
                 HiddenStatusBar.watch(context);
                 // Center the feed on big screens (#531): each main screen's lists as it lays out.
@@ -558,12 +579,50 @@ public final class SettingsEntry {
         HushfacebookPause.keepCrashMarkOnTop();
         MenuLayoutDump.screenCreated(activity);
         try {
+            // Before the intent is read, so a settings request it carries finds the watch that opens it.
+            startIfMissed(activity);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Settings entry: could not start from the main screen", ex);
+        }
+        try {
             SavedFileActions.receive(activity.getIntent());
             AuditMode.noteIntent(activity, activity.getIntent());
             noteIntent(activity, activity.getIntent());
         } catch (Throwable ex) {
             Logger.printException(() -> "Settings entry: onActivityCreate failure", ex);
         }
+    }
+
+    /**
+     * Runs the main process's start from Facebook's main screen when the application's start never
+     * ran it for this application. On one phone (#706) a start left the network count, the push
+     * records and every screen watch off, the tab bar's among them, so the rounded bar, See-through
+     * bars and the Home feed picture never came. The line logged says how the start missed, for the
+     * next report.
+     */
+    private static void startIfMissed(Activity activity) {
+        if (!Utils.settingsReady() || !isMainScreen(activity.getClass())) return;
+        Application application = activity.getApplication();
+        if (application == null) return;
+        WeakReference<Application> ran = mainStart;
+        if (ran != null && ran.get() == application) return;
+        boolean seen = applicationStartSeen;
+        boolean main = Utils.isMainProcess();
+        String declared = application.getApplicationInfo().processName;
+        String running = Build.VERSION.SDK_INT >= 28 ? Application.getProcessName() : "unknown";
+        Logger.printInfo(() -> "Settings entry: the main screen opened before the main process's start ran"
+                + " (Facebook's start " + (seen ? "reached" : "never reached") + " Hushfacebook, main process "
+                + main + ", process " + running + ", declared " + declared + "), so it runs now");
+        if (!seen) PushDiagnostics.initialize(application);
+        startMainProcess(application);
+    }
+
+    /** Whether [type] is Facebook's main screen, or a screen built on it. */
+    private static boolean isMainScreen(Class<?> type) {
+        for (Class<?> at = type; at != null; at = at.getSuperclass()) {
+            if (FacebookTabs.MAIN_TAB_ACTIVITY.equals(at.getName())) return true;
+        }
+        return false;
     }
 
     /** Injected at the start of every Facebook activity's {@code onNewIntent}. */
