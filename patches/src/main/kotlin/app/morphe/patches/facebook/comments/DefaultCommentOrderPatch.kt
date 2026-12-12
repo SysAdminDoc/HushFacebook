@@ -61,7 +61,7 @@ val defaultCommentOrderPatch = patch(
 
         val handlers = classDefByStrings(PICK_QUERY, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-            .flatMap { owner -> owner.methods.filter(::isPickHandler) }
+            .flatMap { owner -> owner.methods.filter { isPickHandler(it, owner.methods) } }
         val handler = handlers.singleOrNull() ?: throw PatchException(
             "$PATCH: expected one comment sheet pick handler taking the session and a token that fetches " +
                 "\"$PICK_QUERY\", found ${handlers.size}",

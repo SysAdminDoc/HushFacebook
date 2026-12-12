@@ -219,13 +219,30 @@ private fun Method.stringParameterRegisters(): Map<Int, Int> {
 
 /**
  * Whether [method] is a comment sheet's pick handler: an instance method returning nothing, taking
- * the FbUserSession and the picked token, that fetches [PICK_QUERY].
+ * the FbUserSession and the picked token, that fetches [PICK_QUERY] itself or through one of
+ * [siblings], the methods of its own class, taking something else. 590's handler
+ * (`LX/09sj;->M5B`) copies the sheet's FeedbackParams with the token and hands them to a private
+ * `A00(FbUserSession, FeedbackParams)`, which holds the query.
  */
-internal fun isPickHandler(method: Method): Boolean =
-    method.implementation != null && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-        !AccessFlags.ABSTRACT.isSet(method.accessFlags) && method.returnType == "V" &&
-        method.parameterTypes.map { it.toString() } == listOf(USER_SESSION, STRING) &&
-        holdsString(method, PICK_QUERY)
+internal fun isPickHandler(method: Method, siblings: Iterable<Method> = emptyList()): Boolean {
+    val pickShape = { candidate: Method ->
+        candidate.returnType == "V" && candidate.parameterTypes.map { it.toString() } == listOf(USER_SESSION, STRING)
+    }
+    if (method.implementation == null || AccessFlags.STATIC.isSet(method.accessFlags) ||
+        AccessFlags.ABSTRACT.isSet(method.accessFlags) || !pickShape(method)
+    ) {
+        return false
+    }
+    if (holdsString(method, PICK_QUERY)) return true
+    val fetchers = siblings.filter { it.definingClass == method.definingClass && !pickShape(it) && holdsString(it, PICK_QUERY) }
+    return method.implementation!!.instructions.any { instruction ->
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        call != null && call.definingClass == method.definingClass && fetchers.any { fetcher ->
+            fetcher.name == call.name && fetcher.returnType == call.returnType &&
+                fetcher.parameterTypes.map { it.toString() } == call.parameterTypes.map { it.toString() }
+        }
+    }
+}
 
 /*
  * The sort menu, on the 582 build (#110). Asked for All comments up front, Facebook answered some
