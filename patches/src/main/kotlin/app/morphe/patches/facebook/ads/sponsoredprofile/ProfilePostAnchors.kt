@@ -49,18 +49,27 @@ internal const val ORGANIC_TEST_KEY = "timeline_stories_test_key"
 /** Kept literal. The name the component gives itself. */
 internal const val COMPONENT_NAME = "TimelineStoryComponent"
 
+/**
+ * Kept literal. The name the component logs its rows under. 590 (arm64 `LX/0CDW;->render`) moved
+ * [COMPONENT_NAME] out into a static that reports an unexpected unit (`LX/0DKB;->A01`), and its
+ * render holds this one instead.
+ */
+internal const val COMPONENT_LOG_NAME = "timeline_story_component"
+
 /** The story's field an ad carries, and its GraphQL type. */
 internal const val SPONSORED_DATA_FIELD = "sponsored_data"
 internal const val SPONSORED_DATA_TYPE = "SponsoredData"
 
 /**
  * Whether [method] is the timeline story component's render method: an instance method with a
- * body, answering an object, that holds both test tags and the component's name.
+ * body, answering an object, that holds both test tags and the component's name or (590) the name
+ * it logs its rows under.
  */
 internal fun isTimelineStoryRender(method: Method): Boolean =
     method.implementation != null && !AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.returnType.startsWith("L") && holdsString(method, SPONSORED_TEST_KEY) &&
-        holdsString(method, ORGANIC_TEST_KEY) && holdsString(method, COMPONENT_NAME)
+        holdsString(method, ORGANIC_TEST_KEY) &&
+        (holdsString(method, COMPONENT_NAME) || holdsString(method, COMPONENT_LOG_NAME))
 
 /**
  * The instance fields of [component] whose type is one of [storyTypes], the interfaces

@@ -99,7 +99,8 @@ internal fun BytecodePatchContext.timelineStory(): TimelineStory {
     if (!isTimelineStoryRender(render)) {
         throw PatchException(
             "$PATCH: ${render.definingClass}->${render.name} isn't the $COMPONENT_NAME render method: it should be an " +
-                "instance method answering an object that holds \"$ORGANIC_TEST_KEY\" and \"$COMPONENT_NAME\" too",
+                "instance method answering an object that holds \"$ORGANIC_TEST_KEY\" and \"$COMPONENT_NAME\" " +
+                "or \"$COMPONENT_LOG_NAME\" too",
         )
     }
 
