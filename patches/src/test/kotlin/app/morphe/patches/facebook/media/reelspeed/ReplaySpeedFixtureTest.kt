@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.media.resume.VIDEO_PLAYER_PARAMS
 import app.morphe.patches.facebook.media.resume.reportedValues
 import app.morphe.patches.facebook.shared.MOBILE_CONFIG
 import app.morphe.util.ControlFlow
+import app.morphe.util.RegisterLiveness
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -157,15 +158,24 @@ class ReplaySpeedFixtureTest {
                         body.any { it.opcode == Opcode.CHECK_CAST && ((it as ReferenceInstruction).reference as TypeReference).type == MOBILE_CONFIG } &&
                         body.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == MOBILE_CONFIG }
                 }
-                val flagWriters = builder.writersReaching(flagTest, site.scratch)
+                // 590 asks one getter for the flag or the state and lays the row right after the test,
+                // and its if-nez is the live check (LX/05X1;->A09 on arm64, read 2026-12-13), jumping
+                // past the row with the test.
+                val fallsIntoRow = site.speedRow == site.test + 1
+                assertEquals("$name: the row follows the test", version.startsWith("590."), fallsIntoRow)
+                val flagWriters = builder.writersReaching(flagTest, site.flag)
                 assertTrue("$name: the flag at $flagTest has no writer", flagWriters.isNotEmpty())
                 for (writer in flagWriters) {
                     val instruction = code[writer]
-                    val mobileConfig = instruction.opcode == Opcode.MOVE_RESULT &&
-                        readsConfig((code[writer - 1] as? ReferenceInstruction)?.reference as? MethodReference)
+                    val asked = (code[writer - 1] as? ReferenceInstruction)?.reference as? MethodReference
+                    val mobileConfig = instruction.opcode == Opcode.MOVE_RESULT && readsConfig(asked)
+                    val liveCheck = fallsIntoRow && instruction.opcode == Opcode.MOVE_RESULT && asked?.returnType == "Z" &&
+                        asked.parameterTypes.isEmpty()
                     assertTrue("$name: the flag's writer at $writer is ${instruction.opcode}",
-                        mobileConfig || instruction.opcode == Opcode.IGET_BOOLEAN)
+                        mobileConfig || liveCheck || instruction.opcode == Opcode.IGET_BOOLEAN)
                 }
+                assertTrue("$name: the hook's v${site.scratch} is read after the test",
+                    site.scratch !in RegisterLiveness.of(builder).liveInto(site.test))
 
                 // The tested register is set to 1 right after the engagement state compares equal, or
                 // the getter comparing it answers.
@@ -221,8 +231,13 @@ class ReplaySpeedFixtureTest {
                 assertEquals("$name: the row after the hook", Opcode.MOVE_RESULT_OBJECT, after[row + 1].opcode)
                 assertEquals("$name: an engaged player's jump", row, flow.normal[test].first())
                 assertEquals("$name: a yes's jump", row, flow.normal[test + 3].first())
-                assertEquals("$name: Facebook's flag still jumps to the row", row, flow.normal[test - 1].first())
-                assertEquals("$name: Facebook's goto still goes to the row", listOf(row), flow.normal[test + 5])
+                if (fallsIntoRow) {
+                    assertEquals("$name: a live video still skips the row with the test", flow.normal[test + 4].first(), flow.normal[test - 1].first())
+                    assertTrue("$name: Facebook's test still falls into the row", row in flow.normal[test + 4])
+                } else {
+                    assertEquals("$name: Facebook's flag still jumps to the row", row, flow.normal[test - 1].first())
+                    assertEquals("$name: Facebook's goto still goes to the row", listOf(row), flow.normal[test + 5])
+                }
                 assertEquals("$name: the builder's other instructions", shape(code),
                     shape(after.filterIndexed { index, _ -> index !in test until test + 4 }))
                 checked += version

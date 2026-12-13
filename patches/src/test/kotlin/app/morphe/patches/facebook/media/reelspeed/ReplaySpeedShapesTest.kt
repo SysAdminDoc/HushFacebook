@@ -161,6 +161,66 @@ class ReplaySpeedShapesTest {
         assertEquals(before.map { it.opcode }, after.filterIndexed { index, _ -> index !in 9..12 }.map { it.opcode })
     }
 
+    /**
+     * 590's shape, cut down: the live check's if-nez and the engagement test both jump past the speed
+     * row, which the test falls into. With [liveReadAgain] the live check is read past the row too.
+     */
+    private fun fallingIntoRow(liveReadAgain: Boolean = true) = method(
+        """
+            const/4 v0, 0x0
+            iget-boolean v1, p0, $params->A1w:Z
+            move v2, v1
+            const-string v3, "$ENGAGEMENT_STATE"
+            invoke-virtual { v3, v3 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v4
+            invoke-static { }, Lfixture/Live;->A09()Z
+            move-result v5
+            if-nez v5, :none
+            if-eqz v4, :none
+            invoke-interface { p1 }, Lfixture/Supplier;->get()Ljava/lang/Object;
+            move-result-object v0
+            check-cast v0, $rowType
+            if-nez v2, :done
+            const/4 v1, 0x0
+            :none
+            ${if (liveReadAgain) "invoke-static { v5 }, Lfixture/Live;->A0X(Z)V" else "nop"}
+            :done
+            return-object v0
+        """,
+    )
+
+    @Test
+    fun `a test falling into the row takes the answer in a free register when the live check is read again`() {
+        val site = replaySpeedSite(fallingIntoRow(), rowType, sponsored)
+        assertEquals("the test", 9, site.test)
+        assertEquals("the speed row, right after it", 10, site.speedRow)
+        assertEquals("isSponsored", 2, site.sponsored)
+        assertEquals("the engagement state", 4, site.engaged)
+        assertEquals("the live check", 5, site.flag)
+        assertEquals("the lowest register nothing reads after the test", 1, site.scratch)
+        assertEquals("the live check's own register when nothing reads it again", 5,
+            replaySpeedSite(fallingIntoRow(liveReadAgain = false), rowType, sponsored).scratch)
+
+        val original = fallingIntoRow()
+        val before = original.body()
+        val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow()))
+        context.offerReplaySpeed(sponsored)
+        val patched = context.mutableClassDefBy(builderType).methods.single()
+        val after = patched.body()
+        assertEquals(listOf(Opcode.IF_NEZ, Opcode.IF_NEZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.IF_EQZ),
+            after.subList(8, 14).map { it.opcode })
+        assertEquals("the registers the hook reads and writes", listOf(4, 1, 1),
+            listOf(9, 11, 12).map { (after[it] as OneRegisterInstruction).registerA })
+        val flow = ControlFlow.of(patched)
+        val row = 14
+        assertEquals("the row is the supplier's call", Opcode.INVOKE_INTERFACE, after[row].opcode)
+        assertEquals("an engaged player goes to the row", setOf(row, 10), flow.normal[9].toSet())
+        assertEquals("a yes goes to the row and a no to Facebook's test", setOf(row, 13), flow.normal[12].toSet())
+        assertEquals("Facebook's test still falls into the row", setOf(19, row), flow.normal[13].toSet())
+        assertEquals("a live video still skips the row", setOf(19, 9), flow.normal[8].toSet())
+        assertEquals(before.map { it.opcode }, after.filterIndexed { index, _ -> index !in 9..12 }.map { it.opcode })
+    }
+
     private val tableType = "Lfixture/Strings;"
 
     /** A string table like the one 585's Android 9+ build asks for the state (04Uy.A00): index 0x156 answers it. */

@@ -69,8 +69,10 @@ internal class ReplaySpeedSite(
     val sponsored: Int,
     /** The engagement state the if-eqz tests. */
     val engaged: Int,
-    /** The MobileConfig flag's register, which nothing reads after the test: the hook takes the extension's answer in it. */
+    /** A register nothing reads after the test, the flag's through 589: the hook takes the extension's answer in it. */
     val scratch: Int,
+    /** The register the if-nez in front of the test reads: the MobileConfig flag, or 590's live check. */
+    val flag: Int = scratch,
 )
 
 private val ROW_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
@@ -88,6 +90,11 @@ private fun sameField(read: FieldReference, field: FieldReference) =
  * Only the if-nez may come into the if-eqz, the if-nez's register must be free there, and every
  * value the isSponsored register can hold there must be read from [sponsoredField], straight or
  * through one move. Throws, naming what differs, otherwise.
+ *
+ * 590 (arm64 `LX/10Fq;->A00`, read 2026-12-13) asks one getter for the flag or the engagement
+ * state (`LX/066U;->A2V`) and lays the row straight after the test: an if-nez on the video being
+ * live and the if-eqz on that answer both jump past the row, which the if-eqz falls into. The live
+ * check is read again later, so the hook takes its answer in a register nothing reads there.
  */
 internal fun replaySpeedSite(method: Method, rowType: String, sponsoredField: FieldReference): ReplaySpeedSite {
     val flow = try {
@@ -98,35 +105,41 @@ internal fun replaySpeedSite(method: Method, rowType: String, sponsoredField: Fi
     val code = flow.instructions
     fun target(index: Int) = flow.normal[index].first()
     fun register(index: Int) = (code[index] as OneRegisterInstruction).registerA
+    fun isRow(row: Int) = row + 3 < code.size &&
+        code[row + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+        code[row + 2].opcode == Opcode.CHECK_CAST && register(row + 2) == register(row + 1) &&
+        ((code[row + 2] as ReferenceInstruction).reference as TypeReference).type == rowType &&
+        code[row + 3].opcode == Opcode.IF_NEZ
 
     val tests = (0 until code.size - 2).filter { at ->
         code[at].opcode == Opcode.IF_NEZ && code[at + 1].opcode == Opcode.IF_EQZ && code[at + 2].opcode in ROW_GOTOS &&
             target(at) == target(at + 2) && target(at + 1) != target(at)
     }
-    val rows = tests.filter { at ->
-        val row = target(at)
-        row + 3 < code.size &&
-            code[row + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-            code[row + 2].opcode == Opcode.CHECK_CAST && register(row + 2) == register(row + 1) &&
-            ((code[row + 2] as ReferenceInstruction).reference as TypeReference).type == rowType &&
-            code[row + 3].opcode == Opcode.IF_NEZ
+    val fallInto = (0 until code.size - 2).filter { at ->
+        code[at].opcode == Opcode.IF_NEZ && code[at + 1].opcode == Opcode.IF_EQZ &&
+            target(at) == target(at + 1) && target(at) != at + 2 && isRow(at + 2)
     }
-    val at = rows.singleOrNull() ?: refuseReplay(
+    val rows = tests.filter { isRow(target(it)) }.map { it to target(it) } + fallInto.map { it to it + 2 }
+    val (at, speedRow) = rows.singleOrNull() ?: refuseReplay(
         "expected one if-nez, if-eqz, goto to a row cast to $rowType in ${method.label()}, found ${rows.size} " +
             "(${tests.size} without the row)",
     )
     val test = at + 1
-    val speedRow = target(at)
 
     val into = code.indices.filter { test in flow.normal[it] }
     if (into != listOf(at)) refuseReplay("${method.label()}'s engagement test at $test is reached from $into, not only from ${at}")
     if (code.indices.any { test in flow.exceptional[it] }) refuseReplay("${method.label()}'s engagement test at $test starts a handler")
 
     val engaged = register(test)
-    val scratch = register(at)
+    val flag = register(at)
     val sponsored = register(speedRow + 3)
     val live = RegisterLiveness.of(method).liveInto(test)
-    if (scratch == engaged || scratch == sponsored || scratch in live) {
+    fun free(register: Int) = register != engaged && register != sponsored && register !in live
+    val scratch = if (speedRow != test + 1 || free(flag)) flag else {
+        (0 until minOf(method.implementation!!.registerCount, 256)).firstOrNull(::free)
+            ?: refuseReplay("${method.label()} has no register free at the engagement test at $test")
+    }
+    if (!free(scratch)) {
         refuseReplay("${method.label()}'s v$scratch is still read after the engagement test at $test")
     }
 
@@ -147,7 +160,7 @@ internal fun replaySpeedSite(method: Method, rowType: String, sponsoredField: Fi
     }
     if (!fed) refuseReplay("${method.label()}'s v$sponsored at $test isn't always $sponsoredField, written at $writers")
 
-    return ReplaySpeedSite(test, speedRow, sponsored, engaged, scratch)
+    return ReplaySpeedSite(test, speedRow, sponsored, engaged, scratch, flag)
 }
 
 /** The speed row's click handler types the gear menu's builder casts to in [method]. */
