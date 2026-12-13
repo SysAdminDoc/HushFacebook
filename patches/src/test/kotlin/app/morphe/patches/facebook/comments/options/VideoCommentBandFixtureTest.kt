@@ -81,13 +81,18 @@ class VideoCommentBandFixtureTest {
      * 2026-11-18: once on both 588 roots (arm64 LX/0Alc;->render 1387, armv7 LX/0Alf;->render 1386,
      * `move-object v13, v0` for a builder argument on the way to a return), and once on the Android 9+
      * build's (LX/0AtF;->render 1085, `move-object v13, v1`, read 2026-11-19). 589 writes it three
-     * more times on both phone roots and none on its Android 9 build's (read 2026-12-05 from this test).
+     * more times on both phone roots and none on its Android 9 build's (read 2026-12-05 from this test);
+     * 590 once on its arm64 root (read 2026-12-13 from this test).
      */
     private val configOverwrites = mapOf(
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to 3,
             "armeabi-v7a" to 3,
             "arm64-v8a-minapi28-storeless" to 0,
+        ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to 1,
+            "armeabi-v7a" to 1,
         ),
     )
 
@@ -101,13 +106,14 @@ class VideoCommentBandFixtureTest {
     }
 
     /** The indices of [method] reachable from [from], [from] included. */
-    private fun reachable(method: Method, from: Int): Set<Int> {
+    private fun reachable(method: Method, from: Int, through: Int? = null): Set<Int> {
         val flow = ControlFlow.of(method)
         val seen = mutableSetOf<Int>()
         val next = ArrayDeque(listOf(from))
         while (next.isNotEmpty()) {
             val at = next.removeFirst()
-            if (seen.add(at)) next += flow.normal[at] + flow.exceptional[at]
+            // A write at [through] ends what came before it, unless it throws first.
+            if (seen.add(at)) next += (if (at == through) emptyList() else flow.normal[at]) + flow.exceptional[at]
         }
         return seen
     }
@@ -365,11 +371,12 @@ class VideoCommentBandFixtureTest {
                     ((rootCode[load] as ReferenceInstruction).reference as FieldReference).type)
                 assertTrue("$name: the config is loaded before the pick", load < merge)
                 // 587's armv7 root reuses the config's register for a builder argument on its way to a
-                // return; nothing from there gets back to the pick.
+                // return; nothing from there gets back to the pick. 590's arm64 root writes it where the
+                // load runs again on every way to the pick, as the patch's own check allows.
                 val overwrites = writes - load
                 assertEquals("$name: the root's other writes of v$config", configOverwrites(version, name), overwrites.size)
                 for (overwrite in overwrites) {
-                    assertTrue("$name: v$config written at $overwrite reaches the pick", kept !in reachable(root, overwrite))
+                    assertTrue("$name: v$config written at $overwrite reaches the pick", kept !in reachable(root, overwrite, load))
                     // Negative control: a pick right after that write doesn't get the config.
                     assertNull("$name: the write at $overwrite passed for the config",
                         videoConfigLoad(root, config, configType, overwrite + 1))
