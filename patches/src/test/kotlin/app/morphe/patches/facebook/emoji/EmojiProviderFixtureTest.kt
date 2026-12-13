@@ -70,6 +70,11 @@ class EmojiProviderFixtureTest {
             "armeabi-v7a" to listOf("LX/01Ye;->A0A(Ljava/lang/Object;)V"),
             "arm64-v8a-minapi28-storeless" to listOf("LX/01ZP;->A0A(Ljava/lang/Object;)V"),
         ),
+        // Dex probe, 2026-12-12: the same check, reading the downloaded font's holder.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to listOf("LX/01iS;->A09(Ljava/lang/Object;)V"),
+            "armeabi-v7a" to listOf("LX/01iS;->A09(Ljava/lang/Object;)V"),
+        ),
     )
 
     /** The branches a read that only checks for null or compares references ends in. */
