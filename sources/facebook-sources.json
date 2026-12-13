@@ -129,7 +129,7 @@
       "adopted": {
         "commit": "5db2e57e133aede5297c48b419168cf30fd89953",
         "fixtures": {
-          "receipt": "https://github.com/SysAdminDoc/Hushfacebook/releases/download/v0.27.0/release-receipt-0.27.0.json",
+          "receipt": "https://github.com/SysAdminDoc/Hushfacebook/releases/download/v0.28.0/release-receipt-0.28.0.json",
           "builds": [
             "589.0.0.103.55 (707827137)",
             "589.0.0.103.55 (707827136)"
@@ -297,7 +297,7 @@
       "adopted": {
         "commit": "319cde236e373ff8feb66fa30e99028e3d9dff6e",
         "fixtures": {
-          "receipt": "https://github.com/SysAdminDoc/Hushfacebook/releases/download/v0.27.0/release-receipt-0.27.0.json",
+          "receipt": "https://github.com/SysAdminDoc/Hushfacebook/releases/download/v0.28.0/release-receipt-0.28.0.json",
           "builds": [
             "589.0.0.103.55 (707827137)",
             "589.0.0.103.55 (707827136)"

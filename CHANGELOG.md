@@ -2,7 +2,9 @@
 
 Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are in the [changelog archive](docs/changelog-archive.md).
 
-## Unreleased
+## 0.28.0 (2026-12-12)
+
+* Hushfacebook v0.28.0 has 133 patches for Facebook 589.0.0.103.55. It needs Morphe Manager 2.11.0 or newer, so update Manager first, then patch 589.0.0.103.55 with the same signing key and your settings carry over. The bundle is signed now, and Manager shows the key on the source. `Audio delay` lines up sound and picture on videos where they drift apart, `Pinch to zoom reels` and `Hold a video story for 2x` are in, and the 3-dot menus on posts and reels can follow your own order. Marketplace can drop eBay listings and ones that only ship. Restart in the Hush settings doesn't hang anymore.
 
 ### Added
 
@@ -19,9 +21,9 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Hide the "Show your support" label on reels` under Reels and Watch takes Facebook's Stars pill, "Show your support", off reels and Watch videos, where it sits under the caption. Other labels stay, and it starts off. (#689)
 * Holding a row in Hushfacebook settings copies that setting's name, so you can paste it into a bug report or a feature request just as it reads. It works on every page and in search results. (#689)
 * `Likes and reactions shortcut` under Menu takes you straight to the posts and comments you've liked or reacted to, the page Facebook keeps in your Activity log. It adds Likes and reactions to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row at the end of Settings and privacy in Facebook's Menu, next to Watch history. It starts off. (#677)
-* `Show hidden comments` under Comments and writing loads the comments Facebook tucks behind a View hidden comments row once you scroll to it, the same as tapping the row, and hidden replies inside a thread too. Facebook gets the same request a tap sends, but it's one you didn't tap for, so the switch has the red "!". It starts off. (#678)
+* `Show hidden comments` under Comments and writing loads the comments Facebook tucks behind a View hidden comments row once you scroll to it, the same as tapping the row, and hidden replies inside a thread too. Facebook gets the same request a tap sends, but it's one you didn't tap for, so the switch carries the red warning mark. It starts off. (#678)
 * Instagram links in Facebook, a story's profile link included, open in a copy of Instagram under another package name when that's the app Android opens instagram.com links in. Facebook used to send them all to the official Instagram. If Android still picks the official app, choose your copy under `Instagram links open in` in Links and sharing, which lists the installed apps that take Instagram links. It starts on The app Android picks. (#679)
-* `Switches Meta can see`, near the end of the main settings page right after Switches that are on, lists every switch with the red "!" and the page each one sits on. Turn one on or off right there and it changes everywhere. (#691)
+* `Switches Meta can see`, near the end of the main settings page right after Switches that are on, lists every switch with the red warning mark and the page each one sits on. Turn one on or off right there and it changes everywhere. (#691)
 * `Feed behind the status bar` under Appearance lets Home's posts scroll on up behind the clock and battery. Facebook stops them at a strip of the top bar's color there. At the top of your feed the strip keeps that color, and it clears as a post moves up under it. Your first post still starts right under the top bar, where Facebook puts it. With `See-through bars` on, it's frosted like the bars, using your Bar opacity and Blur strength. The top bar still slides away as you scroll, and other tabs, Reels and anything opened full screen look the way they did. It needs Android 15 or newer and starts off. The idea and the code come from [HushGram](https://github.com/SysAdminDoc/HushGram). (#674)
 * `Hide listings that only ship` under Marketplace takes listings you can only have shipped, the ones with "Ships for" under the price, out of Marketplace's feed and search results. A listing you can also pick up or meet for stays. With it on, Marketplace's home waits for fresh listings when it opens instead of showing the ones it saved last time. It starts off. (D#31)
 * `Hide eBay listings in Marketplace` under Marketplace takes the listings Facebook brings in from eBay, the ones marked Partner listing that send you to eBay to buy, out of Marketplace's feed and search results. Listings people post on Facebook stay. Like the shipping switch, it makes Marketplace's home load fresh when it opens. It starts off. (#699)
@@ -72,7 +74,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * While `Play saved videos in a row` moves on to the next video, the screen no longer goes black with only a strip of that video's picture at the bottom. The picture was cut to the size of a Watch video the edge of the screen had cut off, and now it fills the player again. (#404)
 * Turning `Picture-in-picture` off in Hushfacebook settings now takes effect as you close them. Leaving Facebook afterwards could still shrink the video into a window. (#578)
 * With `Next reel in the window` on, the picture-in-picture window no longer goes black when a later reel ends and the next one isn't ready. The reel plays again in the window, the way the first one does. (#578)
-* `Home feed picture` shows between posts now, not just under the Reels row. Facebook paints the gap under most posts from inside the post, so it stayed gray there. (#672)
+* `Home feed picture` shows between posts now as well as under the Reels row. Facebook paints the gap under most posts from inside the post, so it stayed gray there. (#672)
 * With `Hide AI-detected reels` on, a reel you open from a link, a chat or the feed plays even when Facebook flagged it as AI-made. The rule used to take that reel off the page too, so the viewer opened on the next one.
 * Save all photos and the Download button under a post now save every photo Facebook sent with a big album. When Facebook sent only part of it, the save tells you how many it couldn't reach instead of stopping short without a word.
 * With `Center the feed on big screens` on, the Reels row in your feed shows cards the size a phone has them on a tablet. Facebook sized them from the whole screen's width, so on a big tablet one card took about half the screen's height, and with the tablet on its side the bottom of every card was cut off. More cards fit side by side in the column now, and phones keep the row as it was. (#531, #680, thanks [Arnab11](https://github.com/Arnab11))
@@ -82,6 +84,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** The index step takes a README summary written as the whole sentence and keeps its opening and the changelog link once, so the README's latest release line no longer says them twice.
 * **Tooling:** A report.txt asked for through the audit intent before Hushfacebook settings had ever opened now holds VIDEO STARTS and the other app-state sections.
 * **Tooling:** The README says where `Export settings` and `Import settings` are now, at the end of the main settings page. It still gave their old place under the search box. (#608)
+* **Tooling:** The bundle's description in Morphe Manager names the Facebook build it targets without calling it Facebook's newest release, which stopped being true once Facebook shipped a newer build ahead of a retarget.
 
 ## 0.27.0 (2026-12-06)
 
