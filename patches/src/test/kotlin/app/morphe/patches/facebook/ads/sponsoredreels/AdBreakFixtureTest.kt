@@ -161,7 +161,7 @@ class AdBreakFixtureTest {
                 // A Reels query the server API answers a ListenableFuture with is held at its head instead.
                 val idleHeld = idle.filterNot { it.definingClass == video.definingClass && it.returnType == listenable }
                     .map { Quad("idle ${it.definingClass}->${it.name}", it, idleExecutorCallIndex(it.code(), name), it.code().count { op -> op.opcode != Opcode.NOP }) }
-                val extendedCall = idleExecutorCallIndex(extended.single().code(), name, EXTENDED_BREAK_QUERY)
+                val extendedCall = idleExecutorCallIndex(extended.single().code(), name, EXTENDED_BREAK_QUERY, EXTENDED_BREAK_FUTURES)
                 val extendedSize = extended.single().code().count { it.opcode != Opcode.NOP }
                 val videoQueries = classes.single { it.type == video.definingClass }.methods.filter { it.returnType == videoType }
                 assertEquals("$name: the server API's queries declaring $videoType", listOf(video.name), videoQueries.map { it.name })

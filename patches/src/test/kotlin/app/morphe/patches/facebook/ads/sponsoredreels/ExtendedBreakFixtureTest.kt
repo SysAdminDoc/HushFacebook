@@ -12,12 +12,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * The extended break's query on each declared build: one method builds it and hands it to the
- * shared GraphQL executor, by a static call answering a SettableFuture with its result moved
- * straight after, which is what lets the patch put its failed future in that call's place.
+ * shared GraphQL executor, by a static call answering a future with its result moved straight
+ * after, which is what lets the patch put its failed future in that call's place. Through 589 the
+ * executor declares a SettableFuture; 590's (`LX/02mj;->A00`) declares a ListenableFuture.
  *
  * Read from 581 (2026-10-06): the method is `LX/Ra7;->A07`, the executor `LX/6i6;->A0d`. None of
  * those names is used here.
@@ -38,10 +40,10 @@ class ExtendedBreakFixtureTest {
                 assertEquals("$name: and returns nothing", "V", method.returnType)
                 val body = method.implementation!!.instructions.toList()
 
-                val call = idleExecutorCallIndex(body, name, EXTENDED_BREAK_QUERY)
+                val call = idleExecutorCallIndex(body, name, EXTENDED_BREAK_QUERY, EXTENDED_BREAK_FUTURES)
                 val executor = (body[call] as ReferenceInstruction).reference as MethodReference
-                assertEquals("$name: the executor answers a SettableFuture",
-                    "Lcom/google/common/util/concurrent/SettableFuture;", executor.returnType)
+                assertTrue("$name: the executor answers a future, not ${executor.returnType}", executor.returnType in
+                    setOf("Lcom/google/common/util/concurrent/SettableFuture;", "Lcom/google/common/util/concurrent/ListenableFuture;"))
                 assertEquals("$name: and is static", Opcode.INVOKE_STATIC, body[call].opcode)
                 assertEquals("$name: before the log of the fetch", true,
                     body.drop(call).any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == EXTENDED_BREAK_FETCH_LOG })

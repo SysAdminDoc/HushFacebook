@@ -191,6 +191,7 @@ internal fun BytecodePatchContext.holdAdBreakFetches() {
             extendedBreak.instructions(),
             "${extendedBreak.definingClass}->${extendedBreak.name}",
             EXTENDED_BREAK_QUERY,
+            EXTENDED_BREAK_FUTURES,
         ),
         "invoke-static { }, ${failedFutureOn(extendedBreak.definingClass)}",
     )
@@ -361,8 +362,8 @@ internal fun queryExecutorCallIndex(instructions: List<Instruction>, method: Str
 /**
  * The executor call of an ad query that runs on the shared GraphQL executor, the idle state's own
  * video ad query unless [literal] names another: the first call after the query's name that hands
- * back a SettableFuture. It has to be static with its answer moved straight after,
- * because the replacement is a static call of the same size.
+ * back one of [futures], a SettableFuture unless the caller allows more. It has to be static with
+ * its answer moved straight after, because the replacement is a static call of the same size.
  *
  * The name has to be the whole literal. The fingerprint found the method by a literal that only
  * holds it, since the patcher matches `strings` by containment, so a renamed query such as
@@ -372,6 +373,7 @@ internal fun idleExecutorCallIndex(
     instructions: List<Instruction>,
     method: String,
     literal: String = REELS_VIDEO_AD_QUERY,
+    futures: Set<String> = setOf(SETTABLE_FUTURE),
 ): Int {
     val query = instructions.indexOfFirst { it.string == literal }
     if (query < 0) {
@@ -381,12 +383,20 @@ internal fun idleExecutorCallIndex(
         )
     }
     val execute = (query until instructions.size).firstOrNull { index ->
-        instructions[index].methodReference?.returnType == SETTABLE_FUTURE
+        instructions[index].methodReference?.returnType in futures
     } ?: throw PatchException(
-        "$PATCH: $method makes no call returning SettableFuture after \"$literal\"",
+        "$PATCH: $method makes no call returning ${futures.joinToString(" or ") { it.substringAfterLast('/').removeSuffix(";") }} " +
+            "after \"$literal\"",
     )
     return requireReplaceableExecutorCall(instructions, execute, method)
 }
+
+/**
+ * What the extended break's executor call may declare: a SettableFuture through 589, and from 590
+ * (`LX/02mj;->A00` in `LX/0btF;->A0C`, read 2026-12-12) the ListenableFuture the shared executor
+ * now declares. The failed future the patch puts in its place is a SettableFuture, which is one.
+ */
+internal val EXTENDED_BREAK_FUTURES = setOf(SETTABLE_FUTURE, LISTENABLE_FUTURE)
 
 /**
  * Every method building the Reels ads' own video ad query: it holds [REELS_VIDEO_AD_QUERY] whole and
