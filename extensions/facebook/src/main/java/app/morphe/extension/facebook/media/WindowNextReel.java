@@ -515,7 +515,11 @@ public final class WindowNextReel {
             return;
         }
         if (kept != null) kept.stop();
-        Fit made = new Fit(look, floating, video, shape);
+        ViewGroup pager;
+        synchronized (WindowNextReel.class) {
+            pager = movedPager.get();
+        }
+        Fit made = new Fit(look, floating, video, shape, pager);
         fit = made;
         video.addOnLayoutChangeListener(made);
         made.later(video);
@@ -533,16 +537,27 @@ public final class WindowNextReel {
     /**
      * Fits the next reel's video to the window's frame each time it's laid out there, as a page that
      * binds after sizes it for the page again, and gives back the size it had before once it's on its
-     * page again, the window closes or goes on to another reel.
+     * page again, the window closes or goes on to another reel. It keeps fitting while the reel plays
+     * again in the window after a later move on found no reel: it stopped at that move on and gave the
+     * video its page's size back in the window, so from the second reel's first end on the window
+     * showed a third of it, about 3x zoomed (S22, 589, 2026-12-07, #578).
      */
     static final class Fit implements View.OnLayoutChangeListener {
-        /** The most times one video is fitted, so a page sizing it on each layout can't fight it for good. */
+        /**
+         * The most times one video is fitted in one move on, so a page sizing it on each layout can't
+         * fight it for good. Counted again from the next move on, as each one ends with the reel
+         * playing again in the window or going on.
+         */
         static final int MOST = 8;
 
         final int look;
         final WeakReference<Activity> floating;
         final WeakReference<View> video;
+        /** The Reels viewer the video's page is in, from the move on that fitted it. */
+        final WeakReference<ViewGroup> pager;
         volatile float shape;
+        /** The move on the fits were counted in. */
+        private int fitsIn;
         /** The size and gravity the video had before it was fitted, given back after. */
         private int width;
         private int height;
@@ -564,11 +579,13 @@ public final class WindowNextReel {
         private int fits;
         private boolean posted;
 
-        Fit(int look, Activity floating, View video, float shape) {
+        Fit(int look, Activity floating, View video, float shape, @Nullable ViewGroup pager) {
             this.look = look;
             this.floating = new WeakReference<>(floating);
             this.video = new WeakReference<>(video);
+            this.pager = new WeakReference<>(pager);
             this.shape = shape;
+            this.fitsIn = look;
         }
 
         @Override
@@ -593,20 +610,26 @@ public final class WindowNextReel {
                     return;
                 }
                 Activity screen = floating.get();
-                boolean current;
-                ViewGroup pager;
+                int now;
+                ViewGroup moved;
                 synchronized (WindowNextReel.class) {
-                    current = look == round;
-                    pager = movedPager.get();
+                    now = round;
+                    moved = movedPager.get();
                 }
-                if (!current || screen == null || !screen.isInPictureInPictureMode() || !on()) {
+                // A later move on that found no reel leaves this one in the window, so the fit stays
+                // (#578); the window going on to another reel stops it from fit().
+                if (screen == null || !screen.isInPictureInPictureMode() || !on()) {
                     stop();
                     return;
                 }
                 // Back on its page, which sizes it, until the window takes it in again.
-                if (inside(view, pager)) {
+                if (inside(view, pager.get()) || inside(view, moved)) {
                     giveBack(view);
                     return;
+                }
+                if (fitsIn != now) {
+                    fitsIn = now;
+                    fits = 0;
                 }
                 if (!(view.getParent() instanceof ViewGroup)) return;
                 ViewGroup frame = (ViewGroup) view.getParent();

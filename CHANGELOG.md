@@ -12,6 +12,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `3-dot menu order for posts` and `3-dot menu order for reels` offer Not interested and Interested now, so either one can take a place in your order. Skip silent parts only shows in those lists while `Skip silent parts` is on, since the menus don't have its row otherwise. (#705)
 * `Plain post text` also takes the bigger size off short posts their writer styled when posting, so they show at the same size as every other post. (#639)
 * **Tooling:** With Debug logging on, the log names the top bar entry Facebook moved each time Hushfacebook changes its mind about the tabs sitting at the top, for the reel corner that ran under the tab bar on the S22. (#594)
+* With `Next reel in the window` on, a reel that plays again in the picture-in-picture window because no next reel was ready keeps fitting the window. From its second play on it used to grow to about three times the window's size, so you only saw the middle of it. (#578)
 
 ## 0.28.0 (2026-12-12)
 

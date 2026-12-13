@@ -538,6 +538,64 @@ public class WindowNextReelTest {
         assertEquals("the page's own scale didn't come back", 1.05f, video.getScaleY(), 0f);
     }
 
+    /**
+     * #578, S22 2026-12-07 (589): the window went on to the second reel and fitted it, 334x593 from
+     * the 1080x1920 its page gave it. At that reel's end no third reel was bound, so it played again
+     * in the window, and the move on that ended the fit gave the video its page's size back while it
+     * was still in the window: from about 36 s on the window showed a third of the reel, about 3x
+     * zoomed, through 16 more ends. The fit holds while the reel plays again in the window.
+     */
+    @Test
+    public void theFitHoldsWhileTheReelPlaysAgainInTheWindowAfterNoNextReelWasBound() {
+        facebook.shapeRead = 0.5625;
+        windowViewer.setLayoutParams(new FrameLayout.LayoutParams(334, 593));
+        layOut();
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        Object next = player("next", 1);
+        NextReel.bound(next, REELS, null);
+        idle(0);
+        View video = videos.get(next);
+        layOut();
+        idle(0);
+        layOut();
+        assertEquals(334, video.getWidth());
+        assertEquals(593, video.getHeight());
+
+        // Facebook's arming makes it the reel in the window, and it ends there with nothing bound after it.
+        PictureInPicture.armed(screen, next, null);
+        idle(0);
+        PictureInPicture.playerEnded(next);
+        idle(0);
+        idle(WindowNextReel.WAIT_MS);
+        assertTrue(statusLine(), counted(WindowNextReel.NONE_BOUND));
+        assertSame("the reel left the window", windowViewer, video.getParent());
+
+        // It plays again in the window, laid out there again, and its page sizes it for the page once more.
+        video.requestLayout();
+        layOut();
+        idle(0);
+        layOut();
+        assertEquals("the reel playing again in the window lost its fit", 334, video.getWidth());
+        assertEquals(593, video.getHeight());
+        video.setLayoutParams(new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        layOut();
+        idle(0);
+        layOut();
+        assertEquals("the page's size stuck on the reel playing again in the window", 334, video.getWidth());
+        assertEquals(593, video.getHeight());
+
+        // The window opens back up into the app: the page gets its own size back.
+        screen.inWindow = false;
+        facebook.close(screen);
+        ((View) pager.getParent()).setVisibility(View.VISIBLE);
+        layOut();
+        idle(0);
+        assertSame(homes.get(video), video.getParent());
+        assertEquals("the page's own width didn't come back", WIDTH, video.getLayoutParams().width);
+        assertEquals(HEIGHT, video.getLayoutParams().height);
+    }
+
     /** The video of a reel already the window frame's size is left as it is. */
     @Test
     public void aVideoAlreadyTheWindowsSizeIsLeftAlone() {
