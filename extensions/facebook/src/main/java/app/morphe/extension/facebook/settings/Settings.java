@@ -570,6 +570,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_upload_stories_in_hd", FALSE);
 
     /**
+     * A photo posted to your feed goes up through Facebook's own HD upload, up to 6144 pixels on the
+     * long side instead of 2048 ({@link app.morphe.extension.facebook.feed.PhotoUpload}, #725).
+     * Starts off.
+     */
+    public static final BooleanSetting UPLOAD_PHOTOS_IN_HD =
+            new BooleanSetting("hushfacebook_upload_photos_in_hd", FALSE);
+
+    /**
      * A song added to a photo for your Story gets a clip of at least 30 seconds instead of
      * Facebook's 15 ({@link app.morphe.extension.facebook.stories.StoryMusic}, #156). Starts off.
      * Read each time a song is picked.

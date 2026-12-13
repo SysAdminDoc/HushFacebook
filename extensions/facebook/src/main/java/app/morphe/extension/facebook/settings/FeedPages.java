@@ -946,6 +946,7 @@ final class FeedPages {
         if (build.contains(PatchFamily.SPONSORED_STORIES) || build.contains(PatchFamily.SUGGESTED_STORIES)
                 || build.contains(PatchFamily.STORY_AUTO_ADVANCE) || build.contains(PatchFamily.STORY_SEEN)
                 || build.contains(PatchFamily.STORY_DOWNLOAD) || build.contains(PatchFamily.STORY_UPLOAD_HD)
+                || build.contains(PatchFamily.PHOTO_UPLOAD_HD)
                 || build.contains(PatchFamily.STORY_MUSIC_LENGTH) || build.contains(PatchFamily.STORIES_TRAY_CIRCLES)
                 || build.contains(PatchFamily.STORY_TAPS) || build.contains(PatchFamily.STORY_VIEWER_CLEANUP)
                 || build.contains(PatchFamily.STORY_RINGS) || build.contains(PatchFamily.PINCH_TO_ZOOM)
@@ -1033,6 +1034,12 @@ final class FeedPages {
                 stories.addPreference(toggle(context, Settings.UPLOAD_STORIES_IN_HD,
                         L10n.t("Videos you post to your Story ask Facebook for its high upload quality instead of "
                                 + "standard. Applies to the next Story you post.")));
+            }
+            if (build.contains(PatchFamily.PHOTO_UPLOAD_HD)) {
+                // Read as each photo's upload is set up, so a change applies to the next one you post.
+                stories.addPreference(toggle(context, Settings.UPLOAD_PHOTOS_IN_HD,
+                        L10n.t("Photos you post to your feed go up through Facebook's own HD upload, up to 6144 "
+                                + "pixels on the long side instead of 2048. Applies to the next photo you post.")));
             }
             if (build.contains(PatchFamily.STORY_MUSIC_LENGTH)) {
                 // Read each time a song is picked, so a change applies from the next one.

@@ -1486,6 +1486,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/PhotoUpload.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/feed/upload/UploadPhotosInHdPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Upload photos in HD, for issue #725, from Facebook 589 and 590. The kept Spectrum resizer (com.facebook.bitmaps.SpectrumImageResizerImpl) takes its upload settings next to the session and the UploadFile, and one builder makes those settings with a flag that picks Facebook's own HD upload (6144 pixels on the long side) over the plain one (2048). The patch asks the extension first in that builder, and the extension sets the flag for a feed photo while the switch is on."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/AudioDelay.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/media/audiodelay/AudioDelayPatch.kt"
       ],

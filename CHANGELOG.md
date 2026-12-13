@@ -7,6 +7,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Added
 
 * `Hide photo posts in Reels` under Clean up Reels takes the still photo posts Facebook mixes in between the videos off the Reels tab. It's off by default. (#267)
+* `Upload photos in HD` sends the photos you post to your feed through Facebook's own HD upload, so they keep up to 6144 pixels on the long side instead of being cut down to 2048. It's off by default and sits under Stories, next to `Upload Stories in HD`. (#725)
 
 ### Fixed
 

@@ -50,6 +50,7 @@ public final class FamilyNames {
     public static final String STORY_AUTO_ADVANCE = "Stop Story auto-advance";
     public static final String STORY_SEEN = "View stories anonymously";
     public static final String STORY_UPLOAD_HD = "Upload Stories in HD";
+    public static final String PHOTO_UPLOAD_HD = "Upload photos in HD";
     public static final String STORY_MUSIC_LENGTH = "Longer music on photo stories";
     public static final String STORIES_TRAY_CIRCLES = "Round stories tray";
     public static final String STORY_TAPS = "Story viewer taps";

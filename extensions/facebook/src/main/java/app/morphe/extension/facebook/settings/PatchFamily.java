@@ -118,6 +118,8 @@ public enum PatchFamily {
             Settings.VIEW_STORIES_ANONYMOUSLY, Settings.MARK_STORIES_SEEN),
     STORY_UPLOAD_HD(FamilyNames.STORY_UPLOAD_HD, "storyUploadHd", null,
             Settings.UPLOAD_STORIES_IN_HD),
+    PHOTO_UPLOAD_HD(FamilyNames.PHOTO_UPLOAD_HD, "photoUploadHd", null,
+            Settings.UPLOAD_PHOTOS_IN_HD),
     STORY_MUSIC_LENGTH(FamilyNames.STORY_MUSIC_LENGTH, "storyMusicLength", null,
             Settings.LONGER_STORY_MUSIC),
     STORIES_TRAY_CIRCLES(FamilyNames.STORIES_TRAY_CIRCLES, "storiesTrayCircles", null,

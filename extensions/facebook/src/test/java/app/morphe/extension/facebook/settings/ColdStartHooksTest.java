@@ -70,6 +70,7 @@ import app.morphe.extension.facebook.feed.AskBeforeLike;
 import app.morphe.extension.facebook.feed.SeenPostsForTests;
 import app.morphe.extension.facebook.feed.FeedGuardForTests;
 import app.morphe.extension.facebook.feed.HomeBack;
+import app.morphe.extension.facebook.feed.PhotoUploadForTests;
 import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.feed.ProfileSuggestionsForTests;
 import app.morphe.extension.facebook.feed.RelatedPosts;
@@ -409,6 +410,8 @@ public class ColdStartHooksTest {
         assertFalse("a story viewed before the context got the Mark as seen button", StorySeenForTests.pointsTheButton());
         assertEquals("a Story upload asked for high quality before the context said yes",
                 "standard", StoryUpload.quality("standard"));
+        assertFalse("a feed photo took the HD path before the context said yes",
+                PhotoUploadForTests.raisesAFeedPhoto());
         assertEquals("a photo's song picked before the context got the longer clip", 15000, StoryMusic.clipLength(15000));
         assertFalse("a story that finished before the context played again", StoryAdvance.loop());
         assertFalse("a story tap before the context was kept from Facebook", StoryTapsForTests.holdsATap());

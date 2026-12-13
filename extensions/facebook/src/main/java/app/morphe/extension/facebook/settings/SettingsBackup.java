@@ -258,6 +258,7 @@ public final class SettingsBackup {
             Settings.VIEW_STORIES_ANONYMOUSLY,
             Settings.MARK_STORIES_SEEN,
             Settings.UPLOAD_STORIES_IN_HD,
+            Settings.UPLOAD_PHOTOS_IN_HD,
             Settings.LONGER_STORY_MUSIC,
             Settings.STORIES_TRAY_CIRCLES,
             Settings.STORY_PLAY_BUTTON,

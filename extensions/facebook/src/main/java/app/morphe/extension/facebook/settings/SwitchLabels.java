@@ -158,6 +158,7 @@ final class SwitchLabels {
         if (setting == Settings.VIEW_STORIES_ANONYMOUSLY) return L10n.t("View stories anonymously");
         if (setting == Settings.MARK_STORIES_SEEN) return L10n.t("Mark as seen button");
         if (setting == Settings.UPLOAD_STORIES_IN_HD) return L10n.t("Upload Stories in HD");
+        if (setting == Settings.UPLOAD_PHOTOS_IN_HD) return L10n.t("Upload photos in HD");
         if (setting == Settings.LONGER_STORY_MUSIC) return L10n.t("Longer music on photo stories");
         if (setting == Settings.STORIES_TRAY_CIRCLES) return L10n.t("Round stories tray");
         if (setting == Settings.STORY_PLAY_BUTTON) return L10n.t("Story play button");

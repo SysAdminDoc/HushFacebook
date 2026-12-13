@@ -67,6 +67,7 @@ final class MetaSees {
             Settings.ANSWER_REWARDED_GAME_ADS,
             // Uploads sent larger than Facebook asks for.
             Settings.UPLOAD_STORIES_IN_HD,
+            Settings.UPLOAD_PHOTOS_IN_HD,
             Settings.ORIGINAL_CHAT_MEDIA,
             // A value in a query changed: told to skip a part, a flag answered for this account.
             Settings.HIDE_STORY_PROMPTS,
