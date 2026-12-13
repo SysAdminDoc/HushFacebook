@@ -61,6 +61,13 @@ public class SwitchLabelsTest {
                     assertTrue(setting.key, java.util.Arrays.asList(SettingsRows.aliases(row)).contains(SwitchLabels.title(setting)));
                     continue;
                 }
+                if (setting == Settings.AMOLED_BLACK
+                        && app.morphe.extension.facebook.theme.MaterialYouSwitch.switchedOn()) {
+                    // Material You (in this build with every other patch) recolours the same greys
+                    // and needs the black page, so the AMOLED switch has no row while it's on (#704).
+                    assertNull(setting.key, page.findPreference(setting.key));
+                    continue;
+                }
                 assertNotNull(setting.key, page.findPreference(setting.key));
                 assertEquals(setting.key, SwitchLabels.title(setting), page.findPreference(setting.key).getTitle());
             }
