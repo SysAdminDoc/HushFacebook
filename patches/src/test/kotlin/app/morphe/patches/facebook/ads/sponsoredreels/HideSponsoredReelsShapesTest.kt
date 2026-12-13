@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -234,6 +235,26 @@ class HideSponsoredReelsShapesTest {
     @Test
     fun `the idle query's executor call is the first SettableFuture call after its literal`() {
         assertEquals(1, idleExecutorCallIndex(idle(execute()), "idle"))
+    }
+
+    private fun builder(smali: String) = method(
+        "idle", listOf("Lfixture/Session;", "I"), "V", 6, static = false, smali = smali, definingClass = "Lfixture/IdleState;",
+    )
+
+    /** 590 builds the query in two methods (arm64 `LX/085B;->A02`, `LX/0AMA;->BOw`), so each is found by its shape. */
+    @Test
+    fun `a Reels video ad query builder holds the literal whole and asks for a SettableFuture after it`() {
+        assertTrue(buildsReelsVideoAdQuery(builder(execute())))
+        assertFalse("a longer name", buildsReelsVideoAdQuery(builder(execute(literal = "${REELS_VIDEO_AD_QUERY}V2"))))
+        assertFalse("no future asked for", buildsReelsVideoAdQuery(builder("const-string v0, \"$REELS_VIDEO_AD_QUERY\"\nreturn-void")))
+        assertFalse("a future asked for before it", buildsReelsVideoAdQuery(builder(
+            """
+                invoke-static { v0 }, Lfixture/Executor;->run(Ljava/lang/String;)$settableFuture
+                move-result-object v1
+                const-string v0, "$REELS_VIDEO_AD_QUERY"
+                return-void
+            """,
+        )))
     }
 
     /**

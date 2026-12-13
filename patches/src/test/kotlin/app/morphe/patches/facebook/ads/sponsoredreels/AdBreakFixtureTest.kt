@@ -61,13 +61,20 @@ class AdBreakFixtureTest {
             "armeabi-v7a" to ("LX/02Oi;" to 557),
             "arm64-v8a-minapi28-storeless" to ("LX/02PT;" to 559),
         ),
+        // 590's fetch (arm64 `LX/0br2;->A05`) sends the video query through `LX/07kx;->A04`.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to ("LX/02HW;" to 499),
+            "armeabi-v7a" to ("LX/02HW;" to 499),
+        ),
     )
+
+    /** How many methods build the Reels ads' own video ad query: 589's idle state (`LX/06Nk;->A0E`), 590's `LX/085B;->A02` and `LX/0AMA;->BOw`. */
+    private val reelsQueries = mapOf("589.0.0.103.55" to 1, "590.1.0.55.111" to 2)
 
     @Before
     @After
     fun forgetMatches() {
         AdBreakFetchFingerprint.clearMatch()
-        ReelsVideoAdQueryFingerprint.clearMatch()
         ExtendedBreakQueryFingerprint.clearMatch()
         UnresolvedAdStateFingerprint.clearMatch()
     }
@@ -122,9 +129,11 @@ class AdBreakFixtureTest {
                 assertTrue("$name: the banner helper answers a future (${banner.returnType})", banner.returnType == listenable || banner.returnType == settable)
                 assertEquals("$name: the type the server API's video query declares", videoType, video.returnType)
 
+                // 589 builds the Reels ads' own video ad query in one void method, 590 in two answering its future.
                 val idle = FixtureDex.classesHolding(bundle, REELS_VIDEO_AD_QUERY)
-                    .flatMap { owner -> owner.methods.filter { holdsString(it, REELS_VIDEO_AD_QUERY) && it.returnType == "V" } }
-                assertEquals("$name: one void method builds the idle video ad query", 1, idle.size)
+                    .flatMap { owner -> owner.methods.filter(::buildsReelsVideoAdQuery) }
+                assertEquals("$name: the methods building the Reels video ad query", reelsQueries.getValue(version), idle.size)
+                assertTrue("$name: each holds the query whole", idle.all { holdsString(it, REELS_VIDEO_AD_QUERY) })
                 val extended = FixtureDex.classesHolding(bundle, EXTENDED_BREAK_QUERY)
                     .flatMap { owner -> owner.methods.filter { holdsString(it, EXTENDED_BREAK_QUERY) && holdsString(it, EXTENDED_BREAK_FETCH_LOG) && it.returnType == "V" } }
                 assertEquals("$name: one void method builds the extended break query", 1, extended.size)
@@ -149,9 +158,10 @@ class AdBreakFixtureTest {
                 val ticksBefore = states.values.flatMap { it.methods }
                     .filter { it.returnType == "J" && it.parameterTypes.size == 2 && it.parameterTypes[1].toString() == "I" && it.implementation != null }
                     .associate { it.key() to it.code().count { instruction -> instruction.opcode != Opcode.NOP } }
-                val idleCall = idleExecutorCallIndex(idle.single().code(), name)
+                // A Reels query the server API answers a ListenableFuture with is held at its head instead.
+                val idleHeld = idle.filterNot { it.definingClass == video.definingClass && it.returnType == listenable }
+                    .map { Quad("idle ${it.definingClass}->${it.name}", it, idleExecutorCallIndex(it.code(), name), it.code().count { op -> op.opcode != Opcode.NOP }) }
                 val extendedCall = idleExecutorCallIndex(extended.single().code(), name, EXTENDED_BREAK_QUERY)
-                val idleSize = idle.single().code().count { it.opcode != Opcode.NOP }
                 val extendedSize = extended.single().code().count { it.opcode != Opcode.NOP }
                 val videoQueries = classes.single { it.type == video.definingClass }.methods.filter { it.returnType == videoType }
                 assertEquals("$name: the server API's queries declaring $videoType", listOf(video.name), videoQueries.map { it.name })
@@ -190,9 +200,8 @@ class AdBreakFixtureTest {
                 // The video, idle and extended executor calls become the failed future, same size, move-result kept.
                 for ((label, original, call, size) in listOf(
                     Quad("video", videoQueries.single(), videoCall, videoSize),
-                    Quad("idle", idle.single(), idleCall, idleSize),
                     Quad("extended", extended.single(), extendedCall, extendedSize),
-                )) {
+                ) + idleHeld) {
                     val code = patched(original).code()
                     assertEquals("$name: $label call", "${original.definingClass}->$FAILED_FUTURE()$settable", code[call].call.toString())
                     assertEquals("$name: $label call is static", Opcode.INVOKE_STATIC, code[call].opcode)
