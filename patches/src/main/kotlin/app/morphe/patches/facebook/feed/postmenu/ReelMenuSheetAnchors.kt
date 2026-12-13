@@ -68,6 +68,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * (LX/0b6s;->A00(CallerContext, LX/0b1J, ...)), as the section lists' rows are. Every caller hands
  * that row to a column's add (LX/02gF;->A1w), which skips a null, so the patch asks the extension
  * first thing in that method and answers no row for a picked kind.
+ *
+ * 589 (2026-12-13, #705) lays the sheet out in one method (LX/0J7L;->A0p(LX/01xg;), 590's
+ * LX/0LwA;->A0r): it reads each section's rows with the rows method, splits and joins some groups,
+ * and puts each group in a card of its own, every row built by that one static method
+ * (LX/0JeZ;->A00), whose row (LX/0J5L) holds its model in a field. So a group's order can't move a
+ * row above another card's. The patch tells the extension when that method starts and ends and hands
+ * it every row the builder answers in between, and the extension moves the models between those rows
+ * in the list's order before anything is drawn.
  */
 
 internal const val POST_MENU_REEL_PREFERENCES_HIDDEN = "$POST_MENU_ITEMS->reelPreferencesHidden()Z"
@@ -83,6 +91,11 @@ internal const val REEL_NOT_INTERESTED = "fds_control_type_preference_signal_neg
 
 internal const val POST_MENU_REEL_ROWS =
     "$POST_MENU_ITEMS->reelRows(Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;"
+
+internal const val POST_MENU_REEL_SHEET_STARTS =
+    "$POST_MENU_ITEMS->reelSheetStarts(Ljava/lang/String;Ljava/lang/String;)V"
+internal const val POST_MENU_REEL_SHEET_ENDS = "$POST_MENU_ITEMS->reelSheetEnds()V"
+internal const val POST_MENU_REEL_ROW_BUILT = "$POST_MENU_ITEMS->reelRowBuilt(Ljava/lang/Object;)V"
 
 /** The helper the patch adds to the section class. */
 internal const val REEL_ROWS_HELPER = "hushfacebookReelMenuRows"
@@ -371,5 +384,68 @@ internal fun BytecodePatchContext.hookReelRowBuilder(builder: Method, sheet: Ree
             return-object v0
         """,
         ExternalLabel("build", method.getInstruction(0)),
+    )
+}
+
+/** Whether this call is [method]: the same class, name, parameters and answer. */
+private fun MethodReference.sameAs(method: MethodReference): Boolean =
+    definingClass == method.definingClass && name == method.name && returnType == method.returnType &&
+        parameterTypes.map { it.toString() } == method.parameterTypes.map { it.toString() }
+
+/**
+ * Whether [method] lays a reel More sheet out in its cards: an instance method taking one parameter
+ * and answering one of Facebook's classes that reads a section's rows with [sheet]'s rows method and
+ * builds rows with [builder] itself.
+ */
+internal fun laysOutReelSheet(method: Method, sheet: ReelMenuSheet, builder: MethodReference): Boolean {
+    if (AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.size != 1 || !ownClass(method.returnType)) {
+        return false
+    }
+    val calls = method.implementation?.instructions?.mapNotNull { it.called() } ?: return false
+    return calls.any { it.sameAs(sheet.rows) } && calls.any { it.sameAs(builder) }
+}
+
+/**
+ * Finds the method laying the reel More sheet out in its cards. Refuses unless exactly one reads the
+ * sections' rows and builds rows with [builder], with two registers of its own for the model's names.
+ */
+internal fun BytecodePatchContext.findReelSheetLayout(sheet: ReelMenuSheet, builder: Method): Method {
+    val layouts = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(builder.definingClass)) { owner ->
+        if (owner.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        owner.methods.filterTo(layouts) { laysOutReelSheet(it, sheet, builder) }
+    }
+    val layout = layouts.singleOrNull()
+        ?: refuseReelSheet("expected one method laying the sheet's cards out with ${builder.definingClass}->${builder.name}, found ${layouts.size}")
+    val parameterRegisters = 1 + layout.parameterTypes.size + layout.parameterTypes.count { it.toString() == "J" || it.toString() == "D" }
+    if (layout.implementation!!.registerCount - parameterRegisters < 2) {
+        refuseReelSheet("${layout.definingClass}->${layout.name} has no room for the patch's names")
+    }
+    return layout
+}
+
+/**
+ * Tells the extension when [layout] starts, with the names it reads a row's model by, hands it each
+ * row [builder] answers, and tells it when [layout] ends, at each return's control flow label.
+ */
+internal fun BytecodePatchContext.hookReelSheetLayout(layout: Method, builder: Method, sheet: ReelMenuSheet) {
+    val rows = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
+    val built = rows.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
+    for (index in built.asReversed()) {
+        val row = rows.getInstruction<OneRegisterInstruction>(index).registerA
+        rows.addInstructionsAtControlFlowLabel(index, "invoke-static/range { v$row .. v$row }, $POST_MENU_REEL_ROW_BUILT")
+    }
+    val method = mutableClassDefBy(layout.definingClass).findMutableMethodOf(layout)
+    val ends = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
+    for (index in ends.asReversed()) {
+        method.addInstructionsAtControlFlowLabel(index, "invoke-static { }, $POST_MENU_REEL_SHEET_ENDS")
+    }
+    method.addInstructions(
+        0,
+        """
+            const-string v0, "${javaName(sheet.model)}"
+            const-string v1, "${sheet.idMethod}"
+            invoke-static { v0, v1 }, $POST_MENU_REEL_SHEET_STARTS
+        """,
     )
 }

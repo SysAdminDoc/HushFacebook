@@ -49,7 +49,13 @@ val postMenuItemsPatch = patch(
         }
         if (sheet != null) {
             try {
-                hookReelRowBuilder(findReelRowBuilder(sheet), sheet)
+                val builder = findReelRowBuilder(sheet)
+                try {
+                    hookReelSheetLayout(findReelSheetLayout(sheet, builder), builder, sheet)
+                } catch (moved: PatchException) {
+                    patchLog.warning("${moved.message}. A reel's More sheet takes 3-dot menu order within each card only.")
+                }
+                hookReelRowBuilder(builder, sheet)
             } catch (moved: PatchException) {
                 patchLog.warning("${moved.message}. A reel's More sheet keeps its top card's rows.")
             }

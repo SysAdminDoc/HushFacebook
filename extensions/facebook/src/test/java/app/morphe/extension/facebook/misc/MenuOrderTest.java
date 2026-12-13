@@ -344,6 +344,89 @@ public class MenuOrderTest {
                 PostMenuItems.reelRows(reelGroup(), REEL_MODEL, "A04"));
     }
 
+    /** Stands in for 589's LX/0J5L, the row a reel sheet builds from each model, holding it in a field. */
+    static final class BuiltRow {
+        final Object A00 = new Object();
+        ReelModel A01;
+
+        BuiltRow(ReelModel model) {
+            A01 = model;
+        }
+    }
+
+    /** A reel More sheet laid out the way 589's LX/0J7L;->A0p does it: its hook, each row built in turn, its end. */
+    private static List<BuiltRow> layOut(ReelModel... models) {
+        PostMenuItems.reelSheetStarts(REEL_MODEL, "A04");
+        List<BuiltRow> built = new ArrayList<>();
+        for (ReelModel model : models) {
+            BuiltRow row = new BuiltRow(model);
+            PostMenuItems.reelRowBuilt(row);
+            built.add(row);
+        }
+        PostMenuItems.reelSheetEnds();
+        return built;
+    }
+
+    private static List<Object> modelsOf(List<BuiltRow> rows) {
+        List<Object> models = new ArrayList<>();
+        for (BuiltRow row : rows) models.add(row.A01);
+        return models;
+    }
+
+    private final ReelRow reelReport = new ReelRow("Report", "fds_control_type_report");
+    private final ReelRow yourAlgorithm = new ReelRow("Your algorithm", "fds_control_type_tune_your_algorithm");
+
+    /**
+     * #705 (12-13), "the order doesn't apply on reels": the sheet builds each card from a group of its
+     * own, so Report, listed first, stayed at the bottom of the second card. The rows the list names
+     * now go first across the cards, in its order, the rest follow in Facebook's order, and the top
+     * card's Your algorithm keeps its place.
+     */
+    @Test
+    public void aListedRowGoesAboveTheOtherCardsRowsOnAReel() {
+        PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
+        Settings.MENU_ORDER.save(MenuOrder.stored(Collections.emptyList(), Arrays.asList("REPORT", "DOWNLOAD")));
+        // The top card's row, a card of Playback speed, Download and Clear mode, then one of Captions and Report.
+        List<BuiltRow> rows = layOut(yourAlgorithm, reelSpeed, reelDownload, clearMode, captions, reelReport);
+        assertEquals(Arrays.asList(yourAlgorithm, reelReport, reelDownload, reelSpeed, clearMode, captions), modelsOf(rows));
+        String line = null;
+        for (String status : HookStatus.report()) {
+            if (status.contains(PostMenuItems.REEL_SHEET_ORDERED)) line = status;
+        }
+        assertTrue(String.join("\n", HookStatus.report()), line != null && line.contains(PostMenuItems.REEL_SHEET_ORDERED + " 1"));
+
+        // Each group comes in its order first, which the sheet's order then keeps.
+        assertEquals(Arrays.asList(reelDownload, reelSpeed, clearMode),
+                PostMenuItems.reelRows(Arrays.asList(reelSpeed, reelDownload, clearMode), REEL_MODEL, "A04"));
+        rows = layOut(yourAlgorithm, reelDownload, reelSpeed, clearMode, captions, reelReport);
+        assertEquals(Arrays.asList(yourAlgorithm, reelReport, reelDownload, reelSpeed, clearMode, captions), modelsOf(rows));
+    }
+
+    @Test
+    public void nothingListedPausedOrOutOfTheBuildAReelSheetIsFacebooks() {
+        PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
+        List<Object> facebook = Arrays.asList(reelSpeed, clearMode, reelReport);
+        assertEquals("nothing listed", facebook, modelsOf(layOut(reelSpeed, clearMode, reelReport)));
+        Settings.MENU_ORDER.save(MenuOrder.stored(Collections.singletonList("REPORT"), Collections.emptyList()));
+        assertEquals("only the post menu's list", facebook, modelsOf(layOut(reelSpeed, clearMode, reelReport)));
+
+        Settings.MENU_ORDER.save(MenuOrder.stored(Collections.emptyList(), Collections.singletonList("REPORT")));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused", facebook, modelsOf(layOut(reelSpeed, clearMode, reelReport)));
+        PauseForTests.resume();
+        PatchFamilyForTests.carry();
+        assertEquals("out of the build", facebook, modelsOf(layOut(reelSpeed, clearMode, reelReport)));
+        PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
+
+        // A row built while no sheet is being laid out is left alone, and so is the next sheet's end.
+        BuiltRow alone = new BuiltRow(clearMode);
+        PostMenuItems.reelRowBuilt(alone);
+        PostMenuItems.reelSheetEnds();
+        assertSame(clearMode, alone.A01);
+        assertEquals("the control: running, Report goes first", Arrays.asList(reelReport, reelSpeed, clearMode),
+                modelsOf(layOut(reelSpeed, clearMode, reelReport)));
+    }
+
     @Test
     public void nothingListedPausedOrOutOfTheBuildAReelGroupIsFacebooks() {
         PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);

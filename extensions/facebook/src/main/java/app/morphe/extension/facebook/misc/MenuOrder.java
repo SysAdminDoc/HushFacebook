@@ -25,7 +25,9 @@ import app.morphe.extension.shared.L10n;
  *
  * <p>The menus reach the extension in parts, so a row moves within its own part. A post's sheet
  * comes as its first page and its More options list ({@link PostMenuItems#arrange}), a reel's More
- * sheet as one list per group of rows ({@link PostMenuItems#reelRows}). Interested, Not interested
+ * sheet as one list per group of rows ({@link PostMenuItems#reelRows}). Once a reel's sheet has built
+ * the rows of all its cards, their models move between them too ({@link PostMenuItems#reelSheetEnds}),
+ * so on a reel a listed row goes above the other cards' rows, each card keeping its size. Interested, Not interested
  * and Manage your Feed sit in a card of their own above them. Interested and Not interested can be
  * listed, and take their place in their own part; one that isn't listed stays first in it. Manage
  * your Feed is never listed.

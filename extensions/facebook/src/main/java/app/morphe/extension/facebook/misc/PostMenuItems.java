@@ -78,6 +78,11 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * Share, STORY_MINUS_CIRCLE_104 for Not interested. A story kind never names a post's or a reel's
  * row, so a row picked there stays in a story's menu, and the other way round. Hushfacebook's own
  * Save photo item has no kind; its switch is Save any story's.
+ *
+ * <p>The reel sheet lays its groups out as cards, each row built from its model by one method. 3-dot
+ * menu order puts each group in order as it's listed ({@link #reelRows}), then moves the models
+ * between the rows built for the whole sheet ({@link #reelSheetEnds}), so a listed row goes above
+ * another card's rows too (#705).
  */
 public final class PostMenuItems {
     /** Counted under the patch's name each time a sheet loses a row. */
@@ -164,6 +169,15 @@ public final class PostMenuItems {
 
     /** Counted for each group of a reel's More sheet 3-dot menu order changed (#705). */
     static final String REEL_ORDERED = "Reel menu group put in your order";
+
+    /** Counted for each reel More sheet whose rows 3-dot menu order moved between its cards (#705). */
+    static final String REEL_SHEET_ORDERED = "Reel menu put in your order across its cards";
+
+    /** The most rows noted for one reel More sheet; a sheet has a dozen or two. */
+    static final int MAX_SHEET_ROWS = 64;
+
+    /** The rows built for the reel More sheet being laid out now on this thread, oldest first. */
+    private static final ThreadLocal<SheetRows> sheetRows = new ThreadLocal<>();
 
     /**
      * At most this many kinds are written down, so a renamed enum can't grow the setting forever.
@@ -341,6 +355,111 @@ public final class PostMenuItems {
             HookStatus.threw(FAMILY, "reel menu items", failure);
             return rows;
         }
+    }
+
+    /** The rows built while one reel More sheet is laid out, with the names its models are read by. */
+    private static final class SheetRows {
+        final String model;
+        final String idMethod;
+        final List<Object> rows = new ArrayList<>();
+
+        SheetRows(String model, String idMethod) {
+            this.model = model;
+            this.idMethod = idMethod;
+        }
+    }
+
+    /**
+     * Injection point, first thing in the method that lays a reel More sheet out in its cards (589
+     * LX/0J7L;->A0p), handed the row model's class (Java's name for it) and its id method. With a
+     * 3-dot menu order for reels, the rows built from here on are noted. Never throws.
+     */
+    public static void reelSheetStarts(@Nullable String model, @Nullable String idMethod) {
+        sheetRows.remove();
+        // PatchFamily names Settings, which mustn't load before the extension has its context.
+        if (model == null || idMethod == null || !Utils.settingsReady()) return;
+        try {
+            if (!PatchFamily.POST_MENU_ITEMS.inBuild() || MenuOrder.reelOrder().isEmpty()) return;
+            sheetRows.set(new SheetRows(model, idMethod));
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel menu order", failure);
+        }
+    }
+
+    /**
+     * Injection point, in front of each return of the method that turns one row model into a row of
+     * a reel More sheet (589 LX/0JeZ;->A00), handed the row it answers. Notes it while a sheet is
+     * being laid out. Never throws.
+     */
+    public static void reelRowBuilt(@Nullable Object row) {
+        SheetRows sheet = sheetRows.get();
+        if (sheet != null && row != null && sheet.rows.size() < MAX_SHEET_ROWS) sheet.rows.add(row);
+    }
+
+    /**
+     * Injection point, in front of each return of the method {@link #reelSheetStarts} opens. Facebook
+     * builds each card of the sheet from a group of rows of its own, so a group's order alone can't
+     * move a row above another card's (#705, 12-13). Here every row the sheet built has its model
+     * handed on, so the rows the list names come first across the whole sheet, in its order, and the
+     * rest follow in Facebook's order. Each card keeps as many rows as it had. Never throws.
+     */
+    public static void reelSheetEnds() {
+        SheetRows sheet = sheetRows.get();
+        if (sheet == null) return;
+        sheetRows.remove();
+        try {
+            if (!orderAcross(sheet.rows, reelModel(sheet.model, sheet.idMethod), sheet.idMethod, MenuOrder.reelOrder())) {
+                return;
+            }
+            HookStatus.bound(FAMILY, "reel menu order");
+            HookStatus.counted(FAMILY, REEL_SHEET_ORDERED);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel menu order", failure);
+        }
+    }
+
+    /**
+     * Hands the models of [rows], the rows one sheet built in the order it built them, on between them
+     * so the kinds [order] lists come first, in its order, and every other row keeps its turn after
+     * them. A row holds its [model] in a field. The top card's rows (Interested, Not interested and
+     * Your algorithm) keep theirs, and no model moves into them. Answers whether a row changed.
+     */
+    static boolean orderAcross(List<Object> rows, Class<?> model, String idMethod, List<String> order)
+            throws ReflectiveOperationException {
+        if (order.isEmpty() || rows.size() < 2) return false;
+        List<Object> holders = new ArrayList<>();
+        List<Field> slots = new ArrayList<>();
+        List<Object> models = new ArrayList<>();
+        List<String> places = new ArrayList<>();
+        for (Object row : rows) {
+            Field slot = modelSlot(row.getClass(), model);
+            Object meta = slot == null ? null : slot.get(row);
+            if (meta == null) continue;
+            String id = idOf(meta, idMethod);
+            String kind = reelKind(id, iconTells(id) ? reelIcon(meta) : null);
+            if (kind != null && MenuOrder.CARD.contains(kind)) continue;
+            holders.add(row);
+            slots.add(slot);
+            models.add(meta);
+            places.add(kind != null ? kind : MenuOrder.reelOwnKind(id));
+        }
+        List<Object> sorted = MenuOrder.sorted(models, places, order);
+        if (sorted == null) return false;
+        for (int i = 0; i < sorted.size(); i++) {
+            if (sorted.get(i) != models.get(i)) slots.get(i).set(holders.get(i), sorted.get(i));
+        }
+        return true;
+    }
+
+    /** The field a row of class [type] holds its [model] in, or null when it holds none in a field. */
+    @Nullable
+    private static Field modelSlot(Class<?> type, Class<?> model) {
+        Object way = reelModels.get(type);
+        if (way == null) {
+            way = wayToModel(type, model);
+            reelModels.put(type, way);
+        }
+        return way instanceof Field ? (Field) way : null;
     }
 
     /**
@@ -1160,6 +1279,7 @@ public final class PostMenuItems {
         reelModelClass = null;
         reelIdName = null;
         storyFields.clear();
+        sheetRows.remove();
     }
 
     /**

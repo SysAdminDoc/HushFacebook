@@ -302,6 +302,79 @@ class PostMenuItemsFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
+    /** GOTO_16 and GOTO_32 read as GOTO: an insert can push a branch past a plain goto's reach. */
+    private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+
+    /** #705 (12-13): the sheet's layout hands every row it builds to the extension, which orders them across the cards. */
+    @Test
+    fun `each declared build's reel sheet layout hands the extension every row it builds`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val loggerClasses = classesNaming(bundle, REEL_INTERESTED)
+                val byType = loggerClasses.associateBy { it.type }
+                val resolve: (MethodReference) -> Method? = { call -> byType[call.definingClass]?.let { resolveStatic(it, call) } }
+                val sheet = loggerClasses.flatMap { owner -> owner.methods.filter { !isStringTable(it) }.mapNotNull { reelSheetOf(it, resolve) } }
+                    .distinctBy { "${it.rows}|${it.model}->${it.idMethod}" }.single()
+                val builder = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it.toString() == sheet.model } }) {
+                    buildsReelRow(it, sheet.model)
+                }.single()
+                val layouts = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it.toString() == builder.definingClass } }) {
+                    laysOutReelSheet(it, sheet, builder)
+                }
+                assertEquals("$name: methods laying the sheet out with ${builder.definingClass}->${builder.name}", 1, layouts.size)
+                val layout = layouts.single()
+
+                val pool = (loggerClasses + ExtensionDex.classDef(SETTINGS_STATUS)).associateByTo(mutableMapOf()) { it.type }
+                pool += FixtureDex.classes(bundle, setOf(builder.definingClass, sheet.model, layout.definingClass))
+                val context = PatchContexts.of(pool.values)
+                val rowBuilder = context.findReelRowBuilder(sheet)
+                val found = context.findReelSheetLayout(sheet, rowBuilder)
+                assertEquals("$name: the patch finds the same layout", "${layout.definingClass}->${layout.name}",
+                    "${found.definingClass}->${found.name}")
+                context.hookReelSheetLayout(found, rowBuilder, sheet)
+
+                val original = layout.code()
+                val patched = context.mutableClassDefBy(layout.definingClass).method(layout).code()
+                val returns = original.count { it.opcode == Opcode.RETURN_OBJECT }
+                assertTrue("$name: the layout has no returns", returns > 0)
+                assertEquals("$name: the start in front and an end before each return", original.size + 3 + returns, patched.size)
+                assertEquals("$name: the start hands the names the extension reads a model by", listOf(javaName(sheet.model), sheet.idMethod),
+                    patched.subList(0, 2).map { it.text() })
+                assertEquals("$name: then starts", POST_MENU_REEL_SHEET_STARTS, patched[2].called())
+                patched.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.forEach { (at, _) ->
+                    assertEquals("$name: the end before the return at $at", POST_MENU_REEL_SHEET_ENDS, patched[at - 1].called())
+                }
+                assertEquals("$name: the layout's own code is kept", original.map { kind(it.opcode) },
+                    patched.drop(3).filterNot { it.called() == POST_MENU_REEL_SHEET_ENDS }.map { kind(it.opcode) })
+
+                val stock = builder.code()
+                val rows = context.mutableClassDefBy(builder.definingClass).method(builder).code()
+                val built = stock.count { it.opcode == Opcode.RETURN_OBJECT }
+                assertEquals("$name: the builder hands each row on before its return", stock.size + built, rows.size)
+                rows.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.forEach { (at, ret) ->
+                    val answer = (ret as OneRegisterInstruction).registerA
+                    val call = rows[at - 1]
+                    assertEquals("$name: the row goes to the extension before return v$answer", POST_MENU_REEL_ROW_BUILT, call.called())
+                    assertEquals("$name: the row handed is v$answer", listOf(answer, 1),
+                        listOf((call as RegisterRangeInstruction).startRegister, call.registerCount))
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `the extension has the reel sheet layout's hooks`() {
+        val methods = ExtensionDex.classDef(POST_MENU_ITEMS).methods
+        assertEquals(POST_MENU_REEL_SHEET_STARTS, methods.singleOrNull { it.name == "reelSheetStarts" }?.descriptor())
+        assertEquals(POST_MENU_REEL_SHEET_ENDS, methods.singleOrNull { it.name == "reelSheetEnds" }?.descriptor())
+        assertEquals(POST_MENU_REEL_ROW_BUILT, methods.singleOrNull { it.name == "reelRowBuilt" }?.descriptor())
+    }
+
     @Test
     fun `the extension has the reel sheet header's hooks`() {
         val methods = ExtensionDex.classDef(POST_MENU_ITEMS).methods
