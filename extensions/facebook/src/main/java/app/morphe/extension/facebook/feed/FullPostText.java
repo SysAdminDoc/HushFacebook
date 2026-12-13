@@ -73,6 +73,9 @@ public final class FullPostText {
     /** The member the report names once a post's text has gone through Plain post text, and its count. */
     static final String PLAIN = "post text made plain";
 
+    /** The member the report names once a styled post's size has gone through Plain post text, and its count. */
+    static final String PLAIN_SIZE = "styled post size made plain";
+
     /** The key a story's id is cached under on its GraphQL model (Facebook's own truncation map reads it, 585). */
     static final int STORY_ID = 0xe6297af8;
 
@@ -97,6 +100,8 @@ public final class FullPostText {
     private static volatile boolean reelLogged;
 
     private static volatile boolean plainLogged;
+
+    private static volatile boolean plainSizeLogged;
 
     private FullPostText() {
     }
@@ -237,6 +242,31 @@ public final class FullPostText {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAIN, failure);
             return text;
+        }
+    }
+
+    /**
+     * The hook on the size a styled post asks for, right before Facebook hands it to the post's text
+     * (#639, 2026-12-13: "it still appears quite large"). A short post its writer gave a text style
+     * when posting shows at the size the style picks, up to 36 sp, and no span carries that size, so
+     * {@link #plain} never saw it. With Plain post text on, the answer is 0, which the text reads as
+     * no size of its own, so the post shows at the size every other post has. Off, or for a post
+     * with no size of its own, the size itself comes back.
+     */
+    public static int plainSize(int size) {
+        try {
+            HookStatus.bound(FAMILY, PLAIN_SIZE);
+            if (size == 0 || !Utils.settingsReady() || !Settings.PLAIN_POST_TEXT.get()) return size;
+            HookStatus.invoked(FAMILY);
+            HookStatus.counted(FAMILY, PLAIN_SIZE);
+            if (!plainSizeLogged) {
+                plainSizeLogged = true;
+                Logger.printDebug(() -> "Full post text: a styled post shows at the regular size");
+            }
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAIN_SIZE, failure);
+            return size;
         }
     }
 

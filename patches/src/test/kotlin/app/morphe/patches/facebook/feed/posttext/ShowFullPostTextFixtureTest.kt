@@ -202,6 +202,12 @@ class ShowFullPostTextFixtureTest {
 
     private fun Instruction.names(call: String) = (this as? ReferenceInstruction)?.reference?.toString() == call
 
+    /** GOTO_16 and GOTO_32 read as GOTO: an insert can push a branch past a plain goto's reach. */
+    private fun kind(instruction: Instruction): Opcode = when (instruction.opcode) {
+        Opcode.GOTO_16, Opcode.GOTO_32 -> Opcode.GOTO
+        else -> instruction.opcode
+    }
+
     /** How many branches and gotos in [code] land on [index]. */
     private fun jumpsInto(code: List<Instruction>, index: Int): Int {
         val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
@@ -241,8 +247,13 @@ class ShowFullPostTextFixtureTest {
                 if (found.any { isStringTable(it) && loadsString(it, TOGGLE) }) {
                     assertTrue("$name: a string table holds the toggle, but nothing asks it for it", askers.isNotEmpty())
                 }
+                // Plain post text's size (#639): one render sets a styled post's size, on both ABIs.
+                val styled = FixtureDex.methodsWhere(bundle, { true }) {
+                    !it.definingClass.startsWith(EXTENSION_CLASSES) && styledSize(it) != null
+                }
+                assertEquals("$name: places a styled post's size is set", 1, styled.size)
                 val classes = FixtureDex.classes(bundle, foldTypes(found) + cut.method.definingClass + captionTypes(bundle, found) +
-                    askers.map { it.definingClass } + listOfNotNull(wrapper?.definingClass))
+                    askers.map { it.definingClass } + listOfNotNull(wrapper?.definingClass) + styled.single().definingClass)
 
                 // Negative control: without the state class that flips it, no caption state is taken.
                 val stateless = PatchContexts.of(classes.filterKeys { it !in states }.values.toList())
@@ -266,8 +277,29 @@ class ShowFullPostTextFixtureTest {
                 val prop = captionOriginal[caption.index]
                 assertEquals("$name: the caption's prop is read", Opcode.IGET_BOOLEAN, prop.opcode)
                 assertEquals(captionComponent, ((prop as ReferenceInstruction).reference as FieldReference).definingClass)
+                val size = context.methodsWithString(STYLED_FONT).mapNotNull(::styledSize).single()
+                val sizeOriginal = size.method.code()
 
                 showFullPostTextPatch.execute(context)
+
+                // A styled post's size goes through the extension right before it's stored, and every
+                // jump that went to the store lands on the hook.
+                val sizePatched = context.mutableClassDefBy(size.method.definingClass).methods.single {
+                    it.name == size.method.name && it.parameterTypes == size.method.parameterTypes
+                }.code()
+                assertEquals("$name: two instructions for the styled size", sizeOriginal.size + 2, sizePatched.size)
+                assertTrue("$name: the styled size isn't made plain", sizePatched[size.index].names(PLAIN_SIZE))
+                assertEquals(size.register to 1,
+                    (sizePatched[size.index] as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
+                assertEquals(Opcode.MOVE_RESULT, sizePatched[size.index + 1].opcode)
+                assertEquals(size.register, (sizePatched[size.index + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the size is stored right after", Opcode.IPUT, sizePatched[size.index + 2].opcode)
+                assertEquals(size.register, (sizePatched[size.index + 2] as TwoRegisterInstruction).registerA)
+                assertEquals("$name: the rest of the styled post's render is Facebook's", sizeOriginal.map(::kind),
+                    sizePatched.filterIndexed { at, _ -> at != size.index && at != size.index + 1 }.map(::kind))
+                assertEquals("$name: jumps onto the styled size's hook", jumpsInto(sizeOriginal, size.index),
+                    jumpsInto(sizePatched, size.index))
+                assertEquals("$name: jumps past the styled size's hook", 0, jumpsInto(sizePatched, size.index + 2))
 
                 // A reel caption's first "expanded" goes through the extension right after the prop is read.
                 val captionPatched = context.mutableClassDefBy(caption.method.definingClass).methods.single {

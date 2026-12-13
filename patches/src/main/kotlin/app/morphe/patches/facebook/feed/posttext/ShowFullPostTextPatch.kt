@@ -77,6 +77,13 @@ internal const val FIRST_STATE = "$FULL_POST_TEXT->allowTruncation(Z)Z"
 internal const val TAP = "$FULL_POST_TEXT->truncation(Ljava/lang/Object;Z)V"
 internal const val CAPTION_FIRST_STATE = "$FULL_POST_TEXT->reelCaptionExpanded(Z)Z"
 internal const val PLAIN_TEXT = "$FULL_POST_TEXT->plain($SPANNABLE)$SPANNABLE"
+internal const val PLAIN_SIZE = "$FULL_POST_TEXT->plainSize(I)I"
+
+/** The font name a post's text style can pick, which the styled post's render loads beside its size (589). */
+internal const val STYLED_FONT = "light"
+private const val TYPEFACE = "Landroid/graphics/Typeface;"
+private const val TYPEFACE_BY_NAME = "$TYPEFACE->create(Ljava/lang/String;I)$TYPEFACE"
+private const val ALIGN_CENTER = "Landroid/text/Layout\$Alignment;->ALIGN_CENTER:Landroid/text/Layout\$Alignment;"
 
 private const val BOOLEAN = "Ljava/lang/Boolean;"
 private const val BOOLEAN_VALUE = "$BOOLEAN->booleanValue()Z"
@@ -297,6 +304,7 @@ val showFullPostTextPatch = patch(
         }
         // Last, so the indexes the cut was read at above still hold.
         addPlainText(builder)
+        addPlainSize()
         enableStatus("fullPostText")
     }
 }
@@ -345,6 +353,58 @@ internal fun BytecodePatchContext.addPlainText(builder: Method) {
     if (hooked == 0) {
         patchLog.warning("$PATCH: found no place a post's whole text is built, so Plain post text leaves an opened post as it is")
     }
+}
+
+/** Where a styled post's size is set: [method] stores it from [register] at [index]. */
+internal class StyledSize(val method: Method, val index: Int, val register: Int)
+
+/**
+ * The size store in [method], when it's shaped like the render of a short post its writer gave a
+ * text style (589 `LX/03pE;->render`, both ABIs): the style's size, alignment and font go onto the
+ * post's text component, so it loads [STYLED_FONT], makes a Typeface from a name, reads
+ * ALIGN_CENTER, and stores a Typeface and exactly one int into the same class. That int is the
+ * text's size, which the component reads as its own size when it's 0. It's a component's render,
+ * a name Litho keeps: the method that reads the style off the post (589 `LX/05RJ;->A01`) has the
+ * same marks. Null for any other method.
+ */
+internal fun styledSize(method: Method): StyledSize? {
+    if (method.name != "render") return null
+    val code = method.implementation?.instructions?.toList() ?: return null
+    if (!loadsString(method, STYLED_FONT)) return null
+    fun refers(reference: String) = code.any { (it as? ReferenceInstruction)?.reference?.toString() == reference }
+    if (!refers(TYPEFACE_BY_NAME) || !refers(ALIGN_CENTER)) return null
+    val component = code.filter { it.opcode == Opcode.IPUT_OBJECT }
+        .map { (it as ReferenceInstruction).reference as FieldReference }
+        .filter { it.type == TYPEFACE }.map { it.definingClass }.distinct().singleOrNull() ?: return null
+    val stores = code.withIndex().filter { (_, instruction) ->
+        instruction.opcode == Opcode.IPUT &&
+            ((instruction as ReferenceInstruction).reference as FieldReference).let { it.definingClass == component && it.type == "I" }
+    }
+    val (index, store) = stores.singleOrNull() ?: return null
+    return StyledSize(method, index, (store as TwoRegisterInstruction).registerA)
+}
+
+/**
+ * Plain post text's size (#639, 2026-12-13): a short post its writer gave a text style shows at the
+ * size the style picks, up to 36 sp, and no span carries it, so [addPlainText] never saw it. The
+ * size goes through the extension right before it's stored, and an answer of 0 leaves the post at
+ * the size every other post's text has. Jumps onto the store land on the hook.
+ */
+internal fun BytecodePatchContext.addPlainSize() {
+    val found = methodsWithString(STYLED_FONT).mapNotNull(::styledSize)
+    val size = found.singleOrNull()
+    if (size == null) {
+        patchLog.warning("$PATCH: found ${found.size} places a styled post's size is set, so Plain post text leaves its size as it is")
+        return
+    }
+    val method = mutableClassDefBy(size.method.definingClass).findMutableMethodOf(size.method)
+    method.addInstructionsAtControlFlowLabel(
+        size.index,
+        """
+            invoke-static/range { v${size.register} .. v${size.register} }, $PLAIN_SIZE
+            move-result v${size.register}
+        """,
+    )
 }
 
 /**

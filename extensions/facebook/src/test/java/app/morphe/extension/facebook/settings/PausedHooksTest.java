@@ -693,7 +693,9 @@ public class PausedHooksTest {
                     Spannable heading = new SpannableString("So Beautiful");
                     heading.setSpan(new StyleSpan(Typeface.BOLD), 0, heading.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     return FullPostText.plain(heading) != heading;
-                }));
+                },
+                // A styled post's own size goes (#639).
+                () -> FullPostText.plainSize(64) == 0));
         probes.put(PatchFamily.TRANSLATE_POSTS, Collections.singletonList(() -> {
             PostTranslationForTests.noNetwork();
             Spannable post = new SpannableString("Una frase en otro idioma");

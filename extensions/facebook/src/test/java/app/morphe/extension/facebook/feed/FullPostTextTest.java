@@ -272,4 +272,23 @@ public class FullPostTextTest {
         assertTrue("Show full post text's own switch turned this on", FullPostText.plain(post) != post);
         assertFalse(Settings.SHOW_FULL_POST_TEXT.get());
     }
+
+    /**
+     * #639 (2026-12-13): with Plain post text on, a short post its writer styled still showed big.
+     * 589 sets that style's size, up to 36 sp, on the post's text itself, where 0 means the size every
+     * other post has, so the hook answers 0.
+     */
+    @Test
+    public void plainPostTextTakesAStyledPostsOwnSizeOff() {
+        // 30 sp at the S22's 2.625.
+        int big = 79;
+        assertEquals("off, the size changed", big, FullPostText.plainSize(big));
+        Settings.PLAIN_POST_TEXT.save(true);
+        assertEquals("the styled post kept its own size", 0, FullPostText.plainSize(big));
+        assertEquals("a post with no size of its own got one", 0, FullPostText.plainSize(0));
+        assertEquals(FamilyNames.FULL_POST_TEXT + ": invoked 1, 1 found, 0 missing. Counted: "
+                + FullPostText.PLAIN_SIZE + " 1", statusLine());
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook still changed the size", big, FullPostText.plainSize(big));
+    }
 }

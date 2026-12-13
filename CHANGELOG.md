@@ -10,6 +10,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `View-only comments` says Copy stays when you hold a comment, in every language. It used to promise Share too, which a held comment doesn't offer with the switch on. (#694)
 * With `Speaker above the play button` on, the speaker on a paused reel moves up to just above the play button even when Facebook pauses the reel without laying its page out again. It kept Facebook's wide gap then. With the switch off, the speaker in a reel's corner gets lined up under the side buttons the same way. (#665, #594)
 * `3-dot menu order for posts` and `3-dot menu order for reels` offer Not interested and Interested now, so either one can take a place in your order. Skip silent parts only shows in those lists while `Skip silent parts` is on, since the menus don't have its row otherwise. (#705)
+* `Plain post text` also takes the bigger size off short posts their writer styled when posting, so they show at the same size as every other post. (#639)
 
 ## 0.28.0 (2026-12-12)
 
