@@ -121,6 +121,8 @@ class MaterialYouTokenFixtureTest {
         val LIKES_LINE_ATTRIBUTE = mapOf(
             "585.0.0.47.54" to 0x7f040fcf, "586.0.0.52.53" to 0x7f040fc6,
             "589.0.0.103.55" to 0x7f040f9c,
+            // 590 arm64's pill bar reads `LX/041w;->A2y`, holding 0x1010097, 0x101015d and 0x7f040f30 (read 2026-12-13).
+            "590.1.0.55.111" to 0x7f040f30,
         )
         /**
          * The seven tokens 584 dropped from 583's 324 (all of them named in MaterialYouTheme's
