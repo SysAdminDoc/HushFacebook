@@ -6,6 +6,7 @@ package app.morphe.patches.facebook.feed.aidetected
 
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
+import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.hasPublicBooleanReader
@@ -52,6 +53,18 @@ class GenAiAccessorFixtureTest {
         return found
     }
 
+    /**
+     * The methods the AI label decides in, as the patch reads them: the plugin's own, and the static
+     * factory 590's plugin hands the story to (`LX/03ju;->A01` on arm64), on none before 590.
+     */
+    private fun labelMethods(bundle: File, plugin: ClassDef): List<com.android.tools.smali.dexlib2.iface.Method> {
+        val callees = FixtureDex.classes(bundle, genAiLabelCallees(plugin).map { it.definingClass }.toSet())
+        val methods = genAiLabelMethods(plugin) { callees[it] }
+        assertEquals("${bundle.name}: label methods past the plugin's own",
+            if (bundle.name.contains("-590.")) 1 else 0, methods.size - plugin.methods.count())
+        return methods
+    }
+
     @Test
     fun `every declared build has one detected-info accessor, the one its AI label reads`() {
         val versions = Fixtures.versions()
@@ -69,8 +82,9 @@ class GenAiAccessorFixtureTest {
                 accessorNames[version] = "${accessor.name}()${accessor.returnType}"
 
                 val plugin = kept(GEN_AI_TRANSPARENCY_PLUGIN)
+                val label = labelMethods(bundle, plugin)
                 assertTrue("${bundle.name}: the AI label doesn't read $DETECTED_FLAG through ${accessor.name}()",
-                    plugin.methods.any { readsDetectedFlag(it, accessor) })
+                    label.any { readsDetectedFlag(it, accessor) })
 
                 // The control: every other accessor of the same model class, the self-disclosure one
                 // among them, is one the label doesn't read the detected flag through.
@@ -81,7 +95,7 @@ class GenAiAccessorFixtureTest {
                     "this against", siblings.isNotEmpty())
                 for (sibling in siblings) {
                     assertFalse("${bundle.name}: the label reads the detected flag through ${sibling.name}() too",
-                        plugin.methods.any { readsDetectedFlag(it, sibling) })
+                        label.any { readsDetectedFlag(it, sibling) })
                 }
 
                 assertTrue("${bundle.name}: no public BaseModelWithTree.getCachedBoolean(int)",
@@ -103,22 +117,23 @@ class GenAiAccessorFixtureTest {
                 fun kept(type: String) = classes[type] ?: throw AssertionError("${bundle.name} has no $type")
                 val story = kept(GRAPHQL_STORY)
                 val plugin = kept(GEN_AI_TRANSPARENCY_PLUGIN)
+                val label = labelMethods(bundle, plugin)
 
                 val accessors = selfDisclosureInfoAccessors(story)
                 assertEquals("${bundle.name}: ${accessors.map { it.name }}", 1, accessors.size)
                 val accessor = accessors.single()
                 accessorNames[version] = "${accessor.name}()${accessor.returnType}"
                 assertTrue("${bundle.name}: the AI label doesn't read $SELF_DISCLOSED_FLAG through ${accessor.name}()",
-                    plugin.methods.any { readsSelfDisclosedFlag(it, accessor) })
+                    label.any { readsSelfDisclosedFlag(it, accessor) })
 
                 // The control: the detected-info accessor is another method, and the label reads each
                 // flag only through its own accessor.
                 val detected = detectedInfoAccessors(story).single()
                 assertTrue("${bundle.name}: the two accessors are one method", detected.name != accessor.name)
                 assertFalse("${bundle.name}: the label reads the self-disclosed flag through ${detected.name}() too",
-                    plugin.methods.any { readsSelfDisclosedFlag(it, detected) })
+                    label.any { readsSelfDisclosedFlag(it, detected) })
                 assertFalse("${bundle.name}: the label reads the detected flag through ${accessor.name}()",
-                    plugin.methods.any { readsDetectedFlag(it, accessor) })
+                    label.any { readsDetectedFlag(it, accessor) })
             }
         }
         assertEquals("a declared build went unchecked", versions.toSet(), accessorNames.keys)

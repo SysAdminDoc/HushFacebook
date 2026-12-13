@@ -11,8 +11,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -114,7 +116,10 @@ internal fun isModelEnumAccessor(method: Method, field: String): Boolean {
 
 /**
  * Whether [method] calls [accessor] and then, within a few instructions, loads the key of [flag]
- * and reads it with `getCachedBoolean`. That is how Facebook's own code reads a story flag.
+ * and reads it with `getCachedBoolean`, or reads it later on the register that kept the accessor's
+ * answer, before anything else is put there. That is how Facebook's own code reads a story flag.
+ * 590's AI label (`LX/03ju;->A01`, read 2026-12-13) asks both accessors first and reads each flag
+ * on its own answer after, past the few instructions.
  */
 internal fun readsStoryFlag(method: Method, accessor: Method, flag: String): Boolean {
     val key = treeFieldKey(flag)
@@ -126,8 +131,32 @@ internal fun readsStoryFlag(method: Method, accessor: Method, flag: String): Boo
         ) return@any false
         val after = body.subList(index + 1, minOf(body.size, index + 7))
         val loaded = after.indexOfFirst { it.literal() == key }
-        loaded >= 0 && after.drop(loaded + 1).any { it.methodReference()?.isTreeCall("getCachedBoolean", listOf("I")) == true }
+        loaded >= 0 && after.drop(loaded + 1).any { it.methodReference()?.isTreeCall("getCachedBoolean", listOf("I")) == true } ||
+            readsOnAnswer(body, index, key)
     }
+}
+
+/**
+ * Whether the answer the call at [call] in [body] keeps is asked `getCachedBoolean` for [key], loaded
+ * into the key's register just before, while it still holds that answer.
+ */
+private fun readsOnAnswer(body: List<Instruction>, call: Int, key: Int): Boolean {
+    val result = body.getOrNull(call + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: return false
+    val kept = result.registerA
+    for (at in call + 2 until body.size) {
+        val instruction = body[at]
+        val read = instruction as? FiveRegisterInstruction
+        if (read != null && read.registerCount == 2 && read.registerC == kept &&
+            instruction.methodReference()?.isTreeCall("getCachedBoolean", listOf("I")) == true &&
+            (maxOf(call + 2, at - 3) until at).any {
+                body[it].literal() == key && (body[it] as? OneRegisterInstruction)?.registerA == read.registerD
+            }
+        ) return true
+        if (instruction.opcode.setsRegister() && instruction.opcode != Opcode.CHECK_CAST &&
+            (instruction as? OneRegisterInstruction)?.registerA == kept
+        ) return false
+    }
+    return false
 }
 
 /** Whether [treeModel] has the public `getCachedBoolean(int)` the extension reads a flag with. */

@@ -165,6 +165,62 @@ class GenAiTransparencyTest {
         assertFalse("no getCachedBoolean", readsDetectedFlag(noRead, found))
     }
 
+    /**
+     * 590's label data: both accessors asked first, then each flag read on its own answer, the
+     * detected one past the few instructions after its call. [overwrite] puts something else in the
+     * detected answer's register before its read.
+     */
+    private fun asksBothFirst(overwrite: Boolean) = method(
+        "A01",
+        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0,
+            ImmutableMethodReference(GRAPHQL_STORY, "A0X", emptyList(), model)),
+        ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 1, 1, 0, 0, 0, 0,
+            ImmutableMethodReference(GRAPHQL_STORY, "A0Y", emptyList(), model)),
+        ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 3),
+        literal(0, treeFieldKey(SELF_DISCLOSED_FLAG)),
+        treeCall("getCachedBoolean", listOf("I"), "Z", 3, 0),
+        ImmutableInstruction11x(Opcode.MOVE_RESULT, 4),
+        literal(if (overwrite) 2 else 6, 0),
+        literal(0, treeFieldKey(DETECTED_FLAG)),
+        treeCall("getCachedBoolean", listOf("I"), "Z", 2, 0),
+        ImmutableInstruction11x(Opcode.MOVE_RESULT, 5),
+        definingClass = "Lcom/example/LabelData;",
+        parameters = listOf(GRAPHQL_STORY),
+        flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+    )
+
+    @Test
+    fun `the label may read a flag later on the accessor's own answer`() {
+        val detected = accessor("A0X")
+        val selfLabel = accessor("A0Y", treeFieldKey(SELF_DISCLOSURE_INFO_FIELD), treeTypeTag(SELF_DISCLOSURE_INFO_TYPE))
+        assertTrue(readsDetectedFlag(asksBothFirst(overwrite = false), detected))
+        assertTrue(readsSelfDisclosedFlag(asksBothFirst(overwrite = false), selfLabel))
+        assertFalse("the answer's register written over first", readsDetectedFlag(asksBothFirst(overwrite = true), detected))
+        assertFalse("the detected flag through the creator label's accessor",
+            readsDetectedFlag(asksBothFirst(overwrite = false), selfLabel))
+    }
+
+    @Test
+    fun `the label methods take in the static methods the plugin hands the story to`() {
+        val factory = asksBothFirst(overwrite = false)
+        val plugin = classWith(GEN_AI_TRANSPARENCY_PLUGIN, listOf(method(
+            "A00",
+            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0,
+                ImmutableMethodReference(factory.definingClass, factory.name, listOf(GRAPHQL_STORY), factory.returnType)),
+            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+            definingClass = GEN_AI_TRANSPARENCY_PLUGIN,
+            parameters = listOf(GRAPHQL_STORY),
+            flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        )))
+        val owner = classWith(factory.definingClass, listOf(factory))
+        val methods = genAiLabelMethods(plugin) { if (it == owner.type) owner else null }
+        assertEquals(listOf("A00", "A01"), methods.map { it.name })
+        assertTrue(methods.any { readsDetectedFlag(it, accessor("A0X")) })
+        assertEquals("an owner that isn't there", listOf("A00"), genAiLabelMethods(plugin) { null }.map { it.name })
+    }
+
     @Test
     fun `the label has to read the self-disclosed flag through the creator label's accessor`() {
         val selfLabel = accessor("A0Y", treeFieldKey(SELF_DISCLOSURE_INFO_FIELD), treeTypeTag(SELF_DISCLOSURE_INFO_TYPE))

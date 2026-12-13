@@ -4,11 +4,16 @@
  */
 package app.morphe.patches.facebook.feed.aidetected
 
+import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.isStoryModelAccessor
 import app.morphe.patches.facebook.feed.readsStoryFlag
 import app.morphe.patches.facebook.feed.storyModelAccessors
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
 
 /**
  * Kept name. The plugin that draws Facebook's own AI label in a feed post's header. The rule reads
@@ -82,3 +87,26 @@ internal fun selfDisclosureInfoAccessors(story: ClassDef): List<Method> =
  */
 internal fun readsSelfDisclosedFlag(method: Method, accessor: Method): Boolean =
     readsStoryFlag(method, accessor, SELF_DISCLOSED_FLAG)
+
+/**
+ * The static methods outside [plugin] that its own methods hand a GraphQLStory to, alone. 590 moved
+ * the label's flag reads out of GenAiTransparencyPlugin into a static factory of the label's data
+ * class (`LX/03ju;->A01(GraphQLStory)`, read 2026-12-13), which the plugin calls with the story.
+ */
+internal fun genAiLabelCallees(plugin: ClassDef): Set<MethodReference> = plugin.methods.flatMap { method ->
+    method.implementation?.instructions?.mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+        ((instruction as ReferenceInstruction).reference as? MethodReference)?.takeIf {
+            it.definingClass != plugin.type && it.parameterTypes.map(CharSequence::toString) == listOf(GRAPHQL_STORY)
+        }
+    }.orEmpty()
+}.toSet()
+
+/**
+ * The methods Facebook's AI label decides in: [plugin]'s own and each of its [genAiLabelCallees],
+ * found on the class [classOf] answers for its owner.
+ */
+internal fun genAiLabelMethods(plugin: ClassDef, classOf: (String) -> ClassDef?): List<Method> =
+    plugin.methods.toList() + genAiLabelCallees(plugin).mapNotNull { callee ->
+        classOf(callee.definingClass)?.methods?.firstOrNull { MethodUtil.methodSignaturesMatch(it, callee) }
+    }

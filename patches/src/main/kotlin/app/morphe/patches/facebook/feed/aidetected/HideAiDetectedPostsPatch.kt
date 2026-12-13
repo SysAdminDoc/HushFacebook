@@ -107,7 +107,9 @@ val hideAiDetectedPostsPatch = patch(
         // have moved or changed meaning, and a rule that guesses could hide the wrong posts.
         val plugin = classDefByOrNull(GEN_AI_TRANSPARENCY_PLUGIN)
             ?: throw PatchException("GenAiTransparencyPlugin is gone, so nothing shows which flag Facebook's AI label reads")
-        if (plugin.methods.none { readsDetectedFlag(it, accessor) }) {
+        // From 590 the plugin asks a static factory of the label's data for the flags.
+        val labelMethods = genAiLabelMethods(plugin) { classDefByOrNull(it) }
+        if (labelMethods.none { readsDetectedFlag(it, accessor) }) {
             throw PatchException(
                 "GenAiTransparencyPlugin no longer reads $DETECTED_FLAG through GraphQLStory.${accessor.name}()",
             )
@@ -120,7 +122,7 @@ val hideAiDetectedPostsPatch = patch(
             "GraphQLStory has ${selfLabels.size} accessors of $SELF_DISCLOSURE_INFO_FIELD as " +
                 "$SELF_DISCLOSURE_INFO_TYPE, expected one: ${selfLabels.joinToString { it.name }}",
         )
-        if (plugin.methods.none { readsSelfDisclosedFlag(it, selfLabel) }) {
+        if (labelMethods.none { readsSelfDisclosedFlag(it, selfLabel) }) {
             throw PatchException(
                 "GenAiTransparencyPlugin no longer reads $SELF_DISCLOSED_FLAG through GraphQLStory.${selfLabel.name}()",
             )
