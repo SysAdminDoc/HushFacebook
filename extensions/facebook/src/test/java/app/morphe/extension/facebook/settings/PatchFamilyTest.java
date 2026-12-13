@@ -672,7 +672,7 @@ public class PatchFamilyTest {
                         + "hushfacebook_hide_menu_also_from_meta=off, hushfacebook_hide_menu_help=off, "
                         + "hushfacebook_hide_menu_shortcuts=off, hushfacebook_hide_menu_create_page=off, "
                         + "hushfacebook_keep_menu_settings_expanded=off, hushfacebook_hide_menu_muse=on, "
-                        + "hushfacebook_hide_menu_meta_ai=off)",
+                        + "hushfacebook_hide_menu_meta_ai=off, hushfacebook_open_menu_see_more=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.MENU_PROMOTIONS), false).get(0));
         // Every notification switch starts off, so the patch reads off until one of them is turned on.
         assertEquals("Block promotional notifications: disabled by its switch ("
