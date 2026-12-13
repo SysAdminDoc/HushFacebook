@@ -228,7 +228,10 @@ class PostMenuItemsFixtureTest {
                 assertTrue("$name: ${render.definingClass}->render hands no two rows on", rowsAt != null)
                 // 588 and 589 hand the rows to a static column right away (589's Android 9 column takes no closing
                 // boolean); 589's 707827143 probe build built its column with a constructor a few moves on.
+                // 590 reads the rows from the children builder it added both to, then the same static column.
                 assertEquals("$name: the column right after the rows", Opcode.INVOKE_STATIC, render.code()[rowsAt!!].opcode)
+                assertEquals("$name: the rows read", if (version.startsWith("590.")) Opcode.IGET_OBJECT else Opcode.MOVE_RESULT_OBJECT,
+                    render.code()[rowsAt - 1].opcode)
 
                 val pool = (loggerClasses + ExtensionDex.classDef(SETTINGS_STATUS)).associateByTo(mutableMapOf()) { it.type }
                 pool += FixtureDex.classes(bundle, setOf(render.definingClass, titles.single()))

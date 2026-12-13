@@ -29,8 +29,10 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -238,16 +240,43 @@ internal fun readsBothTitles(method: Method, titles: String): Boolean =
  * list), and so is 589's (the Android 9 build's `LX/0XSR;->A0k(LX/01UJ;List;)LX/02mA;` takes no
  * boolean); the 707827143 probe build inlined it as the column's constructor
  * (LX/02lO;-><init>(...List;Z)V, a few moves on). The rows are in the register the List comes back
- * in. Null unless there is exactly one.
+ * in. 590 inlined that static call: the render adds both rows to a children builder and reads the
+ * builder's List field for the column ([builderRowsRead]). Null unless there is exactly one.
  */
 internal fun preferenceRowsAt(render: Method): Int? {
     val code = render.implementation?.instructions?.toList() ?: return null
     return code.indices.filter { at ->
-        at >= 1 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT &&
+        at >= 1 && (code[at].opcode == Opcode.MOVE_RESULT_OBJECT &&
             (code[at - 1].opcode == Opcode.INVOKE_STATIC || code[at - 1].opcode == Opcode.INVOKE_STATIC_RANGE) &&
-            code[at - 1].called()?.returnType == LIST &&
+            code[at - 1].called()?.returnType == LIST || builderRowsRead(code, at)) &&
             handedToColumn(code, at + 1, (code[at] as OneRegisterInstruction).registerA)
     }.map { it + 1 }.singleOrNull()
+}
+
+/**
+ * Whether [at] reads a children builder's List field right after the builder's second and last add
+ * since it was made, as 590's header render does with its two rows (arm64 `LX/0yaV;->render`, adding
+ * each with `LX/01ex;->A00(LX/01HL;)V`, read 2026-12-13). The render's other column, the pill
+ * layout, reads the same field after a static helper fills it, as 589's does, and stays as it was.
+ */
+private fun builderRowsRead(code: List<Instruction>, at: Int): Boolean {
+    val read = code[at]
+    if (read.opcode != Opcode.IGET_OBJECT) return false
+    val field = (read as ReferenceInstruction).reference as? FieldReference ?: return false
+    if (field.type != LIST) return false
+    val builder = (read as TwoRegisterInstruction).registerB
+    fun addsTo(index: Int): Boolean {
+        val call = code[index].called() ?: return false
+        val add = code[index] as? FiveRegisterInstruction ?: return false
+        return code[index].opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == field.definingClass &&
+            call.returnType == "V" && call.parameterTypes.size == 1 && add.registerCount == 2 && add.registerC == builder
+    }
+    if (!addsTo(at - 1)) return false
+    val made = (at - 1 downTo 0).firstOrNull {
+        code[it].opcode == Opcode.NEW_INSTANCE && (code[it] as OneRegisterInstruction).registerA == builder
+    } ?: return false
+    if (((code[made] as ReferenceInstruction).reference as TypeReference).type != field.definingClass) return false
+    return (made until at).count(::addsTo) == 2
 }
 
 private val INVOKES = setOf(
