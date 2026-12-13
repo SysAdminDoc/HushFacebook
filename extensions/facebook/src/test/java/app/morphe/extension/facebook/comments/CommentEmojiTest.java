@@ -9,17 +9,26 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.icu.lang.UCharacter;
 import android.icu.lang.UProperty;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.LinearLayout;
 
+import java.time.Duration;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -28,6 +37,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -222,6 +232,58 @@ public class CommentEmojiTest {
         CommentSheetOptions.drawerOpensFrom(null);
         grid.performItemClick(null, 0, 0);
         assertEquals("a tap with no comment box typed somewhere", emoji(GRINNING), box.getText().toString());
+    }
+
+    /** A drawer that, like Facebook's, takes every drag it's allowed to: its sheet and its pages. */
+    private static final class Drawer extends FrameLayout {
+        int taken;
+
+        Drawer(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            if (event.getActionMasked() != MotionEvent.ACTION_MOVE) return false;
+            taken++;
+            return true;
+        }
+    }
+
+    /** A finger from one point to another in [drawer], in ten moves, then up. */
+    private static void drag(Drawer drawer, float fromX, float fromY, float toX, float toY) {
+        long down = SystemClock.uptimeMillis();
+        drawer.dispatchTouchEvent(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, fromX, fromY, 0));
+        for (int step = 1; step <= 10; step++) {
+            float x = fromX + (toX - fromX) * step / 10f;
+            float y = fromY + (toY - fromY) * step / 10f;
+            drawer.dispatchTouchEvent(MotionEvent.obtain(down, down + step * 16L, MotionEvent.ACTION_MOVE, x, y, 0));
+        }
+        drawer.dispatchTouchEvent(MotionEvent.obtain(down, down + 200, MotionEvent.ACTION_UP, toX, toY, 0));
+    }
+
+    @Test
+    public void theGridKeepsItsDragsUpAndDownFromTheDrawerAndLeavesItTheRest() {
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        Drawer drawer = new Drawer(screen);
+        GridView grid = PlainEmoji.grid(screen, Collections.nCopies(200, "a"), () -> null);
+        drawer.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        screen.setContentView(drawer, new ViewGroup.LayoutParams(300, 300));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50));
+        assertTrue("the grid has nothing to scroll to", grid.canScrollVertically(1));
+        assertFalse("the grid doesn't start at its top", grid.canScrollVertically(-1));
+
+        drag(drawer, 150, 50, 150, 250);
+        assertTrue("a pull down at the grid's top didn't reach the drawer's sheet", drawer.taken > 0);
+
+        drawer.taken = 0;
+        drag(drawer, 250, 150, 50, 150);
+        assertTrue("a sideways swipe didn't reach the drawer's pages", drawer.taken > 0);
+
+        drawer.taken = 0;
+        drag(drawer, 150, 250, 150, 50);
+        assertEquals("the drawer took a drag the grid scrolls", 0, drawer.taken);
     }
 
     private static List<String> built(Predicate<String> drawable) {
