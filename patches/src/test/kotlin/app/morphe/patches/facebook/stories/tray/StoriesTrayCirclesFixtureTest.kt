@@ -61,7 +61,7 @@ class StoriesTrayCirclesFixtureTest {
                 // A factory's return type, or the list subclass it builds (589), may be read from a later dex
                 // than the factory, so factories are judged with every superclass known.
                 val sizeTypes = picked.flatMap { c -> c.methods.filter { mentions(it, STORIES_ROW_RENDER) } }
-                    .map { tileSizeHelperCall(it).definingClass }.toMutableSet()
+                    .map { tileSizeHelperCall(it)?.definingClass ?: tileWidthCall(it).definingClass }.toMutableSet()
                 FixtureDex.forEach(bundle) { dex ->
                     picked += dex.classes.filter { c -> c.methods.any { isTrayContainerFactory(it) { type -> supers[type] } } }
                     dex.classes.filter { it.type in sizeTypes }.forEach { helperClass ->
@@ -87,9 +87,11 @@ class StoriesTrayCirclesFixtureTest {
                 val constIndex = trayIdIndex(render)
                 val renderBefore = render.implementation!!.instructions.toList()
 
+                // 590 works the row's spacing out in the render (arm64 `LX/036Y;->render`, read 2026-12-13).
+                assertEquals("$name: the render asks the tile width itself", version.startsWith("590."), tileSizeHelperCall(render) == null)
                 val context = PatchContexts.of(classes)
                 val (widthMethod, heightMethod) = with(context) {
-                    val width = storiesMethod(tileWidthCall(storiesMethod(tileSizeHelperCall(render))))
+                    val width = storiesMethod(rowTileWidthCall(render))
                     width to tileHeightMethod(classDefBy(width.definingClass))
                 }
                 val widthBefore = widthMethod.implementation!!.instructions.toList()

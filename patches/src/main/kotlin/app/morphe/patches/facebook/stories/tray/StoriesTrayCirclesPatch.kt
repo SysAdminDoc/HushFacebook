@@ -79,7 +79,7 @@ val storiesTrayCirclesPatch = patch(
         val render = storiesRowRender()
         val idIndex = trayIdIndex(render)
         val factories = trayContainerFactories()
-        val width = tileWidthCall(storiesMethod(tileSizeHelperCall(render)))
+        val width = rowTileWidthCall(render)
         val sizes = classDefBy(width.definingClass)
         val height = tileHeightMethod(sizes)
         storiesMethod(width).let { found ->
@@ -201,20 +201,32 @@ private fun calls(method: Method, matches: (MethodReference) -> Boolean): List<M
 
 /**
  * The tile size helper the row's render calls: a static method taking a Context, the helper, an int
- * and a boolean, answering an int. It works out the row's spacing from Facebook's tile width.
+ * and a boolean, answering an int. It works out the row's spacing from Facebook's tile width. Null
+ * when the render calls none, as from 590, which works the spacing out in the render itself.
  */
-internal fun tileSizeHelperCall(render: Method): MethodReference =
-    calls(render) { ref ->
+internal fun tileSizeHelperCall(render: Method): MethodReference? {
+    val helpers = calls(render) { ref ->
         ref.returnType == "I" && ref.parameterTypes.size == 4 && ref.parameterTypes[0] == "Landroid/content/Context;" &&
             ref.parameterTypes[1] == ref.definingClass && ref.parameterTypes[2] == "I" && ref.parameterTypes[3] == "Z"
-    }.singleOrNull() ?: throw PatchException("$STORIES_CIRCLES_PATCH: expected one tile size helper called by the stories row")
+    }
+    if (helpers.size > 1) throw PatchException("$STORIES_CIRCLES_PATCH: expected one tile size helper called by the stories row, found ${helpers.size}")
+    return helpers.singleOrNull()
+}
+
+/**
+ * The call that works out a story tile's width for the row's [render]: in the tile size helper it
+ * calls, or in the render itself when it calls none. 590 inlined the helper (arm64 `LX/036Y;->render`
+ * asking `LX/01yq;->A01`, read 2026-12-13).
+ */
+internal fun BytecodePatchContext.rowTileWidthCall(render: Method): MethodReference =
+    tileSizeHelperCall(render)?.let { tileWidthCall(storiesMethod(it)) } ?: tileWidthCall(render)
 
 /** The call inside [helper] that works out a story tile's width: Context, the tile's spacing and a float in, pixels out. */
 internal fun tileWidthCall(helper: Method): MethodReference =
     calls(helper) { ref ->
         ref.returnType == "I" && ref.parameterTypes.size == 3 && ref.parameterTypes[0] == "Landroid/content/Context;" &&
             ref.parameterTypes[1].startsWith("L") && ref.parameterTypes[2] == "F"
-    }.singleOrNull() ?: throw PatchException("$STORIES_CIRCLES_PATCH: expected one tile width call in the tile size helper")
+    }.singleOrNull() ?: throw PatchException("$STORIES_CIRCLES_PATCH: expected one tile width call in ${helper.definingClass}->${helper.name}")
 
 /** The static method beside the width that turns a tile's width into its height by multiplying it by the tile's shape. */
 internal fun tileHeightMethod(sizes: ClassDef): Method =
