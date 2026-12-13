@@ -83,7 +83,8 @@ internal fun feedReelShapers(owners: Iterable<ClassDef>): List<Method> =
  */
 internal fun feedReelVideoRegister(helper: Method): Int {
     val implementation = helper.implementation ?: refuseShape("${helper.label()} has no body")
-    // Static, so the parameters fill the top registers, one each since none is wide.
+    // The parameters fill the top registers, one each since none is wide, so the last is the top one
+    // on an instance copy too.
     val video = implementation.registerCount - 1
     if (video > 15) refuseShape("${helper.label()} keeps the video's shape in v$video, past what a four-bit invoke reaches")
     val instructions = implementation.instructions.toList()
@@ -103,21 +104,43 @@ internal fun feedReelVideoRegister(helper: Method): Int {
  * Refuses before anything changes.
  */
 internal fun BytecodePatchContext.uncropFeedReels() {
-    val helpers = feedReelShapers(classDefByStrings(FEED_REEL_SPEC, StringComparisonType.EQUALS))
+    val owners = classDefByStrings(FEED_REEL_SPEC, StringComparisonType.EQUALS)
+    val helpers = feedReelShapers(owners)
     val helper = helpers.singleOrNull()
         ?: refuseShape("expected one static (FbUserSession, ?, ?, ?, F)F beside \"$FEED_REEL_SPEC\", found ${helpers.map { it.label() }}")
-    val video = feedReelVideoRegister(helper)
-    val method = mutableClassDefBy(helper.definingClass).findMutableMethodOf(helper)
-    val returns = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
-    for (index in returns.asReversed()) {
-        val answer = method.getInstruction<OneRegisterInstruction>(index).registerA
-        method.addInstructionsAtControlFlowLabel(
-            index,
-            """
-                invoke-static { v$answer, v$video }, $FEED_REEL_SHAPE_HOOK
-                move-result v$answer
-            """,
-        )
+    val shapers = listOf(helper) + feedReelShaperCopies(owners, helper)
+    val videos = shapers.map(::feedReelVideoRegister)
+    shapers.zip(videos).forEach { (shaper, video) ->
+        val method = mutableClassDefBy(shaper.definingClass).findMutableMethodOf(shaper)
+        val returns = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
+        for (index in returns.asReversed()) {
+            val answer = method.getInstruction<OneRegisterInstruction>(index).registerA
+            method.addInstructionsAtControlFlowLabel(
+                index,
+                """
+                    invoke-static { v$answer, v$video }, $FEED_REEL_SHAPE_HOOK
+                    move-result v$answer
+                """,
+            )
+        }
+    }
+}
+
+/**
+ * The instance copies of the frame [helper] among [owners]: the same parameters and answer, not
+ * static, asking the same clamps. 590 keeps one for the feed reel's own render (arm64
+ * `LX/0BLF;->A03`, called by `LX/12k8;->render`, read 2026-12-13), while the static helper serves
+ * another caller, so both get the hook.
+ */
+internal fun feedReelShaperCopies(owners: Iterable<ClassDef>, helper: Method): List<Method> {
+    val parameters = helper.parameterTypes.map(CharSequence::toString)
+    val clamps = shapeClampCalls(helper).map { "${it.definingClass}->${it.name}" }.toSet()
+    return owners.filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.flatMap { owner ->
+        owner.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
+                method.returnType == helper.returnType && method.parameterTypes.map(CharSequence::toString) == parameters &&
+                shapeClampCalls(method).map { "${it.definingClass}->${it.name}" }.toSet() == clamps
+        }
     }
 }
 
