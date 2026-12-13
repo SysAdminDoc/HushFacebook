@@ -47,10 +47,10 @@ import org.junit.Test
  */
 class TurnOffAutoTranslationFixtureTest {
     /** Whether a build's comment body takes one more step out of the state getter's answer before its lazy updates. */
-    private val unwrapsState = mapOf("589.0.0.103.55" to true)
+    private val unwrapsState = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
 
     /** Whether a build's link builder keeps the click id itself, handing it on from a static of its own class. */
-    private val keepsClickId = mapOf("589.0.0.103.55" to true)
+    private val keepsClickId = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
 
     private companion object {
         /** The Reels queries' variable that keeps the server from translating a reel's caption (#579), as 588 names it. */
@@ -111,11 +111,17 @@ class TurnOffAutoTranslationFixtureTest {
         assertEquals("$name: classes naming $SKIP_CAPTION_TRANSLATION", 2, queryHolders.size)
         val calls = namedBooleanCalls(queryHolders.flatMap { it.methods }.filter { holdsString(it, SKIP_CAPTION_TRANSLATION) })
         // 588: the param set's own setter, called straight by one query, and the other query builder's, which hands it on.
-        val onParamSet = calls.filter { it.definingClass == "Lcom/facebook/graphql/query/GraphQlQueryParamSet;" }
-        assertEquals("$name: GraphQlQueryParamSet setters of a named Boolean the Reels queries call", 1, onParamSet.size)
+        // 590: both queries call the builder's (LX/0UNm;->A09), so the param set's comes one step down.
+        val paramSet = "Lcom/facebook/graphql/query/GraphQlQueryParamSet;"
+        val handedOn = FixtureDex.classes(bundle, calls.map { it.definingClass }.toSet() - paramSet).values
+        val onParamSet = (calls.filter { it.definingClass == paramSet } + namedBooleanCalls(handedOn.flatMap { it.methods }.filter { method ->
+            calls.any { it.definingClass == method.definingClass && it.name == method.name }
+        }).filter { it.definingClass == paramSet }).distinctBy { it.toString() }
+        assertEquals("$name: GraphQlQueryParamSet setters of a named Boolean the Reels queries reach", 1, onParamSet.size)
         val setter = onParamSet.single()
-        val setterClasses = FixtureDex.classes(bundle, calls.map { it.definingClass }.toSet()).values
-        assertEquals("$name: classes of the setters", calls.map { it.definingClass }.toSet().size, setterClasses.size)
+        val setterTypes = calls.map { it.definingClass }.toSet() + setter.definingClass
+        val setterClasses = FixtureDex.classes(bundle, setterTypes).values
+        assertEquals("$name: classes of the setters", setterTypes.size, setterClasses.size)
         for (other in calls.filter { it != setter }) {
             val method = setterClasses.single { it.type == other.definingClass }.methods.single {
                 it.name == other.name && it.parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)

@@ -104,8 +104,9 @@ internal const val COMMENT_TOGGLE = "updateState:CommentBodyComponent.updateIsTr
  * elsewhere both send [CAPTION_TRANSLATION_PARAM], false unless a server test sets it, and with it
  * false the server can send some reels with their caption already translated, which no footer
  * request decides. Both queries set it through the query variables' setter of a named Boolean
- * (588 `GraphQlQueryParamSet->A03(String, Boolean)`), one straight and one through a builder's
- * setter that hands it on, found among the calls of the methods that hold the variable's name.
+ * (588 `GraphQlQueryParamSet->A03(String, Boolean)`), straight or through a builder's setter that
+ * hands it on (590 both through the builder), found among the calls of the methods that hold the
+ * variable's name.
  * Every boolean variable of every query goes through that setter, so the
  * extension answers this one variable alone: true while the switch is on. A build without the
  * variable keeps the rest of the patch and only warns.
@@ -386,10 +387,11 @@ private fun BytecodePatchContext.methodOf(call: MethodReference): Method =
 /**
  * The setter the Reels queries give [CAPTION_TRANSLATION_PARAM] to: in the methods that load the
  * variable's name, the one instance method of [QUERY_PARAM_SET] they call with a name and a
- * Boolean. 588's Reels tab query calls it through a builder's setter that only hands the variable
- * on, and the other query calls it straight. Refuses unless there's one such method, it has code,
- * and every other setter of a named Boolean those methods call hands its variable to it, so it sees
- * them all. Changes nothing.
+ * Boolean, called straight or one step down through a builder's setter that only hands the variable
+ * on. 588's Reels tab query goes through the builder and the other query calls it straight; 590's
+ * two both go through the builder (`LX/0UNm;->A09`). Refuses unless there's one such method, it has
+ * code, and every other setter of a named Boolean those methods call hands its variable to it, so it
+ * sees them all. Changes nothing.
  */
 internal fun BytecodePatchContext.findQueryFlagSetter(): Method {
     val holders = classDefByStrings(CAPTION_TRANSLATION_PARAM, StringComparisonType.EQUALS)
@@ -398,9 +400,12 @@ internal fun BytecodePatchContext.findQueryFlagSetter(): Method {
         .flatMap { holder -> holder.methods.filter { holdsString(it, CAPTION_TRANSLATION_PARAM) } }
     if (holders.isEmpty()) refuse("no method loads \"$CAPTION_TRANSLATION_PARAM\"")
     val calls = holders.flatMap(::queryFlagCalls).distinctBy { it.toString() }
-    val onParamSet = calls.filter { it.definingClass == QUERY_PARAM_SET }
+    val onParamSet = calls.flatMap { call ->
+        if (call.definingClass == QUERY_PARAM_SET) listOf(call)
+        else queryFlagCalls(methodOf(call)).filter { it.definingClass == QUERY_PARAM_SET }
+    }.distinctBy { it.toString() }
     val call = onParamSet.singleOrNull() ?: refuse(
-        "the methods loading \"$CAPTION_TRANSLATION_PARAM\" call ${onParamSet.size} setters of a named Boolean " +
+        "the methods loading \"$CAPTION_TRANSLATION_PARAM\" reach ${onParamSet.size} setters of a named Boolean " +
             "on $QUERY_PARAM_SET, expected one",
     )
     for (other in calls.filter { it.toString() != call.toString() }) {
