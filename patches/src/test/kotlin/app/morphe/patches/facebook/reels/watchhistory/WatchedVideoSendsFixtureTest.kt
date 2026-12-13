@@ -32,13 +32,17 @@ class WatchedVideoSendsFixtureTest {
     /**
      * The view-time events and how many methods load each, every one of them handing the name to the
      * logger. 588 inlines the two small emitters of the first two into three player listeners, so
-     * those names sit in three places that all still go through the one logger the hook leads.
+     * those names sit in three places that all still go through the one logger the hook leads. 590
+     * keeps the emitters (arm64 `LX/05Bg;->A01`, `A02` and `A03`, read 2026-12-13), each name in one.
      */
-    private val events = mapOf(
-        "android_update_video_view_time" to 3,
-        "vpv_event_created" to 3,
-        "vpv_event_attach_to_query" to 1,
-    )
+    private fun events(version: String) = if (version in emitterBuilds) {
+        mapOf("android_update_video_view_time" to 1, "vpv_event_created" to 1, "vpv_event_attach_to_query" to 1)
+    } else {
+        mapOf("android_update_video_view_time" to 3, "vpv_event_created" to 3, "vpv_event_attach_to_query" to 1)
+    }
+
+    /** The declared builds that keep the view-time emitters rather than inlining them. */
+    private val emitterBuilds = setOf("590.1.0.55.111")
 
     private val Instruction.call: MethodReference?
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -93,7 +97,7 @@ class WatchedVideoSendsFixtureTest {
                 val loggers = methods(bundle, VIEW_TIME_POSITION, ::viewTimeLog)
                 assertEquals("$name: view-time loggers", 1, loggers.size)
                 val logger = loggers.single()
-                for ((event, loaders) in events) {
+                for ((event, loaders) in events(version)) {
                     val logging = methods(bundle, event) { holdsString(it, event) }
                     assertEquals("$name: methods loading \"$event\"", loaders, logging.size)
                     for (method in logging) {

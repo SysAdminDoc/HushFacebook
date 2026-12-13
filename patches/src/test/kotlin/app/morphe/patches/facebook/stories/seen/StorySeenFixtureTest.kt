@@ -128,9 +128,9 @@ class StorySeenFixtureTest {
 
 /**
  * Builds where the story viewer's controller calls the seen sender beside the helper's flush (587 arm64
- * LX/0CBG;; 589 arm64 LX/0BTE;->A0I beside LX/0BTH;->A02).
+ * LX/0CBG;; 589 arm64 LX/0BTE;->A0I beside LX/0BTH;->A02; 590 arm64 has two as well, read 2026-12-13).
  */
-private val SENDER_CALLERS = mapOf("589.0.0.103.55" to 2)
+private val SENDER_CALLERS = mapOf("589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
 
 /**
  * Builds whose seen request builder makes the query itself, with no query class of its own (586 on; 587

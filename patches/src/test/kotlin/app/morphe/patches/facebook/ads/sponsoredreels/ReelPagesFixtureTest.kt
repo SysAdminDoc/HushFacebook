@@ -55,6 +55,11 @@ class ReelPagesFixtureTest {
             "armeabi-v7a" to listOf(6 to 5, 7 to 6, 13 to 12),
             "arm64-v8a-minapi28-storeless" to listOf(7 to 6, 7 to 6, 13 to 12),
         ),
+        // 590, read by the fixture run 2026-12-13.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to listOf(6 to 5, 7 to 6, 11 to 10),
+            "armeabi-v7a" to listOf(6 to 5, 7 to 6, 11 to 10),
+        ),
     )
 
     private fun pin(bundle: java.io.File, version: String) =
@@ -180,6 +185,11 @@ class ReelPagesFixtureTest {
             "armeabi-v7a" to listOf(6 to 4, null),
             "arm64-v8a-minapi28-storeless" to listOf(6 to 4, null),
         ),
+        // 590, read by the fixture run 2026-12-13.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to listOf(6 to 4, null),
+            "armeabi-v7a" to listOf(6 to 4, null),
+        ),
     )
 
     /** The one-item drop at [at]: the item copied into a one-item list in v0, the filter's answer asked if empty. */
@@ -250,6 +260,11 @@ class ReelPagesFixtureTest {
             "arm64-v8a" to ((7 to 4) to setOf(8 to 5, 6 to 3)),
             "armeabi-v7a" to ((7 to 4) to setOf(8 to 5, 6 to 3)),
             "arm64-v8a-minapi28-storeless" to ((7 to 4) to setOf(8 to 5, 6 to 3)),
+        ),
+        // 590, read by the fixture run 2026-12-13.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to ((7 to 4) to setOf(9 to 6, 7 to 4)),
+            "armeabi-v7a" to ((7 to 4) to setOf(9 to 6, 7 to 4)),
         ),
     )
 

@@ -69,6 +69,11 @@ class TopBarButtonsFixtureTest {
             "armeabi-v7a" to setOf("LX/0BfA;->A05"),
             "arm64-v8a-minapi28-storeless" to setOf("LX/0BjL;->A05"),
         ),
+        // 590, read by the fixture run 2026-12-13.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to setOf("LX/0BxJ;->A05"),
+            "armeabi-v7a" to setOf("LX/0BxJ;->A05"),
+        ),
     )
 
     private fun refusedWorders(version: String, bundle: String): Set<String> {

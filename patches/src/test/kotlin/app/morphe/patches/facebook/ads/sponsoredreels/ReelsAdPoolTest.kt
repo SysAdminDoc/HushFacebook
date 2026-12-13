@@ -52,6 +52,11 @@ class ReelsAdPoolTest {
             "armeabi-v7a" to ("LX/06wm;" to listOf("A0T", "A0V")),
             "arm64-v8a-minapi28-storeless" to ("LX/06xa;" to listOf("A0S", "A0U")),
         ),
+        // 590, read by the fixture run 2026-12-13.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to ("LX/075d;" to listOf("A0U", "A0W")),
+            "armeabi-v7a" to ("LX/075d;" to listOf("A0U", "A0W")),
+        ),
     )
 
     private fun method(
@@ -127,6 +132,11 @@ class ReelsAdPoolTest {
             "arm64-v8a" to Triple("LX/063A;", "LX/038r;", setOf("A0V")),
             "armeabi-v7a" to Triple("LX/063A;", "LX/038r;", setOf("A0V")),
             "arm64-v8a-minapi28-storeless" to Triple("LX/064B;", "LX/039Y;", setOf("A0U")),
+        ),
+        // 590, read by the fixture run 2026-12-13.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to Triple("LX/06F1;", "LX/03Bu;", setOf("A0W")),
+            "armeabi-v7a" to Triple("LX/06F1;", "LX/03Bu;", setOf("A0W")),
         ),
     )
 

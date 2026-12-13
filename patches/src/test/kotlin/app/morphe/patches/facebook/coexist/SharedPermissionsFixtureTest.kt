@@ -744,7 +744,7 @@ class SharedPermissionsFixtureTest {
         const val APP_MANAGER = "com.facebook.appmanager"
 
         /** Components FB_APP_COMMUNICATION guards, where a build differs from 583's 47. */
-        val APP_COMMUNICATION_GUARDS = mapOf("589.0.0.103.55" to 48, "590.1.0.55.111" to 48)
+        val APP_COMMUNICATION_GUARDS = mapOf("589.0.0.103.55" to 48, "590.1.0.55.111" to 47)
 
         /** Loads of an own authority per build, counted off the fixtures with a separate dex scan. */
         val AUTHORITY_LOADS = mapOf("589.0.0.103.55" to 13, "590.1.0.55.111" to 13)
@@ -811,8 +811,8 @@ class SharedPermissionsFixtureTest {
                 "arm64-v8a-minapi28-storeless" to 1,
             ),
             "590.1.0.55.111" to mapOf(
-                "arm64-v8a" to 1,
-                "armeabi-v7a" to 1,
+                "arm64-v8a" to 2,
+                "armeabi-v7a" to 2,
             ),
         )
 
@@ -829,8 +829,8 @@ class SharedPermissionsFixtureTest {
                 "arm64-v8a-minapi28-storeless" to 19,
             ),
             "590.1.0.55.111" to mapOf(
-                "arm64-v8a" to 26,
-                "armeabi-v7a" to 26,
+                "arm64-v8a" to 19,
+                "armeabi-v7a" to 19,
             ),
         )
 
@@ -886,9 +886,10 @@ class SharedPermissionsFixtureTest {
                 "armeabi-v7a" to 19,
                 "arm64-v8a-minapi28-storeless" to 18,
             ),
+            // 590's phone builds route one fewer here and one more RemoteViews load (arm64, read 2026-12-13).
             "590.1.0.55.111" to mapOf(
-                "arm64-v8a" to 19,
-                "armeabi-v7a" to 19,
+                "arm64-v8a" to 18,
+                "armeabi-v7a" to 18,
             ),
         )
 
@@ -958,14 +959,16 @@ class SharedPermissionsFixtureTest {
                     "LX/0hF7;->A00@573:", "LX/0PaT;->A00@42:", "LX/0Q9H;->A00@26:", "LX/0kuY;->openForumShareLink\$${FORUM_LINK}@58:",
                 ),
             ),
+            // 590's arm64 build leaves four of 589's five (read 2026-12-13); nothing in the place of 589's
+            // `LX/0yCj;->A00` reads a load of Facebook's package. armv7 as arm64 until the fixture run reads it.
             "590.1.0.55.111" to mapOf(
                 "arm64-v8a" to listOf(
                     "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
-                    "LX/0QBw;->A00@576:", "LX/0QHW;->A00@42:", "LX/0yCj;->A00@24:", "LX/0Nyc;->openForumShareLink\$${FORUM_LINK}@58:",
+                    "LX/0QY2;->A00@579:", "LX/13mW;->A00@42:", "LX/13rw;->openForumShareLink\$${FORUM_LINK}@22:",
                 ),
                 "armeabi-v7a" to listOf(
                     "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
-                    "LX/0QBw;->A00@576:", "LX/0QHW;->A00@42:", "LX/0yCj;->A00@24:", "LX/0Nyc;->openForumShareLink\$${FORUM_LINK}@58:",
+                    "LX/0QY2;->A00@579:", "LX/13mW;->A00@42:", "LX/13rw;->openForumShareLink\$${FORUM_LINK}@22:",
                 ),
             ),
         )
