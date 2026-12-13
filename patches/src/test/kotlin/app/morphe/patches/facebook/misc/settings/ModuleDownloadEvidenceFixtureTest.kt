@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.PatchLogCapture
+import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -43,6 +44,24 @@ class ModuleDownloadEvidenceFixtureTest {
 
     private fun Method.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
+    /** The instructions of [method] writing [register] that reach [at] with no other write of it between. */
+    private fun writesReaching(method: Method, at: Int, register: Int): Set<Int> {
+        val code = method.code()
+        val flow = ControlFlow.of(method)
+        val before = code.indices.flatMap { from -> (flow.normal[from] + flow.exceptional[from]).map { it to from } }
+            .groupBy({ it.first }, { it.second })
+        fun writes(index: Int) = code[index].opcode.setsRegister() && (code[index] as? OneRegisterInstruction)?.registerA == register
+        val found = mutableSetOf<Int>()
+        val seen = mutableSetOf<Int>()
+        val queue = ArrayDeque(before[at].orEmpty())
+        while (queue.isNotEmpty()) {
+            val index = queue.removeFirst()
+            if (!seen.add(index)) continue
+            if (writes(index)) found += index else queue += before[index].orEmpty()
+        }
+        return found
+    }
+
     @Test
     fun `each declared build's downloader hands its steps and its failed task to the report`() {
         val extension = ExtensionDex.classDef(MODULE_DOWNLOAD_EVIDENCE)
@@ -75,16 +94,17 @@ class ModuleDownloadEvidenceFixtureTest {
                 // The failure path reads the task's exception just before the site, from the callback's
                 // own parameter. 586 merges the callback with another lambda's, and its big frame
                 // copies the parameter into a low register first, which nothing writes again before the read.
+                // 590's merged callback (arm64 `LX/0K4S;->JqJ`, read 2026-12-13) writes that register in
+                // other cases laid out before this one, so only the writes that reach the read count.
                 val failureCode = failure.method.code()
                 val read = failureCode[failure.index - 2]
                 assertEquals("$name: the task's exception is read", "Ljava/lang/Exception;", ((read as ReferenceInstruction).reference as MethodReference).returnType)
                 assertEquals("$name: on the task", failure.register, read.firstRegister())
                 val parameter = failure.method.implementation!!.registerCount - 1
                 val source = if (failure.register == parameter) parameter else {
-                    val copy = failureCode.take(failure.index - 2).lastOrNull {
-                        it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == failure.register
-                    }
-                    assertTrue("$name: the task's register is written last by $copy",
+                    val writes = writesReaching(failure.method, failure.index - 2, failure.register)
+                    val copy = writes.singleOrNull()?.let { failureCode[it] }
+                    assertTrue("$name: the task's register is written by ${writes.map { failureCode[it].opcode }} on the way to the read",
                         copy?.opcode == Opcode.MOVE_OBJECT || copy?.opcode == Opcode.MOVE_OBJECT_FROM16)
                     (copy as TwoRegisterInstruction).registerB
                 }
