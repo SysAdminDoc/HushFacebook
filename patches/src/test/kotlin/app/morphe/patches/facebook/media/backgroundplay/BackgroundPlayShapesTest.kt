@@ -102,6 +102,32 @@ class BackgroundPlayShapesTest {
         flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
     )
 
+    /**
+     * 590's helper (`LX/06eN;->A05`): the id lands in a low register, the recorder's id register holds
+     * an int first, and a `move-object/from16` copies the id over right before the call.
+     */
+    private fun movedHelper(overwritten: Boolean = false) = method(
+        player, "helper", listOf(trigger, player, "Ljava/lang/Object;"), "V",
+        """
+            invoke-virtual {p1}, $player->video()Ljava/lang/String;
+            move-result-object v0
+            ${if (overwritten) "const/4 v0, 0x0" else "nop"}
+            const/16 v10, 0x5
+            move-object/from16 v10, v0
+            const/4 v5, 0x0
+            const/4 v6, 0x0
+            move-object v7, p0
+            const/4 v8, 0x0
+            const/4 v9, 0x0
+            const/4 v11, 0x0
+            const/4 v12, 0x0
+            invoke-virtual/range {v5 .. v12}, $recorder
+            return-void
+        """,
+        registers = 16,
+        flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+    )
+
     private fun innerPause(calls: List<String> = listOf("helper"), owner: String = player) = method(
         player, "pauseFor", listOf(trigger, "Ljava/lang/Object;"), "V",
         calls.joinToString("\n") { "invoke-static {p1, p0, p2}, $owner->$it($trigger$player${"Ljava/lang/Object;"})V" } +
@@ -136,6 +162,11 @@ class BackgroundPlayShapesTest {
         assertEquals("video", videoIdAccessor(found, calls.single(), player))
         val twice = helper(extraWrite = true)
         assertNull("the id register written twice", videoIdAccessor(twice, recorderCalls(twice, trigger).single(), player))
+        val moved = movedHelper()
+        assertEquals("590's id copied in after an int", "video",
+            videoIdAccessor(moved, recorderCalls(moved, trigger).single(), player))
+        val lost = movedHelper(overwritten = true)
+        assertNull("the copied register overwritten first", videoIdAccessor(lost, recorderCalls(lost, trigger).single(), player))
         val elsewhere = helper(getterOwner = registry)
         assertNull("an accessor of another class", videoIdAccessor(elsewhere, recorderCalls(elsewhere, trigger).single(), player))
 
