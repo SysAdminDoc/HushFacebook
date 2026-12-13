@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.media.resume.VIDEO_PLAYER_PARAMS
+import app.morphe.patches.facebook.misc.extension.liveAcrossInjection
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
@@ -67,6 +68,9 @@ class KeepProgressBarReelsFixtureTest {
 
     /** Whether a build's scrubber registry reads a hide flag first; 589's (`LX/09YJ;->A03`) has none. */
     private val hidesFlag = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
+
+    /** Builds whose scrubber render puts a number in the registry's register before the read (590's `LX/06sD;->render`). */
+    private val registryRereads = setOf("590.1.0.55.111")
 
     /** Whether a build's look selector returns on a null look; 589's goes on to the scrubber's own inlined tail. */
     private val nullLookReturns = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
@@ -985,7 +989,21 @@ class KeepProgressBarReelsFixtureTest {
         assertNotNull("$where: no controller made on the session and registry before the read", controller)
         val made = original[controller!!] as FiveRegisterInstruction
         assertEquals("$where: the controller isn't made on the session the read is from", session, made.registerD)
-        assertEquals("$where: or with the registry the helper is handed", read.registry, made.registerE)
+        val version = Fixtures.versions().single { name.contains("-$it-") }
+        assertEquals("$where: gets the registry again before the read", version in registryRereads, read.registryGetter != null)
+        if (read.registryGetter == null) {
+            assertEquals("$where: or with the registry the helper is handed", read.registry, made.registerE)
+        } else {
+            // 590 puts a number in the registry's register before the read: the registry the controller
+            // is made with comes from the getter the hook calls, into a local nothing reads after the read.
+            val writers = render.writersReaching(controller, made.registerE)
+            assertTrue("$where: the controller's registry isn't the getter's", writers.isNotEmpty() && writers.all { writer ->
+                writer > 0 && original[writer].opcode == Opcode.MOVE_RESULT_OBJECT && original[writer - 1].reference() == read.registryGetter
+            })
+            assertTrue("$where: the hook's registry v${read.registry} is read after the read or past v15",
+                read.registry < 16 && read.registry !in render.liveAcrossInjection(read.at + 1) &&
+                    read.registry != read.own && read.registry != read.video)
+        }
         val walk = original.mapNotNull { it.reference() }
         for (wanted in listOf(read.sessions, read.keyVideo, read.videoData)) {
             assertTrue("$where: Facebook's own look through every player doesn't read $wanted", wanted in walk)
@@ -1006,20 +1024,29 @@ class KeepProgressBarReelsFixtureTest {
         context.borrowsReelVideo(read, bar)
         val owner = context.mutableClassDefBy(render.definingClass)
         val patched = owner.methods.single { it.sameAs(render) }.code()
-        assertEquals("$where gains three instructions", original.size + 3, patched.size)
-        val keyed = bar.at + 2
+        val reread = if (read.registryGetter == null) 0 else 2
+        assertEquals("$where gains three instructions", original.size + 3 + reread, patched.size)
+        if (reread > 0) {
+            assertEquals("$where: the registry isn't got again", read.registryGetter, patched[read.at + 1].reference())
+            assertEquals("$where: from a static getter", Opcode.INVOKE_STATIC, patched[read.at + 1].opcode)
+            assertEquals("$where: into the register the helper is handed", Opcode.MOVE_RESULT_OBJECT, patched[read.at + 2].opcode)
+            assertEquals("$where: into the register the helper is handed", read.registry,
+                (patched[read.at + 2] as OneRegisterInstruction).registerA)
+        }
+        val keyed = bar.at + 2 + reread
         assertEquals("$where: the bar isn't handed to the key helper", bar.helper(read), patched[keyed].reference())
         assertEquals("$where: as the register it's returned in", bar.register, (patched[keyed] as RegisterRangeInstruction).startRegister)
         assertEquals("$where: the bar's return moved", Opcode.RETURN_OBJECT, patched[keyed + 1].opcode)
-        val call = patched[read.at + 1] as FiveRegisterInstruction
-        assertEquals("$where: the read isn't handed to the helper", read.helper, patched[read.at + 1].reference())
+        val asked = read.at + 1 + reread
+        val call = patched[asked] as FiveRegisterInstruction
+        assertEquals("$where: the read isn't handed to the helper", read.helper, patched[asked].reference())
         assertEquals("$where: with the read, the registry and the video id", listOf(read.own, read.registry, read.video),
             listOf(call.registerC, call.registerD, call.registerE))
-        assertEquals("$where: the helper's answer isn't kept", Opcode.MOVE_RESULT_OBJECT, patched[read.at + 2].opcode)
-        assertEquals("$where: in the read's register", read.own, (patched[read.at + 2] as OneRegisterInstruction).registerA)
-        assertEquals("$where: the render's own test moved", Opcode.IF_NEZ, patched[read.at + 3].opcode)
+        assertEquals("$where: the helper's answer isn't kept", Opcode.MOVE_RESULT_OBJECT, patched[asked + 1].opcode)
+        assertEquals("$where: in the read's register", read.own, (patched[asked + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$where: the render's own test moved", Opcode.IF_NEZ, patched[asked + 2].opcode)
         assertEquals("$where: Facebook's code stays", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at != read.at + 1 && at != read.at + 2 && at != keyed }.map { it.opcode })
+            patched.filterIndexed { at, _ -> at !in read.at + 1..asked + 1 && at != keyed }.map { it.opcode })
         // Only the built bar reaches the key helper. 588 also returns null through this return, by a jump that has to skip it.
         val patchedFlow = ControlFlow.of(owner.methods.single { it.sameAs(render) })
         assertEquals("$where: something other than the bar's constructor reaches the key helper", setOf(keyed - 1),
