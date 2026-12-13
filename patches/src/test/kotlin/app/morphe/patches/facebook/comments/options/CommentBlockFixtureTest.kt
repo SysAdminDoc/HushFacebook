@@ -86,7 +86,15 @@ class CommentBlockFixtureTest {
         val failureBefore = failure!!.code()
 
         assertTrue("$name: the icon isn't a static load", renderBefore[sites.iconAt].opcode == Opcode.SGET_OBJECT)
-        assertTrue("$name: the label call isn't a direct call", renderBefore[sites.labelAt].opcode == Opcode.INVOKE_DIRECT)
+        // 589 constructs the pair; 590 has a static factory make it.
+        val labelCall = renderBefore[sites.labelAt].opcode
+        assertTrue("$name: the label call is a $labelCall", labelCall == Opcode.INVOKE_DIRECT || labelCall == Opcode.INVOKE_STATIC)
+        // The hook goes in front of the call, so only the instruction before may reach it.
+        val renderFlow = ControlFlow.of(sites.render)
+        val labelLanded = renderBefore.indices.filter {
+            it != sites.labelAt - 1 && (sites.labelAt in renderFlow.normal[it] || sites.labelAt in renderFlow.exceptional[it])
+        }
+        assertTrue("$name: instruction(s) $labelLanded branch onto the label call", labelLanded.isEmpty())
         assertTrue("$name: the icon and the free register differ", sites.iconRegister != sites.scratchRegister)
 
         val context = PatchContexts.of(found.classes)
@@ -97,7 +105,7 @@ class CommentBlockFixtureTest {
         val ask = render.indexOfFirst { it.reference() == "$CLASS->blockLabel(Ljava/lang/String;)Ljava/lang/String;" }
         assertTrue("$name: the label is never handed over", ask >= 0)
         assertEquals("$name: its answer goes back", Opcode.MOVE_RESULT_OBJECT, render[ask + 1].opcode)
-        assertEquals("$name: the label call follows", Opcode.INVOKE_DIRECT, render[ask + 2].opcode)
+        assertEquals("$name: the label call follows", labelCall, render[ask + 2].opcode)
         val icon = render.indexOfFirst { it.reference() == "$CLASS->blockIcon()Z" }
         assertTrue("$name: the icon is never asked", icon > 0)
         assertEquals("$name: the thumbs-down load stays first", Opcode.SGET_OBJECT, render[icon - 1].opcode)
