@@ -64,9 +64,13 @@ class AskBeforeStoryReactionFixtureTest {
 
     /**
      * What the bar handler takes after its source name and int, and returns, per build. 589's
-     * (`LX/0BLb;->KAT`) takes two booleans more and answers whether it sent the reaction.
+     * (`LX/0BLb;->KAT`) takes two booleans more and answers whether it sent the reaction, as 590's
+     * (`LX/0C8R;->KLl`) does.
      */
-    private val barTails = mapOf("589.0.0.103.55" to (listOf("Z", "Z") to "Z"))
+    private val barTails = mapOf(
+        "589.0.0.103.55" to (listOf("Z", "Z") to "Z"),
+        "590.1.0.55.111" to (listOf("Z", "Z") to "Z"),
+    )
     private val voidBar = emptyList<String>() to "V"
 
     /** The box each kind of argument goes into the array in. */
