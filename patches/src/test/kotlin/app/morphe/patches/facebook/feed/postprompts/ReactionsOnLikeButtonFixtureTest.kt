@@ -134,7 +134,7 @@ class ReactionsOnLikeButtonFixtureTest {
                         method.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;", token)
                 }.distinctBy { it.smali() }
                 val resolvers = tokenColors.filter { isTokenColor(it, token) }
-                assertEquals("$name: deprecated colors of a token for a Context", 1, resolvers.size)
+                assertEquals("$name: deprecated colors or theme resolvers of a token for a Context", 1, resolvers.size)
                 assertTrue("$name: every color of a token for a Context passed, so the check proves nothing",
                     tokenColors.size > resolvers.size)
                 val drawers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == parts.others.first().type } }) {

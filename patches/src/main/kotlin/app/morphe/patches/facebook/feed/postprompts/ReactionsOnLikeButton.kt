@@ -17,6 +17,7 @@ import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.aidetected.isModelListAccessor
 import app.morphe.patches.facebook.feed.fillStoryModelStub
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.modelAccessors
 import app.morphe.patches.facebook.feed.words.GRAPHQL_FEEDBACK
 import app.morphe.patches.facebook.feed.words.REACTORS_FIELD
@@ -94,7 +95,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * Facebook's comment pin does: a glyph drawer (LX/0DbN;->A00, a Context, the glyph, a size, the
  * variant and a color) at 20 dp. The color is the glyph's own int (LX/0CPz;), the color of its token
  * (LX/03lR;) or, with none, the token the renderer falls back to (LX/01yx;->A39), each token read
- * through Facebook's color of a token for a Context (LX/0206;->A01, the one marked deprecated). The
+ * through Facebook's color of a token for a Context (LX/0206;->A01, the one marked deprecated). 590
+ * drops that one and makes the theme resolver it called static itself (arm64 `LX/0278;->A02`, read
+ * 2026-12-13, unmarked but keeping its [THEME_COLOR_LOOKUP] log name), so that one is read there. The
  * extension's glyph stub calls that helper.
  */
 
@@ -136,6 +139,8 @@ internal const val GLYPH_HELPER = "hushLikeGlyph"
 /** The size the helper draws a glyph at, the button's own: Facebook's glyph sizes keep their names. */
 internal const val GLYPH_SIZE = "SIZE_20"
 internal const val DEPRECATED = "Lkotlin/Deprecated;"
+/** The name Facebook's theme resolver logs a color lookup under, kept in the resolver itself. */
+internal const val THEME_COLOR_LOOKUP = "fds_theme_resolver_get_color"
 private const val LIKE_FACE = "Show reactions on the Like button shows the Like face until a row's faces turn up"
 
 /** What the Like button's plugin builds its look from, read off its own code. */
@@ -681,11 +686,14 @@ internal fun defaultToken(rendererClass: ClassDef, renderer: Method, token: Stri
         ?: null.also { why("expected one method calling ${renderer.smali()} that loads a $token, found ${loading.size} of ${callers.size}") }
 }
 
-/** Whether [method] is Facebook's color of a [token] for a Context: public, static, (Context, token) -> int, and marked deprecated. */
+/**
+ * Whether [method] is Facebook's color of a [token] for a Context: public, static, (Context, token)
+ * -> int, and marked deprecated, or (590) the theme resolver itself, the one naming [THEME_COLOR_LOOKUP].
+ */
 internal fun isTokenColor(method: Method, token: String) =
     isStatic(method) && isPublic(method.accessFlags) && method.returnType == "I" &&
         method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, token) &&
-        method.annotations.any { it.type == DEPRECATED }
+        (method.annotations.any { it.type == DEPRECATED } || holdsString(method, THEME_COLOR_LOOKUP))
 
 /**
  * Whether [method] draws a glyph as a Drawable: public, on an object, taking a Context, one of the
@@ -796,7 +804,7 @@ private fun BytecodePatchContext.glyphDrawn(found: LikeLook, renderer: Method) {
         if (isPublic(classDef.accessFlags)) classDef.methods.filterTo(resolvers) { isTokenColor(it, token) }
     }
     val resolver = resolvers.distinctBy { it.smali() }.singleOrNull()
-        ?: return warn("expected one deprecated color of a $token for a Context, found ${resolvers.size}")
+        ?: return warn("expected one deprecated color or theme resolver of a $token for a Context, found ${resolvers.size}")
     val drawers = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(parts.others.first().type)) { classDef ->
         if (hasPlainInit(classDef)) classDef.methods.filterTo(drawers) { isGlyphDrawer(it, parts) }
