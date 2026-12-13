@@ -340,6 +340,8 @@ public class CaptionBackdropTest {
         ScrollView scroller = new ScrollView(screen);
         View caption = new View(screen);
         caption.setBackground(box);
+        // A ScrollView measures its child's height unbounded, so a plain View takes its minimum height.
+        caption.setMinimumHeight(900);
         scroller.addView(caption, new FrameLayout.LayoutParams(300, 900));
         root.addView(scroller, new FrameLayout.LayoutParams(300, 200));
         screen.setContentView(root);
@@ -385,6 +387,8 @@ public class CaptionBackdropTest {
         ScrollView scroller = new ScrollView(screen);
         View caption = new View(screen);
         caption.setBackground(box);
+        // A ScrollView measures its child's height unbounded, so a plain View takes its minimum height.
+        caption.setMinimumHeight(900);
         scroller.addView(caption, new FrameLayout.LayoutParams(300, 900));
         root.addView(scroller, new FrameLayout.LayoutParams(300, 200));
         screen.setContentView(root);
