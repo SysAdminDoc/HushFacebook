@@ -472,7 +472,8 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
         fail("patches-bundle.json publishes a signing key and morphe-signing.pub is gone. A Manager that installed a "
              "signed bundle pinned that key and refuses a bundle without it, so put the file back.")
 
-    first = f"Hushfacebook v{version} targets Facebook {newest} ({PACKAGE}), the newest release"
+    # No "newest release" claim: Facebook can ship a newer build before the retarget does (590 did for 0.28.0).
+    first = f"Hushfacebook v{version} targets Facebook {newest} ({PACKAGE})"
     first += f", and {spoken(older)} still work." if older else "."
     patch_line = f"Patch the arm64-v8a bundle of Facebook {newest}"
     if "ARM64_V8A" in codes:

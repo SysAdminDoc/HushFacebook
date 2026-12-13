@@ -268,8 +268,7 @@ class IndexTest(Repo):
         self.assertEqual(bundle["download_url"],
                          "https://github.com/SysAdminDoc/Hushfacebook/releases/download/v0.2.0/patches-0.2.0.mpp")
         self.assertEqual(bundle["description"].split("\n\n"), [
-            "Hushfacebook v0.2.0 targets Facebook 581.0.0.45.58 (com.facebook.katana), the newest release, and "
-            "580.0.0.51.74 still work.",
+            "Hushfacebook v0.2.0 targets Facebook 581.0.0.45.58 (com.facebook.katana), and 580.0.0.51.74 still work.",
             "Two new switches and faster Reels.",
             "Validation: 2276 runtime tests passed locally. All 820 patch tests passed too, along with both Android "
             "lints. All 3 patches applied to Facebook 581.0.0.45.58 and 580.0.0.51.74, and the resource and "
@@ -294,7 +293,7 @@ class IndexTest(Repo):
         self.index()
         description = json.loads(self.text("patches-bundle.json"))["description"]
         self.assertTrue(description.startswith("Hushfacebook v0.2.0 targets Facebook 581.0.0.45.58 "
-                                               "(com.facebook.katana), the newest release.\n\n"))
+                                               "(com.facebook.katana).\n\n"))
         self.assertIn("Patch the arm64-v8a bundle of Facebook 581.0.0.45.58, build 475215365. The .mpp", description)
 
     def test_refuses_a_summary_that_names_another_count_or_build(self):
