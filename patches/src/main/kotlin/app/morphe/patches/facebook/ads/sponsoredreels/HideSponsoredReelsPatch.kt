@@ -34,6 +34,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -145,12 +146,20 @@ val hideSponsoredReelsPatch = patch(
 internal fun BytecodePatchContext.holdAdBreakFetches() {
     val adBreakFetch = AdBreakFetchFingerprint.method.instructions()
 
-    // The banner helper. All banner requests go through it.
+    // The banner helper. All banner requests go through it. From 590 the fetch hands the banner
+    // query's task to an executor itself, so those calls are held in the fetch instead.
     val bannerFetch = adBreakFetch.futureCallBefore(BANNER_FETCH_LOG)
-    mutableClassDefBy(bannerFetch.definingClass).methods
-        .filter { MethodUtil.methodSignaturesMatch(it, bannerFetch) }
-        .singleOrPatchException("$PATCH: the banner query helper $bannerFetch, declared on its own class")
-        .let(::returnFailedFuture)
+    if (bannerFetch.returnType == LISTENABLE_FUTURE || bannerFetch.returnType == SETTABLE_FUTURE) {
+        mutableClassDefBy(bannerFetch.definingClass).methods
+            .filter { MethodUtil.methodSignaturesMatch(it, bannerFetch) }
+            .singleOrPatchException("$PATCH: the banner query helper $bannerFetch, declared on its own class")
+            .let(::returnFailedFuture)
+    } else {
+        val fetch = AdBreakFetchFingerprint.method
+        bannerTaskHolds(adBreakFetch, "${fetch.definingClass}->${fetch.name}").forEach { call ->
+            fetch.replaceInstruction(call, "invoke-static { }, ${failedFutureOn(fetch.definingClass)}")
+        }
+    }
 
     // The ad-break server API. Each of its methods that returns a future is an ad query. One that
     // declares a ListenableFuture returns the failed future at once. One that declares the narrower
@@ -323,17 +332,48 @@ private fun BytecodePatchContext.returnFailedFuture(method: MutableMethod) =
  * into a ListenableFuture field counts too, whatever it declares. Matched by declared type alone,
  * that query was skipped and both logs led to the banner helper.
  */
-internal fun List<Instruction>.futureCallBefore(log: String): MethodReference {
+internal fun List<Instruction>.futureCallBefore(log: String): MethodReference =
+    this[futureCallIndexBefore(log)].methodReference!!
+
+/** Where [futureCallBefore] finds its call. */
+internal fun List<Instruction>.futureCallIndexBefore(log: String): Int {
     val logIndex = indexOfFirst { it.string == log }
     check(logIndex >= 0) { "\"$log\" is not in the ad-break fetch" }
 
-    return (logIndex - 1 downTo 0).firstNotNullOfOrNull { index ->
-        this[index].methodReference?.takeIf {
+    return (logIndex - 1 downTo 0).firstOrNull { index ->
+        this[index].methodReference?.let {
             it.returnType == LISTENABLE_FUTURE || it.returnType == SETTABLE_FUTURE || storedAsFuture(index)
-        }
+        } == true
     } ?: throw PatchException(
         "$PATCH: the ad-break fetch makes no call returning a future before \"$log\"",
     )
+}
+
+/**
+ * The banner calls to hold in the ad-break fetch [code] when its call before [BANNER_FETCH_LOG]
+ * answers neither future type. 590 (`LX/0br2;->A05`, read 2026-12-13) builds the banner query's task
+ * there and hands it to the app's shared executor helper (`LX/01Gu;->A0A`, which declares
+ * TrustedListenableFutureTask, so the helper itself can't answer a SettableFuture and is shared
+ * besides), or with a flag off asks the task for its future itself (`LX/085C;->BOw`). Both answers go
+ * into the fetch's ListenableFuture field. So the holds are that executor call, static with its
+ * answer moved straight after, and every call in the fetch asking the task's class for a
+ * ListenableFuture with no arguments. The task is the new-instance last put in the executor call's
+ * first register.
+ */
+internal fun bannerTaskHolds(code: List<Instruction>, method: String): List<Int> {
+    val submit = requireReplaceableExecutorCall(code, code.futureCallIndexBefore(BANNER_FETCH_LOG), method)
+    val task = (code[submit] as FiveRegisterInstruction).registerC
+    val type = (submit - 1 downTo 0).firstNotNullOfOrNull { index ->
+        code[index].takeIf { it.opcode == Opcode.NEW_INSTANCE && (it as OneRegisterInstruction).registerA == task }
+            ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
+    } ?: throw PatchException("$PATCH: the banner executor call in $method takes no task built before it")
+    val asks = code.indices.filter { index ->
+        val ref = code[index].methodReference ?: return@filter false
+        ref.definingClass == type && ref.parameterTypes.isEmpty() && ref.returnType == LISTENABLE_FUTURE &&
+            code[index].opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE) &&
+            code.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+    }
+    return listOf(submit) + asks
 }
 
 /** Whether the call at [call] has its answer moved out and put straight into a ListenableFuture field. */
