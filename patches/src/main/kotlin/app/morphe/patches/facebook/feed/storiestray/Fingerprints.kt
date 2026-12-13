@@ -9,6 +9,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21t
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22c
@@ -105,15 +106,22 @@ internal fun unifiedTrayAdapters(configuration: ClassDef): List<Method> = config
  * the guarded method calls, so that call stands in for the two. 588's Android 9 build keeps the trace
  * name and both calls in an instance method of the configuration class (`LX/02wZ;->A03`, read
  * 2026-11-20), and the guard sits in its one caller, the feed view's `LX/02xH;->A00`, which calls it
- * with invoke-virtual.
+ * with invoke-virtual. 590 folds the configuration's build into the feed view's own static
+ * `MultiRowAdapterController.createAdapter` (arm64 `LX/02hc;->A05`, read 2026-12-13) and turns the
+ * guard around: an `if-eqz` into the build, and a `goto` past it when the list is there.
  */
 internal const val CREATE_ADAPTER = "NewsFeedAdapterConfiguration.createAdapter"
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+private val NARROW_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 
 /**
  * Whether [builder] calls every one of [calls] and returns before the first of them when a field
  * of its own class is already set: an `iget-object` of one of its own fields, then an `if-nez` on
- * that register to an instruction past the last call. When [builder] calls them through one of
- * [assemblers] that calls every one of [calls] itself, the guard has to skip the call to it.
+ * that register to an instruction past the last call, or (590) an `if-eqz` on it to the calls or
+ * before them whose fall-through, past constant loads, is a `goto` past the last call. When
+ * [builder] calls them through one of [assemblers] that calls every one of [calls] itself, the
+ * guard has to skip the call to it.
  */
 internal fun buildsListOnce(builder: Method, calls: List<Method>, assemblers: List<Method> = emptyList()): Boolean {
     val instructions = builder.implementation?.instructions?.toList() ?: return false
@@ -131,9 +139,21 @@ internal fun buildsListOnce(builder: Method, calls: List<Method>, assemblers: Li
         val field = load.reference as? FieldReference ?: continue
         if (field.definingClass != builder.definingClass) continue
         val guard = instructions[i + 1] as? Instruction21t ?: continue
-        if (guard.opcode != Opcode.IF_NEZ || guard.registerA != load.registerA) continue
+        if (guard.registerA != load.registerA) continue
         val target = addresses.indexOf(addresses[i + 1] + guard.codeOffset)
-        if (target in (lastCall + 1) until instructions.size) return true
+        val skipTo = when (guard.opcode) {
+            Opcode.IF_NEZ -> target
+            Opcode.IF_EQZ -> {
+                if (target !in (i + 2)..firstCall) continue
+                var at = i + 2
+                while (at < target && instructions[at].opcode in NARROW_CONSTANTS) at++
+                val jump = instructions[at] as? OffsetInstruction
+                if (at >= target || instructions[at].opcode !in GOTOS || jump == null) continue
+                addresses.indexOf(addresses[at] + jump.codeOffset)
+            }
+            else -> continue
+        }
+        if (skipTo in (lastCall + 1) until instructions.size) return true
     }
     return false
 }

@@ -12,7 +12,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
@@ -181,6 +183,39 @@ class StoriesTrayAdaptersTest {
             buildsListOnce(builder(guard = Opcode.IF_EQZ), listOf(classic, unified)))
         assertFalse("one of the adapters is never called",
             buildsListOnce(builder(calls = listOf(classic)), listOf(classic, unified)))
+    }
+
+    /**
+     * 590's guard turned around: an `if-eqz` on the list into the build, and when the list is there a
+     * constant load and a `goto` past both calls. [buildOffset] is where the `if-eqz` goes (4 code units
+     * reach the trace name, 6 land past the calls), [skipOffset] where the `goto` goes (9 reach the
+     * return-void, 1 only the trace name).
+     */
+    private fun turnedBuilder(buildOffset: Int = 4, skipOffset: Int = 9, skip: Opcode = Opcode.GOTO): Method {
+        val head = listOf(
+            ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 3, ImmutableFieldReference(owner, "A02", "Lcom/example/Multi;")),
+            ImmutableInstruction21t(Opcode.IF_EQZ, 0, buildOffset),
+            ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+            if (skip == Opcode.GOTO) ImmutableInstruction10t(Opcode.GOTO, skipOffset) else ImmutableInstruction10x(Opcode.NOP),
+        )
+        val body = listOf(ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference(CREATE_ADAPTER))) +
+            listOf(classic, unified).map { ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 3, 1, 0, 0, 0, reference(it)) } +
+            ImmutableInstruction10x(Opcode.RETURN_VOID)
+        return ImmutableMethod(
+            owner, "A05", listOf(ImmutableMethodParameter(owner, null, null)), "V", static, null, null,
+            ImmutableMethodImplementation(4, head + body, null, null),
+        )
+    }
+
+    @Test
+    fun `a list builder may skip its calls through a goto its if-eqz falls into`() {
+        assertTrue(buildsListOnce(turnedBuilder(), listOf(classic, unified)))
+
+        assertFalse("the goto lands before the calls", buildsListOnce(turnedBuilder(skipOffset = 1), listOf(classic, unified)))
+        assertFalse("the if-eqz skips the calls when the list is empty",
+            buildsListOnce(turnedBuilder(buildOffset = 12), listOf(classic, unified)))
+        assertFalse("nothing skips the calls when the list is there",
+            buildsListOnce(turnedBuilder(skip = Opcode.NOP), listOf(classic, unified)))
     }
 
     /**
