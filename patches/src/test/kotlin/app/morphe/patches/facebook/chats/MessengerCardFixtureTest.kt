@@ -46,12 +46,14 @@ class MessengerCardFixtureTest {
      * 588's render tagging the dismiss button loads 0x7f143e48 and then 0x3e45 and 0x3e46, the same
      * offsets as 587's three, on both ABIs. The locale packs hold none of these ids, so the text
      * itself couldn't be read there. 589 arm64's render (`LX/0G9I;`) loads 0x7f143f65 and then 0x3f62
-     * and 0x3f63, the same offsets again.
+     * and 0x3f63, the same offsets again. 590 arm64's (`LX/0H9r;`) loads 0x7f144011 and then 0x400e
+     * and 0x400f, the same offsets once more (dex probe, 2026-12-12).
      * The test below only passes on the one card class that loads it, and an unpacked table is the
      * check still owed.
      */
     private val upsellText = mapOf(
         "589.0.0.103.55" to 0x7f143f65,
+        "590.1.0.55.111" to 0x7f144011,
     )
 
     private val packageManager = "Landroid/content/pm/PackageManager;"
