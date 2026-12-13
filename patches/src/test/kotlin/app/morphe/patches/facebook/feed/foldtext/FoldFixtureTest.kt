@@ -63,12 +63,12 @@ class FoldFixtureTest {
 
     /**
      * Whether a build's post text builder joins both ways of folding at one cut. 589's 707827143 probe
-     * build did; the declared 707827137 and 707827136 cut twice, as 588 does.
+     * build did; the declared 707827137 and 707827136 cut twice, as 588 and 590 do.
      */
-    private val joinedCut = mapOf("589.0.0.103.55" to false)
+    private val joinedCut = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
 
     /** Whether a build asks if a post shows whole inline, past the user session's question. */
-    private val inlineQuestion = mapOf("589.0.0.103.55" to true)
+    private val inlineQuestion = mapOf("589.0.0.103.55" to true, "590.1.0.55.111" to true)
 
     private fun Instruction.names(call: String) = (this as? ReferenceInstruction)?.reference?.toString() == call
 
