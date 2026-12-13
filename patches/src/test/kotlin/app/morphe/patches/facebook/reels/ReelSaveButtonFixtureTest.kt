@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.addressed
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -40,7 +41,7 @@ class ReelSaveButtonFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
     /** Static factory callers by build, where it isn't both list builders. */
-    private val staticListBuilders = mapOf("586.0.0.52.53" to 1, "589.0.0.103.55" to 1)
+    private val staticListBuilders = mapOf("586.0.0.52.53" to 1, "589.0.0.103.55" to 1, "590.1.0.55.111" to 1)
 
     /** [staticListBuilders] for a bundle that differs from its version's phone builds. 588's Android 9 build kept two static. */
     private val staticByBundle = emptyMap<String, Int>()
@@ -139,11 +140,24 @@ class ReelSaveButtonFixtureTest {
         val (at, switch) = byAddress.entries.first { it.value.opcode == Opcode.SPARSE_SWITCH || it.value.opcode == Opcode.PACKED_SWITCH }
         val payload = byAddress[at + (switch as OffsetInstruction).codeOffset] as SwitchPayload
         val target = at + payload.switchElements.single { it.key == ordinal }.offset
-        val nextCase = payload.switchElements.map { at + it.offset }.filter { it > target }.minOrNull() ?: Int.MAX_VALUE
         val id = byAddress.entries.single {
             ((it.value as? ReferenceInstruction)?.reference as? StringReference)?.string == WHATSAPP_BUTTON_ID
         }.key
-        assertTrue("$name: APP_WHATSAPP doesn't select whatsapp_button", id in target until nextCase)
+        // The case's own code runs on to the button's id without passing another case's start. 590 lays
+        // the case out apart from the id, behind a check it jumps past (arm64 `LX/09So;->A07`, read
+        // 2026-12-13), so the case is followed through its jumps rather than read in layout order.
+        val indexAt = byAddress.keys.sorted().withIndex().associate { (index, address) -> address to index }
+        val cases = payload.switchElements.map { indexAt.getValue(at + it.offset) }.toSet()
+        val flow = ControlFlow.of(factory)
+        val start = indexAt.getValue(target)
+        val reached = mutableSetOf(start)
+        val queue = ArrayDeque(listOf(start))
+        while (queue.isNotEmpty()) {
+            for (next in flow.normal[queue.removeFirst()]) {
+                if (next !in cases && reached.add(next)) queue += next
+            }
+        }
+        assertTrue("$name: APP_WHATSAPP doesn't select whatsapp_button", indexAt.getValue(id) in reached)
     }
 
     @Test
