@@ -47,6 +47,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Plain emoji in comments` on, the emoji grid scrolls up and down again. The drawer it sits in took every drag up or down for itself, so you were stuck on the first rows. A sideways drag, or pulling down once you're back at the top, still goes to the drawer (#624).
 * With `Show feed reels uncropped` on, a reel you open from the feed sits evenly between the status bar and the comment box. Facebook centered it in a page that starts under the status bar, so it sat low, with most of the black above it hidden (#688).
 * `Rounded tab bar`, `Glass tab bar`, `See-through bars` and `Home feed picture` work again on phones where they'd stopped doing anything on Facebook 589. On those phones Hushfacebook's start never got to the part that watches Facebook's main screen, so none of the tab bar's looks went on, and the report's network count stayed empty. Facebook's main screen now runs that part itself when it opens without it, and the report says how the start missed it. (#706)
+* **Tooling:** The shared extension library and the Hush Unpacker compile against Android API 37 now, the same as the Facebook extension. The Android versions they run on and target haven't changed.
 
 ## 0.28.0 (2026-12-12)
 
