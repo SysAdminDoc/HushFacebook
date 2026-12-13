@@ -419,6 +419,45 @@ class FullHeightCommentsFixtureTest {
 
     private fun Opcode.kind() = if (this == Opcode.GOTO_16 || this == Opcode.GOTO_32) Opcode.GOTO else this
 
+    /**
+     * The fields [constructor] of [owner] writes its argument [parameter] into, or, when it writes
+     * none, the ones the constructor of another class it hands the argument to with `this` does.
+     * The host's arguments take one register each, which the patch checks.
+     */
+    private fun keptIn(bundle: File, owner: String, constructor: Method, parameter: Int, depth: Int = 0): List<String> {
+        val self = constructor.localRegisterCount()
+        val register = self + 1 + parameter
+        val code = constructor.implementation!!.instructions.toList()
+        val own = code.filter {
+            it is TwoRegisterInstruction && it.registerA == register && it.registerB == self &&
+                ((it as ReferenceInstruction).reference as? FieldReference)?.definingClass == owner
+        }.mapNotNull { it.reference() }
+        if (own.isNotEmpty() || depth >= 8) return own
+        return code.flatMap { instruction ->
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            if (call == null || call.name != "<init>" || call.definingClass == owner ||
+                (instruction.opcode != Opcode.INVOKE_DIRECT && instruction.opcode != Opcode.INVOKE_DIRECT_RANGE)
+            ) {
+                return@flatMap emptyList()
+            }
+            val registers = when (instruction) {
+                is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+                    instruction.registerF, instruction.registerG).take(instruction.registerCount)
+                is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
+                else -> emptyList()
+            }
+            if (registers.firstOrNull() != self) return@flatMap emptyList()
+            val types = call.parameterTypes.map { it.toString() }
+            if (types.any { it == "J" || it == "D" }) return@flatMap emptyList()
+            val handed = registers.indices.drop(1).filter { registers[it] == register }.map { it - 1 }
+            val parent = FixtureDex.classes(bundle, setOf(call.definingClass)).values.singleOrNull() ?: return@flatMap emptyList()
+            val superConstructor = parent.methods.singleOrNull {
+                it.name == "<init>" && it.parameterTypes.map { type -> type.toString() } == types && it.implementation != null
+            } ?: return@flatMap emptyList()
+            handed.flatMap { keptIn(bundle, parent.type, superConstructor, it, depth + 1) }
+        }.distinct()
+    }
+
     private fun hostSites(bundle: File) {
         val story = FixtureDex.classes(bundle, setOf(GRAPHQL_STORY)).values.single()
         val sponsored = storyModelAccessors(story, SPONSORED_DATA_FIELD, SPONSORED_DATA_TYPE).single()
@@ -431,20 +470,22 @@ class FullHeightCommentsFixtureTest {
             val name = fieldText(made.name)
             val hostClass = FixtureDex.classes(bundle, setOf(host)).values.single()
             val fields = listOf(made.name) + made.carried
-            assertTrue("$where: the host object's arguments go into fields of its own", fields.all { it.definingClass == host })
+            // 590 keeps the name in a superclass's field (LX/070O;->A0T, three classes up from LX/066U;).
+            val ancestry = generateSequence(host) { type -> FixtureDex.classes(bundle, setOf(type)).values.singleOrNull()?.superclass }
+                .take(16).filter { it != "Ljava/lang/Object;" }.toList()
+            assertTrue("$where: the host object's arguments go into fields of its own or its superclasses'",
+                fields.all { it.definingClass in ancestry })
             assertEquals("$where: the host name is a String", "Ljava/lang/String;", made.name.type)
             assertEquals("$where: the host object is made with its own arguments",
                 "$host-><init>(${fields.joinToString("") { it.type }})V", made.constructor)
-            // Its constructor keeps each argument in the field the hook copies it from.
+            // Its constructor keeps each argument in the field the hook copies it from, itself or
+            // through the superclass constructor it hands the argument to.
             val constructor = hostClass.methods.single {
                 it.name == "<init>" && "$host-><init>(${it.parameterTypes.joinToString("")})V" == made.constructor
             }
-            val self = constructor.localRegisterCount()
             for ((parameter, field) in fields.withIndex()) {
-                val register = self + 1 + parameter
-                assertTrue("$where: argument $parameter is kept in ${field.name}", constructor.implementation!!.instructions.any {
-                    it is TwoRegisterInstruction && it.registerA == register && it.registerB == self && it.reference() == fieldText(field)
-                })
+                assertTrue("$where: argument $parameter is kept in ${field.name}",
+                    fieldText(field) in keptIn(bundle, host, constructor, parameter))
             }
             val code = gate.method.implementation!!.instructions.toList()
             val liveness = RegisterLiveness.of(gate.method)
@@ -461,16 +502,35 @@ class FullHeightCommentsFixtureTest {
                     assertTrue("$at: the hook writes v$scratch, which isn't a local", scratch < gate.method.localRegisterCount())
                     assertTrue("$at: the hook writes v$scratch, which is still read", scratch !in liveness.liveInto(site.index))
                 }
-                // The gate's answer for the viewer is the host object's class's static method taking it
-                // first. Each gate's tests share one call, the later one jumping back to it.
-                val answer = code.first {
-                    it.opcode == Opcode.INVOKE_STATIC_RANGE && ((it as ReferenceInstruction).reference as MethodReference).definingClass == host
+                // The gate's answer for the viewer is a static method taking the host object first: the
+                // host object's class's up to 589, one taking the superclass keeping the name on 590.
+                // Each gate's tests share one call, the later one jumping back to it.
+                val statics = code.filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+                val answer = statics.firstOrNull {
+                    ((it as ReferenceInstruction).reference as MethodReference).parameterTypes.firstOrNull()?.toString() in ancestry
                 }
-                assertEquals("$at: the host object is handed to its class's answer", site.register, (answer as RegisterRangeInstruction).startRegister)
-                val decides = ((answer as ReferenceInstruction).reference as MethodReference).let { ref -> hostClass.methods.single { it.descriptor() == ref.descriptor() } }
-                assertTrue("$at: that answer reads the host name", decides.implementation!!.instructions.any {
-                    it.opcode == Opcode.IGET_OBJECT && it.reference() == name
-                })
+                assertTrue("$at: no static takes the host object first; the gate's statics: " +
+                    statics.map { it.reference() }.distinct(), answer != null)
+                val first = when (answer) {
+                    is RegisterRangeInstruction -> answer.startRegister
+                    is FiveRegisterInstruction -> answer.registerC
+                    else -> -1
+                }
+                assertEquals("$at: the host object is handed to the answer ${answer!!.reference()}", site.register, first)
+                val ref = (answer as ReferenceInstruction).reference as MethodReference
+                val answerClass = FixtureDex.classes(bundle, setOf(ref.definingClass)).values.single()
+                val decides = answerClass.methods.single { it.descriptor() == ref.descriptor() }
+                val readsName = { method: Method ->
+                    method.implementation?.instructions?.any { it.opcode == Opcode.IGET_OBJECT && it.reference() == name } == true
+                }
+                // Or a method of the host object's own classes it asks.
+                val asked = decides.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                    .filter { it.definingClass in ancestry }.distinctBy { it.toString() }.mapNotNull { call ->
+                        FixtureDex.classes(bundle, setOf(call.definingClass)).values.singleOrNull()?.methods
+                            ?.singleOrNull { it.descriptor() == call.descriptor() }
+                    }
+                assertTrue("$at: that answer (${ref.definingClass}->${ref.name}) reads the host name",
+                    readsName(decides) || asked.any(readsName))
             }
 
             val owner = FixtureDex.classes(bundle, setOf(gate.method.definingClass)).values.single()
