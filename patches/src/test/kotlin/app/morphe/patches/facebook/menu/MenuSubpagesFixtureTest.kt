@@ -8,6 +8,8 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.misc.extension.PatchLogCapture
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
@@ -18,8 +20,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -72,6 +76,30 @@ class MenuSubpagesFixtureTest {
             val holding = FixtureDex.classesHolding(bundle, ROOT_SECTION_QUERY)
                 .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
             val roots = holding.mapNotNull(::rootBinding)
+            if (name.contains("-590.")) {
+                // 590's page stack keeps a WeakReference to every bound Menu and its push and pop ask
+                // them all (arm64 `LX/0BF4;`, read 2026-12-13), so the patch leaves it to Facebook.
+                assertEquals("$name: root sections binding their page stack", 0, roots.size)
+                val builds = holding.flatMap { it.methods }.filter { holdsString(it, ROOT_SECTION_QUERY) }
+                val handed = builds.flatMap { it.code() }.mapNotNull { it.method() }
+                    .filter { it.returnType == "V" && it.parameterTypes.size == 1 }.map { it.definingClass }.toSet()
+                val registries = FixtureDex.classes(bundle, handed)
+                val found = builds.mapNotNull { build -> menuRegistry(build) { registries[it] } }.distinctBy { it.type }
+                assertEquals("$name: the registry keeping every Menu", 1, found.size)
+                // Negative control: a registry that can't ask every Menu isn't one.
+                val registry = found.single()
+                val asksNone = ImmutableClassDef(registry.type, registry.accessFlags, registry.superclass, registry.interfaces,
+                    null, null, registry.fields, registry.methods.filterNot { method ->
+                        method.parameterTypes.map(CharSequence::toString) == listOf("Lkotlin/jvm/functions/Function1;")
+                    })
+                assertNull("$name: a registry asking no Menu passed", builds.firstNotNullOfOrNull { build ->
+                    menuRegistry(build) { if (it == registry.type) asksNone else registries[it] }
+                })
+                val context = PatchContexts.of((holding + registries.values).distinctBy { it.type })
+                assertEquals("$name: warned", emptyList<String>(), PatchLogCapture.warnings { assertNull(context.keepMenuSubpagesLive()) })
+                checked[name] = "registry ${found.single().type}"
+                continue
+            }
             assertEquals("$name: root sections binding their page stack", 1, roots.size)
             val (build, binding) = roots.single()
             // Positive control: what the build stores is a new WeakReference to the context, made in

@@ -159,6 +159,14 @@ internal fun BytecodePatchContext.menuSubpages(): MenuSubpages? {
     val roots = classDefByStrings(ROOT_SECTION_QUERY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
     val found = roots.mapNotNull(::rootBinding)
+    if (found.isEmpty()) {
+        val registries = roots.flatMap { root -> root.methods.filter { holds(it, ROOT_SECTION_QUERY) } }
+            .mapNotNull { build -> menuRegistry(build) { classDefByOrNull(it) } }.distinctBy { it.type }
+        if (registries.size == 1) {
+            patchLog.info("$SUBPAGES: ${registries.single().type} keeps every Menu on the page stack, so Facebook keeps them in step itself.")
+            return null
+        }
+    }
     val (build, binding) = found.singleOrNull() ?: return warn(
         "expected one Menu root section binding its page stack beside \"$ROOT_SECTION_QUERY\", found ${found.size}",
     )
@@ -177,6 +185,44 @@ internal fun BytecodePatchContext.menuSubpages(): MenuSubpages? {
     val update = updates.single() ?: return warn("${stack.type}'s push and pop don't build \"$PAGE_UPDATE\" the way 585 does")
     return MenuSubpages(build, binding, tree, update, pages)
 }
+
+/**
+ * The registry [build] hands its section context to when the page stack keeps every bound Menu
+ * itself: a class with a method taking the context that keeps a WeakReference to it, and a method
+ * running a Function1 on every one kept. 590 does this (arm64 `LX/0BER;->A0r` handing the context
+ * to `LX/0BF4;->A00`, and the push and pop asking every Menu for the page through `LX/0BF4;->A01`,
+ * read 2026-12-13), so there's nothing for the patch to keep in step. [classOf] finds a class by
+ * its type. Null for any other build.
+ */
+internal fun menuRegistry(build: Method, classOf: (String) -> ClassDef?): ClassDef? {
+    if (AccessFlags.STATIC.isSet(build.accessFlags) || build.parameterTypes.size != 1) return null
+    val implementation = build.implementation ?: return null
+    val context = implementation.registerCount - 1
+    val contextType = build.parameterTypes.single().toString()
+    val handed = implementation.instructions.filter { it.opcode == Opcode.INVOKE_VIRTUAL }.mapNotNull { call ->
+        val method = call.method() ?: return@mapNotNull null
+        call as FiveRegisterInstruction
+        method.takeIf {
+            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(contextType) &&
+                call.registerCount == 2 && call.registerD == context
+        }
+    }.distinctBy { "${it.definingClass}->${it.name}" }
+    return handed.mapNotNull { add ->
+        val registry = classOf(add.definingClass) ?: return@mapNotNull null
+        val keeps = registry.methods.firstOrNull {
+            it.name == add.name && it.parameterTypes.map(CharSequence::toString) == listOf(contextType)
+        }?.implementation?.instructions?.any { instruction ->
+            instruction.method()?.returnType == WEAK_REFERENCE || (instruction.opcode == Opcode.NEW_INSTANCE &&
+                ((instruction as ReferenceInstruction).reference as? TypeReference)?.type == WEAK_REFERENCE)
+        } == true
+        val asksEvery = registry.methods.any {
+            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(FUNCTION1)
+        }
+        registry.takeIf { keeps && asksEvery }
+    }.singleOrNull()
+}
+
+private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 
 private fun warn(detail: String): Nothing? {
     patchLog.warning("$SUBPAGES: $detail. Menu pages open as Facebook opens them.")
