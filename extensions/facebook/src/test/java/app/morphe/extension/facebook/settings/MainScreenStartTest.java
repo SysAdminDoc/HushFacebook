@@ -53,7 +53,7 @@ public class MainScreenStartTest {
         LogBufferManager.clearLogBuffer();
     }
 
-    @After public void restore() {
+    @After public void restore() throws Exception {
         PatchFamilyForTests.reset();
         NetworkUsage.resetForTests(null);
         Utils.awaitBackgroundTasksForTests();
