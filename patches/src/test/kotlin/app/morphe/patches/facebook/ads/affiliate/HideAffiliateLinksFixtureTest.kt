@@ -84,10 +84,11 @@ class HideAffiliateLinksFixtureTest {
     /**
      * Whether a build's banner tag is hooked where the profile reads it back (587 on, which names the
      * key through a string table where it stores it; 588 arm64 `LX/0AXq;->A02`) rather than in its one store.
+     * 590 spells the key out in one store again (arm64, read 2026-12-13), so the patch hooks that store.
      */
     private val profileEntryRead = mapOf(
         "589.0.0.103.55" to true,
-        "590.1.0.55.111" to true,
+        "590.1.0.55.111" to false,
     )
 
     /** Per build and ABI, how many times the profile's reader reads the banner tag (arm64 588: `LX/0AXq;->A02` twice). */

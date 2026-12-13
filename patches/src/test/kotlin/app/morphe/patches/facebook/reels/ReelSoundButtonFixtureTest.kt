@@ -154,6 +154,11 @@ class ReelSoundButtonFixtureTest {
             "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
             "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,
         ),
+        // 590, read by the fixture run 2026-12-13.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to Opcode.INVOKE_VIRTUAL,
+            "armeabi-v7a" to Opcode.INVOKE_VIRTUAL,
+        ),
     )
 
     /** The ABI a fixture named [name] is built for, the Android 9 build counting as its ABI's. */

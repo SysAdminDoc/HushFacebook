@@ -81,10 +81,10 @@ class HideFeedsHeaderFixtureTest {
             "armeabi-v7a" to (4 to 0),
             "arm64-v8a-minapi28-storeless" to (4 to 0),
         ),
-        // 590: as 589, not yet read from the dex.
+        // 590's run() reads it at 9 again, into v0 (arm64 read 2026-12-13).
         "590.1.0.55.111" to mapOf(
-            "arm64-v8a" to (4 to 0),
-            "armeabi-v7a" to (4 to 0),
+            "arm64-v8a" to (9 to 0),
+            "armeabi-v7a" to (9 to 0),
         ),
     )
 
