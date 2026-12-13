@@ -51,6 +51,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** The shared extension library and the Hush Unpacker compile against Android API 37 now, the same as the Facebook extension. The Android versions they run on and target haven't changed.
 * On accounts where Facebook draws the Menu from its server, the Menu page now holds Facebook's own Menu while a Menu switch is on, so `Menu tiles to hide`, `Hide Also from Meta` and the Hushfacebook row reach it. Facebook had started filling that page with its server's Menu again, even after Hushfacebook swapped it. (#727)
 * `Hide the Discover button in Groups` also takes Discover out of the row Facebook falls back to when none of the Groups sub-tabs it was sent can be shown. (#701)
+* The Menu and profile switches cost far less while you scroll. Facebook asks about every list of parts it lays out, a few hundred thousand times in a few minutes, and each part is now read once and keeps the answer itself, instead of being looked up in a shared table on every ask. (#727)
 
 ## 0.28.0 (2026-12-12)
 

@@ -1038,6 +1038,17 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/BloksFacts.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/BloksNode.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/BloksNodeFactsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: the hooks on the Bloks node class's child getters run before every Bloks list Facebook lays out, a few hundred thousand times in a short session (#727). The patch gives each Bloks node class the extension's BloksNode interface: a method answering the instance SparseArray the node keeps its attributes in, and a volatile int field with a getter and a setter. The extension reads a node through the interface instead of reflection and keeps each hook's answer about the node in that int, so a node is read once and a list that is neither the Menu nor a profile comes back unchanged at the cost of a field read per child."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/PostDownloadButton.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/feed/PostSaveButton.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/feed/actionrow/ActionRowAnchors.kt",

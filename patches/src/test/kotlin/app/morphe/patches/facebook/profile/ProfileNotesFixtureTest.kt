@@ -4,9 +4,11 @@
  */
 package app.morphe.patches.facebook.profile
 
+import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -79,5 +81,62 @@ class ProfileNotesFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * #727, discussion #719: every Bloks node class gets the extension's BloksNode, so the hooks on its
+     * child getters read a node's attributes without reflection and keep their answers in the node.
+     */
+    @Test
+    fun `each Bloks node class keeps the hooks' answers itself, on each declared build`() {
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val found = mutableListOf<ClassDef>()
+                FixtureDex.forEach(bundle) { dex -> dex.classes.filterTo(found, ::isBloksNode) }
+                val nodes = found.map { ImmutableClassDef.of(it) }
+                assertEquals("$name: two Bloks node classes, found ${nodes.map { it.type }}", 2, nodes.size)
+
+                val context = PatchContexts.of(nodes)
+                assertEquals("$name: every node class given BloksNode", nodes.map { it.type }.toSet(),
+                    context.giveBloksNodesFacts().toSet())
+                for (node in nodes) {
+                    val patched = context.mutableClassDefBy(node.type)
+                    val where = "$name: ${node.type}"
+                    assertTrue("$where implements BloksNode", BLOKS_NODE in patched.interfaces)
+                    assertEquals("$where keeps every method it had, plus three", node.methods.count() + 3, patched.methods.size)
+                    val facts = patched.instanceFields.single { it.name == NODE_FACTS_FIELD }
+                    assertEquals("$where: the facts are an int", "I", facts.type)
+                    assertTrue("$where: the facts field is volatile", AccessFlags.VOLATILE.isSet(facts.accessFlags))
+                    val sparse = node.fields.single { it.type == SPARSE_ARRAY && !AccessFlags.STATIC.isSet(it.accessFlags) }
+                    val expected = mapOf(
+                        NODE_ATTRIBUTES to listOf(Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT) to "${node.type}->${sparse.name}:$SPARSE_ARRAY",
+                        NODE_FACTS to listOf(Opcode.IGET, Opcode.RETURN) to "${node.type}->$NODE_FACTS_FIELD:I",
+                        NODE_SET_FACTS to listOf(Opcode.IPUT, Opcode.RETURN_VOID) to "${node.type}->$NODE_FACTS_FIELD:I",
+                    )
+                    for ((key, field) in expected) {
+                        val (method, opcodes) = key
+                        val added = patched.methods.single { it.name == method }
+                        val code = added.implementation!!.instructions.toList()
+                        assertEquals("$where->$method's code", opcodes, code.map { it.opcode })
+                        assertEquals("$where->$method's field", field, (code[0] as ReferenceInstruction).reference.toString())
+                        assertTrue("$where->$method is public", AccessFlags.PUBLIC.isSet(added.accessFlags))
+                    }
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions.toSet(), checked)
+    }
+
+    @Test
+    fun `the extension's BloksNode declares the methods the patch adds`() {
+        val declared = ExtensionDex.classDef(BLOKS_NODE).methods
+            .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
+        assertEquals(
+            setOf("$NODE_ATTRIBUTES()$SPARSE_ARRAY", "$NODE_FACTS()I", "$NODE_SET_FACTS(I)V"),
+            declared,
+        )
     }
 }

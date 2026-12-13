@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.profile.BloksFacts;
+import app.morphe.extension.facebook.profile.BloksNode;
 import app.morphe.extension.facebook.profile.ProfileNotes;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -106,7 +108,7 @@ public final class MenuBloks {
     static final int HOLDS_CREATE_PAGE = 2;
     static final int HOLDS_SHORTCUTS = 4;
 
-    /** Each node's bits. Bloks nodes keep Object's identity equality, so this is by node. */
+    /** Each node's bits, for a node the patch didn't give {@link BloksNode}. Bloks nodes keep Object's identity equality, so this is by node. */
     private static final Map<Object, Integer> HOLDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** Whether each node is the badge by your name, by node the same way. */
@@ -167,15 +169,31 @@ public final class MenuBloks {
         }
     }
 
-    /** The bits [value] holds: a string by what it names, a Bloks node by everything below it. */
+    /**
+     * The bits [value] holds: a string by what it names, a Bloks node by everything below it. A node
+     * the patch reached keeps its bits itself; another node's go in a map.
+     */
     static int holds(@Nullable Object value, int depth) throws IllegalAccessException {
         if (value instanceof String) return names((String) value);
-        if (value == null || depth > DEPTH) return 0;
+        if (value == null || depth > DEPTH || value instanceof Number || value instanceof Boolean) return 0;
+        if (value instanceof BloksNode) {
+            int facts = ((BloksNode) value).hushfacebookFacts();
+            if ((facts & BloksFacts.HOLDS_KNOWN) != 0) return (facts >>> BloksFacts.HOLDS_SHIFT) & BloksFacts.HOLDS_MASK;
+            int holds = holdsBelow(((BloksNode) value).hushfacebookAttributes(), depth);
+            BloksFacts.add(value, BloksFacts.HOLDS_KNOWN | (holds << BloksFacts.HOLDS_SHIFT));
+            return holds;
+        }
         Field field = ProfileNotes.attributes(value.getClass());
         if (field == null) return 0;
         Integer known = HOLDS.get(value);
         if (known != null) return known;
-        SparseArray<?> attributes = (SparseArray<?>) field.get(value);
+        int holds = holdsBelow((SparseArray<?>) field.get(value), depth);
+        HOLDS.put(value, holds);
+        return holds;
+    }
+
+    /** The bits a node at [depth] holds through its [attributes]. */
+    private static int holdsBelow(@Nullable SparseArray<?> attributes, int depth) throws IllegalAccessException {
         int holds = 0;
         if (attributes != null) {
             for (int index = 0, size = attributes.size(); index < size; index++) {
@@ -190,7 +208,6 @@ public final class MenuBloks {
                 }
             }
         }
-        HOLDS.put(value, holds);
         return holds;
     }
 
@@ -236,10 +253,25 @@ public final class MenuBloks {
      * those stays.
      */
     static boolean isProfileBadge(@Nullable Object node) throws IllegalAccessException {
-        SparseArray<?> attributes = attributesOf(node);
+        if (node instanceof BloksNode) {
+            int facts = ((BloksNode) node).hushfacebookFacts();
+            if ((facts & BloksFacts.BADGE_KNOWN) != 0) return (facts & BloksFacts.BADGE) != 0;
+            boolean badge = holdsTheProfileBadge(((BloksNode) node).hushfacebookAttributes());
+            BloksFacts.add(node, BloksFacts.BADGE_KNOWN | (badge ? BloksFacts.BADGE : 0));
+            return badge;
+        }
+        SparseArray<?> attributes = BloksFacts.attributesOf(node);
         if (attributes == null) return false;
         Boolean known = BADGES.get(node);
         if (known != null) return known;
+        boolean badge = holdsTheProfileBadge(attributes);
+        BADGES.put(node, badge);
+        return badge;
+    }
+
+    /** Whether one of the nodes in a node's own lists, its [attributes], logs the badge by your name. */
+    private static boolean holdsTheProfileBadge(@Nullable SparseArray<?> attributes) throws IllegalAccessException {
+        if (attributes == null) return false;
         boolean badge = false;
         for (int index = 0, size = attributes.size(); index < size && !badge; index++) {
             Object attribute = attributes.valueAt(index);
@@ -249,12 +281,11 @@ public final class MenuBloks {
                 badge = logsTheProfileBadge(items.get(at));
             }
         }
-        BADGES.put(node, badge);
         return badge;
     }
 
     private static boolean logsTheProfileBadge(@Nullable Object node) throws IllegalAccessException {
-        SparseArray<?> attributes = attributesOf(node);
+        SparseArray<?> attributes = BloksFacts.attributesOf(node);
         if (attributes == null) return false;
         boolean event = false;
         boolean position = false;
@@ -276,13 +307,6 @@ public final class MenuBloks {
         int start = at + BADGE_POSITION.length();
         int end = fields.indexOf('"', start);
         return end > start && fields.substring(start, end).contains(PROFILE_SPOT);
-    }
-
-    @Nullable
-    private static SparseArray<?> attributesOf(@Nullable Object node) throws IllegalAccessException {
-        if (node == null || node instanceof String || node instanceof Number || node instanceof Boolean) return null;
-        Field field = ProfileNotes.attributes(node.getClass());
-        return field == null ? null : (SparseArray<?>) field.get(node);
     }
 
     /** Forgets every node's answer, for tests. */

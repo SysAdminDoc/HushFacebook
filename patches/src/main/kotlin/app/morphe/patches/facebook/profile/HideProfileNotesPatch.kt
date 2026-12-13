@@ -75,7 +75,7 @@ val hideProfileNotesPatch = patch(
         "All start off. Turn them on in Hushfacebook settings > News feed.",
 ) {
     category("Interface")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {

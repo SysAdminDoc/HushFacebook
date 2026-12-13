@@ -9,13 +9,13 @@ import android.util.SparseArray;
 
 import androidx.annotation.Nullable;
 
-import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import app.morphe.extension.facebook.profile.ProfileNotes;
+import app.morphe.extension.facebook.profile.BloksFacts;
+import app.morphe.extension.facebook.profile.BloksNode;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -57,7 +57,7 @@ public final class MenuName {
     /** Your name, as the Menu last gave it. */
     @Nullable private static volatile String name;
 
-    /** The list children {@link #read} has looked at. Bloks nodes keep Object's identity equality. */
+    /** The list children {@link #read} has looked at, of a class the patch didn't give {@link BloksNode}. Bloks nodes keep Object's identity equality. */
     private static final Map<Object, Boolean> SEEN = Collections.synchronizedMap(new WeakHashMap<>());
 
     private MenuName() {
@@ -68,7 +68,13 @@ public final class MenuName {
         try {
             for (int index = 0, size = list.size(); index < size; index++) {
                 Object child = list.get(index);
-                if (child == null || child instanceof String || SEEN.put(child, Boolean.TRUE) != null) continue;
+                if (child == null || child instanceof String || child instanceof Number || child instanceof Boolean) continue;
+                if (child instanceof BloksNode) {
+                    if ((((BloksNode) child).hushfacebookFacts() & BloksFacts.NAME_SEEN) != 0) continue;
+                    BloksFacts.add(child, BloksFacts.NAME_SEEN);
+                } else if (SEEN.put(child, Boolean.TRUE) != null) {
+                    continue;
+                }
                 String found = nameAt(child, 0);
                 if (found != null && !found.equals(name)) {
                     name = found;
@@ -82,7 +88,7 @@ public final class MenuName {
 
     @Nullable
     private static String nameAt(@Nullable Object node, int depth) throws IllegalAccessException {
-        SparseArray<?> attributes = attributesOf(node);
+        SparseArray<?> attributes = BloksFacts.attributesOf(node);
         if (attributes == null) return null;
         String own = ownName(attributes);
         if (own != null || depth >= NEAR) return own;
@@ -166,13 +172,6 @@ public final class MenuName {
             }
         }
         return widest;
-    }
-
-    @Nullable
-    private static SparseArray<?> attributesOf(@Nullable Object node) throws IllegalAccessException {
-        if (node == null || node instanceof String || node instanceof Number || node instanceof Boolean) return null;
-        Field field = ProfileNotes.attributes(node.getClass());
-        return field == null ? null : (SparseArray<?>) field.get(node);
     }
 
     /** Forgets the name and every node looked at, for tests. */

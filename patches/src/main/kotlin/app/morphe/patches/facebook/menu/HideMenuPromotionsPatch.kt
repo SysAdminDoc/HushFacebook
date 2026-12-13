@@ -24,6 +24,7 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.profile.bloksNodeFactsPatch
 import app.morphe.patches.facebook.profile.bloksNodes
 import app.morphe.patches.facebook.profile.childGetters
 import app.morphe.patches.facebook.profile.filterChildren
@@ -152,7 +153,7 @@ val hideMenuPromotionsPatch = patch(
     default = true,
 ) {
     category("Interface")
-    dependsOn(settingsPatch, menuSubpagesPatch, textLayoutObtainPatch)
+    dependsOn(settingsPatch, menuSubpagesPatch, textLayoutObtainPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {

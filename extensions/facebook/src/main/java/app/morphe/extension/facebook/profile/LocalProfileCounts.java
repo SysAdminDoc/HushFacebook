@@ -182,11 +182,9 @@ public final class LocalProfileCounts {
     @Nullable
     private static String search(@Nullable Object node, Pattern shape, int depth, int[] budget)
             throws IllegalAccessException {
-        if (node == null) return null;
-        Field field = ProfileNotes.attributes(node.getClass());
-        if (field == null) return null;
+        if (!BloksFacts.isNode(node)) return null;
         if (--budget[0] < 0) return NOT_ONE;
-        SparseArray<?> attributes = (SparseArray<?>) field.get(node);
+        SparseArray<?> attributes = BloksFacts.attributesOf(node);
         if (attributes == null) return null;
         int size = attributes.size();
         for (int index = 0; index < size; index++) {

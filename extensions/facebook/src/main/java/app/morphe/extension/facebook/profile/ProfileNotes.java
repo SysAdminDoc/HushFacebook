@@ -91,7 +91,10 @@ public final class ProfileNotes {
     private static final Map<Class<?>, Object> ATTRIBUTES = new ConcurrentHashMap<>();
     private static final Object NO_FIELD = new Object();
 
-    /** Each node's bits. Bloks nodes keep Object's identity equality, so this is by node. */
+    /** The test seam: each ask for a class's attribute field, the way into reading a node by reflection. */
+    private static int lookups;
+
+    /** Each node's bits, for a node the patch didn't give {@link BloksNode}. Bloks nodes keep Object's identity equality, so this is by node. */
     private static final Map<Object, Integer> KINDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private ProfileNotes() {
@@ -162,17 +165,29 @@ public final class ProfileNotes {
      * {@link #GIFT} when they name a gift. 0 for anything else, a child that isn't a node included.
      */
     static int kindOf(@Nullable Object node) throws IllegalAccessException {
-        if (node == null) return 0;
+        if (node == null || node instanceof String || node instanceof Number || node instanceof Boolean) return 0;
+        if (node instanceof BloksNode) {
+            int facts = ((BloksNode) node).hushfacebookFacts();
+            if ((facts & BloksFacts.KIND_KNOWN) != 0) return (facts >>> BloksFacts.KIND_SHIFT) & BloksFacts.KIND_MASK;
+            int kind = kindFrom(((BloksNode) node).hushfacebookAttributes(), node, "hushfacebookAttributes");
+            BloksFacts.add(node, BloksFacts.KIND_KNOWN | (kind << BloksFacts.KIND_SHIFT));
+            return kind;
+        }
         Field field = attributes(node.getClass());
         if (field == null) return 0;
         Integer known = KINDS.get(node);
         if (known != null) return known;
-        SparseArray<?> attributes = (SparseArray<?>) field.get(node);
+        int kind = kindFrom((SparseArray<?>) field.get(node), node, field.getName());
+        KINDS.put(node, kind);
+        return kind;
+    }
+
+    /** What a node is by its [attributes], read through [where]. */
+    private static int kindFrom(@Nullable SparseArray<?> attributes, Object node, String where) {
         int kind = namesANote(attributes) ? NOTE : 0;
         String gift = giftNamedBy(attributes);
         if (kind == 0 && gift != null) kind = GIFT;
-        KINDS.put(node, kind);
-        if (kind != 0) HookStatus.bound(FamilyNames.PROFILE_NOTES, node.getClass().getName() + "#" + field.getName());
+        if (kind != 0) HookStatus.bound(FamilyNames.PROFILE_NOTES, node.getClass().getName() + "#" + where);
         if (kind == GIFT) Logger.printDebug(() -> "Profile notes: a gift button names " + gift);
         return kind;
     }
@@ -211,6 +226,7 @@ public final class ProfileNotes {
     /** [type]'s SparseArray field, its own or a superclass's, or null when it has none. */
     @Nullable
     public static Field attributes(Class<?> type) {
+        lookups++;
         Object known = ATTRIBUTES.get(type);
         if (known == null) {
             known = NO_FIELD;
@@ -230,9 +246,15 @@ public final class ProfileNotes {
         return known == NO_FIELD ? null : (Field) known;
     }
 
+    /** How many times a hook asked for a class's attribute field, for tests. Not exact across threads. */
+    static int lookupsForTests() {
+        return lookups;
+    }
+
     /** Forgets every class and node answer, for tests. */
     static void forgetForTests() {
         ATTRIBUTES.clear();
         KINDS.clear();
+        lookups = 0;
     }
 }

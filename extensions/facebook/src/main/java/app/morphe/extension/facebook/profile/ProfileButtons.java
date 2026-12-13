@@ -248,9 +248,13 @@ public final class ProfileButtons {
     @Nullable
     static String hiddenAs(@Nullable Object node, int switches) throws IllegalAccessException {
         if (node == null || switches == 0) return null;
+        int generation = GENERATION.get();
+        // A node the patch reached keeps that it names nothing, until more action names are known.
+        if (BloksFacts.plainAt(BloksFacts.of(node), generation)) return null;
         Action[] actions = actionsOf(node);
         if (actions.length == 0) {
             String event = impressionOf(node);
+            if (event == null) BloksFacts.plainAt(node, generation);
             return event == null ? null : reasonForEvent(event, switches);
         }
         String reason = null;
@@ -267,14 +271,20 @@ public final class ProfileButtons {
      * none is read again once more names are known.
      */
     private static Action[] actionsOf(Object node) throws IllegalAccessException {
-        Field field = ProfileNotes.attributes(node.getClass());
-        if (field == null) return NONE;
+        boolean patched = node instanceof BloksNode;
+        Field field = patched ? null : ProfileNotes.attributes(node.getClass());
+        if (!patched && field == null) return NONE;
         int generation = GENERATION.get();
         Bound known = BOUND.get(node);
         if (known != null && (known.actions.length > 0 || known.generation == generation)) return known.actions;
-        Action[] actions = actionsNamedBy((SparseArray<?>) field.get(node));
-        BOUND.put(node, new Bound(generation, actions));
-        if (actions.length > 0) HookStatus.bound(FamilyNames.PROFILE_NOTES, node.getClass().getName() + "#" + field.getName());
+        SparseArray<?> attributes = patched ? ((BloksNode) node).hushfacebookAttributes() : (SparseArray<?>) field.get(node);
+        Action[] actions = actionsNamedBy(attributes);
+        // A node the patch reached keeps a none itself (hiddenAs), so only an answer goes in the map.
+        if (!patched || actions.length > 0) BOUND.put(node, new Bound(generation, actions));
+        if (actions.length > 0) {
+            HookStatus.bound(FamilyNames.PROFILE_NOTES,
+                    node.getClass().getName() + "#" + (patched ? "hushfacebookAttributes" : field.getName()));
+        }
         return actions;
     }
 
@@ -382,7 +392,8 @@ public final class ProfileButtons {
                 event = namedImpression(attributes, IMPRESSION_DEPTH, budget);
             }
         }
-        IMPRESSIONS.put(node, event == null ? "" : event);
+        // A node the patch reached keeps a none itself (hiddenAs), so only an event goes in the map.
+        if (event != null || !(node instanceof BloksNode)) IMPRESSIONS.put(node, event == null ? "" : event);
         if (event != null) {
             HookStatus.bound(FamilyNames.PROFILE_NOTES, node.getClass().getName() + " action bar impression");
             if (ITEMS_SEEN.getAndIncrement() < ITEMS_LOGGED) {
@@ -398,9 +409,7 @@ public final class ProfileButtons {
 
     @Nullable
     private static SparseArray<?> attributesOf(@Nullable Object node) throws IllegalAccessException {
-        if (node == null || node instanceof String || node instanceof Number || node instanceof Boolean) return null;
-        Field field = ProfileNotes.attributes(node.getClass());
-        return field == null ? null : (SparseArray<?>) field.get(node);
+        return BloksFacts.attributesOf(node);
     }
 
     /** The impression event a node in one of [attributes]' lists names in its own attributes, or null. */
