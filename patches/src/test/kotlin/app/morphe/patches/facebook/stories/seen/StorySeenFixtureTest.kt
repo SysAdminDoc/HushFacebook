@@ -134,9 +134,10 @@ private val SENDER_CALLERS = mapOf("589.0.0.103.55" to 2)
 
 /**
  * Builds whose seen request builder makes the query itself, with no query class of its own (586 on; 587
- * arm64 LX/0CE7;->getRequest; 589 arm64 LX/0BXC;->getRequest, whose query takes two classes first).
+ * arm64 LX/0CE7;->getRequest; 589 arm64 LX/0BXC;->getRequest, whose query takes two classes first; 590
+ * LX/0CFT;->getRequest).
  */
-internal val SEEN_QUERY_IN_BUILDER = setOf("589.0.0.103.55")
+internal val SEEN_QUERY_IN_BUILDER = setOf("589.0.0.103.55", "590.1.0.55.111")
 
 /**
  * The seen mutation's query class in [bundle], one class whose constructor names it, or null on a
