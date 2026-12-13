@@ -431,7 +431,8 @@ class ReelHashtagsFixtureTest {
      * #594: the other method building a reel's caption, a static sibling of the caption builder the
      * Reels footer calls behind a server switch (588 `LX/09GM;->A01`), wraps the caption with its label
      * for the large text viewer and hands the caption to a text component of its own. It takes both
-     * in the parameters the builder takes them in, and first thing each goes through the extension and
+     * in the parameters the builder takes them in up to 589 and one place earlier on 590, and first
+     * thing each goes through the extension and
      * back into the register it arrived in, on every declared build and ABI. 589 reuses the caption's
      * register for an int later on, so the hook has to read it there.
      */
@@ -474,14 +475,24 @@ class ReelHashtagsFixtureTest {
                 val wraps = siblingCode.indices.filter { wrapsTwo(siblingCode[it]) }
                 assertEquals("$name: it wraps the caption with its label once", 1, wraps.size)
                 val wrap = siblingCode[wraps.single()] as FiveRegisterInstruction
-                assertEquals("$name: the label, then the caption, in the parameters the builder takes them in",
-                    listOf(labelParameter, textParameter),
-                    listOf(wrap.registerD, wrap.registerE).map { parameterAt(sibling, siblingCode, wraps.single(), it) })
+                // Up to 589 the sibling takes them in the builder's places. 590's takes each one place
+                // earlier (the label sixth and the caption fourth, where the builder has them seventh and
+                // fifth, the builder's fourth being a component context there), so the sibling's own places
+                // are read off its wrap, as the patch reads them.
+                val held = listOf(wrap.registerD, wrap.registerE).map { parameterAt(sibling, siblingCode, wraps.single(), it) }
+                val siblingLabel = held[0]
+                val siblingText = held[1]
+                assertNotNull("$name: the wrap's label is one of the sibling's parameters", siblingLabel)
+                assertNotNull("$name: the wrap's caption is one of the sibling's parameters", siblingText)
+                if (version == "589.0.0.103.55") {
+                    assertEquals("$name: the label, then the caption, in the parameters the builder takes them in",
+                        listOf(labelParameter, textParameter), held)
+                }
                 val registers = parameterRegistersOf(sibling)
-                val text = registers[textParameter!!]
-                val label = registers[labelParameter]
+                val text = registers[siblingText!!]
+                val label = registers[siblingLabel!!]
                 assertEquals("$name: both are CharSequences", listOf(CHAR_SEQUENCE_TYPE, CHAR_SEQUENCE_TYPE),
-                    listOf(textParameter, labelParameter).map { sibling.parameterTypes[it].toString() })
+                    listOf(siblingText, siblingLabel).map { sibling.parameterTypes[it].toString() })
 
                 // In the patch's order: the builder's hooks first, then this one.
                 val context = PatchContexts.of(classes + extension)

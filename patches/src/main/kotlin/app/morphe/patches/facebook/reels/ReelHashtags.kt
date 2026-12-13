@@ -219,7 +219,8 @@ private fun branchLandings(method: Method): Set<Int> {
  * Finds the other method building a reel's caption: a static sibling of the caption builder
  * ([findCaptionBuild]) that loads its [CAPTION_ROLE] and [CAPTION_DESCRIPTION] but not its
  * [CAPTION_COMPONENT], and makes one object from two of its CharSequence parameters, the label and
- * then the caption, that the builder takes as CharSequences in the same places.
+ * then the caption. Up to 589 the builder takes them in the same places; 590's sibling takes each one
+ * place earlier (read 2026-12-13), so the places are read off the sibling's own wrap.
  */
 internal fun BytecodePatchContext.findOtherCaptionBuild(): OtherCaptionBuild {
     val builder = findCaptionBuild().builder
@@ -247,7 +248,6 @@ internal fun BytecodePatchContext.findOtherCaptionBuild(): OtherCaptionBuild {
             val label = held[0] ?: return@mapNotNull null
             val text = held[1] ?: return@mapNotNull null
             if (label == text || types[label] != CHAR_SEQUENCE || types[text] != CHAR_SEQUENCE) return@mapNotNull null
-            if (builderTypes.getOrNull(label) != CHAR_SEQUENCE || builderTypes.getOrNull(text) != CHAR_SEQUENCE) return@mapNotNull null
             label to text
         }.distinct()
         val (label, text) = wraps.singleOrNull() ?: return@mapNotNull null
