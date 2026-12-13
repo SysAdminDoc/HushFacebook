@@ -8,6 +8,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 * `Hide photo posts in Reels` under Clean up Reels takes the still photo posts Facebook mixes in between the videos off the Reels tab. It's off by default. (#267)
 * `Upload photos in HD` sends the photos you post to your feed through Facebook's own HD upload, so they keep up to 6144 pixels on the long side instead of being cut down to 2048. It's off by default and sits under Stories, next to `Upload Stories in HD`. (#725)
+* `Appear offline` under Privacy stops Facebook from telling your friends you're active while you use it, and you still see which of them are active. It takes hold the next time Facebook goes to the background or comes back. It has a red ! because Meta can see it's on, and it starts off. (#452)
+* The About your account card at the top of Hushfacebook settings has two new links. `Show them` lists every switch Meta can see, and `Turn them all off` turns off the ones that are on in one tap, with an Undo right there in case you change your mind. (#691)
 
 ### Fixed
 
@@ -16,10 +18,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Speaker above the play button` on, the speaker on a paused reel moves up to just above the play button even when Facebook pauses the reel without laying its page out again. It kept Facebook's wide gap then. With the switch off, the speaker in a reel's corner gets lined up under the side buttons the same way. (#665, #594)
 * `3-dot menu order for posts` and `3-dot menu order for reels` offer Not interested and Interested now, so either one can take a place in your order. Skip silent parts only shows in those lists while `Skip silent parts` is on, since the menus don't have its row otherwise. (#705)
 * `Plain post text` also takes the bigger size off short posts their writer styled when posting, so they show at the same size as every other post. (#639)
-* **Tooling:** With Debug logging on, the log names the top bar entry Facebook moved each time Hushfacebook changes its mind about the tabs sitting at the top, for the reel corner that ran under the tab bar on the S22. (#594)
 * With `Next reel in the window` on, a reel that plays again in the picture-in-picture window because no next reel was ready keeps fitting the window. From its second play on it used to grow to about three times the window's size, so you only saw the middle of it. (#578)
-* `Appear offline` under Privacy stops Facebook from telling your friends you're active while you use it, and you still see which of them are active. It takes hold the next time Facebook goes to the background or comes back. It has a red ! because Meta can see it's on, and it starts off. (#452)
-* The About your account card at the top of Hushfacebook settings has two new links. `Show them` lists every switch Meta can see, and `Turn them all off` turns off the ones that are on in one tap, with an Undo right there in case you change your mind. (#691)
+* **Tooling:** With Debug logging on, the log names the top bar entry Facebook moved each time Hushfacebook changes its mind about the tabs sitting at the top, for the reel corner that ran under the tab bar on the S22. (#594)
 
 ## 0.28.0 (2026-12-12)
 
