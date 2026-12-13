@@ -10,7 +10,10 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.feed.aidetected.SELF_DISCLOSED_FLAG
+import app.morphe.patches.facebook.feed.aidetected.SELF_DISCLOSURE_INFO_FIELD
 import app.morphe.patches.facebook.feed.posttext.loadsString
+import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -20,6 +23,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.ReferenceType
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -195,8 +199,9 @@ internal fun genAiWordsCall(wording: Method): MethodReference? {
 }
 
 /**
- * The methods [footer] calls for an object whose class words a label with [genAiWords]: the builder
- * of a reel's AI label button. [classOf] finds a class by its type, or null when it isn't in the APK.
+ * The methods [footer] calls for an object whose class words a label with [genAiWords], or that read
+ * the reel's own creator label ([readsOwnAiLabel]): the builder of a reel's AI label button. [classOf]
+ * finds a class by its type, or null when it isn't in the APK.
  */
 internal fun aiLabelButtonBuilders(footer: Method, genAiWords: MethodReference, classOf: (String) -> ClassDef?): List<MethodReference> {
     val words = genAiWords.toString()
@@ -208,8 +213,22 @@ internal fun aiLabelButtonBuilders(footer: Method, genAiWords: MethodReference, 
         .filter { call ->
             classOf(call.returnType)?.methods?.any { method ->
                 method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == words } == true
-            } == true
+            } == true ||
+                classOf(call.definingClass)?.methods?.firstOrNull { it.isAiWordingCall(call) }?.let(::readsOwnAiLabel) == true
         }
+}
+
+/**
+ * Whether [method] reads the reel's own creator label, as the AI label button's builder does: it
+ * loads the keys of `ai_generated_self_disclosure_info` and its `was_self_disclosed_as_ai_generated`.
+ * 590's button (arm64 `LX/0BLe`, built by `LX/09Ru;->A02`, read 2026-12-13) gets its words through
+ * a lambda its render hands the words helper, so the GenAI words call no longer shows in its class,
+ * while the builder still reads those two fields as 588's and 589's do.
+ */
+internal fun readsOwnAiLabel(method: Method): Boolean {
+    val literals = method.implementation?.instructions
+        ?.mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }?.toSet() ?: return false
+    return treeFieldKey(SELF_DISCLOSURE_INFO_FIELD) in literals && treeFieldKey(SELF_DISCLOSED_FLAG) in literals
 }
 
 /**

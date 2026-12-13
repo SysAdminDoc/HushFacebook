@@ -460,7 +460,7 @@ class ReelAnchorsFixtureTest {
                 val wording = resolve(footers.flatMap { aiLabelWording(it, resolve) }.distinctBy { it.toString() }.single())!!
                 val genAiWords = ((wording.implementation!!.instructions.toList()[aiWordsReturn(wording)!! - 2]) as ReferenceInstruction)
                     .reference.toString()
-                val builders = footers.flatMap { it.implementation!!.instructions.toList() }
+                val worded = footers.flatMap { it.implementation!!.instructions.toList() }
                     .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
                     .distinctBy { it.toString() }
                     .filter { call ->
@@ -468,7 +468,15 @@ class ReelAnchorsFixtureTest {
                             method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == genAiWords } == true
                         } == true
                     }
-                assertEquals("$name: what the footer asks for that's worded like a GenAI label: $builders", 1, builders.size)
+                // 590's button gets its words through a lambda (arm64 `LX/0BLe`), so only its builder's
+                // reads of the reel's own creator label find it there.
+                assertEquals("$name: what the footer asks for that's worded like a GenAI label: $worded",
+                    if (version.startsWith("590.")) 0 else 1, worded.size)
+                val genAiCall = (wording.implementation!!.instructions.toList()[aiWordsReturn(wording)!! - 2] as ReferenceInstruction)
+                    .reference as MethodReference
+                val builders = footers.flatMap { footer -> aiLabelButtonBuilders(footer, genAiCall) { classes[it] } }.distinctBy { it.toString() }
+                assertEquals("$name: what the footer asks for the AI label button: $builders", 1, builders.size)
+                assertTrue("$name: the button's builder reads the reel's own creator label", readsOwnAiLabel(resolve(builders.single())!!))
                 val stock = resolve(builders.single())!!
                 val original = stock.implementation!!.instructions.toList()
                 val returns = original.indices.filter { original[it].opcode == Opcode.RETURN_OBJECT }
@@ -593,9 +601,14 @@ class ReelAnchorsFixtureTest {
                 val resolve = { call: MethodReference -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
                 val rows = renders.filter { isFeedChipRow(it, resolve) }
                 assertEquals("$name: $rows", 1, rows.size)
-                // The reel rows load the Remix chip and the sound's too.
+                // The reel rows load the Remix chip and the sound's too, up to 589. 590's reel row
+                // (read 2026-12-13) loads neither, so the feed row is the one render left loading both.
                 val lookalikes = renders.count { holdsString(it, CHIP_ANCHOR) && holdsString(it, SOUNDTRACK_CHIP) }
-                assertTrue("$name: only $lookalikes renders load the Remix chip and the sound's", lookalikes > rows.size)
+                if (version.startsWith("590.")) {
+                    assertEquals("$name: renders loading the Remix chip and the sound's", rows.size, lookalikes)
+                } else {
+                    assertTrue("$name: only $lookalikes renders load the Remix chip and the sound's", lookalikes > rows.size)
+                }
 
                 val row = MutableMethod(rows.single())
                 val cast = requireNotNull(feedChipListCast(row)) { "$name: no cast" }
