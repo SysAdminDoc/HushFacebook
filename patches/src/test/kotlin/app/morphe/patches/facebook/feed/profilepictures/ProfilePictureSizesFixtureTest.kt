@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -47,8 +48,9 @@ class ProfilePictureSizesFixtureTest {
 
     // Whether a build's group reel setup gives the group's picture its corner and builds it inline
     // rather than through statics. 589's early 707827143 build did (LX/02nb;->A00(F) into
-    // LX/02nW;->A0M, then LX/02nR;'s constructor); the declared 589 builds use the statics, as 588 does.
-    private val groupSetupInline = mapOf("589.0.0.103.55" to false)
+    // LX/02nW;->A0M, then LX/02nR;'s constructor); the declared 589 builds use the statics, as 588 does,
+    // and so does 590.
+    private val groupSetupInline = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
@@ -396,11 +398,14 @@ class ProfilePictureSizesFixtureTest {
                 assertTrue("$name: the first size never becomes the plain picture's float", before.any {
                     it.opcode == Opcode.INT_TO_FLOAT && (it as TwoRegisterInstruction).registerB == site.sizes[0].second
                 })
-                // The flag is a yes or no, every write of it a 0 or 1, so it can go through a boolean hook.
-                val writes = before.filter { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == site.flag }
+                // The flag is a yes or no, every write reaching its branch a 0 or 1, so it can go through a
+                // boolean hook. 590 reuses the register for an object elsewhere in the method.
+                val writes = render.writersReaching(site.hide, site.flag)
                 assertTrue("$name: nothing sets the flag", writes.isNotEmpty())
-                writes.forEach {
-                    assertTrue("$name: the flag is set by ${it.opcode}", it is NarrowLiteralInstruction && it.narrowLiteral in 0..1)
+                writes.forEach { at ->
+                    val write = before.getOrNull(at)
+                    assertTrue("$name: the flag is set by ${write?.opcode ?: "the method's start"}",
+                        write is NarrowLiteralInstruction && write.narrowLiteral in 0..1)
                 }
                 assertEquals("$name: the flag's branch", Opcode.IF_NEZ, before[site.hide].opcode)
                 assertEquals("$name: the no-picture branch's landing", landsOn(before, site.hide), site.nulled)
