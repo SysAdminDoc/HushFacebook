@@ -24,8 +24,9 @@ import org.junit.Test
 /**
  * Issue #445: on every declared build one method names the tray's tiles by asking a public tile
  * interface for its kind, with ADD_TO_STORY_TILE and ADD_TO_STORY_SPLIT_TILE as kinds 0 and 1, and
- * one tile list builder makes its list from an ImmutableList.Builder and stores it. The patch hands
- * that list to the extension straight after it's made, and fills the stub with the kind check.
+ * one tile list builder makes its list from an ImmutableList.Builder and stores it, from 590 through a
+ * static filter first. The patch hands the built list to the extension straight after it's made, and
+ * fills the stub with the kind check.
  */
 class CreateStoryTilesFixtureTest {
     private fun body(method: Method): List<Instruction> = method.implementation!!.instructions.toList()

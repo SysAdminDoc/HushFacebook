@@ -106,8 +106,9 @@ internal fun BytecodePatchContext.trayTiles(): TrayTiles {
  * The tray's tile list builder, the index of the `move-result-object` that takes the list from
  * ImmutableList.Builder, and its register. The register is the one the builder stores in its
  * ImmutableList field straight after handing it to a `(List)V` setter, so the hook lands on the
- * list that's kept. The instruction after it can't be a branch target, or a path that never built
- * the list would run the hook.
+ * list that's kept. From 590 the kept list is a filtered copy of the built one ([filteredFrom]), so
+ * the register is the built list's. The instruction after it can't be a branch target, or a path
+ * that never built the list would run the hook.
  */
 internal fun BytecodePatchContext.tileListBuilt(): Triple<Method, Int, Int> {
     val builders = classDefByStrings(SET_TILE_LIST, StringComparisonType.EQUALS)
@@ -125,13 +126,14 @@ internal fun BytecodePatchContext.tileListBuilt(): Triple<Method, Int, Int> {
         val call = set.methodCall(Opcode.INVOKE_VIRTUAL) ?: return@mapNotNull null
         val register = (store as TwoRegisterInstruction).registerA
         val passed = set as FiveRegisterInstruction
-        register.takeIf {
+        (i - 1 to register).takeIf {
             call.returnType == "V" && call.parameterTypes.map { p -> p.toString() } == listOf("Ljava/util/List;") &&
                 passed.registerCount == 2 && passed.registerD == register
         }
-    }.distinct()
-    val register = stored.singleOrNull()
+    }.distinctBy { it.second }
+    val (set, kept) = stored.singleOrNull()
         ?: throw PatchException("$PATCH: the tile list builder stores ${stored.size} lists it hands a setter, not one")
+    val register = filteredFrom(code, set, kept) ?: kept
 
     val built = code.indices.drop(1).filter { i ->
         val result = code[i]
@@ -147,6 +149,23 @@ internal fun BytecodePatchContext.tileListBuilt(): Triple<Method, Int, Int> {
     }
     if (register > 255) throw PatchException("$PATCH: the tile list is in v$register, past what move-result-object can name")
     return Triple(builder, index, register)
+}
+
+/**
+ * The register of the list [kept] was filtered from, when its last write before the setter at [set]
+ * takes the answer of a static call that hands back an ImmutableList given one first. 590 (arm64
+ * `LX/029L;->A08`, read 2026-12-13) builds the tiles into another register and sets the answer of
+ * a static filter given that list and a set (`LX/02Er;->A00`). Null when the kept list is written
+ * any other way, as through 589, where the Builder's list itself is kept.
+ */
+private fun filteredFrom(code: List<Instruction>, set: Int, kept: Int): Int? {
+    val write = (set - 1 downTo 1).firstOrNull {
+        code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == kept
+    } ?: return null
+    if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val call = code[write - 1].methodCall(Opcode.INVOKE_STATIC) ?: return null
+    if (call.returnType != IMMUTABLE_LIST || call.parameterTypes.firstOrNull()?.toString() != IMMUTABLE_LIST) return null
+    return (code[write - 1] as FiveRegisterInstruction).registerC
 }
 
 private fun Instruction.methodCall(vararg opcodes: Opcode): MethodReference? =
