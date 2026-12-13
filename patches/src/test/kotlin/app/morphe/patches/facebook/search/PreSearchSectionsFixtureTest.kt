@@ -240,6 +240,11 @@ class PreSearchSectionsFixtureTest {
             "armeabi-v7a" to listOf(1),
             "arm64-v8a-minapi28-storeless" to listOf(1),
         ),
+        // 590, read by the fixture run 2026-12-13.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to listOf(1),
+            "armeabi-v7a" to listOf(1),
+        ),
     )
 
     /** Asserts [patched] is [code] with [hook]'s three instructions at [at], keeping [kept] cast back to [type]. */
