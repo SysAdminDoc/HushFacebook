@@ -273,6 +273,10 @@ private fun wrapStyle(instruction: Instruction, component: String, style: String
     return argument(instruction, before.size + before.count { it == "J" || it == "D" })
 }
 
+/** The method [place] calls. */
+private fun calledAt(place: Place): String =
+    ((place.method.implementation!!.instructions.elementAt(place.index) as ReferenceInstruction).reference as MethodReference).toString()
+
 /** The types [method] makes with new-instance. */
 private fun madeBy(method: Method) = method.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
     .map { ((it as ReferenceInstruction).reference as TypeReference).type }
@@ -308,10 +312,14 @@ internal fun BytecodePatchContext.findOpenStoryNames(text: FieldReference): List
             code.indices.mapNotNull { index -> wrapStyle(code[index], method.returnType, style)?.let { Place(method, index, it) } }
         }
     }
-    val shown = wraps.singleOrNull()
-        ?: refuse("expected one open story title wrapping its name in a style (\"$STORY_TITLE_COMPONENT\"), found ${wraps.size}")
+    // 590's title (arm64 `LX/0CP3;->render`, read 2026-12-13) wraps its name twice through one call: once
+    // on an early return for the story owner's own audience case, once as the clickable host. Both draw
+    // the name, so both get the box; wraps in two methods or through two calls are refused.
+    val shown = wraps.takeIf { found ->
+        found.isNotEmpty() && found.map { it.method }.toSet().size == 1 && found.map(::calledAt).toSet().size == 1
+    } ?: refuse("expected one open story title wrapping its name in a style (\"$STORY_TITLE_COMPONENT\"), found ${wraps.size}")
 
-    return listOf(shown) + classDefByOrNull(title)!!.methods.mapNotNull { method ->
+    return shown + classDefByOrNull(title)!!.methods.mapNotNull { method ->
         val puts = textPuts(method, text)
         if (puts.isEmpty()) return@mapNotNull null
         val code = method.implementation!!.instructions.toList()

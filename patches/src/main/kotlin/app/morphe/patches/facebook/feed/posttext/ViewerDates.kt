@@ -60,16 +60,21 @@ private fun BytecodePatchContext.isA(type: String, of: String): Boolean =
 
 /**
  * Reads the call the title an open story shows wraps its name in a style with (of [openStory], the places
- * [findOpenStoryNames] gives, the one call taking its method's own component first) as a [StyleWrap]: a
+ * [findOpenStoryNames] gives, the one call taking its method's own component first, which 590 makes
+ * twice) as a [StyleWrap]: a
  * public static call taking a component, a [styleType] style and one value made right there by a public
  * static call from a component context, and giving back a component. 589's wrap takes the context itself
  * between the component and the style and makes that value inside.
  */
 internal fun BytecodePatchContext.findStyleWrap(openStory: List<Place>, styleType: String): StyleWrap {
-    val shown = openStory.filter { place ->
-        val call = (place.method.implementation!!.instructions.elementAt(place.index) as? ReferenceInstruction)?.reference as? MethodReference
-        call?.parameterTypes?.firstOrNull()?.toString() == place.method.returnType
-    }.singleOrNull() ?: refuse("expected one open story title to wrap its own component in a style")
+    fun calledAt(place: Place) =
+        (place.method.implementation!!.instructions.elementAt(place.index) as? ReferenceInstruction)?.reference as? MethodReference
+    // 590's title wraps its name twice through the same call (an early return and the clickable host),
+    // so the wraps are read as one when they share their method and call.
+    val wraps = openStory.filter { place -> calledAt(place)?.parameterTypes?.firstOrNull()?.toString() == place.method.returnType }
+    val shown = wraps.firstOrNull()?.takeIf { first ->
+        wraps.all { it.method == first.method && calledAt(it).toString() == calledAt(first).toString() }
+    } ?: refuse("expected one open story title to wrap its own component in a style")
     val code = shown.method.implementation!!.instructions.toList()
     val call = (code[shown.index] as ReferenceInstruction).reference as MethodReference
     val where = "${shown.method.definingClass}->${shown.method.name}@${shown.index}"
