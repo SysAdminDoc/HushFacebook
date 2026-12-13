@@ -44,7 +44,7 @@ private val WIDE_CONSTS = setOf(Opcode.CONST_WIDE, Opcode.CONST_WIDE_32, Opcode.
  * Builds whose comment list reads no layout int: 589's (`LX/09R5;->A18`) makes the component once,
  * on the shared check's answer, where 588's also made it on the int's 2 or 3.
  */
-private val LAYOUTLESS = setOf("589.0.0.103.55")
+private val LAYOUTLESS = setOf("589.0.0.103.55", "590.1.0.55.111")
 
 /**
  * Show every reaction on comments (#241) on every Facebook build the bundle declares. The class

@@ -67,7 +67,7 @@ class PictureInPictureFixtureTest {
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     /** Builds whose Reels surface gate reads its answer straight off the settings, with no lambda cases. */
-    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55")
+    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55", "590.1.0.55.111")
 
     private fun declaredBundles(): Map<String, List<File>> {
         val versions = Fixtures.versions()

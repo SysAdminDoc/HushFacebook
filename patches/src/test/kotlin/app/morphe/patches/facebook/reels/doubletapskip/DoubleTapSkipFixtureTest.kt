@@ -46,7 +46,7 @@ class DoubleTapSkipFixtureTest {
      * Builds whose skip label sits on a helper the gesture view holds behind a Lazy, not on the
      * view: 589 arm64 `LX/0A2J;` (A02), cast in the overlay arm `LX/0AS1;->invoke`.
      */
-    private val labelHelperBuilds = setOf("589.0.0.103.55")
+    private val labelHelperBuilds = setOf("589.0.0.103.55", "590.1.0.55.111")
 
     private fun same(a: Method, b: Method) = a.name == b.name && a.returnType == b.returnType &&
         a.parameterTypes.map(CharSequence::toString) == b.parameterTypes.map(CharSequence::toString)
