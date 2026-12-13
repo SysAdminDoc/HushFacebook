@@ -78,10 +78,11 @@ class GenAiReelFixtureTest {
                 )
                 // Up to 585 one method read it. 586 walks the model's attributions for the flag in
                 // two places, its and 588's Android 9 builds in one again, and 589's Android 9 build in
-                // two like the phones' (read 2026-12-06); the patch only needs one to know the flag is
-                // still where it reads it.
+                // two like the phones' (read 2026-12-06). 590 reads it in one again, the attribution
+                // list's builder (arm64 `LX/08ee;->A09`, read 2026-12-13), as the Reels menu now asks
+                // that list. The patch only needs one to know the flag is still where it reads it.
                 assertEquals("${bundle.name}: the label decisions reading $DETECTED_FLAG on $attributionType: " +
-                    decisions.map { "${it.definingClass}->${it.name}" }, 2, decisions.size)
+                    decisions.map { "${it.definingClass}->${it.name}" }, if (version.startsWith("590.")) 1 else 2, decisions.size)
 
                 val tree = FixtureDex.classes(bundle, setOf(TREE_JNI))[TREE_JNI]
                     ?: throw AssertionError("${bundle.name} has no $TREE_JNI")
