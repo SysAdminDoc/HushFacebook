@@ -175,6 +175,9 @@ public class SettingsBackupTest {
                     "it's a number typed for your own profile on this phone, for fun. It stays here and isn't "
                             + "something to share in a settings file.");
         }
+        out.put("hushfacebook_delete_posts_a_day",
+                "it limits the posts this phone deletes in a day, against the count this phone keeps (#635). A "
+                        + "settings file never raises it on another phone; there it starts at the default of 50.");
         out.put("hushfacebook_save_storage",
                 "it names the SD card saves go to by the volume name Android gave that card in this phone, which "
                         + "points at nothing on another phone.");

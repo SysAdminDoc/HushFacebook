@@ -828,6 +828,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_friend_list_watch", FALSE);
 
     /**
+     * Delete your posts in bulk ({@link app.morphe.extension.facebook.profile.OwnPosts}, #635): while
+     * on, the posts of yours your own profile shows are kept in memory for Your posts to delete, which
+     * deletes the ones you pick through Facebook's own delete, one every 3 seconds, up to
+     * {@link #DELETE_POSTS_A_DAY} a day. Nothing is deleted unless you tap Delete there. Starts off.
+     */
+    public static final BooleanSetting DELETE_OWN_POSTS =
+            new BooleanSetting("hushfacebook_delete_own_posts", FALSE);
+
+    /**
+     * The most deletes a day under Delete your posts in bulk (#635), digits only, blank for
+     * {@link app.morphe.extension.facebook.profile.BulkDelete#DEFAULT_CAP}. Not a switch.
+     */
+    public static final StringSetting DELETE_POSTS_A_DAY =
+            new StringSetting("hushfacebook_delete_posts_a_day", "");
+
+    /**
      * Friends, followers and following counts of your own profile that you type yourself, shown on this
      * phone only ({@link app.morphe.extension.facebook.profile.LocalProfileCounts}, #280). Starts off.
      * Read each time Facebook lays the profile out, so a change shows the next time a profile opens.

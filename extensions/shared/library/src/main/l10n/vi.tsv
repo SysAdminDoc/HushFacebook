@@ -3749,3 +3749,57 @@ Block %1$s	Chặn %1$s
 Pull down to lock a reel at 2x	Kéo xuống để khóa reel ở 2x
 # context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
 With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Khi bật Nhấn giữ reel để phát 2x, kéo xuống trong lúc giữ reel rồi thả tay để giữ ở 2x. Chạm vào reel để quay lại. Vuốt sang reel khác cũng trả lại tốc độ.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	Xóa hàng loạt bài viết của bạn
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Lưu danh sách các bài viết của bạn mà trang cá nhân hiện ra khi bạn cuộn, để bạn chọn một số bài và xóa. Không có gì bị xóa cho đến khi bạn nhấn Xóa bên dưới danh sách.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	Số bài xóa mỗi ngày
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Số bài tối đa bị xóa trong một ngày, từ %1$s đến %2$s. Để trống để dùng %3$s.
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	Tối đa %1$s bài mỗi ngày, cứ 3 giây một bài.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	Bài viết của bạn để xóa
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	Chọn bài viết của bạn theo loại và ngày, đọc danh sách rồi xóa.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	Bài viết
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	Bài viết đã chia sẻ
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	Bài viết
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	Bài viết đã chia sẻ
+# context: label before the start date button over the Your posts to delete list (#635)
+From	Từ
+# context: label before the end date button over the Your posts to delete list (#635)
+To	Đến
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	Ngày bất kỳ
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	Chọn tất cả
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	Xóa %1$d
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	Dừng
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	Đã tìm thấy %1$d. Cuộn trang cá nhân của bạn để tìm thêm.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	Bản dựng này không thể xóa bài viết từ đây.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	Đã chọn %1$d
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	Đã xóa %1$d/%2$d, %3$d lỗi
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	Đã xóa bài viết: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	Đã dừng. Đã xóa bài viết: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	Đã đạt giới hạn ngày. Đã xóa: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	Chưa có gì. Khi bật Xóa hàng loạt bài viết của bạn, hãy cuộn trang cá nhân của bạn, mỗi bài viết của bạn hiện ra sẽ được thêm vào danh sách này.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	Bài viết không có chữ
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	Bài viết chia sẻ không có chữ

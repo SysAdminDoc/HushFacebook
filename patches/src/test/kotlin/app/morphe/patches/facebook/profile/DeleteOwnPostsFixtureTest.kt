@@ -1,0 +1,198 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.patches.facebook.profile
+
+import app.morphe.ExtensionDex
+import app.morphe.Fixtures
+import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.facebook.ads.sponsoredprofile.SPONSORED_TEST_KEY
+import app.morphe.patches.facebook.ads.sponsoredprofile.mutableRender
+import app.morphe.patches.facebook.ads.sponsoredprofile.timelineStory
+import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.GRAPHQL_STORY
+import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.misc.resignedtrust.FB_USER_SESSION
+import app.morphe.patches.facebook.misc.resignedtrust.sessionLookupEnd
+import app.morphe.patches.facebook.notifications.madeFromNothing
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Issue #635: on each declared build and ABI, one class made from nothing holds Facebook's story
+ * delete, A00(DeleteStoryMethod$Params, FbUserSession) naming itself "DeleteStoryHelper" and
+ * answering a Guava future, and DeleteStoryMethod$Params reads a Parcel as the legacy API post id,
+ * the story id and the delete mode, the order OwnPosts writes them. After the patch, OwnPosts'
+ * stubs make that helper and run its delete, its session stub asks a session lookup, and the
+ * timeline story component's render method hands its unit to OwnPosts.saw first, going on to its
+ * own code when that answers false. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and
+ * skips without it.
+ */
+class DeleteOwnPostsFixtureTest {
+    private val versions = Fixtures.versions()
+
+    private val Instruction.call: MethodReference?
+        get() = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+    private val Instruction.field: FieldReference?
+        get() = (this as? ReferenceInstruction)?.reference as? FieldReference
+
+    private val Instruction.string: String?
+        get() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+
+    private fun Method.parameters() = parameterTypes.map { it.toString() }
+
+    private fun Method.body(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+
+    @Test
+    fun `each declared build has the post menu's delete, and the timeline hands each post to the list first`() {
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+
+                // The helper the post menu's Delete runs.
+                val helpers = FixtureDex.classesHolding(bundle, DELETE_STORY_HELPER)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                    .filter { classDef -> madeFromNothing(classDef) && classDef.methods.count(::isDeleteStory) == 1 }
+                assertEquals("$name: story delete helpers", 1, helpers.size)
+                val helper = helpers.single()
+                val delete = helper.methods.single(::isDeleteStory)
+                val future = FixtureDex.classes(bundle, setOf(delete.returnType)).getValue(delete.returnType)
+                assertEquals("$name: the delete answers a Guava future", "Lcom/google/common/util/concurrent/AbstractFuture;",
+                    future.superclass)
+
+                // What the extension writes into the Parcel is what the Parcel constructor reads.
+                val params = FixtureDex.classes(bundle, setOf(DELETE_STORY_PARAMS)).getValue(DELETE_STORY_PARAMS)
+                assertParcelOrder(name, params)
+
+                val lookups = sessionLookups(bundle)
+                assertTrue("$name: no session lookup", lookups.isNotEmpty())
+                val component = FixtureDex.classesHolding(bundle, SPONSORED_TEST_KEY).single()
+                val story = FixtureDex.classes(bundle, setOf(GRAPHQL_STORY)).getValue(GRAPHQL_STORY)
+
+                assertThrows("$name: a build without the helper must refuse the patch", PatchException::class.java) {
+                    PatchContexts.of(lookups).findDeleteStoryAnchors()
+                }
+
+                val context = PatchContexts.of(
+                    (listOf(helper, future, component, story) + lookups +
+                        listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(OWN_POSTS))).distinctBy { it.type },
+                )
+                val found = with(context) { timelineStory() }
+                val own = with(context) { mutableRender(found) }.implementation!!.instructions.toList()
+                deleteOwnPostsPatch.execute(context)
+                assertOwnPostsFilled(name, context, helper, delete)
+
+                val body = with(context) { mutableRender(found) }.implementation!!.instructions.toList()
+                val loaded = body.size - own.size - 5
+                assertTrue("$name: the check loads the unit first", loaded in 1..2)
+                assertEquals("$name: the unit goes into v0", Opcode.MOVE_OBJECT_FROM16, body[0].opcode)
+                assertEquals("$name: the render method asks OwnPosts first", OWN_POSTS_HOOK, body[loaded].call.toString())
+                assertEquals("$name: with the unit", 0, (body[loaded] as FiveRegisterInstruction).registerC)
+                assertEquals("$name: its answer", Opcode.MOVE_RESULT, body[loaded + 1].opcode)
+                assertEquals("$name: false draws the row", Opcode.IF_EQZ, body[loaded + 2].opcode)
+                assertEquals("$name: true would draw nothing", Opcode.RETURN_OBJECT, body[loaded + 4].opcode)
+                assertSame(
+                    "$name: a false answer goes on to the render method's own code",
+                    body[loaded + 5],
+                    (body[loaded + 2] as BuilderOffsetInstruction).target.location.instruction,
+                )
+                assertEquals("$name: the render method's own code follows, whole", own.map { it.opcode },
+                    body.drop(loaded + 5).map { it.opcode })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * DeleteStoryMethod$Params' Parcel constructor reads two strings into the fields its toString
+     * names legacyApiPostId and storyId, in that order, then the delete mode by its name.
+     */
+    private fun assertParcelOrder(name: String, params: ClassDef) {
+        val parcel = params.methods.singleOrNull {
+            it.name == "<init>" && it.parameters() == listOf("Landroid/os/Parcel;") && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        }
+        assertTrue("$name: DeleteStoryMethod\$Params has a public (Parcel) constructor", parcel != null)
+        val read = parcel!!.body()
+        val stored = read.indices.filter { read[it].call?.name == "readString" }.mapNotNull { at ->
+            read.drop(at + 1).firstOrNull { it.opcode == Opcode.IPUT_OBJECT }?.field?.name
+        }.distinct()
+        val modes = read.mapNotNull { it.string }.toSet()
+        assertTrue("$name: the third string read is the delete mode's name, $modes", "LOCAL_ONLY" in modes)
+
+        val described = params.methods.single { it.name == "toString" && it.parameters().isEmpty() }.body()
+        val labels = described.indices.mapNotNull { at ->
+            val label = described[at].string ?: return@mapNotNull null
+            val next = described.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.field ?: return@mapNotNull null
+            next.name to label
+        }.toMap()
+        assertEquals("$name: the Parcel constructor's first two strings", listOf("legacyApiPostId", "storyId"),
+            stored.take(2).map { labels[it] })
+    }
+
+    /** The classes holding a public static (Context) lookup of the FbUserSession, as the patch finds them. */
+    private fun sessionLookups(bundle: java.io.File): List<ClassDef> {
+        val shaped = FixtureDex.methodsWhere(bundle, dexFilter = { true }) { method ->
+            method.returnType == FB_USER_SESSION && AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.parameters() == listOf("Landroid/content/Context;")
+        }
+        val owners = FixtureDex.classes(bundle, shaped.map { it.definingClass }.toSet())
+        return shaped.filter { sessionLookupEnd(owners.getValue(it.definingClass), it) != null }
+            .map { owners.getValue(it.definingClass) }.distinctBy { it.type }
+    }
+
+    /**
+     * OwnPosts' stubs after the patch: patched() answers true, userSession asks a lookup and returns
+     * its answer, and deleteStory casts its two arguments, makes [helper] from nothing in the spare
+     * one and returns what [delete] answers.
+     */
+    private fun assertOwnPostsFilled(name: String, context: BytecodePatchContext, helper: ClassDef, delete: Method) {
+        val stubs = context.mutableClassDefBy(OWN_POSTS).methods
+        fun code(stub: String) = stubs.single { it.name == stub }.implementation!!.instructions.toList()
+
+        val patched = code("patched")
+        assertEquals("$name: patched() answers true", 1, (patched[0] as NarrowLiteralInstruction).narrowLiteral)
+
+        val session = code("userSession")
+        assertEquals("$name: userSession's call", Opcode.INVOKE_STATIC_RANGE, session[0].opcode)
+        assertEquals("$name: userSession asks a session lookup", FB_USER_SESSION, session[0].call!!.returnType)
+        assertEquals(Opcode.RETURN_OBJECT, session[2].opcode)
+
+        val run = code("deleteStory")
+        fun type(at: Int) = ((run[at] as ReferenceInstruction).reference as TypeReference).type
+        assertEquals("$name: the parameters' cast", DELETE_STORY_PARAMS, type(0))
+        assertEquals("$name: the session's cast", FB_USER_SESSION, type(1))
+        assertEquals("$name: a new helper", helper.type, type(2))
+        assertEquals("$name: its constructor", "${helper.type}-><init>()V", run[3].call.toString())
+        assertEquals("$name: the delete", "${helper.type}->${delete.name}($DELETE_STORY_PARAMS$FB_USER_SESSION)${delete.returnType}",
+            run[4].call.toString())
+        assertEquals(Opcode.INVOKE_VIRTUAL, run[4].opcode)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, run[5].opcode)
+        assertEquals("$name: answers the future", (run[5] as OneRegisterInstruction).registerA, (run[6] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.RETURN_OBJECT, run[6].opcode)
+    }
+}

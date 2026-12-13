@@ -267,7 +267,11 @@ public class L10nCatalogTest {
             // A long press on a settings row (#689).
             "Setting name copied",
             // Turn them all off on the account card with nothing on (#691).
-            "None of them are on.");
+            "None of them are on.",
+            // The end of a Delete your posts run (#635).
+            "Posts deleted: %1$d",
+            "Stopped. Posts deleted: %1$d",
+            "Daily limit reached. Posts deleted: %1$d");
 
     @Test
     public void theShortToastsFitTwoLinesInEveryLanguage() throws IOException {

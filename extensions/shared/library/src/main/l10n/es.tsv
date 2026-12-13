@@ -3749,3 +3749,57 @@ Block %1$s	Bloquear a %1$s
 Pull down to lock a reel at 2x	Desliza hacia abajo para fijar un reel en 2x
 # context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
 With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Con «Mantener pulsado un reel para 2x» activado, desliza hacia abajo mientras mantienes un reel y suelta para dejarlo en 2x. Toca el reel para volver. Pasar a otro reel también devuelve la velocidad.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	Borrar tus publicaciones en bloque
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Guarda una lista de tus publicaciones que muestra tu propio perfil mientras te desplazas, para que elijas algunas y las borres. No se borra nada hasta que tocas Borrar debajo de la lista.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	Borrados al día
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	El máximo de publicaciones borradas en un día, de %1$s a %2$s. Déjalo en blanco para %3$s.
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	Hasta %1$s publicaciones al día, una cada 3 segundos.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	Tus publicaciones para borrar
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	Elige tus publicaciones por tipo y fecha, revisa la lista y luego bórralas.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	Publicaciones
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	Publicaciones compartidas
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	Publicación
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	Publicación compartida
+# context: label before the start date button over the Your posts to delete list (#635)
+From	Desde
+# context: label before the end date button over the Your posts to delete list (#635)
+To	Hasta
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	Cualquier fecha
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	Seleccionar todo
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	Borrar %1$d
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	Detener
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	%1$d encontradas. Desplázate por tu propio perfil para encontrar más.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	Esta versión no puede borrar publicaciones desde aquí.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	%1$d seleccionadas
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	Borradas %1$d de %2$d, %3$d fallaron
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	Publicaciones borradas: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	Detenido. Publicaciones borradas: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	Límite diario alcanzado. Borradas: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	Aún no hay nada. Con «Borrar tus publicaciones en bloque» activado, desplázate por tu propio perfil y cada publicación tuya que muestre se sumará a esta lista.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	Una publicación sin texto
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	Una publicación compartida sin texto

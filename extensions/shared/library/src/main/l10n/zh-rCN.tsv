@@ -3744,3 +3744,57 @@ Block %1$s	屏蔽%1$s
 Pull down to lock a reel at 2x	下拉将 Reels 锁定在 2 倍速
 # context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
 With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	开启“按住 Reels 以 2 倍速播放”后，按住 Reels 时向下拉再松手，即可保持 2 倍速。点按 Reels 即可恢复。滑到其他 Reels 也会恢复速度。
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	批量删除你的帖子
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	在你滚动自己的主页时，记下其中显示的你的帖子，方便你挑选一些删除。在你点按列表下方的“删除”之前，不会删除任何内容。
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	每天删除数
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	一天内最多删除的帖子数，%1$s 到 %2$s。留空则为 %3$s。
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	每天最多 %1$s 条，每 3 秒删除一条。
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	要删除的你的帖子
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	按类型和日期挑选你的帖子，看过列表后再删除。
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	帖子
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	分享的帖子
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	帖子
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	分享的帖子
+# context: label before the start date button over the Your posts to delete list (#635)
+From	从
+# context: label before the end date button over the Your posts to delete list (#635)
+To	到
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	任意日期
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	全选
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	删除 %1$d 条
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	停止
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	已找到 %1$d 条。滚动你自己的主页可以找到更多。
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	此版本无法在这里删除帖子。
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	已选择 %1$d 条
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	已删除 %1$d/%2$d 条，%3$d 条失败
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	已删除帖子：%1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	已停止。已删除帖子：%1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	已达到每日上限。已删除：%1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	还没有内容。开启“批量删除你的帖子”后，滚动你自己的主页，其中显示的你的每条帖子都会加入这个列表。
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	没有文字的帖子
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	没有文字的分享帖子

@@ -118,6 +118,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean deleteOwnPosts() {
+        return false;
+    }
+
     public static boolean postActionButtons() {
         return false;
     }

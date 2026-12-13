@@ -83,6 +83,7 @@ import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.HeaderText;
 import app.morphe.extension.facebook.misc.IconDensity;
 import app.morphe.extension.facebook.misc.LogoEmoji;
+import app.morphe.extension.facebook.profile.BulkDelete;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.stories.StoriesTrayCircles;
 import app.morphe.extension.facebook.misc.OpeningPause;
@@ -3324,6 +3325,19 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         // A count of likes, so more digits than a percent row's three.
         row.getEditText().setFilters(new InputFilter[] {new InputFilter.LengthFilter(SettingsBackup.LIKE_FLOOR_DIGITS)});
         return row;
+    }
+
+    /** Delete your posts in bulk's Deletes a day row (#635): the day's limit, three digits, blank for 50. */
+    static ValueRows.PercentRow deletesADayRow(Context context) {
+        return percentRow(context, Settings.DELETE_POSTS_A_DAY, L10n.t("Deletes a day"),
+                L10n.f("The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.",
+                        1, BulkDelete.MAX_CAP, BulkDelete.DEFAULT_CAP),
+                BulkDelete.DEFAULT_CAP, HushfacebookPreferenceFragment::deletesADaySummary);
+    }
+
+    /** What the Deletes a day row says for [text], the digits typed there. */
+    static String deletesADaySummary(String text) {
+        return L10n.f("Up to %1$s posts a day, one every 3 seconds.", BulkDelete.cap(text));
     }
 
     /** What the Fewest likes row says for [text], the digits typed there. */

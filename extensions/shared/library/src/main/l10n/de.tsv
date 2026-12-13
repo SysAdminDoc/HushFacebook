@@ -3749,3 +3749,57 @@ Block %1$s	%1$s blockieren
 Pull down to lock a reel at 2x	Nach unten ziehen, um ein Reel bei 2x zu sperren
 # context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
 With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Wenn „Reel für 2x gedrückt halten“ an ist, zieh beim Gedrückthalten eines Reels nach unten und lass los, damit es bei 2x bleibt. Tippe auf das Reel, um zurückzukehren. Auch das Wischen zu einem anderen Reel stellt die Geschwindigkeit zurück.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	Eigene Beiträge gesammelt löschen
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Merkt sich die Beiträge von dir, die dein eigenes Profil beim Scrollen zeigt, damit du einige auswählen und löschen kannst. Gelöscht wird erst, wenn du unter der Liste auf Löschen tippst.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	Löschungen pro Tag
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
+The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Höchstzahl der an einem Tag gelöschten Beiträge, von %1$s bis %2$s. Leer lassen für %3$s.
+# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
+Up to %1$s posts a day, one every 3 seconds.	Bis zu %1$s Beiträge pro Tag, einer alle 3 Sekunden.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	Deine Beiträge zum Löschen
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	Wähle deine Beiträge nach Art und Datum, lies die Liste und lösche sie dann.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	Beiträge
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	Geteilte Beiträge
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	Beitrag
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	Geteilter Beitrag
+# context: label before the start date button over the Your posts to delete list (#635)
+From	Von
+# context: label before the end date button over the Your posts to delete list (#635)
+To	Bis
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	Beliebiges Datum
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	Alle auswählen
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	%1$d löschen
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	Anhalten
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	%1$d gefunden. Scrolle durch dein eigenes Profil, um mehr zu finden.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	Dieser Build kann von hier aus keine Beiträge löschen.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	%1$d ausgewählt
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	%1$d von %2$d gelöscht, %3$d fehlgeschlagen
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	Gelöschte Beiträge: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	Angehalten. Gelöschte Beiträge: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	Tageslimit erreicht. Gelöschte Beiträge: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	Noch nichts. Wenn „Eigene Beiträge gesammelt löschen“ an ist, scrolle durch dein eigenes Profil, und jeder Beitrag von dir, den es zeigt, kommt auf diese Liste.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	Ein Beitrag ohne Text
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	Ein geteilter Beitrag ohne Text

@@ -193,6 +193,7 @@ final class FeedPages {
                 || build.contains(PatchFamily.PROFILE_NOTES)
                 || build.contains(PatchFamily.LOCAL_PROFILE_COUNTS)
                 || build.contains(PatchFamily.FRIEND_LIST)
+                || build.contains(PatchFamily.DELETE_OWN_POSTS)
                 || build.contains(PatchFamily.POST_ACTION_BUTTONS)
                 || build.contains(PatchFamily.AFFILIATE_LINKS)
                 || build.contains(PatchFamily.POST_WORDS)
@@ -546,6 +547,14 @@ final class FeedPages {
                                 + "this phone and tells you who's no longer on it since the time before. Someone who unfriended "
                                 + "you, someone you unfriended and a closed account all show the same way. Nothing leaves your phone.")));
                 feed.addPreference(FriendsGoneScreen.row(page, context));
+            }
+            // Your own posts, kept as your profile shows them, deleted only from the list you read (#635).
+            if (build.contains(PatchFamily.DELETE_OWN_POSTS)) {
+                feed.addPreference(toggle(context, Settings.DELETE_OWN_POSTS,
+                        L10n.t("Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can "
+                                + "pick some and delete them. Nothing is deleted until you tap Delete under the list.")));
+                feed.addPreference(HushfacebookPreferenceFragment.deletesADayRow(context));
+                feed.addPreference(DeleteOwnPostsScreen.row(page, context));
             }
             if (build.contains(PatchFamily.RETURN_REFRESH)) {
                 feed.addPreference(toggle(context, Settings.BLOCK_RETURN_REFRESH,
