@@ -189,7 +189,7 @@ class VideoBufferFixtureTest {
                     assertTrue("$where: the high mark is final after the low one", hook.highAt > hook.lowAt)
                     assertTrue("$where: the low mark comes from the raise", callsMath(code[hook.lowAt - 2], "max"))
                     assertAnswer("$where: the raise", code[hook.lowAt - 1], hook.low)
-                    assertEquals("$where: the high mark is a constant loaded right before its compare", hook.high,
+                    assertEquals("$where: the high mark is loaded right before its compare", hook.high,
                         (code[hook.highAt - 1] as OneRegisterInstruction).registerA)
                     assertEquals("$where: the high mark's compare", Opcode.CMP_LONG, code[hook.highAt].opcode)
                     assertRestUnchanged(where, code, body, mapOf(hook.lowAt to 2, hook.highAt to 2))
@@ -259,13 +259,29 @@ class VideoBufferFixtureTest {
             method.addInstructions(compare, "const-wide/16 v${hook.low}, 0x0")
             refuses("${bundle.name}: a low mark written before its compare", "writes its low mark") { exoAhead(method) }
         }
-        // HeroPlayer's check storing a second wide field of its own.
+        // HeroPlayer's check storing a second wide field of its own right before its compare.
         PatchContexts.of(owners(bundle)).let { context ->
             val loading = context.loadControl(Player.HERO).loading
             val hook = heroAhead(loading)
+            val code = loading.implementation!!.instructions.toList()
+            val compare = (hook.lowAt until code.size).first {
+                code[it].opcode == Opcode.CMP_LONG && (code[it] as ThreeRegisterInstruction).registerC == hook.low
+            }
             val method = context.mutable(loading)
-            method.addInstructions(hook.lowAt, "iput-wide v${hook.low}, v${hook.self}, ${hook.kept}")
+            method.addInstructions(compare, "iput-wide v${hook.low}, v${hook.self}, ${hook.kept}")
             refuses("${bundle.name}: two wide stores", "stores 2 wide fields") { heroAhead(method) }
+        }
+        // HeroPlayer's check with a way to its low compare that passes no store of the mark.
+        PatchContexts.of(owners(bundle)).let { context ->
+            val loading = context.loadControl(Player.HERO).loading
+            val hook = heroAhead(loading)
+            val code = loading.implementation!!.instructions.toList()
+            val compare = (hook.lowAt until code.size).first {
+                code[it].opcode == Opcode.CMP_LONG && (code[it] as ThreeRegisterInstruction).registerC == hook.low
+            }
+            val method = context.mutable(loading)
+            method.addInstructionsWithLabels(0, "if-eqz v${hook.self}, :compare", ExternalLabel("compare", method.getInstruction(compare)))
+            refuses("${bundle.name}: a jump straight to the low compare", "can be jumped into after its low mark") { heroAhead(method) }
         }
         // A wide store the next compare doesn't read, like 588 store-less's start time, isn't the low mark.
         PatchContexts.of(owners(bundle)).let { context ->
