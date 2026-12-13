@@ -55,10 +55,20 @@ internal fun isCardSize(classDef: ClassDef): Boolean {
     return constructors.size == 1 && constructors.single().parameterTypes.map(CharSequence::toString) == listOf("F", "F")
 }
 
-/** The card size type [builder] takes: its one parameter whose class is [isCardSize]. Null with none or several. */
+/**
+ * The classes [builder] takes the card size as: its parameters', and the ones it casts to. 590 made
+ * the shelf builder a render (arm64 `LX/065x;->render`, read 2026-12-13) that casts the answer of the
+ * card size lambda (`LX/071p;->invoke`, making `LX/0664;`) instead of taking the size.
+ */
+internal fun shelfBuilderTypes(builder: Method): List<String> =
+    (builder.parameterTypes.map(CharSequence::toString) +
+        builder.implementation?.instructions?.toList().orEmpty().filter { it.opcode == Opcode.CHECK_CAST }
+            .map { ((it as ReferenceInstruction).reference as TypeReference).type })
+        .filter { it.startsWith("L") }.distinct()
+
+/** The card size type [builder] takes: its one [shelfBuilderTypes] class that [isCardSize]. Null with none or several. */
 internal fun BytecodePatchContext.cardSizeType(builder: Method): String? =
-    builder.parameterTypes.map(CharSequence::toString).filter { it.startsWith("L") }.distinct()
-        .filter { type -> classDefByOrNull(type)?.let(::isCardSize) == true }.singleOrNull()
+    shelfBuilderTypes(builder).filter { type -> classDefByOrNull(type)?.let(::isCardSize) == true }.singleOrNull()
 
 /**
  * The width call in [maker], when [maker] makes [cardSize]: its one static call taking a Context and

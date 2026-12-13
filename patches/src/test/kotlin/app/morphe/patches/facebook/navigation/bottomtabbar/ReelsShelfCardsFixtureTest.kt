@@ -63,11 +63,14 @@ class ReelsShelfCardsFixtureTest {
     @Test
     fun `each declared build's Reels shelf sizes its cards from the extension's width`() = bundles { bundle ->
         val builders = FixtureDex.classesHolding(bundle, REELS_SHELF_TRACE)
-        val parameters = builders.flatMap { c -> c.methods.filter { holdsString(it, REELS_SHELF_TRACE) } }
-            .flatMap { method -> method.parameterTypes.map(CharSequence::toString) }.filter { it.startsWith("L") }.toSet()
+        val shelfBuilders = builders.flatMap { c -> c.methods.filter { holdsString(it, REELS_SHELF_TRACE) } }
+        val parameters = shelfBuilders.flatMap { method -> shelfBuilderTypes(method) }.toSet()
         val cardSizes = FixtureDex.classes(bundle, parameters).values.filter(::isCardSize)
         // Probed on 589 (2026-12-09): LX/05t0;->A08 takes LX/05t8;, its A01 the width and A00 the height in dp.
+        // 590's render casts a lambda's answer to it instead (arm64 LX/0664;, read 2026-12-13).
         assertEquals("${bundle.name}: card size types the shelf builder takes", 1, cardSizes.size)
+        assertEquals("${bundle.name}: the shelf builder takes the size as a parameter", !bundle.name.contains("-590."),
+            shelfBuilders.any { method -> method.parameterTypes.any { it.toString() == cardSizes.single().type } })
         val cardSize = cardSizes.single().type
         val makers = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
