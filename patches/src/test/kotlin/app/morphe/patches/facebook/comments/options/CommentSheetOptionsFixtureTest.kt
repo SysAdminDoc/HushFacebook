@@ -91,14 +91,15 @@ import java.io.File
 private const val LIKE_PLUGIN = "com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"
 
 /** The update a tap on View replies sends, where a build numbers it other than 1 (587 arm64 2). */
-private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2)
+private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
 
 /**
  * The builds whose reply sender calls a factory taking the Object[] alone, which sets the number
  * itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as 589's 707827143 probe build
- * did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the number over.
+ * did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the number over. Both 590
+ * phone builds take it alone too (`LX/0KnV;->invoke` calling `LX/0Aix;->A0T`, read 2026-12-13).
  */
-private val EXPAND_INLINED = setOf("589.0.0.103.55-arm64-v8a-minapi28")
+private val EXPAND_INLINED = setOf("589.0.0.103.55-arm64-v8a-minapi28", "590.1.0.55.111")
 
 /**
  * The builds whose comment draw makes the reply sender with a static factory. None of the declared
