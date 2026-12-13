@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* `Pull down to lock a reel at 2x` under Reels and Watch keeps a reel at double speed after you let go. Hold the reel, pull down a little and let go, and it stays at 2x. Tap the reel to go back to the speed it had, or swipe to another reel. Facebook's own pull down lock only shows for some accounts, so this one works on all of them. It starts off and needs `Hold a reel for 2x` on. (Discussion #712)
 * `Hide photo posts in Reels` under Clean up Reels takes the still photo posts Facebook mixes in between the videos off the Reels tab. It's off by default. (#267)
 * `Upload photos in HD` sends the photos you post to your feed through Facebook's own HD upload, so they keep up to 6144 pixels on the long side instead of being cut down to 2048. It's off by default and sits under Stories, next to `Upload Stories in HD`. (#725)
 * `Appear offline` under Privacy stops Facebook from telling your friends you're active while you use it, and you still see which of them are active. It takes hold the next time Facebook goes to the background or comes back. It has a red ! because Meta can see it's on, and it starts off. (#452)

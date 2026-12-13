@@ -3801,3 +3801,7 @@ Block in a post's menu	Блокировка в меню публикации
 A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	В меню публикации появляется «Заблокировать» с именем автора. Одно нажатие открывает экран блокировки Facebook для этого человека.
 # context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
 Block %1$s	Заблокировать: %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Потяните вниз, чтобы закрепить Reels на 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Когда включено «Удерживать Reels для скорости 2x», потяните вниз, удерживая Reels, и отпустите, чтобы оставить скорость 2x. Нажмите на Reels, чтобы вернуться. Переход к другому Reels тоже возвращает скорость.

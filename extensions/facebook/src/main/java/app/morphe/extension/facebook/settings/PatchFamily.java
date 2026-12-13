@@ -212,7 +212,7 @@ public enum PatchFamily {
             Settings.FASTER_REEL_SPEEDS, Settings.SPEED_ON_REPLAYS, Settings.POST_MENU_SPEED,
             Settings.POST_MENU_SPEED_ON_TOP),
     REEL_HOLD(FamilyNames.HOLD_REEL_FOR_2X, "reelHold", null,
-            Settings.HOLD_REEL_FOR_2X, Settings.HOLD_REEL_RIGHT_EDGE, Settings.HOLD_FEED_VIDEO_FOR_2X,
+            Settings.HOLD_REEL_FOR_2X, Settings.HOLD_REEL_RIGHT_EDGE, Settings.HOLD_REEL_LOCK, Settings.HOLD_FEED_VIDEO_FOR_2X,
             Settings.HOLD_STORY_FOR_2X, Settings.HIDE_2X_LOCK_HINT, Settings.HIDE_2X_POPUPS),
     DEFAULT_COMMENT_ORDER(FamilyNames.DEFAULT_COMMENT_ORDER, "defaultCommentOrder", null,
             Settings.DEFAULT_COMMENT_ORDER),

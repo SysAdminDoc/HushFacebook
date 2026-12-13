@@ -3745,3 +3745,7 @@ Block in a post's menu	Bloquer dans le menu d'une publication
 A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Le menu d'une publication reçoit Bloquer et le nom de la personne qui l'a publiée. Un appui ouvre l'écran de blocage de Facebook pour cette personne.
 # context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
 Block %1$s	Bloquer %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Tirer vers le bas pour verrouiller un reel en 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Avec « Maintenir un reel pour 2x » activé, tirez vers le bas pendant que vous maintenez un reel et relâchez pour le garder en 2x. Touchez le reel pour revenir. Passer à un autre reel remet aussi la vitesse.

@@ -3749,3 +3749,7 @@ Block in a post's menu	貼文選單中的封鎖
 A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	貼文選單會多出封鎖和發文者的名字。點一下就會開啟 Facebook 內建的封鎖此人畫面。
 # context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
 Block %1$s	封鎖%1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	下拉將 Reels 鎖定在 2 倍速
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	開啟「長按 Reels 以 2 倍速播放」後，按住 Reels 時向下拉再放開，即可維持 2 倍速。輕觸 Reels 即可恢復。滑到其他 Reels 也會恢復速度。

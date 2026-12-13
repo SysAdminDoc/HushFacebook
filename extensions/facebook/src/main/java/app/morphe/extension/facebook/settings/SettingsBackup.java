@@ -431,6 +431,7 @@ public final class SettingsBackup {
             Settings.POST_MENU_SPEED_ON_TOP,
             Settings.HOLD_REEL_FOR_2X,
             Settings.HOLD_REEL_RIGHT_EDGE,
+            Settings.HOLD_REEL_LOCK,
             Settings.HOLD_FEED_VIDEO_FOR_2X,
             Settings.HIDE_2X_LOCK_HINT,
             Settings.HIDE_2X_POPUPS,

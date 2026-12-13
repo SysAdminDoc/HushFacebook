@@ -1954,6 +1954,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hold_reel_right_edge", FALSE);
 
     /**
+     * With {@link #HOLD_REEL_FOR_2X} on, a pull down while a reel is held and the lift after it keep
+     * the reel at 2x until the next touch, which puts its speed back (D#712). A reel change, the reel
+     * leaving the screen or the window losing its focus end the lock too
+     * ({@link app.morphe.extension.facebook.reels.ReelHold}). Facebook's own pull down lock is a
+     * server test most accounts aren't in. Starts off.
+     */
+    public static final BooleanSetting HOLD_REEL_LOCK =
+            new BooleanSetting("hushfacebook_hold_reel_lock", FALSE);
+
+    /**
      * A video playing in a feed, Home's or Watch's, plays at double speed while you hold it and goes
      * back to its speed when you let go ({@link app.morphe.extension.facebook.reels.FeedVideoHold}).
      * Works without {@link #HOLD_REEL_FOR_2X}. Starts off. Off or paused, a hold on a feed video is

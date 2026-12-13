@@ -3745,3 +3745,7 @@ Block in a post's menu	Gönderi menüsünde Engelle
 A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Gönderinin menüsüne Engelle ve gönderiyi paylaşan kişinin adı eklenir. Bir dokunuş, Facebook'un o kişi için kendi engelleme ekranını açar.
 # context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
 Block %1$s	%1$s adlı kişiyi engelle
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Reel'i 2x'te kilitlemek için aşağı çek
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	"2x için reel'e basılı tut" açıkken, bir reel'e basılı tutarken aşağı çekip bırakırsan 2x'te kalır. Geri dönmek için reel'e dokun. Başka bir reel'e kaydırmak da hızı geri getirir.

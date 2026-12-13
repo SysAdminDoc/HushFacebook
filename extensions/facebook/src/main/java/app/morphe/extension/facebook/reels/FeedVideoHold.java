@@ -250,6 +250,7 @@ public final class FeedVideoHold {
             }
             // A player keeps its speed when Facebook moves it, and the next video isn't the one that was locked.
             if (kept && player == heldPlayer.get() && container != keptView.get()) letGo();
+            ReelHold.attached(container, player);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed video attach", failure);
         }

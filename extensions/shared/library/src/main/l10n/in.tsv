@@ -3745,3 +3745,7 @@ Block in a post's menu	Blokir di menu postingan
 A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Menu postingan mendapat Blokir dan nama orang yang mempostingnya. Satu ketukan membuka layar blokir milik Facebook untuk orang itu.
 # context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
 Block %1$s	Blokir %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Tarik ke bawah untuk mengunci reel di 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Dengan Tahan reel untuk 2x aktif, tarik ke bawah saat menahan reel lalu lepaskan agar tetap di 2x. Ketuk reel untuk kembali. Menggeser ke reel lain juga mengembalikan kecepatannya.

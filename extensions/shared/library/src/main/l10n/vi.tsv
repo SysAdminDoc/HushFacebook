@@ -3745,3 +3745,7 @@ Block in a post's menu	Chặn trong menu bài viết
 A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Menu của bài viết có thêm Chặn cùng tên người đã đăng. Một lần chạm mở màn hình chặn của chính Facebook cho người đó.
 # context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
 Block %1$s	Chặn %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Kéo xuống để khóa reel ở 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Khi bật Nhấn giữ reel để phát 2x, kéo xuống trong lúc giữ reel rồi thả tay để giữ ở 2x. Chạm vào reel để quay lại. Vuốt sang reel khác cũng trả lại tốc độ.

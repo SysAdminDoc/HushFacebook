@@ -560,6 +560,10 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.HOLD_REEL_RIGHT_EDGE,
                     L10n.t("With the switch above on, only a hold on the right third of a reel plays it at double "
                             + "speed. Hold anywhere else and Facebook's long-press menu opens.")));
+            // Asked as each hold starts, so a change shows from the next hold.
+            reels.addPreference(toggle(context, Settings.HOLD_REEL_LOCK,
+                    L10n.t("With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. "
+                            + "Tap the reel to go back. Swiping to another reel puts the speed back too.")));
             reels.addPreference(toggle(context, Settings.HOLD_FEED_VIDEO_FOR_2X,
                     L10n.t("Holding a video in the feed or in Watch plays it at double speed until you let go. Pull down "
                             + "before you let go to keep it at 2x, then tap the video to go back. It works without the "
