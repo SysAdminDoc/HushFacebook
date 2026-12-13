@@ -46,7 +46,8 @@ class LightReelsTabBarsFixtureTest {
     /**
      * Per build, what the Video tab's reads of its reels-in-tab answer paint, and whether its status bar
      * helper reads that answer itself. Up to 586 the fragment painted both bars; 587 leaves the status
-     * bar to the helper.
+     * bar to the helper. 590's enter and exit listener paints both again (arm64 `LX/06p5;->K63` paints
+     * the status bar at 179 and 183 and the top bar at 246), and the helper still reads the answer.
      */
     private val darkPaints = mapOf(
         "589.0.0.103.55" to mapOf(
@@ -54,7 +55,19 @@ class LightReelsTabBarsFixtureTest {
             "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR) to true),
             "arm64-v8a-minapi28-storeless" to (setOf(DarkPaint.TOP_BAR) to true),
         ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),
+            "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR, DarkPaint.STATUS_BAR) to true),
+        ),
     )
+
+    /**
+     * Builds whose bars are painted from a class keeping the Video tab's fragment, not the fragment:
+     * 590's enter and exit listener (arm64 `LX/06p5;`, read 2026-12-13).
+     */
+    private val keeperPaintBuilds = setOf("590.1.0.55.111")
+
+    private val session = "Lcom/facebook/auth/usersession/FbUserSession;"
 
     private fun bundles(version: String) = Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }
 
@@ -83,10 +96,18 @@ class LightReelsTabBarsFixtureTest {
         val lambdas = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == VIDEO_HOME_ROOT_FRAGMENT } }) {
             fragmentTabStatusBars(it, statusBarType).isNotEmpty()
         }
-        val lambdaTypes = lambdas.map { it.definingClass }.toSet() +
-            lambdas.flatMap { fragmentTabStatusBars(it, statusBarType) }.map { it.definingClass }
+        val tabCalls = lambdas.flatMap { fragmentTabStatusBars(it, statusBarType) }
+        val lambdaTypes = lambdas.map { it.definingClass }.toSet() + tabCalls.map { it.call.definingClass }
+        // 590 paints the top bar from a class keeping the fragment (arm64 `LX/06p5;`): the classes
+        // naming the fragment with a read of the tab's answer before a top bar paint.
+        val keepers = tabCalls.firstOrNull()?.let { tabCall ->
+            val tabInterface = tabCall.call.parameterTypes[tabCall.tab].toString()
+            FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == VIDEO_HOME_ROOT_FRAGMENT } }) { method ->
+                darkBarReads(method, tabInterface).any { it.paints == DarkPaint.TOP_BAR }
+            }.map { it.definingClass }.toSet()
+        }.orEmpty()
         val controller = FixtureDex.classesHolding(bundle, "fb.e2e.enable_dark_mode").single()
-        return (fragments + FixtureDex.classes(bundle, helpers + lambdaTypes)).values.distinctBy { it.type } + controller
+        return (fragments + FixtureDex.classes(bundle, helpers + lambdaTypes + keepers)).values.distinctBy { it.type } + controller
     }
 
     @Test
@@ -112,13 +133,23 @@ class LightReelsTabBarsFixtureTest {
                 // 587 paints no status bar in the fragment: the helper reads the same answer itself
                 // (arm64 `LX/09jn;->A02` reads it at 55) to build the dark one, and the helper's
                 // first-thing answer covers that.
-                val helperReads = readsTabAnswer(sites.reelsBars, sites.reelsBars.parameterTypes.first().toString(), sites.darkReads.first().name)
+                // 590's helper takes the user session first, then the tab.
+                val tabInterface = sites.reelsBars.parameterTypes.map(CharSequence::toString).first { it.startsWith("L") && it != session }
+                val helperReads = readsTabAnswer(sites.reelsBars, tabInterface, sites.darkReads.first().name)
                 assertEquals("$name: what its reads paint, and whether the helper reads the answer itself",
                     darkPaints.getValue(version)[name.substringAfter("-$version-").substringBefore(".apkm")]
                         ?: throw AssertionError("$name has no pin"),
                     paints to helperReads)
-                assertTrue("$name: every read sits in the Video tab",
-                    sites.darkReads.all { it.method.definingClass == VIDEO_HOME_ROOT_FRAGMENT })
+                if (version in keeperPaintBuilds) {
+                    val keepers = sites.darkReads.map { it.method.definingClass }.toSet()
+                    assertTrue("$name: a read sits in the Video tab itself", VIDEO_HOME_ROOT_FRAGMENT !in keepers)
+                    assertTrue("$name: every read sits in a class keeping the Video tab", keepers.all { type ->
+                        context.mutableClassDefBy(type).fields.any { it.type == VIDEO_HOME_ROOT_FRAGMENT }
+                    })
+                } else {
+                    assertTrue("$name: every read sits in the Video tab",
+                        sites.darkReads.all { it.method.definingClass == VIDEO_HOME_ROOT_FRAGMENT })
+                }
 
                 with(context) {
                     hookLightReelsTabBars()

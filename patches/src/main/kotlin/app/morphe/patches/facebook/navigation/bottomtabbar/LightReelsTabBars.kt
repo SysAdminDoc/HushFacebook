@@ -58,6 +58,12 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * (arm64 `LX/09jn;->A02`) the tab the fragment keeps in a field. The fragment paints only the top bar
  * now (arm64 `A0A(Z)V`), and the helper reads the same reels-in-tab answer itself to build the dark
  * status bar, which the helper's first-thing answer already covers.
+ *
+ * 590 (read 2026-12-13) hands the helper (arm64 `LX/06yL;->A01`) the user session before the tab,
+ * keeps the reels-in-tab answer on an object the tab answers (`HpB()`, then that object's `A0G()`),
+ * and paints the top bar, and in `K63` the status bar as well, from the fragment's enter and exit
+ * listener (arm64 `LX/06p5;->K61` and `K63`), which keeps the fragment and its tab in fields,
+ * instead of from the fragment. Each of those reads goes through the extension.
  */
 
 internal const val LIGHT_REELS_TAB_BARS = "Lapp/morphe/extension/facebook/navigation/LightReelsTabBars;"
@@ -130,12 +136,23 @@ internal fun reelsStatusBars(method: Method, type: String): List<MethodReference
     instruction.methodCall()?.takeIf { instruction.opcode == Opcode.INVOKE_VIRTUAL && it.returnType == type }
 }.distinctBy { "${it.definingClass}->${it.name}" }
 
+/** A call answering the Video tab's status bar config, and the index of its parameter that takes the tab. */
+internal class TabStatusBarCall(val call: MethodReference, val tab: Int)
+
+/** The register [instruction] hands [call]'s parameter [parameter] in: past the receiver, longs and doubles taking two. */
+private fun parameterRegister(instruction: Instruction, call: MethodReference, parameter: Int): Int? {
+    val static = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
+    val before = call.parameterTypes.take(parameter).sumOf { if (it.toString() == "J" || it.toString() == "D") 2L else 1L }.toInt()
+    return instruction.namedRegisters().getOrNull(before + if (static) 0 else 1)
+}
+
 /**
- * The calls in [method] answering [type] that hand over the tab the Video tab's fragment keeps: the
- * call's first argument is what an `iget-object` of a VideoHomeRootFragment field of the call's first
- * parameter type last wrote. 587's lambda behind the fragment's getSystemBarsConfig makes this call.
+ * The calls in [method] answering [type] that hand over the tab the Video tab's fragment keeps: one
+ * argument, the tab, is what an `iget-object` of a VideoHomeRootFragment field of that parameter's
+ * type last wrote. 587's lambda behind the fragment's getSystemBarsConfig makes this call with the
+ * tab first; 590's hands the user session first (arm64 `LX/06yL;->A01`, read 2026-12-13).
  */
-internal fun fragmentTabStatusBars(method: Method, type: String): List<MethodReference> {
+internal fun fragmentTabStatusBars(method: Method, type: String): List<TabStatusBarCall> {
     val body = method.body()
     return body.indices.mapNotNull { at ->
         val call = body[at].methodCall() ?: return@mapNotNull null
@@ -143,24 +160,39 @@ internal fun fragmentTabStatusBars(method: Method, type: String): List<MethodRef
         if ((opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_VIRTUAL_RANGE) || call.returnType != type) {
             return@mapNotNull null
         }
-        val tabType = call.parameterTypes.firstOrNull()?.toString() ?: return@mapNotNull null
-        val tab = body[at].namedRegisters().getOrNull(1) ?: return@mapNotNull null
-        val write = (at - 1 downTo 0).firstOrNull { writesRegister(body[it], tab) } ?: return@mapNotNull null
-        val field = (body[write] as? ReferenceInstruction)?.reference as? FieldReference
-        call.takeIf {
-            body[write].opcode == Opcode.IGET_OBJECT && field?.definingClass == VIDEO_HOME_ROOT_FRAGMENT && field.type == tabType
+        val tabs = call.parameterTypes.indices.filter { parameter ->
+            val tabType = call.parameterTypes[parameter].toString()
+            val tab = parameterRegister(body[at], call, parameter)
+            val write = tab?.let { (at - 1 downTo 0).firstOrNull { writesRegister(body[it], tab) } }
+            val field = write?.let { (body[it] as? ReferenceInstruction)?.reference as? FieldReference }
+            tabType != TAB_BAR_SESSION && body.getOrNull(write ?: -1)?.opcode == Opcode.IGET_OBJECT &&
+                field?.definingClass == VIDEO_HOME_ROOT_FRAGMENT && field.type == tabType
         }
+        tabs.singleOrNull()?.let { TabStatusBarCall(call, it) }
     }
 }
 
 /** [fragmentTabStatusBars] across the classes naming VideoHomeRootFragment, each target once. */
-private fun BytecodePatchContext.fragmentTabStatusBarCalls(type: String): List<MethodReference> {
-    val calls = mutableListOf<MethodReference>()
+private fun BytecodePatchContext.fragmentTabStatusBarCalls(type: String): List<TabStatusBarCall> {
+    val calls = mutableListOf<TabStatusBarCall>()
     classDefForEachReferencing(types = listOf(VIDEO_HOME_ROOT_FRAGMENT)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
         classDef.methods.flatMapTo(calls) { fragmentTabStatusBars(it, type) }
     }
-    return calls.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}" }
+    return calls.distinctBy { "${it.call.definingClass}->${it.call.name}${it.call.parameterTypes.joinToString("")}/${it.tab}" }
+}
+
+/**
+ * The classes outside the extension keeping the Video tab's fragment in a field of their own: 590's
+ * enter and exit listener that paints the top bar (arm64 `LX/06p5;`).
+ */
+private fun BytecodePatchContext.videoHomeKeepers(): List<ClassDef> {
+    val keepers = mutableListOf<ClassDef>()
+    classDefForEachReferencing(types = listOf(VIDEO_HOME_ROOT_FRAGMENT)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES) || classDef.type == VIDEO_HOME_ROOT_FRAGMENT) return@classDefForEachReferencing
+        if (classDef.fields.any { it.type == VIDEO_HOME_ROOT_FRAGMENT && !AccessFlags.STATIC.isSet(it.accessFlags) }) keepers += classDef
+    }
+    return keepers.distinctBy { it.type }
 }
 
 /** What the Video tab's dark branch paints. */
@@ -181,19 +213,36 @@ private fun paintOf(call: MethodReference): DarkPaint? {
 }
 
 /**
- * Each read in [method] of a no-arg boolean of [tabInterface] that an `if` tests right after (past
- * `const` loads), where the code the `if` falls into paints the status bar or the top bar before it
- * branches again.
+ * Each no-arg boolean [method] asks of the tab, as the index of the call and the answer's name: one
+ * of [tabInterface]'s own, or one of the object a no-arg call of the tab's answers, named
+ * `getter.answer`. 590 keeps the reels-in-tab answer on such an object (arm64 `LX/06yd;->HpB()`,
+ * then `LX/070O;->A0G()Z`, read 2026-12-13).
  */
-internal fun darkBarReads(method: Method, tabInterface: String): List<DarkBarRead> {
+private fun tabAnswers(method: Method, tabInterface: String): List<Pair<Int, String>> {
     val body = method.body()
     return body.indices.mapNotNull { at ->
         val call = body[at].methodCall() ?: return@mapNotNull null
-        if (body[at].opcode != Opcode.INVOKE_INTERFACE || call.definingClass != tabInterface ||
-            call.parameterTypes.isNotEmpty() || call.returnType != "Z"
-        ) {
-            return@mapNotNull null
-        }
+        val opcode = body[at].opcode
+        if (call.parameterTypes.isNotEmpty() || call.returnType != "Z") return@mapNotNull null
+        if (opcode == Opcode.INVOKE_INTERFACE && call.definingClass == tabInterface) return@mapNotNull at to call.name
+        if (opcode != Opcode.INVOKE_VIRTUAL && opcode != Opcode.INVOKE_INTERFACE) return@mapNotNull null
+        val receiver = body[at].namedRegisters().firstOrNull() ?: return@mapNotNull null
+        val write = (at - 1 downTo 1).firstOrNull { writesRegister(body[it], receiver) } ?: return@mapNotNull null
+        if (body[write].opcode != Opcode.MOVE_RESULT_OBJECT || body[write - 1].opcode != Opcode.INVOKE_INTERFACE) return@mapNotNull null
+        val getter = body[write - 1].methodCall()
+            ?.takeIf { it.definingClass == tabInterface && it.parameterTypes.isEmpty() } ?: return@mapNotNull null
+        at to "${getter.name}.${call.name}"
+    }
+}
+
+/**
+ * Each read in [method] of a no-arg boolean of the tab's ([tabAnswers]) that an `if` tests right
+ * after (past `const` loads), where the code the `if` falls into paints the status bar or the top
+ * bar before it branches again.
+ */
+internal fun darkBarReads(method: Method, tabInterface: String): List<DarkBarRead> {
+    val body = method.body()
+    return tabAnswers(method, tabInterface).mapNotNull { (at, name) ->
         val result = body.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } ?: return@mapNotNull null
         val register = (result as OneRegisterInstruction).registerA
         var test = at + 2
@@ -204,24 +253,30 @@ internal fun darkBarReads(method: Method, tabInterface: String): List<DarkBarRea
             paints = body[next].methodCall()?.let(::paintOf)
             if (paints != null || body[next].opcode in BRANCH_ENDS) break
         }
-        paints?.let { DarkBarRead(method, at + 1, register, call.name, it) }
+        paints?.let { DarkBarRead(method, at + 1, register, name, it) }
     }
 }
 
-/** Whether [method] reads the no-arg boolean [name] of [tabInterface] itself. */
-internal fun readsTabAnswer(method: Method, tabInterface: String, name: String): Boolean = method.body().any { instruction ->
-    instruction.opcode == Opcode.INVOKE_INTERFACE && instruction.methodCall()?.let {
-        it.definingClass == tabInterface && it.name == name && it.parameterTypes.isEmpty() && it.returnType == "Z"
-    } == true
-}
+/** Whether [method] reads the tab's no-arg boolean [name] ([tabAnswers]) itself. */
+internal fun readsTabAnswer(method: Method, tabInterface: String, name: String): Boolean =
+    tabAnswers(method, tabInterface).any { it.second == name }
 
 /**
  * The reads [darkBarReads] finds in [videoHome] of the one answer whose true branch paints the top
  * bar. Empty unless that's one answer, painting the top bar and the status bar, or painting the top
  * bar while the status bar helper [statusBarHelper] reads that answer itself to build the dark one (587).
+ * When the fragment paints no top bar itself, the reads come from the classes [keepers] answers
+ * instead: 590 paints it from the fragment's enter and exit listener (arm64 `LX/06p5;->K61` and `K63`).
  */
-internal fun reelsInTabReads(videoHome: ClassDef, tabInterface: String, statusBarHelper: Method): List<DarkBarRead> {
-    val reads = videoHome.methods.flatMap { darkBarReads(it, tabInterface) }
+internal fun reelsInTabReads(
+    videoHome: ClassDef,
+    tabInterface: String,
+    statusBarHelper: Method,
+    keepers: () -> List<ClassDef> = { emptyList() },
+): List<DarkBarRead> {
+    val own = videoHome.methods.flatMap { darkBarReads(it, tabInterface) }
+    val reads = own.takeIf { found -> found.any { it.paints == DarkPaint.TOP_BAR } }
+        ?: keepers().flatMap { keeper -> keeper.methods.flatMap { darkBarReads(it, tabInterface) } }
     val name = reads.filter { it.paints == DarkPaint.TOP_BAR }.map { it.name }.distinct().singleOrNull() ?: return emptyList()
     val chosen = reads.filter { it.name == name }
     if (chosen.any { it.paints == DarkPaint.STATUS_BAR }) return chosen
@@ -298,23 +353,24 @@ internal fun BytecodePatchContext.lightReelsSites(): LightReelsSites? {
     val reelsTabBarRead = barsTabRead(reelsTabBar)!!
     // 585 and 586 call the helper from getSystemBarsConfig; 587 calls it from a lambda that
     // getSystemBarsConfig asks, handing it the tab from the fragment's own field.
-    val direct = reelsStatusBars(videoBars, statusBarType)
-    val reelsCall = (direct.ifEmpty { fragmentTabStatusBarCalls(statusBarType) }).singleOrNull()
+    val direct = reelsStatusBars(videoBars, statusBarType).map { TabStatusBarCall(it, 0) }
+    val tabCall = (direct.ifEmpty { fragmentTabStatusBarCalls(statusBarType) }).singleOrNull()
         ?: return skipLight(
             "expected one call answering $statusBarType in $VIDEO_HOME_ROOT_FRAGMENT->$SYSTEM_BARS_CONFIG " +
                 "or handed a tab from one of its fields",
         )
+    val reelsCall = tabCall.call
     val reelsBars = classDefByOrNull(reelsCall.definingClass)?.methods?.singleOrNull {
         it.name == reelsCall.name && it.returnType == statusBarType &&
             it.parameterTypes.map(CharSequence::toString) == reelsCall.parameterTypes.map(CharSequence::toString)
     } ?: return skipLight("$reelsCall isn't in this build")
     if (localsOf(reelsBars) < 1) return skipLight("$reelsCall has no local register to borrow")
-    val tabInterface = reelsCall.parameterTypes.firstOrNull()?.toString() ?: return skipLight("$reelsCall takes no tab")
-    val darkReads = reelsInTabReads(videoHome, tabInterface, reelsBars)
+    val tabInterface = reelsCall.parameterTypes.getOrNull(tabCall.tab)?.toString() ?: return skipLight("$reelsCall takes no tab")
+    val darkReads = reelsInTabReads(videoHome, tabInterface, reelsBars) { videoHomeKeepers() }
     if (darkReads.isEmpty()) {
         return skipLight(
-            "expected one boolean of $tabInterface that $VIDEO_HOME_ROOT_FRAGMENT reads before painting the top bar " +
-                "and that it or $reelsCall reads for the status bar",
+            "expected one boolean of $tabInterface that $VIDEO_HOME_ROOT_FRAGMENT or a class keeping it reads before " +
+                "painting the top bar and that it or $reelsCall reads for the status bar",
         )
     }
     // Last, so a build missing the rest never matches the fingerprint.
