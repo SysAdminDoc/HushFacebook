@@ -205,8 +205,8 @@ class ShortcutCallsTest {
     }
 
     /**
-     * Both declared builds push through the AndroidX helper and four other paths, and update
-     * through the helper and two account switcher paths. The settings patch, run over each
+     * Each declared build pushes through the AndroidX helper and four other paths, and updates
+     * through the helper and two account switcher paths (one on 590). The settings patch, run over each
      * build's classes that make those calls, sends every one to its stand-in with the registers it
      * had, the instruction count unchanged, and leaves none behind. The application, main activity
      * and top bar the patch's other hooks go into are stand-ins here, since this reads only the
@@ -233,12 +233,14 @@ class ShortcutCallsTest {
                 val found = callers.flatMap { it.methods }.flatMap { it.instructions() }
                     .mapNotNull { it.frameworkCall() }.groupingBy { it }.eachCount()
                 // The Android 9 build adds a list of shortcuts in one place. 586's kept one more push path
-                // apart too; 588's has the phones' five (2026-11-20).
+                // apart too; 588's has the phones' five (2026-11-20). 590's phones update through one
+                // path fewer (fixture run, 2026-12-12).
                 val android9 = bundle.name.substringAfter("-$version-").contains("-minapi")
+                val updates = if (version == "590.1.0.55.111") 2 else 3
                 assertEquals(
                     "${bundle.name}: shortcut calls in the stock build",
-                    if (android9) mapOf("pushDynamicShortcut" to 5, "addDynamicShortcuts" to 1, "updateShortcuts" to 3)
-                    else mapOf("pushDynamicShortcut" to 5, "updateShortcuts" to 3),
+                    if (android9) mapOf("pushDynamicShortcut" to 5, "addDynamicShortcuts" to 1, "updateShortcuts" to updates)
+                    else mapOf("pushDynamicShortcut" to 5, "updateShortcuts" to updates),
                     found,
                 )
                 val hosts = SettingsPatchHosts.all()
