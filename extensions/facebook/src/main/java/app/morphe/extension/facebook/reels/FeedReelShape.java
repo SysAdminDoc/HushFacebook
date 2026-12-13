@@ -89,7 +89,8 @@ public final class FeedReelShape {
             float whole = whole(facebooks, video, screen.widthPixels, room(screen));
             if (whole != facebooks) {
                 HookStatus.counted(FamilyNames.REEL_DECLUTTER, SHOWN_WHOLE);
-                Logger.printDebug(() -> "Feed reel frame: Facebook " + facebooks + ", video " + video + ", shown " + whole);
+                Logger.printDebug(() -> "Feed reel frame: Facebook " + ReelFill.shape(facebooks) + ", video "
+                        + ReelFill.shape(video) + ", shown " + ReelFill.shape(whole));
             }
             return whole;
         } catch (Throwable failure) {
@@ -137,7 +138,8 @@ public final class FeedReelShape {
             double shown = taller(facebooks, media, screen.widthPixels, room(screen));
             if (shown != facebooks) {
                 HookStatus.counted(FamilyNames.REEL_DECLUTTER, VIDEO_KEPT);
-                Logger.printDebug(() -> "Feed video: Facebook " + facebooks + ", video " + media + ", shown " + shown);
+                Logger.printDebug(() -> "Feed video: Facebook " + ReelFill.shape(facebooks) + ", video "
+                        + ReelFill.shape(media) + ", shown " + ReelFill.shape(shown));
             }
             return shown;
         } catch (Throwable failure) {

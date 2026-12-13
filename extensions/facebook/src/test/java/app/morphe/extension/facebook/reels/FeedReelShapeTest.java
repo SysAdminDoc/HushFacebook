@@ -28,6 +28,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import java.time.Duration;
 
@@ -38,6 +39,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 import app.morphe.extension.shared.settings.SettingReadsForTests;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * Show feed reels uncropped (#581): right before Facebook's feed reel frame helper returns, the hook
@@ -141,6 +143,34 @@ public class FeedReelShapeTest {
         assertEquals("a frame that fits the video changed", 1920, FeedReelShape.frameHeight(1920, 1920));
         Settings.UNCROPPED_FEED_REELS.save(false);
         assertEquals("turning the switch off kept reshaping", FOUR_BY_FIVE, FeedReelShape.videoShape(FOUR_BY_FIVE, REEL), 0d);
+    }
+
+    /**
+     * The debug lines give each shape to four places (#581): the exported report blanks a long run
+     * of digits as an id, so a reporter's first layout read "video 0.[id omitted]" and its shape was
+     * lost, while the 9:16 one a few seconds later read 0.5625.
+     */
+    @Test
+    public void theDebugLinesGiveShapesAReportKeeps() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            Settings.UNCROPPED_FEED_REELS.save(true);
+            FeedReelShape.videoShape(FOUR_BY_FIVE, 11d / 14d - 0.2d);
+            FeedReelShape.shape(FOUR_BY_FIVE, 11f / 21f);
+            boolean video = false;
+            boolean reel = false;
+            for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+                if (line.msg == null || !line.msg.contains("Feed ")) continue;
+                assertFalse("a shape went out as a long run of digits: " + line.msg, line.msg.matches(".*\\d{6,}.*"));
+                video |= line.msg.contains("Feed video: Facebook 0.8000, video 0.5857, shown 0.5857");
+                reel |= line.msg.contains("Feed reel frame: Facebook 0.8000, video 0.5238, shown ");
+            }
+            assertTrue("the feed video's line is missing its shapes", video);
+            assertTrue("the feed reel's line is missing its shapes", reel);
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
     }
 
     @Test

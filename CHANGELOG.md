@@ -58,6 +58,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** The release scripts read Facebook's own build and patch count from a catalog that lists Facebook Lite's patch too. The README, the index and the repository description count Facebook's patches, and the published bundle is still checked against every patch it carries. (#92)
 * With `Frosted post menu` on, tapping More options no longer leaves a black strip down the left side of the options (white in light mode) and a sharp one down the right. The page of options slides in from the side, and the frost under it was drawn one step before the slide finished. It now follows the options to where they stop. (#641)
 * With `Show feed reels uncropped` on, a reel or video someone shared into their story shows whole instead of cut down to the story's frame, when its shape is far from the story's (a 4:5 or 16:9 video, say). The player for a shared reel fills the story's frame by itself, so `Fill the screen with reels` being off didn't help. A story made at 9:16 looks the same as before. With Debug logging on, the story viewer logs how each video was sized. (#563)
+* **Tooling:** With Debug logging on, `Show feed reels uncropped` logs each feed video's shapes to four places. An exported report hid longer numbers as ids, so the shape a tall video had before it jumped to 9:16 never showed. (#581)
 
 ## 0.28.0 (2026-12-12)
 
