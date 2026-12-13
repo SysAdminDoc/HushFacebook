@@ -3675,3 +3675,5 @@ Download, Save photo, Search photo and Open in another app	Unduh, Simpan foto, C
 Your 3-dot menus will keep Facebook's order.	Menu titik tiga Anda akan tetap memakai urutan Facebook.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Menu titik tiga Anda akan menaruh item yang Anda pilih di atas.
+Hide photo posts in Reels	Sembunyikan postingan foto di Reels
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Tab Reels melewatkan postingan foto diam yang diselipkan Facebook di antara video, mulai dari kelompok berikutnya yang dimuat Facebook. Nonaktif secara default.

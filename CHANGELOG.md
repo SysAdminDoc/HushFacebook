@@ -4,6 +4,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ## Unreleased
 
+### Added
+
+* `Hide photo posts in Reels` under Clean up Reels takes the still photo posts Facebook mixes in between the videos off the Reels tab. It's off by default. (#267)
+
 ### Fixed
 
 * `Instagram links open in` under Links and sharing lists the Instagram apps on your phone on Android 12 and newer, a copy under another package name included. It only offered The app Android picks when Instagram wasn't set to open its own links. If Android still sends Instagram links to the official app or a browser, choose your copy there. (#679)

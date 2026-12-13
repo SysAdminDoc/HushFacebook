@@ -3675,3 +3675,5 @@ Download, Save photo, Search photo and Open in another app	ดาวน์โห
 Your 3-dot menus will keep Facebook's order.	เมนูจุดสามจุดของคุณจะคงลำดับของ Facebook ไว้
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	เมนูจุดสามจุดของคุณจะวางรายการที่คุณเลือกไว้ด้านบน
+Hide photo posts in Reels	ซ่อนโพสต์รูปภาพใน Reels
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	แท็บ Reels จะข้ามโพสต์รูปภาพนิ่งที่ Facebook แทรกไว้ระหว่างวิดีโอ เริ่มจากชุดถัดไปที่ Facebook โหลด ปิดไว้เป็นค่าเริ่มต้น

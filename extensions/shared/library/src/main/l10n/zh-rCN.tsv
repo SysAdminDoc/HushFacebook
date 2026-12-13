@@ -3670,3 +3670,5 @@ Download, Save photo, Search photo and Open in another app	下载、保存照片
 Your 3-dot menus will keep Facebook's order.	你的三点菜单将保持 Facebook 的顺序。
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	你的三点菜单将把你选的项目放在顶部。
+Hide photo posts in Reels	隐藏 Reels 中的照片帖子
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels 标签会从 Facebook 加载的下一批开始，跳过 Facebook 夹在视频之间的静态照片帖子。默认关闭。

@@ -108,6 +108,8 @@ public final class FollowedReels {
     static final String LINKS_REASON = "website link";
     /** What the page routes count a reel Hide reels with few likes took off under (#693). */
     static final String FEW_LIKES_REASON = "few likes";
+    /** What the page routes count a photo post Hide photo posts in Reels took off under (#267). */
+    static final String PHOTO_REASON = "photo post";
 
     /**
      * Pages in a row a viewer may have emptied of reels before it stops being filtered. Facebook
@@ -557,8 +559,8 @@ public final class FollowedReels {
     /**
      * One page's run of the rules switched on: this followed-only rule, Hide posts in other
      * languages ({@link ReelLanguages}), and Hide posts with words you choose and Hide link posts
-     * ({@link ReelWords}), and Hide reels with few likes ({@link ReelLikes}), with how many items each
-     * took off.
+     * ({@link ReelWords}), and Hide reels with few likes ({@link ReelLikes}), and Hide photo posts in
+     * Reels ({@link ReelPhotos}), with how many items each took off.
      */
     private static final class Pass {
         private final boolean followedOnly;
@@ -566,6 +568,7 @@ public final class FollowedReels {
         private final boolean words;
         private final boolean links;
         private final boolean fewLikes;
+        private final boolean photos;
         /** The fewest likes a reel keeps, read once per page. */
         private final int floor;
         private final String modelClassName;
@@ -578,14 +581,17 @@ public final class FollowedReels {
         private int withWords;
         private int withLinks;
         private int withFewLikes;
+        private int photoPosts;
 
         private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, boolean fewLikes,
-                int floor, String modelClassName, Statuses statuses, ReelWords.Readers readers, boolean countItems) {
+                boolean photos, int floor, String modelClassName, Statuses statuses, ReelWords.Readers readers,
+                boolean countItems) {
             this.followedOnly = followedOnly;
             this.languages = languages;
             this.words = words;
             this.links = links;
             this.fewLikes = fewLikes;
+            this.photos = photos;
             this.floor = floor;
             this.modelClassName = modelClassName;
             this.statuses = statuses;
@@ -601,20 +607,27 @@ public final class FollowedReels {
             boolean words = ReelWords.WORDS.switchedOn();
             boolean links = ReelWords.LINKS.switchedOn();
             boolean fewLikes = ReelLikes.switchedOn();
-            if (!followedOnly && !languages && !words && !links && !fewLikes) return null;
+            boolean photos = ReelPhotos.switchedOn();
+            if (!followedOnly && !languages && !words && !links && !fewLikes && !photos) return null;
             int floor = fewLikes ? ReelLikes.floor() : ReelLikes.DEFAULT_FLOOR;
-            return new Pass(followedOnly, languages, words, links, fewLikes, floor, modelClassName, statuses, readers,
-                    countItems);
+            return new Pass(followedOnly, languages, words, links, fewLikes, photos, floor, modelClassName, statuses,
+                    readers, countItems);
         }
 
         /**
          * Whether [item] comes off. The follow rule reads first, so a reel both it and a caption rule
          * would take is counted once, as not followed, and its caption is never read. The caption
          * rules go in the order News feed runs them: words, languages, then links. A reel a viewer
-         * keeps, and a reel a player lately opened on in whatever item it comes, is never read.
+         * keeps, and a reel a player lately opened on in whatever item it comes, is never read. A photo
+         * post is no reel at all, so the photo rule reads first and counts it as what it is (#267).
          */
         boolean drops(Object item) {
             if (kept(item) || openedOn(item, modelClassName)) return false;
+            if (photos && (countItems ? ReelPhotos.drops(item, modelClassName, readers.photos)
+                    : ReelPhotos.hides(ReelPhotos.kindOf(item, modelClassName, readers.photos)))) {
+                photoPosts++;
+                return true;
+            }
             if (followedOnly && (countItems ? FollowedReels.drops(item, modelClassName, statuses)
                     : NOT_FOLLOWED.equals(kindOf(item, modelClassName, statuses)))) {
                 notFollowed++;
@@ -649,7 +662,7 @@ public final class FollowedReels {
         }
 
         int dropped() {
-            return notFollowed + otherLanguage + withWords + withLinks + withFewLikes;
+            return notFollowed + otherLanguage + withWords + withLinks + withFewLikes + photoPosts;
         }
 
         /** What came off the page, on [route] under each rule's reason. */
@@ -659,6 +672,7 @@ public final class FollowedReels {
             if (withWords > 0) FeedFilterCounters.removed(route, withWords, WORDS_REASON);
             if (withLinks > 0) FeedFilterCounters.removed(route, withLinks, LINKS_REASON);
             if (withFewLikes > 0) FeedFilterCounters.removed(route, withFewLikes, FEW_LIKES_REASON);
+            if (photoPosts > 0) FeedFilterCounters.removed(route, photoPosts, PHOTO_REASON);
         }
     }
 

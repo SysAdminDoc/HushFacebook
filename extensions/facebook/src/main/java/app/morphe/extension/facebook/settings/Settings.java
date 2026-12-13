@@ -1030,6 +1030,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_few_like_reels", FALSE);
 
     /**
+     * Hide photo posts in Reels ({@link app.morphe.extension.facebook.reels.ReelPhotos}, #267): an item
+     * whose story shows a photo and no video comes off each batch of the Reels tab as it arrives. Off
+     * by default.
+     */
+    public static final BooleanSetting HIDE_REEL_PHOTO_POSTS =
+            new BooleanSetting("hushfacebook_hide_reel_photo_posts", FALSE);
+
+    /**
      * The fewest likes a reel keeps under Hide reels with few likes (#693), digits only, blank for
      * {@link app.morphe.extension.facebook.reels.ReelLikes#DEFAULT_FLOOR}. Not a switch. Read as each
      * batch of reels arrives.

@@ -327,6 +327,7 @@ public final class SettingsBackup {
             Settings.HIDE_REEL_POST_CARDS,
             Settings.FOLLOWED_REELS_ONLY,
             Settings.HIDE_FEW_LIKE_REELS,
+            Settings.HIDE_REEL_PHOTO_POSTS,
             Settings.REEL_CLEAN_MODE,
             Settings.REEL_CLEAN_BUTTON,
             Settings.REEL_CLEAN_EXIT_FAINT,

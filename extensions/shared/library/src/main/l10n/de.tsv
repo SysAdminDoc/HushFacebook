@@ -3675,3 +3675,5 @@ Download, Save photo, Search photo and Open in another app	Download, Foto speich
 Your 3-dot menus will keep Facebook's order.	Deine Drei-Punkte-Menüs behalten die Reihenfolge von Facebook.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Deine Drei-Punkte-Menüs zeigen die gewählten Einträge oben.
+Hide photo posts in Reels	Fotobeiträge in Reels ausblenden
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Der Reels-Tab lässt die Fotobeiträge weg, die Facebook zwischen die Videos mischt, ab dem nächsten Schwung, den Facebook lädt. Standardmäßig aus.

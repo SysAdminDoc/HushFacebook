@@ -3675,3 +3675,5 @@ Download, Save photo, Search photo and Open in another app	다운로드, 사진 
 Your 3-dot menus will keep Facebook's order.	점 3개 메뉴가 Facebook 기본 순서를 유지해요.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	점 3개 메뉴에서 고른 항목이 맨 위에 와요.
+Hide photo posts in Reels	릴스에서 사진 게시물 숨기기
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	릴스 탭에서 Facebook이 동영상 사이에 섞어 넣는 사진 게시물을 Facebook이 불러오는 다음 묶음부터 뺍니다. 기본값은 꺼짐입니다.

@@ -188,6 +188,10 @@ final class VideoPages {
                     L10n.t("The Reels tab leaves out reels with fewer likes than the number below, starting with the "
                             + "next batch Facebook loads. Reels that come without a like count stay. Off by default.")));
             reels.addPreference(HushfacebookPreferenceFragment.likeFloorRow(context));
+            // Read as each batch of reels arrives, so a change shows from the next batch (#267).
+            reels.addPreference(toggle(context, Settings.HIDE_REEL_PHOTO_POSTS,
+                    L10n.t("The Reels tab leaves out the still photo posts Facebook mixes in between the videos, "
+                            + "starting with the next batch Facebook loads. Off by default.")));
             reels.addPreference(toggle(context, Settings.REEL_CLEAN_MODE,
                     L10n.t("Opens reels and videos in Facebook's Clean mode, which hides the buttons down the side. You can "
                             + "still leave Clean mode as usual. Off by default, since it hasn't been tried on a real "

@@ -3675,3 +3675,5 @@ Download, Save photo, Search photo and Open in another app	Изтегляне, �
 Your 3-dot menus will keep Facebook's order.	Менютата с три точки ще запазят реда на Facebook.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Менютата с три точки ще сложат избраните от теб елементи най-отгоре.
+Hide photo posts in Reels	Скриване на публикации със снимки в Reels
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Разделът Reels пропуска публикациите със статични снимки, които Facebook вмъква между видеоклиповете, като се започне от следващата партида, която Facebook зарежда. Изключено по подразбиране.

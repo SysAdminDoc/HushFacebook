@@ -93,6 +93,8 @@ final class ReelWords {
         final ReelLanguages.Captions links;
         /** Hide reels with few likes' reader of a story's like count (#693). */
         final ReelLikes.Likes likes;
+        /** Hide photo posts in Reels' reader of a story's attachment media (#267). */
+        final ReelPhotos.Media photos;
 
         Readers(ReelLanguages.Captions languages, ReelLanguages.Captions words, ReelLanguages.Captions links) {
             this(languages, words, links, ReelLikes.PATCHED);
@@ -100,10 +102,16 @@ final class ReelWords {
 
         Readers(ReelLanguages.Captions languages, ReelLanguages.Captions words, ReelLanguages.Captions links,
                 ReelLikes.Likes likes) {
+            this(languages, words, links, likes, ReelPhotos.PATCHED);
+        }
+
+        Readers(ReelLanguages.Captions languages, ReelLanguages.Captions words, ReelLanguages.Captions links,
+                ReelLikes.Likes likes, ReelPhotos.Media photos) {
             this.languages = languages;
             this.words = words;
             this.links = links;
             this.likes = likes;
+            this.photos = photos;
         }
     }
 

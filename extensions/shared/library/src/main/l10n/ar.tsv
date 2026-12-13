@@ -2759,3 +2759,5 @@ Download, Save photo, Search photo and Open in another app	تنزيل وحفظ �
 Your 3-dot menus will keep Facebook's order.	ستحتفظ قوائم النقاط الثلاث بترتيب فيسبوك.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	ستضع قوائم النقاط الثلاث العناصر التي اخترتها في الأعلى.
+Hide photo posts in Reels	إخفاء منشورات الصور في ريلز
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	يستبعد تبويب ريلز منشورات الصور الثابتة التي يدسّها فيسبوك بين مقاطع الفيديو، بدءًا من الدفعة التالية التي يحمّلها فيسبوك. متوقف افتراضيًا.
