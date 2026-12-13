@@ -407,7 +407,8 @@ class MessengerIconFixtureTest {
                 // long-click listener 1: parameter 8 up to 585, and 9 on 586, whose long-click
                 // listener hands the old place a field and its 1 through a move (`LX/0hm3;->onLongClick`
                 // moves v1 into v14 on arm64). 586's long-click listener can also wrap the
-                // tap in a merged lambda (`LX/0Lfr;->invoke` on arm64) that hands it 0 there.
+                // tap in a merged lambda (`LX/0Lfr;->invoke` on arm64) that hands it 0 there. 590's
+                // long-click listener loads its 1 into v19 with const/16 (`LX/0YVb;->onLongClick` on arm64).
                 val onClick = "onClick(Landroid/view/View;)V"
                 val onLongClick = "onLongClick(Landroid/view/View;)Z"
                 fun flagsAt(parameter: Int): Map<String, Int?> = callers(bundle, tap).associate { caller ->
@@ -415,7 +416,7 @@ class MessengerIconFixtureTest {
                     val at = code.indexOfFirst { it.call?.let(::key) == key(tap) }
                     val write = handedFrom(code, at, argument(code[at], parameter))
                     caller.name + caller.parameterTypes.joinToString("", "(", ")") + caller.returnType to
-                        (write as? NarrowLiteralInstruction)?.takeIf { write.opcode == Opcode.CONST_4 }?.narrowLiteral
+                        (write as? NarrowLiteralInstruction)?.takeIf { write.opcode == Opcode.CONST_4 || write.opcode == Opcode.CONST_16 }?.narrowLiteral
                 }
                 val longPresses = (7..9).filter { parameter ->
                     flagsAt(parameter).let { it[onClick] == 0 && it[onLongClick] == 1 }
