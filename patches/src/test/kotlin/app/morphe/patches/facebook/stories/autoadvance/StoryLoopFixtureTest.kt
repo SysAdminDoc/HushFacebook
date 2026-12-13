@@ -128,15 +128,15 @@ class StoryLoopFixtureTest {
                     .map { (it as ReferenceInstruction).reference as MethodReference }
                     .filter { it.parameterTypes.isEmpty() && it.returnType == "V" }
                     .distinctBy { "${it.definingClass}->${it.name}" }
-                assertEquals("${bundle.name}: the listeners the reset tells", 1, told.size)
-                val listener = told.single()
+                assertEquals("${bundle.name}: the listeners the reset tells", resetListeners[version] ?: 1, told.size)
 
                 val readers = mutableListOf<List<Instruction>>()
                 FixtureDex.forEach(bundle) { dex ->
                     for (classDef in dex.classes) {
-                        if (listener.definingClass !in classDef.interfaces) continue
+                        val heard = told.filter { it.definingClass in classDef.interfaces }.map { it.name }
+                        if (heard.isEmpty()) continue
                         for (method in classDef.methods) {
-                            if (method.name != listener.name || method.parameterTypes.isNotEmpty()) continue
+                            if (method.name !in heard || method.parameterTypes.isNotEmpty()) continue
                             val body = method.implementation?.instructions?.toList() ?: continue
                             if (body.any { it.opcode == Opcode.IGET_BOOLEAN && (it as ReferenceInstruction).reference == flag }) {
                                 readers += ImmutableMethod.of(method).implementation!!.instructions.toList()
@@ -176,4 +176,7 @@ class StoryLoopFixtureTest {
         val owner = (helper[call] as FiveRegisterInstruction).registerC
         return (helper[log] as FiveRegisterInstruction).registerD == owner
     }
+
+    /** Builds whose reset tells more than one listener with no arguments; any of them may read the flag. */
+    private val resetListeners = mapOf("590.1.0.55.111" to 2)
 }
