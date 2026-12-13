@@ -196,6 +196,7 @@ class ShowFullPostTextFixtureTest {
             "armeabi-v7a" to "LX/09DQ;",
             "arm64-v8a-minapi28-storeless" to "LX/09Es;",
         ),
+        "590.1.0.55.111" to mapOf("arm64-v8a" to "LX/09AD;", "armeabi-v7a" to "LX/09AD;"),
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
