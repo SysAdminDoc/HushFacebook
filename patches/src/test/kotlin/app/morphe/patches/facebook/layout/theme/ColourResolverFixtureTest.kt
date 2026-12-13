@@ -47,7 +47,7 @@ class ColourResolverFixtureTest {
     }
 
     /** Builds that make the navigation bar's view in more than one method. */
-    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2)
+    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
 
     /** The call the FdsColorScheme wrapper hands the context and token to: the view resolver. */
     private fun viewResolver(scheme: ClassDef): MethodReference = scheme.methods.mapNotNull { method ->
@@ -348,13 +348,29 @@ class ColourResolverFixtureTest {
                     }
                 }
                 // 586 makes it in two places (arm64 LX/02Pp;->A03, which takes Boolean overrides, and A04), each with its own colour call.
-                // 587 too (arm64 LX/02Rz;->A03 and A04), and 589 (arm64 LX/02VE;->A03 and A04).
+                // 587 too (arm64 LX/02Rz;->A03 and A04), 589 (arm64 LX/02VE;->A03 and A04) and 590 (arm64 LX/02Mg;->A03 and A04).
                 // Its Android 9 build makes it in one (LX/02Qb;->A03).
                 val android9 = name.substringAfter("-$version-").contains("-minapi")
                 assertEquals("$name: methods giving a view the navigation bar's id, ${makers.map { it.descriptor() }}",
                     if (android9) 1 else navigationBarMakers[version] ?: 1, makers.size)
+                fun asksForContext(call: MethodReference) = call.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;"
+                // 590 hands the colour to a static that asks for it and sets the view's background (arm64
+                // LX/0278;->A06, asking LX/0278;->A02, read 2026-12-13), so its ask is read one call in.
+                fun setterAsk(maker: Method): MethodReference {
+                    val setters = maker.implementation!!.instructions
+                        .filter { it.opcode == Opcode.INVOKE_STATIC }
+                        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+                        .filter { it.returnType == "V" && it.parameterTypes.take(2).map { type -> type.toString() } ==
+                            listOf("Landroid/content/Context;", "Landroid/view/View;") }
+                        .distinctBy { it.toString() }
+                    val setter = setters.singleOrNull() ?: throw AssertionError("$name: ${maker.descriptor()} asks no colour and sets " +
+                        "no background through one static, found ${setters.map { it.toString() }}")
+                    val method = FixtureDex.classes(bundle, setOf(setter.definingClass)).getValue(setter.definingClass)
+                        .methods.single { it.descriptor() == setter.toString() }
+                    return intCalls(method).single(::asksForContext)
+                }
                 val askedByMaker = makers.associate { maker ->
-                    maker.descriptor() to intCalls(maker).single { it.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;" }
+                    maker.descriptor() to (intCalls(maker).singleOrNull(::asksForContext) ?: setterAsk(maker))
                 }
 
                 val routeOne = routeOneClasses(bundle)
@@ -472,8 +488,10 @@ class ColourResolverFixtureTest {
                         ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
                     }.orEmpty()
                 }.toSet()
+                // 590 keeps the grey's helper in the fragment itself (`A03`, #252728 or black), asked from
+                // outside it: a bar helper the Video tab holds is the tab's too.
                 val tabHelpers = helperCalls.filterKeys { it.definingClass == videoTab }.values.flatten().toSet() +
-                    (helpers intersect videoTabCalls)
+                    (helpers intersect videoTabCalls) + helpers.filter { it.startsWith("$videoTab->") }
                 assertTrue("$name: no Video tab painter in $barNames",
                     bars.any { it.definingClass == videoTab || it.descriptor() in tabHelpers })
                 // A helper is left out of the sweep for every caller it has, so one holding a dark grey
