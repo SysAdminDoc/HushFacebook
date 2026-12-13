@@ -103,15 +103,23 @@ class PostJoinButtonFixtureTest {
     /**
      * Where each read build's group reel author line reads its Join flag (#649), read 2026-12-03 from the
      * dex: 588 arm64 `LX/0X81;` and armeabi-v7a `LX/0X82;` at 645 in v23 (jumping to 707), 589 arm64
-     * `LX/0VGl;` (build 707827137, and armeabi-v7a 707827136, read 2026-12-05) at 688 in v22. Another build
-     * is held to the shape alone.
+     * `LX/0VGl;` (build 707827137, and armeabi-v7a 707827136, read 2026-12-05) at 688 in v22, 590 arm64
+     * and armeabi-v7a `LX/0XvF;` at 602 in v20 (jumping to 662, read 2026-12-13). Another build is held
+     * to the shape alone.
      */
     private val reelJoinGates = mapOf(
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to "LX/0VGl;->render@688/v22",
             "armeabi-v7a" to "LX/0VGl;->render@688/v22",
         ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to "LX/0XvF;->render@602/v20",
+            "armeabi-v7a" to "LX/0XvF;->render@602/v20",
+        ),
     )
+
+    /** The row's add: through ArrayList's own class up to 589, through the List interface on 590 (`LX/0XvF;->render` at 661). */
+    private val rowAdds = setOf("Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z", "Ljava/util/List;->add(Ljava/lang/Object;)Z")
 
     @Test
     fun `each declared build's group reel asks the extension before it builds its Join button`() {
@@ -141,7 +149,7 @@ class PostJoinButtonFixtureTest {
                 // Positive control: what the gate skips is the button, the label's getString and an add to the row.
                 val skipped = code.subList(gate + 1, skipTo)
                 assertTrue("$name: the gate skips no label", skipped.any { called(it) == "Landroid/content/Context;->getString(I)Ljava/lang/String;" })
-                assertTrue("$name: the gate skips no add to the row", skipped.any { called(it) == "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z" })
+                assertTrue("$name: the gate skips no add to the row", skipped.any { called(it) in rowAdds })
                 // Negative control: nothing jumps onto the gate, so every way to the button passes the hook.
                 assertFalse("$name: something jumps onto the gate", gate in jumpTargets(line))
 
