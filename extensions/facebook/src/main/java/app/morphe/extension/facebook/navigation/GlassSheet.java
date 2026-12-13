@@ -881,6 +881,16 @@ public final class GlassSheet {
         private final List<Drawable> cardCoats = new ArrayList<>();
         private final RectF cardArea = new RectF();
         private final Path cardCorners = new Path();
+        /**
+         * Where each coated card was left out of the coat at the last draw, in the sheet, by its
+         * place in {@link #cardViews}; null where it kept the sheet's coat or wasn't drawn yet. A
+         * page that slides in moves its cards by their own translation, which never draws the
+         * sheet's background again, so the frost kept the cut-outs of the page's last frame but one:
+         * a strip of two coats along the cards' left edge, black in dark mode, and one of none along
+         * their right, until a tap drew the sheet again (#641, S22 589, 2026-12-13: More options).
+         */
+        private final List<RectF> cardsDrawn = new ArrayList<>();
+        private final RectF cardNow = new RectF();
         /** For the log: the frames in the sheet's colour cleared, and the first of them named. */
         int frames;
         String framesSaid = "";
@@ -992,11 +1002,11 @@ public final class GlassSheet {
         private void drawCoat(Canvas canvas, Rect bounds) {
             int save = canvas.save();
             for (int i = 0; i < cardViews.size(); i++) {
-                View card = cardViews.get(i);
-                Drawable own = card.getBackground();
-                if (own == null || own != cardCoats.get(i) || !placed(card, cardArea)) continue;
+                boolean out = leftOut(i, cardArea);
+                noteDrawn(i, out ? cardArea : null);
+                if (!out) continue;
                 cardArea.offset(bounds.left, bounds.top);
-                float[] round = radiiOf(own);
+                float[] round = radiiOf(cardViews.get(i).getBackground());
                 if (round == null) {
                     canvas.clipOutRect(cardArea);
                 } else {
@@ -1007,6 +1017,44 @@ public final class GlassSheet {
             }
             coat.draw(canvas);
             canvas.restoreToCount(save);
+        }
+
+        /**
+         * Whether the coat is left out under the card at [index] of {@link #cardViews} now: it still
+         * has the background it was coated in and sits in the sheet where this can place it, into
+         * [area].
+         */
+        private boolean leftOut(int index, RectF area) {
+            View card = cardViews.get(index);
+            Drawable own = card.getBackground();
+            return own != null && own == cardCoats.get(index) && placed(card, area);
+        }
+
+        /** Notes where the card at [index] was left out at this draw, [area], or that it wasn't (null). */
+        private void noteDrawn(int index, @Nullable RectF area) {
+            while (cardsDrawn.size() <= index) cardsDrawn.add(null);
+            RectF was = cardsDrawn.get(index);
+            if (area == null) {
+                cardsDrawn.set(index, null);
+            } else if (was == null) {
+                cardsDrawn.set(index, new RectF(area));
+            } else {
+                was.set(area);
+            }
+        }
+
+        /**
+         * Whether a coated card is left out somewhere else now than at the last draw, or is or isn't
+         * left out where it was or wasn't: moved, scrolled, faded or slid in by itself, which doesn't
+         * draw the sheet's background again on its own.
+         */
+        boolean cardsMoved() {
+            for (int i = 0; i < cardViews.size(); i++) {
+                RectF was = i < cardsDrawn.size() ? cardsDrawn.get(i) : null;
+                boolean out = leftOut(i, cardNow);
+                if (out != (was != null) || (out && !cardNow.equals(was))) return true;
+            }
+            return false;
         }
 
         /**
@@ -1040,13 +1088,14 @@ public final class GlassSheet {
 
         /**
          * Draws again when the sheet moved on the screen since the last frame, so the frost keeps
-         * up, and coats it again once it settles or mounts a card.
+         * up, or a coated card moved inside it, so the coat it's left out under goes with it (#641),
+         * and coats it again once it settles or mounts a card.
          */
         @Override
         public boolean onPreDraw() {
             if (sheet.getBackground() != this) return true;
             sheet.getLocationOnScreen(sheetAt);
-            if (sheetAt[0] != lastX || sheetAt[1] != lastY) invalidateSelf();
+            if (sheetAt[0] != lastX || sheetAt[1] != lastY || cardsMoved()) invalidateSelf();
             settle();
             return true;
         }

@@ -540,6 +540,72 @@ public class GlassSheetTest {
         }
     }
 
+    /**
+     * #641 round 5 (S22 589, 2026-12-13): More options slides its page in from the right by the
+     * page's own translation, and a view moved that way never draws its parent's background again.
+     * So the frost kept the coat left out where the cards were a frame before they came to rest: a
+     * strip of two coats along their left edge, black in dark mode, and one of none along their
+     * right, until a tap drew the sheet again. Here the sheet's background is drawn again only when
+     * it asks to be, as Android's display lists do. Now a card that moves inside the sheet has the
+     * frost drawn again on the next frame, and a frame where nothing moved asks for nothing.
+     */
+    @Test
+    public void aPageThatSlidesInHasTheFrostDrawnAgainWhereItsCardsComeToRest() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            Bitmap screen = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+            screen.eraseColor(Color.BLUE);
+            View row = box(activity, 16, 16, 1016, 116);
+            row.setBackground(new ColorDrawable(Color.BLACK));
+            FrameLayout page = box(activity, 16, 40, 1048, 1683, row);
+            RoundFrame sheet = laid(new RoundFrame(activity), 0, 448, 1080, 1751, box(activity, 0, 0, 1080, 34), page);
+            sheet.A00 = Color.BLACK;
+            FrameLayout decor = box(activity, 0, 0, 1080, 2316, box(activity, 0, 75, 1080, 2199, sheet));
+            // The page's last frame but one, 22 px short of where it comes to rest.
+            page.setTranslationX(22);
+
+            GlassSheet.Glass glass = GlassSheet.frost(GlassSheet.sheetIn(decor), decor, screen, 0x80);
+            int[] asked = {0};
+            glass.setCallback(new Drawable.Callback() {
+                @Override
+                public void invalidateDrawable(Drawable who) {
+                    asked[0]++;
+                }
+
+                @Override
+                public void scheduleDrawable(Drawable who, Runnable what, long when) {
+                }
+
+                @Override
+                public void unscheduleDrawable(Drawable who, Runnable what) {
+                }
+            });
+            Bitmap background = drawn(glass, 1080, 1751);
+            glass.onPreDraw();
+            asked[0] = 0;
+
+            page.setTranslationX(0);
+            glass.onPreDraw();
+            assertTrue("the frost wasn't drawn again once the page came to rest", asked[0] > 0);
+            background = drawn(glass, 1080, 1751);
+            int askedAtRest = asked[0];
+            glass.onPreDraw();
+            assertEquals("a frame where nothing moved drew the frost again", askedAtRest, asked[0]);
+
+            // What shows: the background as last drawn, the row's own coat where the row is now.
+            Bitmap shown = background.copy(Bitmap.Config.ARGB_8888, true);
+            Drawable coat = row.getBackground();
+            Rect was = coat.copyBounds();
+            coat.setBounds(32, 56, 1048, 172);
+            coat.draw(new Canvas(shown));
+            coat.setBounds(was);
+            int beside = shown.getPixel(500, 300);
+            coatedOnce("the row's left edge", shown.getPixel(40, 110), beside);
+            coatedOnce("the row's middle", shown.getPixel(500, 110), beside);
+            coatedOnce("just right of the row", shown.getPixel(1060, 110), beside);
+        }
+    }
+
     /** Whether [inside] shows the screen's blue as strongly as [beside], under one coat, not two or none. */
     private static void coatedOnce(String what, int inside, int beside) {
         carriesTheScreen(what, inside);
