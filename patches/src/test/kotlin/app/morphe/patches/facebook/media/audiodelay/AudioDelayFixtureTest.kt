@@ -50,7 +50,11 @@ class AudioDelayFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
-    /** The bundle's classes holding a clock read, found once per bundle for all three tests. */
+    /**
+     * The bundle's classes holding a clock read, found once per bundle for all three tests: the ones
+     * calling isEnded by name, then those asking the audio output what those ask with a renamed
+     * isEnded of their own (590's two players' renderers, arm64 `LX/06pd;` and `LX/0glz;`).
+     */
     private fun renderers(bundle: File): List<ClassDef> = found.getOrPut(bundle.path) {
         val classes = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
@@ -59,7 +63,21 @@ class AudioDelayFixtureTest {
                 if (clockReads(classDef).isNotEmpty()) classes += ImmutableClassDef.of(classDef)
             }
         }
+        val asks = classes.flatMap { clockReads(it) }.map(::audioOutputAsk).toSet()
+        asked[bundle.path] = asks
+        val named = classes.map { it.type }.toSet()
+        FixtureDex.forEach(bundle) { dex ->
+            for (classDef in dex.classes) {
+                if (classDef.type !in named && clockReads(classDef, asks).isNotEmpty()) classes += ImmutableClassDef.of(classDef)
+            }
+        }
         classes
+    }
+
+    /** Every clock read of [classDef], a renderer of [bundle], the patch's way. */
+    private fun readsOf(bundle: File, classDef: ClassDef): List<ClockRead> {
+        renderers(bundle)
+        return clockReads(classDef, asked.getValue(bundle.path))
     }
 
     private fun BytecodePatchContext.mutable(method: Method) =
@@ -73,7 +91,7 @@ class AudioDelayFixtureTest {
         assertTrue("${bundle.name}: audio renderers found: ${classes.map { it.type }}", classes.size >= 2)
         for (classDef in classes) {
             val where = "${bundle.name}: ${classDef.type}"
-            val reads = clockReads(classDef)
+            val reads = readsOf(bundle, classDef)
             val holding = reads.map { it.method.name }.toSet()
             // The renderer's clock answer itself is moved, directly or through the one helper it calls.
             val position = classDef.methods.single { it.name == "getPositionUs" && it.parameterTypes.isEmpty() }
@@ -93,7 +111,7 @@ class AudioDelayFixtureTest {
     @Test
     fun `each clock read hands its position to the extension and keeps the answer`() = bundles { bundle ->
         val context = PatchContexts.of(renderers(bundle) + ExtensionDex.classDef(SETTINGS_STATUS))
-        val reads = renderers(bundle).flatMap(::clockReads)
+        val reads = renderers(bundle).flatMap { readsOf(bundle, it) }
         audioDelayPatch.execute(context)
         for (read in reads) {
             val where = "${bundle.name}: ${read.method.definingClass}->${read.method.name}"
@@ -132,7 +150,7 @@ class AudioDelayFixtureTest {
     @Test
     fun `a read something jumps into is refused`() = bundles { bundle ->
         val context = PatchContexts.of(renderers(bundle) + ExtensionDex.classDef(SETTINGS_STATUS))
-        val read = renderers(bundle).flatMap(::clockReads).first()
+        val read = renderers(bundle).flatMap { readsOf(bundle, it) }.first()
         val method = context.mutable(read.method)
         // A jump from the top of the method onto the compare's constant, past the move.
         method.addInstructionsWithLabels(0, "goto :into", ExternalLabel("into", method.implementation!!.instructions.elementAt(read.at + 1)))
@@ -146,5 +164,8 @@ class AudioDelayFixtureTest {
 
     private companion object {
         val found = java.util.concurrent.ConcurrentHashMap<String, List<ClassDef>>()
+
+        /** The audio output questions the named renderers of each bundle ask, from [renderers]. */
+        val asked = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
     }
 }

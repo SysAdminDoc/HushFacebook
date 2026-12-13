@@ -55,7 +55,10 @@ internal class ClockRead(val method: Method, val at: Int, val position: Int)
  * renderer asks isEnded, hands the answer to an interface method taking a boolean and answering a
  * long, moves the long into a register and compares it with Long.MIN_VALUE. A forwarding output,
  * which hands its own answer straight back, has no compare and is left alone, so no read is moved
- * twice. Every read is checked before any is changed.
+ * twice. Every read is checked before any is changed. 590's Redex renames the isEnded call in the
+ * renderers its players use most (each calls a copy of its own under another name), so the classes
+ * asking the audio output the same question the named renderers ask are read as well, with the
+ * renderer's own no-argument boolean standing in for isEnded.
  */
 @Suppress("unused")
 val audioDelayPatch = patch(
@@ -76,6 +79,12 @@ val audioDelayPatch = patch(
             reads += clockReads(classDef)
         }
         if (reads.isEmpty()) throw PatchException("$PATCH: no audio renderer reads its clock from an audio output")
+        val asks = reads.map(::audioOutputAsk).toSet()
+        val named = reads.map { it.method.definingClass }.toSet()
+        classDefForEachReferencing(names = asks.map { it.substringAfter("->").substringBefore("(") }) { classDef ->
+            if (classDef.type.startsWith(EXTENSION_CLASSES) || classDef.type in named) return@classDefForEachReferencing
+            reads += clockReads(classDef, asks)
+        }
         reads.forEach(::checkRead)
         // Last first within a method, so an earlier read's index still holds.
         for (read in reads.sortedByDescending { it.at }) {
@@ -85,34 +94,47 @@ val audioDelayPatch = patch(
     }
 }
 
-/** Every clock read in [classDef]'s methods, in order. */
-internal fun clockReads(classDef: ClassDef): List<ClockRead> {
+/**
+ * Every clock read in [classDef]'s methods, in order. With [asks] (the audio output questions of
+ * [audioOutputAsk]), a read asking one of them may take its ended flag from any no-argument boolean
+ * of [classDef]'s own, for renderers whose isEnded call Redex renamed.
+ */
+internal fun clockReads(classDef: ClassDef, asks: Set<String> = emptySet()): List<ClockRead> {
     val found = mutableListOf<ClockRead>()
     for (method in classDef.methods) {
         val code = method.implementation?.instructions?.toList() ?: continue
         if (code.none { callsMax(it) }) continue
         for (index in 2 until code.size - 3) {
-            val position = positionAt(code, index) ?: continue
+            val position = positionAt(code, index, classDef.type, asks) ?: continue
             found += ClockRead(method, index + 1, position)
         }
     }
     return found
 }
 
+/** The audio output question [read] asks, as `Ltype;->name(Z)J`: the interface call right before its move. */
+internal fun audioOutputAsk(read: ClockRead): String {
+    val asked = (read.method.implementation!!.instructions.elementAt(read.at - 1) as ReferenceInstruction).reference as MethodReference
+    return "${asked.definingClass}->${asked.name}(Z)J"
+}
+
 /**
  * The register the read at [index] moves its position into, when [code] reads a clock there: the
  * renderer's isEnded answer handed to an interface method answering a long, which is moved out and
- * compared with Long.MIN_VALUE. Null for any other instruction.
+ * compared with Long.MIN_VALUE. Where [code]'s class, [owner], asks one of [asks], its own renamed
+ * no-argument boolean counts as isEnded. Null for any other instruction.
  */
-private fun positionAt(code: List<Instruction>, index: Int): Int? {
+private fun positionAt(code: List<Instruction>, index: Int, owner: String, asks: Set<String>): Int? {
     val ask = code[index]
     if (ask.opcode != Opcode.INVOKE_INTERFACE) return null
     val asked = (ask as ReferenceInstruction).reference as MethodReference
     if (asked.returnType != "J" || asked.parameterTypes.map(CharSequence::toString) != listOf("Z")) return null
     val ended = code[index - 2]
-    if (ended.opcode != Opcode.INVOKE_VIRTUAL) return null
+    if (ended.opcode != Opcode.INVOKE_VIRTUAL && ended.opcode != Opcode.INVOKE_DIRECT) return null
     val endedCall = (ended as ReferenceInstruction).reference as MethodReference
-    if (endedCall.name != IS_ENDED || endedCall.returnType != "Z" || endedCall.parameterTypes.isNotEmpty()) return null
+    val named = ended.opcode == Opcode.INVOKE_VIRTUAL && endedCall.name == IS_ENDED
+    val renamed = endedCall.definingClass == owner && "${asked.definingClass}->${asked.name}(Z)J" in asks
+    if (!named && !renamed || endedCall.returnType != "Z" || endedCall.parameterTypes.isNotEmpty()) return null
     val answer = code[index - 1]
     if (answer.opcode != Opcode.MOVE_RESULT || (answer as OneRegisterInstruction).registerA != (ask as FiveRegisterInstruction).registerD) {
         return null
