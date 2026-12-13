@@ -93,6 +93,12 @@ class TrayPlaceholdersFixtureTest {
             assertEquals("$name: the builders", listName to tailName, list.method.name to tail.method.name)
             assertEquals("$name: the has-next-page field", field, list.field)
         }
+        if (version == "589.0.0.103.55" && name.contains("arm64")) {
+            // 589's list builder skips the gray tiles by jumping back to its build (a real patch run
+            // of 0.28.0's main warned "the gray tiles' test doesn't skip them" and left them in).
+            assertEquals("$name: the list builder tests v21", 21, list.register)
+            assertTrue("$name: and skips back", target(body(list.method), list.index) < list.index)
+        }
         // The tail builder takes the placeholders off the end before it adds a page, which is how
         // the tile class is known to be the gray tile apart from the shape the patch reads.
         assertTrue("$name: the tail builder strips that tile class", body(tail.method).any { instruction ->
@@ -124,7 +130,10 @@ class TrayPlaceholdersFixtureTest {
                 hooked.subList(0, gate.index).map { kind(it.opcode) })
             assertEquals("$where: Facebook's own code after", before.drop(gate.index).map { kind(it.opcode) },
                 hooked.drop(gate.index + 2).map { kind(it.opcode) })
-            assertEquals("$where: the test still skips to the same instruction", target(before, gate.index) + 2, target(hooked, gate.index + 2))
+            // A forward skip lands two further on after the insert; 589's list builder skips back.
+            val skip = target(before, gate.index)
+            assertEquals("$where: the test still skips to the same instruction", if (skip > gate.index) skip + 2 else skip,
+                target(hooked, gate.index + 2))
             val landings = branchTargets(hooked)
             assertFalse("$where: no branch skips the call", gate.index + 1 in landings || gate.index + 2 in landings)
             assertFalse("$where: no branch lands on the call either", gate.index in landings)

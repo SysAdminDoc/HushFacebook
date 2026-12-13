@@ -200,7 +200,9 @@ internal class PlaceholderGate(val method: Method, val index: Int, val register:
  * the one that adds a page's tiles at the end (logging "ran_append_tail_tiles_"). Each adds the
  * placeholders in a loop of new tile(position) plus ImmutableList.Builder.add, behind an if-eqz on
  * the tray model's "has next page" boolean (590: iget-boolean of the model's flag, moved to v22 in
- * the first, kept in v7 in the second). The extension answers that boolean before the test.
+ * the first, kept in v7 in the second). The extension answers that boolean before the test. On 589
+ * the first builder's test (v21 in `LX/021o;->A07`) jumps back to the list's build, which Redex put
+ * ahead of the loop, so a skip may go either way.
  */
 
 /**
@@ -249,8 +251,11 @@ internal fun placeholderGate(method: Method): PlaceholderGate {
         ?.takeIf { code[it].opcode == Opcode.IF_EQZ }
         ?: throw PatchException("$where doesn't test a flag right before it adds the gray tiles")
     if (gate in branchTargets(code)) throw PatchException("$where: a branch lands on the gray tiles' test")
+    // The test skips the tiles when it jumps out of the stretch from itself to the add, forward past
+    // the add (590) or back to code Redex placed before it (589 jumps back to the list's build).
     val addresses = code.runningFold(0) { address, it -> address + it.codeUnits }
-    if (addresses[gate] + (code[gate] as OffsetInstruction).codeOffset <= addresses[add + 2]) {
+    val skipsTo = addresses[gate] + (code[gate] as OffsetInstruction).codeOffset
+    if (skipsTo > addresses[gate] && skipsTo <= addresses[add + 2]) {
         throw PatchException("$where: the gray tiles' test doesn't skip them")
     }
 
