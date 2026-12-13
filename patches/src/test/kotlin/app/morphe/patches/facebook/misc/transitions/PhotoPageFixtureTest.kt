@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -194,12 +195,22 @@ class PhotoPageFixtureTest {
     }
 
     @Test
-    fun `a page that jumps straight to a length refuses and leaves the zoom as it was`() {
-        // if-eqz (2 code units) over the const-wide/16 (2) lands on the fade's call.
+    fun `a page that jumps straight to a length has the jump land on the extension's ask`() {
+        // if-eqz (2 code units) over the const-wide/16 (2) lands on the fade's call, as 590's page
+        // jumps there with its default length.
         val jumps = ImmutableInstruction21t(Opcode.IF_EQZ, 8, 4)
         val context = pageAndZoom(listOf(zooms, jumps, aLength, fades, returns))
-        val failure = assertThrows(PatchException::class.java) { with(context) { quietPhotoPage() } }
-        assertEquals("$PATCH: $PHOTO_PAGE->A0E jumps straight to a length at 3", failure.message)
-        assertEquals(listOf(Opcode.RETURN_VOID), context.codeOf("LX/z;").map { it.opcode })
+        with(context) { quietPhotoPage() }
+
+        val page = context.codeOf(PHOTO_PAGE)
+        assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.IF_EQZ, Opcode.CONST_WIDE_16, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_WIDE,
+            Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), page.map { it.opcode })
+        assertEquals("the jump lands on the ask", 3, (page[1] as BuilderOffsetInstruction).target.location.index)
+        assertEquals(PHOTO_PAGE_LENGTH, page[3].call!!.key())
+        assertEquals(listOf(2, 6, 7), (page[3] as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD) })
+        assertEquals(6, (page[4] as OneRegisterInstruction).registerA)
+        // The fade's own call follows, on the same object and pair.
+        assertEquals(fadeCall.key(), page[5].call!!.key())
+        assertEquals(listOf(3, 8, 6, 7), (page[5] as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC, it.registerD, it.registerE) })
     }
 }

@@ -5,12 +5,12 @@
 package app.morphe.patches.facebook.misc.transitions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -138,32 +138,38 @@ internal fun BytecodePatchContext.quietPhotoPage() {
 
 /**
  * Where each of [moves] hands a length, checked before anything is changed. The answer goes back
- * in the long's own registers, typed long from then on, so a method that works with doubles, a
- * length a branch jumps straight to, or one handed in anything but one register pair refuses.
+ * in the long's own registers, typed long from then on, so a method that works with doubles, or a
+ * length handed in anything but one register pair, refuses.
  */
 internal fun checkedLengths(moves: List<Method>): Map<MutableMethod, List<Int>> = moves.map { it as MutableMethod }.associateWith { move ->
     val name = "${move.definingClass}->${move.name}"
     if (usesDoubles(move)) throw PatchException("$PATCH: $name works with doubles")
     lengthCalls(move).onEach { at ->
-        val call = move.implementation!!.instructions.elementAt(at)
-        if ((call as BuilderInstruction).location.labels.isNotEmpty()) throw PatchException("$PATCH: $name jumps straight to a length at $at")
-        val registers = call as FiveRegisterInstruction
+        val registers = move.implementation!!.instructions.elementAt(at) as FiveRegisterInstruction
         if (registers.registerCount != 3 || registers.registerE != registers.registerD + 1) {
             throw PatchException("$PATCH: $name hands a length at $at in registers other than one pair")
         }
     }
 }
 
-/** Has each length in [lengths] go through [hook] right before the call it's handed to, back in the same pair. */
+/**
+ * Has each length in [lengths] go through [hook] right before the call it's handed to, back in the
+ * same pair. The ask takes the call's own place, so a branch that jumps straight to the call runs
+ * it too (590's page, `PhotoAnimationDialogFragment->A0C`, jumps there with its 100 ms default when
+ * it has no length of its own), and the call follows the answer.
+ */
 internal fun wrapLengths(lengths: Map<MutableMethod, List<Int>>, hook: String) {
     for ((move, calls) in lengths) {
         for (at in calls.asReversed()) {
-            val call = move.implementation!!.instructions.elementAt(at) as FiveRegisterInstruction
+            val call = move.implementation!!.instructions.elementAt(at)
+            val pair = call as FiveRegisterInstruction
+            val handedTo = (call as ReferenceInstruction).reference
+            move.replaceInstruction(at, "invoke-static { v${pair.registerD}, v${pair.registerE} }, $hook")
             move.addInstructions(
-                at,
+                at + 1,
                 """
-                    invoke-static { v${call.registerD}, v${call.registerE} }, $hook
-                    move-result-wide v${call.registerD}
+                    move-result-wide v${pair.registerD}
+                    invoke-virtual { v${pair.registerC}, v${pair.registerD}, v${pair.registerE} }, $handedTo
                 """,
             )
         }
