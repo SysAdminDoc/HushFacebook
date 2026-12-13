@@ -90,9 +90,46 @@ internal const val OPEN_IN_COPY = "$HANDOFF->openInCopy($CONTEXT$INTENT$STRING)Z
  * go through one of them. [withLink] is static over a context, the intent, the session, an instance
  * of its own class, the chat's link and what started it, and logs "launch_messenger"; [plain] is an
  * instance method over a context, the intent, the session and what started it. Both log
- * "security_rejection" when Android refuses the start.
+ * "security_rejection" when Android refuses the start. 590 has no [plain] launch: its two callers
+ * run its body themselves (arm64 `LX/0X45;->A0B` and `LX/0Ygt;->A0B`, read 2026-12-13), and those
+ * places are [inlined].
  */
-internal class MessengerLaunchers(val withLink: Method, val plain: Method)
+internal class MessengerLaunchers(val withLink: Method, val plain: Method?, val inlined: List<InlinedLaunch> = emptyList())
+
+/**
+ * A place in [method] that runs the plain launch's body itself: [log] is the index of its call of the
+ * launch's log, right before the start that takes the context in [context] and the intent in [intent].
+ */
+internal class InlinedLaunch(val method: Method, val log: Int, val context: Int, val intent: Int)
+
+private val STATIC_INVOKES = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+
+/** The log [link] makes as it launches: the one static (session, String)V of its own class it calls. */
+internal fun launchLog(link: Method): MethodReference? {
+    val logs = link.implementation?.instructions?.toList().orEmpty().filter { it.opcode in STATIC_INVOKES }
+        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+        .filter { call ->
+            call.definingClass == link.definingClass && call.returnType == "V" &&
+                call.parameterTypes.map(CharSequence::toString) == listOf(GATE_SESSION, STRING)
+        }
+    return logs.distinctBy { it.toString() }.singleOrNull()
+}
+
+/** Each call in [method] of the launch's [log] right before a static (Context, Intent)V start. */
+internal fun inlinedLaunches(method: Method, log: MethodReference): List<InlinedLaunch> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.mapNotNull { at ->
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        if (code[at].opcode !in STATIC_INVOKES || call?.toString() != log.toString()) return@mapNotNull null
+        val start = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.INVOKE_STATIC } as? FiveRegisterInstruction
+            ?: return@mapNotNull null
+        val started = (start as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
+        if (started.returnType != "V" || started.parameterTypes.map(CharSequence::toString) != listOf(CONTEXT, INTENT)) {
+            return@mapNotNull null
+        }
+        InlinedLaunch(method, at, start.registerC, start.registerD)
+    }
+}
 
 /** Whether [method] is Facebook's Messenger launch with a link. */
 internal fun isLinkLaunch(method: Method): Boolean =
@@ -119,10 +156,25 @@ internal fun BytecodePatchContext.messengerLaunchers(): MessengerLaunchers {
     val link = withLink.singleOrNull() ?: throw PatchException(
         "$ICON_PATCH: expected one static Messenger launch logging \"$LAUNCH_MESSENGER\", found ${withLink.size}",
     )
-    val other = plain.singleOrNull() ?: throw PatchException(
-        "$ICON_PATCH: expected one instance Messenger launch beside ${link.definingClass}->${link.name}, found ${plain.size}",
-    )
-    return MessengerLaunchers(link, other)
+    if (plain.size == 1) return MessengerLaunchers(link, plain.single())
+    // 590 runs the plain launch's body in its callers, outside the launch's class.
+    val log = launchLog(link)
+    val inlined = mutableListOf<InlinedLaunch>()
+    if (plain.isEmpty() && log != null) {
+        classDefForEachReferencing(types = listOf(link.definingClass)) { classDef ->
+            if (classDef.type.startsWith(EXTENSION_PACKAGE) || classDef.type == link.definingClass) return@classDefForEachReferencing
+            classDef.methods.flatMapTo(inlined) { inlinedLaunches(it, log) }
+        }
+    }
+    if (inlined.isEmpty()) {
+        throw PatchException(
+            "$ICON_PATCH: expected one instance Messenger launch beside ${link.definingClass}->${link.name}, " +
+                "or callers running its body, found ${plain.size} launches",
+        )
+    }
+    return MessengerLaunchers(link, null, inlined.distinctBy {
+        "${it.method.definingClass}->${it.method.name}${it.method.parameterTypes.joinToString("")}@${it.log}"
+    })
 }
 
 /**

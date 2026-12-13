@@ -54,6 +54,9 @@ class MessengerIconFixtureTest {
     private val touchCall = "Lapp/morphe/extension/facebook/chats/MessengerIcon;->touch(Landroid/view/MotionEvent;)V"
     private val USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
 
+    /** Classes running the plain Messenger launch's body themselves, by build: 590 inlines it into two callers. */
+    private val inlinedLaunchClasses = mapOf("590.1.0.55.111" to 2)
+
     private val Instruction.call: MethodReference?
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
@@ -167,6 +170,17 @@ class MessengerIconFixtureTest {
                 // A copy of Messenger (#614): the one class holding both of Facebook's Messenger launches.
                 val launcherClass = FixtureDex.classesHolding(bundle, LAUNCH_MESSENGER)
                     .single { owner -> owner.methods.any(::isLinkLaunch) }
+                // 590 has no plain launch: its two callers run its body, the launch's log right before
+                // the start (arm64 `LX/0X45;->A0B` and `LX/0Ygt;->A0B`, read 2026-12-13).
+                val launchLogCall = launchLog(launcherClass.methods.single(::isLinkLaunch))
+                val inlinedClasses = if (launcherClass.methods.any(::isPlainLaunch)) emptyList() else {
+                    assertTrue("$name: the link launch makes no log of its own class", launchLogCall != null)
+                    val owners = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == launcherClass.type } }) { method ->
+                        method.definingClass != launcherClass.type && inlinedLaunches(method, launchLogCall!!).isNotEmpty()
+                    }.map { it.definingClass }.toSet()
+                    FixtureDex.classes(bundle, owners).values.toList()
+                }
+                assertEquals("$name: classes running the plain launch's body", inlinedLaunchClasses[version] ?: 0, inlinedClasses.size)
                 // The Get Messenger screen (#614), read before the patch: where it lays itself out,
                 // the routes Facebook sends there, and the one of them that follows its own start.
                 val diodeClass = FixtureDex.classes(bundle, setOf(DIODE_SCREEN)).getValue(DIODE_SCREEN)
@@ -194,7 +208,7 @@ class MessengerIconFixtureTest {
                     (listOf(tapClass, classes.getValue(handlerType), classes.getValue(FRAGMENT_ACTIVITY), router, gateClass,
                         chatsHomeClass, callCheckClass, launcherClass, diodeClass,
                         ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(HANDOFF)) +
-                        handoffClasses + reelsEntryHolders + longPressTables)
+                        handoffClasses + reelsEntryHolders + longPressTables + inlinedClasses)
                         .distinctBy { it.type },
                 )
                 openMessengerFromTopBarPatch.execute(context)
@@ -304,17 +318,57 @@ class MessengerIconFixtureTest {
                 // starting anything on its word, so a chat can open in a copy of Messenger (#614).
                 val launches = context.mutableClassDefBy(launcherClass.type).methods
                 val linkLaunch = launches.single(::isLinkLaunch)
-                val plainLaunch = launches.single(::isPlainLaunch)
-                for ((launch, passed) in listOf(
+                val plainLaunch = launches.singleOrNull(::isPlainLaunch)
+                assertEquals("$name: a plain launch of its own", inlinedClasses.isEmpty(), plainLaunch != null)
+                for ((launch, passed) in listOfNotNull(
                     linkLaunch to listOf(0, 1, 4).map { linkLaunch.localRegisterCount() + it },
-                    plainLaunch to listOf(1, 2).map { plainLaunch.localRegisterCount() + it } + 0,
+                    plainLaunch?.let { plain -> plain to listOf(1, 2).map { plain.localRegisterCount() + it } + 0 },
                 )) {
                     val code = launch.implementation!!.instructions.toList()
                     val ask = firstCall(launch, OPEN_IN_COPY)
-                    assertTrue("$name: ${launch.name} doesn't ask before starting Messenger", ask in 0..1)
-                    assertEquals("$name: what ${launch.name} hands the extension", passed, code[ask].registers())
+                    // A parameter past v15 is moved down into v1, v2 and on first, in order: 590's link
+                    // launch (arm64 `LX/0QgP;->A02`, read 2026-12-13) keeps its parameters from v15 up.
+                    val high = passed.filter { it > 15 }
+                    assertTrue("$name: ${launch.name} doesn't ask before starting Messenger", ask in high.size..high.size + 1)
+                    for ((moved, register) in high.withIndex()) {
+                        assertEquals("$name: ${launch.name} moves v$register down", Opcode.MOVE_OBJECT_FROM16, code[moved].opcode)
+                        assertEquals("$name: ${launch.name} moves v$register down", listOf(moved + 1, register),
+                            (code[moved] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+                    }
+                    assertEquals("$name: what ${launch.name} hands the extension",
+                        passed.map { if (it > 15) high.indexOf(it) + 1 else it }, code[ask].registers())
                     assertEquals("$name: ${launch.name}'s early return", listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ,
                         Opcode.RETURN_VOID), code.subList(ask + 1, ask + 4).map { it.opcode })
+                }
+                // Each place running the plain launch's body asks right before the launch's log with the
+                // start's context and intent and no link, and a yes lands past the start.
+                for (owner in inlinedClasses) {
+                    for (stock in owner.methods) {
+                        val sites = inlinedLaunches(stock, launchLogCall!!)
+                        if (sites.isEmpty()) continue
+                        val patched = context.mutableClassDefBy(owner.type).methods.single {
+                            it.name == stock.name && it.parameterTypes.map(CharSequence::toString) == stock.parameterTypes.map(CharSequence::toString)
+                        }
+                        val code = patched.implementation!!.instructions.toList()
+                        assertEquals("$name: ${stock.name} gains four instructions a place",
+                            stock.implementation!!.instructions.count { it.opcode != Opcode.NOP } + 4 * sites.size,
+                            code.count { it.opcode != Opcode.NOP })
+                        for ((placed, site) in sites.sortedBy { it.log }.withIndex()) {
+                            val at = site.log + 4 * placed
+                            val scratch = (code[at] as OneRegisterInstruction).registerA
+                            assertEquals("$name: ${stock.name}'s ask", listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ),
+                                code.subList(at, at + 4).map { it.opcode })
+                            assertEquals("$name: ${stock.name} asks the extension", OPEN_IN_COPY, code[at + 1].call?.toString())
+                            assertEquals("$name: what ${stock.name} hands the extension", listOf(site.context, site.intent, scratch),
+                                code[at + 1].registers())
+                            assertTrue("$name: ${stock.name} borrows the context or the intent", scratch != site.context && scratch != site.intent)
+                            assertEquals("$name: ${stock.name}'s log follows", launchLogCall.toString(), code[at + 4].call?.toString())
+                            assertEquals("$name: a yes lands past ${stock.name}'s start", at + 6,
+                                (code[at + 3] as BuilderOffsetInstruction).target.location.index)
+                            assertTrue("$name: a jump in ${stock.name} skips the ask", patched.implementation!!.instructions
+                                .filterIsInstance<BuilderOffsetInstruction>().none { it.target.location.index == at + 4 })
+                        }
+                    }
                 }
                 val copyRouteInBuild = context.mutableClassDefBy(HANDOFF).methods.single { it.name == "copyRouteInBuild" }
                 assertEquals("$name: MessengerHandoff.copyRouteInBuild still answers false", 1,

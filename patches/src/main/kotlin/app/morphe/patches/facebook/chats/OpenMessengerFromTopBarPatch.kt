@@ -19,6 +19,7 @@ import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.media.taptoplay.touchDispatches
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -29,6 +30,7 @@ import app.morphe.patches.facebook.notifications.TrayPost
 import app.morphe.patches.facebook.notifications.postNothingWhenBlocked
 import app.morphe.patches.facebook.notifications.trayPost
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import app.morphe.util.returnEarly
@@ -211,8 +213,13 @@ val openMessengerFromTopBarPatch = patch(
             if (launchers != null) {
                 mutableClassDefBy(launchers.withLink.definingClass).methods.single { it.isSameAs(launchers.withLink) }
                     .openInCopyFirst(link = 4)
-                mutableClassDefBy(launchers.plain.definingClass).methods.single { it.isSameAs(launchers.plain) }
-                    .openInCopyFirst(link = null)
+                launchers.plain?.let { plain ->
+                    mutableClassDefBy(plain.definingClass).methods.single { it.isSameAs(plain) }.openInCopyFirst(link = null)
+                }
+                // 590 runs the plain launch in its callers; each asks before its log, the later places first.
+                for (site in launchers.inlined.sortedByDescending { it.log }) {
+                    mutableClassDefBy(site.method.definingClass).methods.single { it.isSameAs(site.method) }.openInCopyBefore(site)
+                }
                 copyRouteInBuild.returnEarly(true)
             }
             if (diode != null) {
@@ -452,6 +459,27 @@ internal fun MutableMethod.openInCopyFirst(link: Int?) {
             if-eqz v0, :facebook
             return-void
         """, ExternalLabel("facebook", getInstruction(0)))
+}
+
+/**
+ * Has a place running the plain launch's body itself ([InlinedLaunch], 590) ask the extension right
+ * before the launch's log, handing it the context, the intent and no link, and skip the log and the
+ * start when the extension opened a copy of Messenger (#614). A jump onto the log runs the ask too.
+ * The answer goes in a local nothing reads from the log on or past the start.
+ */
+internal fun MutableMethod.openInCopyBefore(site: InlinedLaunch) {
+    val after = site.log + 2
+    val scratch = freeLocalsAt(ICON_PATCH, site.log, 1, targets = listOf(after)).single()
+    addInstructionsAtControlFlowLabel(
+        site.log,
+        """
+            const/4 v$scratch, 0x0
+            invoke-static { v${site.context}, v${site.intent}, v$scratch }, $OPEN_IN_COPY
+            move-result v$scratch
+            if-nez v$scratch, :opened
+        """,
+        ExternalLabel("opened", getInstruction(after)),
+    )
 }
 
 /**
