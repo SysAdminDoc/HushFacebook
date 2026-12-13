@@ -360,8 +360,12 @@ class SuggestedGroupsCardFixtureTest {
                 // class builds Discover's button by its sub-tab name.
                 assertTrue("$name: ${helper.definingClass} doesn't check its list against its buttons",
                     helper.code().any { it.string() == "All plinks in the list must be present in the map" })
+                // 590 asks a string table for the name (arm64 LX/04rh;->A00), one of the classes holding it.
+                val tables = classes.associateBy { it.type }
+                val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
                 assertTrue("$name: ${helper.definingClass} builds no Discover button",
-                    classes.single { it.type == helper.definingClass }.methods.filter { it.implementation != null }.any { method -> method.code().any { it.string() == DISCOVER_SUBTAB_NAME } })
+                    classes.single { it.type == helper.definingClass }.methods.filter { it.implementation != null }
+                        .any { method -> namesString(method, DISCOVER_SUBTAB_NAME, resolve) })
                 val source = clientSubtabSource(helper)
                 assertNotNull("$name: the helper's list comes from no static call", source)
                 val states = context.clientSubtabStates(source!!)
@@ -394,6 +398,70 @@ class SuggestedGroupsCardFixtureTest {
                     assertEquals("$where: the names handed over", names, (added[0] as FiveRegisterInstruction).registerC)
                     assertEquals("$where: the answer goes back where the names were", names, (added[1] as OneRegisterInstruction).registerA)
                     assertEquals("$where: the rest is Facebook's", code.drop(at + 1).map { it.opcode }, patched.drop(at + 3).map { it.opcode })
+                }
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * #701's second report: when none of the names the tab was handed builds a button, the plink helper
+     * and the tab's state fall back to the client's built-in list (For you, Your groups, Posts and
+     * Discover), read straight from a static field of the class whose call hands out the pair. That
+     * read goes to the extension too.
+     */
+    @Test
+    fun `each declared build hands the Groups tab's built-in sub-tab names to the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val classes = (FixtureDex.classesHolding(bundle, CLIENT_SUBTABS_FALLBACK) + FixtureDex.classesHolding(bundle, DISCOVER_SUBTAB_NAME))
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val context = PatchContexts.of(classes)
+                val helper = context.clientSubtabHelpers().single()
+                val source = clientSubtabSource(helper)!!
+                val state = context.clientSubtabStates(source).single()
+                val before = listOf(helper, state).map { row ->
+                    val code = row.code()
+                    val reads = defaultSubtabReads(code, source)
+                    assertEquals("$name: ${row.definingClass}->${row.name} reads of the built-in list at $reads", 1, reads.size)
+                    // Positive control: the fallback comes after the cast of the names the tab was handed.
+                    assertTrue("$name: ${row.definingClass} falls back before its own list", reads.single() > clientSubtabNamesCast(row)!!)
+                    Triple(row, code, reads.single())
+                }
+
+                context.hookDefaultGroupsSubtabs()
+                for ((row, code, at) in before) {
+                    val names = (code[at] as OneRegisterInstruction).registerA
+                    val patched = context.mutableClassDefBy(row.definingClass).methods
+                        .single { patchedMethod ->
+                            patchedMethod.name == row.name &&
+                                patchedMethod.parameterTypes.map(CharSequence::toString) == row.parameterTypes.map(CharSequence::toString)
+                        }.code()
+                    val where = "$name: ${row.definingClass}->${row.name}"
+                    assertEquals("$where: two instructions added", code.size + 2, patched.size)
+                    assertEquals("$where: Facebook's code up to the read", code.take(at + 1).map { it.opcode }, patched.take(at + 1).map { it.opcode })
+                    val added = patched.subList(at + 1, at + 3)
+                    assertEquals("$where: the hand-over", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT), added.map { it.opcode })
+                    assertEquals("$where: the extension asked", FILTERS_GROUPS_SUBTABS,
+                        ((added[0] as ReferenceInstruction).reference as MethodReference).toString())
+                    assertEquals("$where: the names handed over", names, (added[0] as FiveRegisterInstruction).registerC)
+                    assertEquals("$where: the answer goes back where the names were", names, (added[1] as OneRegisterInstruction).registerA)
+                    assertEquals("$where: the rest is Facebook's", code.drop(at + 1).map { it.opcode }, patched.drop(at + 3).map { it.opcode })
+                }
+                // Both hooks together: the cast's and the fallback's, each once.
+                context.hookClientGroupsSubtabs()
+                for ((row, code, _) in before) {
+                    val patched = context.mutableClassDefBy(row.definingClass).methods.single {
+                        it.name == row.name && it.parameterTypes.map(CharSequence::toString) == row.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                    val asks = patched.count { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == FILTERS_GROUPS_SUBTABS }
+                    assertEquals("$name: ${row.definingClass}->${row.name} asks at the cast and the fallback", 2, asks)
+                    assertEquals("$name: ${row.definingClass}->${row.name} four instructions added", code.size + 4, patched.size)
                 }
                 checked += version
             }

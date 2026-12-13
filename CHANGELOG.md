@@ -50,6 +50,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** With Debug logging on, the log names the top bar entry Facebook moved each time Hushfacebook changes its mind about the tabs sitting at the top, for the reel corner that ran under the tab bar on the S22. (#594)
 * **Tooling:** The shared extension library and the Hush Unpacker compile against Android API 37 now, the same as the Facebook extension. The Android versions they run on and target haven't changed.
 * On accounts where Facebook draws the Menu from its server, the Menu page now holds Facebook's own Menu while a Menu switch is on, so `Menu tiles to hide`, `Hide Also from Meta` and the Hushfacebook row reach it. Facebook had started filling that page with its server's Menu again, even after Hushfacebook swapped it. (#727)
+* `Hide the Discover button in Groups` also takes Discover out of the row Facebook falls back to when none of the Groups sub-tabs it was sent can be shown. (#701)
 
 ## 0.28.0 (2026-12-12)
 

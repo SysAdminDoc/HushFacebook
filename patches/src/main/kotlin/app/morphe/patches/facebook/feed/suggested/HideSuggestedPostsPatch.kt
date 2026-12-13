@@ -258,6 +258,12 @@ val hideSuggestedPostsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Hide the Discover button in Groups leaves the Groups tab's built-in buttons as they are.")
         }
+        // When none of those names builds a button, both fall back to a built-in list holding Discover (#701).
+        try {
+            hookDefaultGroupsSubtabs()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide the Discover button in Groups leaves the Groups tab's fallback buttons as they are.")
+        }
         // A friend's post in a group you're not in is an ordinary story; its group's join state tells it apart (#195).
         try {
             if (fillGroupJoinStubs().targetGroup == null) {

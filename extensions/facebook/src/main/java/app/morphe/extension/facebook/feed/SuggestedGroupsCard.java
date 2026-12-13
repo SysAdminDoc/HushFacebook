@@ -144,7 +144,11 @@ public final class SuggestedGroupsCard {
             HookStatus.invoked(FAMILY);
             if (subtabs == null || !Utils.settingsReady() || !Settings.HIDE_GROUPS_DISCOVER_BUTTON.get()) return subtabs;
             List<Object> kept = withoutDiscover(subtabs);
-            if (kept == null) return subtabs;
+            if (kept == null) {
+                // Which list the row was built from shows in a report: the tab builds it rarely.
+                Logger.printDebug(() -> "Groups tab buttons kept as they are: " + describe(subtabs));
+                return subtabs;
+            }
             HookStatus.bound(FAMILY, DISCOVER_BUTTON_HOOK);
             HookStatus.counted(FAMILY, DISCOVER_BUTTON_HIDDEN);
             Logger.printDebug(() -> "Groups tab Discover button: left out");
@@ -184,6 +188,16 @@ public final class SuggestedGroupsCard {
             Logger.printException(() -> "Groups tab Discover button: could not pick where the tab opens", failure);
             return landing;
         }
+    }
+
+    /** [subtabs] in a line: each sub-tab name, or the kind of each sub-tab info. */
+    static String describe(List<?> subtabs) {
+        StringBuilder text = new StringBuilder("[");
+        for (Object subtab : subtabs) {
+            if (text.length() > 1) text.append(", ");
+            text.append(subtab == null ? "null" : subtab instanceof String ? (String) subtab : subtab.getClass().getSimpleName());
+        }
+        return text.append(']').toString();
     }
 
     /**

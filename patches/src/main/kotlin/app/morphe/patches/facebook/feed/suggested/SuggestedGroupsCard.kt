@@ -515,3 +515,52 @@ internal fun BytecodePatchContext.hookClientGroupsSubtabs() {
         )
     }
 }
+
+/**
+ * Where [code] reads the client's built-in list of sub-tab names (For you, Your groups, Posts and
+ * Discover) straight from a static List field of [source]'s class, which the plink helper and the
+ * tab's state fall back to when none of the names they were handed builds a button (#701's second
+ * report, 589 and 590).
+ */
+internal fun defaultSubtabReads(code: List<Instruction>, source: MethodReference): List<Int> =
+    code.indices.filter { index ->
+        val read = code[index]
+        read.opcode == Opcode.SGET_OBJECT && ((read as ReferenceInstruction).reference as FieldReference).let {
+            it.definingClass == source.definingClass && it.type == "Ljava/util/List;"
+        }
+    }
+
+/**
+ * Right after the plink helper and the tab's state read the client's built-in list of sub-tab names,
+ * hands it to [FILTERS_GROUPS_SUBTABS] and keeps what that answers, so a row built from the fallback
+ * has no Discover either (#701). Refuses unless each reads the list once.
+ */
+internal fun BytecodePatchContext.hookDefaultGroupsSubtabs() {
+    val helper = clientSubtabHelpers().singleOrNull()
+        ?: throw PatchException("expected one Groups tab row reporting $CLIENT_SUBTABS_FALLBACK with a list of sub-tab names")
+    val source = clientSubtabSource(helper)!!
+    val state = clientSubtabStates(source).singleOrNull()
+        ?: throw PatchException("expected one Groups tab state naming $DISCOVER_SUBTAB_NAME with sub-tab names from $source")
+    val rows = listOf(helper, state).map { row ->
+        val method = mutableClassDefBy(row.definingClass).findMutableMethodOf(row)
+        val code = method.implementation!!.instructions.toList()
+        val reads = defaultSubtabReads(code, source)
+        val at = reads.singleOrNull()
+            ?: throw PatchException("${row.definingClass}->${row.name} reads the built-in sub-tab names ${reads.size} times, not once")
+        val names = (code[at] as OneRegisterInstruction).registerA
+        if (names > 15) throw PatchException("${row.definingClass} holds the built-in sub-tab names in v$names, past what a call can pass")
+        if (method.implementation!!.instructions[at + 1].location.labels.isNotEmpty()) {
+            throw PatchException("${row.definingClass}->${row.name} jumps past its read of the built-in sub-tab names")
+        }
+        Triple(method, at, names)
+    }
+    for ((method, at, names) in rows) {
+        method.addInstructions(
+            at + 1,
+            """
+                invoke-static { v$names }, $FILTERS_GROUPS_SUBTABS
+                move-result-object v$names
+            """,
+        )
+    }
+}
