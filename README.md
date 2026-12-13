@@ -172,6 +172,8 @@ SHA-256 of the .apkm files the patches are checked against:
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS.
 
+Facebook Lite (`com.facebook.lite`) has one patch so far, [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), for Lite `542.0.0.7.103`: build `517801948` on 64-bit phones and `517801963` on 32-bit ones, the plain APKs from [APKMirror](https://www.apkmirror.com/apk/facebook-2/lite/). Lite keeps its feed code in the same kind of compressed archive, so run its APK through Hush Unpacker and patch the APK that makes.
+
 ## Verify a download
 
 Every release ships `SHA256SUMS.txt` beside the bundle, with a line for the `.mpp` and for each file published with it. Hash the `.mpp` you downloaded the same way as above and compare it with that line. The release receipt published beside it names the declared Facebook inputs the patches were applied to, with their hashes.

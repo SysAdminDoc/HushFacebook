@@ -1155,8 +1155,11 @@ val fixtureFiles = fixtureDirectory.map { configured ->
     if (configured.isBlank()) emptyList() else {
         val directory = File(configured)
         check(directory.isDirectory) { "HUSHFACEBOOK_FIXTURE_DIR names $directory, which is not a folder." }
-        checkNotNull(directory.listFiles()) { "HUSHFACEBOOK_FIXTURE_DIR names $directory, which cannot be read." }
-            .filter { it.isFile }.sortedBy { it.name }
+        val top = checkNotNull(directory.listFiles()) { "HUSHFACEBOOK_FIXTURE_DIR names $directory, which cannot be read." }
+            .filter { it.isFile }
+        // Facebook Lite's APKs sit in the lite subfolder, the one subfolder a test reads (Fixtures.liteApks).
+        val lite = File(directory, "lite").listFiles()?.filter { it.isFile }.orEmpty()
+        (top + lite).sortedBy { it.name }
     }
 }.orElse(emptyList())
 fun fixtureSha256(file: File): String {
@@ -1193,7 +1196,7 @@ val fixtureTest = tasks.register<Test>("fixtureTest") {
     // deleted under the same path has to run again, not come back up to date or out of the build
     // cache with the last folder's verdict. Relative, so where the folder sits on this machine
     // does not count, and an APK moved into or out of a subfolder does: the tests read only the
-    // folder's top level, and name only would call that move no change. A configured empty
+    // folder's top level and its lite subfolder, and name only would call that move no change. A configured empty
     // folder must run and fail, never reuse an unset folder's skip.
     inputs.property("fixturesConfigured", fixtureDirectory.map { it.isNotBlank() }.orElse(false))
     inputs.files(fixtureFiles).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)

@@ -6,6 +6,7 @@ package app.morphe.patches.facebook.coexist
 
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.patch
+import app.morphe.patches.shared.compat.AppCompatibilities
 import java.io.File
 import java.lang.reflect.Modifier
 import org.junit.Assert.assertEquals
@@ -55,7 +56,10 @@ class ClonedPackageOrderTest {
     /** Whatever the reader picks, a clone's code reaches its own providers. */
     @Test
     fun everyPatchBringsTheCloneSupport() {
-        val named = bundlePatches().filter { it.name != null }.distinct()
+        // Facebook Lite's patches share the bundle and never take Clone app, which is Facebook's.
+        val named = bundlePatches().filter { patch ->
+            patch.name != null && patch.compatibility.orEmpty().any { it.packageName == AppCompatibilities.FACEBOOK_PACKAGE }
+        }.distinct()
         assertTrue("found only ${named.size} named patches", named.size > 30)
         assertEquals("patches without the clone support", emptyList<String>(),
             named.filterNot { it.reaches(clonedPackagePatch) }.map { it.name })

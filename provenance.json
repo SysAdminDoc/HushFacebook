@@ -2510,6 +2510,16 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook from Facebook 588 and 589 (#649): Text size on the Reels tab. The patch gives the Reels tab's themed context class (the one VideoHomeFragmentThemedContextHolder makes) a getResources() that asks the extension first, and the extension answers with Facebook's resources at the chosen font scale over the same assets, handing strings, drawables and layouts back to Facebook's own resources."
+    },
+    {
+      "paths": [
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/ads/HideSponsoredPosts.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/ads/HideSponsoredPostsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook Lite 542 (#92, #451): Hide sponsored posts in Lite, the first Lite patch. The patch finds the feed unit (the parameter of the method that logs nre_first_feed_unit_received), the feed category enum (the one holding SPONSORED and ORGANIC) and the category text the row factory parses, all from kept names and literals, and puts a hook at the top of the unit's getHeight() that answers 0 for a sponsored unit. Giving an ad no height follows the README of BlazeFTL/FaceBook-Lite-Morphe, whose code works in Lite's props decoder; none of it was taken."
     }
   ]
 }

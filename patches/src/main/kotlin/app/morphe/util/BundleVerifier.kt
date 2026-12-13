@@ -24,7 +24,7 @@ object BundleVerifier {
         val bundle = File(args[0])
         require(bundle.isFile) { "Bundle not found: $bundle" }
         JarFile(bundle).use { jar ->
-            for (name in listOf("classes.dex", "extensions/facebook.mpe", "extensions/shared.mpe")) {
+            for (name in listOf("classes.dex", "extensions/facebook.mpe", "extensions/facebooklite.mpe", "extensions/shared.mpe")) {
                 val entry = requireNotNull(jar.getJarEntry(name)) { "Bundle is missing $name" }
                 require(entry.size > 0) { "Bundle entry is empty: $name" }
                 jar.getInputStream(entry).use { stream ->

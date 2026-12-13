@@ -153,3 +153,11 @@ Videos save to your gallery at the quality you pick under Downloads, best by def
 Under Video and audio > Recently watched, Clear also discards watches waiting to be saved. Turning Remember what you watch off stops new entries and discards pending watches. It keeps the entries already on the list, and they still leave once they're older than Keep watched entries for (30 days unless you pick 7 days or until you clear it). The remove button on a row takes just that one off, with Undo under the list.
 
 Under Opening Facebook, **Opening pause** makes you wait a few seconds before Facebook opens from its icon (its **Pause title** puts your own words at the top, and the pause counts your opens for the day), and **Take breaks** covers the feeds and Reels with a break screen after the browsing time you pick. Its **Also break after reels** switch starts the break sooner if you get through 10, 20, 30 or 50 reels first (you pick under **Reels before a break**), and **Make each reels break longer** adds one break length to each reels break after the first, up to an hour, until Facebook is fully closed. Chats, your profile and the Menu still work during a break, and **Allow 5 more minutes** adds a button that holds one break off for 5 minutes. All of them start off.
+
+## Facebook Lite
+
+One patch so far is for Facebook Lite (`com.facebook.lite`), on Lite 542.0.0.7.103 for arm64-v8a and armeabi-v7a phones. Lite keeps most of its code in a compressed archive the patcher can't read, so take Lite's APK from APKMirror, run it through Hush Unpacker and patch the APK it makes. Manager lists the patch under Facebook Lite.
+
+| Patch | What it does |
+|---|---|
+| `Hide sponsored posts in Lite` | Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker before you patch it. |

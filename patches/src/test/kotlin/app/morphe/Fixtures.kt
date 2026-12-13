@@ -63,4 +63,29 @@ internal object Fixtures {
      * [declaredAbis]. An Android 9 build ("arm64-v8a-minapi28-storeless") is another arm64-v8a bundle.
      */
     fun abisOf(suffixes: Collection<String>): Set<String> = suffixes.map { it.substringBefore("-minapi") }.toSet()
+
+    /**
+     * The unpacked Facebook Lite APKs in the fixture folder's `lite` subfolder, one per declared Lite
+     * build: `facebook-lite-<version>-<abi>-storeless.apk`, which `scripts/superpack-unpack.ps1
+     * -Desktop` writes from APKMirror's APK. Lite keeps its feed code in a Superpack store, so the
+     * stock APK beside it holds only the start-up code and the patch reads the unpacked one.
+     */
+    fun liteApks(): List<File> {
+        val configured = System.getenv(VARIABLE)
+        assumeTrue(
+            "$VARIABLE is not set, so the Facebook Lite fixture tests skip. Point it at the folder whose " +
+                "lite subfolder holds the unpacked Facebook Lite APKs to run them.",
+            !configured.isNullOrBlank(),
+        )
+        val folder = File(configured!!, "lite")
+        if (!folder.isDirectory) fail("$VARIABLE has no lite folder at $folder for the Facebook Lite fixtures.")
+        val declared = AppCompatibilities.facebookLite().single().targets.flatMap { target ->
+            target.versionCodes.orEmpty().keys.map { abi -> "facebook-lite-${target.version}-${abiName(abi)}-storeless.apk" }
+        }
+        val missing = declared.filterNot { folder.resolve(it).isFile }
+        if (missing.isNotEmpty()) fail("The Facebook Lite fixture folder $folder lacks $missing.")
+        return declared.map { folder.resolve(it) }
+    }
+
+    private fun abiName(abi: SupportedAbi) = if (abi == SupportedAbi.X86_64) "x86_64" else abi.name.lowercase().replace('_', '-')
 }

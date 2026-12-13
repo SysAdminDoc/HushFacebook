@@ -89,4 +89,49 @@ internal object AppCompatibilities {
             ),
         ),
     )
+
+    const val FACEBOOK_LITE_PACKAGE = "com.facebook.lite"
+
+    /**
+     * The Facebook Lite build the Lite patches declare: the newest stable release on 2026-12-13
+     * (543.0.0.5.108 was a beta). Lite ships as one APK per ABI, signed with Facebook's original
+     * key alone and no rotation, and keeps all but its start-up code in a Superpack store that Hush
+     * Unpacker turns into plain dex files before Manager patches it.
+     */
+    const val FACEBOOK_LITE_TARGET_VERSION = "542.0.0.7.103"
+
+    /** The arm64-v8a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 8 and newer. */
+    const val FACEBOOK_LITE_TARGET_VERSION_CODE = 517801948
+
+    /**
+     * The armeabi-v7a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 6 and newer. Its dex is a
+     * separate Redex build: the classes the patch reads have other obfuscated names than arm64's.
+     */
+    const val FACEBOOK_LITE_V7A_TARGET_VERSION_CODE = 517801963
+
+    /**
+     * The lower floor of the two declared Lite APKs, the armeabi-v7a one's Android 6. The arm64 APK
+     * asks for Android 8 itself, and one target holds a single floor.
+     */
+    const val FACEBOOK_LITE_TARGET_MIN_SDK = 23
+
+    fun facebookLite(): Array<Compatibility> = arrayOf(
+        Compatibility(
+            name = "Facebook Lite",
+            packageName = FACEBOOK_LITE_PACKAGE,
+            apkFileType = ApkFileType.APK,
+            appIconColor = FACEBOOK_COLOR,
+            signatures = setOf(FACEBOOK_SIGNER_SHA256),
+            targets = listOf(
+                AppTarget(
+                    version = FACEBOOK_LITE_TARGET_VERSION,
+                    versionCodes = mapOf(
+                        SupportedAbi.ARM64_V8A to FACEBOOK_LITE_TARGET_VERSION_CODE,
+                        SupportedAbi.ARMEABI_V7A to FACEBOOK_LITE_V7A_TARGET_VERSION_CODE,
+                    ),
+                    minSdk = FACEBOOK_LITE_TARGET_MIN_SDK,
+                ),
+            ),
+        ),
+    )
 }

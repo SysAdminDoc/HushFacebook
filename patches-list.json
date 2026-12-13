@@ -1,7 +1,8 @@
 {
   "version": "v0.28.0",
   "appNames": {
-    "com.facebook.katana": "Facebook"
+    "com.facebook.katana": "Facebook",
+    "com.facebook.lite": "Facebook Lite"
   },
   "patches": [
     {
@@ -2143,6 +2144,40 @@
               "versionCodes": {
                 "ARM64_V8A": 707827137,
                 "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide sponsored posts in Lite",
+      "description": "Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker before you patch it.",
+      "category": "Ads",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "542.0.0.7.103"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "542.0.0.7.103",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 517801948,
+                "ARMEABI_V7A": 517801963
               }
             }
           ]

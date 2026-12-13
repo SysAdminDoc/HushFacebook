@@ -288,8 +288,7 @@ public class PatchFamilyTest {
     /** The names are Morphe Manager's, so a report and the patch list say the same thing. */
     @Test
     public void everyPatchButTheSettingsEntryIsAFamily() throws Exception {
-        JSONArray patches = new JSONObject(new String(Files.readAllBytes(patchesList().toPath()),
-                StandardCharsets.UTF_8)).getJSONArray("patches");
+        JSONArray patches = facebookPatches();
         Set<String> listed = new TreeSet<>();
         for (int i = 0; i < patches.length(); i++) listed.add(patches.getJSONObject(i).getString("name"));
         assertTrue("the settings entry left the patch list", listed.remove("Hushfacebook settings"));
@@ -305,8 +304,7 @@ public class PatchFamilyTest {
      */
     @Test
     public void theDefaultSelectionIsTheOneManagerMakes() throws Exception {
-        JSONArray patches = new JSONObject(new String(Files.readAllBytes(patchesList().toPath()),
-                StandardCharsets.UTF_8)).getJSONArray("patches");
+        JSONArray patches = facebookPatches();
         Set<String> selected = new TreeSet<>();
         for (int i = 0; i < patches.length(); i++) {
             JSONObject patch = patches.getJSONObject(i);
@@ -760,6 +758,22 @@ public class PatchFamilyTest {
         for (String line : PatchFamily.reportLines(EnumSet.allOf(PatchFamily.class), true)) {
             assertTrue("the export changed or lost \"" + line + "\":\n" + report, report.contains("\n" + line + "\n"));
         }
+    }
+
+    /**
+     * The patches in patches-list.json that Facebook takes. Facebook Lite's patches share the list
+     * and have a package of their own, and no switch in these settings.
+     */
+    private static JSONArray facebookPatches() throws Exception {
+        JSONArray all = new JSONObject(new String(Files.readAllBytes(patchesList().toPath()),
+                StandardCharsets.UTF_8)).getJSONArray("patches");
+        JSONArray facebook = new JSONArray();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject packages = all.getJSONObject(i).optJSONObject("compatiblePackages");
+            if (packages != null && packages.has("com.facebook.katana")) facebook.put(all.getJSONObject(i));
+        }
+        assertTrue("no patch in patches-list.json is Facebook's", facebook.length() > 0);
+        return facebook;
     }
 
     /** patches-list.json at the repository root, found from wherever Gradle runs the test. */
