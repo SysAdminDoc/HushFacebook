@@ -1680,6 +1680,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_read_receipts", FALSE);
 
     /**
+     * Your friends stop seeing you as active while you still see who's active
+     * ({@link app.morphe.extension.facebook.chats.AppearOffline}, #452). Starts off.
+     */
+    public static final BooleanSetting APPEAR_OFFLINE =
+            new BooleanSetting("hushfacebook_appear_offline", FALSE);
+
+    /**
      * Photos and videos sent from a chat that opens inside Facebook go out as the originals
      * ({@link app.morphe.extension.facebook.chats.OriginalChatMedia}). Starts off.
      */

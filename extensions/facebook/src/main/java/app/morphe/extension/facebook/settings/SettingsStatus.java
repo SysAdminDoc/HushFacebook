@@ -298,6 +298,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean appearOffline() {
+        return false;
+    }
+
     public static boolean originalChatMedia() {
         return false;
     }

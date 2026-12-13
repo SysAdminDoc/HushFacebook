@@ -69,6 +69,7 @@ import app.morphe.extension.facebook.chats.MessengerCardForTests;
 import app.morphe.extension.facebook.chats.MessengerHandoffForTests;
 import app.morphe.extension.facebook.chats.MessengerIconForTests;
 import app.morphe.extension.facebook.chats.OriginalChatMediaForTests;
+import app.morphe.extension.facebook.chats.AppearOffline;
 import app.morphe.extension.facebook.chats.ReadReceipts;
 import app.morphe.extension.facebook.chats.ShareToChatsForTests;
 import app.morphe.extension.facebook.chats.TypingIndicator;
@@ -1501,6 +1502,9 @@ public class PausedHooksTest {
                 TypingIndicator::holdsCommentTyping));
         // Mailbox's mark-read hands back its future without sending the read.
         probes.put(PatchFamily.READ_RECEIPTS, Collections.singletonList(ReadReceipts::holdsChatRead));
+        // Your active status goes out as away, through all three reports.
+        probes.put(PatchFamily.APPEAR_OFFLINE, Arrays.asList(() -> !AppearOffline.selfReport(true),
+                () -> !AppearOffline.clientSetting(true)));
         // A standard JPEG goes out as its own bytes from both photo hooks, and a small video's size
         // check says it can skip the re-encode.
         probes.put(PatchFamily.ORIGINAL_CHAT_MEDIA, Arrays.asList(OriginalChatMediaForTests::sendsAPhotoAsIs,

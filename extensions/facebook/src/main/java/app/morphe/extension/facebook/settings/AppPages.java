@@ -780,6 +780,12 @@ final class AppPages {
                     L10n.t("People you chat with in Facebook's own chats can't see that you've read their messages. The chat "
                             + "can stay unread on this phone.")));
         }
+        if (build.contains(PatchFamily.APPEAR_OFFLINE)) {
+            // Facebook reports your status as it comes to the foreground or leaves it, so the switch lands then.
+            privacy.addPreference(toggle(context, Settings.APPEAR_OFFLINE,
+                    L10n.t("Your friends don't see you as active while you're using Facebook, and you still see "
+                            + "who's active. Takes hold the next time Facebook goes to the background or comes back.")));
+        }
         AdsMap.add(page, privacy, context, build);
     }
 

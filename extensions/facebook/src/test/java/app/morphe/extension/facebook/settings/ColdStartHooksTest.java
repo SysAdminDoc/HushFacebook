@@ -44,6 +44,7 @@ import app.morphe.extension.facebook.ads.MarketplaceAdFilterForTests;
 import app.morphe.extension.facebook.ads.ProfileAdFilterForTests;
 import app.morphe.extension.facebook.ads.ReelsAdFilter;
 import app.morphe.extension.facebook.ads.SearchAdFilterForTests;
+import app.morphe.extension.facebook.chats.AppearOffline;
 import app.morphe.extension.facebook.chats.ChatListForTests;
 import app.morphe.extension.facebook.chats.MessengerCardForTests;
 import app.morphe.extension.facebook.chats.MessengerHandoffForTests;
@@ -413,6 +414,7 @@ public class ColdStartHooksTest {
         assertFalse("a feed photo took the HD path before the context said yes",
                 PhotoUploadForTests.raisesAFeedPhoto());
         assertEquals("a photo's song picked before the context got the longer clip", 15000, StoryMusic.clipLength(15000));
+        assertTrue("your status reported before the context went out as away", AppearOffline.selfReport(true));
         assertFalse("a story that finished before the context played again", StoryAdvance.loop());
         assertFalse("a story tap before the context was kept from Facebook", StoryTapsForTests.holdsATap());
         assertFalse("a story's credit line drawn before the context lost its credits", StoryViewerCleanup.hideCredits());

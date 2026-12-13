@@ -3679,3 +3679,5 @@ Hide photo posts in Reels	Reels'teki fotoğraf gönderilerini gizle
 The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels sekmesi, Facebook'un yüklediği bir sonraki gruptan itibaren videoların arasına karıştırılan fotoğraf gönderilerini atlar. Varsayılan olarak kapalı.
 Upload photos in HD	Fotoğrafları HD yükle
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Akışında paylaştığın fotoğraflar Facebook'un kendi HD yüklemesiyle, uzun kenarda 2048 yerine 6144 piksele kadar yüklenir. Paylaşacağın bir sonraki fotoğraftan itibaren geçerlidir.
+Appear offline	Çevrimdışı görün
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Facebook'u kullanırken arkadaşların seni etkin görmez, sen de kimin etkin olduğunu görmeye devam edersin. Facebook bir sonraki sefer arka plana geçtiğinde ya da geri geldiğinde geçerli olur.

@@ -3679,3 +3679,5 @@ Hide photo posts in Reels	ซ่อนโพสต์รูปภาพใน Re
 The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	แท็บ Reels จะข้ามโพสต์รูปภาพนิ่งที่ Facebook แทรกไว้ระหว่างวิดีโอ เริ่มจากชุดถัดไปที่ Facebook โหลด ปิดไว้เป็นค่าเริ่มต้น
 Upload photos in HD	อัปโหลดรูปภาพในรูปแบบ HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	รูปภาพที่คุณโพสต์ลงฟีดจะอัปโหลดผ่านการอัปโหลด HD ของ Facebook เอง ด้านยาวได้สูงสุด 6144 พิกเซลแทน 2048 มีผลกับรูปภาพถัดไปที่คุณโพสต์
+Appear offline	แสดงว่าออฟไลน์
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	เพื่อนจะไม่เห็นว่าคุณกำลังใช้งานอยู่ขณะที่คุณใช้ Facebook และคุณยังเห็นว่าใครกำลังใช้งานอยู่ มีผลเมื่อ Facebook ไปอยู่เบื้องหลังหรือกลับมาครั้งถัดไป

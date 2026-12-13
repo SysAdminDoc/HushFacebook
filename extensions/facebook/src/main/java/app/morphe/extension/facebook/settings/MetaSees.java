@@ -53,6 +53,8 @@ final class MetaSees {
             Settings.HIDE_CHAT_TYPING,
             Settings.HIDE_COMMENT_TYPING,
             Settings.HIDE_READ_RECEIPTS,
+            // Your active status never reported, which Facebook can tell apart from an app that's closed.
+            Settings.APPEAR_OFFLINE,
             // Uploads and reports held back: analytics, camera roll processing, motion, screenshots,
             // link history and saved searches.
             Settings.HOLD_ANALYTICS_UPLOADS,

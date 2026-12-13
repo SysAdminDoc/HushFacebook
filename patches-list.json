@@ -129,6 +129,44 @@
       "options": []
     },
     {
+      "name": "Appear offline",
+      "description": "Your friends don't see you as active while you're using Facebook, and you still see who's active. It takes hold the next time Facebook goes to the background or comes back. Starts off. Turn it on in Hushfacebook settings > Privacy.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Ask before a like",
       "description": "Switches that make a tap on Like under a post, beside a reel or under a comment, on Follow in a post or beside a reel, on Add friend, Follow or Like at the top of a profile or Page, or on a reaction at the bottom of a story, ask first, and only Continue goes ahead, so a stray tap doesn't like, follow, add or react. The story waits while the question is up. All seven start off. Turn them on in Hushfacebook settings > News feed, Reels and Watch, Stories, and Comments and writing.",
       "category": "Privacy",

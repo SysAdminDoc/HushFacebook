@@ -391,6 +391,8 @@ public enum PatchFamily {
             Settings.HIDE_CHAT_TYPING, Settings.HIDE_COMMENT_TYPING),
     READ_RECEIPTS(FamilyNames.READ_RECEIPTS, "readReceipts", null,
             Settings.HIDE_READ_RECEIPTS),
+    APPEAR_OFFLINE(FamilyNames.APPEAR_OFFLINE, "appearOffline", null,
+            Settings.APPEAR_OFFLINE),
     ORIGINAL_CHAT_MEDIA(FamilyNames.ORIGINAL_CHAT_MEDIA, "originalChatMedia", null,
             Settings.ORIGINAL_CHAT_MEDIA),
     SHARE_TO_CHATS(FamilyNames.SHARE_TO_CHATS, "shareToChats", null,

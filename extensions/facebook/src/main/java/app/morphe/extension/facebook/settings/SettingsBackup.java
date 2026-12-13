@@ -399,6 +399,7 @@ public final class SettingsBackup {
             Settings.HIDE_CHAT_TYPING,
             Settings.HIDE_COMMENT_TYPING,
             Settings.HIDE_READ_RECEIPTS,
+            Settings.APPEAR_OFFLINE,
             Settings.ORIGINAL_CHAT_MEDIA,
             Settings.TURN_OFF_DOUBLE_TAP_LIKE,
             Settings.ASK_BEFORE_LIKING_POSTS,

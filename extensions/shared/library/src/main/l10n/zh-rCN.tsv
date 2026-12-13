@@ -3674,3 +3674,5 @@ Hide photo posts in Reels	隐藏 Reels 中的照片帖子
 The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Reels 标签会从 Facebook 加载的下一批开始，跳过 Facebook 夹在视频之间的静态照片帖子。默认关闭。
 Upload photos in HD	以高清上传照片
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	你发到动态的照片会通过 Facebook 自己的高清上传发出，长边最多 6144 像素，而不是 2048。从你发的下一张照片开始生效。
+Appear offline	显示为离线
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	你使用 Facebook 时，好友看不到你在线，你仍能看到谁在线。在 Facebook 下次进入后台或回到前台时生效。

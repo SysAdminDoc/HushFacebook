@@ -2061,6 +2061,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/chats/AppearOffline.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/chats/AppearOfflinePatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook: Appear offline, an idea shared with HushMessenger's Appear offline, written here from Facebook 589 and 590. The presence manager's self-report, found by its kept trace name, the presence stream's six-parameter write request and both MQTT clients' client-settings publishers, found by their preference-listener shape and single boolean put, each hand your own status to the extension, which sends it as away while the switch is on; other people's status is never read."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/PictureInPicture.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/media/PictureInPictureRow.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/media/pip/PictureInPicturePatch.kt",

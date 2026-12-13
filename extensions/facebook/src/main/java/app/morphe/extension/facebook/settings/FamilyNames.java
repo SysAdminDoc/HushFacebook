@@ -142,6 +142,7 @@ public final class FamilyNames {
     public static final String LOCATION_PROMPTS = "Skip location prompts";
     public static final String TYPING_INDICATOR = "Hide typing indicator";
     public static final String READ_RECEIPTS = "Hide read receipts";
+    public static final String APPEAR_OFFLINE = "Appear offline";
     public static final String ORIGINAL_CHAT_MEDIA = "Send chat photos and videos at original quality";
     public static final String SHARE_TO_CHATS = "Share to Facebook chats";
     public static final String CHAT_BACKGROUND = "Chat background";
