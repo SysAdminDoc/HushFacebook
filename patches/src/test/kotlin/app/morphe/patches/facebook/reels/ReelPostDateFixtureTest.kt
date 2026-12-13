@@ -51,7 +51,7 @@ class ReelPostDateFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
     /** How many ways jump to the reel footer's ticker label: 589 builds one ticker for two attribution kinds. */
-    private val tickerJumps = mapOf("589.0.0.103.55" to 1)
+    private val tickerJumps = mapOf("589.0.0.103.55" to 1, "590.1.0.55.111" to 1)
 
     @Test
     fun `each declared build hands the post date's server switch to the extension`() {

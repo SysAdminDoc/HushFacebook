@@ -58,14 +58,17 @@ class ReelAnchorsFixtureTest {
         var footerHelperClasses = 0
     }
 
-    private val wanted = setOf(CHIP_ANCHOR, WATCH_FEED_DUMP, VIDEO_ID)
+    /** Every chip the builder names, any of which leads to it: 590's asks a string table for [CHIP_ANCHOR]. */
+    private val chips = (HIDDEN_CHIPS + SOUNDTRACK_CHIP).toSet()
+
+    private val wanted = chips + setOf(WATCH_FEED_DUMP, VIDEO_ID)
 
     /**
      * How many hot comment runnables each version has, one by default: 586 added the MFC one a flag
      * picks over the plain query's, and 587's `$2` (arm64 LX/0CT7;) hands a lambda the plain or XAR
      * query beside the MFC `$1` (LX/0WKq;), with no query name of its own (#464).
      */
-    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2)
+    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
 
     /** One pass over the bundle for everything but the Follow getter's readers. */
     private fun scan(bundle: File): Found {
@@ -75,10 +78,10 @@ class ReelAnchorsFixtureTest {
             for (classDef in dex.classes) {
                 if (classDef.type == IMMUTABLE_LIST) found.immutableList = ImmutableClassDef.of(classDef)
                 if (redexOriginalName(classDef)?.startsWith("FbShortsViewerFooter") == true) found.footerHelperClasses++
-                if (CHIP_ANCHOR in present) {
-                    val holding = classDef.methods.count { holdsString(it, CHIP_ANCHOR) }
-                    found.chipAnchorHolders += holding
-                    if (holding > 0) {
+                if (CHIP_ANCHOR in present) found.chipAnchorHolders += classDef.methods.count { holdsString(it, CHIP_ANCHOR) }
+                val chipsHere = chips.filter { it in present }
+                if (chipsHere.isNotEmpty()) {
+                    if (classDef.methods.any { method -> chipsHere.any { holdsString(method, it) } }) {
                         classDef.methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == IMMUTABLE_LIST }
                             .mapTo(found.chipCandidates) { ImmutableMethod.of(it) }
                     }
