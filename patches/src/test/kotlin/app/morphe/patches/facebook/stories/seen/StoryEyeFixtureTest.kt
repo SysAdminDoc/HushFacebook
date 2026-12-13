@@ -65,6 +65,10 @@ class StoryEyeFixtureTest {
             "armeabi-v7a" to true,
             "arm64-v8a-minapi28-storeless" to true,
         ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to true,
+            "armeabi-v7a" to true,
+        ),
     )
 
     @Test
