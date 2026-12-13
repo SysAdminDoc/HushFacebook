@@ -2038,7 +2038,7 @@ public class SettingsBackupTest {
         assertEquals("Your 3-dot menus will keep Facebook's order.", SettingsBackupPreference.menuOrderSentence(""));
 
         Map<String, ?> before = store();
-        for (Object refused : new Object[]{"SAVE;", "SAVE,SAVE", "save", "SEE_MORE", " SAVE", "SAVE;CAST;REPORT", 5,
+        for (Object refused : new Object[]{"SAVE;", "SAVE,SAVE", "save", "TUNE_YOUR_ALGORITHM", " SAVE", "SAVE;CAST;REPORT", 5,
                 true, JSONObject.NULL, new JSONObject()}) {
             JSONObject hostile = new JSONObject(file);
             hostile.getJSONObject("settings").put(SettingsBackup.MENU_ORDER.key, refused);

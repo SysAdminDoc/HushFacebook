@@ -26,7 +26,9 @@ import app.morphe.extension.shared.L10n;
  * <p>The menus reach the extension in parts, so a row moves within its own part. A post's sheet
  * comes as its first page and its More options list ({@link PostMenuItems#arrange}), a reel's More
  * sheet as one list per group of rows ({@link PostMenuItems#reelRows}). Interested, Not interested
- * and Manage your Feed sit in a card of their own above them, and stay there.
+ * and Manage your Feed sit in a card of their own above them. Interested and Not interested can be
+ * listed, and take their place in their own part; one that isn't listed stays first in it. Manage
+ * your Feed is never listed.
  *
  * <p>Facebook's rows go by the kinds Post menu items already reads. Hushfacebook's own rows have
  * none: on a reel they go by the ids the patches give them, and in a post's menu by the object
@@ -56,9 +58,15 @@ public final class MenuOrder {
     static final String COPY_CAPTION_ROW = "hushfacebook_copy_caption";
     static final String PICTURE_IN_PICTURE_ROW = "hushfacebook_picture_in_picture";
 
-    /** The top card's kinds, Interested, Not interested and Manage your Feed, which stay on top. */
-    static final Set<String> PINNED = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
-            PostMenuItems.SEE_MORE, PostMenuItems.SEE_LESS, "TUNE_YOUR_ALGORITHM")));
+    /** Manage your Feed, which the lists never offer or keep. */
+    static final String MANAGE_FEED = "TUNE_YOUR_ALGORITHM";
+
+    /**
+     * The top card's kinds, Interested, Not interested and Manage your Feed. One the list doesn't name
+     * stays ahead of the rows it came with.
+     */
+    static final Set<String> CARD = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
+            PostMenuItems.SEE_MORE, PostMenuItems.SEE_LESS, MANAGE_FEED)));
 
     /** Hushfacebook's own rows each list offers first. */
     static final List<String> OWN_POST = Collections.unmodifiableList(Arrays.asList(
@@ -156,7 +164,7 @@ public final class MenuOrder {
         Set<String> kinds = new LinkedHashSet<>();
         for (String piece : part.split(",")) {
             String kind = piece.trim();
-            if (KIND.matcher(kind).matches() && !PINNED.contains(kind)) kinds.add(kind);
+            if (KIND.matcher(kind).matches() && !MANAGE_FEED.equals(kind)) kinds.add(kind);
         }
         return new ArrayList<>(kinds);
     }
@@ -176,7 +184,7 @@ public final class MenuOrder {
         StringBuilder value = new StringBuilder();
         Set<String> seen = new LinkedHashSet<>();
         for (String kind : kinds) {
-            if (kind == null || !KIND.matcher(kind).matches() || PINNED.contains(kind) || !seen.add(kind)) continue;
+            if (kind == null || !KIND.matcher(kind).matches() || MANAGE_FEED.equals(kind) || !seen.add(kind)) continue;
             int length = value.length() == 0 ? kind.length() : value.length() + 1 + kind.length();
             if (length > room) break;
             if (value.length() > 0) value.append(',');
@@ -197,8 +205,8 @@ public final class MenuOrder {
 
     /**
      * [rows] with the rows of a kind in [order] first, in its order, then every other row in the
-     * order it came, the top card's kinds staying ahead of all. [kinds] holds each row's kind, null
-     * for a row with none. Null when nothing moves.
+     * order it came, the top card's kinds [order] doesn't name staying ahead of all. [kinds] holds
+     * each row's kind, null for a row with none. Null when nothing moves.
      */
     @Nullable
     static <T> List<T> sorted(List<T> rows, List<String> kinds, List<String> order) {
@@ -209,7 +217,7 @@ public final class MenuOrder {
             String kind = kinds.get(i);
             int at = kind == null ? -1 : order.indexOf(kind);
             listed |= at >= 0;
-            ranks[i] = kind != null && PINNED.contains(kind) ? -1 : at >= 0 ? at : order.size();
+            ranks[i] = at >= 0 ? at : kind != null && CARD.contains(kind) ? -1 : order.size();
         }
         if (!listed) return null;
         List<Integer> places = new ArrayList<>();
@@ -233,14 +241,16 @@ public final class MenuOrder {
 
     /**
      * The rows a list offers, for the reel menu when [reel]: Hushfacebook's own first, then the kinds
-     * Post menu items offers, but for the top card's and the ones it keeps out.
+     * Post menu items offers, but for Manage your Feed and the ones it keeps out. Skip silent parts
+     * only while its switch is on, the only time a menu has its row (#705).
      */
     public static List<String> choices(boolean reel) {
         Set<String> all = new LinkedHashSet<>(reel ? OWN_REEL : OWN_POST);
         Set<String> hidden = PostMenuItems.hidden();
         for (String kind : PostMenuItems.choices()) {
-            if (!PINNED.contains(kind) && !hidden.contains(kind)) all.add(kind);
+            if (!MANAGE_FEED.equals(kind) && !hidden.contains(kind)) all.add(kind);
         }
+        if (!Settings.SKIP_SILENT_PARTS.savedValue()) all.remove(PostMenuItems.SKIP_SILENT_PARTS);
         return new ArrayList<>(all);
     }
 

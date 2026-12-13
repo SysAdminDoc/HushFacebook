@@ -110,6 +110,7 @@ public class MenuOrderTest {
         Settings.POST_MENU_SPEED.resetToDefault();
         Settings.POST_MENU_SPEED_ON_TOP.resetToDefault();
         Settings.POST_MENU_DOWNLOAD_FIRST.resetToDefault();
+        Settings.SKIP_SILENT_PARTS.resetToDefault();
         PostMenuItems.forgetForTests();
         MenuOrder.forgetForTests();
         ReelSpeedForTests.forgetPostMenuRows();
@@ -125,7 +126,7 @@ public class MenuOrderTest {
                 MenuOrder.stored(Collections.emptyList(), Collections.singletonList("COPY_CAPTION")));
         assertEquals("DOWNLOAD", MenuOrder.stored(Collections.singletonList("DOWNLOAD"), Collections.emptyList()));
         assertEquals("", MenuOrder.stored(Collections.emptyList(), Collections.emptyList()));
-        assertEquals("the top card, junk and repeats are dropped", "SAVE,REPORT;DOWNLOAD",
+        assertEquals("Manage your Feed, junk and repeats are dropped", "SAVE,SEE_MORE,REPORT;DOWNLOAD",
                 MenuOrder.stored(Arrays.asList("SAVE", "SEE_MORE", "lower", "REPORT", "SAVE"),
                         Arrays.asList("TUNE_YOUR_ALGORITHM", "DOWNLOAD", "DOWNLOAD")));
 
@@ -142,7 +143,8 @@ public class MenuOrderTest {
         assertTrue("a newer Facebook's kind is carried like any other", MenuOrder.isClean("ASK_META_AI"));
         assertFalse(MenuOrder.isClean("SAVE,SAVE"));
         assertFalse(MenuOrder.isClean("save"));
-        assertFalse(MenuOrder.isClean("SEE_MORE"));
+        assertTrue("Interested can be listed (#705)", MenuOrder.isClean("SEE_MORE"));
+        assertFalse(MenuOrder.isClean("TUNE_YOUR_ALGORITHM"));
         assertFalse(MenuOrder.isClean("SAVE;"));
         assertFalse(MenuOrder.isClean(null));
 
@@ -182,17 +184,16 @@ public class MenuOrderTest {
     }
 
     @Test
-    public void eachListOffersHushfacebooksRowsFirstAndNeverTheTopCardOrAHiddenRow() {
+    public void eachListOffersHushfacebooksRowsFirstAndNeverManageYourFeedOrAHiddenRow() {
         PostMenuItems.hide(Collections.singletonList("CAST"));
         List<String> post = MenuOrder.choices(false);
-        assertEquals(MenuOrder.OWN_POST, post.subList(0, MenuOrder.OWN_POST.size()));
-        assertFalse(post.contains("SEE_MORE"));
-        assertFalse(post.contains("SEE_LESS"));
+        assertEquals(Arrays.asList(MenuOrder.DOWNLOAD, MenuOrder.PLAYBACK_SPEED), post.subList(0, 2));
         assertFalse(post.contains("TUNE_YOUR_ALGORITHM"));
         assertFalse("a hidden row isn't offered", post.contains("CAST"));
         assertTrue(post.contains("SAVE"));
         List<String> reel = MenuOrder.choices(true);
-        assertEquals(MenuOrder.OWN_REEL, reel.subList(0, MenuOrder.OWN_REEL.size()));
+        assertEquals(Arrays.asList(MenuOrder.PLAYBACK_SPEED, MenuOrder.DOWNLOAD, MenuOrder.COPY_CAPTION,
+                MenuOrder.PICTURE_IN_PICTURE), reel.subList(0, 4));
         assertEquals(1, Collections.frequency(reel, "PLAYBACK_SPEED"));
 
         assertEquals("Download", MenuOrder.label(MenuOrder.DOWNLOAD, true));
@@ -201,6 +202,42 @@ public class MenuOrderTest {
         assertEquals("Copy caption", MenuOrder.label(MenuOrder.COPY_CAPTION, true));
         assertEquals("Picture-in-picture", MenuOrder.label(MenuOrder.PICTURE_IN_PICTURE, true));
         assertEquals("Save", MenuOrder.label("SAVE", false));
+    }
+
+    /**
+     * #705 (12-13): Skip silent parts is offered only while its switch is on, the only time a menu has
+     * its row, wherever the list learned the kind from.
+     */
+    @Test
+    public void skipSilentPartsIsOfferedOnlyWhileItsRowCanShow() {
+        Settings.SEEN_POST_MENU_ITEMS.save("SAVE," + PostMenuItems.SKIP_SILENT_PARTS);
+        assertFalse("the post list offers Skip silent parts with its switch off",
+                MenuOrder.choices(false).contains(PostMenuItems.SKIP_SILENT_PARTS));
+        assertFalse("the reel list offers Skip silent parts with its switch off",
+                MenuOrder.choices(true).contains(PostMenuItems.SKIP_SILENT_PARTS));
+        assertTrue(MenuOrder.choices(false).contains("SAVE"));
+
+        Settings.SKIP_SILENT_PARTS.save(true);
+        assertTrue(MenuOrder.choices(false).contains(PostMenuItems.SKIP_SILENT_PARTS));
+        assertTrue(MenuOrder.choices(true).contains(PostMenuItems.SKIP_SILENT_PARTS));
+    }
+
+    /**
+     * #705 (12-13): Not interested, and Interested, can be listed. In a group of a reel's More sheet
+     * a listed one takes its place in the order, and one not listed stays ahead of the rest as before.
+     */
+    @Test
+    public void notInterestedCanBeListedAndTakesItsPlaceInTheOrder() {
+        PatchFamilyForTests.carry(PatchFamily.POST_MENU_ITEMS);
+        assertTrue("the reel list doesn't offer Not interested", MenuOrder.choices(true).contains("SEE_LESS"));
+        assertTrue("the post list doesn't offer Not interested", MenuOrder.choices(false).contains("SEE_LESS"));
+        assertEquals("Not interested", MenuOrder.label("SEE_LESS", true));
+        Settings.MENU_ORDER.save(MenuOrder.stored(Collections.emptyList(), Arrays.asList("COPY_CAPTION", "SEE_LESS")));
+        assertEquals(Arrays.asList("COPY_CAPTION", "SEE_LESS"), MenuOrder.reel(Settings.MENU_ORDER.get()));
+        ReelRow reelNotInterested = new ReelRow("Not interested", "fds_control_type_preference_signal_negative");
+        List<Object> group = Arrays.asList(reelInterested, saveReel, reelNotInterested, copyCaption);
+        assertEquals(Arrays.asList(reelInterested, copyCaption, reelNotInterested, saveReel),
+                PostMenuItems.reelRows(group, REEL_MODEL, "A04"));
     }
 
     /**
