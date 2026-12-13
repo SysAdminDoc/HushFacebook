@@ -194,11 +194,12 @@ class HideMetaAiQuestionsFixtureTest {
 
     /**
      * Where each declared build's default way keeps the pill's type, and the stars name's register:
-     * 586 loaded the name into v0, 587 into v1 (arm64, as defaultPill reads it).
+     * 586 loaded the name into v0, 587 into v1 (arm64, as defaultPill reads it); 590 keeps the type in v4.
      */
     private val expectedPill = mapOf(
         "586.0.0.52.53" to (2 to 0),
         "589.0.0.103.55" to (2 to 1),
+        "590.1.0.55.111" to (4 to 1),
     )
 
     /**
