@@ -56,6 +56,7 @@ public class MenuTileLayoutTest {
         Settings.MENU_TILES_SHOWN.resetToDefault();
         Settings.OPEN_MENU_SEE_MORE.resetToDefault();
         Settings.HIDE_MENU_META_AI.resetToDefault();
+        Settings.HIDDEN_MENU_TILES.resetToDefault();
         Settings.SEEN_MENU_TILES.resetToDefault();
         MenuTiles.forgetForTests();
         HookStatus.clear();
