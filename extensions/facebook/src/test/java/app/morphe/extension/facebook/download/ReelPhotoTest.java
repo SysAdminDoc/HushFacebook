@@ -251,6 +251,9 @@ public class ReelPhotoTest {
         ReelPhoto row = ReelPhoto.forReel(activity, VIDEO_ID);
         assertNotNull(row);
         Settings.DOWNLOAD_REELS.save(false);
+        // setUp's clear of the diagnostic data says so in a toast of its own.
+        idle();
+        ShadowToast.reset();
         row.run();
         idle();
         assertTrue(workers.isEmpty());
