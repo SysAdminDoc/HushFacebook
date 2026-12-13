@@ -49,7 +49,9 @@ class SettingsRowFixtureTest {
      * loggers on both ABIs (`LX/0D1G;->A09` and `A0A` on arm64). 588 folds them into arms of a
      * merged lambda of the row component, so its tap class has none left ([inlinedLogCalls]). Its
      * Android 9 build keeps 587's two in the tap class (`LX/0lAK;->A09` and `A0A`, read 2026-11-20).
-     * 589 does both again: folded on the phones, in the tap class on its Android 9 build.
+     * 589 does both again: folded on the phones, in the tap class on its Android 9 build. 590's
+     * phone builds keep both in the tap class again, as 587's did, and fold none (fixture run,
+     * 2026-12-12).
      */
     private val loggerCount = mapOf(
         "585.0.0.47.54" to mapOf("arm64-v8a" to 0, "armeabi-v7a" to 0, "arm64-v8a-minapi28-storeless" to 0),
@@ -59,6 +61,7 @@ class SettingsRowFixtureTest {
             "armeabi-v7a" to 0,
             "arm64-v8a-minapi28-storeless" to 2,
         ),
+        "590.1.0.55.111" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2),
     )
 
     /**
