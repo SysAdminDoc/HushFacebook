@@ -156,12 +156,20 @@ internal fun pictureTaps(method: Method, launch: Method): List<PictureTap> {
         val owner = (code[launchAt] as FiveRegisterInstruction).registerD
         if ((surface until launchAt).any { writesRegisterOf(code[it], owner) }) return@mapNotNull null
         // Every way into the stretch from the surface check to the launch starts inside it, and nothing
-        // jumps onto the compare, where the hook goes in front of it.
-        if (branches.any { (from, to) -> to in surface + 1..launchAt && from !in surface until launchAt }) {
+        // jumps onto the compare, where the hook goes in front of it. The one exception is the prompt's
+        // own code, from its action's read up to where the stories open, when it can't run on into them:
+        // 590 jumps back there from past the launch to run the picture's other callbacks (arm64
+        // `LX/0X27;->A07`, read 2026-12-13), which never reaches the compare or the launch.
+        val prompt = landing.getValue(seenCompare)
+        val promptEnds = prompt < open && !code[open - 1].opcode.canContinue()
+        if (branches.any { (from, to) ->
+                to in surface + 1..launchAt && from !in surface until launchAt && !(promptEnds && to in prompt until open)
+            }
+        ) {
             return@mapNotNull null
         }
         if (branches.any { (_, to) -> to == seenCompare }) return@mapNotNull null
-        PictureTap(method, seenCompare, ring, seen, seenField.type, landing.getValue(seenCompare), open, owner)
+        PictureTap(method, seenCompare, ring, seen, seenField.type, prompt, open, owner)
     }
 }
 
