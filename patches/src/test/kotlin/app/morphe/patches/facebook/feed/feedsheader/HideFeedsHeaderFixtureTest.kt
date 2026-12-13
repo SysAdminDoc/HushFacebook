@@ -49,6 +49,11 @@ class HideFeedsHeaderFixtureTest {
             "armeabi-v7a" to Triple("LX/0291;", "LX/0Z9M;", 6 to 11),
             "arm64-v8a-minapi28-storeless" to Triple("LX/029m;", "LX/0aJk;", 6 to 11),
         ),
+        // 590 arm64, read 2026-12-12: onCreateView makes LX/10Cm; over v6 to v11, the container (LX/025t;) last.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to Triple("LX/025t;", "LX/10Cm;", 6 to 11),
+            "armeabi-v7a" to Triple("LX/025t;", "LX/10Cm;", 6 to 11),
+        ),
     )
 
     /** Each declared build's container controller and the runnable it posts with whether the filters show, by ABI. */
@@ -57,6 +62,11 @@ class HideFeedsHeaderFixtureTest {
             "arm64-v8a" to ("LX/0ZaX;" to "LX/0Zmu;"),
             "armeabi-v7a" to ("LX/0ZaX;" to "LX/0Zmu;"),
             "arm64-v8a-minapi28-storeless" to ("LX/0sUN;" to "LX/0sjq;"),
+        ),
+        // 590 arm64, read 2026-12-12: the field's LX/0tSj; and setViewPagerTopMargin's runnable LX/0YtZ;.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to ("LX/0tSj;" to "LX/0YtZ;"),
+            "armeabi-v7a" to ("LX/0tSj;" to "LX/0YtZ;"),
         ),
     )
 
@@ -70,6 +80,11 @@ class HideFeedsHeaderFixtureTest {
             "arm64-v8a" to (4 to 0),
             "armeabi-v7a" to (4 to 0),
             "arm64-v8a-minapi28-storeless" to (4 to 0),
+        ),
+        // 590: as 589, not yet read from the dex.
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to (4 to 0),
+            "armeabi-v7a" to (4 to 0),
         ),
     )
 
