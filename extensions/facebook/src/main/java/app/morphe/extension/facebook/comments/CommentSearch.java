@@ -68,8 +68,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Open comments at full height hands {@link #sheetOpened} the views of every comment sheet as
  * Facebook sets them up. With the switch on, a layer of our own goes over the sheet's window. It
  * holds nothing but a magnifier kept at the top corner of the comment list, beside All comments, so
- * every other touch passes through to the sheet. A tap on it opens a bar there with a search box, a
- * count, up, down and close.
+ * every other touch passes through to the sheet. Where a button sits in that corner, as a post
+ * opened from a notification has its three dots there (#718), the magnifier moves beside it. A tap
+ * on it opens a bar there with a search box, a count, up, down and close.
  *
  * <p>Facebook only keeps the comments on screen as views, so a search scrolls the list itself:
  * from the top, a page at a time, until a comment draws the words, whatever their case or accents.
@@ -137,6 +138,9 @@ public final class CommentSearch {
     private static final int BUTTON_DP = 36;
     private static final int ICON_PAD_DP = 9;
     private static final int GAP_DP = 8;
+
+    /** How many frames, with the list at its top, look for a button under the magnifier's corner (#718). */
+    static final int LOOKS = 30;
 
     // Opaque: the bar sits over the sort button, whose label showed through a 95% fill.
     private static final int BAR_COLOR = 0xFF303133;
@@ -522,6 +526,61 @@ public final class CommentSearch {
         return at[1] - base[1];
     }
 
+    /**
+     * How far the magnifier, a square of [size] pixels at [x], [y] in [list]'s pixels, moves toward
+     * the list's middle to stay [gap] pixels clear of the buttons in the rows under it (#718). A
+     * post opened from a notification lists the post itself first, and the corner the magnifier
+     * takes in a comment sheet is that post's three dots there. 0 when no button is under it. It
+     * stops at the last spot found rather than cross half the list.
+     */
+    static int aside(ViewGroup list, int x, int y, int size, int gap, boolean rtl) {
+        int moved = 0;
+        for (int tries = 0; tries < 4; tries++) {
+            int left = rtl ? x + moved : x - moved;
+            Rect button = buttonUnder(list, new Rect(left, y, left + size, y + size));
+            if (button == null) return moved;
+            int need = rtl ? button.right + gap - x : x + size + gap - button.left;
+            if (need <= moved || need > list.getWidth() / 2) return moved;
+            moved = need;
+        }
+        return moved;
+    }
+
+    /**
+     * The bounds, in [list]'s pixels, of a clickable view in its rows that crosses [spot] and is at
+     * most half the list wide, so a row that's clickable as a whole doesn't count. Null when none.
+     */
+    @Nullable
+    static Rect buttonUnder(ViewGroup list, Rect spot) {
+        int[] base = new int[2];
+        list.getLocationInWindow(base);
+        int widest = list.getWidth() / 2;
+        for (View row : rows(list)) {
+            Rect found = clickableIn(row, spot, base, widest);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    @Nullable
+    private static Rect clickableIn(View view, Rect spot, int[] base, int widest) {
+        if (view.getVisibility() != View.VISIBLE || view.getWidth() <= 0 || view.getHeight() <= 0) return null;
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        int left = at[0] - base[0];
+        int top = at[1] - base[1];
+        Rect bounds = new Rect(left, top, left + view.getWidth(), top + view.getHeight());
+        if (!Rect.intersects(bounds, spot)) return null;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                Rect found = clickableIn(group.getChildAt(i), spot, base, widest);
+                if (found != null) return found;
+            }
+        }
+        return view.isClickable() && view.getWidth() <= widest ? bounds : null;
+    }
+
     /** One comment sheet's search: its magnifier, its bar, and the comment it found last. */
     static final class Search implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
         private final WeakReference<View> content;
@@ -558,6 +617,13 @@ public final class CommentSearch {
         /** The back callback a showing bar registered, an OnBackInvokedCallback, and its dispatcher (Android 13 and newer). */
         @Nullable Object backDispatcher;
         @Nullable Object backCallback;
+        /**
+         * How far the magnifier keeps from its corner, toward the list's middle, once a button was
+         * found under it (#718), and how many frames have looked. It stays put while the list
+         * scrolls, so it doesn't hop over every comment that passes under it.
+         */
+        int aside;
+        private int looks;
 
         /**
          * A pause in typing searches, unless the keyboard has squeezed the list to a sliver: a look
@@ -818,7 +884,13 @@ public final class CommentSearch {
                 show(bar, false);
                 show(magnifier, true);
                 float x = rtl ? left + px(GAP_DP) : left + width - px(GAP_DP) - px(BUTTON_DP);
-                move(magnifier, x, top + (px(48) - px(BUTTON_DP)) / 2f);
+                float y = top + (px(48) - px(BUTTON_DP)) / 2f;
+                if (looks < LOOKS && comments.getChildCount() > 0 && !comments.canScrollVertically(-1)) {
+                    looks++;
+                    aside = Math.max(aside, aside(comments, Math.round(x - left), Math.round(y - top),
+                            px(BUTTON_DP), px(GAP_DP), rtl));
+                }
+                move(magnifier, rtl ? x + aside : x - aside, y);
             }
             View found = hit.get();
             if (!open || found == null || !found.isAttachedToWindow() || !found.isShown()

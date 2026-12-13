@@ -16,6 +16,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -203,6 +204,75 @@ public class CommentSearchTest {
         assertEquals(View.GONE, search.magnifier.getVisibility());
         assertEquals(View.VISIBLE, search.bar.getVisibility());
         assertEquals("the bar spans the list", WIDTH - 16, search.bar.getLayoutParams().width);
+    }
+
+    /**
+     * A post opened from a notification (#718): the list's first row is the post, clickable as a
+     * whole, with its three dots, a 40 px button 8 px in from the row's [side] edge and 4 px down.
+     */
+    public static final class PostPage extends RecyclerView {
+        final FrameLayout header;
+        final View dots;
+        boolean scrolled;
+
+        public PostPage(Context context, int side) {
+            super(context, true);
+            header = new FrameLayout(context);
+            header.setClickable(true);
+            dots = new View(context);
+            dots.setClickable(true);
+            FrameLayout.LayoutParams spot = new FrameLayout.LayoutParams(40, 40, side | Gravity.TOP);
+            spot.leftMargin = 8;
+            spot.rightMargin = 8;
+            spot.topMargin = 4;
+            header.addView(dots, spot);
+            addView(header, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 100));
+        }
+
+        @Override
+        public boolean canScrollVertically(int direction) {
+            return direction > 0 || scrolled;
+        }
+    }
+
+    @Test
+    public void theMagnifierMovesBesideAButtonInItsCornerAndStaysThere() {
+        Settings.SEARCH_COMMENTS.save(true);
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        sheet = new FrameLayout(screen);
+        PostPage page = new PostPage(screen, Gravity.END);
+        sheet.addView(page, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        screen.setContentView(sheet);
+        idle(50);
+        CommentSearch.sheetOpened(sheet);
+        idle(50);
+        CommentSearch.Search search = CommentSearch.searchOf(sheet);
+        assertNotNull("the sheet was taken", search);
+        search.place();
+        assertEquals("the dots sit in the magnifier's corner", WIDTH - 8 - 40, page.dots.getLeft());
+        assertEquals("the magnifier's right edge isn't 8 dp left of the dots", WIDTH - 8 - 40 - 8 - 36,
+                search.magnifier.getTranslationX(), 0.5f);
+
+        // Scrolled on, the post gone from the top: the magnifier stays beside where the dots were.
+        page.scrolled = true;
+        page.removeView(page.header);
+        search.place();
+        assertEquals("the magnifier hopped back to its corner", WIDTH - 8 - 40 - 8 - 36,
+                search.magnifier.getTranslationX(), 0.5f);
+    }
+
+    @Test
+    public void inARightToLeftListTheMagnifierMovesRightOfTheButton() {
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        PostPage page = new PostPage(screen, Gravity.LEFT);
+        FrameLayout frame = new FrameLayout(screen);
+        frame.addView(page, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+        screen.setContentView(frame);
+        idle(50);
+        assertEquals("the dots don't sit at the left", 8, page.dots.getLeft());
+        assertEquals("the magnifier doesn't keep 8 px clear of the dots' right edge", 48,
+                CommentSearch.aside(page, 8, 6, 36, 8, true));
+        assertEquals("a spot clear of the dots moved", 0, CommentSearch.aside(page, 100, 6, 36, 8, true));
     }
 
     @Test

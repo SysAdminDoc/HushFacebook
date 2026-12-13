@@ -38,6 +38,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Keep the progress bar` on, letting go of the bar after you drag it no longer drops a reel's caption onto the time for a moment. (#690)
 * With `Show the post date on reels` and `Post date after the caption` both on, a reel with no caption shows its date once instead of twice. The date after a caption now follows `Show the post date as` too, so it reads "3 weeks ago" like your other reel dates, or the day it went up. Facebook wrote it its own way there, like "October 19". (#706)
 * The dark box behind the date under a reel's caption hugs the date now instead of running the whole width of the caption. A long open caption you scroll keeps the box's rounded corners at the edge where it's cut off, too. (#706)
+* With `Search comments` on, the magnifier no longer sits on top of the three-dot button of a post you open from a notification, where that post's header is the first row of the comments. It moves beside the button, to its left (to its right in right-to-left languages), and stays there while that post is open (#718).
 
 ## 0.28.0 (2026-12-12)
 
