@@ -52,6 +52,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * On accounts where Facebook draws the Menu from its server, the Menu page now holds Facebook's own Menu while a Menu switch is on, so `Menu tiles to hide`, `Hide Also from Meta` and the Hushfacebook row reach it. Facebook had started filling that page with its server's Menu again, even after Hushfacebook swapped it. (#727)
 * `Hide the Discover button in Groups` also takes Discover out of the row Facebook falls back to when none of the Groups sub-tabs it was sent can be shown. (#701)
 * The Menu and profile switches cost far less while you scroll. Facebook asks about every list of parts it lays out, a few hundred thousand times in a few minutes, and each part is now read once and keeps the answer itself, instead of being looked up in a shared table on every ask. (#727)
+* **Tooling:** With Debug logging on, `Hide reels with few likes` logs each Reels tab story it reads once, with its like, comment and play counts as numbers or "none", to find out whether a reel carries the comment and view counts a Fewest comments or Fewest views box would need. (#693)
 
 ## 0.28.0 (2026-12-12)
 

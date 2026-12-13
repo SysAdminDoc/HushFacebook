@@ -31,7 +31,9 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
+import app.morphe.extension.shared.settings.preference.LogBufferManager;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
@@ -64,6 +66,10 @@ public class ReelLikesTest {
         PauseForTests.resume();
         Settings.HIDE_FEW_LIKE_REELS.resetToDefault();
         Settings.REEL_LIKE_FLOOR.resetToDefault();
+        BaseSettings.DEBUG.resetToDefault();
+        ReelLikes.counts = ReelLikes.PROBED;
+        ReelLikes.forgetProbed();
+        LogBufferManager.clearLogBuffer();
         FeedFilterCounters.clear();
         HookStatus.clear();
     }
@@ -145,6 +151,52 @@ public class ReelLikesTest {
         assertEquals(250, ReelLikes.floor(" 250 "));
         assertEquals(1000, ReelLikes.floor("1000"));
         assertEquals(999_999, ReelLikes.floor("999999"));
+    }
+
+    /**
+     * With Debug logging on, each Reels tab story read is logged once with its like, comment and
+     * play counts, numbers or "none" (#693's probe), however often the tab reads it. Off, nothing.
+     */
+    @Test
+    public void debugLogsEachStorysCountsOnce() {
+        Map<Object, long[]> counts = new IdentityHashMap<>();
+        ReelLikes.counts = new ReelLikes.Counts() {
+            @Override
+            public long comments(Object story) {
+                return counts.containsKey(story) ? counts.get(story)[0] : -1;
+            }
+
+            @Override
+            public long plays(Object story) {
+                return counts.containsKey(story) ? counts.get(story)[1] : -1;
+            }
+        };
+        Settings.HIDE_FEW_LIKE_REELS.save(true);
+        Reel quiet = reel(40);
+        Reel busy = reel(2500);
+        Reel bare = reel(-1);
+        counts.put(quiet.story, new long[]{3, -1});
+        counts.put(busy.story, new long[]{0, 81_000});
+        List<Object> page = Arrays.asList(quiet, busy, bare);
+
+        filter(page);
+        String off = LogBufferManager.buildExportText();
+        assertEquals(off, 0, occurrences(off, "a Reels tab story has"));
+
+        BaseSettings.DEBUG.save(true);
+        filter(page);
+        filter(page);
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, ReelLikes.ROUTE + ": a Reels tab story has likes 40, comments 3, plays none"));
+        assertEquals(log, 1, occurrences(log, ReelLikes.ROUTE + ": a Reels tab story has likes 2500, comments 0, plays 81000"));
+        assertEquals(log, 1, occurrences(log, ReelLikes.ROUTE + ": a Reels tab story has likes none, comments none, plays none"));
+        assertEquals(log, 3, occurrences(log, "a Reels tab story has"));
+    }
+
+    private static int occurrences(String text, String part) {
+        int found = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) found++;
+        return found;
     }
 
     /** Paused, the switch reads off and the tab is stock. */
