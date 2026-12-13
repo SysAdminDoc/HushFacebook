@@ -1259,11 +1259,15 @@ internal fun hideAt(code: List<Instruction>): Int = code.indices.firstOrNull { a
     hides && holdsChild(code, at, registers!!.registerC)
 } ?: -1
 
-/** Where [code] shows a view of the screen again: its one setVisibility of a child of a view group. -1 unless there's exactly one. */
-internal fun showAt(code: List<Instruction>): Int = code.indices.filter { at ->
+/**
+ * Where [code] shows a view of the screen again: each setVisibility of a child of a view group. Up to
+ * 589 there's one; 590's handler (arm64 `LX/0YSI;->A05`, read 2026-12-13) puts back the visibilities
+ * it kept itself, child by child, and shows every child in a second loop when it kept none.
+ */
+internal fun showsAt(code: List<Instruction>): List<Int> = code.indices.filter { at ->
     val registers = code[at] as? FiveRegisterInstruction
     called(code[at])?.toString() == SET_VISIBILITY && registers != null && holdsChild(code, at, registers.registerC)
-}.singleOrNull() ?: -1
+}
 
 /** The window's viewer opening, which hides the screen, and the method that shows it again. */
 internal class ScreenRestore(val opening: Method, val shower: Method)
@@ -1278,14 +1282,14 @@ internal fun BytecodePatchContext.findScreenRestore(opening: Method): ScreenRest
     }
     val showers = classDefByStrings(VIEWER_CONTAINER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        .flatMap { holder -> holder.methods.filter { !isViewerOpening(it) && showAt(it.implementation?.instructions?.toList().orEmpty()) >= 0 } }
+        .flatMap { holder -> holder.methods.filter { !isViewerOpening(it) && showsAt(it.implementation?.instructions?.toList().orEmpty()).isNotEmpty() } }
     val shower = showers.singleOrNull()
         ?: refuse("expected one method loading \"$VIEWER_CONTAINER\" that shows the screen again, found ${showers.size}")
     return ScreenRestore(opening, shower)
 }
 
 /**
- * The extension hears each view the viewer hides before it's hidden, and the call that shows it
+ * The extension hears each view the viewer hides before it's hidden, and each call that shows one
  * again goes to the extension with the same view and visibility. The opening already took its
  * view id hook, so its hide is found again in the code as it is now.
  */
@@ -1296,12 +1300,15 @@ internal fun BytecodePatchContext.applyScreenRestore(restore: ScreenRestore) {
     opening.addInstructions(hide, "invoke-static/range { v$child .. v$child }, $HIDING")
 
     val shower = mutableClassDefBy(restore.shower.definingClass).findMutableMethodOf(restore.shower)
-    val show = showAt(shower.implementation!!.instructions.toList())
-    val registers = shower.getInstruction(show) as FiveRegisterInstruction
-    if (registers.registerC > 15 || registers.registerD > 15) {
+    val shows = showsAt(shower.implementation!!.instructions.toList())
+    val registers = shows.map { shower.getInstruction(it) as FiveRegisterInstruction }
+    if (registers.any { it.registerC > 15 || it.registerD > 15 }) {
         refuse("${shower.definingClass}->${shower.name} shows a view from past v15")
     }
-    shower.replaceInstruction(show, "invoke-static { v${registers.registerC}, v${registers.registerD} }, $SHOWN_AGAIN")
+    // Each show is replaced in place, so no index moves.
+    shows.zip(registers).forEach { (show, view) ->
+        shower.replaceInstruction(show, "invoke-static { v${view.registerC}, v${view.registerD} }, $SHOWN_AGAIN")
+    }
 }
 
 /**

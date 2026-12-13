@@ -69,6 +69,9 @@ class PictureInPictureFixtureTest {
     /** Builds whose Reels surface gate reads its answer straight off the settings, with no lambda cases. */
     private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55", "590.1.0.55.111")
 
+    /** Builds whose window handler puts back the visibilities it kept, then shows every view when it kept none (590 arm64 `LX/0YSI;->A05`). */
+    private val keptShowBuilds = setOf("590.1.0.55.111")
+
     private fun declaredBundles(): Map<String, List<File>> {
         val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
@@ -236,13 +239,18 @@ class PictureInPictureFixtureTest {
                 assertTrue("$name: the viewer opening hides no view of the screen", hidden >= 0)
                 val branchesTo = originalOpening.indices.filter { originalOpening[it] is OffsetInstruction }.map { originalOpening.target(it) }
                 assertTrue("$name: a branch lands on the viewer's hide, past the extension", hidden !in branchesTo)
-                val showers = viewers.flatMap { viewer -> viewer.methods.filter { !isViewerOpening(it) && showAt(it.code()) >= 0 } }
+                val showers = viewers.flatMap { viewer -> viewer.methods.filter { !isViewerOpening(it) && showsAt(it.code()).isNotEmpty() } }
                 assertEquals("$name: methods showing the screen again", 1, showers.size)
                 val shower = showers.single()
                 val originalShower = shower.code()
-                val shownAt = showAt(originalShower)
-                val shownView = originalShower[shownAt] as FiveRegisterInstruction
-                assertTrue("$name: the show takes its view or visibility from past v15", shownView.registerC <= 15 && shownView.registerD <= 15)
+                val shownAts = showsAt(originalShower)
+                // 590 puts back the visibilities it kept, and shows every view in a second loop when it kept none.
+                assertEquals("$name: the views shown again", if (version in keptShowBuilds) 2 else 1, shownAts.size)
+                val shownAt = shownAts.first()
+                shownAts.forEach { at ->
+                    val view = originalShower[at] as FiveRegisterInstruction
+                    assertTrue("$name: the show at $at takes its view or visibility from past v15", view.registerC <= 15 && view.registerD <= 15)
+                }
 
                 val endHolders = FixtureDex.classesHolding(bundle, VIDEO_COMPLETE_ANCHOR).filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
                 val end = videoCompletes(endHolders).single()
@@ -450,11 +458,16 @@ class PictureInPictureFixtureTest {
                 assertEquals("$name: the rest of Facebook's opening", originalOpening.size + 3, opened.size)
 
                 val shown = patchedOf(shower).code()
-                val showing = shown[shownAt] as FiveRegisterInstruction
-                assertEquals("$name: the show goes to the extension", SHOWN_AGAIN, shown[shownAt].call.toString())
-                assertEquals("$name: as a static call", Opcode.INVOKE_STATIC, shown[shownAt].opcode)
-                assertEquals("$name: the view and visibility handed over", listOf(shownView.registerC, shownView.registerD),
-                    listOf(showing.registerC, showing.registerD))
+                shownAts.forEach { at ->
+                    val view = originalShower[at] as FiveRegisterInstruction
+                    val showing = shown[at] as FiveRegisterInstruction
+                    assertEquals("$name: the show at $at goes to the extension", SHOWN_AGAIN, shown[at].call.toString())
+                    assertEquals("$name: as a static call", Opcode.INVOKE_STATIC, shown[at].opcode)
+                    assertEquals("$name: the view and visibility handed over at $at", listOf(view.registerC, view.registerD),
+                        listOf(showing.registerC, showing.registerD))
+                }
+                assertEquals("$name: Facebook's handler around the shows", originalShower.indices.filter { it !in shownAts }.map { originalShower[it].opcode },
+                    shown.indices.filter { it !in shownAts }.map { shown[it].opcode })
                 assertEquals("$name: the rest of Facebook's handler", originalShower.size, shown.size)
 
                 // #578: the extension's stubs close the window's viewer and open it again through helpers in Facebook's classes.
