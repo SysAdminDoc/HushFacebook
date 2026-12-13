@@ -29,6 +29,12 @@ import org.junit.Test
  * fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class PostCountsFixtureTest {
+    /**
+     * Builds whose Share plugin hands the count to a static (Resources, session, Integer) -> String relay
+     * that calls the builder (590's `LX/01yN;->A04`, the builder `A06` with a trailing boolean).
+     */
+    private val relayBuilds = setOf("590.1.0.55.111")
+
     private fun Method.code() = implementation!!.instructions.toList()
 
     private fun Method.sameSignatureAs(other: MethodReference) =
@@ -46,10 +52,15 @@ class PostCountsFixtureTest {
                 val name = bundle.name
                 val plugin = FixtureDex.classes(bundle, setOf(REPOST_BUTTON_PLUGIN))[REPOST_BUTTON_PLUGIN]
                 assertNotNull("$name: no $REPOST_BUTTON_PLUGIN", plugin)
-                val calls = countTextCalls(plugin!!)
-                assertEquals("$name: (Resources, Integer, int) -> String calls in the Share plugin", 1, calls.size)
+                val lookup = { type: String -> FixtureDex.classes(bundle, setOf(type))[type] }
+                val relays = countTextRelays(plugin!!, lookup)
+                assertEquals("$name: whether the Share plugin hands the count to a relay first", version in relayBuilds, relays.isNotEmpty())
+                val calls = countTextCalls(plugin, lookup)
+                assertEquals("$name: count builder calls in the Share plugin or its relay", 1, calls.size)
                 val call = calls.single()
                 val owner = FixtureDex.classes(bundle, setOf(call.definingClass)).getValue(call.definingClass)
+                val relayClasses = relays.map { it.definingClass }.distinct().filter { it != owner.type }
+                    .map { FixtureDex.classes(bundle, setOf(it)).getValue(it) }
                 val builder = owner.methods.single { it.sameSignatureAs(call) }
                 assertTrue("$name: the builder isn't static with \"\" and a plural lookup", isCountTextBuilder(builder))
 
@@ -64,16 +75,16 @@ class PostCountsFixtureTest {
                 assertEquals("$name: \"\" isn't returned right away", Opcode.RETURN_OBJECT, original[empty + 1].opcode)
                 assertEquals("$name: \"\" goes out in another register",
                     (original[empty] as OneRegisterInstruction).registerA, (original[empty + 1] as OneRegisterInstruction).registerA)
-                // Negative control: the plugin method that calls the builder is no builder itself.
-                val callers = plugin.methods.filter { method ->
+                // Negative control: the plugin or relay method that calls the builder is no builder itself.
+                val callers = (plugin.methods + relays).filter { method ->
                     method.implementation?.instructions?.any {
                         ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref -> isCountTextShape(ref) } == true
                     } == true
                 }
-                assertTrue("$name: no plugin method calls the builder", callers.isNotEmpty())
+                assertTrue("$name: no plugin or relay method calls the builder", callers.isNotEmpty())
                 assertFalse("$name: the builder check takes its caller", callers.any(::isCountTextBuilder))
 
-                val context = PatchContexts.of(listOf(plugin, owner))
+                val context = PatchContexts.of(listOf(plugin, owner) + relayClasses)
                 context.hidePostCounts()
                 val patched = context.mutableClassDefBy(owner.type).methods.single { it.sameSignatureAs(call) }.code()
                 assertEquals("$name: five instructions added", original.size + 5, patched.size)
