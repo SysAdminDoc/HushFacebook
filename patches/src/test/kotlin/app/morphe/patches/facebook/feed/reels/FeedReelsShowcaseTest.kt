@@ -451,7 +451,7 @@ class FeedReelsShowcaseTest {
                     it.name == row.render.name &&
                         it.parameterTypes.map(CharSequence::toString) == row.render.parameterTypes.map(CharSequence::toString)
                 }.implementation!!.instructions.toList()
-                assertEquals("$name: nine instructions added", original.size + 9, patched.size)
+                assertEquals("$name: seven instructions added", original.size + 7, patched.size)
                 // Each hook's original index and length; an index moves down by every hook put in at or before it.
                 val inserts = listOf(row.hookAt to 2, slot - 1 to 3, icon + 1 to 2)
                 fun hookAt(at: Int) = at + inserts.filter { it.first < at }.sumOf { it.second }
