@@ -468,12 +468,20 @@ class OpenCommentsFixtureTest {
                     (it as? OneRegisterInstruction)?.registerA == sheet.numberArgument
                 }
                 assertEquals("$name: the helper's number", sheet.number, (numberWrite as NarrowLiteralInstruction).narrowLiteral)
-                // 587 takes the reel's feedback in v4: the helper hands null, and the builder reads the props' own.
-                val feedbackWrite = helperCode.subList(0, helperCode.indexOf(buildCall as Instruction)).last {
-                    (it as? OneRegisterInstruction)?.registerA == 4
-                }
+                // 587 takes the reel's feedback in v4 (v5 from 590): the helper hands null, and the builder reads the props' own.
+                val beforeBuild = helperCode.subList(0, helperCode.indexOf(buildCall as Instruction))
+                val feedbackWrite = beforeBuild.last { (it as? OneRegisterInstruction)?.registerA == sheet.feedbackArgument }
                 assertEquals("$name: the helper's feedback", listOf(Opcode.CONST_4, 0),
                     listOf(feedbackWrite.opcode, (feedbackWrite as NarrowLiteralInstruction).narrowLiteral))
+                // Every argument the builder types as the reel gets the reel: v3, and from 590 v4 copied from it.
+                val reelArguments = sheet.build.parameterTypes.withIndex().filter { it.value.toString() == itemType }.map { it.index }
+                assertEquals("$name: where the builder takes the reel", if (sheet.build.parameterTypes.size == 21) listOf(3, 4) else listOf(3),
+                    reelArguments)
+                for (argument in reelArguments.drop(1)) {
+                    val copy = beforeBuild.last { (it as? OneRegisterInstruction)?.registerA == argument }
+                    assertEquals("$name: the reel again in v$argument", listOf(Opcode.MOVE_OBJECT, 3),
+                        listOf(copy.opcode, (copy as TwoRegisterInstruction).registerB))
+                }
                 val calls = helperCode.mapNotNull { it.call?.let(::key) }
                 listOf(sheet.surface, sheet.story, sheet.merge, sheet.wrap, sheet.build, sheet.show).map(::key).forEach {
                     assertTrue("$name: the helper never calls $it", it in calls)
@@ -487,8 +495,10 @@ class OpenCommentsFixtureTest {
                     helperCode.subList(storyAt - 4, storyAt).map { it.opcode })
                 assertEquals("$name: the holder made", sheet.holder, (helperCode[storyAt - 3] as ReferenceInstruction).reference.toString())
                 assertEquals("$name: the holder's constructor called", key(anchors.holderInit), helperCode[storyAt - 1].call?.let(::key))
-                // 587's builder takes the props in v6 (the feedback moved ahead of the surface), so v7 holds the null.
-                assertEquals("$name: the reel and a null Integer handed to it", listOf(6, 3, 7),
+                // 587's builder takes the props in v6 (the feedback moved ahead of the surface), so v7 holds the null;
+                // 590's second reel moves both one on.
+                assertEquals("$name: where the props go", if (sheet.build.parameterTypes.size == 21) 7 else 6, sheet.propsArgument)
+                assertEquals("$name: the reel and a null Integer handed to it", listOf(sheet.propsArgument, 3, sheet.propsArgument + 1),
                     (helperCode[storyAt - 1] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
                 val sheetStub = context.mutableClassDefBy(REEL_GESTURES).methods.single { it.name == SHEET_STUB }.code()
                 val handOff = sheetStub.single { it.call?.name == SHEET_HELPER } as RegisterRangeInstruction

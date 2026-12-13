@@ -167,10 +167,10 @@ internal class LongPressHook(val invoke: Method, val unit: FieldReference, val c
 
 /**
  * The calls the Comment button's click makes to build the comment sheet and show it, and the log
- * names and number it hands the builder: [build] takes the context, the view, the session, the reel,
- * the reel's feedback (null here), the environment's [surface], the reel's props ([wrap] of [merge] of
- * the reel and its holder's [story]) and the viewer config among nulls. Each invoke is written in its
- * range form.
+ * names and number it hands the builder: [build] takes the context, the view, the session, the reel
+ * (twice from 590), the reel's feedback (null here), the environment's [surface], the reel's props
+ * ([wrap] of [merge] of the reel and its holder's [story]) and the viewer config among nulls. Each
+ * invoke is written in its range form.
  */
 internal class SheetCalls(
     val build: MethodReference,
@@ -186,20 +186,34 @@ internal class SheetCalls(
 ) {
     val environment: String get() = surface.definingClass
     val holder: String get() = story.definingClass
-    val config: String get() = build.parameterTypes[CONFIG_ARGUMENT].toString()
+    val config: String get() = build.parameterTypes[configArgument].toString()
 
     /** How many arguments the builder takes, and where its number goes. */
     val arguments: Int get() = build.parameterTypes.size
     val numberArgument: Int get() = numberArgumentOf(build)
+
+    /** 1 when the builder takes the reel a second time right after the first (590), 0 before. */
+    val repeatsReel: Int get() = repeatsReelOf(build)
+
+    /** Where the builder takes the feedback, the surface, the props, the config and the two log names. */
+    val feedbackArgument: Int get() = FEEDBACK_ARGUMENT + repeatsReel
+    val surfaceArgument: Int get() = SURFACE_ARGUMENT + repeatsReel
+    val propsArgument: Int get() = PROPS_ARGUMENT + repeatsReel
+    val configArgument: Int get() = CONFIG_ARGUMENT + repeatsReel
+    val nameArguments: List<Int> get() = NAME_ARGUMENTS.map { it + repeatsReel }
 }
 
 /** Where [build] takes its number: right before the two booleans it ends with. */
 private fun numberArgumentOf(build: MethodReference) = build.parameterTypes.size - 3
 
+/** How many arguments [build], a comment sheet builder, takes past [SHEET_BUILD_SIZE]: the reel's second copy from 590. */
+private fun repeatsReelOf(build: MethodReference) = build.parameterTypes.size - SHEET_BUILD_SIZE
+
 /**
  * Where the comment sheet's builder takes the reel's feedback, the surface, the props, the viewer
  * config and its two log names. 587 moved the feedback from argument 8 to 4, ahead of the surface
- * and the props, and left the rest where 586 had them.
+ * and the props, and left the rest where 586 had them. 590 (`LX/0D79;->A00`, read 2026-12-12) takes
+ * the reel again at 4, which the click hands the same reel, and moves each of these one further on.
  */
 private const val FEEDBACK_ARGUMENT = 4
 private const val SURFACE_ARGUMENT = 5
@@ -208,7 +222,7 @@ private const val CONFIG_ARGUMENT = 11
 private val NAME_ARGUMENTS = listOf(12, 13)
 
 // 585 put a List after the four log names (the click passes null), so the builder takes 20 arguments
-// with the number at 17.
+// with the number at 17. 590's second reel makes it 21.
 private const val SHEET_BUILD_SIZE = 20
 
 private val STATIC_INVOKES = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
@@ -230,16 +244,19 @@ private fun rangeInvoke(call: Instruction) = when (call.opcode) {
 
 /**
  * The comment sheet's builder as [click] calls it, once, with its shape checked: the context, the
- * view, the session and the reel ([itemType]) first, the reel's feedback, the surface and the props
- * (objects), the two comments, the composer action and the search prompt, the config, four log names,
- * a List, then a number and two booleans.
+ * view, the session and the reel ([itemType]) first, from 590 the reel again, then the reel's
+ * feedback, the surface and the props (objects), the two comments, the composer action and the search
+ * prompt, the config, four log names, a List, then a number and two booleans.
  */
 private fun isSheetBuild(call: MethodReference, itemType: String): Boolean {
     val types = call.parameters()
-    return types.size == SHEET_BUILD_SIZE && types.take(4) == listOf(CONTEXT, VIEW, FB_USER_SESSION, itemType) &&
-        listOf(FEEDBACK_ARGUMENT, SURFACE_ARGUMENT, PROPS_ARGUMENT, CONFIG_ARGUMENT).all { types[it].startsWith("L") } &&
-        types[7] == GRAPHQL_COMMENT && types[8] == GRAPHQL_COMMENT && types[9] == COMPOSER_ACTION &&
-        types[10] == SEARCH_PROMPT && types.subList(12, 16).all { it == STRING } && types[16] == LIST &&
+    val again = repeatsReelOf(call)
+    if (again !in 0..1 || types.take(4) != listOf(CONTEXT, VIEW, FB_USER_SESSION, itemType)) return false
+    if (again == 1 && types[4] != itemType) return false
+    fun at(argument: Int) = types[argument + again]
+    return listOf(FEEDBACK_ARGUMENT, SURFACE_ARGUMENT, PROPS_ARGUMENT, CONFIG_ARGUMENT).all { at(it).startsWith("L") } &&
+        at(7) == GRAPHQL_COMMENT && at(8) == GRAPHQL_COMMENT && at(9) == COMPOSER_ACTION &&
+        at(10) == SEARCH_PROMPT && (12 until 16).all { at(it) == STRING } && at(16) == LIST &&
         types.takeLast(3) == listOf("I", "Z", "Z") && call.returnType.startsWith("L")
 }
 
@@ -269,7 +286,7 @@ internal fun sheetCalls(click: Method, itemType: String): SheetCalls {
     val build = code[buildAt].methodReference()!!
     val first = (code[buildAt] as? RegisterRangeInstruction)?.startRegister
         ?: refuse("$where builds the comment sheet without a register range")
-    val names = NAME_ARGUMENTS.map { literalBefore(code, buildAt, first + it) as? String }
+    val names = NAME_ARGUMENTS.map { literalBefore(code, buildAt, first + it + repeatsReelOf(build)) as? String }
     val number = literalBefore(code, buildAt, first + numberArgumentOf(build)) as? Int
     if (names.any { it == null } || number == null) refuse("$where hands the comment sheet's builder no constant log names and number")
 
@@ -281,8 +298,8 @@ internal fun sheetCalls(click: Method, itemType: String): SheetCalls {
     val (_, show) = distinct("call showing the sheet (${CONTEXT}, ${build.returnType})") { call, it ->
         call.opcode in STATIC_INVOKES && it.parameters() == listOf(CONTEXT, build.returnType)
     }
-    val surfaceType = build.parameterTypes[SURFACE_ARGUMENT].toString()
-    val propsType = build.parameterTypes[PROPS_ARGUMENT].toString()
+    val surfaceType = build.parameterTypes[SURFACE_ARGUMENT + repeatsReelOf(build)].toString()
+    val propsType = build.parameterTypes[PROPS_ARGUMENT + repeatsReelOf(build)].toString()
     val (surfaceCall, surface) = distinct("call answering the sheet's surface ($surfaceType)") { call, it ->
         rangeInvoke(call) != null && it.parameterTypes.isEmpty() && it.returnType == surfaceType
     }
@@ -787,17 +804,17 @@ internal fun BytecodePatchContext.applyGestureAnchors(anchors: GestureAnchors) {
 }
 
 /**
- * The builder's arguments from the comments on, in v7 up to its last: the config, the click's own log
- * names and number, and null or false for the rest. The click passes sometimes a search prompt and null
- * for the List.
+ * The builder's arguments from the comments on, in the register after the props up to its last: the
+ * config, the click's own log names and number, and null or false for the rest. The click passes
+ * sometimes a search prompt and null for the List.
  */
-private fun sheetArguments(sheet: SheetCalls): String = (PROPS_ARGUMENT + 1 until sheet.arguments).joinToString("\n") { argument ->
+private fun sheetArguments(sheet: SheetCalls): String = (sheet.propsArgument + 1 until sheet.arguments).joinToString("\n") { argument ->
     val register = "v$argument"
     val zero = if (argument < 16) "const/4" else "const/16"
     when (argument) {
-        CONFIG_ARGUMENT -> "move-object/from16 $register, p5"
-        in NAME_ARGUMENTS -> {
-            val name = sheet.names[NAME_ARGUMENTS.indexOf(argument)].replace("\\", "\\\\").replace("\"", "\\\"")
+        sheet.configArgument -> "move-object/from16 $register, p5"
+        in sheet.nameArguments -> {
+            val name = sheet.names[sheet.nameArguments.indexOf(argument)].replace("\\", "\\\\").replace("\"", "\\\"")
             "const-string $register, \"$name\""
         }
         sheet.numberArgument -> "const $register, ${sheet.number}"
@@ -810,14 +827,21 @@ private fun sheetArguments(sheet: SheetCalls): String = (PROPS_ARGUMENT + 1 unti
  * story holder and the config): it builds the comment sheet with the values the click passes, shows
  * it, and answers whether there was one. v0 up are the builder's arguments, one register each. With no story holder
  * it makes one from the reel with [holderInit], as Facebook does for a reel it has no story for yet;
- * v7 is free until the arguments fill it. The feedback (v4) goes in null: the click passes the
- * button's copy of the reel's feedback, but the builder takes the props' own when it gets none.
+ * the register after the props is free until the arguments fill it. The reel goes in v3, and again
+ * in v4 for a builder that takes it twice (590). The feedback (v4, v5 from 590) goes in null: the
+ * click passes the button's copy of the reel's feedback, but the builder takes the props' own when it
+ * gets none.
  */
 private fun sheetHelper(sheet: SheetCalls, types: List<String>, holderInit: Method): MutableMethod {
     val build = sheet.build
     val surface = sheet.surface
     val story = sheet.story
     val holder = "${sheet.holder}-><init>(${holderInit.parameterTypes.joinToString("")})V"
+    val reelAgain = if (sheet.repeatsReel == 1) "move-object v4, v3" else ""
+    val feedback = sheet.feedbackArgument
+    val surfaced = sheet.surfaceArgument
+    val props = sheet.propsArgument
+    val spare = props + 1
     return ImmutableMethod(
         REEL_GESTURES,
         SHEET_HELPER,
@@ -836,22 +860,23 @@ private fun sheetHelper(sheet: SheetCalls, types: List<String>, holderInit: Meth
                 move-result-object v0
                 move-object/from16 v2, p1
                 move-object/from16 v3, p2
-                const/4 v4, 0x0
-                move-object/from16 v5, p3
-                ${sheet.surfaceInvoke} { v5 .. v5 }, ${surface.key()}
-                move-result-object v5
-                move-object/from16 v6, p4
-                if-nez v6, :holder
-                new-instance v6, ${sheet.holder}
-                const/4 v7, 0x0
-                invoke-direct { v6, v3, v7 }, $holder
+                $reelAgain
+                const/4 v$feedback, 0x0
+                move-object/from16 v$surfaced, p3
+                ${sheet.surfaceInvoke} { v$surfaced .. v$surfaced }, ${surface.key()}
+                move-result-object v$surfaced
+                move-object/from16 v$props, p4
+                if-nez v$props, :holder
+                new-instance v$props, ${sheet.holder}
+                const/4 v$spare, 0x0
+                invoke-direct { v$props, v3, v$spare }, $holder
                 :holder
-                ${sheet.storyInvoke} { v6 .. v6 }, ${story.key()}
-                move-result-object v6
-                invoke-static { v3, v6 }, ${sheet.merge.key()}
-                move-result-object v6
-                invoke-static { v6 }, ${sheet.wrap.key()}
-                move-result-object v6
+                ${sheet.storyInvoke} { v$props .. v$props }, ${story.key()}
+                move-result-object v$props
+                invoke-static { v3, v$props }, ${sheet.merge.key()}
+                move-result-object v$props
+                invoke-static { v$props }, ${sheet.wrap.key()}
+                move-result-object v$props
 ${sheetArguments(sheet)}
                 invoke-static/range { v0 .. v${sheet.arguments - 1} }, ${build.key()}
                 move-result-object v1
