@@ -188,4 +188,30 @@ public class MenuPanelTest {
         SettingsContextRule.withoutContext(() -> bloks[0] = MenuPanel.bloksMenu(true));
         assertTrue("before the settings are ready the page is the server's", bloks[0]);
     }
+
+    /**
+     * #727: Facebook's own Menu page asks the same flag once more as it's created, and a yes fills the
+     * page with the Bloks Menu inside a native shell, so a swapped panel and page still showed the
+     * Bloks one and no Menu hook ran. That answer turns into Facebook's own Menu too, counted under its
+     * own reason, and is the server's with every switch off, paused, or before the settings are ready.
+     */
+    @Test
+    public void theNativeMenuPagesBloksShellGetsFacebooksOwnMenuToo() {
+        assertFalse(MenuPanel.bloksShell(true));
+        assertEquals(MenuPanel.ROUTE + ": 1 lists, 1 items, 1 removed. Last reason: " + MenuPanel.SWAPPED_SHELL
+                        + ". Removed: " + MenuPanel.SWAPPED_SHELL + " 1",
+                line(FeedFilterCounters.report(), MenuPanel.ROUTE));
+        assertFalse("a native page stays native", MenuPanel.bloksShell(false));
+
+        allSwitchesOff();
+        assertTrue(MenuPanel.bloksShell(true));
+        Settings.HIDDEN_MENU_TILES.save("dating");
+        assertFalse("a hidden tile alone swaps the shell", MenuPanel.bloksShell(true));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue(MenuPanel.bloksShell(true));
+        PauseForTests.resume();
+        boolean[] bloks = {false};
+        SettingsContextRule.withoutContext(() -> bloks[0] = MenuPanel.bloksShell(true));
+        assertTrue("before the settings are ready the shell is the server's", bloks[0]);
+    }
 }

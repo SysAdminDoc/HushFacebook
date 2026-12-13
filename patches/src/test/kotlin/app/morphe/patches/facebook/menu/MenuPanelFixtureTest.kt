@@ -41,6 +41,8 @@ class MenuPanelFixtureTest {
         "585.0.0.47.54" to 0x101019f0058167fL,
         "586.0.0.52.53" to 0x101019f005816c8L,
         "589.0.0.103.55" to 0x1010196005816e1L,
+        // 590's panel setup (arm64 `LX/025z;->A02`) and factory, read 2026-12-13.
+        "590.1.0.55.111" to 0x1010195005816e6L,
     )
 
     /** The flag [bundle]'s build asks, by the version in its name. */
@@ -159,10 +161,66 @@ class MenuPanelFixtureTest {
         assertTrue("no declared build has a fixture bundle", checked.isNotEmpty())
     }
 
+    /**
+     * #727: Facebook's own Menu page asks the flag again as it's created, and a yes fills it with the
+     * Bloks Menu inside a native shell. Its answer goes to the extension too, on every declared bundle.
+     */
+    @Test
+    fun `each declared bundle asks the extension whether the Menu page holds the Bloks Menu`() {
+        val versions = Fixtures.versions()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
+        val checked = mutableMapOf<String, String>()
+        for (bundle in bundles) {
+            val name = bundle.name
+            val pages = FixtureDex.classesHolding(bundle, MENU_PAGE_NAME).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
+            val built = pages.flatMap { it.methods }.flatMap { method ->
+                method.implementation?.instructions?.toList().orEmpty()
+                    .filter { it.opcode == Opcode.NEW_INSTANCE }
+                    .map { ((it as ReferenceInstruction).reference as TypeReference).type }
+            }.toSet()
+            val loaders = FixtureDex.classesHolding(bundle, BOOKMARKS_MENU_QUERY)
+            val context = PatchContexts.of(
+                (pages + loaders + FixtureDex.classes(bundle, built).values).distinctBy { it.type },
+            )
+            val creates = context.menuPageCreates()
+            assertEquals("$name: Menu page creates ${creates.map { "${it.definingClass}->${it.name}" }}", 1, creates.size)
+            val method = creates.single()
+            val code = method.code()
+            val shells = context.bloksMenuShells()
+            val answer = bloksShellAnswer(method, shells::contains)
+            assertNotNull("$name: ${method.definingClass}->${method.name} doesn't ask once whether to build a Bloks Menu shell " +
+                "(shells $shells)", answer)
+            val register = (code[answer!!] as OneRegisterInstruction).registerA
+
+            context.askAboutBloksMenuShell()
+            val patched = context.mutableClassDefBy(method.definingClass).methods.single { it.name == method.name }.code()
+            assertEquals("$name: two instructions added", code.size + 2, patched.size)
+            val ask = patched[answer + 1]
+            assertEquals("$name: the extension asked", BLOKS_SHELL, ask.called()?.toString())
+            assertEquals("$name: handed the answer",
+                listOf(Opcode.INVOKE_STATIC_RANGE, register, 1),
+                listOf(ask.opcode, (ask as RegisterRangeInstruction).startRegister, ask.registerCount))
+            assertEquals("$name: its answer back in the same register",
+                listOf(Opcode.MOVE_RESULT, register),
+                listOf(patched[answer + 2].opcode, (patched[answer + 2] as OneRegisterInstruction).registerA))
+            val test = patched.drop(answer + 3).first { it.opcode != Opcode.CONST_4 && it.opcode != Opcode.CONST_16 }
+            assertEquals("$name: Facebook's test of that register comes next", listOf(Opcode.IF_EQZ, register),
+                listOf(test.opcode, (test as OneRegisterInstruction).registerA))
+            val shell = patched.drop(answer + 3).first { it.opcode == Opcode.NEW_INSTANCE }
+            val shellType = ((shell as ReferenceInstruction).reference as TypeReference).type
+            assertTrue("$name: a yes still builds the shell, built $shellType", shellType in shells)
+            val rest = patched.filterIndexed { index, _ -> index != answer + 1 && index != answer + 2 }
+            assertEquals("$name: the rest is Facebook's", code.map { it.opcode }, rest.map { it.opcode })
+            checked[name] = "${method.definingClass}->${method.name} answer at $answer in v$register, shell $shellType"
+        }
+        assertEquals("a declared bundle went unchecked: $checked", bundles.map { it.name }.toSet(), checked.keys)
+        assertTrue("no declared build has a fixture bundle", checked.isNotEmpty())
+    }
+
     @Test
     fun `the extension has the hooks the patch calls`() {
         val methods = ExtensionDex.classDef("$EXTENSION_PACKAGE/menu/MenuPanel;").methods
-        for ((name, shape) in listOf("bloksPanel" to BLOKS_PANEL, "bloksMenu" to BLOKS_MENU)) {
+        for ((name, shape) in listOf("bloksPanel" to BLOKS_PANEL, "bloksMenu" to BLOKS_MENU, "bloksShell" to BLOKS_SHELL)) {
             val hook = methods.singleOrNull { it.name == name }
             assertNotNull("the extension has no MenuPanel.$name", hook)
             assertEquals("$name's shape", shape,

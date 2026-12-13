@@ -43,6 +43,9 @@ public final class MenuPanel {
     /** What a Bloks Menu page turned into Facebook's own Menu is counted under. */
     static final String SWAPPED_PAGE = "Bloks Menu page";
 
+    /** What a Menu page whose Bloks Menu was turned into Facebook's own is counted under. */
+    static final String SWAPPED_SHELL = "Bloks Menu in the Menu page";
+
     private MenuPanel() {
     }
 
@@ -62,6 +65,15 @@ public final class MenuPanel {
      */
     public static boolean bloksMenu(boolean facebooks) {
         return ownMenu(facebooks, SWAPPED_PAGE, "the Menu page");
+    }
+
+    /**
+     * Injection point, where Facebook's own Menu page is created, right after the server answered
+     * [facebooks] to whether the page holds the Bloks Menu in a native shell (#727). Answers as
+     * {@link #bloksPanel} does. Never throws.
+     */
+    public static boolean bloksShell(boolean facebooks) {
+        return ownMenu(facebooks, SWAPPED_SHELL, "the Menu page's content");
     }
 
     private static boolean ownMenu(boolean facebooks, String reason, String where) {

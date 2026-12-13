@@ -1371,7 +1371,8 @@ public class PausedHooksTest {
                 MenuSectionsForTests::keepsSettingsOpen,
                 () -> !MenuPanel.bloksPanel(true),
                 () -> !MenuPanel.bloksMenu(true),
-                () -> MenuShortcuts.shown(5) != 5));
+                () -> MenuShortcuts.shown(5) != 5,
+                () -> !MenuPanel.bloksShell(true)));
         // Edits' header flag and both shapes of its pill request, the Threads cross-posting
         // onboarding and the share sheet's Threads and Muse items, the Meta Verified sheet and label, an avatar
         // sticker upsell, Imagine's post button, composer capability and Create story tile, and the

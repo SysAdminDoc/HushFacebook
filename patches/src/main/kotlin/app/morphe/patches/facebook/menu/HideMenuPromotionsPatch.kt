@@ -249,6 +249,11 @@ val hideMenuPromotionsPatch = patch(
         askAboutBloksPanel()
         askAboutBloksMenuPage()
         try {
+            askAboutBloksMenuShell()
+        } catch (failure: PatchException) {
+            patchLog.warning("${failure.message}. An account the server gives the Bloks Menu may still get it in the Menu page.")
+        }
+        try {
             childGetters(bloksNodes()).forEach { getter ->
                 mutableClassDefBy(getter.definingClass).methods.single {
                     it.name == getter.name && isChildGetter(it)
