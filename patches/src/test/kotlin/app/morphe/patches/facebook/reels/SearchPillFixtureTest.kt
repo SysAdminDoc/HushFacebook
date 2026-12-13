@@ -38,10 +38,13 @@ class SearchPillFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
     /** Whether the build makes the empty answer with its constructor (589's early 707827143 build inlined 588's static). */
-    private val emptyConstructed = mapOf("589.0.0.103.55" to false)
+    private val emptyConstructed = mapOf("589.0.0.103.55" to false, "590.1.0.55.111" to false)
 
-    /** Callers of the comment pill builder that are handed the prompt rather than reading it. */
-    private val pillRows = mapOf("589.0.0.103.55" to 1)
+    /** Callers of the comment pill builder that are handed the prompt rather than reading it (590 arm64 read 2026-12-13). */
+    private val pillRows = mapOf("589.0.0.103.55" to 1, "590.1.0.55.111" to 1)
+
+    /** The builds whose search bar wrappers are asked by two Reels headers (590 arm64 `LX/06s2;->A16` and `LX/0vTL;->render`). */
+    private val twoHeaderBuilds = setOf("590.1.0.55.111")
 
     @Test
     fun `each declared build's pill builder answers through the extension`() {
@@ -190,11 +193,12 @@ class SearchPillFixtureTest {
                     .filter { !it.definingClass.startsWith("L$EXTENSION_PACKAGE") }
                 assertTrue("$name: header builders holding $SEARCH_BAR and $SEARCH_BAR_SEND: ${headers.size}", headers.size <= 1)
                 val jumped = headers.isNotEmpty()
-                val (header, adds) = if (jumped) {
+                val wrapperTypes = mutableSetOf<String>()
+                val parts: List<Pair<Method, List<Int>>> = if (jumped) {
                     val header = headers.single()
-                    header to listOf(SEARCH_BAR, SEARCH_BAR_SEND).map { literal ->
+                    listOf(header to listOf(SEARCH_BAR, SEARCH_BAR_SEND).map { literal ->
                         partAddAfter(header, literal) ?: throw AssertionError("$name: nothing adds the part built after $literal")
-                    }
+                    })
                 } else {
                     // 586: each part's wrapper holds its own tag, and one method of their class asks
                     // both and adds each answer right away.
@@ -204,53 +208,61 @@ class SearchPillFixtureTest {
                         assertEquals("$name: static wrappers holding $literal", 1, found.size)
                         found.single()
                     }
+                    wrapperTypes += wrappers.map { it.definingClass }
                     val home = wrappers.first().definingClass
+                    // 590 keeps each wrapper in a class of its own and asks both from two Reels headers
+                    // (arm64 `LX/06s2;->A16`, the sticky header, and `LX/0vTL;->render`, read 2026-12-13).
                     val callers = FixtureDex.classes(bundle, setOf(home)).getValue(home).methods
                         .filter { method -> wrappers.all { callsBuilder(method, it) } }
-                    assertEquals("$name: methods asking both wrappers", 1, callers.size)
-                    val caller = callers.single()
-                    caller to wrappers.map {
-                        partAddAfterCall(caller, it) ?: throw AssertionError("$name: nothing adds what ${it.name} answers")
+                        .ifEmpty { FixtureDex.methodsWhere(bundle, { true }) { method -> wrappers.all { callsBuilder(method, it) } } }
+                    assertEquals("$name: methods asking both wrappers", if (version in twoHeaderBuilds) 2 else 1, callers.size)
+                    callers.map { caller ->
+                        caller to wrappers.map {
+                            partAddAfterCall(caller, it) ?: throw AssertionError("$name: nothing adds what ${it.name} answers")
+                        }
                     }
                 }
-                val original = header.code()
-
-                // Positive controls: both parts go in through one call, which skips a null part first
-                // thing. Up to 585 Facebook jumps straight to each add, so a hook put in front would be passed by.
-                val calls = adds.map { original[it].call }.toSet()
-                assertEquals("$name: the bar and the button go in through different calls", 1, calls.size)
-                val callee = (original[adds.first()] as ReferenceInstruction).reference as MethodReference
-                val row = FixtureDex.classes(bundle, setOf(callee.definingClass)).getValue(callee.definingClass)
-                val add = row.methods.single {
-                    it.name == callee.name && it.parameterTypes.map(CharSequence::toString) ==
-                        callee.parameterTypes.map(CharSequence::toString)
-                }
-                val first = add.code().first()
-                assertEquals("$name: the add doesn't test its part first", Opcode.IF_EQZ, first.opcode)
-                assertEquals("$name: the add's first test isn't of its part", add.implementation!!.registerCount - 1,
-                    (first as OneRegisterInstruction).registerA)
-                if (jumped) assertTrue("$name: no jump lands on the adds", adds.all { it in landings(original) })
-
-                val owner = FixtureDex.classes(bundle, setOf(header.definingClass)).getValue(header.definingClass)
-                val context = PatchContexts.of(listOf(owner))
+                val classes = FixtureDex.classes(bundle, parts.map { it.first.definingClass }.toSet() + wrapperTypes)
+                val context = PatchContexts.of(classes.values.toList())
                 context.hideSearchBar()
-                val patched = context.mutableClassDefBy(owner.type).methods.single {
-                    it.name == header.name && it.returnType == header.returnType &&
-                        it.parameterTypes.map(CharSequence::toString) == header.parameterTypes.map(CharSequence::toString)
-                }.code()
-                assertEquals("$name: three instructions added per part", original.size + 6, patched.size)
-                val hooks = adds.sorted().mapIndexed { n, at -> at + 3 * n }
-                for (hook in hooks) {
-                    assertEquals("$name: shape of the hook at $hook",
-                        listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL),
-                        patched.subList(hook, hook + 4).map { it.opcode })
-                    assertEquals("$name: the extension is asked", SEARCH_BAR_PART, patched[hook].call)
-                    assertEquals("$name: and Facebook's add follows", calls.single(), patched[hook + 3].call)
+                for ((header, adds) in parts) {
+                    val original = header.code()
+
+                    // Positive controls: both parts go in through one call, which skips a null part first
+                    // thing. Up to 585 Facebook jumps straight to each add, so a hook put in front would be passed by.
+                    val calls = adds.map { original[it].call }.toSet()
+                    assertEquals("$name: the bar and the button go in through different calls", 1, calls.size)
+                    val callee = (original[adds.first()] as ReferenceInstruction).reference as MethodReference
+                    val row = FixtureDex.classes(bundle, setOf(callee.definingClass)).getValue(callee.definingClass)
+                    val add = row.methods.single {
+                        it.name == callee.name && it.parameterTypes.map(CharSequence::toString) ==
+                            callee.parameterTypes.map(CharSequence::toString)
+                    }
+                    val first = add.code().first()
+                    assertEquals("$name: the add doesn't test its part first", Opcode.IF_EQZ, first.opcode)
+                    assertEquals("$name: the add's first test isn't of its part", add.implementation!!.registerCount - 1,
+                        (first as OneRegisterInstruction).registerA)
+                    if (jumped) assertTrue("$name: no jump lands on the adds", adds.all { it in landings(original) })
+
+                    val owner = classes.getValue(header.definingClass)
+                    val patched = context.mutableClassDefBy(owner.type).methods.single {
+                        it.name == header.name && it.returnType == header.returnType &&
+                            it.parameterTypes.map(CharSequence::toString) == header.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                    assertEquals("$name: three instructions added per part", original.size + 6, patched.size)
+                    val hooks = adds.sorted().mapIndexed { n, at -> at + 3 * n }
+                    for (hook in hooks) {
+                        assertEquals("$name: shape of the hook at $hook",
+                            listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL),
+                            patched.subList(hook, hook + 4).map { it.opcode })
+                        assertEquals("$name: the extension is asked", SEARCH_BAR_PART, patched[hook].call)
+                        assertEquals("$name: and Facebook's add follows", calls.single(), patched[hook + 3].call)
+                    }
+                    if (jumped) assertTrue("$name: Facebook's jumps don't reach the hooks", hooks.all { it in landings(patched) })
+                    val hookParts = hooks.flatMap { listOf(it, it + 1, it + 2) }.toSet()
+                    assertEquals("$name: the rest is Facebook's", original.map { it.opcode },
+                        patched.filterIndexed { index, _ -> index !in hookParts }.map { it.opcode })
                 }
-                if (jumped) assertTrue("$name: Facebook's jumps don't reach the hooks", hooks.all { it in landings(patched) })
-                val hookParts = hooks.flatMap { listOf(it, it + 1, it + 2) }.toSet()
-                assertEquals("$name: the rest is Facebook's", original.map { it.opcode },
-                    patched.filterIndexed { index, _ -> index !in hookParts }.map { it.opcode })
                 checked += version
             }
         }

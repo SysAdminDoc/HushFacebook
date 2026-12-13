@@ -19,6 +19,7 @@ import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -348,8 +349,9 @@ internal fun BytecodePatchContext.hideSearchBar() {
 
 /**
  * 586's header: finds each part's wrapper by its view tag, then the one method of their class that
- * asks both, and has each answer go through the extension on its way into the row. Refuses unless
- * each step finds exactly one.
+ * asks both, and has each answer go through the extension on its way into the row. With no such
+ * method there (590), every method anywhere that asks both is a header and takes the hooks. Refuses
+ * unless each wrapper is found once and each header adds both answers the same way.
  */
 internal fun BytecodePatchContext.hideSearchBarParts() {
     val wrappers = listOf(SEARCH_BAR, SEARCH_BAR_SEND).map { literal ->
@@ -361,14 +363,24 @@ internal fun BytecodePatchContext.hideSearchBarParts() {
         )
     }
     val owner = mutableClassDefBy(wrappers.first().definingClass)
-    val callers = owner.methods.filter { method -> wrappers.all { callsBuilder(method, it) } }
-    val caller = callers.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one method of ${owner.type} asking both of the bar's wrappers, found ${callers.size}",
-    )
-    for (wrapper in wrappers) {
-        val index = partAddAfterCall(caller, wrapper) ?: throw PatchException(
-            "$PATCH: the header doesn't add what ${wrapper.name} answers with one component call right after asking",
-        )
-        caller.handPartFirst(index)
+    val home = owner.methods.filter { method -> wrappers.all { callsBuilder(method, it) } }
+    if (home.size > 1) throw PatchException("$PATCH: expected one method of ${owner.type} asking both of the bar's wrappers, found ${home.size}")
+    val callers: List<MutableMethod> = home.ifEmpty {
+        // 590 keeps each wrapper in a class of its own and asks both from two Reels headers (arm64
+        // `LX/06s2;->A16`, the sticky header, and `LX/0vTL;->render`, read 2026-12-13); each gets the hook.
+        val found = mutableListOf<Method>()
+        classDefForEachReferencing(names = wrappers.map { it.name }.distinct()) { classDef ->
+            if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+            found += classDef.methods.filter { method -> wrappers.all { callsBuilder(method, it) } }
+        }
+        found.map { mutableClassDefBy(it.definingClass).findMutableMethodOf(it) }
     }
+    if (callers.isEmpty()) throw PatchException("$PATCH: no method asks both of the bar's wrappers")
+    // Every header is read before any is changed.
+    for (caller in callers) for (wrapper in wrappers) {
+        partAddAfterCall(caller, wrapper) ?: throw PatchException(
+            "$PATCH: ${caller.definingClass}->${caller.name} doesn't add what ${wrapper.name} answers with one component call right after asking",
+        )
+    }
+    for (caller in callers) for (wrapper in wrappers) caller.handPartFirst(partAddAfterCall(caller, wrapper)!!)
 }
