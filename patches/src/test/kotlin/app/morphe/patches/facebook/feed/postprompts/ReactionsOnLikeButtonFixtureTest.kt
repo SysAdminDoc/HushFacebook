@@ -40,11 +40,11 @@ import org.junit.Test
 class ReactionsOnLikeButtonFixtureTest {
     private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
-    /** Builds whose look builders get the face through a plugin static: 589's A00(Context, FbUserSession, LX/02w2;). */
-    private val faceHelperBuilds = setOf("589.0.0.103.55")
+    /** Builds whose look builders get the face through a plugin static: 589's A00(Context, FbUserSession, LX/02w2;), and 590's. */
+    private val faceHelperBuilds = setOf("589.0.0.103.55", "590.1.0.55.111")
 
-    /** Builds whose renderer hands the square size helper a double: 589's LX/03fG;->A0U(LX/01TX;D). */
-    private val doubleSizeBuilds = setOf("589.0.0.103.55")
+    /** Builds whose renderer hands the square size helper a double: 589's LX/03fG;->A0U(LX/01TX;D), and 590's. */
+    private val doubleSizeBuilds = setOf("589.0.0.103.55", "590.1.0.55.111")
 
     private fun Method.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
