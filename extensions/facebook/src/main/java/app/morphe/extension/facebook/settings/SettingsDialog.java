@@ -266,7 +266,13 @@ public final class SettingsDialog extends DialogFragment {
         headerName = SettingsHeader.addTo(root, palette);
         headerRow = root.findViewWithTag(SettingsHeader.ROW);
         // Facebook doesn't allow changed versions of its app: said once, under the header, until Got it.
-        notice = RiskNotice.create(getContext(), palette, this::showBarTitle);
+        notice = RiskNotice.create(getContext(), palette, this::showBarTitle, () -> {
+            HushfacebookPreferenceFragment page = page();
+            if (page != null) MetaSeesScreen.show(page, getContext());
+        }, () -> {
+            HushfacebookPreferenceFragment page = page();
+            if (page != null && page.navigation != null) page.navigation.turnOffMetaSees();
+        });
         root.addView(notice, RiskNotice.space(getContext()));
 
         buildSearch(root);

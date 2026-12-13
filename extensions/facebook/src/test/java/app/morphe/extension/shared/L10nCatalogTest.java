@@ -263,9 +263,11 @@ public class L10nCatalogTest {
      * Toasts that have to stay short: two lines of 28 columns in every language (the S22 fits 34),
      * a CJK or Hangul letter counting two and Thai and CJK breaking between letters.
      */
-    private static final List<String> SHORT_TOASTS = Collections.singletonList(
+    private static final List<String> SHORT_TOASTS = Arrays.asList(
             // A long press on a settings row (#689).
-            "Setting name copied");
+            "Setting name copied",
+            // Turn them all off on the account card with nothing on (#691).
+            "None of them are on.");
 
     @Test
     public void theShortToastsFitTwoLinesInEveryLanguage() throws IOException {

@@ -19,6 +19,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** With Debug logging on, the log names the top bar entry Facebook moved each time Hushfacebook changes its mind about the tabs sitting at the top, for the reel corner that ran under the tab bar on the S22. (#594)
 * With `Next reel in the window` on, a reel that plays again in the picture-in-picture window because no next reel was ready keeps fitting the window. From its second play on it used to grow to about three times the window's size, so you only saw the middle of it. (#578)
 * `Appear offline` under Privacy stops Facebook from telling your friends you're active while you use it, and you still see which of them are active. It takes hold the next time Facebook goes to the background or comes back. It has a red ! because Meta can see it's on, and it starts off. (#452)
+* The About your account card at the top of Hushfacebook settings has two new links. `Show them` lists every switch Meta can see, and `Turn them all off` turns off the ones that are on in one tap, with an Undo right there in case you change your mind. (#691)
 
 ## 0.28.0 (2026-12-12)
 

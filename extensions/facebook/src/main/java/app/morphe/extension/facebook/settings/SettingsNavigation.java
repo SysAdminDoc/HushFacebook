@@ -123,6 +123,8 @@ final class SettingsNavigation extends BaseAdapter {
     private final SettingsRows.Row reset;
     /** The section whose Reset to defaults the Undo under the page puts back, or null. */
     @Nullable private String undoPage;
+    /** The last Turn them all off that Undo can still take back, or null. */
+    @Nullable private Object metaSeesUndo;
     /** Where the open page's row sat on the main page, so Back puts it there again. */
     private int pageReturnTop;
     /** Whether the screen last showed a section's own page rather than the main page. */
@@ -1314,15 +1316,46 @@ final class SettingsNavigation extends BaseAdapter {
         host.showUndo(L10n.t("This page is back to its defaults."), () -> undoReset(id, before, defaults));
     }
 
+    /**
+     * Turn them all off, from the account card (#691): every switch Meta can see that's on goes off at
+     * once and without a question, saved as one batch as Reset to defaults is, and Undo under the page
+     * turns each one back on, unless it was changed again since.
+     */
+    void turnOffMetaSees() {
+        PreferenceScreen screen = page.getPreferenceScreen();
+        Map<Setting<?>, Object> off = new LinkedHashMap<>();
+        if (screen != null) {
+            for (BooleanSetting setting : MetaSeesScreen.switchesOn(screen.getContext(), screen)) off.put(setting, false);
+        }
+        if (off.isEmpty()) {
+            Utils.showToastShort(L10n.t("None of them are on."));
+            return;
+        }
+        Map<Setting<?>, Object> before = saveForReset(off);
+        if (before == null) return;
+        Object turn = new Object();
+        metaSeesUndo = turn;
+        host.showUndo(L10n.t("Switches Meta can see are off."), () -> {
+            if (metaSeesUndo != turn) return;
+            metaSeesUndo = null;
+            putBack(before, off);
+        });
+    }
+
     /** Undo after Reset to defaults: each setting back to [before], unless it was changed again since. */
     private void undoReset(String id, Map<Setting<?>, Object> before, Map<Setting<?>, Object> reset) {
         if (!id.equals(undoPage)) return;
         undoPage = null;
+        putBack(before, reset);
+    }
+
+    /** Each setting of [before] back to its value there, unless it's no longer what [changed] made it. */
+    private void putBack(Map<Setting<?>, Object> before, Map<Setting<?>, Object> changed) {
         Map<Setting<?>, Object> back = new LinkedHashMap<>();
         int kept = 0;
         for (Map.Entry<Setting<?>, Object> entry : before.entrySet()) {
             Setting<?> setting = entry.getKey();
-            if (Objects.equals(setting.savedValue(), reset.get(setting))) back.put(setting, entry.getValue());
+            if (Objects.equals(setting.savedValue(), changed.get(setting))) back.put(setting, entry.getValue());
             else kept++;
         }
         if (back.isEmpty()) {

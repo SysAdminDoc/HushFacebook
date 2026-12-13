@@ -29,6 +29,8 @@ import app.morphe.extension.shared.L10n;
 final class RiskNotice {
     static final String TAG = "hushfacebook_risk_notice";
     static final String GOT_IT = "hushfacebook_risk_notice_got_it";
+    static final String SHOW_THEM = "hushfacebook_risk_notice_show_them";
+    static final String TURN_OFF = "hushfacebook_risk_notice_turn_off";
     /** Kept with the screen's other looks, so no settings file carries it. */
     static final String DISMISSED = "hushfacebook_risk_notice_dismissed";
 
@@ -52,9 +54,10 @@ final class RiskNotice {
 
     /**
      * The notice for [column], in [colors]: gone already when Got it was tapped before. A tap on
-     * Got it saves that, hides the card and runs [gone].
+     * Got it saves that, hides the card and runs [gone]. Under the words, Show them runs [show], the
+     * list of Switches Meta can see, and Turn them all off runs [turnOff] (#691).
      */
-    static View create(Context context, ScreenColors colors, Runnable gone) {
+    static View create(Context context, ScreenColors colors, Runnable gone, Runnable show, Runnable turnOff) {
         LinearLayout card = new LinearLayout(context);
         card.setTag(TAG);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -94,6 +97,23 @@ final class RiskNotice {
         summarySpace.topMargin = dp(context, 4);
         summarySpace.setMarginEnd(dp(context, 8));
         words.addView(summary, summarySpace);
+
+        // Act on the red ! switches from here, so nobody has to scroll to the end of the page first.
+        LinearLayout actions = new LinearLayout(context);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        TextView showThem = PageHero.link(context, L10n.t("Show them"), SHOW_THEM);
+        TextView turnThemOff = PageHero.link(context, L10n.t("Turn them all off"), TURN_OFF);
+        for (TextView action : new TextView[] {showThem, turnThemOff}) {
+            PageHero.paintLink(action, colors);
+            // Lined up with the words above: the first one's text starts where the summary does.
+            action.setPaddingRelative(action == showThem ? 0 : dp(context, 12), 0, dp(context, 12), 0);
+            actions.addView(action, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        showThem.setOnClickListener(tapped -> show.run());
+        turnThemOff.setOnClickListener(tapped -> turnOff.run());
+        words.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView gotIt = PageHero.link(context, L10n.t("Got it"), GOT_IT);
         PageHero.paintLink(gotIt, colors);

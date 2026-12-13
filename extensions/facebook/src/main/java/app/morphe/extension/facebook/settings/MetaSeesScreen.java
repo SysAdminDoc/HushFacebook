@@ -114,6 +114,19 @@ final class MetaSeesScreen {
         }
     }
 
+    /**
+     * The switches Meta can see on [screen] that are on now, each once, in the page's order: what
+     * Turn them all off on the account card turns off (#691).
+     */
+    static List<BooleanSetting> switchesOn(Context context, PreferenceGroup screen) {
+        List<BooleanSetting> on = new ArrayList<>();
+        for (Toggle row : marked(context, screen)) {
+            BooleanSetting setting = FavoriteSwitchesScreen.settingOf(row);
+            if (setting != null && setting.savedValue()) on.add(setting);
+        }
+        return on;
+    }
+
     /** Turns [row]'s setting to [on], which the page's own row follows, and shows the switch to match. */
     static void flip(Toggle row, boolean on) {
         BooleanSetting setting = FavoriteSwitchesScreen.settingOf(row);

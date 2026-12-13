@@ -289,6 +289,71 @@ public class SettingsThemeTest {
         assertEquals(View.GONE, undoBar.getVisibility());
     }
 
+    /**
+     * The account card acts on the red ! switches (#691): Show them opens Switches Meta can see, and
+     * Turn them all off turns every one that's on off at once, with no question, leaves the rest alone
+     * and puts them back with Undo.
+     */
+    @Test public void theNoticeShowsTheSwitchesMetaCanSeeAndTurnsThemAllOffWithUndo() {
+        Settings.HIDE_READ_RECEIPTS.save(true);
+        Settings.APPEAR_OFFLINE.save(true);
+        Settings.HIDE_SPONSORED_POSTS.save(false);
+        try {
+            layout();
+            View notice = root().findViewWithTag(NOTICE);
+            TextView show = notice.findViewWithTag("hushfacebook_risk_notice_show_them");
+            assertNotNull("no Show them on the notice", show);
+            assertEquals("Show them", show.getText().toString());
+            assertTrue(show.getMinHeight() >= dp(48));
+            assertTrue(show.performClick());
+            ShadowLooper.idleMainLooper();
+            android.app.AlertDialog list = (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("Show them opened nothing", list);
+            assertEquals("Switches Meta can see",
+                    String.valueOf(org.robolectric.Shadows.shadowOf(list).getTitle()));
+            list.dismiss();
+
+            TextView turnOff = notice.findViewWithTag("hushfacebook_risk_notice_turn_off");
+            assertNotNull("no Turn them all off on the notice", turnOff);
+            assertEquals("Turn them all off", turnOff.getText().toString());
+            assertTrue(turnOff.performClick());
+            ShadowLooper.idleMainLooper();
+            assertFalse(Settings.HIDE_READ_RECEIPTS.get());
+            assertFalse(Settings.APPEAR_OFFLINE.get());
+            for (String key : MetaSees.KEYS) {
+                for (app.morphe.extension.shared.settings.BooleanSetting setting : SettingsBackup.ALLOWLIST) {
+                    if (setting.key.equals(key)) assertFalse(key + " is still on", setting.get());
+                }
+            }
+            assertFalse("a switch Meta can't see was turned", Settings.HIDE_SPONSORED_POSTS.get());
+            View undoBar = root().findViewWithTag(UNDO_BAR);
+            assertEquals(View.VISIBLE, undoBar.getVisibility());
+            assertNotNull(withText(undoBar, "Switches Meta can see are off."));
+
+            assertTrue(turnOff.performClick());
+            ShadowLooper.idleMainLooper();
+            assertEquals("None of them are on.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+
+            Settings.HIDE_READ_RECEIPTS.save(true);
+            Settings.APPEAR_OFFLINE.save(true);
+            assertTrue(turnOff.performClick());
+            ShadowLooper.idleMainLooper();
+            View undo = withText(undoBar, "Undo");
+            assertTrue(undo.performClick());
+            ShadowLooper.idleMainLooper();
+            assertTrue(Settings.HIDE_READ_RECEIPTS.get());
+            assertTrue(Settings.APPEAR_OFFLINE.get());
+            assertEquals(View.GONE, undoBar.getVisibility());
+        } finally {
+            for (String key : MetaSees.KEYS) {
+                for (app.morphe.extension.shared.settings.BooleanSetting setting : SettingsBackup.ALLOWLIST) {
+                    if (setting.key.equals(key)) setting.resetToDefault();
+                }
+            }
+            Settings.HIDE_SPONSORED_POSTS.resetToDefault();
+        }
+    }
+
     @Test public void aWaitingChangeShowsTheGreenButtonUnderThePage() {
         List<Context> restarted = new ArrayList<>();
         ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
