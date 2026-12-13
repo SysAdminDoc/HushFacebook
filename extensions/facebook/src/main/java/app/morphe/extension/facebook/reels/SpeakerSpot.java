@@ -8,6 +8,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -48,8 +49,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * it, wherever the play button is laid out. With the switch off, the speaker in the corner sits 17 px
  * left of the side column's middle; here it's centered under the column.
  *
- * <p>Each layout looks for speakers in the views at least three quarters of the window tall (a reel's
- * page and the controls fill it; a feed's rows don't), and each frame moves every speaker found by
+ * <p>Each layout, and a frame now and then ({@link #LOOK_MS}), looks for speakers in the views at least
+ * three quarters of the window tall (a reel's page and the controls fill it; a feed's rows don't),
+ * and each frame moves every speaker found by
  * as much as it's off, from where Facebook laid it out, so Facebook's next layout of it is followed.
  * The speaker is the only thing moved. Paused, before the settings are ready, without the patch, or
  * with Hide the speaker button on, nothing moves.
@@ -67,6 +69,8 @@ public final class SpeakerSpot {
     static final int DEPTH = 40;
     /** How far under the corner its side column may be. Two levels on 589. */
     static final int COLUMN_DEPTH = 4;
+    /** The least time between two looks the frames make (#665). */
+    static final long LOOK_MS = 300;
     private static final String FAMILY = FamilyNames.REEL_DECLUTTER;
 
     /** A speaker held, and what it lines up with: above the play button, or under the side column. */
@@ -290,20 +294,45 @@ public final class SpeakerSpot {
         return top;
     }
 
-    /** One screen's watch: speakers are looked for after each layout and lined up before each frame. */
+    /**
+     * One screen's watch: speakers are looked for after each layout and in the frames, and lined up
+     * before each frame. Litho mounts a paused reel's controls into a page of the same size without
+     * a layout pass, so on the S22 (pass 28, 2026-12-12) no layout came and the speaker was never
+     * found. A frame looks at most once in {@link #LOOK_MS}, and a frame inside that wait leaves one
+     * look for when it's up, which lines up what it finds, so controls mounted in the last frames
+     * before the screen goes still are found too.
+     */
     static final class Watch implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnPreDrawListener {
         final SpeakerSpot spot = new SpeakerSpot();
         private final WeakReference<View> decor;
+        private long lastLook;
+        private boolean lookWaiting;
+        private final Runnable lateLook = this::lookLate;
 
         Watch(View decor) {
             this.decor = new WeakReference<>(decor);
         }
 
+        private void look() {
+            lastLook = SystemClock.uptimeMillis();
+            View root = decor.get();
+            if (root != null) spot.find(root, root.getHeight());
+        }
+
+        private void lookLate() {
+            lookWaiting = false;
+            try {
+                look();
+                spot.place();
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, HOOK, failure);
+            }
+        }
+
         @Override
         public void onGlobalLayout() {
             try {
-                View root = decor.get();
-                if (root != null) spot.find(root, root.getHeight());
+                look();
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, HOOK, failure);
             }
@@ -312,6 +341,16 @@ public final class SpeakerSpot {
         @Override
         public boolean onPreDraw() {
             try {
+                long since = SystemClock.uptimeMillis() - lastLook;
+                if (since >= LOOK_MS) {
+                    look();
+                } else if (!lookWaiting) {
+                    View root = decor.get();
+                    if (root != null) {
+                        lookWaiting = true;
+                        root.postDelayed(lateLook, LOOK_MS - since);
+                    }
+                }
                 spot.place();
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, HOOK, failure);

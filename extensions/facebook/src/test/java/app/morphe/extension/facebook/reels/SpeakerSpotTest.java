@@ -6,9 +6,13 @@ package app.morphe.extension.facebook.reels;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.content.Context;
+import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import org.junit.After;
@@ -16,9 +20,12 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+
+import java.time.Duration;
 
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -195,6 +202,73 @@ public class SpeakerSpotTest {
         spot.place();
         assertEquals("turned off, the held speaker kept moving", bottom, speaker.getBottom());
         assertTrue("turned off, the speaker is still held", spot.held.isEmpty());
+    }
+
+    /**
+     * A Litho host: it places its children itself and keeps their mounts from asking the window for a
+     * layout, as Facebook's controls do when a reel is paused in a page of the same size.
+     */
+    private static final class MountingHost extends FrameLayout {
+        boolean mounting;
+
+        MountingHost(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void requestLayout() {
+            if (!mounting) super.requestLayout();
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            // Litho's mount places each child.
+        }
+    }
+
+    /**
+     * Pass 28 on the S22 (2026-12-12): the paused reel's speaker stayed 45 px over Play, Facebook's
+     * own gap, and no "Speaker lined up" line was logged. Litho mounts the paused controls into a page
+     * of the same size without a layout pass, so a look made only after each layout never saw them.
+     * The frames the controls are drawn in find the speaker too.
+     */
+    @Test
+    public void controlsMountedWithoutALayoutPassAreFoundOnTheirFrames() {
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        MountingHost host = new MountingHost(activity);
+        activity.setContentView(host, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        SpeakerSpot.watch(activity);
+        int[] layouts = {0};
+        activity.getWindow().getDecorView().getViewTreeObserver().addOnGlobalLayoutListener(() -> layouts[0]++);
+        idle(100);
+        int width = host.getWidth();
+        assertTrue("the page isn't laid out", width > 0 && host.getHeight() > 0);
+        int laidOut = layouts[0];
+        int gapHere = Math.round(SpeakerSpot.GAP_DP * activity.getResources().getDisplayMetrics().density);
+
+        host.mounting = true;
+        View mountedPlay = new View(activity);
+        View mountedSpeaker = new View(activity);
+        host.addView(mountedSpeaker);
+        host.addView(mountedPlay);
+        int playLeft = width / 2 - 50;
+        mountedPlay.layout(playLeft, 250, playLeft + 100, 350);
+        mountedSpeaker.layout(width / 2 - 30, 145, width / 2 + 30, 205);
+        host.mounting = false;
+        host.invalidate();
+        // Frames 16 ms apart, and time past the wait between looks.
+        idle(2 * SpeakerSpot.LOOK_MS);
+
+        assertEquals("the mount asked for a layout, so this isn't Litho's mount", laidOut, layouts[0]);
+        assertEquals("the speaker mounted without a layout pass stayed at Facebook's gap",
+                mountedPlay.getTop() - gapHere, mountedSpeaker.getBottom());
+        assertEquals(width / 2, mountedSpeaker.getLeft() + mountedSpeaker.getWidth() / 2);
+    }
+
+    private static void idle(long millis) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis));
     }
 
     @Test
