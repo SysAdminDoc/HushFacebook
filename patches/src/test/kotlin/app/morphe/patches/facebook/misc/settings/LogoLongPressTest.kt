@@ -345,13 +345,19 @@ class LogoLongPressTest {
      * touch listener at 158 and the hide at 163. 589's two keep the static `A0I` with the touch
      * listener at 147 and the hide below the description at 152, where a goto ahead of the tap lands
      * and the path with the tap jumps over, as 587's did; its Android 9 build makes it `A0H` with the
-     * same indexes and registers. Last, where the title bar's constructor that builds it returns.
+     * same indexes and registers. 590's two build it in a static `A0J` with the touch listener at
+     * 148 and the hide at 153, on new registers, the branches as 589's (dex probe, 2026-12-12). Last,
+     * where the title bar's constructor that builds it returns.
      */
     private val pins = mapOf(
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to Pin(147, listOf(6, 4), 152, listOf(6, 7), listOf(118)),
             "armeabi-v7a" to Pin(147, listOf(6, 4), 152, listOf(6, 7), listOf(118)),
             "arm64-v8a-minapi28-storeless" to Pin(147, listOf(6, 4), 152, listOf(6, 7), listOf(119)),
+        ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to Pin(148, listOf(5, 3), 153, listOf(5, 7), listOf(119)),
+            "armeabi-v7a" to Pin(148, listOf(5, 3), 153, listOf(5, 7), listOf(119)),
         ),
     )
 
