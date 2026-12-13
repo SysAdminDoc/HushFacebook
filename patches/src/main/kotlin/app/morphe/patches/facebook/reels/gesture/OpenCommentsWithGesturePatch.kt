@@ -295,8 +295,12 @@ internal fun sheetCalls(click: Method, itemType: String): SheetCalls {
             .distinctBy { it.second.key() }
         return calls.singleOrNull() ?: refuse("expected $where to make one $what, found ${calls.size}")
     }
+    // 590 hands the show the session too, between the context and the sheet (arm64 `LX/0D79;->A02`).
     val (_, show) = distinct("call showing the sheet (${CONTEXT}, ${build.returnType})") { call, it ->
-        call.opcode in STATIC_INVOKES && it.parameters() == listOf(CONTEXT, build.returnType)
+        call.opcode in STATIC_INVOKES && it.parameters() in listOf(
+            listOf(CONTEXT, build.returnType),
+            listOf(CONTEXT, FB_USER_SESSION, build.returnType),
+        )
     }
     val surfaceType = build.parameterTypes[SURFACE_ARGUMENT + repeatsReelOf(build)].toString()
     val propsType = build.parameterTypes[PROPS_ARGUMENT + repeatsReelOf(build)].toString()
@@ -838,6 +842,8 @@ private fun sheetHelper(sheet: SheetCalls, types: List<String>, holderInit: Meth
     val story = sheet.story
     val holder = "${sheet.holder}-><init>(${holderInit.parameterTypes.joinToString("")})V"
     val reelAgain = if (sheet.repeatsReel == 1) "move-object v4, v3" else ""
+    // The session is the builder's third argument, still in v2 when the sheet is shown.
+    val shown = if (sheet.show.parameterTypes.size == 3) "v0, v2, v1" else "v0, v1"
     val feedback = sheet.feedbackArgument
     val surfaced = sheet.surfaceArgument
     val props = sheet.propsArgument
@@ -881,7 +887,7 @@ ${sheetArguments(sheet)}
                 invoke-static/range { v0 .. v${sheet.arguments - 1} }, ${build.key()}
                 move-result-object v1
                 if-eqz v1, :none
-                invoke-static { v0, v1 }, ${sheet.show.key()}
+                invoke-static { $shown }, ${sheet.show.key()}
                 const/4 v0, 0x1
                 return v0
                 :none

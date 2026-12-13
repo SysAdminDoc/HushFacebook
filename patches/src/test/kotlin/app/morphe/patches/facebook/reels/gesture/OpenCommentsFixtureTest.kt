@@ -215,7 +215,9 @@ class OpenCommentsFixtureTest {
                 val sheet = sheetCalls(found.click, itemType)
                 assertEquals("$name: the click's log names", listOf("unknown", "vdd_comment_button"), sheet.names)
                 assertEquals("$name: the click's number", 0x18, sheet.number)
-                assertEquals("$name: the sheet is shown from what was built", sheet.build.returnType, sheet.show.parameterTypes[1].toString())
+                assertEquals("$name: the sheet is shown from what was built", sheet.build.returnType, sheet.show.parameterTypes.last().toString())
+                // 590 hands the show the session between the context and the sheet (arm64 `LX/0D79;->A02`, read 2026-12-13).
+                assertEquals("$name: the show takes the session", name.contains("-590."), sheet.show.parameterTypes.size == 3)
                 assertEquals("$name: the story is merged with the reel", sheet.story.returnType, sheet.merge.parameterTypes[1].toString())
                 assertTrue("$name: the merged story fits the wrap",
                     sheet.wrap.parameterTypes.single().toString() in setOf(sheet.merge.returnType, OBJECT))
@@ -486,6 +488,10 @@ class OpenCommentsFixtureTest {
                 listOf(sheet.surface, sheet.story, sheet.merge, sheet.wrap, sheet.build, sheet.show).map(::key).forEach {
                     assertTrue("$name: the helper never calls $it", it in calls)
                 }
+                // The sheet is shown with the context (v0), the session where the show takes it (v2), and the built sheet (v1).
+                val showCall = helperCode.single { it.call?.let(::key) == key(sheet.show) } as FiveRegisterInstruction
+                assertEquals("$name: what the show is handed", if (sheet.show.parameterTypes.size == 3) listOf(0, 2, 1) else listOf(0, 1),
+                    listOf(showCall.registerC, showCall.registerD, showCall.registerE).take(showCall.registerCount))
                 assertEquals("$name: the helper's log names", sheet.names,
                     helperCode.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string })
                 // With no story holder, the helper makes one from the reel right before asking it for the story.
