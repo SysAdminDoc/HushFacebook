@@ -4194,6 +4194,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_search_button", FALSE, true);
 
     /**
+     * Facebook's own Search tab goes in the tab bar, before the last tab, and the top bar loses its
+     * search button: the flag Facebook gives some accounts this layout with answers yes (#706,
+     * {@link app.morphe.extension.facebook.navigation.SearchTab}). Off by default, which leaves the
+     * flag as the server set it. Facebook builds the tab bar as the main screen starts, so a change
+     * waits for a restart.
+     */
+    public static final BooleanSetting SEARCH_TAB =
+            new BooleanSetting("hushfacebook_search_tab", FALSE, true);
+
+    /**
      * Pressing and holding the top bar's search button opens Google Lens (#245,
      * {@link app.morphe.extension.facebook.search.PictureSearch}). The long press is set as the bar
      * makes the button, so turning it on waits for a restart.

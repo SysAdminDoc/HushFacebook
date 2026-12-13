@@ -94,7 +94,8 @@ val bottomTabBarPatch = patch(
         "the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the " +
         "profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With " +
         "`Hide posts by words` in your build, another has that long press list the choices of Hide posts older " +
-        "than, so you can change it right from the feed. Three more " +
+        "than, so you can change it right from the feed. `Search tab` puts Facebook's own Search tab in the bar " +
+        "and takes the search button out of the top bar. Three more " +
         "take the Messenger button, its unread count or the Facebook logo out " +
         "of the top bar. Starts off. Pick it in " +
         "Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, " +
@@ -143,6 +144,13 @@ val bottomTabBarPatch = patch(
             hookReelsShelfCards(reelsShelfWidthSite())
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on with the Reels shelf's cards as Facebook sizes them.")
+        }
+        // Search tab puts Facebook's own Search tab in the bar (#706). A moved flag only costs that
+        // switch, so the rest of the patch goes on. See SearchTabFlag.kt.
+        try {
+            hookSearchTabFlag(searchTabFlag())
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on without Search tab.")
         }
         enableStatus("bottomTabBar")
     }

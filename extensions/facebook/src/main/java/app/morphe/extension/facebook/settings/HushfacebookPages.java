@@ -137,6 +137,11 @@ final class HushfacebookPages {
                                 + "Home loads again with it. If holding Home opens these settings too, they're the "
                                 + "list's last row.", L10n.isolate(L10n.t("Hide posts older than")))));
             }
+            // Facebook builds the tab bar as the main screen starts, so this waits for a restart.
+            tabs.addPreference(toggle(context, Settings.SEARCH_TAB,
+                    L10n.t("Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search "
+                            + "button out of the top bar. Some accounts already get this tab from Facebook. Restart "
+                            + "Facebook to see the change.")));
             subheading(tabs, L10n.t("Top bar"));
             // Asked each time Facebook moves the top bar, so it takes effect on the next scroll.
             tabs.addPreference(toggle(context, Settings.KEEP_TOP_BAR,

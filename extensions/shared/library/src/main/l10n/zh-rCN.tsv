@@ -3706,3 +3706,7 @@ Takes the word Reels and its icon off the top of a row of reels in your feed. Th
 Biggest groups first	成员最多的小组优先
 # context: summary of the Biggest groups first switch under Search (#683)
 Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	搜索结果会先显示成员最多的小组，已加载的结果按 Facebook 发来的批次逐批排序。不显示成员数的小组保持原位。
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	搜索标签
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	把 Facebook 自带的搜索标签放进标签栏，排在最后一个标签之前，并从顶栏移除搜索按钮。有些账号已经由 Facebook 提供这个标签。重启 Facebook 后可看到更改。

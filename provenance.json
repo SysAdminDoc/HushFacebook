@@ -2208,6 +2208,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/SearchTab.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/SearchTabFlag.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #706: Search tab. Facebook 589 and 590 already build a Search tab for accounts that get one, behind a MobileConfig flag the tab bar reads; the patch answers that flag's reads from the switch, and the top bar's search button goes when the tab is on."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/HiddenTabs.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/hidetabs/HideTabsPatch.kt"
       ],

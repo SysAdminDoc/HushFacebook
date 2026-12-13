@@ -171,6 +171,7 @@ import app.morphe.extension.facebook.misc.ShareSheetPeople;
 import app.morphe.extension.facebook.navigation.BottomTabBar;
 import app.morphe.extension.facebook.navigation.TopBarButtons;
 import app.morphe.extension.facebook.navigation.ProfileTabHold;
+import app.morphe.extension.facebook.navigation.SearchTab;
 import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.navigation.TranslucentBarsForTests;
 import app.morphe.extension.facebook.navigation.RoundedTabBarForTests;
@@ -1177,6 +1178,8 @@ public class PausedHooksTest {
         // tab is taken, opening the Activity log.
         probes.put(PatchFamily.BOTTOM_TAB_BAR, Arrays.asList(
                 () -> ProfileTabHold.held(new View(RuntimeEnvironment.getApplication()), new TimelineTab()),
+                // Facebook's Search tab flag answers yes where the server said no (#706).
+                () -> SearchTab.flag(0),
                 () -> BottomTabBar.override(TriState.NO.ordinal()) == TriState.YES.ordinal(),
                 BottomTabBar::phoneLayout,
                 TabBarScrollAway::slidesAway,

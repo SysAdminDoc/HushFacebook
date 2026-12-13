@@ -200,7 +200,8 @@ public final class TopBarButtons {
         try {
             HookStatus.invoked(FAMILY);
             if (button == null || !Utils.settingsReady()) return;
-            if (!onHome || !Settings.HIDE_SEARCH_BUTTON.get()) {
+            // With Search tab on, search is a tab, so Home's top bar drops its button too (#706).
+            if (!onHome || !(Settings.HIDE_SEARCH_BUTTON.get() || Settings.SEARCH_TAB.get())) {
                 if (Settings.SEARCH_WITH_PICTURE.get()) PictureSearch.attach(button);
                 return;
             }
