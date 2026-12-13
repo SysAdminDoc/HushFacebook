@@ -110,11 +110,12 @@ class DoubleTapLikeFixtureTest {
         assertEquals("$name: classes with a method named $ANIMATION_POSITION", listOf(helper.type),
             found.positions.map { it.definingClass }.distinct())
         val likes = feedLikes(helper)
-        assertEquals("$name: the feed helper's static likes taking a GraphQLFeedback", 1, likes.size)
+        assertEquals("$name: the feed helper's static likes taking a GraphQLFeedback, or 590's whole double tap", 1, likes.size)
         val like = likes.single()
 
         // Every method calling the like asks where its heart goes too: it's a double tap's like and
-        // never the Like button's, which is why the like can be held back whole.
+        // never the Like button's, which is why the like can be held back whole. 590's like is the
+        // whole double tap (arm64 `LX/04YZ;->A01`), which asks where the heart goes itself.
         val inHelper = { dex: DexBackedDexFile ->
             dex.methodSection.any { it.definingClass == helper.type }
         }
@@ -124,6 +125,7 @@ class DoubleTapLikeFixtureTest {
             method.code().any { it.call?.let { call -> call.definingClass == helper.type && call.name == ANIMATION_POSITION } == true }
         }
         for (caller in likeCallers) {
+            if (asksHeart(like)) break
             if (asksHeart(caller)) continue
             // 589 outlines the like and its haptic into one static step of another class; each of
             // that step's callers asks where the heart goes before calling it.
