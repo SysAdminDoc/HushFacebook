@@ -33,6 +33,9 @@ import org.junit.Test
 class NotificationFooterFixtureTest {
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
+    /** [opcode], with a goto of any width read as GOTO: the hooks push one of 590's gotos past a plain goto's reach. */
+    private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+
     private fun List<Instruction>.unpadded() = filter { it.opcode != Opcode.NOP }
 
     private fun Instruction.called() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -90,8 +93,8 @@ class NotificationFooterFixtureTest {
                 }
                 val asked = patched.withIndex().filterNot { (index, _) ->
                     places.indices.any { done -> index - (places[done] + 1 + 2 * done) in 0..1 }
-                }.map { it.value.opcode }
-                assertEquals("$name: the rest is Facebook's", code.map { it.opcode }, asked)
+                }.map { kind(it.value.opcode) }
+                assertEquals("$name: the rest is Facebook's", code.map { kind(it.opcode) }, asked)
                 assertEquals("$name: the name is still set three times", 3, patched.count {
                     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == NOTIFICATION_FOOTER_FLAG
                 })
