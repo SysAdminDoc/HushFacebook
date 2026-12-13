@@ -105,4 +105,39 @@ class ViewerButtonsShapesTest {
         }
         assertTrue(error.message, error.message!!.contains("found 0"))
     }
+
+    /**
+     * 590's bar (`LX/06mG;->render`) words the sticker button from a resource while a server switch is
+     * on, and otherwise loads the sticker's name past its return and jumps back to the same builder.
+     */
+    private fun fallbackBar(fallback: String) = classDef(barType, method(barType, "render", listOf("Landroid/content/Context;"),
+        "Ljava/lang/Object;", 6, """
+            sget-object v0, $gifAction
+            invoke-static { v0 }, $barType->button(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v2
+            if-eqz p1, :fallback
+            const/4 v0, 0x0
+            :sticker
+            invoke-static { v0 }, $barType->button(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v1
+            invoke-static { v1, v2 }, $barType->row(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v0
+            return-object v0
+            :fallback
+            const-string v0, "$VIEWER_STICKER"
+            $fallback
+            goto :sticker
+        """, static = false))
+
+    @Test
+    fun `590's render loads the sticker's name past its return and jumps back to the builder`() {
+        val found = viewerButtons(listOf(fallbackBar("")), gifAction)
+        assertEquals("the sticker button", 1, found.sticker)
+        assertEquals("the GIF button", 2, found.gif)
+        assertEquals("the hook goes after the sticker button", 7, found.at)
+        assertEquals("a register nothing reads there", 0, found.free)
+        // A fallback that writes over the name on the way back hands the builder something else.
+        val error = assertThrows(PatchException::class.java) { viewerButtons(listOf(fallbackBar("const/4 v0, 0x0")), gifAction) }
+        assertTrue(error.message, error.message!!.contains("doesn't hand"))
+    }
 }

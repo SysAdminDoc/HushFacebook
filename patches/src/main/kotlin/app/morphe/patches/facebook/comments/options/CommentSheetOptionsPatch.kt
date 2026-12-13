@@ -2448,15 +2448,37 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
     )
     val where = render.descriptor()
     val code = render.implementation!!.instructions.toList()
+    val flow = ControlFlow.of(render)
 
-    /** The index of the move-result that keeps the button built by [call] from what [load] loads, [what]. */
-    fun kept(load: Int, call: Int, what: String): Int {
+    /**
+     * The index of the move-result that keeps the button built by [call] from what [load] loads,
+     * [what], with [passed] the instructions run between them (straight down unless a goto led there).
+     */
+    fun kept(load: Int, call: Int, what: String, passed: List<Int> = (load + 1 until call).toList()): Int {
         val named = (code[load] as OneRegisterInstruction).registerA
-        if ((load + 1 until call).any { code[it].writes(named) } || named !in code[call].namedRegisters()) {
+        if (passed.any { code[it].writes(named) } || named !in code[call].namedRegisters()) {
             refuse("$where doesn't hand $what to the call after it")
         }
         if (code.getOrNull(call + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$where doesn't keep what it builds from $what")
         return call + 1
+    }
+
+    /**
+     * The first call run after [load] and the instructions passed on the way there, going straight
+     * down and following each goto: 590's bar (`LX/06mG;->render`) loads the sticker's name at its
+     * end, as the fallback for a label a server switch turns off, and jumps back to the builder the
+     * label goes to. Null when it ends first or comes back around.
+     */
+    fun runTo(load: Int): Pair<Int, List<Int>>? {
+        val passed = mutableListOf<Int>()
+        var at = load + 1
+        while (at < code.size && at !in passed) {
+            if (code[at].call() != null) return at to passed
+            passed += at
+            val jumps = code[at].opcode == Opcode.GOTO || code[at].opcode == Opcode.GOTO_16 || code[at].opcode == Opcode.GOTO_32
+            at = if (jumps) flow.normal[at].singleOrNull() ?: return null else at + 1
+        }
+        return null
     }
 
     /**
@@ -2469,9 +2491,8 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
                 name == VIEWER_STICKER && at > 0 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT && asksLabel(code[at - 1])
         }
         val load = loads.singleOrNull() ?: refuse("$where loads \"$name\" ${loads.size} times, not once")
-        val call = (load + 1 until code.size).firstOrNull { code[it].call() != null }
-            ?: refuse("$where makes nothing of \"$name\"")
-        return kept(load, call, "\"$name\"")
+        val (call, passed) = runTo(load) ?: refuse("$where makes nothing of \"$name\"")
+        return kept(load, call, "\"$name\"", passed)
     }
     val stickerKept = built(VIEWER_STICKER)
     // 585 lost the GIF button's name; the enum constant the bar hands its builder stands in for it.
@@ -2495,7 +2516,6 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
         refuse("$where writes over a button before the hook")
     }
 
-    val flow = ControlFlow.of(render)
     for (index in code.indices) {
         for (next in flow.normal[index] + flow.exceptional[index]) {
             if (next == at && index != at - 1) refuse("$where has a jump to instruction $at, where the hook goes")
