@@ -23,6 +23,10 @@ class KeptBucketTypeFixtureTest {
             "armeabi-v7a" to "LX/02J6;",
             "arm64-v8a-minapi28-storeless" to "LX/02Jr;",
         ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to "LX/02ZF;",
+            "armeabi-v7a" to "LX/02ZF;",
+        ),
     )
 
     @Test
