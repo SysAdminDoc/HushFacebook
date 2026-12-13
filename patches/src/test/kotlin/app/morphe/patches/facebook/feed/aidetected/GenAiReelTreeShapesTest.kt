@@ -169,6 +169,36 @@ class GenAiReelTreeShapesTest {
         assertFalse("an instance method", readsDetectedInfoOnModel(menu(static = false), model, holder, emptyList()))
     }
 
+    /** 590's shape: the model's own accessor answers the detected info, and a helper reads its flag. */
+    private fun asksAccessor(name: String = "info") = menu(smali = """
+        invoke-interface { p0 }, $model->$name()$TREE_JNI
+        move-result-object v1
+        invoke-static { v1 }, $helperRef
+        move-result v0
+        return-void
+    """)
+
+    private fun infoAccessor(key: Int = treeFieldKey(DETECTED_INFO_FIELD)) = method(
+        "info", emptyList(), TREE_JNI, 4, static = false, definingClass = "Lfixture/ModelTree;",
+        smali = """
+            const v0, $key
+            invoke-static { p0, v0 }, Lfixture/Trees;->nested(${model}I)$TREE_JNI
+            move-result-object v0
+            return-object v0
+        """,
+    )
+
+    @Test
+    fun `the Reels menu may ask the model's accessor for the detected info`() {
+        assertTrue("590's shape", readsDetectedInfoOnModel(asksAccessor(), model, holder, listOf(helper()), listOf(infoAccessor())))
+        assertEquals(listOf("info"), modelAccessorCalls(asksAccessor(), model).map { it.name })
+        assertFalse("an accessor of another field",
+            readsDetectedInfoOnModel(asksAccessor(), model, holder, listOf(helper()), listOf(infoAccessor(key = 0x1234))))
+        assertFalse("an accessor it doesn't ask",
+            readsDetectedInfoOnModel(asksAccessor("other"), model, holder, listOf(helper()), listOf(infoAccessor())))
+        assertFalse("no accessor found", readsDetectedInfoOnModel(asksAccessor(), model, holder, listOf(helper())))
+    }
+
     @Test
     fun `the item classes are the ones constructed with the holder`() {
         val builder = method(

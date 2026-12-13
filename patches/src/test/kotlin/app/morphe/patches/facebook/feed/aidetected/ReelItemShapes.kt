@@ -61,11 +61,17 @@ private fun Method.callsBooleanReader() = body().any {
  * `TreeJNI.getBooleanValue` either in the method itself or in one of [helpers], the static
  * `(TreeJNI)Z` methods it calls (577 keeps that read in one).
  */
-internal fun readsDetectedInfoOnModel(method: Method, modelType: String, holderType: String, helpers: List<Method>): Boolean {
+internal fun readsDetectedInfoOnModel(
+    method: Method,
+    modelType: String,
+    holderType: String,
+    helpers: List<Method>,
+    accessors: List<Method> = emptyList(),
+): Boolean {
     if (!AccessFlags.STATIC.isSet(method.accessFlags)) return false
     val parameters = method.parameterTypes.map { it.toString() }
     if (modelType !in parameters || holderType !in parameters) return false
-    if (!method.loads(treeFieldKey(DETECTED_INFO_FIELD))) return false
+    if (!method.loads(treeFieldKey(DETECTED_INFO_FIELD)) && modelAccessorsReadingInfo(method, modelType, accessors).isEmpty()) return false
     val flag = treeFieldKey(DETECTED_FLAG)
     if (method.loads(flag) && method.callsBooleanReader()) return true
     val called = method.body().mapNotNull { it.call() }.map { "${it.definingClass}->${it.name}" }.toSet()
@@ -74,6 +80,22 @@ internal fun readsDetectedInfoOnModel(method: Method, modelType: String, holderT
             it.returnType == "Z" && it.parameterTypes.map { p -> p.toString() } == listOf(TREE_JNI) &&
             it.loads(flag) && it.callsBooleanReader()
     }
+}
+
+/**
+ * The no-argument accessors of [modelType] [method] asks, as references, for a caller to resolve
+ * among the model's classes. 590's Reels menu (`LX/0YS2;->A02`, read 2026-12-13) asks one for the
+ * detected info instead of loading its key itself (arm64 `LX/07Qy;->CHg`).
+ */
+internal fun modelAccessorCalls(method: Method, modelType: String): List<MethodReference> =
+    method.body().mapNotNull { it.call() }.filter {
+        it.definingClass == modelType && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
+    }.distinctBy { it.name }
+
+/** Those of [accessors], the model classes' methods, that [method] asks and that load the detected info's key. */
+private fun modelAccessorsReadingInfo(method: Method, modelType: String, accessors: List<Method>): List<Method> {
+    val asked = modelAccessorCalls(method, modelType).map { it.name }.toSet()
+    return accessors.filter { it.name in asked && it.parameterTypes.isEmpty() && it.loads(treeFieldKey(DETECTED_INFO_FIELD)) }
 }
 
 /** The static `(TreeJNI)Z` methods [method] calls, as references, for a caller to resolve. */

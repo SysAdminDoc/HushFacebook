@@ -99,8 +99,13 @@ class GenAiReelTreeFixtureTest {
                 val helpers = helperCalls.mapNotNull { call ->
                     helperClasses[call.definingClass]?.methods?.firstOrNull { it.name == call.name && it.returnType == "Z" }
                 }
+                // 590 asks one of the model's accessors for the detected info: its classes' own.
+                val accessorNames = modelAccessorCalls(menu, modelType).map { it.name }.toSet()
+                val accessors = FixtureDex.classes(bundle, implementors.toSet()).values.flatMap { classDef ->
+                    classDef.methods.filter { it.name in accessorNames }
+                }
                 assertTrue("$name: ${menu.definingClass}->${menu.name} doesn't read $DETECTED_INFO_FIELD." +
-                    "$DETECTED_FLAG on $modelType", readsDetectedInfoOnModel(menu, modelType, holderType, helpers))
+                    "$DETECTED_FLAG on $modelType", readsDetectedInfoOnModel(menu, modelType, holderType, helpers, accessors))
 
                 // The items the mutable data helper builds with that holder: exactly one class, which
                 // holds the holder, raw trees, and no model or story of its own.
