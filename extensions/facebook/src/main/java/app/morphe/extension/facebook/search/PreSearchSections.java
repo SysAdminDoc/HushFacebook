@@ -118,6 +118,9 @@ public final class PreSearchSections {
     /** Counted and logged each time the list is handed to Facebook without a next page (#235). */
     static final String PAGING_STOPPED = "Search screen: stopped paging, every loaded row hidden";
 
+    /** Facebook's kept paginated list, whose withoutPaging copies 590's list too. */
+    private static final String PAGINABLE_LIST = "com.facebook.graphservice.interfaces.PaginableList";
+
     /** Counted each time the search screen was built from its own rows, not as one page the server drew (#600). */
     static final String OWN_ROWS_KEPT = "Search screen built from its own rows, not one server page";
 
@@ -273,8 +276,22 @@ public final class PreSearchSections {
             Object node = entry.getClass().getMethod(accessor).invoke(entry);
             if (node != null && hidden(node, forYou, people) == null) return list;
         }
-        Object copy = type.getMethod("withoutPaging", rows.getReturnType()).invoke(null, loaded);
-        return copy == null ? list : copy;
+        Object copy = copier(type, rows.getReturnType()).invoke(null, loaded);
+        return type.isInstance(copy) ? copy : list;
+    }
+
+    /**
+     * The static withoutPaging that copies a list of [type] without its paging. Through 589 the
+     * section's list is a PaginableList, which has its own. 590 keeps the Kotlin class PaginableList
+     * extends there instead, which has none, so PaginableList's own makes the copy: one of those is
+     * one of [type] too, which [withoutPaging] checks before handing it back.
+     */
+    private static Method copier(Class<?> type, Class<?> rows) throws Exception {
+        try {
+            return type.getMethod("withoutPaging", rows);
+        } catch (NoSuchMethodException missing) {
+            return Class.forName(PAGINABLE_LIST, false, type.getClassLoader()).getMethod("withoutPaging", rows);
+        }
     }
 
     private static Object byNode(@Nullable Object node, String from) {

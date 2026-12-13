@@ -427,18 +427,34 @@ internal const val PRE_SEARCH_LIST_HOOK =
 
 /**
  * Where the section keeps the paginated list it was just handed: the [list] register, set at [read],
- * and [scratch], the register of the object asked for it, which nothing reads from there on.
+ * and [scratch], the register of the object asked for it, which nothing reads from there on. [type]
+ * is what the call answers, one of [preSearchListTypes].
  */
-internal data class PreSearchListSite(val method: Method, val read: Int, val list: Int, val scratch: Int)
+internal data class PreSearchListSite(
+    val method: Method,
+    val read: Int,
+    val list: Int,
+    val scratch: Int,
+    val type: String = PRE_SEARCH_PAGINABLE,
+)
+
+/**
+ * What the section's paginated list may be declared as: [PRE_SEARCH_PAGINABLE] through 589, and
+ * from 590 its superclass, a Kotlin rewrite of it (arm64 `LX/03E5`, read 2026-12-13) with the same
+ * hasNextPage and underlyingList but no withoutPaging, which the section now asks for instead
+ * (`LX/0E9k;->A0r`). PaginableList is kept by name, so its superclass is found through it.
+ */
+internal fun BytecodePatchContext.preSearchListTypes(): Set<String> =
+    setOfNotNull(PRE_SEARCH_PAGINABLE, classDefByOrNull(PRE_SEARCH_PAGINABLE)?.superclass?.takeIf { it != "Ljava/lang/Object;" })
 
 /**
  * Each place in the method of [section] naming the section, its render, that asks something with no
- * arguments for the paginated list (an invoke answering [PRE_SEARCH_PAGINABLE]) and keeps the answer,
+ * arguments for the paginated list (an invoke answering one of [listTypes]) and keeps the answer,
  * with the asked object's register read by nothing from there on, on any path, so it can carry the
  * hook's string (#235). The section's event handler reads the same list and holds no name. A place
  * something jumps straight to is no site, since that path has a different list or none.
  */
-internal fun preSearchListSites(section: ClassDef): List<PreSearchListSite> =
+internal fun preSearchListSites(section: ClassDef, listTypes: Set<String> = setOf(PRE_SEARCH_PAGINABLE)): List<PreSearchListSite> =
     section.methods.filter { it.name != "<init>" && holds(it, PRE_SEARCH_SECTION) }.flatMap { method ->
         val code = method.implementation?.instructions?.toList() ?: return@flatMap emptyList()
         val targets = branchTargets(code)
@@ -447,14 +463,14 @@ internal fun preSearchListSites(section: ClassDef): List<PreSearchListSite> =
             val call = code[at].takeIf { it.opcode == Opcode.INVOKE_INTERFACE || it.opcode == Opcode.INVOKE_VIRTUAL }
                 as? FiveRegisterInstruction ?: return@mapNotNull null
             val ref = (call as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
-            if (ref.returnType != PRE_SEARCH_PAGINABLE || ref.parameterTypes.isNotEmpty() || call.registerCount != 1) return@mapNotNull null
+            if (ref.returnType !in listTypes || ref.parameterTypes.isNotEmpty() || call.registerCount != 1) return@mapNotNull null
             if (code.getOrNull(at + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return@mapNotNull null
             val list = (code[at + 1] as OneRegisterInstruction).registerA
             val scratch = call.registerC
             if (scratch == list || scratch > 15 || list > 15) return@mapNotNull null
             val next = at + 2
             if (next !in code.indices || next in targets || scratch in liveness.liveInto(next)) return@mapNotNull null
-            PreSearchListSite(method, at + 1, list, scratch)
+            PreSearchListSite(method, at + 1, list, scratch, ref.returnType)
         }
     }
 
@@ -473,7 +489,7 @@ internal fun BytecodePatchContext.hookPreSearchList() {
     val accessors = preSearchSites(section, entry, entryInterfaces).map { it.accessor }.distinct()
     val accessor = accessors.singleOrNull()?.takeIf { it.isNotEmpty() }
         ?: throw PatchException("${section.type} reads an entry's node through ${accessors.size} accessors, expected one")
-    val sites = preSearchListSites(section)
+    val sites = preSearchListSites(section, preSearchListTypes())
     val site = sites.singleOrNull()
         ?: throw PatchException("${section.type} reads its paginated list in ${sites.size} places, expected one")
     mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method).addInstructions(
@@ -482,7 +498,7 @@ internal fun BytecodePatchContext.hookPreSearchList() {
             const-string v${site.scratch}, "$accessor"
             invoke-static { v${site.list}, v${site.scratch} }, $PRE_SEARCH_LIST_HOOK
             move-result-object v${site.list}
-            check-cast v${site.list}, $PRE_SEARCH_PAGINABLE
+            check-cast v${site.list}, ${site.type}
         """,
     )
 }

@@ -343,18 +343,23 @@ class PreSearchSectionsFixtureTest {
     @Test
     fun `each declared build hands the section's paginated list to the extension`() = forEachBundle { name, bundle, entry, classes ->
         val sections = FixtureDex.classesHolding(bundle, PRE_SEARCH_SECTION).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
-        val context = PatchContexts.of((classes + sections).distinctBy { it.type })
+        val paginable = FixtureDex.classes(bundle, setOf(PRE_SEARCH_PAGINABLE)).values
+        assertEquals("$name: PaginableList is kept", 1, paginable.size)
+        val context = PatchContexts.of((classes + sections + paginable).distinctBy { it.type })
         val section = context.preSearchSections().single()
-        val sites = preSearchListSites(section)
+        val sites = preSearchListSites(section, context.preSearchListTypes())
         assertEquals("$name: places the section keeps its paginated list", 1, sites.size)
         val site = sites.single()
         val code = site.method.code()
+        // 590 keeps PaginableList's superclass, a Kotlin rewrite of it, where 589 kept PaginableList.
+        assertEquals("$name: the list's type is PaginableList's superclass",
+            name.contains("-590."), site.type == paginable.single().superclass)
         // Positive control: the list is then handed to the section builder. 586 narrowed the
         // builder's parameter to the concrete list class (LX/09gi;->A06(LX/0mew;)V), so the list's
         // register going into a call counts as well as a call taking the interface.
-        assertEquals("$name: the list read", PRE_SEARCH_PAGINABLE, code[site.read - 1].call()?.returnType)
+        assertEquals("$name: the list read", site.type, code[site.read - 1].call()?.returnType)
         assertTrue("$name: the list isn't handed on", code.subList(site.read + 1, minOf(code.size, site.read + 30)).any {
-            it.call()?.parameterTypes?.map(CharSequence::toString)?.contains(PRE_SEARCH_PAGINABLE) == true ||
+            it.call()?.parameterTypes?.map(CharSequence::toString)?.contains(site.type) == true ||
                 it.call() != null && site.list in it.argumentRegisters()
         })
         // The hook goes in ahead of the section's null test of the list, nothing jumps to that place,
@@ -372,7 +377,7 @@ class PreSearchSectionsFixtureTest {
             listOf(Opcode.CONST_STRING, Opcode.INVOKE_STATIC, PRE_SEARCH_LIST_HOOK, 2, site.list, site.scratch),
             listOf(patched[site.read + 1].opcode, hand.opcode, hand.call().toString(), hand.registerCount, hand.registerC, hand.registerD))
         assertEquals("$name: the answer is kept as the list and cast back",
-            listOf(Opcode.MOVE_RESULT_OBJECT, site.list, Opcode.CHECK_CAST, site.list, PRE_SEARCH_PAGINABLE),
+            listOf(Opcode.MOVE_RESULT_OBJECT, site.list, Opcode.CHECK_CAST, site.list, site.type),
             listOf(patched[site.read + 3].opcode, (patched[site.read + 3] as OneRegisterInstruction).registerA,
                 patched[site.read + 4].opcode, (patched[site.read + 4] as OneRegisterInstruction).registerA,
                 ((patched[site.read + 4] as ReferenceInstruction).reference as TypeReference).type))
