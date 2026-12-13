@@ -18,6 +18,7 @@ import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
@@ -43,16 +44,37 @@ private const val TAKE_TIME = "Ljava/util/concurrent/atomic/AtomicLong;->getAndS
  */
 internal class ViewerExitSound(val owner: String, val method: Method, val askAt: Int, val time: Int)
 
+/** Whether [method] takes a time out of a counter ([TAKE_TIME]) exactly once. */
+private fun takesTimeOnce(method: Method): Boolean = method.implementation?.instructions?.count {
+    it.opcode == Opcode.INVOKE_VIRTUAL && ((it as ReferenceInstruction).reference as? MethodReference)?.toString() == TAKE_TIME
+} == 1
+
 /**
- * The close step in [owner]: its one method holding [RESTORE_STEP] and naming [SOUND_ON_WHEN_EXIT],
- * with one [TAKE_TIME] call whose result is the first number its next cmp-long weighs, right before
- * it logs [SOUND_ON_WHEN_EXIT]. Throws for any other shape. 586's Android 9 build asks a name table
- * for the marker point's name, which [resolve] finds ([namesString]).
+ * The methods of [owner] that can be its close step: those holding [RESTORE_STEP] and naming
+ * [SOUND_ON_WHEN_EXIT], or, where none names it (590 logs no marker point there), those holding
+ * [RESTORE_STEP] and taking one time out of a counter.
+ */
+private fun closeSteps(owner: ClassDef, resolve: (MethodReference) -> Method?): List<Method> {
+    val holding = owner.methods.filter { holdsString(it, RESTORE_STEP) }
+    return holding.filter { namesString(it, SOUND_ON_WHEN_EXIT, resolve) }.ifEmpty { holding.filter(::takesTimeOnce) }
+}
+
+/** The branches a weighing's answer can go to. */
+private val WEIGH_BRANCHES = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ)
+
+/**
+ * The close step in [owner]: its one method holding [RESTORE_STEP] and naming [SOUND_ON_WHEN_EXIT]
+ * ([closeSteps]), with one [TAKE_TIME] call whose result is the first number its next cmp-long
+ * weighs, right before it logs [SOUND_ON_WHEN_EXIT]. 590's step names no marker point, and on a
+ * yes its weighing raises a flag instead: a 1 put in a register right past the branch on the
+ * cmp-long. Throws for any other shape. 586's Android 9 build asks a name table for the marker
+ * point's name, which [resolve] finds ([namesString]).
  */
 internal fun viewerExitSound(owner: ClassDef, resolve: (MethodReference) -> Method? = { null }): ViewerExitSound {
-    val steps = owner.methods.filter { holdsString(it, RESTORE_STEP) && namesString(it, SOUND_ON_WHEN_EXIT, resolve) }
+    val steps = closeSteps(owner, resolve)
     val method = steps.singleOrNull()
         ?: throw PatchException("$VIEWER_PATCH: ${owner.type} has ${steps.size} methods holding $RESTORE_STEP and $SOUND_ON_WHEN_EXIT")
+    val marked = namesString(method, SOUND_ON_WHEN_EXIT, resolve)
     val where = "${owner.type}->${method.name}"
     val code = method.implementation!!.instructions.toList()
     val takes = code.indices.filter {
@@ -79,7 +101,17 @@ internal fun viewerExitSound(owner: ClassDef, resolve: (MethodReference) -> Meth
         ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == SOUND_ON_WHEN_EXIT ||
             tableStringAt(code, it, resolve) == SOUND_ON_WHEN_EXIT
     }
-    if (!logs) throw PatchException("$VIEWER_PATCH: $where doesn't log $SOUND_ON_WHEN_EXIT after weighing the time")
+    if (marked && !logs) throw PatchException("$VIEWER_PATCH: $where doesn't log $SOUND_ON_WHEN_EXIT after weighing the time")
+    if (!marked) {
+        val branch = code.getOrNull(compare + 1)
+        val flags = branch != null && branch.opcode in WEIGH_BRANCHES &&
+            (branch as OneRegisterInstruction).registerA == (code[compare] as ThreeRegisterInstruction).registerA &&
+            flow.normal[compare + 1].any { next ->
+                (code[next].opcode == Opcode.CONST_4 || code[next].opcode == Opcode.CONST_16) &&
+                    (code[next] as NarrowLiteralInstruction).narrowLiteral == 1
+            }
+        if (!flags) throw PatchException("$VIEWER_PATCH: $where raises no flag after weighing the time")
+    }
 
     // The ask goes right after the move-result-wide, so only that may lead there.
     val askAt = take + 2
@@ -94,15 +126,19 @@ internal fun viewerExitSound(owner: ClassDef, resolve: (MethodReference) -> Meth
 /**
  * The close step, from the one class outside the extension with a method holding [RESTORE_STEP]
  * and naming [SOUND_ON_WHEN_EXIT]. 585 has a second class holding the marker point's name, a table
- * of names with no [RESTORE_STEP], and 586's Android 9 build's step asks such a table for it.
+ * of names with no [RESTORE_STEP], and 586's Android 9 build's step asks such a table for it. 590
+ * names the marker point nowhere, so there the class is the one whose [RESTORE_STEP] method takes
+ * one time out of a counter (arm64 `LX/0BI2;`, the Watch tab's fragment, read 2026-12-13).
  */
 internal fun BytecodePatchContext.viewerExitSound(): ViewerExitSound {
     val tables = classDefByStrings(SOUND_ON_WHEN_EXIT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
     val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
-    val owners = classDefByStrings(RESTORE_STEP, StringComparisonType.EQUALS)
+    val restoring = classDefByStrings(RESTORE_STEP, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+    val owners = restoring
         .filter { owner -> owner.methods.any { holdsString(it, RESTORE_STEP) && namesString(it, SOUND_ON_WHEN_EXIT, resolve) } }
+        .ifEmpty { restoring.filter { owner -> owner.methods.any { holdsString(it, RESTORE_STEP) && takesTimeOnce(it) } } }
     val owner = owners.singleOrNull()
         ?: throw PatchException("$VIEWER_PATCH: found ${owners.size} classes logging $RESTORE_STEP's $SOUND_ON_WHEN_EXIT, expected one")
     return viewerExitSound(owner, resolve)

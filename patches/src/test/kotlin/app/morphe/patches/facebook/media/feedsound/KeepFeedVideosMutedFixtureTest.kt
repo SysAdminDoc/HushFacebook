@@ -298,13 +298,16 @@ class KeepFeedVideosMutedFixtureTest {
         // Probed on 585 (2026-11-02): WarionSoundStateManager's restore step, 0BWo.A0W on arm64 and
         // 0BWr.A0W on v7, and a table of marker point names, 0D5Y.A0W and 0D5b.A0W, that the finder skips.
         // 586's Android 9 build (2026-11-10) has the table, 07hI.A00, and a lambda, 0A5C.A00, and its
-        // restore step, 0BT9.A0k, asks the table for the name.
-        assertEquals("${bundle.name}: classes holding $SOUND_ON_WHEN_EXIT", 2, owners.size)
+        // restore step, 0BT9.A0k, asks the table for the name. 590 (2026-12-13) names the marker point
+        // nowhere: its restore step (arm64 0BI2.A0g, the Watch tab's fragment) raises a flag on the
+        // weighing instead, and it's the one class holding the step's name.
+        val marked = MARKERLESS.none { bundle.name.contains("-$it-") }
+        assertEquals("${bundle.name}: classes holding $SOUND_ON_WHEN_EXIT", if (marked) 2 else 0, owners.size)
         val tables = owners.associateBy { it.type }
         val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
         val restoring = FixtureDex.classesHolding(bundle, RESTORE_STEP)
         val steps = restoring.filter { owner ->
-            owner.methods.any { holdsString(it, RESTORE_STEP) && namesString(it, SOUND_ON_WHEN_EXIT, resolve) }
+            owner.methods.any { holdsString(it, RESTORE_STEP) && (!marked || namesString(it, SOUND_ON_WHEN_EXIT, resolve)) }
         }
         assertEquals("${bundle.name}: classes holding $RESTORE_STEP and naming $SOUND_ON_WHEN_EXIT", 1, steps.size)
         val context = PatchContexts.of((owners + restoring).distinctBy { it.type })
@@ -331,5 +334,10 @@ class KeepFeedVideosMutedFixtureTest {
             val patchedIndex = if (index < close.askAt) index else index + 2
             assertEquals("$where: instruction $index", code[index].opcode, body[patchedIndex].opcode)
         }
+    }
+
+    private companion object {
+        /** The declared builds whose opened video close names no marker point. */
+        val MARKERLESS = setOf("590.1.0.55.111")
     }
 }
