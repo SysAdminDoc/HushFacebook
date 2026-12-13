@@ -342,12 +342,12 @@ internal fun typefaceResolvers(owner: ClassDef): List<Method> = owner.methods.fi
 }
 
 /**
- * The static methods of [owner] that answer a Typeface for a Context and end in the [NO_ROBOTO]
- * log: Facebook's Roboto builder. The patch wants exactly one.
+ * The static methods of [owner] that answer a Typeface and end in the [NO_ROBOTO] log: Facebook's
+ * Roboto builder. The patch wants exactly one. Up to 589 it takes the Context first; 590's takes
+ * one object holding what it builds from, so the log and the answer are what make it the builder.
  */
 internal fun robotoBuilders(owner: ClassDef): List<Method> = owner.methods.filter { method ->
-    method.isStatic() && method.returnType == TYPEFACE && method.parameterTypeNames().firstOrNull() == CONTEXT &&
-        holdsString(method, NO_ROBOTO)
+    method.isStatic() && method.returnType == TYPEFACE && holdsString(method, NO_ROBOTO)
 }
 
 /** The font family type [resolver] takes: its first parameter. */
