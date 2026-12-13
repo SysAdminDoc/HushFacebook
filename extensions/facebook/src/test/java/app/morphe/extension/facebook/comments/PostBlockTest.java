@@ -122,7 +122,8 @@ public class PostBlockTest {
         MenuItem row = menu.getItem(0);
         assertEquals("Block Sam Rivers", row.getTitle().toString());
         assertEquals("nothing is blocked by adding the row", 0, CommentBlockTest.Helper.calls);
-        assertTrue(statusLine().contains(PostBlock.MENU_ROW));
+        // The status line counts what the hook found; it doesn't name it.
+        assertTrue(statusLine(), statusLine().contains(", 1 found, 0 missing"));
     }
 
     @Test
