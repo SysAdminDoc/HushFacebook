@@ -1,0 +1,259 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.download;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.view.Gravity;
+import android.view.TextureView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowToast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushfacebookPause;
+import app.morphe.extension.shared.settings.PauseForTests;
+import app.morphe.extension.shared.settings.preference.LogBufferManager;
+
+/**
+ * Issue #715: a reel's More sheet gets a Save photo row while Download any reel is on, and its tap
+ * saves the picture the reel's video surface shows, as a JPEG photo through the usual save.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30, qualifiers = "w1080dp-h1920dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ReelPhotoTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    private static final int SCREEN_WIDTH = 1080;
+    private static final int SCREEN_HEIGHT = 1920;
+    private static final String VIDEO_ID = "2233445566778899";
+
+    private Context context;
+    private Activity activity;
+    private FrameLayout reel;
+    private final List<Thread> workers = new ArrayList<>();
+
+    /** A reel's video view showing [shown], the way a playing TextureView hands over its picture. */
+    private static final class ShownTexture extends TextureView {
+        private final Bitmap shown;
+
+        ShownTexture(Context context, Bitmap shown) {
+            super(context);
+            this.shown = shown;
+        }
+
+        @Override
+        public boolean isAvailable() {
+            return shown != null;
+        }
+
+        @Override
+        public Bitmap getBitmap() {
+            return shown;
+        }
+    }
+
+    @Before
+    public void setUp() {
+        clean();
+        context = RuntimeEnvironment.getApplication();
+        MediaDownload.threadsForTests = (work, name) -> {
+            Thread worker = new Thread(work, name);
+            workers.add(worker);
+            return worker;
+        };
+        activity = Robolectric.buildActivity(Activity.class).setup().get();
+        reel = new FrameLayout(activity);
+        activity.setContentView(reel);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        for (Thread worker : workers) worker.join(10_000);
+        MediaDownload.threadsForTests = null;
+        clean();
+    }
+
+    private static void clean() {
+        HookStatus.clear();
+        PauseForTests.resume();
+        Settings.DOWNLOAD_REELS.resetToDefault();
+        Utils.setActivity(null);
+        LogBufferManager.clearLogBuffer();
+    }
+
+    /** [video] filling a player [width] by [height] in the middle of the screen, as the reel's own player holds it. */
+    private void show(View video, int width, int height) {
+        FrameLayout player = new FrameLayout(activity);
+        player.addView(video, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        reel.addView(player, new FrameLayout.LayoutParams(width, height, Gravity.CENTER));
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(SCREEN_WIDTH, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(SCREEN_HEIGHT, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+    }
+
+    private static Bitmap picture() {
+        Bitmap frame = Bitmap.createBitmap(72, 128, Bitmap.Config.ARGB_8888);
+        frame.eraseColor(Color.rgb(200, 40, 70));
+        return frame;
+    }
+
+    private static String line() {
+        List<String> lines = HookStatus.report();
+        assertEquals(lines.toString(), 1, lines.size());
+        return lines.get(0);
+    }
+
+    private static void idle() {
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test
+    public void aReelsSheetGetsTheRowWhileDownloadAnyReelIsOn() {
+        Settings.DOWNLOAD_REELS.save(true);
+        assertNotNull(ReelPhoto.forReel(activity, VIDEO_ID));
+        assertEquals("Save photo", ReelPhoto.label());
+        assertTrue(line(), line().contains(ReelPhoto.ROW_ADDED + " 1"));
+    }
+
+    @Test
+    public void theSwitchAPauseOrNoScreenLeaveTheSheetAlone() {
+        Settings.DOWNLOAD_REELS.save(false);
+        assertNull(ReelPhoto.forReel(activity, VIDEO_ID));
+        Settings.DOWNLOAD_REELS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertNull(ReelPhoto.forReel(activity, VIDEO_ID));
+        PauseForTests.resume();
+        // The app's own Context has no screen behind it, and with none showing there's nothing to copy.
+        assertNull(ReelPhoto.forReel(context, VIDEO_ID));
+        assertNull(ReelPhoto.forReel(null, VIDEO_ID));
+        Utils.setActivity(activity);
+        assertNotNull("the screen showing stands in", ReelPhoto.forReel(context, VIDEO_ID));
+        activity.finish();
+        assertNull(ReelPhoto.forReel(activity, VIDEO_ID));
+    }
+
+    @Test
+    public void theTapSavesTheReelsPictureAsAJpegPhoto() throws Exception {
+        Settings.DOWNLOAD_REELS.save(true);
+        MediaSaveTest.Gallery gallery = Robolectric.setupContentProvider(MediaSaveTest.Gallery.class, MediaStore.AUTHORITY);
+        Uri photo = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, 1);
+        ByteArrayOutputStream published = new ByteArrayOutputStream();
+        shadowOf(context.getContentResolver()).registerOutputStream(photo, published);
+        Bitmap frame = picture();
+        show(new ShownTexture(activity, frame), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+
+        ReelPhoto row = ReelPhoto.forReel(activity, VIDEO_ID);
+        assertNotNull(row);
+        row.run();
+        idle();
+        assertEquals("one save started", 1, workers.size());
+        workers.get(0).join(10_000);
+        assertFalse("the save didn't finish", workers.get(0).isAlive());
+        idle();
+
+        assertEquals(gallery.inserts.toString(), Collections.singletonList(photo), gallery.inserts);
+        ContentValues row1 = gallery.rows.get(1L);
+        assertEquals("image/jpeg", row1.getAsString(MediaStore.MediaColumns.MIME_TYPE));
+        String name = row1.getAsString(MediaStore.MediaColumns.DISPLAY_NAME);
+        assertTrue(name, name.matches("FB_IMG_\\d{8}_\\d{6}\\.jpg"));
+        byte[] saved = published.toByteArray();
+        assertTrue("nothing was published", saved.length > 2);
+        assertEquals("a JPEG's start of image", 0xFF, saved[0] & 0xFF);
+        assertEquals(0xD8, saved[1] & 0xFF);
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(saved, 0, saved.length, bounds);
+        assertEquals("the reel's picture at its own size", 72, bounds.outWidth);
+        assertEquals(128, bounds.outHeight);
+        assertTrue("the copy is let go once saved", frame.isRecycled());
+        File work = new File(context.getCacheDir(), "hushfacebook-save");
+        String[] left = work.list((folder, file) -> file.startsWith("frame"));
+        assertTrue("the work file is gone", left == null || left.length == 0);
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(ReelPhoto.FRAME_COPIED + " 1"));
+    }
+
+    @Test
+    public void aSmallPlayerOrAVideoNotShowingYetSaysItCouldNotGetThePhoto() throws Exception {
+        Settings.DOWNLOAD_REELS.save(true);
+        // A feed video's player across the middle of the screen isn't a reel filling it.
+        show(new ShownTexture(activity, picture()), SCREEN_WIDTH, 608);
+        assertNull(ReelPhoto.videoOf(activity));
+        ReelPhoto.save(activity, context, VIDEO_ID);
+        idle();
+        assertEquals("Couldn't get this photo. Try again in a moment.", ShadowToast.getTextOfLatestToast());
+
+        // A reel filling the screen whose picture isn't there yet.
+        reel.removeAllViews();
+        ShadowToast.reset();
+        show(new ShownTexture(activity, null), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        assertNotNull(ReelPhoto.videoOf(activity));
+        ReelPhoto.save(activity, context, VIDEO_ID);
+        idle();
+        assertEquals("Couldn't get this photo. Try again in a moment.", ShadowToast.getTextOfLatestToast());
+        assertTrue("nothing was saved", workers.isEmpty());
+    }
+
+    @Test
+    public void aViewThatIsNoVideoGivesNoPicture() {
+        Bitmap[] got = { picture() };
+        ReelPhoto.copy(new View(activity), frame -> got[0] = frame);
+        assertNull(got[0]);
+        assertFalse("nothing to save starts nothing", MediaDownload.saveFrame(context, null, PostDetails.of(VIDEO_ID)));
+        assertTrue(workers.isEmpty());
+    }
+
+    @Test
+    public void aTapAfterTheSwitchWentOffDoesNothing() {
+        Settings.DOWNLOAD_REELS.save(true);
+        show(new ShownTexture(activity, picture()), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        ReelPhoto row = ReelPhoto.forReel(activity, VIDEO_ID);
+        assertNotNull(row);
+        Settings.DOWNLOAD_REELS.save(false);
+        row.run();
+        idle();
+        assertTrue(workers.isEmpty());
+        assertNull(ShadowToast.getTextOfLatestToast());
+    }
+}

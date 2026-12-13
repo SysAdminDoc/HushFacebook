@@ -41,9 +41,9 @@ public final class MenuOrder {
     private MenuOrder() {}
 
     /**
-     * Hushfacebook's Download rows: a reel's Download, and every row a post's menu gets through
-     * Download first's placing (Download to phone or Save all videos, Save photo, Search photo, Open
-     * in another app).
+     * Hushfacebook's Download rows: a reel's Download and Save photo, and every row a post's menu
+     * gets through Download first's placing (Download to phone or Save all videos, Save photo,
+     * Search photo, Open in another app).
      */
     public static final String DOWNLOAD = "DOWNLOAD";
     /** Hushfacebook's Copy caption row on a reel. */
@@ -55,6 +55,7 @@ public final class MenuOrder {
 
     /** The ids Hushfacebook's own reel rows carry, as the patches write them. */
     static final String DOWNLOAD_ROW = "hushfacebook_download_reel";
+    static final String SAVE_PHOTO_ROW = "hushfacebook_save_reel_photo";
     static final String COPY_CAPTION_ROW = "hushfacebook_copy_caption";
     static final String PICTURE_IN_PICTURE_ROW = "hushfacebook_picture_in_picture";
 
@@ -129,7 +130,8 @@ public final class MenuOrder {
     static String reelOwnKind(@Nullable String id) {
         if (id == null) return null;
         switch (id) {
-            case DOWNLOAD_ROW: return DOWNLOAD;
+            case DOWNLOAD_ROW:
+            case SAVE_PHOTO_ROW: return DOWNLOAD;
             case COPY_CAPTION_ROW: return COPY_CAPTION;
             case PICTURE_IN_PICTURE_ROW: return PICTURE_IN_PICTURE;
             default: return null;

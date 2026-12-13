@@ -366,6 +366,8 @@ public class MenuOrderTest {
     @Test
     public void hushfacebooksOwnRowsAreKnownByIdOnAReelAndByTheObjectInAPostMenu() {
         assertEquals(MenuOrder.DOWNLOAD, MenuOrder.reelOwnKind("hushfacebook_download_reel"));
+        // A reel's Save photo (#715) moves with its Download, below it.
+        assertEquals(MenuOrder.DOWNLOAD, MenuOrder.reelOwnKind("hushfacebook_save_reel_photo"));
         assertEquals(MenuOrder.COPY_CAPTION, MenuOrder.reelOwnKind("hushfacebook_copy_caption"));
         assertEquals(MenuOrder.PICTURE_IN_PICTURE, MenuOrder.reelOwnKind("hushfacebook_picture_in_picture"));
         assertNull(MenuOrder.reelOwnKind("fds_control_type_save"));

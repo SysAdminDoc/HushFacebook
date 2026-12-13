@@ -2041,6 +2041,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ReelPhoto.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/reel/ReelPhotoRow.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #715: a Save photo row in a reel's More sheet, under Download. The sheet builder's first call adds the row through a helper, drawn with the photo download icon Facebook's own icon enum names, while Download any reel is on. The tap finds the video surface of the reel filling the screen, copies the picture it shows with PixelCopy or the TextureView's own copy, and saves it as a JPEG photo through the ordinary save path."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ClipboardLink.java"
       ],
       "origin": "original",

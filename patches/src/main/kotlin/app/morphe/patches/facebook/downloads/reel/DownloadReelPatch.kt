@@ -181,8 +181,9 @@ internal const val VERTICAL_UFI = "$HANDLER->verticalUfi(Z)Z"
 val downloadReelPatch = patch(
     name = "Download any reel",
     description = "Adds a Download button beside every reel and a Download row to its More menu, so you can keep " +
-        "reels on your phone. Videos save at the quality you set, best by default. The More menu also gets Copy " +
-        "caption, which copies the reel's whole caption. On by default. Turn either off in " +
+        "reels on your phone. Videos save at the quality you set, best by default. The More menu also gets Save " +
+        "photo, which saves the picture the reel shows, and Copy caption, which copies the reel's whole caption. " +
+        "On by default. Turn either off in " +
         "Hushfacebook settings > Reels and Watch.",
     default = true,
 ) {
@@ -622,6 +623,12 @@ val downloadReelPatch = patch(
             addCaptionRow(PATCH, moreSheet(PATCH))
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so reels get no Copy caption row in their More sheet.")
+        }
+        // Save photo goes in between, so it lands under Download and above Copy caption (#715).
+        try {
+            addReelPhotoRow(PATCH, moreSheet(PATCH))
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so reels get no Save photo row in their More sheet.")
         }
         try {
             addDownloadRow(

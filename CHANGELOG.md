@@ -26,6 +26,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Your words in pictures` under News feed, with `Hide posts with words you choose`, also checks your words against writing in a post's photos, as Facebook's own photo description spells it out ("May be an image of text that says ..."). That catches image ads whose words are only in the picture. It reads only what Facebook already sent, nothing leaves the phone, and it starts off. (#715)
 * `Select text Facebook doesn't copy` under News feed lets you hold text that Facebook does nothing with, like a profile's intro, and opens it in a box where you can select and copy part of it, the same box `Select part of a post's text` uses. Holds that Facebook uses for something stay Facebook's. It starts off. (#715)
 * `Hide the Reels title in the feed` under News feed takes the word Reels and its icon off the top of the rows of reels in your feed. The rows stay, and so does the three-dot menu on them. `Hide the Reels title` still looks after the Reels tab, and this one starts off. (#706)
+* A reel's More menu has `Save photo` right under Download now, while `Download any reel` is on. It saves the picture the reel shows at that moment as a photo, without the buttons and caption Facebook draws over it, the way Save photo works on a video story. Pause the reel first to pick the frame you want. (#715)
 
 ### Changed
 

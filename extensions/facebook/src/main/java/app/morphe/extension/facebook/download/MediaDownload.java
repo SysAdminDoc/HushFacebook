@@ -8,6 +8,7 @@
 package app.morphe.extension.facebook.download;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -514,6 +515,59 @@ public final class MediaDownload {
         info(() -> "saving the photo's biggest image, a " + describe(url));
         return start(safe, false, details == null ? PostDetails.NONE : details,
                 fileJob(safe, url, Downloader.Kind.IMAGE)) != null;
+    }
+
+    /** How hard a picture copied off a reel is compressed: high, since the copy is the only one. */
+    static final int FRAME_JPEG_QUALITY = 95;
+
+    /**
+     * Saves [frame], a picture copied off a reel's video surface, as a JPEG photo named from
+     * [details], the way a photo's save goes (#715). Answers whether the save started. The save
+     * owns [frame] once it starts and recycles it when done.
+     */
+    static boolean saveFrame(Context context, Bitmap frame, PostDetails details) {
+        if (frame == null) {
+            failure(() -> "nothing to save: no picture was copied off the reel", null);
+            return false;
+        }
+        Context safe = ready(context);
+        if (safe == null) return false;
+        info(() -> "saving the reel's picture, " + frame.getWidth() + "x" + frame.getHeight());
+        return start(safe, false, details == null ? PostDetails.NONE : details, frameJob(safe, frame)) != null;
+    }
+
+    /**
+     * [frame] written as a JPEG to a work file, then published as a photo. The work file goes
+     * whatever happens, and so does the picture.
+     */
+    static Job frameJob(Context application, Bitmap frame) {
+        return (writer, progress) -> {
+            java.io.File file = null;
+            try {
+                java.io.File folder = DashSave.workFolder(application);
+                if (folder == null) {
+                    return Downloader.Result.fail(Downloader.Status.WRITE_ERROR, Downloader.Cause.STORAGE, "no cache folder");
+                }
+                file = DashSave.workFile("frame", ".part", folder);
+                boolean written;
+                try (java.io.OutputStream out = new java.io.FileOutputStream(file)) {
+                    written = frame.compress(Bitmap.CompressFormat.JPEG, FRAME_JPEG_QUALITY, out);
+                }
+                if (!written) {
+                    return Downloader.Result.fail(Downloader.Status.WRITE_ERROR, Downloader.Cause.UNKNOWN,
+                        "the picture would not compress");
+                }
+                return Downloader.publish(file, "image/jpeg", writer, progress);
+            } catch (Throwable t) {
+                // Only a work file that couldn't be made is known to be the storage's doing.
+                return Downloader.Result.fail(Downloader.Status.WRITE_ERROR,
+                    t instanceof Downloader.StorageFailure ? Downloader.Cause.STORAGE : Downloader.Cause.UNKNOWN,
+                    "the cache could not hold the picture");
+            } finally {
+                DashSave.discard(file);
+                frame.recycle();
+            }
+        };
     }
 
     /**
