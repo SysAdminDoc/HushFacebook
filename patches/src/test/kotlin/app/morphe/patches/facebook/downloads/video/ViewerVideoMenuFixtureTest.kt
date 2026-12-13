@@ -96,8 +96,9 @@ class ViewerVideoMenuFixtureTest {
         val helper = owner.methods.single { it.name == VIEWER_VIDEO_HELPER }
         assertTrue("$name: the helper is static", AccessFlags.STATIC.isSet(helper.accessFlags))
         assertEquals(
-            "$name: the helper takes the builder's first five parameters",
-            stock.parameterTypes.take(5).map(CharSequence::toString),
+            "$name: the helper takes the builder's first five parameters, the screen as an Object",
+            stock.parameterTypes.take(5).map(CharSequence::toString)
+                .mapIndexed { index, type -> if (index == 2) "Ljava/lang/Object;" else type },
             helper.parameterTypes.map(CharSequence::toString),
         )
         val body = helper.implementation!!.instructions.toList()

@@ -4,14 +4,18 @@
  */
 package app.morphe.patches.facebook.downloads.video
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,5 +66,37 @@ class PostMenuShapesTest {
         assertTrue(opensPostMenu(builder(VIEW, "Lfixture/Session;", PLAYER_ORIGIN, "Ljava/lang/Float;"), signature))
         assertFalse("586's builder for promotion and carousel units",
             opensPostMenu(builder(VIEW, "Ljava/lang/Integer;", "Ljava/lang/Runnable;"), signature))
+    }
+
+    /** A static viewer menu builder of three parameters, the screen last (p2, v4), with [body]. */
+    private fun viewer(body: String) = MutableMethod(
+        ImmutableMethod("Lfixture/Viewer;", "A09", listOf("Lfixture/Menu;", "Lfixture/Post;", "Lfixture/Screen;")
+            .map { ImmutableMethodParameter(it, null, null) }, "V", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null, null, ImmutableMethodImplementation(5, emptyList(), null, null)),
+    ).apply { addInstructionsWithLabels(0, body) }
+
+    private fun screenKeptTo(body: String): Boolean {
+        val method = viewer(body)
+        val instructions = method.implementation!!.instructions.toList()
+        return screenKept(method, instructions, instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }, 4)
+    }
+
+    @Test
+    fun `the screen may reach the end narrowed or as null, as 590's viewer builder leaves it, but not replaced`() {
+        assertTrue("untouched", screenKeptTo("nop\nreturn-void"))
+        assertTrue("narrowed by a cast", screenKeptTo("check-cast p2, Lfixture/Narrow;\nreturn-void"))
+        assertTrue("dropped to null on one way", screenKeptTo("if-eqz p1, :keep\nconst/4 p2, 0x0\n:keep\nreturn-void"))
+        assertTrue("narrowed, then dropped on one way",
+            screenKeptTo("check-cast p2, Lfixture/Narrow;\nif-eqz p1, :keep\nconst/4 p2, 0x0\n:keep\nreturn-void"))
+        assertFalse("null on every way", screenKeptTo("const/4 p2, 0x0\nreturn-void"))
+        assertFalse("replaced by another parameter", screenKeptTo("move-object p2, p1\nreturn-void"))
+        assertFalse("replaced on one way", screenKeptTo("if-eqz p1, :keep\nmove-object p2, p1\n:keep\nreturn-void"))
+        assertFalse("a cast of something else", screenKeptTo("move-object p2, p1\ncheck-cast p2, Lfixture/Narrow;\nreturn-void"))
+    }
+
+    @Test
+    fun `the helper takes the screen as an Object and the builder's other leading parameters as they are`() {
+        val stock = builder("Lfixture/Menu;", "Lfixture/Post;", "Lfixture/Screen;", "Lfixture/Item;", "I", "Z")
+        assertEquals(listOf("Lfixture/Menu;", "Lfixture/Post;", "Ljava/lang/Object;", "Lfixture/Item;", "I"), viewerHelperParameters(stock))
     }
 }
