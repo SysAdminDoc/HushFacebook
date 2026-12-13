@@ -54,12 +54,15 @@ class MenuSectionsFixtureTest {
      * since 586 adds a one-argument label behind a MobileConfig flag between them. 587's
      * `getHeadContentDescription` (`LX/0HF4;` arm64) is 586's with every id 12 higher, so 0x7f140478.
      * 588's (`LX/0WDN;` arm64, `LX/0WDO;` 32-bit) is 587's with every id 17 higher, so 0x7f140489.
-     * 589's (`LX/0ZiH;` arm64) is 588's with every id 15 lower, so 0x7f14047a.
+     * 589's (`LX/0ZiH;` arm64) is 588's with every id 15 lower, so 0x7f14047a. 590's (`LX/0HEr;`
+     * arm64) is 589's with every id 5 lower, so 0x7f140475, as the lambda loading the same ids is
+     * (dex probe, 2026-12-12).
      */
     private val headerLabel = mapOf(
         "585.0.0.47.54" to 0x7f140466,
         "586.0.0.52.53" to 0x7f14046c,
         "589.0.0.103.55" to 0x7f14047a,
+        "590.1.0.55.111" to 0x7f140475,
     )
 
     private val testKeys = listOf(UPGRADES_TEST_KEY, ALSO_FROM_META_TEST_KEY)
