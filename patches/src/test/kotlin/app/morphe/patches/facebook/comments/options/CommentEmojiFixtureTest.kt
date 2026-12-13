@@ -43,7 +43,7 @@ class CommentEmojiFixtureTest {
         "facebook-589.0.0.103.55-arm64-v8a.apkm" to "LX/09xA;->Bl3@430/v0, box LX/08I7;->A05:Landroid/view/View;",
         "facebook-589.0.0.103.55-armeabi-v7a.apkm" to "LX/09xA;->Bl3@430/v0, box LX/08I7;->A05:Landroid/view/View;",
         "facebook-589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm" to "LX/09yc;->BlE@430/v0, box LX/08Ja;->A05:Landroid/view/View;",
-        // 590 arm64 read 2026-12-13; armv7 as arm64 until the fixture run reads it.
+        // 590 read 2026-12-13, armv7 the same as arm64.
         "facebook-590.1.0.55.111-arm64-v8a.apkm" to "LX/09qa;->BnS@491/v0, box LX/08VQ;->A05:Landroid/view/View;",
         "facebook-590.1.0.55.111-armeabi-v7a.apkm" to "LX/09qa;->BnS@491/v0, box LX/08VQ;->A05:Landroid/view/View;",
     )

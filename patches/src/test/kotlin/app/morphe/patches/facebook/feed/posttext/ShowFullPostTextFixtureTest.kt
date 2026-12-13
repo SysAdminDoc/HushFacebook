@@ -183,8 +183,8 @@ class ShowFullPostTextFixtureTest {
             "armeabi-v7a" to Place("LX/03qJ;", 4, 2, "LX/02qW;", "LX/03nn;"),
             "arm64-v8a-minapi28-storeless" to Place("LX/03rt;", 4, 2, "LX/02rH;", "LX/03pN;"),
         ),
-        // 590, read 2026-12-13 (arm64): the cut in v4 and the story in v2 as on 589. armv7 as arm64
-        // until the fixture run reads it.
+        // 590, read 2026-12-13 (arm64): the cut in v4 and the story in v2 as on 589, armv7
+        // the same.
         "590.1.0.55.111" to mapOf(
             "arm64-v8a" to Place("LX/03oZ;", 4, 2, "LX/037h;", "LX/03nC;"),
             "armeabi-v7a" to Place("LX/03oZ;", 4, 2, "LX/037h;", "LX/03nC;"),

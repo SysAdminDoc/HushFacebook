@@ -197,7 +197,7 @@ class ReelAnchorsFixtureTest {
                         "589.0.0.103.55 arm64-v8a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
                         "589.0.0.103.55 armeabi-v7a" to "LX/06su;:68:A0Y LX/06su;:69:A0X",
                         "589.0.0.103.55 arm64-v8a-minapi28-storeless" to "LX/06ta;:58:invoke LX/06ta;:59:invoke",
-                        // 590 too (arm64 read 2026-12-13; armv7 as arm64 until the fixture run reads it).
+                        // 590 too (read 2026-12-13, armv7 the same as arm64).
                         "590.1.0.55.111 arm64-v8a" to "LX/06ye;:146:A10 LX/06ye;:147:A10",
                         "590.1.0.55.111 armeabi-v7a" to "LX/06ye;:146:A10 LX/06ye;:147:A10",
                     )["$version $abi"]

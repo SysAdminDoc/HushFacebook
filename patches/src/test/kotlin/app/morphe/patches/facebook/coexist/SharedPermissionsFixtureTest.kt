@@ -960,7 +960,7 @@ class SharedPermissionsFixtureTest {
                 ),
             ),
             // 590's arm64 build leaves four of 589's five (read 2026-12-13); nothing in the place of 589's
-            // `LX/0yCj;->A00` reads a load of Facebook's package. armv7 as arm64 until the fixture run reads it.
+            // `LX/0yCj;->A00` reads a load of Facebook's package. armv7 the same (fixture run).
             "590.1.0.55.111" to mapOf(
                 "arm64-v8a" to listOf(
                     "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
