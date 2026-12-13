@@ -53,6 +53,10 @@ class TranslatePostsFixtureTest {
             "armeabi-v7a" to (2 to listOf("Ljava/lang/Integer;", "Z")),
             "arm64-v8a-minapi28-storeless" to (2 to listOf("Ljava/lang/Integer;", "Z")),
         ),
+        "590.1.0.55.111" to mapOf(
+            "arm64-v8a" to (2 to listOf("Ljava/lang/Integer;", "Z")),
+            "armeabi-v7a" to (2 to listOf("Ljava/lang/Integer;", "Z")),
+        ),
     )
 
     private fun callsOf(method: Method): List<MethodReference> = method.implementation?.instructions
