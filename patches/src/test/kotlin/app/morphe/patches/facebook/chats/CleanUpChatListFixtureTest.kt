@@ -141,7 +141,13 @@ class CleanUpChatListFixtureTest {
                     sectionStock.indices.first { emptyExit(sectionStock, it) })
                 assertTrue("$name: Facebook's own branch already lands on the way out",
                     branches(sectionStock).any { it.second == section.exit })
-                assertTrue("$name: no try block in the render", section.method.implementation!!.tryBlocks.isEmpty())
+                // 590's render (read 2026-12-13) has a try block of its own, away from where the hook goes in and
+                // where it jumps; a handler there would only see what stock code set before it.
+                val sectionAddresses = sectionStock.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+                assertTrue("$name: no try block over the render's start or its way out", section.method.implementation!!.tryBlocks.none { block ->
+                    val covered = block.startCodeAddress until block.startCodeAddress + block.codeUnitCount
+                    0 in covered || (section.exit..section.exit + 3).any { sectionAddresses[it] in covered }
+                })
 
                 // The promotions: one plugin per tag, distinct, each with one show question.
                 val plugins = mutableListOf<ClassDef>()
