@@ -151,11 +151,21 @@ public final class InstagramApp {
     }
 
     /**
+     * How the list asks Android for every app that takes instagram.com links. Never with
+     * {@code MATCH_DEFAULT_ONLY}: since Android 12 a browsable web query with it answers only the apps
+     * approved for that address, plus browsers, so an Instagram whose Open supported links is off, and
+     * every clone (Android never verifies one), went missing and the list stayed empty on the S22
+     * (#679). {@code MATCH_ALL} asks Android not to filter; each app found is then asked by its package,
+     * which Android answers without that filter.
+     */
+    static final int EVERY_TAKER = PackageManager.MATCH_ALL;
+
+    /**
      * The installed apps that take instagram.com links, browsers and Facebook ({@code self}) left
      * out: Instagram's own first, then the rest in Android's order.
      */
     static List<String> apps(PackageManager packages, String self) {
-        List<ResolveInfo> takers = packages.queryIntentActivities(view(INSTAGRAM_WEB), PackageManager.MATCH_DEFAULT_ONLY);
+        List<ResolveInfo> takers = packages.queryIntentActivities(view(INSTAGRAM_WEB), EVERY_TAKER);
         if (takers == null) return Collections.emptyList();
         Set<String> found = new LinkedHashSet<>();
         for (ResolveInfo taker : takers) {

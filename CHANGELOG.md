@@ -2,6 +2,12 @@
 
 Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are in the [changelog archive](docs/changelog-archive.md).
 
+## Unreleased
+
+### Fixed
+
+* `Instagram links open in` under Links and sharing lists the Instagram apps on your phone on Android 12 and newer, a copy under another package name included. It only offered The app Android picks when Instagram wasn't set to open its own links. If Android still sends Instagram links to the official app or a browser, choose your copy there. (#679)
+
 ## 0.28.0 (2026-12-12)
 
 * Hushfacebook v0.28.0 has 133 patches for Facebook 589.0.0.103.55. It needs Morphe Manager 2.11.0 or newer, so update Manager first, then patch 589.0.0.103.55 with the same signing key and your settings carry over. The bundle is signed now, and Manager shows the key on the source. `Audio delay` lines up sound and picture on videos where they drift apart, `Pinch to zoom reels` and `Hold a video story for 2x` are in, and the 3-dot menus on posts and reels can follow your own order. Marketplace can drop eBay listings and ones that only ship. Restart in the Hush settings doesn't hang anymore.

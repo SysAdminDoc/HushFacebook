@@ -19,6 +19,8 @@ import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 
 import org.junit.After;
@@ -29,11 +31,17 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowApplicationPackageManager;
 import org.robolectric.shadows.ShadowPackageManager;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -245,6 +253,72 @@ public class InstagramAppTest {
         Settings.INSTAGRAM_APP.save(BROWSER);
         assertNull("a browser picked by hand got Instagram's link",
                 InstagramApp.open(app(), facebooksLaunch("https://www.instagram.com/p/ABC123/")));
+    }
+
+    /**
+     * The S22 of #679 (Android 16): Instagram's Open supported links is off, a clone's links are never
+     * verified, and Chrome is the browser. The list still names both Instagrams, and the clone picked
+     * by hand still gets the story's profile link.
+     */
+    @Test
+    @Config(sdk = 34, shadows = UnverifiedLinksPackageManager.class)
+    public void instagramsWhoseLinksArentApprovedStillMakeTheList() {
+        installInstagram(CLONE, "HushGram");
+        install(BROWSER, "Chrome", anyWeb());
+        installInstagram(OFFICIAL, "Instagram");
+        try {
+            UnverifiedLinksPackageManager.on = true;
+            assertEquals("Android's approved-apps filter emptied the list",
+                    Arrays.asList(OFFICIAL, CLONE), InstagramApp.installed(app()));
+            Settings.INSTAGRAM_APP.save(CLONE);
+            Intent handoff = InstagramApp.open(app(), facebooksLaunch(STORY_PROFILE));
+            assertNotNull("the picked clone lost the link to Instagram's own", handoff);
+            assertEquals(links(CLONE), handoff.getComponent());
+        } finally {
+            UnverifiedLinksPackageManager.on = false;
+        }
+    }
+
+    /**
+     * Robolectric's package manager with Android 12's rule for unverified web links on top: a query
+     * for a browsable http(s) address with MATCH_DEFAULT_ONLY and no package answers only browsers
+     * when no app is approved for that address (no app is, here). A query aimed at one package, or
+     * without MATCH_DEFAULT_ONLY, is answered in full, as on a phone.
+     */
+    @Implements(className = "android.app.ApplicationPackageManager", isInAndroidSdk = false)
+    public static class UnverifiedLinksPackageManager extends ShadowApplicationPackageManager {
+        static volatile boolean on;
+
+        @Implementation
+        @Override
+        protected List<ResolveInfo> queryIntentActivities(Intent intent, int flags) {
+            List<ResolveInfo> found = super.queryIntentActivities(intent, flags);
+            if (!on || !approvalApplies(intent, flags)) return found;
+            Intent anyWeb = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/"));
+            anyWeb.addCategory(Intent.CATEGORY_BROWSABLE);
+            Set<String> browsers = new HashSet<>();
+            for (ResolveInfo browser : super.queryIntentActivities(anyWeb, 0)) browsers.add(browser.activityInfo.packageName);
+            List<ResolveInfo> kept = new ArrayList<>();
+            for (ResolveInfo taker : found) {
+                if (browsers.contains(taker.activityInfo.packageName)) kept.add(taker);
+            }
+            return kept;
+        }
+
+        /** Android's DomainVerificationUtils.isDomainVerificationIntent, for a query with no package. */
+        private static boolean approvalApplies(Intent intent, int flags) {
+            Uri data = intent.getData();
+            if (intent.getPackage() != null || intent.getComponent() != null || data == null) return false;
+            String scheme = data.getScheme();
+            if (!Intent.ACTION_VIEW.equals(intent.getAction()) || data.getHost() == null
+                    || !("http".equals(scheme) || "https".equals(scheme))) return false;
+            Set<String> categories = intent.getCategories();
+            int count = categories == null ? 0 : categories.size();
+            if (count > 2) return false;
+            if (count == 2) return intent.hasCategory(Intent.CATEGORY_DEFAULT) && intent.hasCategory(Intent.CATEGORY_BROWSABLE);
+            boolean defaultOnly = (flags & PackageManager.MATCH_DEFAULT_ONLY) != 0;
+            return count == 1 ? intent.hasCategory(Intent.CATEGORY_BROWSABLE) && defaultOnly : defaultOnly;
+        }
     }
 
     @Test
