@@ -277,7 +277,7 @@ class OwnFontHookTest {
         assertTrue(missing.message, missing.message.orEmpty().contains("calls its $BUILDER_FACTORY"))
     }
 
-    private val fromAsset =
+    private val builderFromAsset =
         "$TYPEFACE_BUILDERS->$BUILDER_FACTORY(Landroid/content/res/AssetManager;Ljava/lang/String;Ljava/util/List;)$typefaceBuilder"
 
     /**
@@ -291,7 +291,7 @@ class OwnFontHookTest {
         iget-object v1, v0, $family->assetFontName:Ljava/lang/String;
         if-eqz v1, :missing
         iget-object v0, v0, $family->axes:Ljava/util/List;
-        invoke-static { v6, v1, v0 }, $fromAsset
+        invoke-static { v6, v1, v0 }, $builderFromAsset
         move-result-object v1
         const/16 v0, 0x258
         invoke-virtual { v1, v0 }, $typefaceBuilder->weight(I)V
