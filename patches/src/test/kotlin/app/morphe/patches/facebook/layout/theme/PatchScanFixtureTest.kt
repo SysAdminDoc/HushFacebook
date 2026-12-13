@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.downloads.photo.VIDEO_TYPE
 import app.morphe.patches.facebook.downloads.photo.WRAP_SAVE_ACTION
 import app.morphe.patches.facebook.downloads.photo.isSavePhotoAction
 import app.morphe.patches.facebook.downloads.photo.photoDownloadGates
+import app.morphe.patches.facebook.downloads.photo.photoRegisterOf
 import app.morphe.patches.facebook.downloads.photo.unlockPhotoSave
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.util.ReferenceIndex
@@ -43,7 +44,7 @@ class PatchScanFixtureTest {
         val target: String,
     )
 
-    private data class PhotoGate(val owner: String, val method: String, val index: Int, val flag: Int)
+    private data class PhotoGate(val owner: String, val method: String, val index: Int, val flag: Int, val photo: Int)
     private data class PhotoAction(val owner: String, val method: String, val index: Int, val listener: Int)
     private data class Census(
         val colours: MutableList<ColourSite> = mutableListOf(),
@@ -80,7 +81,9 @@ class PatchScanFixtureTest {
         val gates = photoDownloadGates(method)
         if (gates.isEmpty()) return emptyList()
         val code = method.implementation!!.instructions.toList()
-        return gates.map { PhotoGate(method.definingClass, method.descriptor(), it, (code[it] as OneRegisterInstruction).registerA) }
+        return gates.map {
+            PhotoGate(method.definingClass, method.descriptor(), it, (code[it] as OneRegisterInstruction).registerA, photoRegisterOf(code, it))
+        }
     }
 
     private fun photoAction(method: Method): PhotoAction? {
@@ -153,7 +156,7 @@ class PatchScanFixtureTest {
             assertEquals("${methodSites.second} gate count", expected.size, calls.size)
             expected.sortedBy { it.index }.zip(calls).forEachIndexed { earlier, (gate, actual) ->
                 assertEquals("${gate.method} gate position", gate.index + earlier * 2, actual.index)
-                assertEquals("${gate.method} gate register", listOf(gate.flag), actual.value.registers())
+                assertEquals("${gate.method} gate registers, the photo then the flag", listOf(gate.photo, gate.flag), actual.value.registers())
                 assertEquals(Opcode.MOVE_RESULT, code[actual.index + 1].opcode)
                 assertEquals(gate.flag, (code[actual.index + 1] as OneRegisterInstruction).registerA)
                 assertEquals(Opcode.IF_EQZ, code[actual.index + 2].opcode)

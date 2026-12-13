@@ -1137,7 +1137,8 @@ public class PausedHooksTest {
         // comment's sheet gets Save GIF, a photo comment's sheet gets Save photo, and a Marketplace
         // listing's full-screen photo keeps its address for a long press to save.
         probes.put(PatchFamily.PHOTO_DOWNLOAD, Arrays.asList(
-                () -> PhotoSave.offersSave(false),
+                () -> PhotoSave.offersSaveFor(new com.facebook.graphservice.tree.TreeJNI("Photo")
+                        .holding("should_show_profile_picture_guard", false), 0),
                 PhotoMenuItemForTests::addsAnItem,
                 CommentGifForTests::addsARow,
                 CommentPhotoForTests::addsARow,

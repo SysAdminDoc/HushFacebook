@@ -103,17 +103,41 @@ public class PhotoSaveTest {
         return new TreeJNI("Photo");
     }
 
+    /** A photo whose guard flag Facebook sent as [guarded]. */
+    private static TreeJNI photoGuarded(boolean guarded) {
+        return photo().holding("should_show_profile_picture_guard", guarded);
+    }
+
     @Test
     public void theMenuOffersSaveWhenFacebookDoesOrTheSwitchIsOn() {
         assertTrue("the switch starts on", Settings.DOWNLOAD_PHOTOS.get());
-        assertTrue(PhotoSave.offersSave(true));
-        assertTrue(PhotoSave.offersSave(false));
+        TreeJNI open = photoGuarded(false);
+        assertTrue(PhotoSave.offersSaveFor(open, 1));
+        assertTrue(PhotoSave.offersSaveFor(open, 0));
         Settings.DOWNLOAD_PHOTOS.save(false);
-        assertTrue("the poster's yes stands", PhotoSave.offersSave(true));
-        assertFalse(PhotoSave.offersSave(false));
+        assertTrue("the poster's yes stands", PhotoSave.offersSaveFor(open, 1));
+        assertFalse(PhotoSave.offersSaveFor(open, 0));
         Settings.DOWNLOAD_PHOTOS.save(true);
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
-        assertFalse("paused, Facebook decides", PhotoSave.offersSave(false));
+        assertFalse("paused, Facebook decides", PhotoSave.offersSaveFor(open, 0));
+    }
+
+    @Test
+    public void aGuardedProfilePictureKeepsFacebooksAnswer() {
+        assertTrue("the switch starts on", Settings.DOWNLOAD_PHOTOS.get());
+        TreeJNI guarded = photoGuarded(true);
+        assertFalse("the switch doesn't get around the guard", PhotoSave.offersSaveFor(guarded, 0));
+        assertTrue("Facebook's own yes still stands", PhotoSave.offersSaveFor(guarded, 1));
+        assertTrue(HookStatus.report().toString().contains(PhotoSave.GUARDED));
+    }
+
+    @Test
+    public void aGuardThatCantBeReadKeepsFacebooksAnswer() {
+        assertFalse("a released photo", PhotoSave.offersSaveFor(photoGuarded(false).releasedTree(), 0));
+        assertFalse("no photo at all", PhotoSave.offersSaveFor(null, 0));
+        assertFalse("not a model", PhotoSave.offersSaveFor("photo", 0));
+        assertTrue(HookStatus.report().toString().contains(PhotoSave.GUARD_UNREAD));
+        assertFalse("nothing was taken for a guard", HookStatus.report().toString().contains(PhotoSave.GUARDED));
     }
 
     @Test

@@ -25,7 +25,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>Facebook already has the item. It shows it only when the photo's {@code can_viewer_download}
  * is true, which the poster's settings decide, and the patch hands both of the viewer's reads of
- * that flag to {@link #offersSave}. A tap then runs the action the patch wraps with
+ * that flag, with the photo, to {@link #offersSaveFor}, which leaves a guarded profile picture to
+ * Facebook. A tap then runs the action the patch wraps with
  * {@link #saveAction}: the biggest copy of the photo goes to the folder picked for downloads.
  * When that can't start, Facebook's own save runs instead. A save that starts and then fails says
  * so, and Facebook's save doesn't run after it.
@@ -88,21 +89,52 @@ public final class PhotoSave {
     }
 
     /**
-     * The answer the photo viewer's menu gets when it asks whether this viewer may save the photo,
-     * where Facebook's own [facebooks] is the poster's say. With Download any photo on, every
-     * photo may be. Off, paused, or before the settings are ready, Facebook's answer stands. Never
-     * throws.
+     * The photo's flag that it's a profile picture its owner guards, by the hash Facebook's models
+     * look it up by. The viewer reads it off the same photo (589 {@code LX/08Nn;->A00}).
      */
-    public static boolean offersSave(boolean facebooks) {
-        if (facebooks) return true;
+    static final int PROFILE_PICTURE_GUARD = "should_show_profile_picture_guard".hashCode();
+
+    /** Counted each time a guarded profile picture keeps Facebook's answer. */
+    static final String GUARDED = "guarded profile picture left to Facebook";
+
+    /** Counted each time the guard can't be read, so Facebook's answer stands. */
+    static final String GUARD_UNREAD = "profile picture guard unread, left to Facebook";
+
+    /**
+     * The answer the photo viewer's menu gets when it asks whether this viewer may save [photo],
+     * where Facebook's own [facebooks] (non-zero for yes) is the poster's say. With Download any
+     * photo on, every photo may be, except a profile picture its owner guards: Facebook's answer
+     * stands there, and wherever the guard can't be read, so the switch never gets around a guard
+     * by accident. Off, paused, or before the settings are ready, Facebook's answer stands too.
+     * Never throws.
+     */
+    public static boolean offersSaveFor(@Nullable Object photo, int facebooks) {
+        if (facebooks != 0) return true;
         try {
-            return Utils.settingsReady() && Settings.DOWNLOAD_PHOTOS.get();
+            if (!Utils.settingsReady() || !Settings.DOWNLOAD_PHOTOS.get()) return false;
+            Boolean guarded = guardOf(photo);
+            if (guarded == null) {
+                HookStatus.counted(FamilyNames.PHOTO_DOWNLOAD, GUARD_UNREAD);
+                return false;
+            }
+            if (guarded) {
+                HookStatus.counted(FamilyNames.PHOTO_DOWNLOAD, GUARDED);
+                return false;
+            }
+            return true;
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.PHOTO_DOWNLOAD, "save photo item", t);
             Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE,
                 () -> "could not decide whether the photo menu offers Save photo", t);
             return false;
         }
+    }
+
+    /** Whether [photo] is a profile picture its owner guards, or null when the flag can't be read. */
+    @Nullable
+    static Boolean guardOf(@Nullable Object photo) {
+        Object value = PostDetails.call(photo, "getBooleanValue", PROFILE_PICTURE_GUARD);
+        return value instanceof Boolean ? (Boolean) value : null;
     }
 
     /**

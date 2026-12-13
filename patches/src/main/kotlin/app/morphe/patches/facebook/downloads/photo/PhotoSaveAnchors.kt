@@ -32,6 +32,10 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * video player's own menus read the flag for their Download video item without the "Video" test,
  * and this leaves them alone.
  *
+ * Each gate hands the extension the photo it read the flag from as well, so a profile picture its
+ * owner guards (`should_show_profile_picture_guard`, which 589's `LX/08Nn;->A00` reads off the same
+ * photo) keeps Facebook's answer.
+ *
  * The item's action comes from `newSavePhotoAction`, a name Redex keeps on the menu's builder
  * (581 `LX/9QR;`). Its listener saves the image the viewer already loaded, through Facebook. The
  * patch wraps that listener so a tap saves through Hushfacebook first, and Facebook's runs when
@@ -40,7 +44,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val PHOTO_PATCH = "Download any photo"
 
 internal const val PHOTO_SAVE = "$EXTENSION_PACKAGE/download/PhotoSave;"
-internal const val OFFERS_PHOTO_SAVE = "$PHOTO_SAVE->offersSave(Z)Z"
+internal const val OFFERS_PHOTO_SAVE = "$PHOTO_SAVE->offersSaveFor(Ljava/lang/Object;I)Z"
 internal const val MENU_LISTENER = "Landroid/view/MenuItem\$OnMenuItemClickListener;"
 internal const val WRAP_SAVE_ACTION = "$PHOTO_SAVE->saveAction(${MENU_LISTENER}Ljava/lang/Object;)$MENU_LISTENER"
 
@@ -90,13 +94,32 @@ internal fun isSavePhotoAction(method: Method): Boolean =
     method.name == SAVE_PHOTO_ACTION && !AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.returnType == MENU_LISTENER && method.parameterTypes.size == 1
 
-/** Hands the flag a gate read to the extension, which answers yes while the switch is on. */
+/**
+ * The register holding the photo the gate at [at] read its flag from: the receiver of the
+ * `getBooleanValue` two instructions before it, which only the flag's `move-result` follows.
+ */
+internal fun photoRegisterOf(code: List<Instruction>, at: Int): Int =
+    (code[at - 2] as FiveRegisterInstruction).registerC
+
+/**
+ * Hands the flag a gate read, with the photo it read it from, to the extension, which answers yes
+ * while the switch is on, unless the photo is a profile picture its owner guards.
+ */
 internal fun MutableMethod.answerGateWithTheSwitch(at: Int) {
-    val flag = (implementation!!.instructions.toList()[at] as OneRegisterInstruction).registerA
+    val code = implementation!!.instructions.toList()
+    val flag = (code[at] as OneRegisterInstruction).registerA
+    val photo = photoRegisterOf(code, at)
+    val call = when {
+        // The flag's move-result wrote over the photo, so there's no photo left to hand over.
+        photo == flag -> throw PatchException("$PHOTO_PATCH: $definingClass->$name reads the flag into the photo's own v$photo")
+        photo + 1 == flag -> "invoke-static/range { v$photo .. v$flag }"
+        photo <= 15 && flag <= 15 -> "invoke-static { v$photo, v$flag }"
+        else -> throw PatchException("$PHOTO_PATCH: $definingClass->$name keeps the photo in v$photo and the flag in v$flag, out of reach of one call")
+    }
     addInstructions(
         at,
         """
-            invoke-static/range { v$flag .. v$flag }, $OFFERS_PHOTO_SAVE
+            $call, $OFFERS_PHOTO_SAVE
             move-result v$flag
         """,
     )
