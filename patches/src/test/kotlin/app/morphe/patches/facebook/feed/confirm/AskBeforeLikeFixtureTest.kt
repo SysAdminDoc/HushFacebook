@@ -53,7 +53,18 @@ class AskBeforeLikeFixtureTest {
      * The comment sheet reaction sender's arguments where they aren't the tray, the logger and the
      * reaction: 589's (`LX/056b;->KKX`) is the listener method every reaction listener shares, View first.
      */
-    private val senderArguments = mapOf("589.0.0.103.55" to listOf("View", "tray", "logger", "reaction"))
+    private val senderArguments = mapOf(
+        "589.0.0.103.55" to listOf("View", "tray", "logger", "reaction"),
+        "590.1.0.55.111" to listOf("View", "tray", "logger", "reaction"),
+    )
+
+    /**
+     * Builds whose plugin footer sender takes the touch and the view before the session, and reads the
+     * feedback off the post it's handed (590's `LX/04YZ;->A01`), with the touch's two floats last.
+     */
+    private val touchSenders = mapOf(
+        "590.1.0.55.111" to listOf("Landroid/view/MotionEvent;", "Landroid/view/View;", "Lcom/facebook/auth/usersession/FbUserSession;"),
+    )
 
     /** Builds whose comment sheet arm sends through the reaction mutate listener, not a comment-returning call. */
     private val sheetListenerSends = setOf("589.0.0.103.55")
@@ -167,10 +178,16 @@ class AskBeforeLikeFixtureTest {
                 assertEquals("$name: the reel Like doesn't take the view first", "Landroid/view/View;", reel.parameterTypes[0].toString())
                 val touch = handlers.single { it.kind == POST_TOUCH }.method
                 assertTrue("$name: the plugin footer's sender isn't static", AccessFlags.STATIC.isSet(touch.accessFlags))
-                assertEquals("$name: the plugin footer's sender doesn't take the session first",
-                    "Lcom/facebook/auth/usersession/FbUserSession;", touch.parameterTypes[0].toString())
-                assertTrue("$name: the plugin footer's sender takes no feedback",
-                    touch.parameterTypes.any { it.toString() == "Lcom/facebook/graphql/model/GraphQLFeedback;" })
+                val touchFirst = touchSenders[version]
+                if (touchFirst == null) {
+                    assertEquals("$name: the plugin footer's sender doesn't take the session first",
+                        "Lcom/facebook/auth/usersession/FbUserSession;", touch.parameterTypes[0].toString())
+                    assertTrue("$name: the plugin footer's sender takes no feedback",
+                        touch.parameterTypes.any { it.toString() == "Lcom/facebook/graphql/model/GraphQLFeedback;" })
+                } else {
+                    assertEquals("$name: the plugin footer's sender's touch, view and session", touchFirst,
+                        touch.parameterTypes.take(touchFirst.size).map { it.toString() })
+                }
                 // The plugin footer's lambda has a class of its own on the phone builds, and there it
                 // gets no arm guard; 588's Android 9 build merges it with its siblings (`$t`), and
                 // there the guard picks its arm.

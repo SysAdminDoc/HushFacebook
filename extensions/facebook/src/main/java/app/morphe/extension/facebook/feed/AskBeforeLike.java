@@ -9,6 +9,7 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -343,11 +344,23 @@ public final class AskBeforeLike {
         return null;
     }
 
+    /**
+     * [call] as Continue runs it again later, with a copy of any touch in it: Facebook recycles its
+     * own once the touch is handled, and 590's plugin footer sender takes one.
+     */
+    static Object[] keptForLater(Object[] call) {
+        Object[] held = call.clone();
+        for (int at = 0; at < held.length; at++) {
+            if (held[at] instanceof MotionEvent) held[at] = MotionEvent.obtain((MotionEvent) held[at]);
+        }
+        return held;
+    }
+
     @Nullable
     private static AlertDialog ask(@Nullable Context screen, int kind, @Nullable String type, String descriptor, Object[] call) {
         Activity activity = activityOf(screen);
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
-        Object[] held = call.clone();
+        Object[] held = keptForLater(call);
         AlertDialog question = new AlertDialog.Builder(activity, PostTextSelect.dark(activity)
                 ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)

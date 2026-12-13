@@ -57,7 +57,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *   picked the arm at the top, and the hook only asks when the field picks the Like arm.
  * - The same footer's touch and click handlers like through a static helper holding that trace
  *   name too (LX/04LZ;->A02, taking the session, the feedback and the component context). It takes
- *   no view, so the extension finds the screen in a context one of its arguments keeps.
+ *   no view, so the extension finds the screen in a context one of its arguments keeps. 590's
+ *   (LX/04YZ;->A01) takes the touch, the view and then the session, and reads the feedback off the
+ *   post; the extension keeps a copy of the touch for Continue, since Facebook recycles its own.
  * - A reel's sidebar Like is the static (View, its own type, boolean) method holding the
  *   LikeButtonComponent name (LX/0CAK;->A00).
  * - A comment's Like is the lambda holding the LikePluginUtil trace name (LX/04om;->invoke), which
@@ -140,7 +142,6 @@ internal const val COMMENT_REACTION = 13
 
 private const val VIEW = "Landroid/view/View;"
 private const val SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
-private const val FEEDBACK = "Lcom/facebook/graphql/model/GraphQLFeedback;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val UNIT = "Lkotlin/Unit;"
 
@@ -151,7 +152,7 @@ private const val BORROWED = 5
  * The primitive parameters the hook can hand over, each with the class it boxes into: one register
  * wide, so a /range call of that one register boxes it. Replay unboxes them by reflection.
  */
-private val BOXED = mapOf("Z" to "Ljava/lang/Boolean;", "I" to "Ljava/lang/Integer;")
+private val BOXED = mapOf("Z" to "Ljava/lang/Boolean;", "I" to "Ljava/lang/Integer;", "F" to "Ljava/lang/Float;")
 
 private val CONST_STRINGS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
 
@@ -268,10 +269,13 @@ internal fun isTwoArgumentLambda(method: Method) =
     method.name == "invoke" && method.returnType == OBJECT &&
         method.parameterTypes.map(Any::toString) == listOf(OBJECT, OBJECT)
 
-/** The plugin footer's static helper that sends the like: session first, the feedback among its arguments. */
+/**
+ * The plugin footer's static helper that sends the like, taking the session: first, with the feedback
+ * among its arguments, up to 589; after the touch and the view on 590 (LX/04YZ;->A01), which reads the
+ * feedback off the post it's handed and takes the touch's two floats last.
+ */
 internal fun isLikeSender(method: Method) =
-    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
-        method.parameterTypes.firstOrNull()?.toString() == SESSION && method.parameterTypes.any { it.toString() == FEEDBACK }
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.any { it.toString() == SESSION }
 
 /** Whether this instruction calls [method]. */
 private fun Instruction.calls(method: Method): Boolean {

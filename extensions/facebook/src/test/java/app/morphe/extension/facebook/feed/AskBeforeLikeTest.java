@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.feed;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -15,6 +16,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -55,6 +57,7 @@ public class AskBeforeLikeTest {
     private static final String COMMENT = OWN + "->comment(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;";
     private static final String KEPT = "Lapp/morphe/extension/facebook/feed/AskBeforeLikeTest$Kept;";
     private static final String TOUCH = OWN + "->touch(Ljava/lang/Object;" + KEPT + ")V";
+    private static final String PRESSED = OWN + "->pressed(Landroid/view/MotionEvent;Landroid/view/View;" + OWN + "FF)V";
     private static final String CLICK = OWN + "->click(Ljava/lang/Object;)Ljava/lang/Object;";
     private static final String INLINE = OWN + "->inline(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;";
     private static final String HEADER_FOLLOW = OWN + "->onClick(Landroid/view/View;)V";
@@ -112,6 +115,21 @@ public class AskBeforeLikeTest {
         void touch(Object session, Kept kept) {
             if (AskBeforeLike.hold(AskBeforeLike.POST_TOUCH, TOUCH, new Object[] {this, session, kept})) return;
             likes++;
+        }
+
+        MotionEvent lastTouch;
+        float lastX;
+        float lastY;
+        float lastSize;
+
+        /** 590's plugin footer sender: the touch and the view first, its two floats last, boxed by the hook. */
+        static void pressed(MotionEvent touch, View view, Footer own, float size, float rise) {
+            if (AskBeforeLike.hold(AskBeforeLike.POST_TOUCH, PRESSED, new Object[] {null, touch, view, own, size, rise})) return;
+            own.likes++;
+            own.lastTouch = touch;
+            own.lastX = touch.getX();
+            own.lastY = touch.getY();
+            own.lastSize = size;
         }
 
         /** The click lambda: runs the hooked footer handler, then paints the button liked. */
@@ -482,6 +500,22 @@ public class AskBeforeLikeTest {
         assertEquals("Like or unlike this post?", shadowOf(question).getMessage().toString());
         press(question, AlertDialog.BUTTON_POSITIVE);
         assertEquals("Continue didn't run the sender", 2, footer.likes);
+    }
+
+    @Test
+    public void aHeldTouchGoesAgainAsItWasTouchedOnContinue() {
+        Settings.ASK_BEFORE_LIKING_POSTS.save(true);
+        MotionEvent touch = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_UP, 120f, 340f, 0);
+        Footer.pressed(touch, button, footer, 1.5f, 2.5f);
+        assertEquals("the touch liked before the answer", 0, footer.likes);
+        // Facebook recycles its touch once it's handled, so the next touch can be the same object.
+        touch.setLocation(0f, 0f);
+        press(showing(), AlertDialog.BUTTON_POSITIVE);
+        assertEquals("Continue didn't run the sender", 1, footer.likes);
+        assertNotSame("Continue got Facebook's own touch, which it reuses", touch, footer.lastTouch);
+        assertEquals("the touch moved before Continue", 120f, footer.lastX, 0f);
+        assertEquals("the touch moved before Continue", 340f, footer.lastY, 0f);
+        assertEquals("a float went in as another value", 1.5f, footer.lastSize, 0f);
     }
 
     @Test
