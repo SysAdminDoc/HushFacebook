@@ -222,12 +222,17 @@ internal fun commentFilter(
         ?: return skip("$pagerWhere doesn't queue its update right after naming it")
     val queue = queued.methodCall()!!
     val update = queue.parameters()[0]
-    val factoryAt = (name - 1 downTo 0).firstOrNull { index ->
+    fun factoryCall(parameters: List<String>) = (name - 1 downTo 0).firstOrNull { index ->
         val call = pagerCode[index].methodCall()
         (pagerCode[index].opcode == Opcode.INVOKE_STATIC || pagerCode[index].opcode == Opcode.INVOKE_STATIC_RANGE) &&
-            call != null && call.returnType == update && call.parameters() == listOf(OBJECT, "I")
-    } ?: return skip("$pagerWhere builds no $update from an Object and a number before naming it")
-    val factory = pagerCode[factoryAt].methodCall()!!
+            call != null && call.returnType == update && call.parameters() == parameters
+    }
+    // 590 sets the number inside a factory taking the value alone, so the update's constructor is built straight.
+    val factoryAt = factoryCall(listOf(OBJECT, "I")) ?: factoryCall(listOf(OBJECT))
+        ?: return skip("$pagerWhere builds no $update from an Object and a number before naming it")
+    val called = pagerCode[factoryAt].methodCall()!!
+    val factory = if (called.parameters().size == 2) called else wrappedConstructor(called, update, classes)
+        ?: return skip("$pagerWhere builds its $update with ${called.smali()}, which doesn't hand its value to the update's constructor")
     // The section getter is asked of the same register the update is queued on, and its class is the context's.
     val scope = (factoryAt - 1 downTo 0).map { pagerCode[it] }.firstOrNull { instruction ->
         val call = instruction.methodCall()
@@ -300,10 +305,60 @@ internal fun commentFilter(
 }
 
 /**
+ * The update's constructor, ([Object, I)V, that [factory], a static (Object) factory of [update],
+ * hands its value to in an array of one with a number of its own, or null when its code does
+ * anything else. [classes] reads the factory's class.
+ */
+private fun wrappedConstructor(
+    factory: MethodReference,
+    update: String,
+    classes: (Set<String>) -> Map<String, ClassDef>,
+): MethodReference? {
+    val method = classes(setOf(factory.definingClass))[factory.definingClass]?.methods?.firstOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.name == factory.name && it.returnType == factory.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == factory.parameters()
+    } ?: return null
+    val implementation = method.implementation ?: return null
+    val code = implementation.instructions.toList()
+    val value = implementation.registerCount - 1
+    val arrays = code.filter { it.opcode == Opcode.FILLED_NEW_ARRAY }
+    val array = arrays.singleOrNull() as? FiveRegisterInstruction ?: return null
+    if (((array as ReferenceInstruction).reference as? TypeReference)?.type != "[$OBJECT") return null
+    if (array.registerCount != 1 || array.registerC != value) return null
+    if (code.none { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as? TypeReference)?.type == update }) return null
+    val built = code.filter { it.opcode == Opcode.INVOKE_DIRECT }.mapNotNull { it.methodCall() }
+    val constructor = built.singleOrNull()?.takeIf {
+        it.definingClass == update && it.name == "<init>" && it.parameters() == listOf("[$OBJECT", "I")
+    } ?: return null
+    return constructor.takeIf { code.last().opcode == Opcode.RETURN_OBJECT }
+}
+
+/**
  * The helper added to the comment list: (Object)Z, true once it queued the filter's update on the
  * section context it was given. A context that isn't one, or has lost its section, gets nothing.
+ * Where the factory is the update's constructor, the helper wraps the value in an array of one
+ * itself, as Facebook's own factory does.
  */
-internal fun refreshListHelper(filter: CommentFilter) = ImmutableMethod(
+internal fun refreshListHelper(filter: CommentFilter): MutableMethod {
+    val constructed = filter.factory.name == "<init>"
+    val build = if (constructed) {
+        """
+            filled-new-array { v2 }, [$OBJECT
+            move-result-object v2
+            new-instance v4, ${filter.factory.definingClass}
+            invoke-direct { v4, v2, v3 }, ${filter.factory.smali()}
+            move-object v2, v4
+        """
+    } else {
+        """
+            invoke-static { v2, v3 }, ${filter.factory.smali()}
+            move-result-object v2
+        """
+    }
+    return refreshListMethod(filter, if (constructed) 6 else 5, build)
+}
+
+private fun refreshListMethod(filter: CommentFilter, registers: Int, build: String) = ImmutableMethod(
     filter.build.definingClass,
     REFRESH_LIST,
     listOf(ImmutableMethodParameter(OBJECT, null, null)),
@@ -311,7 +366,7 @@ internal fun refreshListHelper(filter: CommentFilter) = ImmutableMethod(
     AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
     null,
     null,
-    MutableMethodImplementation(5),
+    MutableMethodImplementation(registers),
 ).toMutable().apply {
     addInstructionsWithLabels(
         0,
@@ -326,8 +381,7 @@ internal fun refreshListHelper(filter: CommentFilter) = ImmutableMethod(
             if-eqz v2, :no
             const/4 v2, 0x0
             const/16 v3, $REFRESH_UPDATE
-            invoke-static { v2, v3 }, ${filter.factory.smali()}
-            move-result-object v2
+            $build
             const-string v3, "$LIST_REFRESH_NAME"
             invoke-virtual { v1, v2, v3 }, ${filter.queue.smali()}
             const/4 v0, 0x1

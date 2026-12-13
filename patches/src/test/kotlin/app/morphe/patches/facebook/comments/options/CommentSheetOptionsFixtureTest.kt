@@ -584,9 +584,19 @@ class CommentSheetOptionsFixtureTest {
         val update = filter.queue.parameterTypes.first().toString()
         assertEquals("$name: the queue takes the update and its name", listOf(update, "Ljava/lang/String;"),
             filter.queue.parameterTypes.map { it.toString() })
-        assertEquals("$name: the factory takes a value and a number", listOf("Ljava/lang/Object;", "I"),
-            filter.factory.parameterTypes.map { it.toString() })
-        assertEquals("$name: and builds the update", update, filter.factory.returnType)
+        // 590's pager hands its value alone to a factory that wraps it (`LX/03bv;->A0M`, read
+        // 2026-12-13), so the filter builds the update with its constructor.
+        val constructed = filter.factory.name == "<init>"
+        assertEquals("$name: the update is built with its constructor", name.contains("-590."), constructed)
+        if (constructed) {
+            assertEquals("$name: the constructor takes the values and a number", listOf("[Ljava/lang/Object;", "I"),
+                filter.factory.parameterTypes.map { it.toString() })
+            assertEquals("$name: and is the update's", update, filter.factory.definingClass)
+        } else {
+            assertEquals("$name: the factory takes a value and a number", listOf("Ljava/lang/Object;", "I"),
+                filter.factory.parameterTypes.map { it.toString() })
+            assertEquals("$name: and builds the update", update, filter.factory.returnType)
+        }
         assertEquals("$name: the state applies the update", listOf(update), filter.apply.parameterTypes.map { it.toString() })
         assertEquals("$name: by its int", listOf(update, "I"), listOf(filter.number.definingClass, filter.number.type))
         assertEquals("$name: the list's equality is the list's", build.definingClass, filter.listEqual.definingClass)
