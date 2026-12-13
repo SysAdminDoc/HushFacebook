@@ -17,6 +17,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -27,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import java.io.File
@@ -1037,13 +1039,29 @@ class StoryViewerCleanupFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
-    /** The static methods of [bundle] taking [builder], and those of them that return right before reading its line. */
+    /**
+     * The methods of [bundle] that get a builder ([builder]), and those of them that return right before
+     * reading its line. Static methods taking it first; when none of those returns there (590 moved the
+     * return into a lambda, arm64 `LX/0CP4;->invoke`), the instance methods reading a builder their own
+     * class keeps count too.
+     */
     private fun timeLineRows(bundle: File, builder: String): Pair<List<Method>, List<Method>> {
-        val taking = FixtureDex.methodsWhere(bundle, dexFilter = { dex -> dex.typeSection.any { it == builder } }) {
+        val inDex = { dex: DexBackedDexFile -> dex.typeSection.any { it == builder } }
+        val taking = FixtureDex.methodsWhere(bundle, dexFilter = inDex) {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L") &&
                 it.parameterTypes.any { type -> type.toString() == builder } && it.definingClass != builder
         }.distinctBy { "${it.definingClass}->${it.signature()}" }
-        return taking to taking.filter { timeLineReturns(it, builder).isNotEmpty() }
+        val rows = taking.filter { timeLineReturns(it, builder).isNotEmpty() }
+        if (rows.isNotEmpty()) return taking to rows
+        val keeping = FixtureDex.methodsWhere(bundle, dexFilter = inDex) { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
+                method.definingClass != builder && method.implementation?.instructions?.any {
+                    it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).let { field ->
+                        field.definingClass == method.definingClass && field.type == builder
+                    }
+                } == true
+        }.distinctBy { "${it.definingClass}->${it.signature()}" }
+        return (taking + keeping) to keeping.filter { timeLineReturns(it, builder).isNotEmpty() }
     }
 
     /** The classes the story time hook patches: the line builder, the header row and the story subtitle. */
@@ -1063,9 +1081,9 @@ class StoryViewerCleanupFixtureTest {
 
     /**
      * #563 on an S22: a Page's story header returned before it read the line the builder put the time
-     * in. The one place a static method taking the builder returns right before reading its line asks
-     * the extension first: a yes goes on to read the line, every branch to the return runs the ask,
-     * and the rest stays Facebook's.
+     * in. The one place a method getting the builder (a static one taking it, or on 590 a lambda keeping
+     * it) returns right before reading its line asks the extension first: a yes goes on to read the
+     * line, every branch to the return runs the ask, and the rest stays Facebook's.
      */
     @Test
     fun `each declared build's story header asks the extension before it skips the time line`() {
@@ -1083,7 +1101,7 @@ class StoryViewerCleanupFixtureTest {
                 val builder = check.definingClass
                 val (taking, rows) = timeLineRows(bundle, builder)
                 assertEquals("$name: header rows returning before the line", 1, rows.size)
-                // Negative control: other static methods take the builder too.
+                // Negative control: other methods get the builder too.
                 assertTrue("$name: no other method takes the builder", taking.size > rows.size)
                 val row = rows.single()
                 val (at, builderRegister, line) = timeLineReturns(row, builder).single()
@@ -1255,12 +1273,11 @@ class StoryViewerCleanupFixtureTest {
                 val kept = builderInit.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT && it.reference() == source.formatterField.toString() }
                 assertTrue("$name: the builder's constructor never keeps its formatter", kept >= 3)
                 val made = builderInit.subList(kept - 3, kept - 1)
+                // 590's lazies answer classes of their own (arm64 `LX/040u;`), so they're counted where they're kept.
                 val lazies = builderInit.count {
-                    it.opcode == Opcode.INVOKE_STATIC && ((it as ReferenceInstruction).reference as MethodReference).let { call ->
-                        call.parameterTypes.map(CharSequence::toString) == listOf("I") && call.returnType == source.formatterField.type
-                    }
+                    it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == source.formatterField.type
                 }
-                // Negative control: the constructor makes other lazies from numbers, so the field picks the formatter.
+                // Negative control: the constructor keeps other lazies, so the field picks the formatter.
                 assertTrue("$name: no other lazy in the builder's constructor", lazies > 1)
                 val original = init.code()
 

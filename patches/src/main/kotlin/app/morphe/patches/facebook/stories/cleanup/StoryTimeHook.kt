@@ -134,20 +134,28 @@ internal fun BytecodePatchContext.showStoryTime() {
 
 /**
  * What the story line builder's own time path reads to put in the time: the lazy formatter field, its
- * getter, the formatter's call taking a session and the posting time, and the session's getter.
+ * getter, the formatter's call taking a session and the posting time, and the session's getter. The
+ * getter is a static taking the lazy up to 589, and on 590 the lazy's own argument-free call
+ * ([lazyInterface], arm64 `LX/00wi;->HyO()`, read 2026-12-13).
  */
 internal data class StoryTimeSource(
     val formatterField: FieldReference,
     val lazyGetter: MethodReference,
     val format: MethodReference,
     val sessionGetter: MethodReference,
-)
+    val lazyInterface: Boolean = false,
+) {
+    /** The smali call getting the formatter out of the lazy in [register]. */
+    fun lazyCall(register: Int) =
+        if (lazyInterface) "invoke-interface { v$register }, $lazyGetter" else "invoke-static { v$register }, $lazyGetter"
+}
 
 private fun Instruction.methodCall(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
 /**
  * Every place in [line] that puts in the time the way the builder's own path does: the lazy formatter
- * read off [builderType]'s field and cast, a session from a one-argument static getter, the card's
+ * read off [builderType]'s field, got out of it (a one-argument static getter, or the lazy's own
+ * argument-free interface call) and cast, a session from a one-argument static getter, the card's
  * getTimestamp() and the formatter's (session, time) call answering a String.
  */
 internal fun storyTimeSources(line: Method, builderType: String): List<StoryTimeSource> {
@@ -166,13 +174,16 @@ internal fun storyTimeSources(line: Method, builderType: String): List<StoryTime
         if (code.getOrNull(cast)?.opcode != Opcode.CHECK_CAST ||
             (code[cast] as ReferenceInstruction).reference.toString() != format.definingClass
         ) continue
-        val lazy = code.getOrNull(cast - 2)?.takeIf { it.opcode in STATIC_CALLS }?.methodCall() ?: continue
-        val field = code.getOrNull(cast - 3)?.takeIf { it.opcode == Opcode.IGET_OBJECT }
-            ?.let { (it as ReferenceInstruction).reference as FieldReference } ?: continue
-        if (field.definingClass != builderType || lazy.returnType != OBJECT ||
-            lazy.parameterTypes.map(CharSequence::toString) != listOf(field.type)
-        ) continue
-        found += StoryTimeSource(field, lazy, format, session)
+        val getter = code.getOrNull(cast - 2) ?: continue
+        val lazy = getter.takeIf { it.opcode in STATIC_CALLS || it.opcode == Opcode.INVOKE_INTERFACE }?.methodCall() ?: continue
+        val read = code.getOrNull(cast - 3)?.takeIf { it.opcode == Opcode.IGET_OBJECT } ?: continue
+        val field = (read as ReferenceInstruction).reference as FieldReference
+        val viaInterface = getter.opcode == Opcode.INVOKE_INTERFACE
+        if (field.definingClass != builderType || lazy.returnType != OBJECT) continue
+        if (viaInterface) {
+            if (lazy.parameterTypes.isNotEmpty() || (getter as FiveRegisterInstruction).registerC != (read as TwoRegisterInstruction).registerA) continue
+        } else if (lazy.parameterTypes.map(CharSequence::toString) != listOf(field.type)) continue
+        found += StoryTimeSource(field, lazy, format, session, viaInterface)
     }
     return found
 }
@@ -255,7 +266,7 @@ internal fun BytecodePatchContext.showTimeBesideLabel(check: Method) {
             0,
             """
                 iget-object v0, p0, ${source.formatterField}
-                invoke-static { v0 }, ${source.lazyGetter}
+                ${source.lazyCall(0)}
                 move-result-object v0
                 check-cast v0, ${source.format.definingClass}
                 iget-object v1, p0, ${sessionField(builder, source)}
@@ -308,7 +319,9 @@ private fun sessionField(builder: ClassDef, source: StoryTimeSource): String {
 
 /**
  * Where the lazy formatter [field] holds comes from: the static call taking a number that [builder]'s
- * constructor keeps in it, right after loading that number. As (the call, the number).
+ * constructor keeps in it, right after loading that number. As (the call, the number). 590's call
+ * answers a class of its own rather than the field's type (arm64 `LX/040u;->A00(I)LX/040u;` kept in
+ * an `LX/00wj;`, read 2026-12-13), so any class answer counts.
  */
 internal fun formatterLazy(builder: ClassDef, field: FieldReference): Pair<MethodReference, Int>? {
     for (init in builder.methods.filter { it.name == "<init>" }) {
@@ -321,7 +334,7 @@ internal fun formatterLazy(builder: ClassDef, field: FieldReference): Pair<Metho
             val value = (code[at] as TwoRegisterInstruction).registerA
             if (code[at - 1].opcode != Opcode.MOVE_RESULT_OBJECT || (code[at - 1] as OneRegisterInstruction).registerA != value) continue
             val call = code[at - 2].takeIf { it.opcode == Opcode.INVOKE_STATIC }?.methodCall() ?: continue
-            if (call.parameterTypes.map(CharSequence::toString) != listOf("I") || call.returnType != field.type) continue
+            if (call.parameterTypes.map(CharSequence::toString) != listOf("I") || !call.returnType.startsWith("L")) continue
             val number = (code[at - 2] as FiveRegisterInstruction).registerC
             val load = code[at - 3] as? NarrowLiteralInstruction ?: continue
             if ((code[at - 3] as OneRegisterInstruction).registerA != number) continue
@@ -418,7 +431,7 @@ internal fun BytecodePatchContext.showTimeInSubtitle(check: Method) {
                 const v0, $number
                 invoke-static { v0 }, $factory
                 move-result-object v0
-                invoke-static { v0 }, ${source.lazyGetter}
+                ${source.lazyCall(0)}
                 move-result-object v0
                 check-cast v0, ${source.format.definingClass}
                 invoke-virtual { p1 }, $TIME_CARD->$TIMESTAMP()J
@@ -510,21 +523,54 @@ internal fun timeLineReturns(method: Method, builderType: String): List<Triple<I
 }
 
 /**
+ * Every header row place [timeLineReturns] finds among [classes] (those referencing [builderType], the
+ * builder itself left out), each as the method and its place. Static methods taking the builder come
+ * first; only when none has a place do the instance methods of classes keeping a builder in a field of
+ * their own count (590's lambda, see [showTimeLine]).
+ */
+internal fun timeLineRowSites(
+    classes: Iterable<ClassDef>,
+    builderType: String,
+): List<Pair<Method, Triple<Int, Int, FieldReference>>> {
+    fun sitesIn(methods: Sequence<Method>) = methods
+        .filter { it.returnType.startsWith("L") }
+        .flatMap { method -> timeLineReturns(method, builderType).map { method to it } }
+        .distinctBy { (method, site) ->
+            "${method.definingClass}->${method.name}${method.parameterTypes.map(CharSequence::toString)}@${site.first}"
+        }
+        .toList()
+    val taking = sitesIn(
+        classes.asSequence().flatMap { it.methods.asSequence() }.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.any { it.toString() == builderType }
+        },
+    )
+    if (taking.isNotEmpty()) return taking
+    return sitesIn(
+        classes.asSequence()
+            .filter { classDef ->
+                classDef.fields.any { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == builderType }
+            }
+            .flatMap { it.methods.asSequence() }
+            .filter { !AccessFlags.STATIC.isSet(it.accessFlags) },
+    )
+}
+
+/**
  * The header row's line (#563, see the notes above). With the check answering no the builder puts the
  * time in its line, but for a Page's story the row returns before it reads that line. Right before that
  * return the row asks the extension about the line, and goes on to read it, as it does for a friend's
  * story, when the extension says so. Refuses unless one static method taking the builder has one such place.
+ *
+ * 590 moved that return into a lambda that keeps the builder in a field of its own and reads it from
+ * there (arm64 `LX/0CP4;->invoke`, read 2026-12-13), so when no static method taking the builder has the
+ * place, [timeLineRowSites] looks in the instance methods of classes keeping a builder instead.
  */
 internal fun BytecodePatchContext.showTimeLine(builderType: String) {
-    val sites = mutableListOf<Pair<Method, Triple<Int, Int, FieldReference>>>()
+    val holders = mutableListOf<ClassDef>()
     classDefForEachReferencing(types = listOf(builderType)) { classDef ->
-        if (classDef.type == builderType) return@classDefForEachReferencing
-        classDef.methods.filter { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
-                method.parameterTypes.any { it.toString() == builderType }
-        }.forEach { method -> timeLineReturns(method, builderType).mapTo(sites) { method to it } }
+        if (classDef.type != builderType) holders += classDef
     }
-    val found = sites.distinctBy { (method, site) -> "${method.definingClass}->${method.name}${method.parameterTypes}@${site.first}" }
+    val found = timeLineRowSites(holders, builderType)
     val (row, site) = found.singleOrNull()
         ?: refuse("expected one header row returning before it reads the story line, found ${found.size}")
     val (at, builder, line) = site
