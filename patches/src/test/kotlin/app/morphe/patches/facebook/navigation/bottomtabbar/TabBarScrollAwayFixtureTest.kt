@@ -371,7 +371,8 @@ class TabBarScrollAwayFixtureTest {
     /**
      * The field [name] ends up in on the entry [topViews] makes, as 582 hands it on: loaded by a
      * `const-string`, passed to the constructor of an options class (`LX/2Io;`), stored there, and
-     * copied from there into the entry (`LX/2Ir;`) by the entry's constructor, which takes the options.
+     * copied from there into the entry (`LX/2Ir;`) by the entry's constructor, which takes the options
+     * (590's takes the session first, arm64 `LX/02J6;`, read 2026-12-13).
      */
     private fun nameRoute(bundle: File, topViews: Method, name: String): String {
         val where = "${bundle.name}: ${topViews.definingClass}->${topViews.name}"
@@ -413,8 +414,8 @@ class TabBarScrollAwayFixtureTest {
         } ?: throw AssertionError("$where: ${options.definingClass}'s constructor doesn't keep the name")
         val made = code.drop(call + 1).firstNotNullOfOrNull { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
-                instruction.opcode.name.startsWith("invoke-direct") && it.name == "<init>" &&
-                    it.parameterTypes.map(CharSequence::toString) == listOf(options.definingClass)
+                instruction.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) && it.name == "<init>" &&
+                    it.parameterTypes.map(CharSequence::toString).count { type -> type == options.definingClass } == 1
             }
         } ?: throw AssertionError("$where makes no entry from ${options.definingClass}")
         val entryInit = FixtureDex.classes(bundle, setOf(made.definingClass)).values.single().methods.single { it.sameAs(made) }
