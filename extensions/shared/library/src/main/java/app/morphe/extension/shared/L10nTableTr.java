@@ -3457,8 +3457,8 @@ final class L10nTableTr {
                 "Reels, Varsay\u0131lan kalite sat\u0131r\u0131n\u0131 izler.");
         table.put("Reels in the feed",
                 "Ak\u0131\u015ftaki Reels");
-        table.put("Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up.",
-                "Ak\u0131\u015f\u0131ndaki reels'ler Facebook'un \u00e7er\u00e7evesine g\u00f6re k\u0131rp\u0131lmak yerine kendi oranlar\u0131yla g\u00f6r\u00fcnt\u00fcn\u00fcn tamam\u0131n\u0131 g\u00f6sterir. Ak\u0131\u015ftan a\u00e7t\u0131\u011f\u0131n bir reels, durum \u00e7ubu\u011fu ile yorum kutusu aras\u0131nda ortalan\u0131r. De\u011fi\u015fiklikten sonra y\u00fcklenen reels'ler bunu uygular.");
+        table.put("Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.",
+                "Ak\u0131\u015f\u0131ndaki reels'ler Facebook'un \u00e7er\u00e7evesine g\u00f6re k\u0131rp\u0131lmak yerine kendi oranlar\u0131yla g\u00f6r\u00fcnt\u00fcn\u00fcn tamam\u0131n\u0131 g\u00f6sterir. Ak\u0131\u015ftan a\u00e7t\u0131\u011f\u0131n bir reels, durum \u00e7ubu\u011fu ile yorum kutusu aras\u0131nda ortalan\u0131r. De\u011fi\u015fiklikten sonra y\u00fcklenen reels'ler bunu uygular. Bir hikayede payla\u015f\u0131lan reel veya video da, \u015fekli hikayeninkinden \u00e7ok farkl\u0131ysa b\u00fct\u00fcn olarak g\u00f6sterilir.");
         table.put("Reels lose their color over %1$s of watching. 15 minutes away starts them in color again.",
                 "Reels, %1$s izledik\u00e7e rengini kaybeder. 15 dakika uzak kalmak onlar\u0131 yeniden renkli ba\u015flat\u0131r.");
         table.put("Reels on the Reels tab, going by their captions.",

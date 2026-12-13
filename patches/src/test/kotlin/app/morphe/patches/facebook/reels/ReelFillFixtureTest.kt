@@ -39,8 +39,9 @@ import org.junit.Test
  * declares: the one static (DIIIZ)[I holding DERIVE_SIZE reads its mode and flag, and both the method
  * that sizes a player view and the video surface's own resize ask it (closing a reel's comment sheet
  * resizes the surface, which brought the bars back under a filled view). After the patch the helper
- * asks the extension first thing with its own six parameter registers, and a yes sets the mode to
- * fill and the flag off, with only the extension's no jumping onto Facebook's first instruction.
+ * asks the extension first thing with its own six parameter registers, and a non-zero answer becomes
+ * the mode with the flag off (fill, or fit for a shared reel in a story, #563), with only the
+ * extension's 0 jumping onto Facebook's first instruction.
  * Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class ReelFillFixtureTest {
@@ -97,19 +98,21 @@ class ReelFillFixtureTest {
                 val patched = context.mutableClassDefBy(helper.definingClass).methods.single { it.name == helper.name &&
                     it.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString) }.body()
                 val ask = patched[0]
-                assertEquals("$name: the extension isn't asked first", REEL_FILL_FILLS, ask.called()?.let(::described))
+                assertEquals("$name: the extension isn't asked first", REEL_FILL_MODE, ask.called()?.let(::described))
                 ask as RegisterRangeInstruction
                 assertEquals("$name: the extension gets the helper's parameters", listOf(6, first), listOf(ask.registerCount, ask.startRegister))
                 assertEquals("$name: the answer isn't taken", Opcode.MOVE_RESULT, patched[1].opcode)
                 assertEquals("$name: the answer register", 0, (patched[1] as OneRegisterInstruction).registerA)
                 assertEquals("$name: no test of the answer", Opcode.IF_EQZ, patched[2].opcode)
                 assertEquals("$name: the test reads another register", 0, (patched[2] as OneRegisterInstruction).registerA)
-                listOf(3 to (first + 4 to 1), 4 to (first + 5 to 0)).forEach { (index, expected) ->
-                    val set = patched[index]
-                    assertEquals("$name: $index isn't a const", Opcode.CONST_16, set.opcode)
-                    assertEquals("$name: $index sets", expected,
-                        (set as OneRegisterInstruction).registerA to (set as NarrowLiteralInstruction).narrowLiteral)
-                }
+                val mode = patched[3]
+                assertEquals("$name: the answer isn't moved into the mode", Opcode.MOVE_16, mode.opcode)
+                assertEquals("$name: the move", first + 4 to 0,
+                    (mode as TwoRegisterInstruction).registerA to mode.registerB)
+                val flag = patched[4]
+                assertEquals("$name: the flag isn't a const", Opcode.CONST_16, flag.opcode)
+                assertEquals("$name: the flag's const", first + 5 to 0,
+                    (flag as OneRegisterInstruction).registerA to (flag as NarrowLiteralInstruction).narrowLiteral)
 
                 // The no jumps onto Facebook's first instruction, and nothing else lands inside the hook.
                 val addresses = patched.runningFold(0) { address, instruction -> address + instruction.codeUnits }
@@ -247,8 +250,8 @@ class ReelFillFixtureTest {
 
     @Test
     fun `the extension has the hooks`() {
-        val hook = ExtensionDex.classDef(REEL_FILL).methods.singleOrNull { described(it) == REEL_FILL_FILLS }
-        assertNotNull("the extension has no $REEL_FILL_FILLS", hook)
+        val hook = ExtensionDex.classDef(REEL_FILL).methods.singleOrNull { described(it) == REEL_FILL_MODE }
+        assertNotNull("the extension has no $REEL_FILL_MODE", hook)
         assertTrue("the hook isn't public static",
             AccessFlags.STATIC.isSet(hook!!.accessFlags) && AccessFlags.PUBLIC.isSet(hook.accessFlags))
         val places = ExtensionDex.classDef(REEL_FILL).methods.singleOrNull { described(it) == REEL_FILL_PLACES }

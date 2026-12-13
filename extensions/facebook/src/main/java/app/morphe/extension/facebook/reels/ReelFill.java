@@ -44,6 +44,13 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * (#563): filling cut the sides off a Page's story sharing a 2:3 or 3:4 video, and the top and bottom
  * off one taller than the story's frame. {@link LandscapeFill}'s watcher says which screen is in
  * front, and the full reel opened from a story plays in a screen of its own, where it still fills.
+ *
+ * <p>A reel or video shared into a story plays in a player that asks the helper to fill its frame
+ * itself, so with Fill off a 2:3, 3:4 or 4:5 one still lost its sides, and one taller than the frame
+ * its top and bottom (#563 again, 0.28.0). With Show feed reels uncropped on, {@link #storyWhole}
+ * has a story's video that Facebook fills fit inside its frame instead when its shape is far from
+ * both the frame's and 9:16, so a story made at 9:16 keeps Facebook's look. The hook answers the
+ * mode the helper uses ({@link #sizeMode}).
  */
 public final class ReelFill {
     /** Counted each time a reel fills its container instead of fitting inside it. */
@@ -57,6 +64,19 @@ public final class ReelFill {
 
     /** Facebook's story viewer; 584 and later also open it as one of its empty subclasses. */
     static final String STORY_VIEWER = "com.facebook.stories.viewer.activity.StoryViewerActivity";
+
+    /** Counted each time a story's video Facebook fills fits inside its frame instead (#563). */
+    static final String STORY_WHOLE = "Story video shown whole";
+
+    /**
+     * How far a story's video can be from its frame's shape, and from 9:16, and still fill the way
+     * Facebook has it: 1 less the narrower shape over the wider. 2:3 is 0.16 from 9:16 and 9:18 is
+     * 0.11, so a 2:3 video fits and a story made a little taller than 9:16 still fills (#563).
+     */
+    static final double STORY_MOST_OFF = 0.12;
+
+    /** The shape a story is made in, 9:16, width over height. */
+    static final double STORY_SHAPE = 9.0 / 16.0;
 
     /** Whether the story viewer is the screen in front, as screens resume and pause (#563). */
     private static volatile boolean storyInFront;
@@ -99,11 +119,28 @@ public final class ReelFill {
     }
 
     /**
-     * Injection point, right before Facebook asks its helper for a player view's size: the video's
-     * aspect ratio (width over height), the container's width and height in pixels, the mode and the
-     * flag the helper is about to get. True has the helper fill the container. Never throws.
+     * Injection point, first thing in Facebook's size helper: the video's aspect ratio (width over
+     * height), the container's width and height in pixels, and the mode and the flag the helper got.
+     * Answers the mode the helper uses instead, with its flag cleared, or 0 to leave both as they
+     * are: {@link #FILL} where {@link #fills} says so, {@link #FIT} where {@link #storyWhole} does.
+     * Never throws.
      */
-    public static boolean fills(double aspect, int width, int height, int mode, int flag) {
+    public static int sizeMode(double aspect, int width, int height, int mode, int flag) {
+        try {
+            if (fills(aspect, width, height, mode, flag)) return FILL;
+            return storyWhole(aspect, width, height, mode, flag) ? FIT : 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOOK, failure);
+            return 0;
+        }
+    }
+
+    /**
+     * Whether the helper should fill a container it was asked to fit a video in: the video's aspect
+     * ratio (width over height), the container's width and height in pixels, the mode and the flag
+     * the helper got. Never throws.
+     */
+    static boolean fills(double aspect, int width, int height, int mode, int flag) {
         try {
             FILLED_TALL.remove();
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
@@ -185,6 +222,49 @@ public final class ReelFill {
         if (!BaseSettings.DEBUG.get() || !firstTold("story " + String.format(Locale.ROOT, "%.3f %dx%d", aspect, width, height))) return;
         Logger.printDebug(() -> "Reel fill: left a " + shape(aspect) + " video fitting " + width + "x" + height
                 + " in the story viewer: a story keeps Facebook's fit");
+    }
+
+    /**
+     * Whether a story's video that Facebook fills fits inside its frame instead (#563): the story
+     * viewer in front, Show feed reels uncropped on, the helper asked to fill with its flag clear,
+     * and the video's shape more than {@link #STORY_MOST_OFF} from both its frame's and 9:16.
+     * Anything else, and Facebook's mode stands. Never throws.
+     */
+    static boolean storyWhole(double aspect, int width, int height, int mode, int flag) {
+        if (!storyInFront || width <= 0 || height <= 0) return false;
+        double frame = (double) width / height;
+        boolean whole = mode == FILL && flag == 0 && off(aspect, frame) > STORY_MOST_OFF
+                && off(aspect, STORY_SHAPE) > STORY_MOST_OFF
+                && Utils.settingsReady() && Settings.UNCROPPED_FEED_REELS.get();
+        if (whole) HookStatus.counted(FamilyNames.REEL_DECLUTTER, STORY_WHOLE);
+        tellStoryMode(aspect, width, height, mode, flag, whole);
+        return whole;
+    }
+
+    /** How far apart two shapes are: 1 less the narrower over the wider, 0 when either is unknown. */
+    static double off(double aspect, double other) {
+        if (!(aspect > 0) || !(other > 0) || Double.isInfinite(aspect) || Double.isInfinite(other)) return 0;
+        return 1 - Math.min(aspect, other) / Math.max(aspect, other);
+    }
+
+    /**
+     * With Debug logging on, says once for each mode, video shape and frame what the story viewer
+     * asked the helper for and what the video got, so a device check can tell a shared reel's player
+     * from a story's own (#563).
+     */
+    private static void tellStoryMode(double aspect, int width, int height, int mode, int flag, boolean whole) {
+        if (!Utils.settingsReady() || !BaseSettings.DEBUG.get()
+                || !firstTold("story mode " + mode + " " + flag + " " + String.format(Locale.ROOT, "%.3f %dx%d", aspect, width, height))) {
+            return;
+        }
+        Logger.printDebug(() -> "Story video: Facebook asked to " + modeName(mode) + (flag != 0 ? " (flag set)" : "")
+                + " a " + shape(aspect) + " video in a " + width + "x" + height + " frame (" + shape((double) width / height)
+                + "), " + (whole ? "fitted inside instead" : "left as Facebook has it"));
+    }
+
+    /** Facebook's helper mode in words for the log. */
+    static String modeName(int mode) {
+        return mode == FILL ? "fill" : mode == FIT ? "fit" : "keep the frame's size (mode " + mode + ")";
     }
 
     /** Whether this thread's last {@link #fills} made a reel taller than its container, until {@link #places} reads it. */

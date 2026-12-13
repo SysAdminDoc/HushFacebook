@@ -20,7 +20,7 @@ public final class ReelFillForTests {
     public static boolean fillsAFullScreenReel() {
         DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
         double box = (double) screen.widthPixels / screen.heightPixels;
-        return ReelFill.fills(box * 1.1, screen.widthPixels, screen.heightPixels, ReelFill.FIT, 0);
+        return ReelFill.sizeMode(box * 1.1, screen.widthPixels, screen.heightPixels, ReelFill.FIT, 0) == ReelFill.FILL;
     }
 
     /**
@@ -31,7 +31,7 @@ public final class ReelFillForTests {
     public static boolean centersATallFilledReel() {
         DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
         double box = (double) screen.widthPixels / screen.heightPixels;
-        ReelFill.fills(box / 1.1, screen.widthPixels, screen.heightPixels, ReelFill.FIT, 0);
+        ReelFill.sizeMode(box / 1.1, screen.widthPixels, screen.heightPixels, ReelFill.FIT, 0);
         return ReelFill.places(TOP) != TOP;
     }
 

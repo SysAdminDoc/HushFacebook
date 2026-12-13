@@ -24,6 +24,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -32,6 +33,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 import app.morphe.extension.shared.settings.SettingReadsForTests;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * Fill the screen with reels (#453): right before Facebook sizes a player view, the hook is asked
@@ -62,6 +64,7 @@ public class ReelFillTest {
         PauseForTests.resume();
         Settings.FILL_REELS.resetToDefault();
         Settings.FILL_EVERY_REEL.resetToDefault();
+        Settings.UNCROPPED_FEED_REELS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -356,6 +359,78 @@ public class ReelFillTest {
             screens.onActivityPaused(viewer);
             screens.onActivityPaused(barred);
         }
+    }
+
+    /**
+     * A reel or video shared into a story plays in a player that asks the size helper to fill its
+     * frame itself (#563 again, 0.28.0), so with Fill off a 2:3 to 4:5 one still lost its sides. With
+     * Show feed reels uncropped on, a story's video Facebook fills fits inside its frame instead when
+     * its shape is far from both the frame's and 9:16, in the story viewer only. A story made at 9:16,
+     * or a little taller, keeps Facebook's fill, and so does everything with the switch off. With
+     * Debug logging on, the story viewer's ask is logged with its mode, shapes and sizes.
+     */
+    @Test
+    public void aSharedVideoInAStoryShowsWhole() {
+        LandscapeFill.Watcher screens = new LandscapeFill.Watcher();
+        Activity home = Robolectric.buildActivity(Activity.class).setup().get();
+        Activity viewer = Robolectric.buildActivity(StoryViewerActivity.class).setup().get();
+        int width = 1080;
+        int height = 1920;
+        try {
+            screens.onActivityResumed(viewer);
+            assertEquals("Facebook's fill changed with the switch off", 0,
+                    ReelFill.sizeMode(4.0 / 5, width, height, ReelFill.FILL, 0));
+            Settings.UNCROPPED_FEED_REELS.save(true);
+            assertEquals("a 4:5 video lost its sides", ReelFill.FIT, ReelFill.sizeMode(4.0 / 5, width, height, ReelFill.FILL, 0));
+            assertEquals("a 2:3 video lost its sides", ReelFill.FIT, ReelFill.sizeMode(2.0 / 3, width, height, ReelFill.FILL, 0));
+            assertEquals("a 16:9 video lost its sides", ReelFill.FIT, ReelFill.sizeMode(16.0 / 9, width, height, ReelFill.FILL, 0));
+            assertEquals("a video taller than the frame lost its top and bottom", ReelFill.FIT,
+                    ReelFill.sizeMode(9.0 / 21, width, height, ReelFill.FILL, 0));
+            assertNotNull("a video shown whole isn't counted", lineWith(ReelFill.STORY_WHOLE + " 4"));
+
+            assertEquals("a 9:16 story lost Facebook's fill", 0, ReelFill.sizeMode(9.0 / 16, width, height, ReelFill.FILL, 0));
+            assertEquals("a story a little taller than 9:16 lost Facebook's fill", 0,
+                    ReelFill.sizeMode(9.0 / 18, width, height, ReelFill.FILL, 0));
+            assertEquals("a 9:16 story filling a taller frame lost Facebook's fill", 0,
+                    ReelFill.sizeMode(9.0 / 16, 1080, 2340, ReelFill.FILL, 0));
+            assertEquals("a 4:5 video in a 4:5 frame changed", 0, ReelFill.sizeMode(4.0 / 5, 1080, 1350, ReelFill.FILL, 0));
+            assertEquals("a fit Facebook asked for changed", 0, ReelFill.sizeMode(4.0 / 5, width, height, ReelFill.FIT, 0));
+            assertEquals("a fill with the flag set changed", 0, ReelFill.sizeMode(4.0 / 5, width, height, ReelFill.FILL, 1));
+            assertEquals("a video with no shape yet changed", 0, ReelFill.sizeMode(0, width, height, ReelFill.FILL, 0));
+            assertEquals("a player with no size yet changed", 0, ReelFill.sizeMode(4.0 / 5, 0, 0, ReelFill.FILL, 0));
+
+            BaseSettings.DEBUG.save(true);
+            ReelFill.forgetToldForTests();
+            ShadowLog.clear();
+            ReelFill.sizeMode(4.0 / 5, width, height, ReelFill.FILL, 0);
+            ReelFill.sizeMode(9.0 / 16, width, height, ReelFill.FILL, 0);
+            assertTrue("the story viewer's ask wasn't logged with its mode, shapes and sizes",
+                    logged("Story video: Facebook asked to fill a 0.8000 video in a 1080x1920 frame (0.5625), fitted inside instead"));
+            assertTrue("a story left as it was wasn't logged",
+                    logged("Story video: Facebook asked to fill a 0.5625 video in a 1080x1920 frame (0.5625), left as Facebook has it"));
+            screens.onActivityPaused(viewer);
+
+            screens.onActivityResumed(home);
+            assertEquals("a video outside the story viewer changed", 0, ReelFill.sizeMode(4.0 / 5, width, height, ReelFill.FILL, 0));
+        } finally {
+            screens.onActivityPaused(viewer);
+            BaseSettings.DEBUG.resetToDefault();
+            ReelFill.forgetToldForTests();
+        }
+    }
+
+    private static boolean logged(String message) {
+        for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+            if (line.msg != null && line.msg.contains(message)) return true;
+        }
+        return false;
+    }
+
+    private static String lineWith(String counted) {
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(counted)) return line;
+        }
+        return null;
     }
 
     private static String lineCounting(int count) {

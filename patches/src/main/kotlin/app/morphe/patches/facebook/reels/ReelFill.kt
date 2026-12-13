@@ -47,6 +47,12 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
  * - The hook goes first thing in the helper: the extension is asked with the helper's own six
  *   parameter registers and, on a yes, the mode becomes 1 and the flag 0, so every caller gets the
  *   same answer.
+ * - A reel or video shared into a story (#563, read from 589 arm64, 2026-12-13) is sized by the
+ *   video component's render (LX/069n;->A0B, which takes the overlay enum holding
+ *   BY_FB_STORIES_RESHARED_VIDEO_CONTENT_OVERLAY), asking mode 1 or 2 by a boolean it's given, so
+ *   the shared reel's player fills its frame itself. The helper reads mode 2 without the flag (fit),
+ *   and mode 1 with the flag set as the container's own size. So the extension answers the mode
+ *   itself, 0 for Facebook's, and a non-zero answer goes into the mode with the flag cleared.
  */
 
 /*
@@ -60,8 +66,11 @@ internal const val REEL_FILL = "$EXTENSION_PACKAGE/reels/ReelFill;"
 
 /** The extension's first look at each touch, for a pinch on a reel. */
 internal const val REEL_FIT_PINCH_TOUCH = "$EXTENSION_PACKAGE/reels/ReelFitPinch;->touch(Landroid/app/Activity;$MOTION_EVENT)Z"
-/** The flag goes in as an int, read non-zero as set, so the hook takes the boolean register as it is. */
-internal const val REEL_FILL_FILLS = "$REEL_FILL->fills(DIIII)Z"
+/**
+ * The flag goes in as an int, read non-zero as set, so the hook takes the boolean register as it is.
+ * The answer is the mode the helper uses, its flag cleared, or 0 for Facebook's own (#563).
+ */
+internal const val REEL_FILL_MODE = "$REEL_FILL->sizeMode(DIIII)I"
 
 /** Kept literal. Facebook's trace section for working out a video's size in its container. */
 internal const val DERIVE_SIZE = "VideoResizeUtils.deriveSizeWithAspectRatio"
@@ -117,10 +126,10 @@ internal fun BytecodePatchContext.fillReels() {
     method.addInstructionsWithLabels(
         0,
         """
-            invoke-static/range { v$first .. v${first + 5} }, $REEL_FILL_FILLS
+            invoke-static/range { v$first .. v${first + 5} }, $REEL_FILL_MODE
             move-result v0
             if-eqz v0, :size
-            const/16 v${first + 4}, 0x1
+            move/16 v${first + 4}, v0
             const/16 v${first + 5}, 0x0
         """,
         ExternalLabel("size", method.getInstruction(0)),

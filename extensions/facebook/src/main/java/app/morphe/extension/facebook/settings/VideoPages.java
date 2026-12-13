@@ -403,7 +403,8 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.UNCROPPED_FEED_REELS,
                     L10n.t("Reels in your feed show the whole picture at their own shape, instead of cut down to "
                             + "Facebook's frame. A reel you open from the feed sits evenly between the status bar "
-                            + "and the comment box. Reels drawn after a change pick it up.")));
+                            + "and the comment box. Reels drawn after a change pick it up. A reel or video shared "
+                            + "into a story shows whole too, when its shape is far from the story's.")));
         }
         // Hide profile pictures' reel half, read as each reel's author line is drawn (#633).
         if (build.contains(PatchFamily.PROFILE_PICTURES) && reelPicturesInBuild()) {
