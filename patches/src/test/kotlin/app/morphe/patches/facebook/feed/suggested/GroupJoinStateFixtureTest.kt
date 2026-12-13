@@ -323,11 +323,19 @@ class GroupJoinStateFixtureTest {
                 assertTrue("$name: ${asked.called()} isn't MobileConfig",
                     asksMobileConfig(bundle, asked.called()!!))
                 val register = (code[answer] as OneRegisterInstruction).registerA
-                val setter = code[answer + 2].called()
+                // 590 moves the builder into a low register between the name and the setter (arm64
+                // `LX/01lU;->A03` at 18, read 2026-12-13); a move that leaves the answer alone is all that may sit there.
+                val setAt = (answer + 2 until code.size).first { code[it].called() != null }
+                assertTrue("$name: something between the name and the setter touches the answer",
+                    code.subList(answer + 2, setAt).all {
+                        it.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
+                            (it as OneRegisterInstruction).registerA != register
+                    })
+                val setter = code[setAt].called()
                 assertEquals("$name: $setter doesn't take the name and the answer",
                     listOf("Ljava/lang/String;", "Z"), setter?.parameterTypes?.takeLast(2)?.map(CharSequence::toString))
                 assertEquals("$name: the setter's last register is the answer", register,
-                    (code[answer + 2] as FiveRegisterInstruction).registerE)
+                    (code[setAt] as FiveRegisterInstruction).registerE)
 
                 context.askForJoinState()
                 val patched = context.mutableClassDefBy(method.definingClass).methods
