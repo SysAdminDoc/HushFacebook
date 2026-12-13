@@ -143,11 +143,13 @@ internal fun pageMarginSite(method: Method): PageMarginSite? {
 
 /**
  * [method] as the reel height: a static (Activity, View, anything)I whose [height] call's result is
- * subtracted right after it's read, and that difference returned. Null for anything else.
+ * subtracted right after it's read, and that difference returned. Null for anything else. 590 hands
+ * it the user session before the config (arm64 `LX/0d7J;->A00`, read 2026-12-13), so the parameters
+ * past the View aren't counted.
  */
 internal fun reelHeightSite(method: Method, height: MethodReference): ReelHeightSite? {
     val parameters = method.parameterTypes.map(CharSequence::toString)
-    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "I" || parameters.size != 3 ||
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "I" || parameters.size < 3 ||
         parameters[0] != ACTIVITY || parameters[1] != VIEW
     ) {
         return null
