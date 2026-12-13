@@ -916,8 +916,8 @@ final class L10nTableIt {
                 "I commenti che Facebook nasconde dietro Visualizza commenti nascosti si caricano da soli quando scorri fino a quella riga, come se la toccassi. Anche le risposte nascoste.");
         table.put("Comments and writing",
                 "Commenti e scrittura");
-        table.put("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.",
-                "I commenti sono in sola lettura. Mi piace, Rispondi e il pollice in gi\u00f9 spariscono dalla riga sotto ogni commento, la casella dei commenti sparisce e tenendo premuto un commento non vengono pi\u00f9 offerti le reazioni e Rispondi. Copia e Condividi restano.");
+        table.put("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.",
+                "I commenti sono in sola lettura. Mi piace, Rispondi e il pollice in gi\u00f9 spariscono dalla riga sotto ogni commento, la casella dei commenti sparisce e tenendo premuto un commento non vengono pi\u00f9 offerti le reazioni e Rispondi. Copia resta.");
         table.put("Comments in another language show Facebook's translation as they load, as if you'd tapped See translation on each one.",
                 "I commenti in un'altra lingua mostrano la traduzione di Facebook mentre si caricano, come se avessi toccato Visualizza traduzione su ognuno.");
         table.put("Comments open in the order Facebook picks, which is usually Most relevant.",

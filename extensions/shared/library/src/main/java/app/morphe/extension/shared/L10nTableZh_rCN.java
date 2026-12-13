@@ -916,8 +916,8 @@ final class L10nTableZh_rCN {
                 "Facebook \u6536\u5728\u201c\u67e5\u770b\u9690\u85cf\u7684\u8bc4\u8bba\u201d\u540e\u9762\u7684\u8bc4\u8bba\u4f1a\u5728\u4f60\u6eda\u52a8\u5230\u90a3\u4e00\u884c\u65f6\u81ea\u52a8\u52a0\u8f7d\uff0c\u548c\u70b9\u6309\u4e00\u6837\u3002\u9690\u85cf\u7684\u56de\u590d\u4e5f\u4f1a\u52a0\u8f7d\u3002");
         table.put("Comments and writing",
                 "\u8bc4\u8bba\u548c\u64b0\u5199");
-        table.put("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.",
-                "\u8bc4\u8bba\u4ec5\u4f9b\u9605\u8bfb\u3002\u6bcf\u6761\u8bc4\u8bba\u4e0b\u65b9\u90a3\u4e00\u884c\u7684\u8d5e\u3001\u56de\u590d\u548c\u8e29\u6309\u94ae\u90fd\u4f1a\u53bb\u6389\uff0c\u8bc4\u8bba\u6846\u4e5f\u4f1a\u6d88\u5931\uff0c\u957f\u6309\u8bc4\u8bba\u65f6\u4e0d\u518d\u63d0\u4f9b\u5fc3\u60c5\u548c\u56de\u590d\u3002\u590d\u5236\u548c\u5206\u4eab\u4fdd\u7559.");
+        table.put("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.",
+                "\u8bc4\u8bba\u4ec5\u4f9b\u9605\u8bfb\u3002\u6bcf\u6761\u8bc4\u8bba\u4e0b\u65b9\u90a3\u4e00\u884c\u7684\u8d5e\u3001\u56de\u590d\u548c\u8e29\u6309\u94ae\u90fd\u4f1a\u53bb\u6389\uff0c\u8bc4\u8bba\u6846\u4e5f\u4f1a\u6d88\u5931\uff0c\u957f\u6309\u8bc4\u8bba\u65f6\u4e0d\u518d\u63d0\u4f9b\u5fc3\u60c5\u548c\u56de\u590d\u3002\u590d\u5236\u4fdd\u7559\u3002");
         table.put("Comments in another language show Facebook's translation as they load, as if you'd tapped See translation on each one.",
                 "\u5176\u4ed6\u8bed\u8a00\u7684\u8bc4\u8bba\u5728\u52a0\u8f7d\u65f6\u5c31\u663e\u793a Facebook \u7684\u7ffb\u8bd1\uff0c\u5c31\u50cf\u4f60\u5728\u6bcf\u6761\u8bc4\u8bba\u4e0a\u90fd\u70b9\u4e86\u201c\u67e5\u770b\u7ffb\u8bd1\u201d.");
         table.put("Comments open in the order Facebook picks, which is usually Most relevant.",

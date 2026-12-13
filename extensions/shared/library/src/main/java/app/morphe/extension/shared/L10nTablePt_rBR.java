@@ -916,8 +916,8 @@ final class L10nTablePt_rBR {
                 "Os coment\u00e1rios que o Facebook esconde atr\u00e1s de Ver coment\u00e1rios ocultos carregam sozinhos quando voc\u00ea rola at\u00e9 essa linha, como se tivesse tocado nela. As respostas ocultas tamb\u00e9m.");
         table.put("Comments and writing",
                 "Coment\u00e1rios e escrita");
-        table.put("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.",
-                "Os coment\u00e1rios ficam s\u00f3 para ler. Curtir, Responder e o polegar para baixo saem da linha embaixo de cada coment\u00e1rio, a caixa de coment\u00e1rio some e segurar um coment\u00e1rio n\u00e3o oferece mais rea\u00e7\u00f5es nem Responder. Copiar e Compartilhar continuam.");
+        table.put("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.",
+                "Os coment\u00e1rios ficam s\u00f3 para ler. Curtir, Responder e o polegar para baixo saem da linha embaixo de cada coment\u00e1rio, a caixa de coment\u00e1rio some e segurar um coment\u00e1rio n\u00e3o oferece mais rea\u00e7\u00f5es nem Responder. Copiar continua.");
         table.put("Comments in another language show Facebook's translation as they load, as if you'd tapped See translation on each one.",
                 "Coment\u00e1rios em outro idioma mostram a tradu\u00e7\u00e3o do Facebook ao carregar, como se voc\u00ea tivesse tocado em Ver tradu\u00e7\u00e3o em cada um.");
         table.put("Comments open in the order Facebook picks, which is usually Most relevant.",

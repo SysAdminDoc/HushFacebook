@@ -1956,7 +1956,7 @@ public class Settings extends BaseSettings {
      * Comments are for reading (#694): one switch that does what Hide Like, Hide Reply and Hide
      * dislike on comments, Hide the comment box and Hide reactions and Hide Reply on a held comment
      * do, whichever of those is off ({@link app.morphe.extension.facebook.comments.CommentSheetOptions#hides}).
-     * Copy and Share on a held comment stay. Off by default. A change shows on the next comments drawn.
+     * Copy on a held comment stays. Off by default. A change shows on the next comments drawn.
      */
     public static final BooleanSetting VIEW_ONLY_COMMENTS =
             new BooleanSetting("hushfacebook_view_only_comments", FALSE);

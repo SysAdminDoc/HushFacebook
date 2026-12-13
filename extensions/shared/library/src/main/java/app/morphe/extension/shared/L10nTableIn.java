@@ -916,8 +916,8 @@ final class L10nTableIn {
                 "Komentar yang disembunyikan Facebook di balik Lihat komentar tersembunyi dimuat sendiri saat kamu menggulir ke baris itu, sama seperti mengetuknya. Balasan tersembunyi juga.");
         table.put("Comments and writing",
                 "Komentar dan menulis");
-        table.put("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.",
-                "Komentar hanya untuk dibaca. Suka, Balas, dan jempol ke bawah hilang dari baris di bawah setiap komentar, kotak komentar hilang, dan menahan komentar tidak lagi menawarkan reaksi atau Balas. Salin dan Bagikan tetap ada.");
+        table.put("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.",
+                "Komentar hanya untuk dibaca. Suka, Balas, dan jempol ke bawah hilang dari baris di bawah setiap komentar, kotak komentar hilang, dan menahan komentar tidak lagi menawarkan reaksi atau Balas. Salin tetap ada.");
         table.put("Comments in another language show Facebook's translation as they load, as if you'd tapped See translation on each one.",
                 "Komentar dalam bahasa lain menampilkan terjemahan Facebook saat dimuat, seolah kamu mengetuk Lihat Terjemahan di setiap komentar.");
         table.put("Comments open in the order Facebook picks, which is usually Most relevant.",

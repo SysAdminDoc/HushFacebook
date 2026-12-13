@@ -7,6 +7,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Fixed
 
 * `Instagram links open in` under Links and sharing lists the Instagram apps on your phone on Android 12 and newer, a copy under another package name included. It only offered The app Android picks when Instagram wasn't set to open its own links. If Android still sends Instagram links to the official app or a browser, choose your copy there. (#679)
+* `View-only comments` says Copy stays when you hold a comment, in every language. It used to promise Share too, which a held comment doesn't offer with the switch on. (#694)
 
 ## 0.28.0 (2026-12-12)
 

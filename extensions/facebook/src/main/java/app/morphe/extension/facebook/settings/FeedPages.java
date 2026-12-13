@@ -1239,7 +1239,7 @@ final class FeedPages {
             comments.addPreference(toggle(context, Settings.VIEW_ONLY_COMMENTS,
                     L10n.t("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each "
                             + "comment, the comment box goes away, and holding a comment no longer offers reactions or "
-                            + "Reply. Copy and Share stay.")));
+                            + "Reply. Copy stays.")));
             if (build.contains(PatchFamily.REEL_GESTURES)) {
                 // Read at each finger-down, which only Reel gestures' touch hook sees, so a change
                 // shows on the next hold (#657).
