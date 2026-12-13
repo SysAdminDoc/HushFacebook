@@ -14,6 +14,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* A feed video held at 2x with `Hold a feed video for 2x` lets go of the press under your finger once it speeds up, so the video doesn't sit under a pale press highlight while you hold still. (Discussion #712)
 * `Instagram links open in` under Links and sharing lists the Instagram apps on your phone on Android 12 and newer, a copy under another package name included. It only offered The app Android picks when Instagram wasn't set to open its own links. If Android still sends Instagram links to the official app or a browser, choose your copy there. (#679)
 * `View-only comments` says Copy stays when you hold a comment, in every language. It used to promise Share too, which a held comment doesn't offer with the switch on. (#694)
 * With `Speaker above the play button` on, the speaker on a paused reel moves up to just above the play button even when Facebook pauses the reel without laying its page out again. It kept Facebook's wide gap then. With the switch off, the speaker in a reel's corner gets lined up under the side buttons the same way. (#665, #594)

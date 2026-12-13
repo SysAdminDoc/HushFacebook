@@ -433,6 +433,23 @@ public class FeedVideoHoldTest {
         assertTrue("the video ran nothing: " + facebook, facebook.isEmpty());
     }
 
+    /** What the still finger pressed lets go once the hold has it, so no press highlight sits over the fast video (D#712). */
+    @Test
+    public void theHoldLetsGoOfWhatTheStillFingerPressed() {
+        speeds.put(player, 1f);
+        int[] at = middleOf(container);
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        waitFor(ViewConfiguration.getTapTimeout() + 50L);
+        assertTrue("the press shows before the hold", container.isPressed());
+        holdLongEnough();
+        assertEquals(List.of(2f), sets);
+        assertFalse("the held video still shows as pressed", container.isPressed());
+        assertEquals("the lift went on as a cancel", MotionEvent.ACTION_CANCEL,
+                deliver(event(MotionEvent.ACTION_UP, at)).getActionMasked());
+        assertEquals("the lift put back the speed it had", List.of(2f, 1f), sets);
+        assertTrue("the video ran nothing: " + facebook, facebook.isEmpty());
+    }
+
     @Test
     public void aVideoAlreadyAt2xOrFasterIsLeftAlone() {
         speeds.put(player, 2f);
