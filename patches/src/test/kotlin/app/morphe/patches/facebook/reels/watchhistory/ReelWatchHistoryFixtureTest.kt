@@ -51,6 +51,9 @@ class ReelWatchHistoryFixtureTest {
     }
 
     private val paramSet = "Lcom/facebook/graphql/query/GraphQlQueryParamSet;"
+
+    /** Builds whose send hands the request to a call declaring something other than a SettableFuture. */
+    private val handOffFutures = mapOf("590.1.0.55.111" to "Lcom/google/common/util/concurrent/ListenableFuture;")
     private val futures = setOf(
         "Lcom/google/common/util/concurrent/SettableFuture;",
         "Lcom/google/common/util/concurrent/ListenableFuture;",
@@ -221,7 +224,9 @@ class ReelWatchHistoryFixtureTest {
                 assertEquals("$name: the flush sends something itself", emptyList<MethodReference>(), futureCalls)
 
                 // The send's run() is where the request is handed to the network layer: it reads the
-                // request back and passes it straight to one static call answering a SettableFuture.
+                // request back and passes it straight to one static call answering a future: a
+                // SettableFuture through 589, and on 590 the ListenableFuture its shared executor
+                // declares now (the same shift as the extended ad break's).
                 val sender = found.sends.getValue(sendType)
                 val run = sender.methods.single { it.name == "run" && it.parameterTypes.isEmpty() && it.returnType == "V" }
                 val runCode = run.implementation!!.instructions.toList()
@@ -234,7 +239,8 @@ class ReelWatchHistoryFixtureTest {
                 assertEquals("$name: readers of the request in run()", 1, handOff.size)
                 val network = runCode[handOff.single()]
                 assertEquals("$name: the hand-off to the network", Opcode.INVOKE_STATIC, network.opcode)
-                assertEquals("$name: the hand-off to the network", "Lcom/google/common/util/concurrent/SettableFuture;", network.call!!.returnType)
+                assertEquals("$name: the hand-off to the network", handOffFutures[version] ?: "Lcom/google/common/util/concurrent/SettableFuture;",
+                    network.call!!.returnType)
 
                 // The hook, put in the way the patch puts it: it takes the hand-over's place with the
                 // same two registers, the executor call is gone, and nothing else in the flush moves.
