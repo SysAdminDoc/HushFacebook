@@ -99,10 +99,19 @@ class NameBoxesFixtureTest {
         ),
     )
 
+    /** The builds whose shown open story title wraps its name twice (590 arm64 `LX/0CP3;->render` at 353 and 409). */
+    private val twoWrapBuilds = setOf("590.1.0.55.111")
+
     /** The builds whose headers take their name blocks' lists from Redex's outlined `new ArrayList()`. */
     private val factoryListBuilds = setOf("589.0.0.103.55")
 
+    /** Builds where only one of the two headers takes its list from the outlined `new ArrayList()` (590, read 2026-12-13). */
+    private val oneFactoryListBuilds = setOf("590.1.0.55.111")
+
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
+
+    /** [opcode], with a goto of any width read as GOTO: a hook can push a branch past a plain goto's reach (590 `LX/04O5;->invoke`). */
+    private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
 
     private val payloads = setOf(Opcode.PACKED_SWITCH_PAYLOAD, Opcode.SPARSE_SWITCH_PAYLOAD, Opcode.ARRAY_PAYLOAD)
 
@@ -248,8 +257,8 @@ class NameBoxesFixtureTest {
                 (patched[at + 1] as OneRegisterInstruction).registerA)
             listOf(at, at + 1)
         }.toSet()
-        assertEquals("$where: the rest is Facebook's", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in hooks }.map { it.opcode })
+        assertEquals("$where: the rest is Facebook's", original.map { kind(it.opcode) },
+            patched.filterIndexed { at, _ -> at !in hooks }.map { kind(it.opcode) })
     }
 
     /** Checks [patched] is [original] with one call to [call] right after each of [places], handed that place's register. */
@@ -263,8 +272,8 @@ class NameBoxesFixtureTest {
                 (hook as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
             at
         }.toSet()
-        assertEquals("$where: the rest is Facebook's", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in hooks }.map { it.opcode })
+        assertEquals("$where: the rest is Facebook's", original.map { kind(it.opcode) },
+            patched.filterIndexed { at, _ -> at !in hooks }.map { kind(it.opcode) })
     }
 
     /**
@@ -293,8 +302,8 @@ class NameBoxesFixtureTest {
                 added += 1
             }
         }
-        assertEquals("$where: the rest is Facebook's", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in hooks }.map { it.opcode })
+        assertEquals("$where: the rest is Facebook's", original.map { kind(it.opcode) },
+            patched.filterIndexed { at, _ -> at !in hooks }.map { kind(it.opcode) })
     }
 
     private fun inBuild(context: BytecodePatchContext, name: String) =
@@ -407,7 +416,8 @@ class NameBoxesFixtureTest {
                 assertEquals("$name: both name blocks are the same kind of column", 1, blocks.map { block ->
                     ((block.column.method.code()[block.column.index] as ReferenceInstruction).reference as MethodReference).definingClass
                 }.toSet().size)
-                assertEquals("$name: whether the name blocks' lists come from a factory", if (version in factoryListBuilds) blocks.size else 0,
+                assertEquals("$name: whether the name blocks' lists come from a factory",
+                    if (version in factoryListBuilds) blocks.size else if (version in oneFactoryListBuilds) 1 else 0,
                     blocks.count { it.list.method.code()[it.list.index].opcode == Opcode.MOVE_RESULT_OBJECT })
                 blocks.forEach { block ->
                     assertTrue("$name: $block's list comes before its column", block.list.index < block.column.index)
@@ -460,9 +470,15 @@ class NameBoxesFixtureTest {
                 val wrapped = openStory.filter {
                     ((it.method.code()[it.index] as ReferenceInstruction).reference as MethodReference).parameterTypes[0].toString() != styleType
                 }
-                assertEquals("$name: one shown title wraps its name in a style", 1, wrapped.size)
+                // 590's shown title wraps its name twice through one call (an early return and the clickable host).
+                assertTrue("$name: a shown title wraps its name in a style", wrapped.isNotEmpty())
+                assertEquals("$name: one shown title method wraps its name", 1, wrapped.map { it.method }.toSet().size)
+                assertEquals("$name: the shown title wraps its name through one call", 1,
+                    wrapped.map { (it.method.code()[it.index] as ReferenceInstruction).reference.toString() }.toSet().size)
+                if (version in twoWrapBuilds) assertEquals("$name: 590's title wraps its name twice", 2, wrapped.size)
+                else assertEquals("$name: one shown title wraps its name in a style", 1, wrapped.size)
                 // Negative control: without the shown title's class there's nothing to box, so the patch says so.
-                val shown = wrapped.single().method.definingClass
+                val shown = wrapped.first().method.definingClass
                 assertThrows("$name: an open story's title was found without the title it shows", PatchException::class.java) {
                     PatchContexts.of(classes.filterKeys { it != shown }.values.toList() + extension).findOpenStoryNames(trayNames.text)
                 }
@@ -520,8 +536,8 @@ class NameBoxesFixtureTest {
                         patched[boxed + 1].opcode to (patched[boxed + 1] as OneRegisterInstruction).registerA)
                     assertTrue("$where: the column is made right after", patched[boxed + 2].names(
                         (raw[block.column.index] as ReferenceInstruction).reference.toString()))
-                    assertEquals("$where: the rest is Facebook's", original.map { it.opcode },
-                        patched.filterIndexed { at, _ -> at != started && at != boxed && at != boxed + 1 }.map { it.opcode })
+                    assertEquals("$where: the rest is Facebook's", original.map { kind(it.opcode) },
+                        patched.filterIndexed { at, _ -> at != started && at != boxed && at != boxed + 1 }.map { kind(it.opcode) })
                 }
 
                 context.checkHelper(name, trayHost, STORY_NAME_HELPER, FOR_STORY_NAME, builderType, style)
