@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.menu
 
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -89,4 +91,40 @@ internal fun bookmarkListRead(method: Method): BookmarkListRead? {
     }
     val read = reads.singleOrNull() ?: return null
     return BookmarkListRead(read, (code[read] as OneRegisterInstruction).registerA)
+}
+
+/*
+ * How many tiles show above See more (#721), read from 589 (`LX/0BDo;->A0p`) and 590
+ * (`LX/0BFp;->A0r`) arm64 on 2026-12-12. The builder reads the count from an int field of its own
+ * class with the list, then right after taking the list's size checks it: a count of 0 or less, or
+ * one that would leave a single tile under See more, becomes the size, so every tile shows and See
+ * more doesn't. The rows above See more are built from that count, and the ones under it, with the
+ * See more row, only when it's below the size. The other way the section builds (its disclosure
+ * header) takes the same count as the smaller of it and the size. So a count past any Menu's size
+ * shows every tile on both ways, and the patch hands the count to the extension right after it's read.
+ */
+
+/** Where [method] reads how many tiles show above See more: the `iget` at [index], into [register]. */
+internal data class TileCountRead(val index: Int, val register: Int)
+
+/**
+ * The read of the count of tiles above See more in [method], whose list [list] reads: the one int
+ * field of its own class whose value alone reaches the `if-lez` right after the size of that list.
+ * Null unless there's exactly one.
+ */
+internal fun tileCountRead(method: Method, list: BookmarkListRead): TileCountRead? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val checks = code.indices.filter { at ->
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && call != null && call.name == "size" &&
+            call.parameterTypes.isEmpty() && call.returnType == "I" &&
+            (code[at] as FiveRegisterInstruction).registerC == list.register &&
+            code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT && code.getOrNull(at + 2)?.opcode == Opcode.IF_LEZ
+    }
+    val check = checks.singleOrNull()?.plus(2) ?: return null
+    val register = (code[check] as OneRegisterInstruction).registerA
+    val read = method.writersReaching(check, register).singleOrNull()?.takeIf { it >= 0 } ?: return null
+    val field = (code[read] as? ReferenceInstruction)?.reference as? FieldReference ?: return null
+    if (code[read].opcode != Opcode.IGET || field.definingClass != method.definingClass || field.type != "I") return null
+    return TileCountRead(read, register)
 }

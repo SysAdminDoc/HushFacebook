@@ -33,6 +33,7 @@ import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -47,6 +48,7 @@ internal const val HIDE_FOLDER = "$EXTENSION_PACKAGE/menu/MenuSections;->hideFol
 internal const val SECTION_FOLDED = "$EXTENSION_PACKAGE/menu/MenuSections;->collapsed(ZLjava/lang/Object;)Z"
 internal const val MUSE_DISMISSED ="$EXTENSION_PACKAGE/menu/MuseCard;->dismissed(ZLjava/lang/Object;)Z"
 internal const val SHORTCUTS_KEPT = "$EXTENSION_PACKAGE/menu/MenuShortcuts;->kept(Ljava/util/List;)Ljava/util/List;"
+internal const val TILES_SHOWN = "$EXTENSION_PACKAGE/menu/MenuShortcuts;->shown(I)I"
 internal const val HELP_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->help(Ljava/util/List;)Ljava/util/List;"
 internal const val SETTINGS_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->settings(Ljava/util/List;)Ljava/util/List;"
 internal const val SUBSCRIPTION_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->subscriptions(Ljava/util/List;)Ljava/util/List;"
@@ -110,6 +112,11 @@ internal const val HEADER_FLAG = "hushKeptOpen"
  * section reads its list of bookmarks, the list goes through the extension, which can leave Meta
  * AI's out, and back into an ImmutableList. See MenuShortcutAnchors.kt.
  *
+ * Right after that section reads how many tiles show above See more, the count goes to the extension
+ * too, which can answer the count picked in Menu tiles before See more, or more than any Menu holds
+ * while Open See more in the Menu is on, so every tile shows and See more doesn't (#721). The same
+ * list hook puts the tiles picked in Menu tile order first. See MenuShortcutAnchors.kt.
+ *
  * The Help and support and Settings and privacy rows come to the native section from two builders.
  * Right after each call the list goes through the extension, which leaves out the rows picked in
  * Menu tiles to hide, and back into an ImmutableList. 584 inlined both builders into the section,
@@ -140,7 +147,8 @@ val hideMenuPromotionsPatch = patch(
         "Menu has fewer ads for Meta's products. Settings, Help and your shortcuts stay. On by default. Turn it " +
         "off in Hushfacebook settings > Menu. Switches there, off by default, also hide the Meta AI shortcut, the " +
         "Your shortcuts row, the Create Facebook Page row or the whole Help and support section and keep Settings and privacy open, and a list there hides the Menu tiles " +
-        "and Help, Settings and Subscriptions rows you pick, such as Gaming or Orders and payments.",
+        "and Help, Settings and Subscriptions rows you pick, such as Gaming or Orders and payments. Others there " +
+        "open See more by itself, set how many tiles show before it, and put the tiles you pick first.",
     default = true,
 ) {
     category("Interface")
@@ -230,7 +238,14 @@ val hideMenuPromotionsPatch = patch(
         val listRead = bookmarkListRead(folder) ?: throw PatchException(
             "$PATCH: ${folder.definingClass}->${folder.name} doesn't read one bookmark list of its own class",
         )
-        mutableClassDefBy(folder.definingClass).findMutableMethodOf(folder).passBookmarksThroughShortcuts(listRead)
+        val countRead = tileCountRead(folder, listRead)
+        if (countRead == null) {
+            patchLog.warning(
+                "$PATCH: ${folder.definingClass}->${folder.name} doesn't read how many tiles show above See more " +
+                    "from one int field of its own right before checking it. The Menu shows as many tiles as Facebook picks.",
+            )
+        }
+        mutableClassDefBy(folder.definingClass).findMutableMethodOf(folder).hookFolderSection(listRead, countRead)
         askAboutBloksPanel()
         askAboutBloksMenuPage()
         try {
@@ -450,6 +465,37 @@ internal fun MutableMethod.keepReadOpen(read: HeaderStateRead, headerClass: Stri
  */
 internal fun MutableMethod.passBookmarksThroughShortcuts(read: BookmarkListRead) =
     passListThrough(read.index, read.register, SHORTCUTS_KEPT)
+
+/**
+ * Hands the folder section's count of tiles above See more to the extension right after [count]
+ * reads it, when there's a read, then its list of bookmarks as [passBookmarksThroughShortcuts] does,
+ * the later index first so the earlier one still holds. A count read something jumps right past
+ * is left alone, with a warning.
+ */
+internal fun MutableMethod.hookFolderSection(list: BookmarkListRead, count: TileCountRead?) {
+    val asked = count != null && run {
+        val next = implementation!!.instructions[count.index + 1] as BuilderInstruction
+        next.location.labels.isEmpty().also { clear ->
+            if (!clear) {
+                patchLog.warning(
+                    "$PATCH: $definingClass->$name jumps to right after its count of tiles. The Menu shows as many tiles as Facebook picks.",
+                )
+            }
+        }
+    }
+    if (asked && count!!.index > list.index) askAboutTileCount(count)
+    passBookmarksThroughShortcuts(list)
+    if (asked && count!!.index < list.index) askAboutTileCount(count)
+}
+
+/** Right after [count] reads it, the count of tiles above See more goes through [TILES_SHOWN] into the same register. */
+private fun MutableMethod.askAboutTileCount(count: TileCountRead) = addInstructions(
+    count.index + 1,
+    """
+        invoke-static/range { v${count.register} .. v${count.register} }, $TILES_SHOWN
+        move-result v${count.register}
+    """.trimIndent(),
+)
 
 /**
  * Right after the instruction at [at] puts a list in [register], a list that's there goes through

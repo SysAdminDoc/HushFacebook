@@ -311,6 +311,8 @@ public class SettingsBackupTest {
         Settings.HIDDEN_POST_MENU_ITEMS.resetToDefault();
         Settings.SEEN_POST_MENU_ITEMS.resetToDefault();
         Settings.MENU_ORDER.resetToDefault();
+        Settings.MENU_TILE_ORDER.resetToDefault();
+        Settings.MENU_TILES_SHOWN.resetToDefault();
         Settings.RESET_UNDO.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
@@ -354,7 +356,7 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_LIKE_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.REEL_LIKE_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
@@ -2071,6 +2073,68 @@ public class SettingsBackupTest {
         assertEquals(order, SettingsBackup.Snapshot.fromBundle(state).menuOrder);
         state.putString("menu_order", "SAVE,SAVE");
         assertNull(SettingsBackup.Snapshot.fromBundle(state).menuOrder);
+    }
+
+    /**
+     * #721: the Menu tiles put first go out and come back in their order, and Menu tiles before
+     * See more as its row stores it. A file can clear the order, an older file leaves it alone,
+     * and an order the row would store differently refuses the whole file.
+     */
+    @Test
+    public void menuTileOrderAndCountRoundTrip() throws Exception {
+        String order = "saved,groups,marketplace";
+        Settings.MENU_TILE_ORDER.save(order);
+        Settings.MENU_TILES_SHOWN.save("4");
+        String file = SettingsBackup.create();
+        JSONObject values = new JSONObject(file).getJSONObject("settings");
+        assertEquals(order, values.get(SettingsBackup.TILE_ORDER.key));
+        assertEquals("4", values.get(SettingsBackup.TILES_SHOWN.key));
+        Settings.MENU_TILE_ORDER.resetToDefault();
+        Settings.MENU_TILES_SHOWN.resetToDefault();
+
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file);
+        assertEquals(0, snapshot.unknown);
+        assertEquals(order, snapshot.tileOrderChange());
+        assertEquals(2, SettingsBackup.apply(snapshot));
+        assertEquals(order, Settings.MENU_TILE_ORDER.savedValue());
+        assertEquals("4", Settings.MENU_TILES_SHOWN.savedValue());
+        assertEquals("a file read back is the file", file, SettingsBackup.create());
+        assertEquals("Your Menu will put the tiles you picked first.", SettingsBackupPreference.tileOrderSentence(order));
+        assertEquals("Your Menu tiles will keep Facebook's order.", SettingsBackupPreference.tileOrderSentence(""));
+        assertEquals("Menu tiles before See more", SettingsBackupPreference.numberTitle(SettingsBackup.TILES_SHOWN));
+
+        Map<String, ?> before = store();
+        for (Object refused : new Object[]{"saved,saved", "Saved", " saved", "saved,", 5, true, JSONObject.NULL}) {
+            JSONObject hostile = new JSONObject(file);
+            hostile.getJSONObject("settings").put(SettingsBackup.TILE_ORDER.key, refused);
+            try {
+                SettingsBackup.parse(hostile.toString());
+                fail("a file with the order " + printable(String.valueOf(refused)) + " was read");
+            } catch (SettingsBackup.Rejected rejected) {
+                assertEquals(printable(String.valueOf(refused)), SettingsBackup.Reason.VALUE, rejected.reason);
+            }
+        }
+        assertEquals("a refused file wrote something", before, store());
+
+        JSONObject emptied = new JSONObject(file);
+        emptied.getJSONObject("settings").put(SettingsBackup.TILE_ORDER.key, "");
+        SettingsBackup.Snapshot clearing = SettingsBackup.parse(emptied.toString());
+        assertEquals("", clearing.tileOrderChange());
+        SettingsBackup.apply(clearing);
+        assertEquals("", Settings.MENU_TILE_ORDER.savedValue());
+
+        Settings.MENU_TILE_ORDER.save("events");
+        JSONObject older = new JSONObject(file);
+        older.getJSONObject("settings").remove(SettingsBackup.TILE_ORDER.key);
+        SettingsBackup.Snapshot fromOlder = SettingsBackup.parse(older.toString());
+        assertNull(fromOlder.tileOrder);
+        SettingsBackup.apply(fromOlder);
+        assertEquals("events", Settings.MENU_TILE_ORDER.savedValue());
+
+        Bundle state = snapshot.toBundle();
+        assertEquals(order, SettingsBackup.Snapshot.fromBundle(state).tileOrder);
+        state.putString("menu_tile_order", "saved,saved");
+        assertNull(SettingsBackup.Snapshot.fromBundle(state).tileOrder);
     }
 
     /** Clean share item types, commas between, one type past [length] chars. */

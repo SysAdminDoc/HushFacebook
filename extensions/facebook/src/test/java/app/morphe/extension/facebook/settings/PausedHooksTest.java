@@ -154,6 +154,7 @@ import app.morphe.extension.facebook.media.TapToPlayForTests;
 import app.morphe.extension.facebook.media.TapToSeek;
 import app.morphe.extension.facebook.menu.MenuPanel;
 import app.morphe.extension.facebook.menu.MenuSectionsForTests;
+import app.morphe.extension.facebook.menu.MenuShortcuts;
 import app.morphe.extension.facebook.misc.MetaUpsells;
 import app.morphe.extension.facebook.misc.AnalyticsUploads;
 import app.morphe.extension.facebook.misc.CarrierBanners;
@@ -1365,7 +1366,8 @@ public class PausedHooksTest {
                 MenuSectionsForTests::hidesHelp,
                 MenuSectionsForTests::keepsSettingsOpen,
                 () -> !MenuPanel.bloksPanel(true),
-                () -> !MenuPanel.bloksMenu(true)));
+                () -> !MenuPanel.bloksMenu(true),
+                () -> MenuShortcuts.shown(5) != 5));
         // Edits' header flag and both shapes of its pill request, the Threads cross-posting
         // onboarding and the share sheet's Threads and Muse items, the Meta Verified sheet and label, an avatar
         // sticker upsell, Imagine's post button, composer capability and Create story tile, and the

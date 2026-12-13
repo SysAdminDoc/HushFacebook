@@ -3715,3 +3715,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	แท็บค้นหา
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	ใส่แท็บค้นหาของ Facebook เองไว้ในแถบแท็บ ก่อนแท็บสุดท้าย และนำปุ่มค้นหาออกจากแถบด้านบน บางบัญชีได้รับแท็บนี้จาก Facebook อยู่แล้ว รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	เปิดดูเพิ่มเติมในเมนู
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	เมนูของ Facebook จะแสดงไทล์ทั้งหมดเหมือนคุณแตะดูเพิ่มเติมแล้ว และแถวดูเพิ่มเติมจะหายไป
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	ไทล์เมนูก่อนดูเพิ่มเติม
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	จำนวนไทล์ที่เมนูของ Facebook แสดงก่อนดูเพิ่มเติม ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อให้ Facebook เลือกเอง ตัวเลือกเปิดดูเพิ่มเติมในเมนูจะแสดงทั้งหมด
+# context: summary of that row while it's blank
+As many as Facebook picks.	ตามจำนวนที่ Facebook เลือก
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	ไทล์ก่อนดูเพิ่มเติม: %1$s
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	ลำดับไทล์เมนู
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	ตามที่ Facebook จัดไว้ แตะเพื่อเลือกไทล์ที่จะขึ้นก่อนตามลำดับที่คุณต้องการ
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	ขึ้นก่อนตามลำดับนี้: %1$s ไทล์อื่นคงลำดับของ Facebook
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	แตะไทล์เพื่อวางไว้ก่อน แตะอีกครั้งเพื่อเลื่อนขึ้น
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	ไทล์เมนูของคุณจะคงลำดับของ Facebook ไว้
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	เมนูจะวางไทล์ที่คุณเลือกไว้ก่อน

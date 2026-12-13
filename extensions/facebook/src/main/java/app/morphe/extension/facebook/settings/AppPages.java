@@ -243,6 +243,12 @@ final class AppPages {
                     L10n.t("The Meta AI shortcut leaves the Menu's list with Feeds, Marketplace, Reels and Groups, "
                             + "and the next shortcut moves up into its place.")));
             menu.addPreference(menuTilesRow(page, context));
+            // The Menu asks for its count and order each time it builds its tiles, so no restart is needed.
+            menu.addPreference(toggle(context, Settings.OPEN_MENU_SEE_MORE,
+                    L10n.t("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row "
+                            + "goes away.")));
+            menu.addPreference(HushfacebookPreferenceFragment.menuTilesShownRow(context));
+            menu.addPreference(MenuTileOrderRow.row(page, context));
         }
         if (build.contains(PatchFamily.GAME_ADS)) {
             menu.addPreference(toggle(context, Settings.BLOCK_GAME_ADS,

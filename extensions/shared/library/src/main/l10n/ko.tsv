@@ -3715,3 +3715,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	검색 탭
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Facebook 자체 검색 탭을 탭 바의 마지막 탭 앞에 넣고, 상단 바에서 검색 버튼을 없애요. 일부 계정은 Facebook에서 이미 이 탭을 받아요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	메뉴에서 "더 보기" 펼치기
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Facebook 메뉴에 "더 보기"를 탭한 것처럼 모든 타일이 표시되고 "더 보기" 줄은 사라져요.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	"더 보기" 전 메뉴 타일 수
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Facebook 메뉴가 "더 보기" 전에 표시할 타일 수예요. %1$s부터 %2$s까지 입력할 수 있어요. 비워 두면 Facebook이 정해요. 메뉴에서 "더 보기" 펼치기를 켜면 모두 표시돼요.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Facebook이 정한 수만큼 표시돼요.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	"더 보기" 전 타일 수: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	메뉴 타일 순서
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Facebook 기본 순서예요. 탭해서 먼저 표시할 타일을 원하는 순서로 골라요.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	이 순서로 먼저 표시돼요: %1$s. 나머지 타일은 Facebook 순서를 유지해요.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	타일을 탭하면 맨 앞으로 가요. 다시 탭하면 한 칸 위로 옮겨져요.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	메뉴 타일이 Facebook 기본 순서를 유지해요.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	메뉴에서 고른 타일이 먼저 표시돼요.

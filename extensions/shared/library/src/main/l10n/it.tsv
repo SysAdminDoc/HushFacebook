@@ -3715,3 +3715,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Scheda Cerca
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Mette la scheda Cerca di Facebook nella barra delle schede, prima dell'ultima scheda, e toglie il pulsante di ricerca dalla barra superiore. Alcuni account ricevono già questa scheda da Facebook. Riavvia Facebook per vedere la modifica.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Apri Altro nel Menu
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Il Menu di Facebook mostra tutti i riquadri, come se avessi toccato Altro, e la riga Altro sparisce.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Riquadri del Menu prima di Altro
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Quanti riquadri mostra il Menu di Facebook prima di Altro, da %1$s a %2$s. Lascia vuoto per averne quanti ne sceglie Facebook. Apri Altro nel Menu li mostra tutti.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Quanti ne sceglie Facebook.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Riquadri prima di Altro: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Ordine dei riquadri del Menu
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Come li ordina Facebook. Tocca per scegliere i riquadri da mettere per primi, nell'ordine che vuoi.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Per primi, in quest'ordine: %1$s. Gli altri riquadri mantengono l'ordine di Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Tocca un riquadro per metterlo per primo. Toccalo di nuovo per spostarlo in su.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	I riquadri del Menu manterranno l'ordine di Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Il tuo Menu metterà per primi i riquadri scelti.

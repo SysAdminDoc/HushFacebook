@@ -660,6 +660,7 @@ public final class SettingsBackup {
             Settings.KEEP_MENU_SETTINGS_EXPANDED,
             Settings.HIDE_MENU_MUSE,
             Settings.HIDE_MENU_META_AI,
+            Settings.OPEN_MENU_SEE_MORE,
             Settings.HIDE_EDITS_UPSELLS,
             Settings.HIDE_THREADS_CROSS_POSTING,
             Settings.HIDE_THREADS_SHARE_BUTTON,
@@ -1049,6 +1050,13 @@ public final class SettingsBackup {
     static final StringSetting MENU_TILES = Settings.HIDDEN_MENU_TILES;
 
     /**
+     * The Menu tiles put first (#721), held in a file exactly as their row stores them: tile keys in
+     * order, commas between. A list {@link MenuTiles#clean} would change refuses the whole file, as a
+     * Menu tiles list to hide does.
+     */
+    static final StringSetting TILE_ORDER = Settings.MENU_TILE_ORDER;
+
+    /**
      * The feed types to hide, held in a file exactly as their row stores them: GraphQL type names,
      * commas between. A type this build hasn't seen is carried like any other. A list
      * {@link FeedTypeNames#clean} would change refuses the whole file, as a Menu tiles list does.
@@ -1062,7 +1070,7 @@ public final class SettingsBackup {
     static final StringSetting TAB_ORDER = Settings.TAB_ORDER;
 
     /**
-     * The rows that take a typed number (#589): Round picture size, Dim to, Bar opacity, Blur strength, Tab bar
+     * The rows that take a typed number (#589): Round picture size, Dim to, Menu tiles before See more, Bar opacity, Blur strength, Tab bar
      * width and height, the post and comment picture sizes, and Box darkness. Each is held in a file exactly as its row stores it, digits
      * only and at most {@link #MAX_NUMBER_DIGITS} of them, blank for the row's default, and a value its
      * row would store any other way refuses the whole file, as a switch that isn't true or false does.
@@ -1072,6 +1080,8 @@ public final class SettingsBackup {
     static final StringSetting TRAY_SIZE = Settings.STORIES_TRAY_SIZE;
     static final StringSetting LIKE_FLOOR = Settings.REEL_LIKE_FLOOR;
     static final StringSetting DIM_TO = Settings.BURN_IN_LEVEL;
+    /** Menu tiles before See more (#721), a count of tiles and not a size. */
+    static final StringSetting TILES_SHOWN = Settings.MENU_TILES_SHOWN;
     static final StringSetting OPACITY = Settings.SEE_THROUGH_OPACITY;
     static final StringSetting BLUR = Settings.SEE_THROUGH_BLUR;
     static final StringSetting TAB_BAR_WIDTH = Settings.TAB_BAR_WIDTH;
@@ -1085,7 +1095,7 @@ public final class SettingsBackup {
 
     /** Those number rows, in the order Settings declares them. */
     static final List<StringSetting> NUMBERS = Collections.unmodifiableList(
-            Arrays.asList(TRAY_SIZE, LIKE_FLOOR, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
+            Arrays.asList(TRAY_SIZE, LIKE_FLOOR, DIM_TO, TILES_SHOWN, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
                     COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS, SOUND_DELAY));
 
     /** The most digits a number row's field takes. */
@@ -1132,7 +1142,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
@@ -1250,6 +1260,7 @@ public final class SettingsBackup {
         private static final String POST_MENU_ITEMS_NAME = "hidden_post_menu_items";
         private static final String MENU_ORDER_NAME = "menu_order";
         private static final String MENU_TILES_NAME = "hidden_menu_tiles";
+        private static final String TILE_ORDER_NAME = "menu_tile_order";
         private static final String FEED_TYPES_NAME = "hidden_feed_types";
         private static final String TAB_ORDER_NAME = "tab_order";
         private static final String HOME_FEED_NAME = "home_feed";
@@ -1386,6 +1397,9 @@ public final class SettingsBackup {
         /** The clean list of Menu tiles to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String menuTiles;
+        /** The clean list of Menu tiles to put first the file holds, or null when it names none. Set once, as it's read. */
+        @Nullable
+        String tileOrder;
         /** The clean list of feed types to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String feedTypes;
@@ -1698,6 +1712,8 @@ public final class SettingsBackup {
             if (menuOrderChange != null) changes.put(MENU_ORDER, menuOrderChange);
             String menuTilesChange = menuTilesChange();
             if (menuTilesChange != null) changes.put(MENU_TILES, menuTilesChange);
+            String tileOrderChange = tileOrderChange();
+            if (tileOrderChange != null) changes.put(TILE_ORDER, tileOrderChange);
             String feedTypesChange = feedTypesChange();
             if (feedTypesChange != null) changes.put(FEED_TYPES, feedTypesChange);
             String tabOrderChange = tabOrderChange();
@@ -1977,6 +1993,13 @@ public final class SettingsBackup {
             return menuTiles.equals(MenuTiles.clean(MENU_TILES.savedValue())) ? null : menuTiles;
         }
 
+        /** The Menu tiles to put first this file sets, or null when it names none or the order already set. */
+        @Nullable
+        String tileOrderChange() {
+            if (tileOrder == null) return null;
+            return tileOrder.equals(MenuTiles.clean(TILE_ORDER.savedValue())) ? null : tileOrder;
+        }
+
         /** The feed types to hide this file sets, or null when it names none or the ones already set. */
         @Nullable
         String feedTypesChange() {
@@ -2225,6 +2248,7 @@ public final class SettingsBackup {
             if (postMenuItems != null) state.putString(POST_MENU_ITEMS_NAME, postMenuItems);
             if (menuOrder != null) state.putString(MENU_ORDER_NAME, menuOrder);
             if (menuTiles != null) state.putString(MENU_TILES_NAME, menuTiles);
+            if (tileOrder != null) state.putString(TILE_ORDER_NAME, tileOrder);
             if (feedTypes != null) state.putString(FEED_TYPES_NAME, feedTypes);
             if (tabOrder != null) state.putString(TAB_ORDER_NAME, tabOrder);
             if (homeFeed != null) state.putString(HOME_FEED_NAME, homeFeed.fileValue);
@@ -2326,6 +2350,9 @@ public final class SettingsBackup {
             Object menuTiles = state.get(MENU_TILES_NAME);
             read.menuTiles = menuTiles instanceof String && MenuTiles.isClean((String) menuTiles)
                     ? (String) menuTiles : null;
+            Object tileOrder = state.get(TILE_ORDER_NAME);
+            read.tileOrder = tileOrder instanceof String && MenuTiles.isClean((String) tileOrder)
+                    ? (String) tileOrder : null;
             Object feedTypes = state.get(FEED_TYPES_NAME);
             read.feedTypes = feedTypes instanceof String && FeedTypeNames.isClean((String) feedTypes)
                     ? (String) feedTypes : null;
@@ -2470,6 +2497,7 @@ public final class SettingsBackup {
             switches.put(POST_MENU_ITEMS.key, PostMenuItems.clean(of(POST_MENU_ITEMS)));
             switches.put(MENU_ORDER.key, MenuOrder.clean(of(MENU_ORDER)));
             switches.put(MENU_TILES.key, MenuTiles.clean(of(MENU_TILES)));
+            switches.put(TILE_ORDER.key, MenuTiles.clean(of(TILE_ORDER)));
             switches.put(FEED_TYPES.key, FeedTypeNames.clean(of(FEED_TYPES)));
             switches.put(TAB_ORDER.key, TabOrder.clean(of(TAB_ORDER)));
             // The colour as the row keeps it, so a file never carries one an import would refuse.
@@ -2634,6 +2662,7 @@ public final class SettingsBackup {
         String postMenuItems = null;
         String menuOrder = null;
         String menuTiles = null;
+        String tileOrder = null;
         String feedTypes = null;
         String tabOrder = null;
         FeedsSubtab homeFeed = null;
@@ -3041,6 +3070,14 @@ public final class SettingsBackup {
                 menuTiles = (String) value;
                 continue;
             }
+            if (TILE_ORDER.key.equals(name)) {
+                Object value = values.opt(name);
+                if (!(value instanceof String) || !MenuTiles.isClean((String) value)) {
+                    throw new Rejected(Reason.VALUE, "Not one clean Menu tile order: " + name);
+                }
+                tileOrder = (String) value;
+                continue;
+            }
             if (FEED_TYPES.key.equals(name)) {
                 Object value = values.opt(name);
                 if (!(value instanceof String) || !FeedTypeNames.isClean((String) value)) {
@@ -3118,6 +3155,7 @@ public final class SettingsBackup {
         read.postMenuItems = postMenuItems;
         read.menuOrder = menuOrder;
         read.menuTiles = menuTiles;
+        read.tileOrder = tileOrder;
         read.feedTypes = feedTypes;
         read.tabOrder = tabOrder;
         read.homeFeed = homeFeed;

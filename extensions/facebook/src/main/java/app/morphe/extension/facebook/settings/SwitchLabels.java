@@ -479,6 +479,7 @@ final class SwitchLabels {
         if (setting == Settings.KEEP_MENU_SETTINGS_EXPANDED) return L10n.t("Keep Settings and privacy expanded");
         if (setting == Settings.HIDE_MENU_MUSE) return L10n.t("Hide the Muse card");
         if (setting == Settings.HIDE_MENU_META_AI) return L10n.t("Hide the Meta AI shortcut");
+        if (setting == Settings.OPEN_MENU_SEE_MORE) return L10n.t("Open See more in the Menu");
         if (setting == Settings.HIDE_EDITS_UPSELLS) return L10n.t("Hide Edits promotions");
         if (setting == Settings.HIDE_THREADS_CROSS_POSTING) return L10n.t("Hide Threads cross-posting prompts");
         if (setting == Settings.HIDE_THREADS_SHARE_BUTTON) return L10n.t("Hide Threads in the share sheet");

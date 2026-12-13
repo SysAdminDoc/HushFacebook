@@ -420,6 +420,15 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/MenuTileOrderRow.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #721: Menu tile order, the list that picks which tiles of Facebook's Menu go first, laid out the way 3-dot menu order's list is. Hide Menu promotions' bookmark list hook puts the picked tiles first, and the same builder's count of tiles above See more goes to the extension for Menu tiles before See more and Open See more in the Menu."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/MenuOrder.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/MenuOrderRow.java"
       ],

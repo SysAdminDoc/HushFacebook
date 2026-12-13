@@ -426,6 +426,58 @@ public final class MenuTiles {
         return Settings.HIDDEN_MENU_TILES.save(kept) ? Hidden.SAVED : Hidden.NOT_STORED;
     }
 
+    /** The most tiles Menu tiles before See more takes: two digits. */
+    public static final int MAX_SHOWN = 99;
+
+    /**
+     * How many tiles the Menu shows above See more, as the hook reads it (#721):
+     * {@link MenuShortcuts#ALL_TILES} while Open See more in the Menu is on, the count typed in Menu
+     * tiles before See more from 1 to {@link #MAX_SHOWN}, or 0 for Facebook's count.
+     */
+    static int shownNow() {
+        if (Settings.OPEN_MENU_SEE_MORE.get()) return MenuShortcuts.ALL_TILES;
+        return shownCount(Settings.MENU_TILES_SHOWN.get());
+    }
+
+    /** The count [typed] holds, from 1 to {@link #MAX_SHOWN}, or 0 for blank, none or anything else. */
+    public static int shownCount(@Nullable String typed) {
+        if (typed == null) return 0;
+        String digits = typed.trim();
+        if (digits.isEmpty() || digits.length() > 3) return 0;
+        for (int i = 0; i < digits.length(); i++) {
+            if (digits.charAt(i) < '0' || digits.charAt(i) > '9') return 0;
+        }
+        int count = Integer.parseInt(digits);
+        return count > MAX_SHOWN ? MAX_SHOWN : count;
+    }
+
+    /** The tiles picked to go first in Menu tile order (#721), as saved, in their order. */
+    public static List<String> order() {
+        return new ArrayList<>(current(parse(Settings.MENU_TILE_ORDER.savedValue())));
+    }
+
+    /** The order the live setting holds, which the hook reads: empty while paused. */
+    static List<String> orderNow() {
+        return new ArrayList<>(current(parse(Settings.MENU_TILE_ORDER.get())));
+    }
+
+    /** The tiles Menu tile order offers: the tiles {@link #choices} offers, Help, Settings and Subscriptions rows left out. */
+    public static List<String> orderChoices() {
+        List<String> tiles = new ArrayList<>();
+        for (String key : choices()) {
+            if (!isRowKey(key)) tiles.add(key);
+        }
+        return tiles;
+    }
+
+    /** Saves [keys] as the tiles to put first, in order. Answers what happened, as {@link #hide} does. */
+    public static Hidden putFirst(Collection<String> keys) {
+        String picked = join(keys);
+        String kept = clean(picked);
+        if (count(kept) < count(picked)) return Hidden.NO_ROOM;
+        return Settings.MENU_TILE_ORDER.save(kept) ? Hidden.SAVED : Hidden.NOT_STORED;
+    }
+
     /** [saved] as the list is stored: each key once, in order, as far as {@link #MAX_HIDDEN_CHARS} reaches. */
     public static String clean(@Nullable String saved) {
         StringBuilder list = new StringBuilder();

@@ -3601,3 +3601,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Aba de pesquisa
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Coloca a aba de pesquisa do próprio Facebook na barra de abas, antes da última aba, e tira o botão de busca da barra superior. Algumas contas já recebem essa aba do Facebook. Reinicie o Facebook para ver a mudança.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Abrir Ver mais no menu
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	O menu do Facebook mostra todos os blocos, como se você tivesse tocado em Ver mais, e a linha Ver mais some.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Blocos do menu antes de Ver mais
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Quantos blocos o menu do Facebook mostra antes de Ver mais, de %1$s a %2$s. Deixe em branco para o Facebook decidir. Abrir Ver mais no menu mostra todos.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Quantos o Facebook decidir.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Blocos antes de Ver mais: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Ordem dos blocos do menu
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Como o Facebook deixa. Toque para escolher os blocos que vêm primeiro, na ordem que quiser.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Primeiro, nesta ordem: %1$s. Os outros blocos mantêm a ordem do Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Toque num bloco para colocá-lo primeiro. Toque de novo para subi-lo.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Os blocos do menu vão manter a ordem do Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Seu menu vai colocar primeiro os blocos que você escolheu.

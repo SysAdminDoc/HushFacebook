@@ -3710,3 +3710,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	搜索标签
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	把 Facebook 自带的搜索标签放进标签栏，排在最后一个标签之前，并从顶栏移除搜索按钮。有些账号已经由 Facebook 提供这个标签。重启 Facebook 后可看到更改。
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	在菜单中展开“查看更多”
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Facebook 菜单会显示所有图块，就像你点了“查看更多”一样，“查看更多”这一行也会消失。
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	“查看更多”前的菜单图块数
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Facebook 菜单在“查看更多”前显示的图块数，从 %1$s 到 %2$s。留空则由 Facebook 决定。开启在菜单中展开查看更多后会全部显示。
+# context: summary of that row while it's blank
+As many as Facebook picks.	由 Facebook 决定。
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	“查看更多”前的图块：%1$s。
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	菜单图块顺序
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	按 Facebook 的顺序。点按以按你想要的顺序选择排在前面的图块。
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	排在前面，按此顺序：%1$s。其他图块保持 Facebook 的顺序。
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	点按一个图块把它排到前面。再点按一次把它上移。
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	你的菜单图块将保持 Facebook 的顺序。
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	你的菜单会把你选的图块排在前面。

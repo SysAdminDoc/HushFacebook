@@ -485,6 +485,7 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.postMenuItemsChange() != null) parts.add(postMenuItemsSentence(snapshot.postMenuItemsChange()));
             if (snapshot.menuOrderChange() != null) parts.add(menuOrderSentence(snapshot.menuOrderChange()));
             if (snapshot.menuTilesChange() != null) parts.add(menuTilesSentence(snapshot.menuTilesChange()));
+            if (snapshot.tileOrderChange() != null) parts.add(tileOrderSentence(snapshot.tileOrderChange()));
             if (snapshot.feedTypesChange() != null) parts.add(feedTypesSentence(snapshot.feedTypesChange()));
             if (snapshot.tabOrderChange() != null) parts.add(tabOrderSentence(snapshot.tabOrderChange()));
             if (snapshot.homeFeedChange() != null) parts.add(homeFeedSentence(snapshot.homeFeedChange()));
@@ -957,6 +958,7 @@ public class SettingsBackupPreference extends Preference {
         if (row == SettingsBackup.TRAY_SIZE) return L10n.t("Round picture size");
         if (row == SettingsBackup.LIKE_FLOOR) return L10n.t("Fewest likes");
         if (row == SettingsBackup.DIM_TO) return L10n.t("Dim to");
+        if (row == SettingsBackup.TILES_SHOWN) return L10n.t("Menu tiles before See more");
         if (row == SettingsBackup.OPACITY) return L10n.t("Bar opacity");
         if (row == SettingsBackup.BLUR) return L10n.t("Blur strength");
         if (row == SettingsBackup.TAB_BAR_WIDTH) return L10n.t("Tab bar width");
@@ -1092,6 +1094,12 @@ public class SettingsBackupPreference extends Preference {
         if (tiles == 0) return L10n.t("Your list of Menu tiles to hide will be empty.");
         return L10n.quantity(tiles, "Your list of Menu tiles to hide will hold %1$d tile.",
                 "Your list of Menu tiles to hide will hold %1$d tiles.", tiles);
+    }
+
+    /** The sentence that says what order the Menu's tiles will take after an import (#721). */
+    static String tileOrderSentence(String list) {
+        if (MenuTiles.count(list) == 0) return L10n.t("Your Menu tiles will keep Facebook's order.");
+        return L10n.t("Your Menu will put the tiles you picked first.");
     }
 
     /** The sentence that says how many feed types will be hidden after an import. */
@@ -1326,6 +1334,7 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.postMenuItemsChange() == null ? "" : " " + postMenuItemsSentence(snapshot.postMenuItemsChange()))
                     + (snapshot.menuOrderChange() == null ? "" : " " + menuOrderSentence(snapshot.menuOrderChange()))
                     + (snapshot.menuTilesChange() == null ? "" : " " + menuTilesSentence(snapshot.menuTilesChange()))
+                    + (snapshot.tileOrderChange() == null ? "" : " " + tileOrderSentence(snapshot.tileOrderChange()))
                     + (snapshot.feedTypesChange() == null ? "" : " " + feedTypesSentence(snapshot.feedTypesChange()))
                     + (snapshot.tabOrderChange() == null ? "" : " " + tabOrderSentence(snapshot.tabOrderChange()))
                     + (snapshot.homeFeedChange() == null ? "" : " " + homeFeedSentence(snapshot.homeFeedChange()))

@@ -3153,6 +3153,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_menu_meta_ai", FALSE);
 
     /**
+     * Facebook's Menu shows every tile with no See more row, as if See more were tapped (#721): the
+     * count of tiles above See more is answered as more than any Menu holds. Asked each time the
+     * Menu builds its tiles, so a change shows the next time it opens. Off until it's turned on.
+     */
+    public static final BooleanSetting OPEN_MENU_SEE_MORE =
+            new BooleanSetting("hushfacebook_open_menu_see_more", FALSE);
+
+    /**
      * Edits outside the Menu: the button and badge in the Reels composer's header, and the Edits
      * pill under feed videos, which the feed's requests stop asking the server for
      * ({@link app.morphe.extension.facebook.misc.MetaUpsells}). Off until it's turned on.
@@ -3237,6 +3245,20 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting HIDDEN_MENU_TILES =
             new StringSetting("hushfacebook_hidden_menu_tiles", "");
+
+    /**
+     * The Menu tiles put first (#721), keyed as {@link #HIDDEN_MENU_TILES} keys them, separated by
+     * commas, in the order they go above the rest. Empty, the tiles keep Facebook's order.
+     */
+    public static final StringSetting MENU_TILE_ORDER =
+            new StringSetting("hushfacebook_menu_tile_order", "");
+
+    /**
+     * How many tiles Facebook's Menu shows above See more (#721), as digits, from 1 to
+     * {@link app.morphe.extension.facebook.menu.MenuTiles#MAX_SHOWN}. Blank, Facebook picks.
+     */
+    public static final StringSetting MENU_TILES_SHOWN =
+            new StringSetting("hushfacebook_menu_tiles_shown", "");
 
     /**
      * The Menu tiles Facebook has shown on this install, a {@code key=name} line each in the Menu's

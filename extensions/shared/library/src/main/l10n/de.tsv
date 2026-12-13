@@ -3715,3 +3715,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Such-Tab
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Setzt den eigenen Such-Tab von Facebook vor den letzten Tab in die Tab-Leiste und nimmt den Such-Button aus der oberen Leiste. Manche Konten bekommen diesen Tab schon von Facebook. Starte Facebook neu, um die Änderung zu sehen.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	„Mehr ansehen“ im Menü öffnen
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Facebooks Menü zeigt alle Kacheln, als hättest du auf „Mehr ansehen“ getippt, und die Zeile „Mehr ansehen“ verschwindet.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Menükacheln vor „Mehr ansehen“
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Wie viele Kacheln Facebooks Menü vor „Mehr ansehen“ zeigt, von %1$s bis %2$s. Lass das Feld leer, damit Facebook die Anzahl wählt. Der Schalter „Mehr ansehen“ im Menü öffnen zeigt alle.
+# context: summary of that row while it's blank
+As many as Facebook picks.	So viele, wie Facebook wählt.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Kacheln vor „Mehr ansehen“: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Reihenfolge der Menükacheln
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Wie bei Facebook. Tippe, um die Kacheln zu wählen, die zuerst kommen, in der Reihenfolge, die du willst.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Zuerst, in dieser Reihenfolge: %1$s. Die anderen Kacheln behalten die Reihenfolge von Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Tippe auf eine Kachel, um sie nach vorn zu holen. Tippe noch mal, um sie weiter nach oben zu schieben.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Deine Menükacheln behalten die Reihenfolge von Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Dein Menü zeigt die gewählten Kacheln zuerst.

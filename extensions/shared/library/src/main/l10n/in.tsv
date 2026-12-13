@@ -3715,3 +3715,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Tab Pencarian
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Menaruh tab Pencarian milik Facebook sendiri di bilah tab, sebelum tab terakhir, dan menghapus tombol cari dari bilah atas. Beberapa akun sudah mendapat tab ini dari Facebook. Mulai ulang Facebook untuk melihat perubahannya.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Buka Lihat selengkapnya di Menu
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Menu Facebook menampilkan semua ubin, seolah Anda mengetuk Lihat selengkapnya, dan baris Lihat selengkapnya hilang.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Ubin Menu sebelum Lihat selengkapnya
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Berapa banyak ubin yang ditampilkan Menu Facebook sebelum Lihat selengkapnya, dari %1$s sampai %2$s. Kosongkan agar jumlahnya dipilih Facebook. Buka Lihat selengkapnya di Menu menampilkan semuanya.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Sebanyak yang dipilih Facebook.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Ubin sebelum Lihat selengkapnya: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Urutan ubin Menu
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Seperti urutan Facebook. Ketuk untuk memilih ubin yang tampil duluan, dengan urutan yang Anda mau.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Duluan, dengan urutan ini: %1$s. Ubin lain tetap memakai urutan Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Ketuk ubin untuk menaruhnya paling depan. Ketuk lagi untuk memindahkannya ke atas.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Ubin Menu Anda akan tetap memakai urutan Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Menu Anda akan menaruh ubin pilihan Anda paling depan.

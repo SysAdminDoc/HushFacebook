@@ -3715,3 +3715,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Pestaña de búsqueda
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Pone la pestaña de búsqueda propia de Facebook en la barra de pestañas, antes de la última, y quita el botón de búsqueda de la barra superior. Algunas cuentas ya reciben esta pestaña de Facebook. Reinicia Facebook para ver el cambio.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Abrir Ver más en el menú
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	El menú de Facebook muestra todos los mosaicos, como si hubieras tocado Ver más, y la fila Ver más desaparece.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Mosaicos del menú antes de Ver más
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Cuántos mosaicos muestra el menú de Facebook antes de Ver más, de %1$s a %2$s. Déjalo en blanco para que Facebook decida. Abrir Ver más en el menú los muestra todos.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Los que Facebook decida.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Mosaicos antes de Ver más: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Orden de los mosaicos del menú
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Como lo tiene Facebook. Toca para elegir los mosaicos que van primero, en el orden que quieras.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Primero, en este orden: %1$s. Los demás mosaicos mantienen el orden de Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Toca un mosaico para ponerlo primero. Tócalo otra vez para subirlo.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Los mosaicos del menú mantendrán el orden de Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Tu menú pondrá primero los mosaicos que elegiste.

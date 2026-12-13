@@ -3771,3 +3771,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Вкладка поиска
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Добавляет собственную вкладку поиска Facebook на панель вкладок перед последней вкладкой и удаляет кнопку поиска из верхней панели. Некоторые аккаунты уже получают эту вкладку от Facebook. Перезапустите Facebook, чтобы увидеть изменения.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Открывать «Еще» в меню
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Меню Facebook показывает все плитки, как будто вы нажали «Еще», а строка «Еще» исчезает.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Плитки меню до «Еще»
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Сколько плиток меню Facebook показывает до «Еще», от %1$s до %2$s. Оставьте пустым, чтобы решал Facebook. Переключатель «Открывать «Еще» в меню» показывает их все.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Сколько решит Facebook.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Плиток до «Еще»: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Порядок плиток меню
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Как у Facebook. Нажмите, чтобы выбрать плитки, которые пойдут первыми, в нужном порядке.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Первыми, в этом порядке: %1$s. Остальные плитки сохраняют порядок Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Нажмите на плитку, чтобы поставить ее первой. Нажмите еще раз, чтобы поднять ее выше.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Плитки меню сохранят порядок Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Меню поставит выбранные вами плитки первыми.

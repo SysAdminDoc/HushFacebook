@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.menu;
 import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,8 +35,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Each list read also writes down its tiles' keys and names ({@link MenuTiles#remember}), so
  * Menu tiles to hide offers the tiles this Menu has, in its own words.
  *
- * <p>Every other bookmark stays, in Facebook's order. Off, paused, before the settings are ready,
- * for a list with nothing to take out, or when anything here fails, the list is Facebook's own.
+ * <p>Every other bookmark stays, in Facebook's order, apart from the tiles picked in Menu tile order,
+ * which go first in the order picked (#721). Off, paused, before the settings are ready, for a list
+ * with nothing to take out or move, or when anything here fails, the list is Facebook's own.
+ *
+ * <p>Right after the section reads how many tiles show above See more, {@link #shown} can answer
+ * the count picked in Menu tiles before See more, or more than any Menu holds while Open See more
+ * in the Menu is on, so every tile shows and See more doesn't.
  */
 public final class MenuShortcuts {
     /** The bookmark's name. Meta AI is a product name, the same in every language. */
@@ -56,6 +62,19 @@ public final class MenuShortcuts {
     /** What a tile taken out by its deep link is counted under. */
     static final String TILE_HIDDEN = "Menu tile";
 
+    /** The Hook status name of the count hook. */
+    static final String COUNT_HOOK = "Menu tiles before See more";
+
+    /** What a list put in Menu tile order is counted under. */
+    static final String TILES_ORDERED = "Menu tiles put in order";
+
+    /**
+     * The count answered while Open See more in the Menu is on: more tiles than any Menu holds, so
+     * Facebook shows every one and leaves See more out. Facebook adds one to it, so it stays far
+     * from the largest int.
+     */
+    static final int ALL_TILES = 999;
+
     private MenuShortcuts() {
     }
 
@@ -75,7 +94,8 @@ public final class MenuShortcuts {
             MenuTiles.remember(tiles(bookmarks));
             boolean metaAi = Settings.HIDE_MENU_META_AI.get();
             Set<String> tiles = MenuTiles.hiddenNow();
-            if (!metaAi && tiles.isEmpty()) return bookmarks;
+            List<String> order = MenuTiles.orderNow();
+            if (!metaAi && tiles.isEmpty() && order.isEmpty()) return bookmarks;
             HookStatus.bound(FamilyNames.MENU_PROMOTIONS, HOOK);
             FeedFilterCounters.sawList(ROUTE, bookmarks.size());
             List<Object> kept = null;
@@ -90,14 +110,65 @@ public final class MenuShortcuts {
                     kept.add(bookmark);
                 }
             }
-            if (kept == null) return bookmarks;
-            int gone = bookmarks.size() - kept.size();
-            if (metaAiGone > 0) FeedFilterCounters.removed(ROUTE, metaAiGone, HIDDEN);
-            if (gone > metaAiGone) FeedFilterCounters.removed(ROUTE, gone - metaAiGone, TILE_HIDDEN);
-            return kept;
+            if (kept != null) {
+                int gone = bookmarks.size() - kept.size();
+                if (metaAiGone > 0) FeedFilterCounters.removed(ROUTE, metaAiGone, HIDDEN);
+                if (gone > metaAiGone) FeedFilterCounters.removed(ROUTE, gone - metaAiGone, TILE_HIDDEN);
+            }
+            List<?> left = kept != null ? kept : bookmarks;
+            List<?> ordered = order.isEmpty() ? null : ordered(left, order);
+            if (ordered == null) return left;
+            HookStatus.counted(FamilyNames.MENU_PROMOTIONS, TILES_ORDERED);
+            return ordered;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MENU_PROMOTIONS, HOOK, failure);
             return bookmarks;
+        }
+    }
+
+    /**
+     * [bookmarks] with the tiles [order] names first, in its order, then every other bookmark in
+     * Facebook's order. Null when nothing moves.
+     */
+    @Nullable
+    static List<Object> ordered(List<?> bookmarks, List<String> order) {
+        int[] ranks = new int[bookmarks.size()];
+        for (int i = 0; i < ranks.length; i++) {
+            Object bookmark = bookmarks.get(i);
+            String key = PostDetails.isLiveTree(bookmark) ? keyOf(bookmark) : null;
+            int at = key == null ? -1 : order.indexOf(key);
+            ranks[i] = at >= 0 ? at : order.size();
+        }
+        List<Integer> places = new ArrayList<>();
+        for (int i = 0; i < ranks.length; i++) places.add(i);
+        // Stable, so bookmarks of one rank keep Facebook's order.
+        Collections.sort(places, (a, b) -> Integer.compare(ranks[a], ranks[b]));
+        boolean moved = false;
+        List<Object> sorted = new ArrayList<>(bookmarks.size());
+        for (int i = 0; i < places.size(); i++) {
+            moved |= places.get(i) != i;
+            sorted.add(bookmarks.get(places.get(i)));
+        }
+        return moved ? sorted : null;
+    }
+
+    /**
+     * Injection point, in the Menu's bookmarks folder section right after it read how many tiles
+     * show above See more, with that count (#721). Answers {@link #ALL_TILES} while Open See more in
+     * the Menu is on, the count typed in Menu tiles before See more while there is one, and
+     * [facebooks] otherwise. Never throws.
+     */
+    public static int shown(int facebooks) {
+        try {
+            HookStatus.invoked(FamilyNames.MENU_PROMOTIONS);
+            if (!Utils.settingsReady()) return facebooks;
+            int picked = MenuTiles.shownNow();
+            if (picked == 0) return facebooks;
+            HookStatus.bound(FamilyNames.MENU_PROMOTIONS, COUNT_HOOK);
+            return picked;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MENU_PROMOTIONS, COUNT_HOOK, failure);
+            return facebooks;
         }
     }
 

@@ -11,10 +11,12 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -75,6 +77,64 @@ class MenuShortcutFixtureTest {
                     (patched[read.index + 5] as OneRegisterInstruction).registerA)
                 assertEquals("$name: the rest of the builder is untouched",
                     original.drop(read.index + 1).map { it.opcode }, patched.drop(read.index + 6).map { it.opcode })
+                checked += version
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * #721: the same builder reads how many tiles show above See more from an int field of its own
+     * and checks it right after taking the list's size, so the count goes to the extension right
+     * after it's read, into the same register, beside the list hook.
+     */
+    @Test
+    fun `each declared build hands the count of tiles above See more to the extension as the section reads it`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = FixtureDex.classesHolding(bundle, FOLDER_SECTION)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val builder = folderSectionBuilders(holders).single()
+                val section = holders.single { it.type == builder.definingClass }
+                val list = bookmarkListRead(builder)!!
+                val count = tileCountRead(builder, list)
+                assertNotNull("$name: no count of tiles above See more in ${builder.definingClass}->${builder.name}", count)
+                count!!
+                val original = builder.code()
+                // The count is an int field of the section's own, and the size check takes it as read.
+                val field = (original[count.index] as ReferenceInstruction).reference as FieldReference
+                assertEquals("$name: the count's field type", "I", field.type)
+                assertEquals("$name: the count's field class", builder.definingClass, field.definingClass)
+                val checks = original.indices.filter { at ->
+                    ((original[at] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "size" &&
+                        (original[at] as? FiveRegisterInstruction)?.registerC == list.register &&
+                        original.getOrNull(at + 2)?.opcode == Opcode.IF_LEZ
+                }
+                assertEquals("$name: one size check right before 0 or less shows every tile", 1, checks.size)
+                assertEquals("$name: the check reads the count", count.register,
+                    (original[checks.single() + 2] as OneRegisterInstruction).registerA)
+
+                val context = PatchContexts.of(listOf(section))
+                val mutable = context.mutableClassDefBy(section.type).methods.single {
+                    it.name == builder.name && it.parameterTypes.map(Any::toString) == builder.parameterTypes.map(Any::toString)
+                }
+                mutable.hookFolderSection(list, count)
+                val patched = mutable.code()
+                assertEquals("$name: two instructions for the count, five for the list", original.size + 7, patched.size)
+                // When the list is read first, its five go in above the count's read.
+                val at = count.index + if (list.index < count.index) 5 else 0
+                assertEquals("$name: the count's read stays", Opcode.IGET, patched[at].opcode)
+                val ask = patched[at + 1]
+                assertEquals("$name: the extension", TILES_SHOWN, ask.call())
+                assertEquals("$name: is handed the count", listOf(count.register, 1),
+                    (ask as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+                assertEquals("$name: its answer", Opcode.MOVE_RESULT, patched[at + 2].opcode)
+                assertEquals("$name: into the count's register", count.register, (patched[at + 2] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the rest of the builder is untouched",
+                    original.drop(count.index + 1).map { it.opcode }, patched.drop(at + 3).map { it.opcode })
                 checked += version
             }
         }

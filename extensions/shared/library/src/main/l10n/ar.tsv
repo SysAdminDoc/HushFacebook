@@ -2799,3 +2799,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	تبويب البحث
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	يضع تبويب البحث الخاص بفيسبوك في شريط التبويبات قبل آخر تبويب، ويزيل زر البحث من الشريط العلوي. بعض الحسابات تحصل على هذا التبويب من فيسبوك أصلًا. أعد تشغيل فيسبوك لترى التغيير.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	فتح عرض المزيد في القائمة
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	تعرض قائمة فيسبوك كل البلاطات كأنك ضغطت على عرض المزيد، ويختفي صف عرض المزيد.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	بلاطات القائمة قبل عرض المزيد
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	عدد البلاطات التي تعرضها قائمة فيسبوك قبل عرض المزيد، من %1$s إلى %2$s. اتركه فارغًا ليختار فيسبوك العدد. خيار فتح عرض المزيد في القائمة يعرضها كلها.
+# context: summary of that row while it's blank
+As many as Facebook picks.	العدد الذي يختاره فيسبوك.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	البلاطات قبل عرض المزيد: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	ترتيب بلاطات القائمة
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	كما يرتبها فيسبوك. اضغط لاختيار البلاطات التي تأتي أولًا بالترتيب الذي تريده.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	أولًا، بهذا الترتيب: %1$s. باقي البلاطات تحتفظ بترتيب فيسبوك.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	اضغط على بلاطة لوضعها أولًا. اضغط عليها مرة أخرى لنقلها للأعلى.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	ستحتفظ بلاطات القائمة بترتيب فيسبوك.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	ستضع القائمة البلاطات التي اخترتها أولًا.

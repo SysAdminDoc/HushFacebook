@@ -3715,3 +3715,27 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Tab Tìm kiếm
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Đặt tab Tìm kiếm của chính Facebook vào thanh tab, trước tab cuối cùng, và gỡ nút tìm kiếm khỏi thanh trên cùng. Một số tài khoản đã có sẵn tab này từ Facebook. Hãy khởi động lại Facebook để thấy thay đổi.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Mở Xem thêm trong Menu
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Menu của Facebook hiện mọi ô, như thể bạn đã nhấn Xem thêm, và hàng Xem thêm biến mất.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Số ô trong Menu trước Xem thêm
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Số ô Menu của Facebook hiện trước Xem thêm, từ %1$s đến %2$s. Để trống để Facebook tự chọn. Mở Xem thêm trong Menu sẽ hiện tất cả.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Theo số Facebook chọn.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Số ô trước Xem thêm: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Thứ tự ô trong Menu
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Theo thứ tự của Facebook. Nhấn để chọn những ô đứng đầu, theo thứ tự bạn muốn.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Đứng đầu, theo thứ tự này: %1$s. Các ô khác giữ thứ tự của Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Nhấn vào một ô để đưa nó lên đầu. Nhấn lần nữa để đưa nó lên trên.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Các ô trong Menu sẽ giữ thứ tự của Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Menu của bạn sẽ đưa các ô bạn chọn lên đầu.
