@@ -171,8 +171,17 @@ public final class TabBarScrollAway {
 
     /** Notes which top bar entry Facebook moves: the one holding the tabs, or the title bar alone. */
     private static void noteTopEntry(@Nullable String entry) {
+        boolean was = tabsInTopEntry;
         if (TITLE_AND_TABS.equals(entry)) tabsInTopEntry = true;
         else if (APP_HEADER.equals(entry)) tabsInTopEntry = false;
+        else return;
+        // A reel page sized for tabs on top ran past a list with the tabs at the bottom on the S22
+        // (#594), so each change of mind is in the log with the entry behind it.
+        if (was != tabsInTopEntry) {
+            boolean onTop = tabsInTopEntry;
+            Logger.printDebug(() -> "Tab bar: Facebook moves " + entry + ", so the tabs are read as "
+                    + (onTop ? "in the top bar" : "not in the top bar"));
+        }
     }
 
     /** A new main screen, as it's created. */
