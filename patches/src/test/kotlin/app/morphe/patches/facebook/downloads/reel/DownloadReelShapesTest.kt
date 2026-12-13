@@ -533,6 +533,27 @@ class DownloadReelShapesTest {
         assertEquals(listOf(maker), reachedFactoryCallers(render, listOf(render, maker), resolve))
     }
 
+    /** 590's builder (LX/0AmD;->A16) calls a static of another class (LX/09Sh;->A00), which calls the factory. */
+    @Test
+    fun `the factory is found through a static of another class the render calls`() {
+        val makesButton = "invoke-static { v0, v1, v2, v3, v4 }, $factory\nmove-result-object v0\nreturn-object v0"
+        val elsewhere = buttonMaker(makesButton, type = "Lfixture/Maker;")
+        val idle = method("Lfixture/Idle;", "button", listOf("I"), "Lfixture/Button;", "const/4 v0, 0x0\nreturn-object v0", static = true)
+        val virtual = buttonMaker(makesButton, type = "Lfixture/Virtual;", static = false)
+        val known = listOf(elsewhere, idle, virtual)
+        val resolve: (MethodReference) -> Method? = { call ->
+            known.firstOrNull { it.definingClass == call.definingClass && it.name == call.name }
+        }
+
+        val render = sidebarRender("Lfixture/Maker;->button(I)Lfixture/Button;")
+        assertEquals(listOf(elsewhere), reachedFactoryCallers(render, listOf(render), resolve))
+        assertEquals("a static that makes nothing", emptyList<Method>(),
+            reachedFactoryCallers(sidebarRender("Lfixture/Idle;->button(I)Lfixture/Button;"), emptyList(), resolve))
+        assertEquals("an instance method named by a static call", emptyList<Method>(),
+            reachedFactoryCallers(sidebarRender("Lfixture/Virtual;->button(I)Lfixture/Button;"), emptyList(), resolve))
+        assertEquals("a class that can't be read names nothing", emptyList<Method>(), reachedFactoryCallers(render, listOf(render)) { null })
+    }
+
     @Test
     fun `a call is resolved to the method of the class that matches its name, return type and parameters`() {
         val pizza = method("Lfixture/Pizza;", "A01", listOf("I"), "Lfixture/Button;", "const/4 v0, 0x0\nreturn-object v0")
