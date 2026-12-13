@@ -655,10 +655,18 @@ internal const val LINK_BOX_COLOUR_CONFIG = 0x103071f000203a2L
 internal const val LINK_BOX_COLOUR_CONFIG_589 = 0x10307130002039dL
 
 /**
+ * 590's id for [LINK_BOX_COLOUR_CONFIG], the same on both ABIs, read 2026-12-12 by nine methods
+ * that each parse its string: eight renders (arm64 `LX/08qL;->render`, `LX/0LpM;->render`,
+ * `LX/0Lt3;->A16` and five more) and the footer's `LX/08Sn;->A00(FbUserSession, LX/01dS, Z)I`.
+ */
+internal const val LINK_BOX_COLOUR_CONFIG_590 = 0x1030706000203a1L
+
+/**
  * Every id the declared builds give the link box's colour config. Only declared builds' ids belong
  * here: a newer build can hand a dropped build's id to another config.
  */
-internal val LINK_BOX_COLOUR_CONFIGS: Set<Long> = setOf(LINK_BOX_COLOUR_CONFIG, LINK_BOX_COLOUR_CONFIG_589)
+internal val LINK_BOX_COLOUR_CONFIGS: Set<Long> =
+    setOf(LINK_BOX_COLOUR_CONFIG, LINK_BOX_COLOUR_CONFIG_589, LINK_BOX_COLOUR_CONFIG_590)
 
 /** Where the parse of [LINK_BOX_COLOUR_CONFIG]'s string goes instead of route four's parser. */
 internal const val PARSE_LINK_BOX = "$MATERIAL_YOU->parseLinkBox(Ljava/lang/String;)I"
