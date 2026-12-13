@@ -335,13 +335,16 @@ public final class PlainEmoji {
      * stuck on its first rows. From the touch down the grid asks the views around it to leave the
      * gesture alone. Once the finger has moved, a sideways move (the drawer's pages) or a pull past
      * the end the grid can scroll to (the drawer's sheet) goes back to them, and the rest stays
-     * with the grid.
+     * with the grid. A gesture it hands back, the grid sits out until the next touch: the list
+     * would otherwise start its own scroll on the next move and take the gesture back from the
+     * drawer, and a lift there would land on an emoji as a tap.
      */
     static final class HoldsDrags implements View.OnTouchListener {
         private final int slop;
         private float downX;
         private float downY;
         private boolean decided;
+        private boolean handedBack;
 
         HoldsDrags(int slop) {
             this.slop = slop;
@@ -356,9 +359,11 @@ public final class PlainEmoji {
                     downX = event.getX();
                     downY = event.getY();
                     decided = false;
+                    handedBack = false;
                     parent.requestDisallowInterceptTouchEvent(true);
                     break;
                 case MotionEvent.ACTION_MOVE:
+                    if (handedBack) return true;
                     if (decided) break;
                     float dx = event.getX() - downX;
                     float dy = event.getY() - downY;
@@ -366,14 +371,26 @@ public final class PlainEmoji {
                     decided = true;
                     // A finger moving up scrolls the grid down.
                     if (Math.abs(dx) > Math.abs(dy) || !grid.canScrollVertically(dy < 0 ? 1 : -1)) {
+                        handedBack = true;
                         parent.requestDisallowInterceptTouchEvent(false);
+                        // The list forgets the touch down it was tracking, so no tap or hold fires.
+                        MotionEvent cancel = MotionEvent.obtain(event);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        grid.onTouchEvent(cancel);
+                        cancel.recycle();
+                        return true;
                     }
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     parent.requestDisallowInterceptTouchEvent(false);
+                    if (handedBack) {
+                        handedBack = false;
+                        return true;
+                    }
                     break;
                 default:
+                    if (handedBack) return true;
                     break;
             }
             return false;
