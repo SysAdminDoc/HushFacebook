@@ -37,6 +37,14 @@ import java.util.zip.ZipOutputStream;
  * the Android 11+ way and drops the store. Everything else is copied as it is, except the old
  * signature files: the result is unsigned, and patching signs it.
  *
+ * <p>Facebook Lite packs its code the same way, but its loader in classes.dex never heard of
+ * {@code .root_relative}: it skips that line as an unknown pragma and goes looking for every DEX
+ * the file lists among the assets, where none is left. Lite also starts with no secondary DEX at
+ * all ("No secondary dex file, trying to start anyway"), and Android's own class loader reads
+ * classes2.dex onward from the APK root by itself. So when classes.dex doesn't name
+ * {@code root_relative}, metadata.txt is written with no DEX lines, which is the form Lite's loader
+ * takes.
+ *
  * <p>Uncompressed entries are aligned the way zipalign aligns them (4 bytes, native libraries to
  * 16 KiB), so the APK installs once signed.
  *
@@ -169,9 +177,13 @@ public final class StorelessApk {
             moved.add(new Dex(file, dexName(rootDex + 1 + moved.size()), line));
         }
 
-        StringBuilder rewritten = new StringBuilder(".root_relative\n");
-        for (Dex dex : moved) {
-            rewritten.append(dex.rootName).append(' ').append(dex.line.sha1).append(' ').append(dex.line.canary).append('\n');
+        StringBuilder rewritten = new StringBuilder();
+        boolean rootRelative = knowsRootRelative(read(apk, dexName(1)));
+        if (rootRelative) {
+            rewritten.append(".root_relative\n");
+            for (Dex dex : moved) {
+                rewritten.append(dex.rootName).append(' ').append(dex.line.sha1).append(' ').append(dex.line.canary).append('\n');
+            }
         }
 
         String last = dexName(rootDex);
@@ -192,11 +204,28 @@ public final class StorelessApk {
             }
         }
         return moved.size() + " DEX files from " + store.substring(DIR.length()) + " (" + storeEntry.getSize()
-                + " bytes) now " + moved.get(0).rootName + " to " + moved.get(moved.size() - 1).rootName;
+                + " bytes) now " + moved.get(0).rootName + " to " + moved.get(moved.size() - 1).rootName
+                + (rootRelative ? "" : ", metadata.txt left with no DEX lines for a loader that doesn't read .root_relative");
     }
 
     private static String dexName(int index) {
         return index == 1 ? "classes.dex" : "classes" + index + ".dex";
+    }
+
+    /**
+     * Whether the loader in this classes.dex reads a {@code .root_relative} metadata.txt: its string
+     * table holds the pragma's name. Facebook's does; Facebook Lite's (542) doesn't.
+     */
+    static boolean knowsRootRelative(byte[] dex) {
+        byte[] name = "root_relative".getBytes(StandardCharsets.US_ASCII);
+        outer:
+        for (int i = 0; i + name.length <= dex.length; i++) {
+            for (int j = 0; j < name.length; j++) {
+                if (dex[i + j] != name[j]) continue outer;
+            }
+            return true;
+        }
+        return false;
     }
 
     /** A v1 signature over the old entries; the result is unsigned until patching signs it. */

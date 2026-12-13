@@ -12,7 +12,8 @@
     metadata.txt the Android 11+ way, drops the store and the old signature, copies everything
     else byte for byte, and lands every uncompressed entry on its boundary (16 KiB for native
     libraries, 4 bytes for the rest). A bundle gets its base.apk rewritten and its other APKs
-    copied as they were. A DEX whose SHA-1 isn't the one metadata.txt lists, a DEX the directory
+    copied as they were. A Facebook Lite APK, whose classes.dex never names root_relative, gets the
+    same move with a metadata.txt that lists no DEX at all. A DEX whose SHA-1 isn't the one metadata.txt lists, a DEX the directory
     lacks, an APK already in the Android 11+ layout, two stores, a metadata line it doesn't know
     and an out-of-order DEX number are refused, and a refusal leaves no output behind.
 #>
@@ -126,6 +127,10 @@ function Test-Equal {
 $dexHead = [byte[]](0x64, 0x65, 0x78, 0x0a, 0x30, 0x33, 0x35, 0x00)
 $utf8 = [Text.UTF8Encoding]::new($false)
 $primary = New-Bytes 3001 1 $dexHead
+# Facebook's loader names the .root_relative pragma in classes.dex, and the rewrite reads that.
+[Array]::Copy($utf8.GetBytes('.root_relative'), 0, $primary, 100, 14)
+# Facebook Lite's (542) doesn't.
+$litePrimary = New-Bytes 3001 10 $dexHead
 $second = New-Bytes 5003 2 $dexHead
 $third = New-Bytes 7001 3 $dexHead
 $store = New-Bytes 4099 4
@@ -146,14 +151,14 @@ function New-Metadata {
 }
 
 function New-Apk {
-    param([string]$Path, [byte[]]$Metadata = (New-Metadata), [switch]$NoStore)
+    param([string]$Path, [byte[]]$Metadata = (New-Metadata), [byte[]]$Primary = $primary, [switch]$NoStore)
     $entries = @(
         , @('META-INF/MANIFEST.MF', $utf8.GetBytes("Manifest-Version: 1.0`n"), $false)
         , @('META-INF/CERT.SF', $utf8.GetBytes("Signature-Version: 1.0`n"), $false)
         , @('META-INF/CERT.RSA', (New-Bytes 300 7), $false)
         , @('META-INF/services/kotlinx.coroutines.CoroutineExceptionHandler', $services, $false)
         , @('AndroidManifest.xml', (New-Bytes 501 8), $false)
-        , @('classes.dex', $primary, $true)
+        , @('classes.dex', $Primary, $true)
         , @('resources.arsc', $table, $true)
         , @('res/layout/main.xml', $layout, $false)
         , @('lib/arm64-v8a/libsuperpack-jni.so', $library, $true)
@@ -228,6 +233,22 @@ try {
     $inner = Read-Zip $innerPath
     Assert-True ($inner.Contains('classes3.dex') -and -not $inner.Contains('assets/secondary-program-dex-jars/store-0.dex.spo')) "The bundle's base.apk wasn't rewritten."
     Assert-True (@(Get-ChildItem -LiteralPath $work -Filter 'storeless-base*').Count -eq 0) 'The extracted base.apk was left behind.'
+
+    # Facebook Lite: its classes.dex never names root_relative, so its loader would skip that line
+    # and look for every listed DEX among the assets. metadata.txt keeps no DEX lines instead.
+    $lite = Join-Path $work 'facebook-lite.apk'
+    New-Apk -Path $lite -Primary $litePrimary
+    $liteOut = Join-Path $work 'lite-storeless.apk'
+    $run = Invoke-Storeless $lite $decoded $liteOut
+    Assert-True ($run.Code -eq 0) "StorelessApk refused a well-formed Facebook Lite APK: $($run.Text)"
+    Assert-True ($run.Text -match 'metadata\.txt left with no DEX lines') "StorelessApk didn't say Lite's metadata.txt keeps no DEX lines: $($run.Text)"
+    $liteEntries = Read-Zip $liteOut
+    $liteMetadata = $utf8.GetString($liteEntries['assets/secondary-program-dex-jars/metadata.txt'].Bytes)
+    Assert-True ($liteMetadata.Length -eq 0) "Lite's metadata.txt still lists DEX files:`n$liteMetadata"
+    Assert-True (Test-Equal $liteEntries['classes2.dex'].Bytes $third) "Lite's classes2.dex is not the first DEX its metadata.txt listed."
+    Assert-True (Test-Equal $liteEntries['classes3.dex'].Bytes $second) "Lite's classes3.dex is not the second DEX its metadata.txt listed."
+    Assert-True (-not $liteEntries.Contains('assets/secondary-program-dex-jars/store-0.dex.spo')) "Lite's store is still there."
+    Assert-True (Test-Equal $liteEntries['classes.dex'].Bytes $litePrimary) "Lite's classes.dex changed in the rewrite."
 
     # Refusals, each leaving nothing at the output path.
     function Assert-Refused {
