@@ -3394,8 +3394,8 @@ final class L10nTableZh_rTW {
                 "Reels \u4f7f\u7528\u300c\u9810\u8a2d\u756b\u8cea\u300d\u7684\u8a2d\u5b9a\u3002");
         table.put("Reels in the feed",
                 "\u52d5\u614b\u6d88\u606f\u4e2d\u7684 Reels");
-        table.put("Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.",
-                "\u52d5\u614b\u6d88\u606f\u4e2d\u7684 Reels \u6703\u4ee5\u539f\u672c\u6bd4\u4f8b\u986f\u793a\u5b8c\u6574\u756b\u9762\uff0c\u4e0d\u518d\u88ab\u88c1\u6210 Facebook \u7684\u6846\u3002\u8b8a\u66f4\u5f8c\u7e6a\u88fd\u7684 Reels \u624d\u6703\u751f\u6548\u3002");
+        table.put("Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up.",
+                "\u52d5\u614b\u6d88\u606f\u4e2d\u7684 Reels \u6703\u4ee5\u539f\u672c\u6bd4\u4f8b\u986f\u793a\u5b8c\u6574\u756b\u9762\uff0c\u4e0d\u518d\u88ab\u88c1\u6210 Facebook \u7684\u6846\u3002\u5f9e\u52d5\u614b\u6d88\u606f\u958b\u555f\u7684 Reels \u6703\u7f6e\u4e2d\u986f\u793a\u5728\u72c0\u614b\u5217\u548c\u7559\u8a00\u6846\u4e4b\u9593\u3002\u8b8a\u66f4\u5f8c\u7e6a\u88fd\u7684 Reels \u624d\u6703\u751f\u6548\u3002");
         table.put("Reels lose their color over %1$s of watching. 15 minutes away starts them in color again.",
                 "Reels \u6703\u5728\u89c0\u770b %1$s \u7684\u904e\u7a0b\u4e2d\u9010\u6f38\u892a\u8272\u3002\u96e2\u958b 15 \u5206\u9418\u5f8c\u6703\u91cd\u65b0\u6062\u5fa9\u5f69\u8272.");
         table.put("Reels on the Reels tab, going by their captions.",

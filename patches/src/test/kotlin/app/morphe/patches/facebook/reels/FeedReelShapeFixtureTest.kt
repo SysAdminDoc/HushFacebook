@@ -337,9 +337,77 @@ class FeedReelShapeFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
+    /**
+     * The viewer a feed reel opens in (#688): one method holds UPDATE_SIZE_AND_TRANSLATION, unboxes
+     * where a video goes into the register it hands View.setTranslationY and animates, and gives the
+     * view's layout the video's height. After the patch that distance goes to the extension right
+     * after it's read, with the view and the height, and comes back into the same register; nothing
+     * branches past the ask and the rest is Facebook's.
+     */
+    @Test
+    fun `each declared build hands the feed reel viewer's distance to the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val owners = FixtureDex.classesHolding(bundle, UPDATE_SIZE_AND_TRANSLATION).filter { !it.type.startsWith(EXTENSION_PACKAGE) }
+                    .distinctBy { it.type }
+                val resizers = owners.flatMap { it.methods }.filter { holdsString(it, UPDATE_SIZE_AND_TRANSLATION) }
+                assertEquals("$name: methods holding \"$UPDATE_SIZE_AND_TRANSLATION\"", 1, resizers.size)
+                val resizer = resizers.single()
+                val original = resizer.body()
+
+                // The registers, read from the stock instructions that use them.
+                val set = original.indices.single { at ->
+                    original[at].called()?.let { it.definingClass == "Landroid/view/View;" && it.name == "setTranslationY" } == true
+                }
+                val call = original[set] as FiveRegisterInstruction
+                val view = call.registerC
+                val y = call.registerD
+                val layoutHeight = original.indices.single { at ->
+                    original[at].opcode == Opcode.IPUT && ((original[at] as ReferenceInstruction).reference as FieldReference)
+                        .let { it.definingClass == "Landroid/view/ViewGroup\$LayoutParams;" && it.name == "height" }
+                }
+                val height = (original[layoutHeight] as TwoRegisterInstruction).registerA
+                val read = original.indices.last { it < set && writesRegister(original[it], y) }
+                assertEquals("$name: the distance isn't a call's answer", Opcode.MOVE_RESULT, original[read].opcode)
+                assertEquals("$name: the distance isn't a float", "F", original[read - 1].called()?.returnType)
+                // Positive control: the animated way takes the same distance as the plain one.
+                assertTrue("$name: no animation takes the distance",
+                    original.subList(read + 1, set).any { it.opcode == Opcode.APUT && (it as ThreeRegisterInstruction).registerA == y })
+                assertEquals("$name: the hook's place", ViewerPlacement(read + 1, view, y, height), viewerPlacement(resizer))
+
+                val context = PatchContexts.of((owners + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
+                context.evenFeedReelViewer()
+                val patched = context.mutableClassDefBy(resizer.definingClass).methods.single { it.name == resizer.name &&
+                    it.parameterTypes.map(CharSequence::toString) == resizer.parameterTypes.map(CharSequence::toString) }.body()
+
+                assertEquals("$name: the distance isn't read right before the ask", Opcode.MOVE_RESULT, patched[read].opcode)
+                val ask = patched[read + 1]
+                assertEquals("$name: the distance isn't handed to the extension", FEED_REEL_VIEWER_HOOK, ask.called()?.let(::described))
+                ask as FiveRegisterInstruction
+                assertEquals("$name: the extension gets the view, the distance and the video's height",
+                    listOf(view, y, height), listOf(ask.registerC, ask.registerD, ask.registerE).take(ask.registerCount))
+                assertEquals("$name: the extension's distance isn't kept", Opcode.MOVE_RESULT, patched[read + 2].opcode)
+                assertEquals("$name: the distance register", y, (patched[read + 2] as OneRegisterInstruction).registerA)
+                assertNoBranchSkips(name, patched, setOf(read + 2, read + 3))
+                assertEquals("$name: the rest is Facebook's",
+                    original.map { kind(it.opcode) }.filter { it != Opcode.NOP },
+                    patched.withIndex().filter { it.index != read + 1 && it.index != read + 2 }.map { kind(it.value.opcode) }.filter { it != Opcode.NOP })
+                checked += version
+                abis += bundle.name.substringAfter("-$version-").substringBefore(".apkm").substringBefore("-minapi")
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
     @Test
     fun `the extension has the hook`() {
-        for (descriptor in listOf(FEED_REEL_SHAPE_HOOK, FEED_VIDEO_FRAME_HOOK, FEED_VIDEO_WHOLE_HOOK)) {
+        for (descriptor in listOf(FEED_REEL_SHAPE_HOOK, FEED_VIDEO_FRAME_HOOK, FEED_VIDEO_WHOLE_HOOK, FEED_REEL_VIEWER_HOOK)) {
             val hook = ExtensionDex.classDef(FEED_REEL_SHAPE).methods.singleOrNull { described(it) == descriptor }
             assertNotNull("the extension has no $descriptor", hook)
             assertTrue("$descriptor isn't public static",

@@ -5,7 +5,11 @@
 package app.morphe.extension.facebook.reels;
 
 import android.content.res.Resources;
+import android.os.Build;
 import android.util.DisplayMetrics;
+import android.view.View;
+import android.view.ViewParent;
+import android.view.WindowInsets;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -29,6 +33,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Facebook's shape clamp itself has no hook (#688): the viewer a feed reel opens in sizes its video
  * through the same clamp, and a hook there made a reel opened from the feed fill the screen and then
  * shrink to fit.
+ *
+ * <p>That viewer's pages start at the top of the window, under the status bar, and end at the
+ * comment box, and Facebook fits a 9:16 reel in the middle of the page. On the S22 the status bar
+ * covered 75 of the 113 black pixels above the reel and left all 113 below it (#688). With the
+ * switch on, {@link #viewerTop} moves a video fitted in the middle of a screen-sized page down by
+ * half of what the status bar covers, so the reel sits evenly between the status bar and the comment
+ * box. The Reels tab's pager starts below the status bar, so its reels stay where Facebook puts them.
  */
 public final class FeedReelShape {
     /** The member the report names once the helper has asked. */
@@ -48,6 +59,12 @@ public final class FeedReelShape {
 
     /** What the report counts each time the rich video component takes the video's own shape. */
     static final String VIDEO_KEPT = "Feed video took its own shape";
+
+    /** The member the report names once the player view's placement has asked. */
+    static final String VIEWER_HOOK = "Show feed reels uncropped (viewer)";
+
+    /** What the report counts each time an opened reel moves down from under the status bar. */
+    static final String VIEWER_EVENED = "Opened reel evened out under the status bar";
 
     /** Facebook's top bar, which its own tallest feed frame leaves room for, in dp. */
     static final float TOP_BAR_DP = 52f;
@@ -159,6 +176,88 @@ public final class FeedReelShape {
     static int tallerFrame(int facebooks, int video, float room) {
         if (facebooks <= 0 || video <= facebooks || !(room > 0)) return facebooks;
         return Math.max(facebooks, (int) Math.min(video, room));
+    }
+
+    /**
+     * Injection point, in the method that sizes and places a player view (traced as
+     * VideoResizeUtils.updateSizeAndTranslation), right after it works out how far down its container
+     * the video goes (#688): the video's view, that distance in pixels and the video's height. Answers
+     * the distance to use. Never throws.
+     */
+    public static float viewerTop(View video, float facebooks, int height) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, VIEWER_HOOK);
+            if (!(facebooks > 0) || height <= 0 || video == null) return facebooks;
+            if (!Utils.settingsReady() || !Settings.UNCROPPED_FEED_REELS.get()) return facebooks;
+            if (!video.isAttachedToWindow() || !(video.getParent() instanceof View)) return facebooks;
+            int covered = coveredAbove(video, statusBarShown(video.getRootWindowInsets()));
+            float evened = evened(facebooks, height, ((View) video.getParent()).getHeight(), covered);
+            if (evened != facebooks) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, VIEWER_EVENED);
+                Logger.printDebug(() -> "Feed reel viewer: a video " + height + " high, " + facebooks + " down, moved to "
+                        + evened + " under " + covered + " of status bar");
+            }
+            return evened;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, VIEWER_HOOK, failure);
+            return facebooks;
+        }
+    }
+
+    /** How much of the window's top a shown status bar takes, in pixels: 0 while it's hidden or unknown. */
+    @SuppressWarnings("deprecation")
+    private static int statusBarShown(WindowInsets insets) {
+        if (insets == null) return 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return insets.isVisible(WindowInsets.Type.statusBars()) ? insets.getInsets(WindowInsets.Type.statusBars()).top : 0;
+        }
+        return insets.getSystemWindowInsetTop();
+    }
+
+    /**
+     * How many pixels at the top of [video]'s container a status bar {@code statusBar} pixels high
+     * covers, with the container's page at rest in its pager: the pager's top in the window plus the
+     * container's place in its page, so a page the pager laid out ahead counts as the page on screen
+     * does. 0 unless the container is about the size of the screen and sits in a page of a pager, a
+     * list whose child is as wide as it and at least as tall.
+     */
+    static int coveredAbove(View video, int statusBar) {
+        if (statusBar <= 0 || !(video.getParent() instanceof View)) return 0;
+        View container = (View) video.getParent();
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        if (!ReelFill.fullScreen(true, container.getWidth(), container.getHeight(), screen.widthPixels, screen.heightPixels)) {
+            return 0;
+        }
+        View page = container;
+        ViewParent up = container.getParent();
+        while (up instanceof View && !PostLongPress.isNamed((View) up, PostLongPress.LIST)) {
+            page = (View) up;
+            up = up.getParent();
+        }
+        if (!(up instanceof View)) return 0;
+        View pager = (View) up;
+        if (pager.getHeight() <= 0 || page.getWidth() != pager.getWidth() || page.getHeight() < pager.getHeight()) return 0;
+        int[] at = new int[2];
+        pager.getLocationInWindow(at);
+        int pagerTop = at[1];
+        container.getLocationInWindow(at);
+        int containerTop = at[1];
+        page.getLocationInWindow(at);
+        return Math.max(0, statusBar - pagerTop - (containerTop - at[1]));
+    }
+
+    /**
+     * How far down a container {@code container} pixels high a video {@code height} pixels high
+     * goes, when Facebook put it {@code facebooks} pixels down and the status bar covers the
+     * container's top {@code covered} pixels. A video Facebook fitted in the middle, with black above
+     * and below, moves down by half of what's covered, so it sits evenly between the status bar and
+     * the container's bottom, and never past that bottom. Facebook's distance otherwise.
+     */
+    static float evened(float facebooks, int height, int container, int covered) {
+        if (!(facebooks > 0) || height <= 0 || covered <= 0 || container <= height) return facebooks;
+        if (Math.abs(facebooks - (container - height) / 2f) > 1f) return facebooks;
+        return facebooks + Math.min(covered / 2f, facebooks);
     }
 
     /** The screen's height for the feed, in pixels: below the status bar and Facebook's top bar. */

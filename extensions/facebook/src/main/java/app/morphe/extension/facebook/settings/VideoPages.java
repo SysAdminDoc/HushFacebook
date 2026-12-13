@@ -398,10 +398,12 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.PLAY_FEED_REELS_WHOLE,
                     L10n.t("The reels in your feed's Reels row play from the start and keep going, instead of "
                             + "repeating a second or two. Tiles drawn after a change pick it up.")));
-            // Asked as each feed reel's frame is shaped, so a change shows on the next reels (#581).
+            // Asked as each feed reel's frame is shaped, so a change shows on the next reels (#581), and
+            // as the viewer a feed reel opens in places it (#688).
             reels.addPreference(toggle(context, Settings.UNCROPPED_FEED_REELS,
                     L10n.t("Reels in your feed show the whole picture at their own shape, instead of cut down to "
-                            + "Facebook's frame. Reels drawn after a change pick it up.")));
+                            + "Facebook's frame. A reel you open from the feed sits evenly between the status bar "
+                            + "and the comment box. Reels drawn after a change pick it up.")));
         }
         // Hide profile pictures' reel half, read as each reel's author line is drawn (#633).
         if (build.contains(PatchFamily.PROFILE_PICTURES) && reelPicturesInBuild()) {

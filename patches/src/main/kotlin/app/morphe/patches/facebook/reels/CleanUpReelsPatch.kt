@@ -356,6 +356,12 @@ val cleanUpReelsPatch = patch(
         // #581: a tall video posted as a plain feed video, cut by its feed video sizer's frame and held
         // to a wider shape by the rich video component.
         uncropFeedVideos { patchLog.warning(it) }
+        // #688: and a reel opened from the feed sits evenly between the status bar and the comment box.
+        try {
+            evenFeedReelViewer()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Show feed reels uncropped leaves a reel opened from the feed where Facebook places it.")
+        }
         // #649: the Reels tab's themed context, whose resources give its text a size of its own.
         try {
             scaleReelsText()

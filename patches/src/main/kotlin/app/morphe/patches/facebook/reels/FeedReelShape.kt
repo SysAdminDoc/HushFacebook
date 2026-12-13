@@ -28,7 +28,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
@@ -384,4 +386,97 @@ internal fun BytecodePatchContext.uncropFeedVideoRender() {
             """,
         )
     }
+}
+
+/*
+ * The viewer a feed reel opens in (#688). Read from 589 arm64 (LX/0854;->A00), 590 arm64
+ * (LX/082g;->A00) and 590 armv7, 2026-12-12, the same code on all three.
+ *
+ * - One static helper, traced as UPDATE_SIZE_AND_TRANSLATION, sizes and places every player view
+ *   Facebook's video resizer handles. It gets the video's size and its container's from the size
+ *   helper Fill the screen with reels hooks, asks where the video goes (DERIVE_TRANSLATION, a pair
+ *   of Floats it unboxes), sets the view's layout height to the video's, and hands the second Float
+ *   to View.setTranslationY (or animates translationY to it).
+ * - In the viewer a feed reel opens in, the page starts at the window's top under the status bar and
+ *   ends at the comment box, so the status bar covers most of the black over a centered video (75 of
+ *   113 pixels on the S22) and the video looks low.
+ * - The hook goes right after that distance is unboxed, so both the plain and the animated way take
+ *   the answer: the extension gets the view, the distance and the video's height and answers the
+ *   distance to use. Everything else stays Facebook's.
+ */
+
+/** Kept literal. How the player resizer traces the pass that sizes and places a player view. */
+internal const val UPDATE_SIZE_AND_TRANSLATION = "VideoResizeUtils.updateSizeAndTranslation"
+
+/** The player view, how far down its container Facebook puts it and the video's height; the distance to use comes back. */
+internal const val FEED_REEL_VIEWER_HOOK = "$FEED_REEL_SHAPE->viewerTop(Landroid/view/View;FI)F"
+
+private const val VIEW = "Landroid/view/View;"
+
+private const val LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
+
+/**
+ * Where the viewer hook goes in the resizer: at [at], right after the distance is read into [y],
+ * with the player view in [view] and the video's height, the one the resizer gives the view's
+ * layout, in [height].
+ */
+internal data class ViewerPlacement(val at: Int, val view: Int, val y: Int, val height: Int)
+
+/**
+ * The viewer hook's place in [method]: its one View.setTranslationY(F), whose distance a single
+ * move-result writes on every way there, and its one write of a layout's height. The view and the
+ * height have to hold, right after that move-result, what they hold where the resizer uses them,
+ * nothing may branch onto the hook's place, and every register has to sit low enough for a plain
+ * invoke. Null otherwise.
+ */
+internal fun viewerPlacement(method: Method): ViewerPlacement? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    fun reference(at: Int) = (code[at] as? ReferenceInstruction)?.reference
+    val sets = code.indices.filter { at ->
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && (reference(at) as? MethodReference)?.let {
+            it.definingClass == VIEW && it.name == "setTranslationY" && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("F")
+        } == true
+    }
+    val set = sets.singleOrNull() ?: return null
+    val call = code[set] as FiveRegisterInstruction
+    val view = call.registerC
+    val y = call.registerD
+    val read = method.writersReaching(set, y).singleOrNull()?.takeIf { it >= 0 && code[it].opcode == Opcode.MOVE_RESULT } ?: return null
+    val at = read + 1
+    if (at >= code.size || at in branchTargets(code)) return null
+    val heights = code.indices.filter { at ->
+        code[at].opcode == Opcode.IPUT && (reference(at) as? FieldReference)?.let {
+            it.definingClass == LAYOUT_PARAMS && it.name == "height" && it.type == "I"
+        } == true
+    }
+    val heightSet = heights.singleOrNull() ?: return null
+    val height = (code[heightSet] as TwoRegisterInstruction).registerA
+    if (method.writersReaching(at, height).toSet() != method.writersReaching(heightSet, height).toSet()) return null
+    if (method.writersReaching(at, view).toSet() != method.writersReaching(set, view).toSet()) return null
+    if (listOf(view, y, height).any { it > 15 }) return null
+    return ViewerPlacement(at, view, y, height)
+}
+
+/**
+ * Show feed reels uncropped, for the viewer a feed reel opens in: right after the player resizer
+ * reads how far down a video goes, the extension gets the view, that distance and the video's height
+ * and answers the distance to use. Refuses before anything changes.
+ */
+internal fun BytecodePatchContext.evenFeedReelViewer() {
+    val resizers = classDefByStrings(UPDATE_SIZE_AND_TRANSLATION, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+        .flatMap { owner -> owner.methods.filter { holdsString(it, UPDATE_SIZE_AND_TRANSLATION) } }
+    val resizer = resizers.singleOrNull()
+        ?: refuseShape("expected one method holding \"$UPDATE_SIZE_AND_TRANSLATION\", found ${resizers.map { it.label() }}")
+    val place = viewerPlacement(resizer)
+        ?: refuseShape("${resizer.label()} doesn't read the distance it hands View.setTranslationY where the view and the video's height can go with it")
+    val method = mutableClassDefBy(resizer.definingClass).findMutableMethodOf(resizer)
+    method.addInstructions(
+        place.at,
+        """
+            invoke-static { v${place.view}, v${place.y}, v${place.height} }, $FEED_REEL_VIEWER_HOOK
+            move-result v${place.y}
+        """,
+    )
 }

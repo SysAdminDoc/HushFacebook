@@ -1468,7 +1468,8 @@ public class Settings extends BaseSettings {
     /**
      * A reel posted in the feed plays in a frame of its own shape instead of the wider one Facebook
      * cuts it to ({@link app.morphe.extension.facebook.reels.FeedReelShape}, #581), no taller than
-     * the screen has room for. Off by default. A change shows on reels the feed draws after it.
+     * the screen has room for. A reel opened from the feed sits evenly between the status bar and
+     * the comment box (#688). Off by default. A change shows on reels the feed draws after it.
      */
     public static final BooleanSetting UNCROPPED_FEED_REELS =
             new BooleanSetting("hushfacebook_uncropped_feed_reels", FALSE);

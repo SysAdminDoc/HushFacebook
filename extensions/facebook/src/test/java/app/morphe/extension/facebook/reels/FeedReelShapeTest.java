@@ -8,16 +8,28 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.content.res.Resources;
+import android.os.Looper;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+
+import java.time.Duration;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -260,5 +272,116 @@ public class FeedReelShapeTest {
         String missing = HookStatus.missing(FamilyNames.REEL_DECLUTTER).toString();
         assertTrue(missing, missing.contains("a working '" + FeedReelShape.HOOK + "' hook (it threw "
                 + NullPointerException.class.getName() + ")"));
+    }
+
+    /**
+     * A reel opened from the feed (#688): on the S22 Facebook fits a 1920-pixel video in the middle of
+     * a 2147-pixel page, 113 pixels down, and the status bar covers 75 of those. The video moves down
+     * by half of that, so the black above and below it come out even. A video Facebook didn't center,
+     * one nothing covers and a size that's unknown stay where Facebook put them, and a video with
+     * little black around it goes no lower than the page's bottom.
+     */
+    @Test
+    public void aCenteredVideoMovesDownByHalfOfWhatTheStatusBarCovers() {
+        assertEquals("the S22's opened reel", 150.5f, FeedReelShape.evened(113f, 1920, 2147, 75), 0f);
+        assertEquals("a video nothing covers moved", 113f, FeedReelShape.evened(113f, 1920, 2147, 0), 0f);
+        assertEquals("a video that fills its page moved", 0f, FeedReelShape.evened(0f, 2147, 2147, 75), 0f);
+        assertEquals("a video Facebook didn't center moved", 40f, FeedReelShape.evened(40f, 1920, 2147, 75), 0f);
+        assertEquals("a video moved past its page's bottom", 47f, FeedReelShape.evened(23.5f, 2100, 2147, 75), 0f);
+        assertEquals("a video of unknown height moved", 113f, FeedReelShape.evened(113f, 0, 2147, 75), 0f);
+        assertEquals("a video in a page of unknown height moved", 113f, FeedReelShape.evened(113f, 1920, 0, 75), 0f);
+    }
+
+    /**
+     * What the status bar covers is read from the viewer's pager, not from where a page sits right
+     * now: a page laid out ahead or halfway through a swipe counts as the page at rest does. A pager
+     * that starts below the status bar, the way the Reels tab's does, has nothing covered, and so do a
+     * feed row shorter than its list, a small player and a player in no list.
+     */
+    @Test
+    public void theStatusBarCoversTheTopOfAViewersPage() {
+        int height = Resources.getSystem().getDisplayMetrics().heightPixels - 100;
+        View video = viewer(0, 0, height, 0);
+        int pagerTop = topInWindow((View) video.getParent().getParent().getParent());
+        assertEquals("the page on screen", 75, FeedReelShape.coveredAbove(video, pagerTop + 75));
+        assertEquals("no status bar", 0, FeedReelShape.coveredAbove(video, 0));
+        assertEquals("a page laid out ahead", 75, coveredAbove(viewer(0, height, height, 0), 75));
+        assertEquals("a page halfway through a swipe", 75, coveredAbove(viewer(0, -500, height, 0), 75));
+        assertEquals("a player 30 down its page", 45, coveredAbove(viewer(0, 0, height + 30, 30), 75));
+        assertEquals("a pager below the status bar", 0, coveredAbove(viewer(75, 0, height, 0), 75));
+        assertEquals("a feed row shorter than its list", 0, coveredAbove(viewer(0, 0, height - 400, 0), 75));
+
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout small = new FrameLayout(activity);
+        put(root, small, 0, 1080, 1350);
+        View inSmall = new View(activity);
+        put(small, inSmall, 0, 1080, 600);
+        FrameLayout loose = new FrameLayout(activity);
+        put(root, loose, 0, Resources.getSystem().getDisplayMetrics().widthPixels, height);
+        View inLoose = new View(activity);
+        put(loose, inLoose, 0, 1080, 1920);
+        activity.setContentView(root);
+        layOut(activity);
+        assertEquals("a small player", 0, coveredAbove(inSmall, 75));
+        assertEquals("a player in no list", 0, coveredAbove(inLoose, 75));
+    }
+
+    /** The viewer hook keeps Facebook's distance with the switch off and for a player it can't place. */
+    @Test
+    public void theViewerHookKeepsFacebooksDistanceWhenItCantPlaceThePlayer() {
+        View video = viewer(0, 0, Resources.getSystem().getDisplayMetrics().heightPixels - 100, 0);
+        assertEquals("moved with the switch off", 113f, FeedReelShape.viewerTop(video, 113f, 1920), 0f);
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        assertEquals("moved with no player", 113f, FeedReelShape.viewerTop(null, 113f, 1920), 0f);
+        assertEquals("moved a player in no window", 113f,
+                FeedReelShape.viewerTop(new View(video.getContext()), 113f, 1920), 0f);
+        assertEquals("moved a video of unknown height", 113f, FeedReelShape.viewerTop(video, 113f, 0), 0f);
+    }
+
+    /** {@link FeedReelShape#coveredAbove} with the status bar {@code shown} pixels below the window's top. */
+    private static int coveredAbove(View video, int shown) {
+        View pager = (View) video.getParent().getParent().getParent();
+        return FeedReelShape.coveredAbove(video, topInWindow(pager) - pager.getTop() + shown);
+    }
+
+    /**
+     * A viewer whose pager sits {@code pagerTop} down the window and as tall as the screen less 100
+     * pixels, with a page {@code pageTop} down the pager and {@code pageHeight} high, holding a player
+     * {@code playerTop} down the page that fills the rest of it, with a 1920-pixel video in it.
+     */
+    private static View viewer(int pagerTop, int pageTop, int pageHeight, int playerTop) {
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        int width = screen.widthPixels;
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(activity);
+        RecyclerView pager = new RecyclerView(activity, true);
+        put(root, pager, pagerTop, width, screen.heightPixels - 100);
+        FrameLayout page = new FrameLayout(activity);
+        put(pager, page, pageTop, width, pageHeight);
+        FrameLayout player = new FrameLayout(activity);
+        put(page, player, playerTop, width, pageHeight - playerTop);
+        View video = new View(activity);
+        put(player, video, 113, width, 1920);
+        activity.setContentView(root);
+        layOut(activity);
+        return video;
+    }
+
+    private static void put(ViewGroup parent, View child, int top, int width, int height) {
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height, Gravity.LEFT | Gravity.TOP);
+        params.topMargin = top;
+        parent.addView(child, params);
+    }
+
+    private static void layOut(Activity activity) {
+        activity.getWindow().getDecorView().requestLayout();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+    }
+
+    private static int topInWindow(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[1];
     }
 }
