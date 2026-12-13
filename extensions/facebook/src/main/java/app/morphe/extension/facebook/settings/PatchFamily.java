@@ -235,7 +235,7 @@ public enum PatchFamily {
             Settings.KEEP_COMMENT_KEYBOARD_CLOSED,
             Settings.KEEP_COMMENTS_CLOSED_ON_TEXT_TAP, Settings.HIDE_COMMENT_BOX_LINE,
             Settings.HIDE_COMMENT_BOX,
-            Settings.COMMENT_BLOCK_BUTTON, Settings.REACTOR_BLOCK_BUTTON, Settings.FILTER_COMMENT_SEARCH),
+            Settings.COMMENT_BLOCK_BUTTON, Settings.REACTOR_BLOCK_BUTTON, Settings.POST_MENU_BLOCK, Settings.FILTER_COMMENT_SEARCH),
     // Open comments at is a list, Facebook's height, full or half (#179); the rest are switches.
     FULL_HEIGHT_COMMENTS(FamilyNames.FULL_HEIGHT_COMMENTS, "fullHeightComments", Settings.COMMENTS_HEIGHT,
             new BooleanSetting[]{Settings.PAUSE_REELS_UNDER_COMMENTS, Settings.TAP_REELS_ABOVE_COMMENTS,

@@ -466,6 +466,7 @@ public final class SettingsBackup {
             Settings.HIDE_COMMENTER_BADGES,
             Settings.COMMENT_BLOCK_BUTTON,
             Settings.REACTOR_BLOCK_BUTTON,
+            Settings.POST_MENU_BLOCK,
             Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
             Settings.HIDE_SHOP_LINK_COMMENTS,
             Settings.HIDE_COMMENTS_WITH_WORDS,

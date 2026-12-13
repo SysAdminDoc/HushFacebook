@@ -3625,3 +3625,9 @@ Tap a tile to put it first. Tap it again to move it up.	Toque num bloco para col
 Your Menu tiles will keep Facebook's order.	Os blocos do menu vão manter a ordem do Facebook.
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	Seu menu vai colocar primeiro os blocos que você escolheu.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	Bloquear no menu de uma publicação
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	O menu de uma publicação ganha Bloquear e o nome de quem a publicou. Um toque abre a tela de bloqueio do próprio Facebook para essa pessoa.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	Bloquear %1$s

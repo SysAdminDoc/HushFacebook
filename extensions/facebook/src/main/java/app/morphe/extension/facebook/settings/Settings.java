@@ -2264,6 +2264,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_reactor_block_button", FALSE);
 
     /**
+     * A post's three-dot menu gets a Block row with the name of the one person who posted it,
+     * which opens Facebook's own block sheet for that person, as the comment Block button does
+     * ({@link app.morphe.extension.facebook.comments.PostBlock}, #714). Pages, posts by more than
+     * one person and your own posts get no row. Off by default. A change shows on menus opened
+     * after it.
+     */
+    public static final BooleanSetting POST_MENU_BLOCK =
+            new BooleanSetting("hushfacebook_post_menu_block", FALSE);
+
+    /**
      * Comments whose words link to an online shop, like the Shopee links pasted under reels, are
      * left out with their replies ({@link app.morphe.extension.facebook.comments.CommentSheetOptions},
      * #118). Off by default. A change shows on the next comments drawn.

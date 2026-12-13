@@ -3739,3 +3739,9 @@ Tap a tile to put it first. Tap it again to move it up.	Докосни плоч�
 Your Menu tiles will keep Facebook's order.	Плочките в менюто ще запазят реда на Facebook.
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	Менюто ще сложи избраните от теб плочки първи.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	„Блокирай“ в менюто на публикацията
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Менюто на публикацията получава „Блокирай“ и името на човека, който я е публикувал. Едно докосване отваря собствения екран за блокиране на Facebook за този човек.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	Блокирай %1$s

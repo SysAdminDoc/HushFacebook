@@ -3739,3 +3739,9 @@ Tap a tile to put it first. Tap it again to move it up.	Tippe auf eine Kachel, u
 Your Menu tiles will keep Facebook's order.	Deine Menükacheln behalten die Reihenfolge von Facebook.
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	Dein Menü zeigt die gewählten Kacheln zuerst.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	Blockieren im Menü eines Beitrags
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Das Menü eines Beitrags bekommt Blockieren mit dem Namen der Person, die ihn gepostet hat. Ein Tippen öffnet den Blockieren-Bildschirm von Facebook für diese Person.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	%1$s blockieren

@@ -3739,3 +3739,9 @@ Tap a tile to put it first. Tap it again to move it up.	Nhấn vào một ô đ�
 Your Menu tiles will keep Facebook's order.	Các ô trong Menu sẽ giữ thứ tự của Facebook.
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	Menu của bạn sẽ đưa các ô bạn chọn lên đầu.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	Chặn trong menu bài viết
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Menu của bài viết có thêm Chặn cùng tên người đã đăng. Một lần chạm mở màn hình chặn của chính Facebook cho người đó.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	Chặn %1$s

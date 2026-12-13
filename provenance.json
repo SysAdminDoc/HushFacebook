@@ -2217,6 +2217,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/comments/PostBlock.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/comments/options/PostBlockPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #714: Block in a post's menu. Facebook 589 and 590 fill a post's three-dot menu through the hook Download any video already uses; the row added there hands the post's one actor to the same profile Block helper Block button on comments calls, so Facebook's own block dialog asks before anything is blocked."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/SearchTab.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/navigation/bottomtabbar/SearchTabFlag.kt"
       ],

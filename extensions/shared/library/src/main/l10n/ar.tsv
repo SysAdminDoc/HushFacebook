@@ -2823,3 +2823,9 @@ Tap a tile to put it first. Tap it again to move it up.	اضغط على بلاط
 Your Menu tiles will keep Facebook's order.	ستحتفظ بلاطات القائمة بترتيب فيسبوك.
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	ستضع القائمة البلاطات التي اخترتها أولًا.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	الحجب في قائمة المنشور
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	تحصل قائمة المنشور على حجب واسم الشخص الذي نشره. نقرة واحدة تفتح شاشة الحجب الخاصة بفيسبوك لهذا الشخص.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	حجب %1$s

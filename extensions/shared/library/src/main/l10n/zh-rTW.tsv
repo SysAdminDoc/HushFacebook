@@ -3743,3 +3743,9 @@ Tap a tile to put it first. Tap it again to move it up.	輕觸方塊即可排到
 Your Menu tiles will keep Facebook's order.	你的選單方塊會維持 Facebook 的順序。
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	你的選單會把你選的方塊排在前面。
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	貼文選單中的封鎖
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	貼文選單會多出封鎖和發文者的名字。點一下就會開啟 Facebook 內建的封鎖此人畫面。
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	封鎖%1$s

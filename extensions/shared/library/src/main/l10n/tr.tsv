@@ -3739,3 +3739,9 @@ Tap a tile to put it first. Tap it again to move it up.	Bir kutucuğu öne koyma
 Your Menu tiles will keep Facebook's order.	Menü kutucuklarınız Facebook'un sırasını koruyacak.
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	Menünüz seçtiğiniz kutucukları önce koyacak.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	Gönderi menüsünde Engelle
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Gönderinin menüsüne Engelle ve gönderiyi paylaşan kişinin adı eklenir. Bir dokunuş, Facebook'un o kişi için kendi engelleme ekranını açar.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	%1$s adlı kişiyi engelle

@@ -30,6 +30,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Biggest groups first` under Search puts the groups with the most members first in your search results, going by the member count Facebook shows under each name. Facebook sends results a batch at a time as you scroll, and each batch is sorted as it comes in, so a bigger group further down can still follow smaller ones from an earlier batch. A group that shows no member count keeps its place. It starts off. (#683)
 * `Search tab` under Tabs and navigation puts Facebook's own Search tab in the tab bar, just before the last tab, and takes the search button out of the top bar. It's the tab some accounts already get from Facebook. Restart Facebook after you turn it on. (#706)
 * Three new rows under Menu lay out the tiles in Facebook's Menu your way. `Open See more in the Menu` shows every tile with no See more row to tap. `Menu tiles before See more` takes how many tiles show before it, from 1 to 99, and blank leaves it to Facebook. `Menu tile order` lets you tap the tiles you want first, in your order, and the rest keep Facebook's. The Menu picks up a change the next time you open it. (#721)
+* `Block in a post's menu` under Comments and writing puts Block and the poster's name at the bottom of a post's three-dot menu. A tap opens Facebook's own block screen for that person, with its usual question before anything is blocked. Posts by a Page or a group, posts with more than one author and your own posts don't get the row. (#714)
 
 ### Changed
 

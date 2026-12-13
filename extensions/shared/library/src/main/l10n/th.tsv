@@ -3739,3 +3739,9 @@ Tap a tile to put it first. Tap it again to move it up.	แตะไทล์เ
 Your Menu tiles will keep Facebook's order.	ไทล์เมนูของคุณจะคงลำดับของ Facebook ไว้
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	เมนูจะวางไทล์ที่คุณเลือกไว้ก่อน
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	บล็อกในเมนูของโพสต์
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	เมนูของโพสต์จะมีบล็อกพร้อมชื่อของคนที่โพสต์ แตะครั้งเดียวจะเปิดหน้าจอบล็อกของ Facebook สำหรับคนนั้น
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	บล็อก %1$s

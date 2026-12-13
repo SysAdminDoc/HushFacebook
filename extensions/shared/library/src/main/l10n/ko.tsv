@@ -3739,3 +3739,9 @@ Tap a tile to put it first. Tap it again to move it up.	타일을 탭하면 맨 
 Your Menu tiles will keep Facebook's order.	메뉴 타일이 Facebook 기본 순서를 유지해요.
 # context: import preview, the file sets a Menu tile order
 Your Menu will put the tiles you picked first.	메뉴에서 고른 타일이 먼저 표시돼요.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	게시물 메뉴의 차단
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	게시물 메뉴에 차단과 게시한 사람의 이름이 생겨요. 한 번 탭하면 그 사람에 대한 Facebook 자체 차단 화면이 열려요.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	%1$s 차단
