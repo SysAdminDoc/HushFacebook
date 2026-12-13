@@ -33,9 +33,9 @@ internal const val PROFILE_TAB_OUTER_SECTION = "FbReelsProfileTabSection"
  * The MobileConfig parameter that says whether a profile's Reels tab shows its sort buttons
  * (DEFAULT, BY_LIKES_DESC and CHRONOLOGICAL, logged as reels_tab_sort_chip). Read once as the tab's
  * section is built and kept in the tree with Litho's cache. Its id, one per build that moved it:
- * 588's builds, then 589, which reads it in the same place under a new id.
+ * 588's builds, then 589 and 590, which read it in the same place, each under a new id.
  */
-internal val SORT_BUTTONS_CONFIGS = setOf(0x1010a0f000061f6L, 0x10109fd000062cfL)
+internal val SORT_BUTTONS_CONFIGS = setOf(0x1010a0f000061f6L, 0x10109fd000062cfL, 0x10109ec00006418L)
 
 private const val BOOLEAN = "Ljava/lang/Boolean;"
 private const val BOOLEAN_VALUE = "$BOOLEAN->booleanValue()Z"
