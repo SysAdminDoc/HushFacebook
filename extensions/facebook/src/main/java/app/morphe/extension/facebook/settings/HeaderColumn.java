@@ -20,7 +20,7 @@ import android.widget.ListView;
  * with it. This list's rows are counted and placed by position, so here they sit over it, and the
  * column scrolls them up under the bar first, the way a collapsing app bar does: a drag on the list
  * moves the column until the top has gone, then the list, and a drag down at the top of the list
- * brings the top back. The first {@link #pin pinned} children, the bar and its divider, stay put
+ * brings the top back. The first {@link #pin pinned} children, the bar alone today, stay put
  * and draw over what slides under them. The list takes the height below the bar, so with the top
  * gone it reaches the bottom of the screen.
  */

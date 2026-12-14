@@ -46,8 +46,8 @@ import org.robolectric.shadows.ShadowLooper;
  * gradient over the version line, with the bar over them leaving the name off. As the rows scroll,
  * the row slides up under the bar, which
  * names the page again once the header's name has gone, and says "Search settings" while a search
- * is typed. The bar and its line stay where they are, and nothing that slides under them shows
- * through or takes a tap meant for the bar.
+ * is typed, as HushGram's does. The bar stays where it is with no line under it, and nothing that
+ * slides under it shows through or takes a tap meant for the bar.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -316,7 +316,9 @@ public class SettingsTitleBarTest {
         root.draw(canvas);
         ScreenColors colors = ScreenColors.black();
         assertEquals(under + " shows through the bar", hex(colors.background), hex(shot.getPixel(x, y)));
-        assertEquals("the bar's line moved", hex(colors.outline), hex(shot.getPixel(x, root.pinnedBottom() - 1)));
+        // HushGram's bar has no line under it: the page's own color runs to the bar's bottom edge.
+        assertEquals("the bar ends in a line", hex(colors.background), hex(shot.getPixel(x, root.pinnedBottom() - 1)));
+        assertEquals("something is pinned under the bar", bar().getBottom(), root.pinnedBottom());
         shot.recycle();
     }
 
