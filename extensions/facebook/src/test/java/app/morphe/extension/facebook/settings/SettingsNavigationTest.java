@@ -105,6 +105,18 @@ public class SettingsNavigationTest {
         BaseSettings.PAUSED.resetToDefault();
         app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart.setRestarterForTests(null);
         PauseForTests.resume();
+        app.morphe.extension.facebook.theme.MaterialYouForTests.forget();
+    }
+
+    /**
+     * The Material You switch on and read afresh, as on a start with the theme picked. The switch's
+     * answer is kept for the whole process, so a read another class made while paused or with the
+     * switch off would otherwise still hold here, and the dark page would get no Material colors
+     * (ScreenColors.shown null) only when such a class happened to run first in the same worker.
+     */
+    private static void materialYouSwitchedOn() {
+        Settings.MATERIAL_YOU.resetToDefault();
+        app.morphe.extension.facebook.theme.MaterialYouForTests.forget();
     }
 
     @Test public void homeAndEveryCategoryAreReachableWithoutRemovingTheModel() {
@@ -2127,6 +2139,7 @@ public class SettingsNavigationTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void renderEveryPageAndSearchInMaterialDarkOffscreen() throws Exception {
         PatchFamily.inBuildForTests.add(PatchFamily.MATERIAL_YOU_THEME);
+        materialYouSwitchedOn();
         recreate();
         assertFalse(ScreenColors.shown.light);
         renderPagesAndSearch("material-dark-");
@@ -2136,6 +2149,7 @@ public class SettingsNavigationTest {
     @Config(qualifiers = "w390dp-h844dp-notnight-xhdpi")
     public void renderEveryPageAndSearchInMaterialLightOffscreen() throws Exception {
         PatchFamily.inBuildForTests.add(PatchFamily.MATERIAL_YOU_THEME);
+        materialYouSwitchedOn();
         recreate();
         assertTrue(ScreenColors.shown.light);
         renderPagesAndSearch("material-light-");
