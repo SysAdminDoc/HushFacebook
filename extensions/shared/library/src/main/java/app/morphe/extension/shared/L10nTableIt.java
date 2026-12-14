@@ -18,7 +18,7 @@ final class L10nTableIt {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5040);
+        Map<String, String> table = new HashMap<>(5042);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -61,6 +61,7 @@ final class L10nTableIt {
         fill39(table);
         fill40(table);
         fill41(table);
+        fill42(table);
         return table;
     }
 
@@ -3218,6 +3219,8 @@ final class L10nTableIt {
                 "Picture-in-picture");
         table.put("Picture-in-picture button",
                 "Pulsante Picture-in-picture");
+        table.put("Picture: %1$s, %2$s, then %3$s",
+                "Immagine: %1$s, %2$s, poi %3$s");
         table.put("Pictures beside comments show at %1$s dp.",
                 "Le foto accanto ai commenti appaiono a %1$s dp.");
         table.put("Pictures on posts show at %1$s dp.",
@@ -3258,11 +3261,11 @@ final class L10nTableIt {
                 "Riproduci i reel interi nella fila Reels del feed");
         table.put("Playback",
                 "Riproduzione");
-        table.put("Playback quality",
-                "Qualit\u00e0 di riproduzione");
     }
 
     private static void fill26(Map<String, String> table) {
+        table.put("Playback quality",
+                "Qualit\u00e0 di riproduzione");
         table.put("Playback speed",
                 "Velocit\u00e0 di riproduzione");
         table.put("Playback speed in the post menu",
@@ -3381,11 +3384,11 @@ final class L10nTableIt {
                 "Fine delle ore di silenzio");
         table.put("Quiet hours start",
                 "Inizio delle ore di silenzio");
-        table.put("Quiet hours will end at %1$s.",
-                "Le ore di silenzio finiranno alle %1$s.");
     }
 
     private static void fill27(Map<String, String> table) {
+        table.put("Quiet hours will end at %1$s.",
+                "Le ore di silenzio finiranno alle %1$s.");
         table.put("Quiet hours will start at %1$s.",
                 "Le ore di silenzio inizieranno alle %1$s.");
         table.put("Quiet saves",
@@ -3504,11 +3507,11 @@ final class L10nTableIt {
                 "Ricorda cosa guardi");
         table.put("Reminders to finish setting up a Facebook account stop. Login and security alerts still come through.",
                 "Si fermano i promemoria per completare la configurazione di un account Facebook. Gli avvisi di accesso e di sicurezza arrivano comunque.");
-        table.put("Remix this reel",
-                "Fai il remix di questo reel");
     }
 
     private static void fill28(Map<String, String> table) {
+        table.put("Remix this reel",
+                "Fai il remix di questo reel");
         table.put("Remove %1$s",
                 "Rimuovi %1$s");
         table.put("Remove emoji font file",
@@ -3627,11 +3630,11 @@ final class L10nTableIt {
                 "Salvataggio annullato");
         table.put("Save crashes to Downloads",
                 "Salva gli arresti anomali in Download");
-        table.put("Save files to Downloads",
-                "Salva i file in Download");
     }
 
     private static void fill29(Map<String, String> table) {
+        table.put("Save files to Downloads",
+                "Salva i file in Download");
         table.put("Save folder",
                 "Cartella di salvataggio");
         table.put("Save full report",
@@ -3750,11 +3753,11 @@ final class L10nTableIt {
                 "La ricerca non mostra pi\u00f9 risposte di Meta AI n\u00e9 inviti Chiedi a Meta AI, e non invia le tue ricerche a Meta AI. I risultati per persone, gruppi, pagine e post restano.");
         table.put("Search photo",
                 "Cerca con la foto");
-        table.put("Search photo in post menus",
-                "Cerca con la foto nei menu dei post");
     }
 
     private static void fill30(Map<String, String> table) {
+        table.put("Search photo in post menus",
+                "Cerca con la foto nei menu dei post");
         table.put("Search photo with",
                 "Cerca la foto con");
         table.put("Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.",
@@ -3873,11 +3876,11 @@ final class L10nTableIt {
                 "Impostazioni ripristinate. Puoi annullare.");
         table.put("Settings restored.",
                 "Impostazioni ripristinate.");
-        table.put("Settings row in Menu",
-                "Riga delle impostazioni nel Menu");
     }
 
     private static void fill31(Map<String, String> table) {
+        table.put("Settings row in Menu",
+                "Riga delle impostazioni nel Menu");
         table.put("Settings screen",
                 "Schermata delle impostazioni");
         table.put("Settings shortcut on the app icon",
@@ -3996,11 +3999,11 @@ final class L10nTableIt {
                 "Mostra solo amici e Pagine seguite nella barra delle storie. Si applica la prossima volta che Facebook carica la barra.");
         table.put("Shows only people's stories in the Stories tray, without the Pages you follow. Applies when Facebook next loads the tray.",
                 "Mostra solo le storie delle persone nella barra delle storie, senza le Pagine che segui. Si applica la prossima volta che Facebook carica la barra.");
-        table.put("Shows only posts your friends wrote and hides Pages, groups, ads, suggested posts and feed reels. A post whose author it can't tell stays. Turn on %1$s too for the newest posts first.",
-                "Mostra solo i post scritti dai tuoi amici e nasconde Pagine, gruppi, inserzioni, post suggeriti e reel del feed. Un post di cui non riesce a capire l'autore resta. Attiva anche %1$s per vedere prima i post pi\u00f9 recenti.");
     }
 
     private static void fill32(Map<String, String> table) {
+        table.put("Shows only posts your friends wrote and hides Pages, groups, ads, suggested posts and feed reels. A post whose author it can't tell stays. Turn on %1$s too for the newest posts first.",
+                "Mostra solo i post scritti dai tuoi amici e nasconde Pagine, gruppi, inserzioni, post suggeriti e reel del feed. Un post di cui non riesce a capire l'autore resta. Attiva anche %1$s per vedere prima i post pi\u00f9 recenti.");
         table.put("Shows only the stories of Pages you follow in the Stories tray, without people's stories. Your own story stays. Applies when Facebook next loads the tray.",
                 "Mostra solo le storie delle Pagine che segui nella barra delle storie, senza quelle delle persone. La tua storia resta. Si applica la prossima volta che Facebook carica la barra.");
         table.put("Shows the Feeds tab straight on its posts, without the title row or the filters. Restart Facebook to see the change.",
@@ -4119,11 +4122,11 @@ final class L10nTableIt {
                 "Smette di inviare a Facebook l'elenco dei reel guardati, il punto in cui ti sei fermato in ogni video e per quanto l'hai guardato. Facebook li usa per ordinare il tuo feed, quindi i video che hai gi\u00e0 guardato potrebbero ricomparire.");
         table.put("Stops the \"This is taking a while\" message about your network connection when a video or GIF is slow to load. It keeps loading as before.",
                 "Ferma il messaggio \"Ci vuole pi\u00f9 tempo del previsto\" sulla connessione di rete quando un video o una GIF ci mette tanto a caricarsi. Il caricamento continua come prima.");
-        table.put("Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.",
-                "Ferma l'elaborazione del rullino alla base dei suggerimenti di condivisione, che esamina foto e video e carica foto e dettagli su di essi, e ferma il conteggio di quanti ne hai. Riavvia Facebook per vedere la modifica.");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.",
+                "Ferma l'elaborazione del rullino alla base dei suggerimenti di condivisione, che esamina foto e video e carica foto e dettagli su di essi, e ferma il conteggio di quanti ne hai. Riavvia Facebook per vedere la modifica.");
         table.put("Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.",
                 "Blocca la domanda che compare sulla storia di una Pagina per chiederti se ti interessano le sue storie, e la storia continua a scorrere. Si applica dalla prossima storia che apri.");
         table.put("Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.",
@@ -4242,11 +4245,11 @@ final class L10nTableIt {
                 "Toglie dalla barra superiore il pulsante + per creare un post, un reel o una storia. Riavvia Facebook per vedere la modifica.");
         table.put("Takes the Back arrow off the top of a video or reel you open, and Menu off the top of the Reels tab. Your phone's back gesture or button still goes back.",
                 "Toglie la freccia Indietro dalla parte alta di un video o di un reel che apri, e Menu dalla parte alta della scheda Reels. Il gesto o il tasto Indietro del telefono funziona comunque.");
-        table.put("Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.",
-                "Toglie il riquadro Crea storia dall'inizio della barra delle storie. Le storie restano. Si applica la prossima volta che Facebook carica la barra.");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Takes the Create story tile off the start of the Stories tray. The stories stay. Applies when Facebook next loads the tray.",
+                "Toglie il riquadro Crea storia dall'inizio della barra delle storie. Le storie restano. Si applica la prossima volta che Facebook carica la barra.");
         table.put("Takes the Follow button off the top of a story from someone you don't follow. Applies from the next story you open.",
                 "Toglie il pulsante Segui dalla parte alta della storia di qualcuno che non segui. Si applica dalla prossima storia che apri.");
         table.put("Takes the Follow button off the top of profiles and Pages, Following included. A Page's Like stays. Applies the next time you open a profile.",
@@ -4365,11 +4368,11 @@ final class L10nTableIt {
                 "Prova il collegamento con Messenger");
         table.put("Text (SMS)",
                 "Messaggio (SMS)");
-        table.put("Text and emoji",
-                "Testo ed emoji");
     }
 
     private static void fill35(Map<String, String> table) {
+        table.put("Text and emoji",
+                "Testo ed emoji");
         table.put("Text of a post",
                 "Testo di un post");
         table.put("Text on the Reels tab follows Text size, like the rest of Facebook.",
@@ -4488,11 +4491,11 @@ final class L10nTableIt {
                 "La barra delle schede in basso si nasconde quando scorri verso il basso e torna quando scorri verso l'alto, per avere pi\u00f9 spazio. Riavvia Facebook per vedere la modifica.");
         table.put("The buttons, caption and bars fade out slowly as they dim and fade back in when they return, rather than changing at once.",
                 "Pulsanti, didascalia e barre sfumano lentamente quando si attenuano e ricompaiono gradualmente quando tornano, invece di cambiare di colpo.");
-        table.put("The comment Facebook previews under a reel and the bubbles of friends who reacted. Open the comments to see them all.",
-                "Il commento che Facebook mostra in anteprima sotto un reel e le bolle degli amici che hanno reagito. Apri i commenti per vederli tutti.");
     }
 
     private static void fill36(Map<String, String> table) {
+        table.put("The comment Facebook previews under a reel and the bubbles of friends who reacted. Open the comments to see them all.",
+                "Il commento che Facebook mostra in anteprima sotto un reel e le bolle degli amici che hanno reagito. Apri i commenti per vederli tutti.");
         table.put("The comment box and the row of reactions along the bottom of a live video go away, so a stray tap can't send one. The live comments stay.",
                 "La casella dei commenti e la fila di reazioni in fondo a una diretta scompaiono, cos\u00ec un tocco accidentale non pu\u00f2 inviarne una. I commenti della diretta restano.");
         table.put("The comment box loses its GIF and sticker buttons. Typing, photos and posting work as before.",
@@ -4611,11 +4614,11 @@ final class L10nTableIt {
                 "Il suono arriva %1$s ms dopo l'immagine.");
         table.put("The sound plays %1$s ms before the picture.",
                 "Il suono arriva %1$s ms prima dell'immagine.");
-        table.put("The sound plays with the picture.",
-                "Il suono va insieme all'immagine.");
     }
 
     private static void fill37(Map<String, String> table) {
+        table.put("The sound plays with the picture.",
+                "Il suono va insieme all'immagine.");
         table.put("The speed you pick in a feed or Watch video's menu carries over to the next videos. Reels keep their own speed. Off by default, since it hasn't been tried on a real account yet.",
                 "La velocit\u00e0 che scegli nel menu di un video del feed o di Watch passa ai video successivi. I reel mantengono la loro velocit\u00e0. Disattivato per impostazione predefinita, perch\u00e9 non \u00e8 ancora stato provato su un account reale.");
         table.put("The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.",
@@ -4734,11 +4737,11 @@ final class L10nTableIt {
                 "I video di tendenza e i reel che Facebook ha scelto per te non compaiono pi\u00f9 nelle notifiche.");
         table.put("Troubleshooting",
                 "Risoluzione dei problemi");
-        table.put("Try Facebook without Hushfacebook. From the next start, switches act as if off, except Debug logging and Lock Facebook. Your choices stay saved.",
-                "Prova Facebook senza Hushfacebook. Dal prossimo avvio gli interruttori si comportano come se fossero disattivati, tranne Log di debug e Blocca Facebook. Le tue scelte restano salvate.");
     }
 
     private static void fill38(Map<String, String> table) {
+        table.put("Try Facebook without Hushfacebook. From the next start, switches act as if off, except Debug logging and Lock Facebook. Your choices stay saved.",
+                "Prova Facebook senza Hushfacebook. Dal prossimo avvio gli interruttori si comportano come se fossero disattivati, tranne Log di debug e Blocca Facebook. Le tue scelte restano salvate.");
         table.put("Try a different word or clear the search.",
                 "Prova un'altra parola o cancella la ricerca.");
         table.put("Try again, or go back to Facebook.",
@@ -4857,11 +4860,11 @@ final class L10nTableIt {
                 "Qualit\u00e0 video");
         table.put("Video saved",
                 "Video salvato");
-        table.put("Video stories don't start by themselves. Touch and hold a story, then let go, to play it. Works with Tap to play on or off.",
-                "Le storie video non partono da sole. Tieni premuta una storia, poi rilascia, per riprodurla. Funziona con Tocca per riprodurre attivo o disattivato.");
     }
 
     private static void fill39(Map<String, String> table) {
+        table.put("Video stories don't start by themselves. Touch and hold a story, then let go, to play it. Works with Tap to play on or off.",
+                "Le storie video non partono da sole. Tieni premuta una storia, poi rilascia, per riprodurla. Funziona con Tocca per riprodurre attivo o disattivato.");
         table.put("Video stories follow the Default quality row.",
                 "Le storie video seguono la riga Qualit\u00e0 predefinita.");
         table.put("Video stories wait for a tap",
@@ -4980,11 +4983,11 @@ final class L10nTableIt {
                 "Quando finisce un reel nella finestra Picture-in-picture, nella finestra parte il reel successivo di Reels invece dello stesso. Funziona con Picture-in-picture attivo.");
         table.put("When a reel playing in the background ends, the next reel plays instead of the same one again, and Reels keeps loading more as it goes. Works with Keep playing in the background on.",
                 "Quando finisce un reel in riproduzione in background, parte il reel successivo invece dello stesso, e Reels continua a caricarne altri. Funziona con Continua la riproduzione in background attivo.");
-        table.put("When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.",
-                "Quando un video nel feed ha il nome di chi l'ha pubblicato sopra il video, quel nome e la data sotto hanno dietro lo stesso riquadro scuro. La modifica si vede sui post mostrati dopo.");
     }
 
     private static void fill40(Map<String, String> table) {
+        table.put("When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.",
+                "Quando un video nel feed ha il nome di chi l'ha pubblicato sopra il video, quel nome e la data sotto hanno dietro lo stesso riquadro scuro. La modifica si vede sui post mostrati dopo.");
         table.put("When the comments or a menu close",
                 "Quando i commenti o un menu si chiudono");
         table.put("When the comments or a menu close. A reel you took out of Clean mode goes back into it once whatever you opened over it closes.",
@@ -5103,11 +5106,11 @@ final class L10nTableIt {
                 "Oggi hai aperto Facebook %1$d volta.");
         table.put("You've opened Facebook %1$d times today.",
                 "Oggi hai aperto Facebook %1$d volte.");
-        table.put("Your 3-dot menus will keep Facebook's order.",
-                "I menu con i tre puntini manterranno l'ordine di Facebook.");
     }
 
     private static void fill41(Map<String, String> table) {
+        table.put("Your 3-dot menus will keep Facebook's order.",
+                "I menu con i tre puntini manterranno l'ordine di Facebook.");
         table.put("Your 3-dot menus will put the rows you picked on top.",
                 "I menu con i tre puntini metteranno in cima le voci che hai scelto.");
         table.put("Your Menu tiles will keep Facebook's order.",
@@ -5226,6 +5229,9 @@ final class L10nTableIt {
                 "file di storie");
         table.put("suggestions",
                 "suggerimenti");
+    }
+
+    private static void fill42(Map<String, String> table) {
         table.put("this person",
                 "questa persona");
     }

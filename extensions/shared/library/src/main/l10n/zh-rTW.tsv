@@ -3794,3 +3794,5 @@ Saving the %1$d photos Facebook sent with the post.	正在儲存隨貼文傳來�
 Saving %1$d photos...	正在儲存 %1$d 張相片…
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	已儲存相片：%1$d 張。
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	圖片：%1$s，%2$s，然後 %3$s

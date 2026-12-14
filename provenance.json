@@ -699,7 +699,21 @@
       "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Ported from HushGram's description info button: the tinted disc with a ? drawn at the end of a switch's title, beside the new-row dot when there is one, the finger's width of give around it, and the dialog with the description a tap on it shows. Hushfacebook draws every row anew, so the put-back for a reused row is gone, a search or a greyed-out switch passes no description instead of HushGram's searching flag, the dialog goes through the settings page's own show so it takes the screen's colours and closes with it, and the switch (Settings.DESCRIPTIONS_BEHIND_INFO, under Appearance) is kept through a pause."
+      "changes": "Ported from HushGram's description info button: the tinted disc with a ? drawn at the end of a switch's title, beside the new-row dot when there is one, the finger's width of give around it, and the dialog with the description a tap on it shows. Hushfacebook draws every row anew, so the put-back for a reused row is gone, a search or a greyed-out switch passes no description instead of HushGram's searching flag, the dialog goes through the settings page's own show so it takes the screen's colours and closes with it, and the switch (Settings.DESCRIPTIONS_BEHIND_INFO, under Appearance) is kept through a pause. From HushGram 0de4af51e it keeps its ? on a row with a picture of what the row changes, on a row of choices and on a greyed-out row (whose title takes touches again), and the ? opens HelpSheet in place of the dialog."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/SettingPictures.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/HelpSheet.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/pictures/PicturePair.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/pictures/Sketches.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "0de4af51e0c5d9aa746ab87b74fab972063edb74",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's help sheet and its pictures of what a setting changes (the sheet from the design StarDust-rs made in HushGram PR #970): the sheet from the bottom of the screen with its grip, title, picture, text and Got it; the picture's adapter (the page's colors, the app's icons found by name, the translated screen-reader line, a failed sketch logged once); the view that draws two phones side by side, mirrored right to left, hiding itself when a sketch throws, and its kit of shapes; and the table of setting keys to sketches. Hushfacebook's sheet shows through the settings page's own show, takes its card and outline colors, finds Facebook's tab icons, and the kit draws Facebook's screens (its top bar, tab bar, posts, stories, reels, comments, menu, Marketplace and chats) in place of Instagram's. The sketches are Hushfacebook's own, in FeedSketches, StorySketches, ReelSketches and GlassSketches."
     },
     {
       "paths": [

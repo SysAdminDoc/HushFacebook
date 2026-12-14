@@ -3846,3 +3846,5 @@ Saving the %1$d photos Facebook sent with the post.	Сохраняем фото,
 Saving %1$d photos...	Сохранение фото: %1$d...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Сохранено фото: %1$d.
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Изображение: %1$s, %2$s, затем %3$s

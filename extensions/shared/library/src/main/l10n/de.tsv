@@ -3790,3 +3790,5 @@ Saving the %1$d photos Facebook sent with the post.	Speichere die %1$d Fotos, di
 Saving %1$d photos...	%1$d Fotos werden gespeichert …
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Gespeicherte Fotos: %1$d.
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Bild: %1$s, %2$s, dann %3$s

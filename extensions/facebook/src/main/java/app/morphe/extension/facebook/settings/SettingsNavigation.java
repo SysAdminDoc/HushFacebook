@@ -1562,8 +1562,13 @@ final class SettingsNavigation extends BaseAdapter {
         MetaSees.paint(row, item, palette());
         // A switch's description behind its "?", when that look is on. A search shows it, so a row
         // found by a word of it shows that word, and so does a greyed-out switch, whose line says why.
+        // A row with a picture of what it changes keeps its "?" for the picture, out of a search.
+        String pictureKey = query.isEmpty() ? item.getKey() : null;
         if (item instanceof TwoStatePreference) {
-            DescriptionInfo.bind(row, query.isEmpty() && item.isEnabled() ? item.getSummary() : null, page::show);
+            DescriptionInfo.bind(row, query.isEmpty() && item.isEnabled() ? item.getSummary() : null,
+                    item.getSummary(), pictureKey, page::show);
+        } else if (SettingPictures.has(pictureKey)) {
+            DescriptionInfo.bind(row, null, null, pictureKey, page::show);
         }
         if (item == screen.getPreference(0)) {
             TextView title = row.findViewById(android.R.id.title);

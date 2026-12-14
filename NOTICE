@@ -29,6 +29,13 @@ credited and Hushfacebook's changes marked in its header.
 The settings screen's header, its group chips, its section tiles, the "i"
 its descriptions can sit behind, the red mark on switches Meta can see and
 its search words are HushGram's, with their changes marked the same way.
+The help sheet a "?" opens and its framework for pictures of what a setting
+changes are ported from HushGram's (commit 0de4af51e), with their changes
+marked the same way; the Facebook sketches drawn in them are Hushfacebook's.
+That sheet and the grouped settings screen it sits in follow the design
+StarDust-rs made for HushGram in PR #970:
+https://github.com/SysAdminDoc/HushGram/pull/970
+https://github.com/StarDust-rs
 Feed behind the status bar is ported from HushGram's feed glass reaching up
 behind the status bar, with its changes marked in its header.
 Hide sponsored posts in Lite gives a Facebook Lite ad no height, so it leaves

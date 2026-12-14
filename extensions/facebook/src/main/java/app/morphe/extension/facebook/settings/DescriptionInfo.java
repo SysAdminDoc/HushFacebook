@@ -25,15 +25,16 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Utils;
 
 /**
  * A switch row's description behind a small "?" at the end of its title, for a shorter page
- * ({@link Settings#DESCRIPTIONS_BEHIND_INFO}). A tap on the "?" shows the description; the rest of
- * the row still flips the switch. Off, during a search (so a row found by a word of its
+ * ({@link Settings#DESCRIPTIONS_BEHIND_INFO}). A tap on the "?" opens the {@link HelpSheet} with the
+ * description, and a picture of the change for a row {@link SettingPictures} has one for; the rest
+ * of the row still flips the switch. Off, during a search (so a row found by a word of its
  * description shows that word), on a greyed-out switch, or with a screen reader exploring by
- * touch, the description stays under the title as before.
+ * touch, the description stays under the title as before. A row with a picture keeps its "?"
+ * whenever it isn't searched for or read by touch.
  */
 final class DescriptionInfo {
     /** The title's tag while it carries the "?". */
@@ -52,13 +53,29 @@ final class DescriptionInfo {
      * [description] is null or the look is off. The list draws every row anew, so nothing needs
      * putting back. Runs after the new-row dot is painted, so the dot stays.
      */
-    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
     static void bind(View row, @Nullable CharSequence description, Shower shower) {
+        bind(row, description, description, null, shower);
+    }
+
+    /**
+     * The same for the row whose setting is [key], with [sheet] as the text the help sheet shows
+     * under the picture. A row with a picture of what it changes keeps its "?" with descriptions
+     * shown under the titles too, on a row of choices, which has no description, and on a
+     * greyed-out row, which passes no [description] so its line stays in sight to say why it
+     * rests: the picture is how a user learns what turning its parent on would give. A search
+     * passes no [key], so the rows it finds show as Android drew them.
+     */
+    @SuppressLint("ClickableViewAccessibility") // A screen reader keeps the description shown instead.
+    static void bind(View row, @Nullable CharSequence description, @Nullable CharSequence sheet,
+            @Nullable String key, Shower shower) {
         TextView title = row.findViewById(android.R.id.title);
         TextView summary = row.findViewById(android.R.id.summary);
-        if (title == null || summary == null || !wanted(row.getContext(), description)) return;
+        if (title == null || summary == null) return;
+        boolean behind = wanted(row.getContext(), description);
+        boolean pictured = pictured(row.getContext(), key);
+        if (!behind && !pictured) return;
         // A switch Meta can see keeps its red line in view, so only the description goes behind the "?".
-        if (!MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
+        if (behind && !MetaSees.keepOnlyLine(summary)) summary.setVisibility(View.GONE);
         // As tall as the title's letters, so a larger font size grows it along with them.
         int size = Math.max(dp(title, 16), Math.round(title.getTextSize()));
         Mark mark = new Mark(ScreenColors.current().heading, ScreenColors.current().card, size);
@@ -72,11 +89,35 @@ final class DescriptionInfo {
             title.setCompoundDrawablePadding(dp(title, 6));
             title.setTag(TAG);
         }
+        if (pictured && !title.isEnabled()) keepTappable(title);
         title.setOnTouchListener((view, event) -> {
             if (!onMark((TextView) view, event.getX())) return false;
-            if (event.getActionMasked() == MotionEvent.ACTION_UP) show(shower, view.getContext(), title.getText(), description);
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                show(shower, view.getContext(), title.getText(), sheet, key);
+            }
             return true;
         });
+    }
+
+    /**
+     * A disabled view never hears its touch listener, and a greyed-out row's bind disables its
+     * title with it, so its "?" would open nothing. The title alone takes touches again, keeping
+     * the greyed color it has; a touch off the "?" still does nothing, as on the rest of the row.
+     * The row's next bind sets it back.
+     */
+    private static void keepTappable(TextView title) {
+        title.setTextColor(title.getTextColors().getColorForState(new int[0], title.getCurrentTextColor()));
+        title.setEnabled(true);
+    }
+
+    /**
+     * Whether a row for [key] shows its "?" for the picture alone. A screen reader exploring by
+     * touch reads the row's text instead, as with the descriptions.
+     */
+    static boolean pictured(Context context, @Nullable String key) {
+        if (!SettingPictures.has(key)) return false;
+        AccessibilityManager accessibility = context.getSystemService(AccessibilityManager.class);
+        return accessibility == null || !accessibility.isTouchExplorationEnabled();
     }
 
     /** Whether a row with [description] shows it behind the "?" now. */
@@ -106,13 +147,17 @@ final class DescriptionInfo {
         return rtl ? x <= title.getPaddingLeft() + reach : x >= title.getWidth() - title.getPaddingRight() - reach;
     }
 
-    /** The description in a dialog of the screen's colors, titled with the switch's name. */
+    /** The description in the help sheet from the bottom of the screen, titled with the switch's name. */
     @Nullable
     static AlertDialog show(Shower shower, Context context, CharSequence title, CharSequence description) {
-        return shower.show(new AlertDialog.Builder(context)
-                .setTitle(title)
-                .setMessage(description)
-                .setPositiveButton(L10n.t("OK"), null));
+        return show(shower, context, title, description, null);
+    }
+
+    /** The help sheet for [key]'s row: its picture, when it has one, over [description]. */
+    @Nullable
+    static AlertDialog show(Shower shower, Context context, CharSequence title, @Nullable CharSequence description,
+            @Nullable String key) {
+        return HelpSheet.show(shower, context, title, description, key);
     }
 
     private static int dp(View view, int value) {
