@@ -710,10 +710,10 @@
       ],
       "origin": "ported",
       "upstream": "https://github.com/SysAdminDoc/HushGram",
-      "commit": "0de4af51e0c5d9aa746ab87b74fab972063edb74",
+      "commit": "79e89025b53c6cb9b172ba16dc4700f2e8f91646",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Ported from HushGram's help sheet and its pictures of what a setting changes (the sheet from the design StarDust-rs made in HushGram PR #970): the sheet from the bottom of the screen with its grip, title, picture, text and Got it; the picture's adapter (the page's colors, the app's icons found by name, the translated screen-reader line, a failed sketch logged once); the view that draws two phones side by side, mirrored right to left, hiding itself when a sketch throws, and its kit of shapes; and the table of setting keys to sketches. Hushfacebook's sheet shows through the settings page's own show, takes its card and outline colors, finds Facebook's tab icons, and the kit draws Facebook's screens (its top bar, tab bar, posts, stories, reels, comments, menu, Marketplace and chats) in place of Instagram's. The sketches are Hushfacebook's own, in FeedSketches, StorySketches, ReelSketches and GlassSketches."
+      "changes": "Ported from HushGram's help sheet and its pictures of what a setting changes (the sheet from the design StarDust-rs made in HushGram PR #970), as 0de4af51e brought them in, db2d5d86f kept the ? on greyed-out rows and 79e89025b added to the kit:the sheet from the bottom of the screen with its grip, title, picture, text and Got it; the picture's adapter (the page's colors, the app's icons found by name, the translated screen-reader line, a failed sketch logged once); the view that draws two phones side by side, mirrored right to left, hiding itself when a sketch throws, and its kit of shapes; and the table of setting keys to sketches. Hushfacebook's sheet shows through the settings page's own show, takes its card and outline colors, finds Facebook's tab icons, and the kit draws Facebook's screens (its top bar, tab bar, posts, stories, reels, comments, menu, Marketplace and chats) in place of Instagram's. The sketches are Hushfacebook's own, in FeedSketches, StorySketches, ReelSketches and GlassSketches."
     },
     {
       "paths": [
