@@ -561,6 +561,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_CREATE_BUTTON) return L10n.t("Hide the Create button");
         if (setting == Settings.HIDE_SEARCH_BUTTON) return L10n.t("Hide the search button");
         if (setting == Settings.SEARCH_TAB) return L10n.t("Search tab");
+        if (setting == Settings.CLASSIC_TABS) return L10n.t("Classic Home and Menu tabs");
         if (setting == Settings.SEARCH_WITH_PICTURE) return L10n.t("Search with a picture");
         if (setting == Settings.FORCE_DARK_MODE) return L10n.t("Force dark mode");
         if (setting == Settings.AMOLED_BLACK) return L10n.t("AMOLED black theme");

@@ -3689,6 +3689,10 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Such-Tab
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Setzt den eigenen Such-Tab von Facebook vor den letzten Tab in die Tab-Leiste und nimmt den Such-Button aus der oberen Leiste. Manche Konten bekommen diesen Tab schon von Facebook. Starte Facebook neu, um die Änderung zu sehen.
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	Klassische Tabs Startseite und Menü
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	Für Konten, die Facebook auf Reels zuerst mit einem Feed-Tab und dem Profil an der Stelle von Menü umgestellt hat. Die Startseite kommt mit ihrem Haus wieder an erste Stelle, Reels an zweite, und Menü zurück in die Tab-Leiste, dazu wieder das Facebook-Logo in der oberen Leiste. Dein Profil bleibt einen Tipp entfernt im Menü. Starte Facebook neu, um die Änderung zu sehen.
 # context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
 Open See more in the Menu	„Mehr ansehen“ im Menü öffnen
 # context: summary of the Open See more in the Menu switch

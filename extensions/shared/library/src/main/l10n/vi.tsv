@@ -3689,6 +3689,10 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Tab Tìm kiếm
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Đặt tab Tìm kiếm của chính Facebook vào thanh tab, trước tab cuối cùng, và gỡ nút tìm kiếm khỏi thanh trên cùng. Một số tài khoản đã có sẵn tab này từ Facebook. Hãy khởi động lại Facebook để thấy thay đổi.
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	Tab Trang chủ và Menu kiểu cũ
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	Dành cho tài khoản được Facebook chuyển sang Reels đầu tiên, có tab Bảng feed riêng và trang cá nhân ở chỗ của Menu. Trang chủ trở lại vị trí đầu với biểu tượng ngôi nhà, Reels thứ hai và Menu trở lại thanh tab, cùng logo Facebook trên thanh trên cùng. Trang cá nhân của bạn vẫn chỉ cách một lần chạm trong Menu. Hãy khởi động lại Facebook để thấy thay đổi.
 # context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
 Open See more in the Menu	Mở Xem thêm trong Menu
 # context: summary of the Open See more in the Menu switch

@@ -195,11 +195,14 @@ public final class TabOrder {
     /**
      * Injection point in Facebook's tab bar list builder, right before it keeps the list of shown
      * tabs, [shown]. Answers the list the bar gets: [shown] itself when nothing moves, or a new
-     * list with the known tabs in the saved order. Never throws.
+     * list with the known tabs in the saved order. Classic Home and Menu tabs, a switch of Tab bar
+     * at the bottom, puts the bar back the classic way first ({@link ClassicTabs}, #724), so the
+     * saved order applies to that bar. Never throws.
      */
     @Nullable
     public static List<?> order(@Nullable List<?> shown) {
         try {
+            shown = ClassicTabs.restore(shown);
             if (shown == null || !HiddenTabs.inBuild()) return shown;
             List<Tab> tabs = new ArrayList<>(shown.size());
             List<Tab> known = new ArrayList<>();

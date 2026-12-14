@@ -3689,6 +3689,10 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	검색 탭
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Facebook 자체 검색 탭을 탭 바의 마지막 탭 앞에 넣고, 상단 바에서 검색 버튼을 없애요. 일부 계정은 Facebook에서 이미 이 탭을 받아요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	클래식 홈·메뉴 탭
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	Facebook이 릴스를 첫 탭으로, 피드 탭을 따로, 메뉴 자리에 프로필을 둔 새 레이아웃으로 바꾼 계정용이에요. 홈이 집 아이콘과 함께 다시 첫 번째로, 릴스가 두 번째로 오고, 메뉴가 탭 바로 돌아오며 상단 바에 Facebook 로고도 다시 보여요. 프로필은 메뉴에서 한 번에 열 수 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 # context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
 Open See more in the Menu	메뉴에서 "더 보기" 펼치기
 # context: summary of the Open See more in the Menu switch

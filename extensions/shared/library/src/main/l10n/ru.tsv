@@ -3745,6 +3745,10 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Вкладка поиска
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Добавляет собственную вкладку поиска Facebook на панель вкладок перед последней вкладкой и удаляет кнопку поиска из верхней панели. Некоторые аккаунты уже получают эту вкладку от Facebook. Перезапустите Facebook, чтобы увидеть изменения.
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	Классические вкладки «Главная» и «Меню»
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	Для аккаунтов, которые Facebook перевёл на Reels первой вкладкой, отдельную вкладку «Лента» и профиль на месте «Меню». «Главная» снова первая со значком домика, Reels вторая, а «Меню» возвращается на панель вкладок, и в верхней панели снова логотип Facebook. Профиль по-прежнему в одном нажатии в «Меню». Перезапустите Facebook, чтобы увидеть изменения.
 # context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
 Open See more in the Menu	Открывать «Еще» в меню
 # context: summary of the Open See more in the Menu switch

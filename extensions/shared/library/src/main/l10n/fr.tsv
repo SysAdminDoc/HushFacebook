@@ -3689,6 +3689,10 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	Onglet Recherche
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Ajoute l'onglet Recherche de Facebook à la barre d'onglets, avant le dernier onglet, et retire le bouton de recherche de la barre du haut. Certains comptes ont déjà cet onglet chez Facebook. Redémarrez Facebook pour voir le changement.
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	Onglets Accueil et Menu classiques
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	Pour les comptes que Facebook a passés à Reels en premier avec un onglet Fil et le profil à la place de Menu. Accueil revient en premier avec sa maison, Reels en deuxième, et Menu revient dans la barre d'onglets, avec le logo Facebook de nouveau dans la barre du haut. Votre profil reste à un appui dans le Menu. Redémarrez Facebook pour voir le changement.
 # context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
 Open See more in the Menu	Ouvrir Voir plus dans le Menu
 # context: summary of the Open See more in the Menu switch

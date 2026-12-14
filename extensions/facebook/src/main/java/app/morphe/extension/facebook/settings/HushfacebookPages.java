@@ -142,6 +142,12 @@ final class HushfacebookPages {
                     L10n.t("Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search "
                             + "button out of the top bar. Some accounts already get this tab from Facebook. Restart "
                             + "Facebook to see the change.")));
+            // Facebook builds the tab bar as the main screen starts, so this waits for a restart.
+            tabs.addPreference(toggle(context, Settings.CLASSIC_TABS,
+                    L10n.t("For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. "
+                            + "Home goes back first with its house, Reels second, and Menu back in the tab bar, with "
+                            + "the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart "
+                            + "Facebook to see the change.")));
             subheading(tabs, L10n.t("Top bar"));
             // Asked each time Facebook moves the top bar, so it takes effect on the next scroll.
             tabs.addPreference(toggle(context, Settings.KEEP_TOP_BAR,

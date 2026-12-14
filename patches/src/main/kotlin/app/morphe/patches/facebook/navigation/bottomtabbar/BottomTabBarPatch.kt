@@ -14,6 +14,7 @@ import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.navigation.tabbar.hookTabOrder
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
@@ -70,6 +71,8 @@ internal const val OVERRIDE = "$BOTTOM_TAB_BAR->override(I)I"
  * Light tab bar in dark mode keeps the tab bar's light colours in dark mode (#641, LightTabBarInDarkMode.kt).
  * Hide the tab bar on the Reels tab takes the bar off that tab alone (ReelsTabBarHidden.kt).
  * Hold the profile tab for Activity log answers a long press on the profile tab (#605, ProfileTabHold.kt).
+ * Classic Home and Menu tabs puts the newer layout's bar back the classic way through Tab order's
+ * call in the tab bar's list builder (#724, ClassicTabs.java, TabOrderPatch.kt).
  * Hold the Home tab for Hushfacebook settings answers one on Home through the same hook (#605,
  * HomeTabHold.java), and Hold the Home tab to pick a post age lists Hide posts older than's
  * choices there instead (#669, HomeTabAges.java).
@@ -95,7 +98,8 @@ val bottomTabBarPatch = patch(
         "profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With " +
         "`Hide posts by words` in your build, another has that long press list the choices of Hide posts older " +
         "than, so you can change it right from the feed. `Search tab` puts Facebook's own Search tab in the bar " +
-        "and takes the search button out of the top bar. Three more " +
+        "and takes the search button out of the top bar. On accounts Facebook moved to Reels first with a Feed tab, " +
+        "`Classic Home and Menu tabs` puts Home back first, Reels second and Menu in the bar. Three more " +
         "take the Messenger button, its unread count or the Facebook logo out " +
         "of the top bar. Starts off. Pick it in " +
         "Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, " +
@@ -151,6 +155,13 @@ val bottomTabBarPatch = patch(
             hookSearchTabFlag(searchTabFlag())
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on without Search tab.")
+        }
+        // Classic Home and Menu tabs hands the shown tabs to the extension through Tab order's call,
+        // which Hide tabs may have put in already (#724). A moved builder only costs that switch.
+        try {
+            hookTabOrder()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on without Classic Home and Menu tabs.")
         }
         enableStatus("bottomTabBar")
     }

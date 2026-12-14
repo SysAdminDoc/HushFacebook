@@ -171,6 +171,7 @@ import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.ShareSheetGroups;
 import app.morphe.extension.facebook.misc.ShareSheetPeople;
 import app.morphe.extension.facebook.navigation.BottomTabBar;
+import app.morphe.extension.facebook.navigation.ClassicTabsForTests;
 import app.morphe.extension.facebook.navigation.TopBarButtons;
 import app.morphe.extension.facebook.navigation.ProfileTabHold;
 import app.morphe.extension.facebook.navigation.SearchTab;
@@ -1186,6 +1187,8 @@ public class PausedHooksTest {
                 () -> ProfileTabHold.held(new View(RuntimeEnvironment.getApplication()), new TimelineTab()),
                 // Facebook's Search tab flag answers yes where the server said no (#706).
                 () -> SearchTab.flag(0),
+                // The newer layout's tab bar goes back to Home first with Menu (#724).
+                ClassicTabsForTests::restoresTheBar,
                 () -> BottomTabBar.override(TriState.NO.ordinal()) == TriState.YES.ordinal(),
                 BottomTabBar::phoneLayout,
                 TabBarScrollAway::slidesAway,

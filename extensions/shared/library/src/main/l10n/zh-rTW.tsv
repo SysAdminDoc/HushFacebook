@@ -3693,6 +3693,10 @@ Search results put the groups with the most members first, sorting the results l
 Search tab	搜尋分頁
 # context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
 Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	把 Facebook 內建的搜尋分頁放進分頁列，排在最後一個分頁之前，並從頂端列移除搜尋按鈕。有些帳號已經由 Facebook 提供這個分頁。重新啟動 Facebook 後生效。
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	經典的首頁與選單分頁
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	適用於被 Facebook 改成 Reels 在前、另有動態消息分頁、個人檔案佔據選單位置的帳號。首頁會帶著房子圖示回到第一個，Reels 排第二，選單回到分頁列，頂端列也會重新顯示 Facebook 標誌。個人檔案仍可在選單中一點即達。重新啟動 Facebook 後生效。
 # context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
 Open See more in the Menu	在選單中展開「顯示更多」
 # context: summary of the Open See more in the Menu switch
