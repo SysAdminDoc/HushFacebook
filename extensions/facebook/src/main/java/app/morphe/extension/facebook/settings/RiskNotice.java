@@ -131,7 +131,7 @@ final class RiskNotice {
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(colors.card);
         surface.setCornerRadius(dp(context, ScreenColors.CARD_RADIUS_DP));
-        surface.setStroke(Math.max(1, dp(context, 1)), colors.outline);
+        // No edge, like HushGram's notice and the cards under it.
         card.setBackground(surface);
         if (dismissed(context)) card.setVisibility(View.GONE);
         return card;

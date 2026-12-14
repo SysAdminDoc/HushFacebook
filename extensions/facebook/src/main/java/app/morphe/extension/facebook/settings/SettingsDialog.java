@@ -347,7 +347,9 @@ public final class SettingsDialog extends DialogFragment {
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setColor(palette.card);
         surface.setCornerRadius(dp(10));
-        surface.setStroke(dp(1), ScreenColors.focusStroke(palette.heading, palette.outline));
+        // Filled like the cards with no edge of its own, and the heading's 2 dp ring while it has
+        // focus, as HushGram's search is.
+        surface.setStroke(dp(2), ScreenColors.focusStroke(palette.heading, palette.card));
         searchBox.setBackground(surface);
         searchBox.setAddStatesFromChildren(true);
         searchBox.setPaddingRelative(dp(14), 0, dp(4), 0);

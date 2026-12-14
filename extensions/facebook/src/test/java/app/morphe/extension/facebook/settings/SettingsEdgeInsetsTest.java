@@ -170,6 +170,28 @@ public class SettingsEdgeInsetsTest {
         assertEquals("the toggle's end", end, toggle.getRight());
     }
 
+    /**
+     * The About your account card and the search are filled like the cards, with no edge of their
+     * own, as in HushGram (the S25 showed both with a 3 px outline once the rows had lost theirs).
+     */
+    @Test public void theNoticeAndTheSearchHaveNoEdgeOfTheirOwn() {
+        ScreenColors colors = ScreenColors.current();
+        ViewGroup root = (ViewGroup) dialog.getView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1688, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 780, 1688);
+        View notice = root.findViewWithTag(RiskNotice.TAG);
+        assertTrue("no About your account card", notice != null && notice.getVisibility() == View.VISIBLE);
+        View search = (View) findSearch(root).getParent();
+        for (View box : new View[]{notice, search}) {
+            Bitmap drawn = draw(box, colors.background);
+            int h = drawn.getHeight();
+            String name = box == notice ? "the notice" : "the search";
+            assertPixel(name + "'s start, with no edge", colors.card, drawn.getPixel(0, h / 2));
+            assertPixel(name + "'s end, with no edge", colors.card, drawn.getPixel(drawn.getWidth() - 1, h / 2));
+        }
+    }
+
     private static EditText findSearch(View view) {
         if (view instanceof EditText) return (EditText) view;
         if (!(view instanceof ViewGroup)) return null;
