@@ -9,9 +9,11 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -119,14 +121,27 @@ class ListingGapFixtureTest {
                     val code = patched.implementation!!.instructions.toList()
                     val calls = insetsMapCalls(original, map)
                     assertTrue("${bundle.name}: ${original.name} turns insets into the map", calls.isNotEmpty())
-                    assertEquals("${bundle.name}: ${original.name} gains three instructions per call",
-                        before.size + 3 * calls.size, code.size)
+                    // 590's safeAreaInsets reaches the map from its window metrics branch too, which
+                    // never reads the decor view, so the hook starts that register as null.
+                    val unset = unsetDecorRegisters(original, calls)
+                    assertEquals("${bundle.name}: ${original.name} gains three instructions per call and a null start per unset view",
+                        before.size + 3 * calls.size + unset.size, code.size)
+                    assertEquals("${bundle.name}: ${original.name} starts each unset view as null", unset,
+                        code.take(unset.size).map {
+                            assertEquals(Opcode.CONST_4, it.opcode)
+                            assertEquals(0, (it as NarrowLiteralInstruction).narrowLiteral)
+                            (it as OneRegisterInstruction).registerA
+                        }.toSet())
                     assertEquals("${bundle.name}: ${original.name} runs Facebook's own code around the hook",
-                        before.map { it.opcode }, code.filterIndexed { at, _ -> at !in hookIndexes(code) }.map { it.opcode })
+                        before.map { it.opcode },
+                        code.filterIndexed { at, _ -> at >= unset.size && at !in hookIndexes(code) }.map { it.opcode })
+                    val locals = patched.implementation!!.registerCount - patched.parameterRegisters()
                     for (at in code.indices.filter { callsInsetsMap(code[it], map) }) {
                         val trim = code[at - 3] as FiveRegisterInstruction
                         assertEquals("${bundle.name}: ${original.name} asks the extension first",
                             TRIM, ((trim as ReferenceInstruction).reference as MethodReference).toString())
+                        assertTrue("${bundle.name}: ${original.name} can reach the hook with v${trim.registerD} never written",
+                            trim.registerD >= locals || -1 !in patched.writersReaching(at - 3, trim.registerD))
                         val insets = (code[at] as FiveRegisterInstruction).registerC
                         assertEquals("${bundle.name}: ${original.name} hands over the insets the map reads", insets, trim.registerC)
                         assertEquals("${bundle.name}: ${original.name} reads the answer back",
