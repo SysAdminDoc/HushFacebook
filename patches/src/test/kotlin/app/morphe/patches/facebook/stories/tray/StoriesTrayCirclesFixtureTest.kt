@@ -68,6 +68,8 @@ class StoriesTrayCirclesFixtureTest {
                         picked += helperClass
                         helperClass.methods.filter { it.implementation != null }.forEach { helper ->
                             runCatching { tileWidthCall(helper) }.getOrNull()?.let { sizeTypes += it.definingClass }
+                            // 590's Android 9 helper asks the width through a static wrapper (`LX/01zb;->A01`).
+                            tileWidthWrapperCalls(helper).forEach { sizeTypes += it.definingClass }
                         }
                     }
                 }
@@ -88,8 +90,16 @@ class StoriesTrayCirclesFixtureTest {
                 val renderBefore = render.implementation!!.instructions.toList()
 
                 // 590 works the row's spacing out in the render (arm64 `LX/036Y;->render`, read 2026-12-13).
-                assertEquals("$name: the render asks the tile width itself", version.startsWith("590."), tileSizeHelperCall(render) == null)
+                // Its Android 9 build keeps the helper (`LX/02BQ;->A00`), which asks the width through a
+                // static wrapper on the sizes class (`LX/01zb;->A01`) and has no width call of its own.
+                val android9 = name.contains("-minapi")
+                assertEquals("$name: the render asks the tile width itself", version.startsWith("590.") && !android9,
+                    tileSizeHelperCall(render) == null)
                 val context = PatchContexts.of(classes)
+                tileSizeHelperCall(render)?.let { context.storiesMethod(it) }?.let { helper ->
+                    assertEquals("$name: the helper asks the width through a wrapper", version.startsWith("590.") && android9,
+                        runCatching { tileWidthCall(helper) }.isFailure)
+                }
                 val (widthMethod, heightMethod) = with(context) {
                     val width = storiesMethod(rowTileWidthCall(render))
                     width to tileHeightMethod(classDefBy(width.definingClass))

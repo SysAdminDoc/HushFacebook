@@ -216,17 +216,42 @@ internal fun tileSizeHelperCall(render: Method): MethodReference? {
 /**
  * The call that works out a story tile's width for the row's [render]: in the tile size helper it
  * calls, or in the render itself when it calls none. 590 inlined the helper (arm64 `LX/036Y;->render`
- * asking `LX/01yq;->A01`, read 2026-12-13).
+ * asking `LX/01yq;->A01`, read 2026-12-13). Where the helper asks the width through a static wrapper
+ * ([tileWidthWrapperCalls]), the width is the call inside that wrapper.
  */
-internal fun BytecodePatchContext.rowTileWidthCall(render: Method): MethodReference =
-    tileSizeHelperCall(render)?.let { tileWidthCall(storiesMethod(it)) } ?: tileWidthCall(render)
+internal fun BytecodePatchContext.rowTileWidthCall(render: Method): MethodReference {
+    val helper = tileSizeHelperCall(render)?.let { storiesMethod(it) } ?: render
+    tileWidthCalls(helper).singleOrNull()?.let { return it }
+    val wrapped = tileWidthWrapperCalls(helper).mapNotNull { wrapper ->
+        classDefByOrNull(wrapper.definingClass)?.let { storiesMethod(wrapper) }?.let(::tileWidthCalls)?.singleOrNull()
+    }.distinctBy { "${it.definingClass}->${it.name}${it.signature()}" }
+    return wrapped.singleOrNull() ?: tileWidthCall(helper)
+}
+
+/** The calls inside [helper] shaped like the tile width: Context, the tile's spacing and a float in, pixels out. */
+private fun tileWidthCalls(helper: Method): List<MethodReference> =
+    calls(helper) { ref ->
+        val parameters = ref.parameterTypes.map(Any::toString)
+        ref.returnType == "I" && parameters.size == 3 && parameters[0] == CONTEXT && parameters[1].startsWith("L") && parameters[2] == "F"
+    }
 
 /** The call inside [helper] that works out a story tile's width: Context, the tile's spacing and a float in, pixels out. */
 internal fun tileWidthCall(helper: Method): MethodReference =
-    calls(helper) { ref ->
-        ref.returnType == "I" && ref.parameterTypes.size == 3 && ref.parameterTypes[0] == "Landroid/content/Context;" &&
-            ref.parameterTypes[1].startsWith("L") && ref.parameterTypes[2] == "F"
-    }.singleOrNull() ?: throw PatchException("$STORIES_CIRCLES_PATCH: expected one tile width call in ${helper.definingClass}->${helper.name}")
+    tileWidthCalls(helper).singleOrNull() ?: throw PatchException("$STORIES_CIRCLES_PATCH: expected one tile width call in ${helper.definingClass}->${helper.name}")
+
+/**
+ * The static calls in [helper] that answer an int from a Context and two objects, which may wrap the
+ * tile width. 590's Android 9 build keeps the tile size helper (`LX/02BQ;->A00`), and it asks the width
+ * through `LX/01zb;->A01(Context, LX/01zh;, LX/02BQ;)I`, which reads the spacing and the float off its
+ * objects and asks the width, an instance method there (`A04(Context, LX/01zc;, F)I`, read 2026-12-13).
+ */
+internal fun tileWidthWrapperCalls(helper: Method): List<MethodReference> =
+    helper.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+        .filter { ref ->
+            val parameters = ref.parameterTypes.map(Any::toString)
+            ref.returnType == "I" && parameters.size == 3 && parameters[0] == CONTEXT && parameters.drop(1).all { it.startsWith("L") }
+        }.distinctBy { "${it.definingClass}->${it.name}${it.signature()}" }
 
 /** The static method beside the width that turns a tile's width into its height by multiplying it by the tile's shape. */
 internal fun tileHeightMethod(sizes: ClassDef): Method =
