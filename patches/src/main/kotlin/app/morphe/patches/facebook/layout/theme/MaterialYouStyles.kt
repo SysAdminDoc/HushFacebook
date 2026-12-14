@@ -163,8 +163,8 @@ internal val fdsTokenAttributesPatch = patch {
 
     executeBytecode {
         val (tokenClass, constants) = fdsTokens()
-        plainTokens = dataReadTokens({ visit -> classDefForEach { visit(it) } }, constants, tokenAttributeField(tokenClass)) { names, visit ->
-            classDefForEachReferencing(names = names) { visit(it) }
+        plainTokens = dataReadTokens({ visit -> classDefForEach { visit(it) } }, constants, tokenAttributeField(tokenClass)) { types, names, visit ->
+            classDefForEachReferencing(types = types, names = names) { visit(it) }
         }.tokens
         integerReadAttributeIds = integerReadAttributes({ visit -> classDefForEach { visit(it) } }) { types, visit ->
             classDefForEachReferencing(types = types) { visit(it) }
@@ -295,14 +295,18 @@ internal class DataReadScan(
  * [attributeField], or a parameter, which makes the method a helper whose callers are looked at the
  * same way, a token constant passed in included, and a helper's helpers after them until no new one
  * turns up. [forEachClass] walks every class, once per round. [forEachNaming], when given, walks only
- * the classes that may call a method of one of the names it gets (the reference index), which is
- * every class this scan can find anything in (#236).
+ * the classes that may name one of the types or call a method of one of the names it gets (the
+ * reference index), which is every class this scan can find anything in (#236). The first walk
+ * asks for `resolveAttribute` by name. A round asks for its helpers' classes, never their names:
+ * Redex names most methods `A00` to `A0Z`, so a round asking for those names was handed most of the
+ * app, and a call the round follows names the helper's class anyway.
  */
 internal fun dataReadTokens(
     forEachClass: ((ClassDef) -> Unit) -> Unit,
     constants: TokenConstants,
     attributeField: String,
-    forEachNaming: (Collection<String>, (ClassDef) -> Unit) -> Unit = { _, visit -> forEachClass(visit) },
+    forEachNaming: (types: Collection<String>, names: Collection<String>, (ClassDef) -> Unit) -> Unit =
+        { _, _, visit -> forEachClass(visit) },
 ): DataReadScan {
     val byAttribute = constants.attributes.entries.associate { (name, attribute) -> attribute to name }
     val readers = sortedMapOf<String, MutableSet<String>>()
@@ -331,7 +335,7 @@ internal fun dataReadTokens(
         }
     }
 
-    forEachNaming(listOf(RESOLVE_ATTRIBUTE_NAME)) { classDef ->
+    forEachNaming(emptyList(), listOf(RESOLVE_ATTRIBUTE_NAME)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@forEachNaming
         for (method in classDef.methods.map { it.readOnly() }) {
             val instructions = method.implementation?.instructions ?: continue
@@ -353,8 +357,7 @@ internal fun dataReadTokens(
         val round = fresh
         fresh = mutableMapOf()
         val roundTypes = round.keys.map { it.substringBefore("->") }.toSet()
-        val roundNames = round.keys.map { it.substringAfter("->").substringBefore('(') }.toSet()
-        forEachNaming(roundNames) { classDef ->
+        forEachNaming(roundTypes, emptyList()) { classDef ->
             if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@forEachNaming
             for (method in classDef.methods.map { it.readOnly() }) {
                 val instructions = method.implementation?.instructions ?: continue

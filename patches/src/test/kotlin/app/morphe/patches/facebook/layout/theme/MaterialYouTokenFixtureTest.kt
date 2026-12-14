@@ -1069,7 +1069,21 @@ class MaterialYouTokenFixtureTest {
         }
         var tokenClass: ClassDef? = null
         forEachClass { if (it.type == tokenType && tokenClass == null) tokenClass = it }
-        return dataReadTokens(forEachClass, tokenConstants(initializer, tokenType), tokenAttributeField(checkNotNull(tokenClass)))
+        val constants = tokenConstants(initializer, tokenType)
+        val attributeField = tokenAttributeField(checkNotNull(tokenClass))
+        val scan = dataReadTokens(forEachClass, constants, attributeField)
+        // The patch walks only the classes the reference index hands it, which has to find the same.
+        val classes = mutableListOf<ClassDef>().also { all -> forEachClass { all += it } }
+        val context = PatchContexts.of(classes)
+        var visited = 0
+        val indexed = dataReadTokens(forEachClass, constants, attributeField) { types, names, visit ->
+            context.classDefForEachReferencing(types = types, names = names) { visited++; visit(it) }
+        }
+        assertTrue("${apk.name}: the indexed walks reached $visited classes of ${classes.size}", visited < classes.size / 5)
+        assertEquals("${apk.name}: the indexed walk's readers", scan.readers, indexed.readers)
+        assertEquals("${apk.name}: the indexed walk's unchecked tokens", scan.unchecked, indexed.unchecked)
+        assertEquals("${apk.name}: the indexed walk's unresolved calls", scan.unresolved, indexed.unresolved)
+        return scan
     }
 
     /**
