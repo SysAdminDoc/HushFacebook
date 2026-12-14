@@ -114,6 +114,7 @@ public class PreSearchSectionsPagingTest {
         BaseSettings.DEBUG.resetToDefault();
         Settings.HIDE_SEARCH_FOR_YOU.resetToDefault();
         Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.resetToDefault();
+        Settings.HIDE_SEARCH_REELS.resetToDefault();
         LogBufferManager.clearLogBuffer();
         HookStatus.clear();
     }
@@ -151,6 +152,19 @@ public class PreSearchSectionsPagingTest {
         assertEquals(list.rows, ((Rewritten) answered).rows);
         Rewritten shown = new Rewritten(true, forYou(), people());
         assertSame("a visible row leaves 590's list alone", shown, page(shown));
+    }
+
+    @Test
+    public void aListOfReelsGridsStopsPagingOnlyWithTheReelsSwitch() {
+        Entry grid = new Entry("SEARCH_HEADER," + PreSearchSections.REELS_GRID_MODULE);
+        Paged list = new Paged(true, grid, forYou());
+        Settings.HIDE_SEARCH_FOR_YOU.save(true);
+        assertSame("For you's switch leaves the reels grid visible", list, page(list));
+        Settings.HIDE_SEARCH_REELS.save(true);
+        assertFalse(((Paged) page(list)).hasNextPage());
+        Settings.HIDE_SEARCH_FOR_YOU.save(false);
+        assertSame("the reels switch leaves For you visible", list, page(list));
+        assertFalse("the grid alone", ((Paged) page(new Paged(true, grid))).hasNextPage());
     }
 
     @Test

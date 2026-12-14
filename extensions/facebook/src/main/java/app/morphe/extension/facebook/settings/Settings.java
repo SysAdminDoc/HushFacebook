@@ -3486,6 +3486,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_search_people_you_may_know", FALSE);
 
     /**
+     * The grid of reels Facebook suggests on the search screen before anything is typed, found by the
+     * module name Facebook gives its entry (Null_State_Reels_Grid), the same way as For you. Recent
+     * searches, the suggestions while typing and the reels among search results stay. Part of Hide
+     * suggested and promoted posts, off until picked.
+     */
+    public static final BooleanSetting HIDE_SEARCH_REELS =
+            new BooleanSetting("hushfacebook_hide_search_reels", FALSE);
+
+    /**
      * People you may know in the Friends tab (#600): its section header and the person rows under it,
      * found by the row type names and the header's section type. Friend requests, the friends list
      * and the Suggestions button stay. Part of Hide suggested and promoted posts, off until picked,

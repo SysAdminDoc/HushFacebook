@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -40,7 +41,14 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * hands its own performance logger, names {@link #FOR_YOU_MODULE} (583 on the S22, 2026-10-20).
  * People you may know is an entry of the same node type whose string names
  * {@link #PEOPLE_YOU_MAY_KNOW_MODULE} (a reporter's Debug log, 583, 2026-10-22), and it leaves while
- * Hide "People you may know" in search is on. Recent searches don't come through here.
+ * Hide "People you may know" in search is on. The grid of reels Facebook suggests there is an entry of
+ * the same node type too, whose string names SEARCH_HEADER and Null_State_Reels_Grid, and it leaves
+ * while Hide suggested reels in search is on: a module name whose parts, read in any case, name reels
+ * and a grid ({@link #reelsGrid}). Neither name is a string in 589's or 590's dex, so like For you's
+ * they come from the server, and the only places those builds read a node of this type are the
+ * paginated list's entry and the null-state query's (2026-12-14). Recent searches don't come through
+ * here, and nor do the reels among typed search results, which Facebook's reels search
+ * ({@code FB_SHORTS_REELS_GLOBAL_SERP}) fetches on its own.
  *
  * <p>The section draws only the entries after the first page. Facebook can draw that first page
  * itself, straight into the list (its "nullstate_nt_head_network" builder), and on some accounts every
@@ -114,6 +122,15 @@ public final class PreSearchSections {
     static final String HIDDEN = "Search screen drawn without For you";
     /** Counted under the patch's name each time the People you may know entry is drawn empty. */
     static final String HIDDEN_PEOPLE = "Search screen drawn without People you may know";
+    /** The module name the suggested reels grid's node lists in its {@code rendered_modules}, after SEARCH_HEADER. */
+    static final String REELS_GRID_MODULE = "Null_State_Reels_Grid";
+    /** Counted under the patch's name each time the suggested reels grid is drawn empty. */
+    static final String HIDDEN_REELS = "Search screen drawn without suggested reels";
+    /**
+     * A name in a template or the debug text that could be a module's in any case: a letter, then
+     * letters and digits joined by underscores, read whole. Only matched, never logged.
+     */
+    private static final Pattern ANY_CASE_NAME = Pattern.compile("(?<![A-Za-z0-9_])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?![A-Za-z0-9_])");
 
     /** Counted and logged each time the list is handed to Facebook without a next page (#235). */
     static final String PAGING_STOPPED = "Search screen: stopped paging, every loaded row hidden";
@@ -209,7 +226,7 @@ public final class PreSearchSections {
      * every row is hidden keeps its end in view, loads the next page, gets the same hidden rows back
      * and loops with a spinner under "No recent searches". While a hide switch is on and every row
      * loaded so far is hidden, this answers a copy of the list that says it has no next page. Any
-     * visible row, both switches off, Hushfacebook paused or anything unreadable leaves Facebook's
+     * visible row, every switch off, Hushfacebook paused or anything unreadable leaves Facebook's
      * list as it is. Never throws.
      *
      * @param list     the paginated list, null when the section has none.
@@ -223,7 +240,8 @@ public final class PreSearchSections {
             if (list == null || accessor == null || !Utils.settingsReady()) return list;
             boolean forYou = Settings.HIDE_SEARCH_FOR_YOU.get();
             boolean people = Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.get();
-            Object stopped = withoutPaging(list, accessor, forYou, people);
+            boolean reels = Settings.HIDE_SEARCH_REELS.get();
+            Object stopped = withoutPaging(list, accessor, forYou, people, reels);
             if (stopped == list) return list;
             HookStatus.bound(FAMILY, HOOK);
             HookStatus.counted(FAMILY, PAGING_STOPPED);
@@ -239,9 +257,9 @@ public final class PreSearchSections {
      * Injection point where Facebook picks how the search screen before typing is built (#600),
      * handed Facebook's answer to whether it comes as one page the server draws whole. That page
      * holds For you and People you may know with nothing the app can tell apart, so on accounts
-     * that get it neither switch reached them. While either switch is on this answers false, and
-     * Facebook builds the screen from its own rows, the ones the switches reach. Both off, settings
-     * not ready, or a failure, and Facebook's answer stands. Never throws.
+     * that get it neither switch reached them. While any of the three switches is on this answers
+     * false, and Facebook builds the screen from its own rows, the ones the switches reach. All off,
+     * settings not ready, or a failure, and Facebook's answer stands. Never throws.
      *
      * @param served whether Facebook would build the screen as one server-drawn page.
      * @return whether it does.
@@ -251,7 +269,10 @@ public final class PreSearchSections {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, PAGE_HOOK);
             if (!served || !Utils.settingsReady()) return served;
-            if (!Settings.HIDE_SEARCH_FOR_YOU.get() && !Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.get()) return served;
+            if (!Settings.HIDE_SEARCH_FOR_YOU.get() && !Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.get()
+                    && !Settings.HIDE_SEARCH_REELS.get()) {
+                return served;
+            }
             HookStatus.counted(FAMILY, OWN_ROWS_KEPT);
             return false;
         } catch (Throwable failure) {
@@ -262,10 +283,10 @@ public final class PreSearchSections {
 
     /**
      * [list] itself, or a copy without paging when it has a next page, has rows, and every row is
-     * one a switch hides (an entry with no node is drawn empty too). Reads nothing with both off.
+     * one a switch hides (an entry with no node is drawn empty too). Reads nothing with all three off.
      */
-    static Object withoutPaging(Object list, String accessor, boolean forYou, boolean people) throws Exception {
-        if (!forYou && !people) return list;
+    static Object withoutPaging(Object list, String accessor, boolean forYou, boolean people, boolean reels) throws Exception {
+        if (!forYou && !people && !reels) return list;
         Class<?> type = list.getClass();
         if (!Boolean.TRUE.equals(type.getMethod("hasNextPage").invoke(list))) return list;
         Method rows = type.getMethod("underlyingList");
@@ -274,7 +295,7 @@ public final class PreSearchSections {
         for (Object entry : (List<?>) loaded) {
             if (entry == null) continue;
             Object node = entry.getClass().getMethod(accessor).invoke(entry);
-            if (node != null && hidden(node, forYou, people) == null) return list;
+            if (node != null && hidden(node, forYou, people, reels) == null) return list;
         }
         Object copy = copier(type, rows.getReturnType()).invoke(null, loaded);
         return type.isInstance(copy) ? copy : list;
@@ -304,7 +325,8 @@ public final class PreSearchSections {
         try {
             HookStatus.invoked(FAMILY);
             if (!drawn || !Utils.settingsReady()) return false;
-            String hidden = hidden(node, Settings.HIDE_SEARCH_FOR_YOU.get(), Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.get());
+            String hidden = hidden(node, Settings.HIDE_SEARCH_FOR_YOU.get(), Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.get(),
+                    Settings.HIDE_SEARCH_REELS.get());
             if (hidden == null) return false;
             HookStatus.bound(FAMILY, HOOK);
             HookStatus.counted(FAMILY, hidden);
@@ -320,29 +342,86 @@ public final class PreSearchSections {
      * What the node's entry is, as the line it's counted under, when its switch is on: its type, and
      * its module names, read whole, from its template when it has no {@code rendered_modules}, and
      * when the template names none, the module's name standing whole anywhere in it. Null for any
-     * other entry, and nothing is read with both off.
+     * other entry, and nothing is read with all three off.
      */
     @Nullable
-    static String hidden(@Nullable Object node, boolean forYou, boolean people) {
-        if (!forYou && !people) return null;
+    static String hidden(@Nullable Object node, boolean forYou, boolean people, boolean reels) {
+        if (!forYou && !people && !reels) return null;
         if (!NULL_STATE_NODE.equals(FeedFilter.typeName(node))) return null;
-        String modules = renderedModules(node);
-        if (modules == null) modules = templateModules(node);
-        if (modules == null) {
+        String rendered = renderedModules(node);
+        if (rendered != null) return byModules(rendered, forYou, people, reels);
+        String hidden;
+        String spelled = null;
+        String modules = templateModules(node);
+        if (modules != null) {
+            hidden = byModules(modules, forYou, people, false);
+        } else {
             // No module_name key either: the name can sit elsewhere in the template (#80).
             Set<String> names = templateNames(node);
             // No template to read at all: the node's own debug text still names the row (#80, 586).
-            if (names.isEmpty()) names = debugNames(debugText(node));
-            if (forYou && names.contains(FOR_YOU_MODULE)) return HIDDEN;
-            if (people && names.contains(PEOPLE_YOU_MAY_KNOW_MODULE)) return HIDDEN_PEOPLE;
-            return null;
+            if (names.isEmpty()) {
+                spelled = debugText(node);
+                names = debugNames(spelled);
+            }
+            hidden = forYou && names.contains(FOR_YOU_MODULE) ? HIDDEN
+                    : people && names.contains(PEOPLE_YOU_MAY_KNOW_MODULE) ? HIDDEN_PEOPLE : null;
         }
+        // The reels grid's name isn't in capitals, so neither read above can hold it: its own read finds it.
+        if (hidden == null && reels && namesReelsGrid(node, spelled)) hidden = HIDDEN_REELS;
+        return hidden;
+    }
+
+    /** The line a row whose module names are [modules], comma-separated, is counted under while its switch is on, or null. */
+    @Nullable
+    private static String byModules(String modules, boolean forYou, boolean people, boolean reels) {
         for (String name : modules.split(",")) {
             String module = name.trim();
             if (forYou && FOR_YOU_MODULE.equals(module)) return HIDDEN;
             if (people && PEOPLE_YOU_MAY_KNOW_MODULE.equals(module)) return HIDDEN_PEOPLE;
+            if (reels && reelsGrid(module)) return HIDDEN_REELS;
         }
         return null;
+    }
+
+    /**
+     * Whether [module] names the grid of reels Facebook suggests before anything is typed: its parts
+     * between underscores, read in any case, hold REEL or REELS and GRID, as {@link #REELS_GRID_MODULE}'s
+     * do. A row of reel searches ("RECENT_REELS_SEARCHES") has no GRID and stays.
+     */
+    static boolean reelsGrid(@Nullable String module) {
+        if (module == null) return false;
+        boolean reel = false;
+        boolean grid = false;
+        for (String part : module.split("_")) {
+            String word = part.toUpperCase(Locale.ROOT);
+            if (word.equals("REEL") || word.equals("REELS")) reel = true;
+            if (word.equals("GRID")) grid = true;
+        }
+        return reel && grid;
+    }
+
+    /**
+     * Whether a node with no {@code rendered_modules} names the reels grid anywhere in its templates,
+     * or, when it has none to read, in its debug text: a name read whole, in any case, that
+     * {@link #reelsGrid} takes. [spelled] is the debug text when it was already read, null when not.
+     */
+    private static boolean namesReelsGrid(Object node, @Nullable String spelled) {
+        List<String> templates = templates(node);
+        for (String template : templates) {
+            if (holdsReelsGrid(template)) return true;
+        }
+        if (!templates.isEmpty()) return false;
+        return holdsReelsGrid(spelled != null ? spelled : debugText(node));
+    }
+
+    /** Whether [text] holds a name, read whole in any case, that {@link #reelsGrid} takes. */
+    private static boolean holdsReelsGrid(@Nullable String text) {
+        if (text == null) return false;
+        Matcher found = ANY_CASE_NAME.matcher(text);
+        while (found.find()) {
+            if (reelsGrid(found.group())) return true;
+        }
+        return false;
     }
 
     /**

@@ -2166,6 +2166,10 @@ Hides the For you searches Facebook suggests when you open search. Your recent s
 Hide "People you may know" in search	검색에서 "알 수도 있는 사람" 숨기기
 # context: summary of that switch; recent searches are the user's own past searches, and the suggestions as you type are the ones under the search box while typing
 Hides the People you may know row Facebook shows when you open search. Your recent searches and the suggestions as you type stay.	검색을 열 때 Facebook이 표시하는 "알 수도 있는 사람" 줄을 숨겨요. 최근 검색과 입력 중 표시되는 추천은 그대로 남아요.
+# context: switch title under Search; suggested reels are the grid of short videos Facebook shows on the search screen before anything is typed
+Hide suggested reels in search	검색에서 추천 릴스 숨기기
+# context: summary of that switch; recent searches are the user's own past searches, the suggestions as you type are the ones under the search box while typing, and reels in search results are the ones found after typing a search
+Hides the reels Facebook suggests when you open search. Your recent searches, the suggestions as you type and reels in your search results stay.	검색을 열 때 Facebook이 추천하는 릴스를 숨겨요. 최근 검색, 입력 중 표시되는 추천, 검색 결과의 릴스는 그대로 남아요.
 # context: switch title under News feed; People you may know is the list of friend suggestions Facebook shows in its Friends tab below your friend requests, as in Hide "People you may know"
 Hide "People you may know" in the Friends tab	친구 탭에서 "알 수도 있는 사람" 숨기기
 Hides the People you may know list in the Friends tab. Your friend requests stay.	친구 탭의 "알 수도 있는 사람" 목록을 숨겨요. 친구 요청은 그대로 남아요.

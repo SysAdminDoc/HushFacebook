@@ -946,6 +946,10 @@ Hide the gift button on profiles	إخفاء زر الهدية في الملفا�
 Takes the Send a gift button off other people's profiles. Applies the next time you open a profile.	يزيل زر إرسال هدية من الملفات الشخصية للآخرين. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
 Hides the other Meta AI buttons Facebook puts under posts. The post's next button shows instead, if it has one.	يخفي أزرار Meta AI الأخرى التي يضعها فيسبوك تحت المنشورات. يظهر زر المنشور التالي بدلًا منها، إن وُجد.
 Hides the People you may know row Facebook shows when you open search. Your recent searches and the suggestions as you type stay.	يخفي صف الأشخاص الذين قد تعرفهم الذي يعرضه فيسبوك عندما تفتح البحث. عمليات بحثك الأخيرة والاقتراحات أثناء الكتابة تبقى.
+# context: switch title under Search; suggested reels are the grid of short videos Facebook shows on the search screen before anything is typed
+Hide suggested reels in search	إخفاء ريلز المقترحة في البحث
+# context: summary of that switch; recent searches are the user's own past searches, the suggestions as you type are the ones under the search box while typing, and reels in search results are the ones found after typing a search
+Hides the reels Facebook suggests when you open search. Your recent searches, the suggestions as you type and reels in your search results stay.	يخفي ريلز التي يقترحها فيسبوك عندما تفتح البحث. عمليات بحثك الأخيرة والاقتراحات أثناء الكتابة وريلز في نتائج البحث تبقى.
 # context: switch title under News feed; People you may know is the list of friend suggestions Facebook shows in its Friends tab below your friend requests, as in Hide "People you may know"
 Hide "People you may know" in the Friends tab	إخفاء الأشخاص الذين قد تعرفهم في تبويب الأصدقاء
 Hides the People you may know list in the Friends tab. Your friend requests stay.	يخفي قائمة الأشخاص الذين قد تعرفهم في تبويب الأصدقاء. طلبات الصداقة تبقى.

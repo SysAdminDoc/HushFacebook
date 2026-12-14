@@ -315,6 +315,9 @@ final class AppPages {
                 search.addPreference(toggle(context, Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW,
                         L10n.t("Hides the People you may know row Facebook shows when you open search. Your recent "
                                 + "searches and the suggestions as you type stay.")));
+                search.addPreference(toggle(context, Settings.HIDE_SEARCH_REELS,
+                        L10n.t("Hides the reels Facebook suggests when you open search. Your recent searches, the "
+                                + "suggestions as you type and reels in your search results stay.")));
             }
             if (build.contains(PatchFamily.SEARCH_HISTORY)) {
                 search.addPreference(toggle(context, Settings.DONT_SAVE_SEARCH_HISTORY,

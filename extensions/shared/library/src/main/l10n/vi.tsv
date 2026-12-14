@@ -2166,6 +2166,10 @@ Hides the For you searches Facebook suggests when you open search. Your recent s
 Hide "People you may know" in search	Ẩn "Những người bạn có thể biết" trong tìm kiếm
 # context: summary of that switch; recent searches are the user's own past searches, and the suggestions as you type are the ones under the search box while typing
 Hides the People you may know row Facebook shows when you open search. Your recent searches and the suggestions as you type stay.	Ẩn hàng Những người bạn có thể biết mà Facebook hiển thị khi bạn mở tìm kiếm. Các tìm kiếm gần đây và gợi ý khi bạn gõ vẫn giữ nguyên.
+# context: switch title under Search; suggested reels are the grid of short videos Facebook shows on the search screen before anything is typed
+Hide suggested reels in search	Ẩn reel được gợi ý trong tìm kiếm
+# context: summary of that switch; recent searches are the user's own past searches, the suggestions as you type are the ones under the search box while typing, and reels in search results are the ones found after typing a search
+Hides the reels Facebook suggests when you open search. Your recent searches, the suggestions as you type and reels in your search results stay.	Ẩn các reel mà Facebook gợi ý khi bạn mở tìm kiếm. Các tìm kiếm gần đây, gợi ý khi bạn gõ và reel trong kết quả tìm kiếm vẫn giữ nguyên.
 # context: switch title under News feed; People you may know is the list of friend suggestions Facebook shows in its Friends tab below your friend requests, as in Hide "People you may know"
 Hide "People you may know" in the Friends tab	Ẩn "Những người bạn có thể biết" trong tab Bạn bè
 Hides the People you may know list in the Friends tab. Your friend requests stay.	Ẩn danh sách Những người bạn có thể biết trong tab Bạn bè. Lời mời kết bạn của bạn vẫn giữ nguyên.

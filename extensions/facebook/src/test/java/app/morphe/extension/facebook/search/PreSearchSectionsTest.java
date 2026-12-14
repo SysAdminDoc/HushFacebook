@@ -84,12 +84,18 @@ public class PreSearchSectionsTest {
         BaseSettings.DEBUG.resetToDefault();
         Settings.HIDE_SEARCH_FOR_YOU.resetToDefault();
         Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.resetToDefault();
+        Settings.HIDE_SEARCH_REELS.resetToDefault();
         LogBufferManager.clearLogBuffer();
         HookStatus.clear();
     }
 
     private static Tree forYou() {
         return new Tree(PreSearchSections.NULL_STATE_NODE, true, PreSearchSections.FOR_YOU_MODULE);
+    }
+
+    /** The suggested reels grid's node as its rendered_modules names it: the header, then the grid. */
+    private static Tree reelsGrid() {
+        return new Tree(PreSearchSections.NULL_STATE_NODE, true, "SEARCH_HEADER, " + PreSearchSections.REELS_GRID_MODULE);
     }
 
     private static String statusLine() {
@@ -162,6 +168,114 @@ public class PreSearchSectionsTest {
         String line = statusLine();
         assertTrue(line, line.contains(PreSearchSections.HIDDEN_PEOPLE + " 2"));
         assertFalse(line, line.contains(PreSearchSections.HIDDEN + " "));
+    }
+
+    @Test
+    public void theReelsSwitchStartsOffAndOffDrawsTheGrid() {
+        BaseSettings.DEBUG.save(false);
+        assertFalse(Settings.HIDE_SEARCH_REELS.defaultValue);
+        assertTrue(PatchFamily.SUGGESTED_POSTS.switches.contains(Settings.HIDE_SEARCH_REELS));
+        Tree node = reelsGrid();
+        Object module = new Tree("NativeTemplateView", true, null);
+        assertSame(module, PreSearchSections.entry(node, module));
+        assertSame(node, PreSearchSections.node(node));
+        assertEquals("off reads nothing off the node", 0, node.stringReads);
+        assertFalse(statusLine().contains(PreSearchSections.HIDDEN_REELS));
+    }
+
+    @Test
+    public void theReelsSwitchDrawsTheSuggestedReelsGridAsAnEmptyRow() {
+        Settings.HIDE_SEARCH_REELS.save(true);
+        Object module = new Tree("NativeTemplateView", true, null);
+        // Each builder that hands the grid's node over leaves it out.
+        assertNull(PreSearchSections.entry(reelsGrid(), module));
+        assertNull("584 hands over the node alone", PreSearchSections.node(reelsGrid()));
+        assertNull(PreSearchSections.headNode(reelsGrid()));
+        assertNull(PreSearchSections.queryNode(reelsGrid()));
+        // The grid's name alone, or in capitals, is the grid too.
+        assertNull(PreSearchSections.entry(new Tree(PreSearchSections.NULL_STATE_NODE, true, "NULL_STATE_REELS_GRID"), module));
+        // Recent searches, reel searches, For you, People you may know and rows of another type stay.
+        for (String kept : new String[] {"RECENT_SEARCHES", "SEARCH_HEADER", "RECENT_REELS_SEARCHES", "Null_State_Reels",
+                PreSearchSections.FOR_YOU_MODULE, PreSearchSections.PEOPLE_YOU_MAY_KNOW_MODULE}) {
+            assertSame(kept, module, PreSearchSections.entry(new Tree(PreSearchSections.NULL_STATE_NODE, true, kept), module));
+        }
+        assertSame(module, PreSearchSections.entry(new Tree("SearchNullStateUnit", true, PreSearchSections.REELS_GRID_MODULE), module));
+        Tree released = new Tree(PreSearchSections.NULL_STATE_NODE, false, PreSearchSections.REELS_GRID_MODULE);
+        assertSame(module, PreSearchSections.entry(released, module));
+        assertEquals(0, released.stringReads);
+        String line = statusLine();
+        assertTrue(line, line.contains(PreSearchSections.HIDDEN_REELS + " 5"));
+        assertFalse(line, line.contains(PreSearchSections.HIDDEN + " "));
+        assertFalse(line, line.contains(PreSearchSections.HIDDEN_PEOPLE));
+        // Debug logging still names the row Facebook would have drawn.
+        assertTrue(log(), log().contains("rendered_modules=SEARCH_HEADER," + PreSearchSections.REELS_GRID_MODULE));
+    }
+
+    @Test
+    public void forYouAndTheReelsGridEachGoOnlyWithTheirOwnSwitch() {
+        Object module = new Tree("NativeTemplateView", true, null);
+        Settings.HIDE_SEARCH_FOR_YOU.save(true);
+        assertNull(PreSearchSections.entry(forYou(), module));
+        assertSame("For you's switch leaves the reels grid", module, PreSearchSections.entry(reelsGrid(), module));
+        Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.save(true);
+        assertSame("so does People you may know's", module, PreSearchSections.entry(reelsGrid(), module));
+        Settings.HIDE_SEARCH_FOR_YOU.save(false);
+        Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW.save(false);
+        Settings.HIDE_SEARCH_REELS.save(true);
+        assertNull(PreSearchSections.entry(reelsGrid(), module));
+        assertSame("the reels switch leaves For you", module, PreSearchSections.entry(forYou(), module));
+        Settings.HIDE_SEARCH_FOR_YOU.save(true);
+        assertNull(PreSearchSections.entry(forYou(), module));
+        assertNull(PreSearchSections.entry(reelsGrid(), module));
+        String line = statusLine();
+        assertTrue(line, line.contains(PreSearchSections.HIDDEN + " 2"));
+        assertTrue(line, line.contains(PreSearchSections.HIDDEN_REELS + " 2"));
+    }
+
+    @Test
+    public void theQuerysReelsGridIsFoundInItsTemplateOrDebugText() {
+        Settings.HIDE_SEARCH_REELS.save(true);
+        // The grid's name isn't in capitals, so the template's module_name read never holds it.
+        assertNull(PreSearchSections.queryNode(new QueryNode(template("module_name", PreSearchSections.REELS_GRID_MODULE))));
+        assertNull("after the header's own name", PreSearchSections.queryNode(new QueryNode(
+                template("module_name", "SEARCH_HEADER"), nested(template("module_name", PreSearchSections.REELS_GRID_MODULE)))));
+        assertNull(PreSearchSections.queryNode(new QueryNode(row(PreSearchSections.REELS_GRID_MODULE))));
+        QueryNode spelled = new QueryNode();
+        spelled.debugString(spelled("module_name", PreSearchSections.REELS_GRID_MODULE));
+        assertNull(PreSearchSections.queryNode(spelled));
+        // Reel searches and a grid of something else stay, and so does a row with nothing to read.
+        for (String kept : new String[] {"RECENT_REELS_SEARCHES", "Null_State_Photos_Grid", "Null_State_Reels_Grid2"}) {
+            QueryNode node = new QueryNode(template("module_name", kept));
+            assertSame(kept, node, PreSearchSections.queryNode(node));
+        }
+        QueryNode silent = new QueryNode();
+        assertSame(silent, PreSearchSections.queryNode(silent));
+        // A template that reads isn't asked for its debug text.
+        QueryNode visited = new QueryNode(row("VISITED_ENTITIES"));
+        visited.debugString(spelled("module_name", PreSearchSections.REELS_GRID_MODULE));
+        assertSame(visited, PreSearchSections.queryNode(visited));
+        assertEquals(0, visited.debugReads);
+        // A released node's template is never asked for.
+        TreeJNI released = new QueryNode(template("module_name", PreSearchSections.REELS_GRID_MODULE)).releasedTree();
+        assertSame(released, PreSearchSections.queryNode(released));
+        assertFalse(released.readAfterRelease);
+        String line = statusLine();
+        assertTrue(line, line.contains(PreSearchSections.HIDDEN_REELS + " 4"));
+    }
+
+    @Test
+    public void pausedOrBeforeTheSettingsAreReadyDrawsTheReelsGrid() {
+        Settings.HIDE_SEARCH_REELS.save(true);
+        Object module = new Tree("NativeTemplateView", true, null);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(module, PreSearchSections.entry(reelsGrid(), module));
+        Tree node = reelsGrid();
+        assertSame(node, PreSearchSections.queryNode(node));
+        assertTrue("paused keeps Facebook's pick", PreSearchSections.serverPage(true));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertSame(module, PreSearchSections.entry(reelsGrid(), module)));
+        assertNull(PreSearchSections.entry(reelsGrid(), module));
+        assertFalse("the reels switch alone keeps the screen built from rows", PreSearchSections.serverPage(true));
     }
 
     @Test

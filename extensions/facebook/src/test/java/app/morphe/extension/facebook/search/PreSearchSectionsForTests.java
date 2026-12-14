@@ -15,4 +15,11 @@ public final class PreSearchSectionsForTests {
                 PreSearchSections.FOR_YOU_MODULE);
         return PreSearchSections.entry(node, new Object()) == null;
     }
+
+    /** Whether the suggested reels grid's entry is drawn as Facebook's empty row. */
+    public static boolean drawsReelsGridEmpty() {
+        PreSearchSectionsTest.Tree node = new PreSearchSectionsTest.Tree(PreSearchSections.NULL_STATE_NODE, true,
+                "SEARCH_HEADER," + PreSearchSections.REELS_GRID_MODULE);
+        return PreSearchSections.entry(node, new Object()) == null;
+    }
 }

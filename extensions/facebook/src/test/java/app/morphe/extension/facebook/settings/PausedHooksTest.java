@@ -538,6 +538,8 @@ public class PausedHooksTest {
                 SuggestedGroupsCard::hideDiscoverRow,
                 // The search screen draws its For you section as an empty row.
                 PreSearchSectionsForTests::drawsForYouEmpty,
+                // So does the grid of reels it suggests there.
+                PreSearchSectionsForTests::drawsReelsGridEmpty,
                 // The search screen is built from rows where Facebook would draw it as one server page.
                 () -> !PreSearchSections.serverPage(true),
                 // The socket under a post's buttons gets a no for the Related posts list.

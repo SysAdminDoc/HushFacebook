@@ -2052,6 +2052,10 @@ Hides the For you searches Facebook suggests when you open search. Your recent s
 Hide "People you may know" in search	Ocultar “Pessoas que você talvez conheça” na pesquisa
 # context: summary of that switch; recent searches are the user's own past searches, and the suggestions as you type are the ones under the search box while typing
 Hides the People you may know row Facebook shows when you open search. Your recent searches and the suggestions as you type stay.	Oculta a linha de Pessoas que você talvez conheça que o Facebook mostra quando você abre a pesquisa. Suas pesquisas recentes e as sugestões enquanto você digita continuam.
+# context: switch title under Search; suggested reels are the grid of short videos Facebook shows on the search screen before anything is typed
+Hide suggested reels in search	Ocultar Reels sugeridos na pesquisa
+# context: summary of that switch; recent searches are the user's own past searches, the suggestions as you type are the ones under the search box while typing, and reels in search results are the ones found after typing a search
+Hides the reels Facebook suggests when you open search. Your recent searches, the suggestions as you type and reels in your search results stay.	Oculta os Reels que o Facebook sugere quando você abre a pesquisa. Suas pesquisas recentes, as sugestões enquanto você digita e os Reels nos resultados da pesquisa continuam.
 # context: switch title under News feed; People you may know is the list of friend suggestions Facebook shows in its Friends tab below your friend requests, as in Hide "People you may know"
 Hide "People you may know" in the Friends tab	Ocultar “Pessoas que você talvez conheça” na aba Amigos
 Hides the People you may know list in the Friends tab. Your friend requests stay.	Oculta a lista de Pessoas que você talvez conheça na aba Amigos. Suas solicitações de amizade continuam.
