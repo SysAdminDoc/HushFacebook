@@ -70,6 +70,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Speaker above the play button` on, the speaker on a paused reel lines up with the play button's circle now, centered right over it with a small gap. It used to line up the buttons' outer boxes, and each button draws its circle with room around it, so the speaker could sit off center and too far up. (#665)
 * `Play saved videos in a row` no longer gives a little shake as the next saved video starts on phones where Facebook fits a reel inside the screen with black above and below it. The picture shown while that video opens was stretched over the whole player, so it came out bigger than the video and jumped to the video's size when it started. It now sits exactly where the video plays, and a video of another shape, like a wide one, gets its picture fitted the same way Facebook fits the video. (#404)
 * **Tooling:** With Debug logging on, `Show feed reels uncropped` logs each feed video's shapes to four places. An exported report hid longer numbers as ids, so the shape a tall video had before it jumped to 9:16 never showed. (#581)
+* Save all photos on a big album post now finds out how many photos the album really holds, the same way Facebook's own "+20" tile does. When Facebook sent only some of them with the post, the save tells you how many it couldn't reach and that the album has the rest, instead of quietly stopping at 12. When Facebook doesn't say how many there are, it tells you how many photos it's saving. (#702)
 
 ## 0.28.0 (2026-12-12)
 
