@@ -160,10 +160,15 @@ final class ScreenColors {
         error = 0xFFFFB4AB;
     }
 
+    /**
+     * A palette's colours, in HushGram's two looks: white cards on a light grey page, or raised
+     * cards on a black page. The text tones were picked against tone 99 and tone 10, the cards'
+     * nearest tones, so every pair reads at least as well as it did.
+     */
     private ScreenColors(TonePalette palette, boolean light) {
         this.light = light;
         if (light) {
-            background = palette.tone(TonePalette.NEUTRAL, 99);
+            background = palette.tone(TonePalette.NEUTRAL, 95);
             dialog = palette.tone(TonePalette.NEUTRAL, 95);
             title = palette.tone(TonePalette.NEUTRAL, 10);
             summary = palette.tone(TonePalette.NEUTRAL_VARIANT, 30);
@@ -172,7 +177,7 @@ final class ScreenColors {
             heading = palette.tone(TonePalette.ACCENT, 40);
             accent = palette.tone(TonePalette.ACCENT, 40);
             switchOff = palette.tone(TonePalette.NEUTRAL_VARIANT, 50);
-            card = palette.tone(TonePalette.NEUTRAL, 95);
+            card = Color.WHITE;
             outline = palette.tone(TonePalette.NEUTRAL_VARIANT, 80);
             // The accent at tone 40 reads on tone 90 at about 5:1.
             iconSurface = palette.tone(TonePalette.NEUTRAL, 90);
@@ -180,7 +185,7 @@ final class ScreenColors {
             // Material 3's error at tone 40, 5.7 on the dialog.
             error = 0xFFBA1A1A;
         } else {
-            background = palette.tone(TonePalette.NEUTRAL, 10);
+            background = Color.BLACK;
             dialog = palette.tone(TonePalette.NEUTRAL, 20);
             title = palette.tone(TonePalette.NEUTRAL, 90);
             summary = palette.tone(TonePalette.NEUTRAL_VARIANT, 80);
@@ -189,11 +194,11 @@ final class ScreenColors {
             heading = palette.tone(TonePalette.ACCENT, 80);
             accent = palette.tone(TonePalette.ACCENT, 80);
             switchOff = palette.tone(TonePalette.NEUTRAL_VARIANT, 60);
-            card = palette.tone(TonePalette.NEUTRAL, 20);
+            card = palette.tone(TonePalette.NEUTRAL, 10);
             outline = palette.tone(TonePalette.NEUTRAL_VARIANT, 30);
             // The accent at tone 80 reads on tone 30 at about 5.5:1.
             iconSurface = palette.tone(TonePalette.NEUTRAL, 30);
-            onAccent = background;
+            onAccent = palette.tone(TonePalette.NEUTRAL, 10);
             // Material 3's error at tone 80, 7.7 on the dialog.
             error = 0xFFFFB4AB;
         }

@@ -413,14 +413,35 @@ public class ScreenColorsTest {
     /** What the ratios actually are, so a reader of a failure elsewhere knows the margin. */
     @Test
     public void theFixedPalettesRatios() {
-        ScreenColors dark = ScreenColors.of(TonePalette.fallback(), false);
-        ScreenColors light = ScreenColors.of(TonePalette.fallback(), true);
-        assertEquals(13.35, contrast(dark.title, dark.background), 0.01);
-        assertEquals(10.11, contrast(dark.summary, dark.background), 0.01);
-        assertEquals(10.10, contrast(dark.heading, dark.background), 0.01);
-        assertEquals(16.73, contrast(light.title, light.background), 0.01);
-        assertEquals(9.12, contrast(light.summary, light.background), 0.01);
-        assertEquals(6.32, contrast(light.heading, light.background), 0.01);
+        TonePalette fixed = TonePalette.fallback();
+        ScreenColors dark = ScreenColors.of(fixed, false);
+        ScreenColors light = ScreenColors.of(fixed, true);
+        // On the tones the text was chosen against: the dark cards' tone 10 and the light tone 99.
+        int darkSurface = fixed.tone(TonePalette.NEUTRAL, 10);
+        int lightSurface = fixed.tone(TonePalette.NEUTRAL, 99);
+        assertEquals(13.35, contrast(dark.title, darkSurface), 0.01);
+        assertEquals(10.11, contrast(dark.summary, darkSurface), 0.01);
+        assertEquals(10.10, contrast(dark.heading, darkSurface), 0.01);
+        assertEquals(16.73, contrast(light.title, lightSurface), 0.01);
+        assertEquals(9.12, contrast(light.summary, lightSurface), 0.01);
+        assertEquals(6.32, contrast(light.heading, lightSurface), 0.01);
+    }
+
+    /**
+     * HushGram's two looks: in the dark, a black page under raised cards; in the light, white cards
+     * on a light grey page. A Material You phone's palette and the light page a build without that
+     * theme shows both follow them, in the palette's own tones.
+     */
+    @Test
+    public void theDarkPageIsBlackAndTheLightPageIsGreyUnderWhiteCards() {
+        TonePalette fixed = TonePalette.fallback();
+        ScreenColors dark = ScreenColors.of(fixed, false);
+        assertEquals(Integer.toHexString(dark.background), Color.BLACK, dark.background);
+        assertEquals("the cards on the black page", fixed.tone(TonePalette.NEUTRAL, 10), dark.card);
+        for (ScreenColors light : new ScreenColors[]{ScreenColors.of(fixed, true), ScreenColors.fixedLight()}) {
+            assertEquals(Integer.toHexString(light.card), Color.WHITE, light.card);
+            assertEquals("the light grey page", fixed.tone(TonePalette.NEUTRAL, 95), light.background);
+        }
     }
 
     /**

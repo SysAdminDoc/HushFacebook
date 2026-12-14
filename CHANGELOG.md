@@ -39,6 +39,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * Patching is faster and holds a bit less memory. On a desktop run of Facebook 589 with every patch, the patch step went from about 78 seconds to about 46, and the memory still in use once the last patch is done went from 952 MB to 935 MB. When Morphe gets less than 960 MB to work with, as on some phones, the resource table it lets go of between patches is now really freed.
 * Hushfacebook does a little less work while Facebook opens. It no longer sets up its whole list of patch groups on every start just to check whether the tab bar patch is in the build. (#728)
 * The bar at the top of Hushfacebook settings has no line under it anymore, so it runs into the page the way HushGram's does.
+* With the Material You theme, Hushfacebook settings in dark mode sit on a black page under raised cards, as HushGram's do, instead of a dark grey page. The light look, with or without that theme, puts white cards on a light grey page.
 
 ### Fixed
 
