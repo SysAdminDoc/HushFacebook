@@ -11,6 +11,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -153,6 +154,7 @@ public final class TabBarScrollAway {
         builtSeeThrough = null;
         slidOnOurSwitch = false;
         tabsInTopEntry = false;
+        forgetTabBar();
         droppedTop = 0;
         loggedUnder = false;
         reelsList = new WeakReference<>(null);
@@ -165,7 +167,9 @@ public final class TabBarScrollAway {
      * Whether the top bar's scroll-away entry carries the tabs as well, which is how Facebook lays
      * the bars out with the tab bar at the top. That covers a bar Facebook put there itself, on the
      * accounts its server setting gives a top bar, as well as one Put the tab bar at the top moved
-     * (#390). Read from the entries Facebook moves, so false until one has moved.
+     * (#390). Read from the entries Facebook moves, so false until one has moved. Some accounts get
+     * that entry with the tabs along the bottom (#594, #665), so {@link #tabsOnTop} only falls back
+     * on it before the tab bar is laid out.
      */
     private static volatile boolean tabsInTopEntry;
 
@@ -178,9 +182,11 @@ public final class TabBarScrollAway {
         // A reel page sized for tabs on top ran past a list with the tabs at the bottom on the S22
         // (#594), so each change of mind is in the log with the entry behind it.
         if (was != tabsInTopEntry) {
-            boolean onTop = tabsInTopEntry;
-            Logger.printDebug(() -> "Tab bar: Facebook moves " + entry + ", so the tabs are read as "
-                    + (onTop ? "in the top bar" : "not in the top bar"));
+            boolean onTop = tabsOnTop();
+            boolean fromBar = tabBarSeenOnTop != null;
+            Logger.printDebug(() -> "Tab bar: Facebook moves " + entry + ", and the tabs are read as "
+                    + (onTop ? "in the top bar" : "not in the top bar")
+                    + (fromBar ? ", from where the tab bar is laid out" : ", from the entry's name"));
         }
     }
 
@@ -188,6 +194,7 @@ public final class TabBarScrollAway {
     static void mainScreenCreated(Activity screen) {
         mainScreen = new WeakReference<>(screen);
         frontScreen = new WeakReference<>(screen);
+        forgetTabBar();
         ReelsStatusBar.mainScreenCreated(screen);
         if (screen != null) watchScreens(screen.getApplication());
     }
@@ -932,9 +939,73 @@ public final class TabBarScrollAway {
         }
     }
 
-    /** Whether the tabs sit at the top: in the top bar's entry, or moved there by the switch. */
+    /**
+     * Whether the tabs sit at the top. Where the main screen's tab bar is laid out says so first:
+     * Facebook names its top bar's scroll-away entry for the title and the tabs on some accounts
+     * whose tabs sit along the bottom, every tab bar switch off (#594, #665, S22 pass 30, 589: tab
+     * row 2116 to 2274), and read from the name, Reels rows ran past their list under the tab bar
+     * and the corner speaker was clipped. Before the bar is laid out, the top bar's entry or the
+     * switch decide, as before.
+     */
     static boolean tabsOnTop() {
+        Boolean laidOut = tabBarOnTop();
+        if (laidOut != null) return laidOut;
         return tabsInTopEntry || (Settings.TOP_TAB_BAR.get() && !Settings.BOTTOM_TAB_BAR.get());
+    }
+
+    /** The main screen's tab bar, weakly, once found. */
+    private static volatile WeakReference<View> tabBar = new WeakReference<>(null);
+    /** Where that bar was last seen laid out: true in the top half of its window, null before it was. */
+    @Nullable
+    private static volatile Boolean tabBarSeenOnTop;
+    /** When the main screen was last looked through for its tab bar and none was there, so a miss isn't looked for on every layout. */
+    private static volatile long tabBarMissedAt;
+    /** How long a look that found no tab bar stands. */
+    static final long TAB_BAR_LOOK_MS = 1_000;
+    /** How deep the main screen's views are looked through for its tab bar. */
+    private static final int TAB_BAR_LEVELS = 30;
+
+    /**
+     * Whether the main screen's tab bar sits in the top half of its window, from the bar itself, or
+     * null when no bar has been seen laid out on this main screen. A bar seen once keeps its answer
+     * while it's hidden or rebuilt, since the tabs only change sides on a restart. Never throws.
+     */
+    @Nullable
+    static Boolean tabBarOnTop() {
+        try {
+            View bar = tabBar.get();
+            if (bar == null || !bar.isAttachedToWindow()) {
+                bar = null;
+                long now = SystemClock.uptimeMillis();
+                if (tabBarMissedAt == 0 || now - tabBarMissedAt >= TAB_BAR_LOOK_MS) {
+                    Activity screen = mainScreen.get();
+                    Window window = screen == null ? null : screen.getWindow();
+                    View decor = window == null ? null : window.peekDecorView();
+                    bar = decor == null ? null : GroupTabBar.tabBarIn(decor, TAB_BAR_LEVELS);
+                    tabBar = new WeakReference<>(bar);
+                    tabBarMissedAt = bar == null ? now : 0;
+                }
+            }
+            if (bar != null && bar.getHeight() > 0 && bar.getRootView().getHeight() > 0) {
+                boolean onTop = !GroupTabBar.atBottom(bar);
+                Boolean was = tabBarSeenOnTop;
+                tabBarSeenOnTop = onTop;
+                if (was == null || was != onTop) {
+                    Logger.printDebug(() -> "Tab bar: laid out " + (onTop ? "at the top" : "along the bottom")
+                            + " of the main screen, so the tabs are read as " + (onTop ? "on top" : "at the bottom"));
+                }
+            }
+            return tabBarSeenOnTop;
+        } catch (RuntimeException midChange) {
+            return tabBarSeenOnTop;
+        }
+    }
+
+    /** Forgets the tab bar found and where it was, for a new main screen. */
+    private static void forgetTabBar() {
+        tabBar = new WeakReference<>(null);
+        tabBarSeenOnTop = null;
+        tabBarMissedAt = 0;
     }
 
     /** Whether Tab bar while scrolling says Stays on screen: Keep the tab bar on, Hide it while scrolling off. */
@@ -954,7 +1025,7 @@ public final class TabBarScrollAway {
 
     /** {@link #topBarKept(boolean)} for a scroll-away entry: the top bar's, or the one the tabs at the top share with it. */
     private static boolean keptEntry(String entry) {
-        return Settings.KEEP_TOP_BAR.get() || topTabsStay(TITLE_AND_TABS.equals(entry));
+        return Settings.KEEP_TOP_BAR.get() || topTabsStay(TITLE_AND_TABS.equals(entry) && tabsOnTop());
     }
 
     /**

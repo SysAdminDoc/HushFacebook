@@ -712,6 +712,59 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    public void tabsLaidOutAlongTheBottomAreReadAsAtTheBottomWhateverTheTopBarsEntryIsCalled() {
+        // #594, #665, S22 pass 30 on 589: every tab bar switch off, the tab row laid out along the
+        // bottom (2116 to 2274), yet Facebook moved its top bar as the title and tabs entry. Read
+        // from that name, the tabs were on top, so the Reels tab ran its reel under the title bar
+        // and grew each row by the padding it dropped, past the list and under the tab bar.
+        ActivityController<FbMainTabActivity> bottom = onTabWithBarAt(true, new WatchTab(),
+                new FeedTab(), new WatchTab(), new NotificationsTab());
+        try {
+            TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80);
+            TabBarScrollAway.topBarsLetGo();
+            assertFalse("the tabs along the bottom were read as on top from the entry's name", TabBarScrollAway.tabsOnTop());
+            assertEquals("Reels further along a bottom bar keeps Facebook's padding", 150, TabBarScrollAway.pagesTop(150));
+            assertEquals("the row stays Facebook's, inside its list", 2041, TabBarScrollAway.rowFor(2041, -1, 0));
+        } finally {
+            bottom.pause().stop().destroy();
+        }
+
+        TabBarScrollAway.topBarsTakenBack();
+        TabBarScrollAway.forgetBuilt();
+        ActivityController<FbMainTabActivity> top = onTabWithBarAt(false, new FeedTab(),
+                new FeedTab(), new WatchTab(), new NotificationsTab());
+        try {
+            assertTrue("a tab bar laid out at the top", TabBarScrollAway.tabsOnTop());
+            Settings.BOTTOM_TAB_BAR.save(true);
+            assertTrue("where it's laid out wins over the switch until the restart moves it", TabBarScrollAway.tabsOnTop());
+        } finally {
+            top.pause().stop().destroy();
+        }
+
+        TabBarScrollAway.mainScreenCreated(null);
+        assertFalse("with no bar laid out, the switch decides as before", TabBarScrollAway.tabsOnTop());
+    }
+
+    /**
+     * A main screen showing [tab] with Facebook's tab bar laid out along its bottom or top, its tab
+     * bar showing [bar] in order. The caller ends the screen.
+     */
+    private ActivityController<FbMainTabActivity> onTabWithBarAt(boolean atBottom, Object tab, Object... bar) {
+        ActivityController<FbMainTabActivity> controller = Robolectric.buildActivity(FbMainTabActivity.class).create();
+        screen = controller.get();
+        FrameLayout root = new FrameLayout(screen);
+        root.addView(new TabBarContainerLayout(screen), new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 60, atBottom ? Gravity.BOTTOM : Gravity.TOP));
+        screen.setContentView(root);
+        controller.start().resume().visible();
+        shadowOf(Looper.getMainLooper()).idle();
+        screen.currentTab = tab;
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(bar), null);
+        return controller;
+    }
+
+    @Test
     public void theOtherTabsKeepTheirPaddingUnderATopBar() {
         Settings.TOP_TAB_BAR.save(true);
         TabBarScrollAway.topBarsLetGo();
