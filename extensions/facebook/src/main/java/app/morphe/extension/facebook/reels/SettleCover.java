@@ -95,8 +95,9 @@ final class SettleCover {
     }
 
     /**
-     * Black over a whole window, with the picture of the card the chain is moving to on it, cropped
-     * to fill the player where the last video played ({@link SavedPictures#fill}), when there is one.
+     * Black over a whole window, with the picture of the card the chain is moving to on it, in the
+     * player where the last video played and shaped the way it was ({@link SavedPictures#fill}), when
+     * there is one.
      * Black alone when drawing the picture fails.
      */
     static final class Cover extends Drawable {

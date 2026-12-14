@@ -40,9 +40,10 @@ import app.morphe.extension.shared.Utils;
  * one before in the chain's order. A stopped screen's image views can let their images go, so this
  * never waits until later. When the chain moves to one of them, that picture is the one coming
  * ({@link #coming}), and every cover the chain lays (over Saved, and over the screen or window its tap
- * opens, {@link SettleCover}) draws it on black, cropped to fill the player where the last video played
- * ({@link #remember}), so it sits where the video will. A card's picture is its whole image, not the
- * part the card shows (Saved crops 9:16 to 3:4, S22 2026-11-29). A swipe slides it in from
+ * opens, {@link SettleCover}) draws it on black in the player where the last video played
+ * ({@link #remember}), shaped the way that video was ({@link #fill}), so it sits where the video
+ * will. A card's picture is its whole image, not the part the card shows (Saved crops 9:16 to 3:4,
+ * S22 2026-11-29). A swipe slides it in from
  * the opposite edge in step with the video going off ({@link #peek}), so the swipe ends on the next
  * video's picture and the video then takes its place.
  *
@@ -82,9 +83,13 @@ final class SavedPictures {
 
     /**
      * Where the last video the chain looked at played: its player's place in its window, x, y, width
-     * and height, then that window's width and height. Null until one is read.
+     * and height, then that window's width and height, then the video's own place in the player, x,
+     * y, width and height. Null until one is read.
      */
     @Nullable private static volatile int[] player;
+
+    /** How far apart two shapes, width over height, may be and still count as one, as a share of either. */
+    static final float SAME_SHAPE = 0.04f;
 
     /** The swipe pictures, one on each window a swipe was taken on. */
     private static final Map<View, Peek> peeks = new WeakHashMap<>();
@@ -240,7 +245,8 @@ final class SavedPictures {
 
     /**
      * Notes where the biggest video in [root]'s window plays: the place of the view holding it, the
-     * whole player however Facebook shapes the video inside. It's the laid-out place, so a swipe moving
+     * whole player however Facebook shapes the video inside, and the video's own place in it, which
+     * {@link #fill} shapes the next picture by. It's the laid-out place, so a swipe moving
      * the video, or having slid it off, doesn't change it in the Reels viewer. Facebook's list of saved
      * Watch videos lays its videos out again as it scrolls, though, so a swipe there leaves the video
      * cut by the window's top or bottom edge, or the next one coming in from below, and a picture
@@ -265,7 +271,10 @@ final class SavedPictures {
                 x -= view.getScrollX();
                 y -= view.getScrollY();
             }
-            int[] place = {x, y, holder.getWidth(), holder.getHeight(), root.getWidth(), root.getHeight()};
+            int videoX = holder == video ? 0 : video.getLeft() - holder.getScrollX();
+            int videoY = holder == video ? 0 : video.getTop() - holder.getScrollY();
+            int[] place = {x, y, holder.getWidth(), holder.getHeight(), root.getWidth(), root.getHeight(),
+                    videoX, videoY, video.getWidth(), video.getHeight()};
             if (usable(place, root.getWidth(), root.getHeight()) && whole(place)) player = place;
         } catch (Throwable failure) {
             Logger.printDebug(() -> "Saved videos in a row: where the video plays couldn't be read: " + failure);
@@ -293,15 +302,28 @@ final class SavedPictures {
     }
 
     /**
-     * Draws [picture] on black over a window [width] x [height] whose top edge is at [top], cropped
-     * about its middle to fill where the last video played in a window that size ({@link #remember}),
-     * or the whole window before one did, and nothing outside the window.
+     * Draws [picture] on black over a window [width] x [height] whose top edge is at [top], inside the
+     * player where the last video played in a window that size ({@link #remember}), or the whole
+     * window before one did, and nothing outside the player or the window.
+     *
+     * <p>A picture the last video's shape goes where that video played, so the video that takes its
+     * place shows at the same size: Android 11 at 720x1640 fitted a 9:16 reel inside its player (720x1280
+     * at 0,73 in 720x1464 at 0,1), and the picture, cropped to fill the whole player, came out bigger
+     * and jumped to the video's size as it showed, the shake a reporter saw (#404, 2026-12-13). A
+     * picture of another shape is fitted inside the player, centered, when the last video was fitted
+     * there (that phone fitted a 720x720 video at 0,373 and a 720x405 one at 0,530), and otherwise
+     * cropped about its middle to fill it, as a phone that fills the screen with its reels plays them.
      */
     static void fill(Canvas canvas, Bitmap picture, int width, int height, float top) {
         float x = 0;
         float y = 0;
         float right = width;
         float bottom = height;
+        float spotLeft = 0;
+        float spotTop = 0;
+        float spotRight = width;
+        float spotBottom = height;
+        boolean fitted = false;
         int[] place = player;
         if (usable(place, width, height)) {
             x = Math.max(0, place[0]);
@@ -313,13 +335,35 @@ final class SavedPictures {
                 y = 0;
                 right = width;
                 bottom = height;
+            } else {
+                spotLeft = place[0];
+                spotTop = place[1];
+                spotRight = place[0] + place[2];
+                spotBottom = place[1] + place[3];
+                int videoWidth = place[8];
+                int videoHeight = place[9];
+                if (videoWidth > 0 && videoHeight > 0) {
+                    if (sameShape(picture.getWidth() / (float) picture.getHeight(), videoWidth / (float) videoHeight)) {
+                        spotLeft = place[0] + place[6];
+                        spotTop = place[1] + place[7];
+                        spotRight = spotLeft + videoWidth;
+                        spotBottom = spotTop + videoHeight;
+                    } else {
+                        fitted = videoWidth <= place[2] + SavedChain.SAME_PX && videoHeight <= place[3] + SavedChain.SAME_PX
+                                && (videoWidth < place[2] - SavedChain.SAME_PX || videoHeight < place[3] - SavedChain.SAME_PX);
+                    }
+                }
             }
         }
-        float scale = Math.max((right - x) / picture.getWidth(), (bottom - y) / picture.getHeight());
+        float spotWidth = spotRight - spotLeft;
+        float spotHeight = spotBottom - spotTop;
+        float across = spotWidth / picture.getWidth();
+        float down = spotHeight / picture.getHeight();
+        float scale = fitted ? Math.min(across, down) : Math.max(across, down);
         float drawnWidth = picture.getWidth() * scale;
         float drawnHeight = picture.getHeight() * scale;
-        float left = x + (right - x - drawnWidth) / 2f;
-        float drawnTop = top + y + (bottom - y - drawnHeight) / 2f;
+        float left = spotLeft + (spotWidth - drawnWidth) / 2f;
+        float drawnTop = top + spotTop + (spotHeight - drawnHeight) / 2f;
         int saved = canvas.save();
         canvas.clipRect(0, top, width, top + height);
         canvas.drawColor(Color.BLACK);
@@ -327,6 +371,11 @@ final class SavedPictures {
         SPOT.set(left, drawnTop, left + drawnWidth, drawnTop + drawnHeight);
         canvas.drawBitmap(picture, null, SPOT, FILTERED);
         canvas.restoreToCount(saved);
+    }
+
+    /** Whether two shapes, width over height, are within {@link #SAME_SHAPE} of each other. */
+    static boolean sameShape(float one, float other) {
+        return Math.abs(one - other) <= SAME_SHAPE * Math.min(one, other);
     }
 
     /**

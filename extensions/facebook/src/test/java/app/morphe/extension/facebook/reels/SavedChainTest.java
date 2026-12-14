@@ -182,6 +182,18 @@ public class SavedChainTest {
             holder = band;
         }
 
+        /**
+         * Facebook playing the video in a band [height] tall from [top], fitted inside it the way
+         * Android 11 at 720x1640 showed a 9:16 reel (#404, 2026-12-07: 720x1280 at 0,73 in a player of
+         * 720x1464 at 0,1): full width, [videoHeight] tall from [videoTop] in the band, black around it.
+         */
+        void letterbox(int top, int height, int videoTop, int videoHeight) {
+            band(top, height);
+            FrameLayout.LayoutParams fitted = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, videoHeight);
+            fitted.topMargin = videoTop;
+            player.setLayoutParams(fitted);
+        }
+
         /** Facebook laying the video out again on its way, still under the status bar. */
         void refit() {
             FrameLayout.LayoutParams fitted = new FrameLayout.LayoutParams(360, 600);
@@ -1730,6 +1742,77 @@ public class SavedChainTest {
         int x = decor.getWidth() / 2;
         assertEquals("the cover is black above a strip of picture at the bottom", colorOf(2), colorAt(decor, x, decor.getHeight() / 2));
         assertEquals("card 2's picture isn't at the cover's top", colorOf(2), colorAt(decor, x, decor.getHeight() / 8));
+    }
+
+    /**
+     * #404, a reporter on 0.28.0 (Android 11, 720x1640), 2026-12-13: "a small shake is still there"
+     * as each saved video starts. Facebook fits a 9:16 reel inside its player there (720x1280 at 0,73
+     * in a player of 720x1464 at 0,1), so the next picture, cropped to fill the whole player, came out
+     * bigger than the video that took its place and jumped down to the video's size as it showed. A
+     * picture the last video's shape goes where that video played.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aPictureTheLastVideosShapeGoesWhereThatVideoPlayed() {
+        openSaved(6, true, true, -1);
+        press(1);
+        ReelsViewer viewer = openViewer(SAVED, 1, true);
+        SavedChain.bound(new Object());
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        View viewerDecor = viewer.getWindow().getDecorView();
+        // The cards' pictures are 150x120, so a video of that shape across the window.
+        int videoHeight = viewerDecor.getWidth() * CARD_H / CARD_W;
+        viewer.letterbox(20, videoHeight + 120, 60, videoHeight);
+        frame(viewer);
+        int[] video = new int[2];
+        viewer.player.getLocationInWindow(video);
+        assertEquals("the test's video isn't the shape of the cards' pictures", videoHeight, viewer.player.getHeight());
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(viewer.isFinishing());
+        assertTrue(savedCovered());
+        View decor = page.getWindow().getDecorView();
+        int x = decor.getWidth() / 2;
+        assertEquals("card 2's picture isn't where the video played", colorOf(2), colorAt(decor, x, video[1] + videoHeight / 2));
+        assertEquals("the picture is bigger than the video, over the player's black above it", Color.BLACK, colorAt(decor, x, video[1] - 20));
+        assertEquals("the picture is bigger than the video, over the player's black below it", Color.BLACK,
+                colorAt(decor, x, video[1] + videoHeight + 20));
+    }
+
+    /**
+     * #404, 2026-12-07: on that phone Facebook fits a video of any shape inside the player, centered
+     * (720x720 at 0,373 and 720x405 at 0,530 in 720x1464 at 0,1). After a video fitted that way, a
+     * picture of another shape is fitted inside the player the same way, not cropped to fill it.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aPictureOfAnotherShapeIsFittedLikeTheLastVideo() {
+        openSaved(6, true, true, -1);
+        press(1);
+        ReelsViewer viewer = openViewer(SAVED, 1, true);
+        SavedChain.bound(new Object());
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        View viewerDecor = viewer.getWindow().getDecorView();
+        int width = viewerDecor.getWidth();
+        int playerHeight = width * CARD_H / CARD_W + 80;
+        // A wide video, 16:9, centered in the player.
+        int wide = width * 9 / 16;
+        viewer.letterbox(20, playerHeight, (playerHeight - wide) / 2, wide);
+        frame(viewer);
+        int[] player = new int[2];
+        viewer.holder.getLocationInWindow(player);
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(viewer.isFinishing());
+        assertTrue(savedCovered());
+        View decor = page.getWindow().getDecorView();
+        int x = decor.getWidth() / 2;
+        int fitted = width * CARD_H / CARD_W;
+        int pictureTop = player[1] + (playerHeight - fitted) / 2;
+        assertEquals("card 2's picture isn't in the middle of the player", colorOf(2), colorAt(decor, x, player[1] + playerHeight / 2));
+        assertEquals("card 2's picture doesn't reach its fitted top", colorOf(2), colorAt(decor, x, pictureTop + 4));
+        assertEquals("the picture was cropped to fill the player, not fitted in it", Color.BLACK, colorAt(decor, x, pictureTop - 20));
+        assertEquals("the picture was cropped to fill the player, not fitted in it", Color.BLACK, colorAt(decor, x, pictureTop + fitted + 20));
     }
 
     /**
