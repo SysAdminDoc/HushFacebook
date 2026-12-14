@@ -4865,6 +4865,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_photo_carousel", FALSE);
 
     /**
+     * The frame a post's photo, album or video sits in gets rounded corners
+     * ({@link app.morphe.extension.facebook.feed.RoundedFeedMedia}, #690). Off by default. A change
+     * shows on the posts drawn after it.
+     */
+    public static final BooleanSetting ROUNDED_FEED_MEDIA =
+            new BooleanSetting("hushfacebook_rounded_feed_media", FALSE);
+
+    /**
      * Posts, comments and reel captions keep the language they were written in, with Facebook's See
      * translation link under them ({@link app.morphe.extension.facebook.feed.AutoTranslation}). A
      * change shows on the posts, comments and reels drawn after it.

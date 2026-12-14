@@ -243,6 +243,7 @@ public final class SettingsBackup {
             Settings.TRANSLATE_POSTS_BY_THEMSELVES,
             Settings.SEE_WHO_SHARED,
             Settings.PHOTO_CAROUSEL,
+            Settings.ROUNDED_FEED_MEDIA,
             Settings.TURN_OFF_AUTO_TRANSLATION,
             Settings.HIDE_SEE_TRANSLATION,
             Settings.TRANSLATE_EVERY_COMMENT,

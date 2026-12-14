@@ -491,6 +491,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.PHOTO_CAROUSEL,
                         L10n.t("A post with several photos or videos shows them in a row you swipe through, one at a "
                                 + "time, instead of a grid.")));
+                // Read as each post's media frame draws, so a change shows on the posts drawn after it.
+                feed.addPreference(toggle(context, Settings.ROUNDED_FEED_MEDIA,
+                        L10n.t("Gives the photos and videos in posts rounded corners. A change shows on the posts "
+                                + "drawn after it.")));
             }
             if (build.contains(PatchFamily.AUTO_TRANSLATION)) {
                 // Each post, comment and reel reads the answer as it's drawn, so a change shows on the next ones.

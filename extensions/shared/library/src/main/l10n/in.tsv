@@ -1146,6 +1146,8 @@ Adds See who shared to a post's menu. It opens Facebook's list of the people who
 # context: switch title under News feed; a post's photos and videos shown one at a time in a row you swipe, instead of a grid
 Photo carousel	Korsel foto
 A post with several photos or videos shows them in a row you swipe through, one at a time, instead of a grid.	Postingan dengan beberapa foto atau video menampilkannya dalam satu baris yang bisa digeser, satu per satu, bukan dalam bentuk kisi.
+Rounded feed photos and videos	Foto dan video di Kabar Beranda dengan sudut membulat
+Gives the photos and videos in posts rounded corners. A change shows on the posts drawn after it.	Memberi sudut membulat pada foto dan video di kiriman. Perubahan terlihat pada kiriman yang dimuat sesudahnya.
 # context: message shown when tapping that row doesn't open the list
 Couldn't open the list of shares.	Tidak bisa membuka daftar yang membagikan.
 # context: switch title under News feed; the Feeds header is the row at the top of the Feeds tab with Feeds, the menu and search, and the filters under it, All, Favorites, Friends, Groups and Pages

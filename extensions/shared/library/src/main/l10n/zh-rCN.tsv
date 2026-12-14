@@ -1143,6 +1143,8 @@ Adds See who shared to a post's menu. It opens Facebook's list of the people who
 # context: switch title under News feed; a post's photos and videos shown one at a time in a row you swipe, instead of a grid
 Photo carousel	照片轮播
 A post with several photos or videos shows them in a row you swipe through, one at a time, instead of a grid.	包含多张照片或视频的帖子会以可滑动的横排逐张显示，而不是网格。
+Rounded feed photos and videos	动态消息中的照片和视频显示圆角
+Gives the photos and videos in posts rounded corners. A change shows on the posts drawn after it.	让帖子中的照片和视频显示圆角。更改会在之后加载的帖子上生效。
 # context: message shown when tapping that row doesn't open the list
 Couldn't open the list of shares.	无法打开分享列表。
 # context: switch title under News feed; the Feeds header is the row at the top of the Feeds tab with Feeds, the menu and search, and the filters under it, All, Favorites, Friends, Groups and Pages

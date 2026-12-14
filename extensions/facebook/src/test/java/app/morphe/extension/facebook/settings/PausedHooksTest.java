@@ -102,6 +102,7 @@ import app.morphe.extension.facebook.feed.GroupPosts;
 import app.morphe.extension.facebook.feed.HomeBack;
 import app.morphe.extension.facebook.feed.PhotoCarousel;
 import app.morphe.extension.facebook.feed.PhotoUploadForTests;
+import app.morphe.extension.facebook.feed.RoundedFeedMediaForTests;
 import app.morphe.extension.facebook.feed.ReturnRefresh;
 import app.morphe.extension.facebook.feed.FeedGuardForTests;
 import app.morphe.extension.facebook.feed.FullPostText;
@@ -716,9 +717,10 @@ public class PausedHooksTest {
         // A shared post's menu gets the See who shared row below Facebook's.
         probes.put(PatchFamily.WHO_SHARED, Collections.singletonList(WhoSharedForTests::addsARow));
         // The swipeable row's no from its feed check is answered as a yes, and a layout the poster
-        // picked answers that it doesn't apply.
+        // picked answers that it doesn't apply, and a photo post's media frame gets rounded corners (#690).
         probes.put(PatchFamily.PHOTO_CAROUSEL, Arrays.asList(() -> PhotoCarousel.carousel(0),
-                () -> PhotoCarousel.skipLayout("com.facebook.feedplugins.attachments.album.PhotoLayoutFramePlugin")));
+                () -> PhotoCarousel.skipLayout("com.facebook.feedplugins.attachments.album.PhotoLayoutFramePlugin"),
+                RoundedFeedMediaForTests::roundsAFrame));
         // A post marked for automatic translation reads as one to translate on request, the reels
         // footer hears a caption can't be translated by itself, so it asks for nothing, a Reels
         // query asks the server for captions as written, an auto-translated comment reads as one

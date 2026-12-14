@@ -107,6 +107,8 @@ A playback speed you pick in a reel's menu stays for the next reels, after a res
 A playing reel or full-screen video keeps going in a small window when you leave Facebook. Android 12 or later.	ريل قيد التشغيل أو فيديو بملء الشاشة يستمر في نافذة صغيرة عندما تغادر فيسبوك. أندرويد 12 أو أحدث.
 A post with any of these stays, even when it also has a word to hide. One per line, up to %1$d lines, each %2$d to %3$d characters long. A single emoji or Chinese, Japanese or Korean character is enough on its own.	منشور فيه أي من هذه يبقى، حتى لو كان فيه أيضًا كلمة مطلوب إخفاؤها. واحد في كل سطر، حتى %1$d أسطر، كل سطر من %2$d إلى %3$d أحرف. يكفي رمز تعبيري واحد أو حرف صيني أو ياباني أو كوري واحد وحده.
 A post with several photos or videos shows them in a row you swipe through, one at a time, instead of a grid.	منشور فيه عدة صور أو فيديوهات يعرضها في صف تسحبه، واحدًا تلو الآخر، بدلًا من شبكة.
+Rounded feed photos and videos	صور وفيديوهات الخلاصة بزوايا مستديرة
+Gives the photos and videos in posts rounded corners. A change shows on the posts drawn after it.	يعطي الصور والفيديوهات في المنشورات زوايا مستديرة. يظهر التغيير على المنشورات المرسومة بعده.
 A post with this text would be hidden.	منشور بهذا النص سيُخفى.
 A post with this text would stay, because the keep list matches it.	منشور بهذا النص سيبقى، لأن قائمة الاحتفاظ تطابقه.
 A post with this text would stay, because the patterns took too long on it.	منشور بهذا النص سيبقى، لأن الأنماط استغرقت وقتًا طويلًا عليه.

@@ -1146,6 +1146,8 @@ Adds See who shared to a post's menu. It opens Facebook's list of the people who
 # context: switch title under News feed; a post's photos and videos shown one at a time in a row you swipe, instead of a grid
 Photo carousel	Carrusel de fotos
 A post with several photos or videos shows them in a row you swipe through, one at a time, instead of a grid.	Una publicación con varias fotos o videos los muestra en una fila que deslizas, de uno en uno, en lugar de una cuadrícula.
+Rounded feed photos and videos	Fotos y vídeos del feed redondeados
+Gives the photos and videos in posts rounded corners. A change shows on the posts drawn after it.	Da esquinas redondeadas a las fotos y vídeos de las publicaciones. Un cambio se ve en las publicaciones que se carguen después.
 # context: message shown when tapping that row doesn't open the list
 Couldn't open the list of shares.	No se pudo abrir la lista de quienes compartieron.
 # context: switch title under News feed; the Feeds header is the row at the top of the Feeds tab with Feeds, the menu and search, and the filters under it, All, Favorites, Friends, Groups and Pages

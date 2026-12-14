@@ -298,8 +298,8 @@ val photoCarouselPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Photo carousel",
     description = "Shows a post's photos and videos in a row you swipe through, one at a time with a 4/10 count and dots, " +
-        "instead of a grid. " +
-        "Starts off. Turn it on in Hushfacebook settings > News feed.",
+        "instead of a grid. A second switch, Rounded feed photos and videos, gives the photos and videos in posts " +
+        "rounded corners. Both start off. Turn them on in Hushfacebook settings > News feed.",
 ) {
     category("Feed")
     dependsOn(settingsPatch, facebookExtensionPatch)
@@ -344,6 +344,7 @@ val photoCarouselPatch = patch(
         fillPhotoClass(photo.definingClass)
         hookRowDraw()
         hookPhotoLimit()
+        hookRoundedMedia()
         enableStatus("photoCarousel")
     }
 }

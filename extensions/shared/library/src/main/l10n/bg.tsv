@@ -1146,6 +1146,8 @@ Adds See who shared to a post's menu. It opens Facebook's list of the people who
 # context: switch title under News feed; a post's photos and videos shown one at a time in a row you swipe, instead of a grid
 Photo carousel	Въртележка със снимки
 A post with several photos or videos shows them in a row you swipe through, one at a time, instead of a grid.	Публикация с няколко снимки или видеа ги показва в редица, която прелистваш с плъзгане, една по една, вместо в мрежа.
+Rounded feed photos and videos	Заоблени снимки и видеа в новините
+Gives the photos and videos in posts rounded corners. A change shows on the posts drawn after it.	Дава заоблени ъгли на снимките и видеата в публикациите. Промяната се вижда в публикациите, показани след нея.
 # context: message shown when tapping that row doesn't open the list
 Couldn't open the list of shares.	Списъкът със споделяния не можа да се отвори.
 # context: switch title under News feed; the Feeds header is the row at the top of the Feeds tab with Feeds, the menu and search, and the filters under it, All, Favorites, Friends, Groups and Pages

@@ -62,6 +62,7 @@ final class FeedSketches {
         boolean facesOnLike;
         boolean fullName;
         boolean carousel;
+        boolean roundMedia;
         boolean heading;
         float avatarSize = 1;
         int lines = 2;
@@ -167,7 +168,7 @@ final class FeedSketches {
             p.rect(0, y, 58, photoBottom, 2, post.photo);
             p.rect(60, y, 110, photoBottom, 2, post.photo);
         } else if (post.photo != 0) {
-            p.rect(0, y, WIDTH, photoBottom, 0, post.photo);
+            p.rect(0, y, WIDTH, photoBottom, post.roundMedia ? 4 : 0, post.photo);
         }
         if (post.bubble != 0) {
             p.circle(74, photoBottom - 6, 3.6f, post.bubble);
@@ -290,6 +291,14 @@ final class FeedSketches {
         p.rect(0, top, 41, top + 26, 0, p.accent);
         p.rect(43, top, WIDTH, top + 12, 0, p.accent);
         p.rect(43, top + 14, WIDTH, top + 26, 0, p.accent);
+    }
+
+    /** A post's photo with square corners, then rounded. */
+    static void roundedMedia(Phone p, boolean on) {
+        Post post = new Post(p);
+        post.photo = p.accent;
+        post.roundMedia = on;
+        home(p, post);
     }
 
     /** The post's menu on a solid sheet, then on frosted glass with the feed showing through. */
