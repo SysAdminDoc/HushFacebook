@@ -4137,8 +4137,8 @@ final class L10nTableIt {
                 "Le storie che hai gi\u00e0 guardato escono dalla barra delle storie finch\u00e9 non ce n'\u00e8 una nuova. Si applica la prossima volta che Facebook carica la barra.");
         table.put("Stories you've already watched move to the end of the Stories tray, after the ones you haven't. Hide seen stories goes first while it's on. Applies when Facebook next loads the tray.",
                 "Le storie che hai gi\u00e0 guardato vanno alla fine della barra delle storie, dopo quelle che non hai guardato. Nascondi le storie gi\u00e0 viste ha la precedenza quando \u00e8 attivo. Si applica la prossima volta che Facebook carica la barra.");
-        table.put("Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.",
-                "Le storie che hai gi\u00e0 guardato appaiono sbiadite e grigie nella fila delle storie nella Home, cos\u00ec le nuove risaltano. Funziona anche con Guarda le storie in modo anonimo. Si applica la prossima volta che la Home carica le storie.");
+        table.put("Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.",
+                "Le storie che hai gi\u00e0 guardato appaiono sbiadite e grigie nella fila delle storie nella Home, cos\u00ec le nuove risaltano. Funziona anche con Guarda le storie in modo anonimo, e allora anche il cerchio attorno a un'immagine del profilo o nella ricerca diventa grigio quando hai guardato tutte le storie di quella persona o Pagina. La fila delle storie cambia la prossima volta che la Home carica le storie.");
         table.put("Stories: %1$s",
                 "Storie: %1$s");
         table.put("Story",

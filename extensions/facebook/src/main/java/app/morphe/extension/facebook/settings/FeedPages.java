@@ -1031,8 +1031,10 @@ final class FeedPages {
                 if (build.contains(PatchFamily.STORIES_TRAY_CIRCLES)) {
                     stories.addPreference(toggle(context, Settings.GRAY_WATCHED_STORIES,
                             L10n.t("Stories you've already watched show faded and gray in the stories row on Home, so "
-                                    + "the new ones stand out. Works with View stories anonymously too. Applies the next "
-                                    + "time Home loads its stories.")));
+                                    + "the new ones stand out. Works with View stories anonymously too, and then the "
+                                    + "ring on a profile picture or in search also turns gray once you've watched all "
+                                    + "of that person's or Page's stories. The stories row changes the next time Home "
+                                    + "loads its stories.")));
                 }
             }
             if (build.contains(PatchFamily.STORY_AUTO_ADVANCE)) {

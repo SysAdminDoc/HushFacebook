@@ -3032,7 +3032,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	灰显已看过的快拍
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	已看过的快拍会在主页顶部的快拍栏中变淡变灰，让新的快拍更显眼。开启匿名查看快拍时同样有效。下次主页加载快拍时生效。
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	已看过的快拍会在主页顶部的快拍栏中变淡变灰，让新的快拍更显眼。开启匿名查看快拍时同样有效，而且看完某人或某个公共主页的全部快拍后，其头像和搜索结果中的圆环也会变灰。快拍栏在下次主页加载快拍时更新。
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	使用 Hushfacebook 标志
 # context: summary under Use the Hushfacebook logo

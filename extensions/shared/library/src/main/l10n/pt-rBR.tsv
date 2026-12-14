@@ -2923,7 +2923,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	Deixar cinza os stories já vistos
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Os stories que você já viu aparecem apagados e em cinza na linha de stories do Início, para os novos se destacarem. Também funciona com Ver Stories anonimamente. Vale na próxima vez que o Início carregar os stories.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	Os stories que você já viu aparecem apagados e em cinza na linha de stories do Início, para os novos se destacarem. Também funciona com Ver Stories anonimamente, e aí o anel da foto do perfil ou na pesquisa também fica cinza depois que você vê todos os stories daquela pessoa ou Página. A linha de stories muda na próxima vez que o Início carregar os stories.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Usar o logo do Hushfacebook
 # context: summary under Use the Hushfacebook logo
