@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.feed.confirm.profileActionHookPatch
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
@@ -109,7 +110,7 @@ val openMessengerFromTopBarPatch = patch(
     default = true,
 ) {
     category("Chats")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, profileActionHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {

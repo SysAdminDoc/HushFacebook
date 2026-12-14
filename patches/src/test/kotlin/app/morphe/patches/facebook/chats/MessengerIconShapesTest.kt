@@ -8,6 +8,8 @@ import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.feed.confirm.askBeforeLikePatch
+import app.morphe.patches.facebook.feed.confirm.profileActionHookPatch
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
@@ -49,6 +51,16 @@ import org.junit.Test
  * dispatch.
  */
 class MessengerIconShapesTest {
+    @Test
+    fun profileActionHookIsSharedWithoutRequiringEitherOptionalPatch() {
+        val messenger = openMessengerFromTopBarPatch.dependencies
+        val confirmations = askBeforeLikePatch.dependencies
+        assertFalse(askBeforeLikePatch in messenger)
+        assertFalse(openMessengerFromTopBarPatch in confirmations)
+        assertTrue(profileActionHookPatch in messenger)
+        assertTrue(profileActionHookPatch in confirmations)
+    }
+
     private val contextType = "Landroid/content/Context;"
     private val sessionType = "Lcom/facebook/auth/usersession/FbUserSession;"
     private val tapParameters = listOf(

@@ -183,6 +183,18 @@ internal data class Arm(val field: String, val skip: String, val from: String = 
  */
 internal data class LikeHandler(val kind: Int, val method: Method, val arm: Arm? = null, val returnsNull: Boolean = false)
 
+// Both features use the same profile header dispatch. Install it once even when both are selected.
+internal val profileActionHookPatch = patch {
+    dependsOn(facebookExtensionPatch)
+    executeBytecode {
+        try {
+            askBeforeProfileAction()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, leaving profile confirmations and Message taps to Facebook.")
+        }
+    }
+}
+
 /**
  * Asks "Like or unlike this post?" before a tap on Like goes through, with a switch each for posts,
  * reels and comments (#437, #443), "Follow or unfollow this account?" before a tap on Follow in a
@@ -206,7 +218,7 @@ val askBeforeLikePatch = patch(
     // Feed holds 15 already. A like is public, so the guard sits with the other switches that keep a
     // stray tap or a glance from showing up for someone else.
     category("Privacy")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, profileActionHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
@@ -221,11 +233,6 @@ val askBeforeLikePatch = patch(
             askBeforeStoryReaction()
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so a story reaction goes through without asking.")
-        }
-        try {
-            askBeforeProfileAction()
-        } catch (exception: PatchException) {
-            patchLog.warning("${exception.message}, so a tap on Add friend, Follow or Like at the top of a profile goes through without asking.")
         }
         for (trace in COMMENT_REACTION_TRACES) {
             try {
