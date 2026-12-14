@@ -296,7 +296,7 @@ class IndexTest(Repo):
                                                "(com.facebook.katana).\n\n"))
         self.assertIn("Patch the arm64-v8a bundle of Facebook 581.0.0.45.58, build 475215365. The .mpp", description)
 
-    def test_counts_only_facebook_patches_beside_lite(self):
+    def test_counts_facebook_patches_and_names_lite_beside_them(self):
         catalog = patch_list(target("581.0.0.45.58", 475215365))
         lite = [{"name": "Facebook Lite", "packageName": "com.facebook.lite",
                  "targets": [target("542.0.0.7.103", 517801948)]}]
@@ -304,6 +304,12 @@ class IndexTest(Repo):
         write(self.root / "patches-list.json", json.dumps(catalog, indent=2))
         self.assertEqual(release_text.catalog_targets(self.root)[0], 3)
         self.refused(lambda: self.index(summary="It brings 4 patches."), "name 3 patches")
+        self.index()
+        description = json.loads(self.text("patches-bundle.json"))["description"]
+        self.assertIn("(com.facebook.katana). Facebook Lite 542.0.0.7.103 (com.facebook.lite) works too. Run its APK "
+                      "through Hush Unpacker, then patch the APK it makes.", description)
+        self.assertTrue(description.startswith("Hushfacebook v0.2.0 targets Facebook 581.0.0.45.58 (com.facebook.katana)."))
+        self.assertIn("All 3 patches applied to Facebook 581.0.0.45.58", description)
 
     def test_refuses_a_summary_that_names_another_count_or_build(self):
         self.refused(lambda: self.index(summary="It brings 90 patches."), "name 3 patches and Facebook 581.0.0.45.58 alone")

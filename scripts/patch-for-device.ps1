@@ -43,6 +43,10 @@ param(
     # number or a yes/no, so quote a text value that looks like one: 'appName="2026"'.
     [hashtable]$PatchOptions = @{},
     [string]$Apk,
+    # The app to patch when no -Apk is given: Facebook unless this names Facebook Lite
+    # (com.facebook.lite), whose Hush Unpacker copy (-storeless.apk) sits in the fixture folder's lite
+    # subfolder. A given -Apk is patched as the app it is.
+    [string]$TargetApp = '',
     [string]$DesktopJar,
     [string]$Java,
     [string]$Aapt2,
@@ -82,10 +86,13 @@ $catalogPath = Join-Path $root 'patches-list.json'
 if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf)) { throw "No patch list found: $catalogPath" }
 try { $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json }
 catch { throw "Could not read patch list ${catalogPath}: $($_.Exception.Message)" }
-$target = Get-PatchTarget -PatchList $catalog
-if (-not $Apk -and $env:HUSHFACEBOOK_FIXTURE_DIR -and (Test-Path -LiteralPath $env:HUSHFACEBOOK_FIXTURE_DIR -PathType Container)) {
-    $Apk = (Get-ChildItem -LiteralPath $env:HUSHFACEBOOK_FIXTURE_DIR `
-        -File | Where-Object { $_.Name -like "*$($target.PackageVersion)*" -and $_.Extension -in '.apk', '.apkm' } |
+$target = Get-PatchTarget -PatchList $catalog -PackageName $TargetApp
+$fixtureFolder = if ($env:HUSHFACEBOOK_FIXTURE_DIR -and $target.PackageName -eq 'com.facebook.lite') {
+    Join-Path $env:HUSHFACEBOOK_FIXTURE_DIR 'lite' } else { $env:HUSHFACEBOOK_FIXTURE_DIR }
+if (-not $Apk -and $fixtureFolder -and (Test-Path -LiteralPath $fixtureFolder -PathType Container)) {
+    $Apk = (Get-ChildItem -LiteralPath $fixtureFolder `
+        -File | Where-Object { $_.Name -like "*$($target.PackageVersion)*" -and $_.Extension -in '.apk', '.apkm' -and
+            ($target.PackageName -ne 'com.facebook.lite' -or $_.Name -like '*storeless*') } |
         Select-Object -First 1).FullName
 }
 if (-not $Apk -or -not (Test-Path -LiteralPath $Apk -PathType Leaf)) {
@@ -105,9 +112,12 @@ try {
     # Only the copy taken out of a bundle. A plain APK is read where it is and stays there.
     Remove-Item -LiteralPath $stockBase -Force -ErrorAction SilentlyContinue
 }
-if ($stock.package -ne $target.PackageName) {
-    throw "$(Split-Path -Leaf $Apk) is $($stock.package), not the catalog's target $($target.PackageName)."
+if ($TargetApp -and $stock.package -ne $target.PackageName) {
+    throw "$(Split-Path -Leaf $Apk) is $($stock.package), not $($target.PackageName) as -TargetApp says."
 }
+# An -Apk given is patched as the app it is, with only that app's patches: Facebook Lite's share the
+# catalog (#92), and one for the other app would be asked for, never applied, and fail the run.
+$target = Get-PatchTarget -PatchList $catalog -PackageName ([string]$stock.package)
 # Its version code as well: another arm64 build of a declared version has its own dex, and nothing
 # proved the patches on it.
 if (-not (Test-DeclaredBuild -Target $target -VersionName ([string]$stock.versionName) -VersionCode ([string]$stock.versionCode))) {
@@ -134,7 +144,7 @@ if ($staleBundle -and -not $AllowStaleBundle) {
         ':patches:buildAndroid through the governor (or pass -AllowStaleBundle to patch with it as it is).')
 }
 if ($staleBundle) { Write-Warning "[device] -AllowStaleBundle: patching with $bundle although $staleBundle." }
-$names = @($catalog.patches | ForEach-Object { $_.name } | Where-Object { $_ -notin $Exclude })
+$names = @(Get-AppPatchNames -PatchList $catalog -PackageName $target.PackageName | Where-Object { $_ -notin $Exclude })
 foreach ($excluded in $Exclude) {
     if ($excluded -notin ($catalog.patches | ForEach-Object { $_.name })) { throw "No patch named '$excluded' to exclude." }
 }

@@ -2476,7 +2476,7 @@ function Test-StagedReleaseAt {
         return Fail "What commit $short carries can't be read: $($_.Exception.Message)"
     }
     $staged = Test-StagedRelease -Folder $Folder -Version $Version -Expected @{
-        ExpectedPatchNames          = @($list.patches | ForEach-Object { [string]$_.name })
+        ExpectedPatchNames          = @(Get-AppPatchNames -PatchList $list -PackageName $target.PackageName)
         ExpectedPatcherVersion      = $toolchain.PatcherVersion
         ExpectedManagerFloor        = $toolchain.ManagerFloor
         ExpectedPackageName         = $target.PackageName

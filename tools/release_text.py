@@ -45,6 +45,7 @@ from typing import NoReturn
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "SysAdminDoc/Hushfacebook"
 PACKAGE = "com.facebook.katana"
+LITE_PACKAGE = "com.facebook.lite"
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 DASHES = ("—", "–")
 # A bullet with no label is a Facebook change: the repo patches one app, so a "Facebook:" label only
@@ -257,6 +258,16 @@ def catalog_targets(root: Path) -> tuple[int, list[tuple[str, dict]]]:
     facebooks = [patch for patch in patches
                  if any(app.get("packageName") == PACKAGE for app in patch.get("compatibility") or [])]
     return len(facebooks), ordered
+
+
+def lite_target(root: Path) -> str | None:
+    """The newest Facebook Lite build the catalog declares, or None while it has no Lite patch (#92)."""
+    data = json.loads(read(root / "patches-list.json"))
+    patches = data["patches"] if isinstance(data, dict) else data
+    versions = {target["version"] for patch in patches for app in patch.get("compatibility") or []
+                if app.get("packageName") == LITE_PACKAGE
+                for target in app.get("targets") or [] if target.get("version") and not target.get("experimental")}
+    return max(versions, key=version_key) if versions else None
 
 
 def manager_floor(root: Path) -> str:
@@ -478,6 +489,11 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
     # No "newest release" claim: Facebook can ship a newer build before the retarget does (590 did for 0.28.0).
     first = f"Hushfacebook v{version} targets Facebook {newest} ({PACKAGE})"
     first += f", and {spoken(older)} still work." if older else "."
+    lite = lite_target(root)
+    if lite:
+        # "Facebook Lite <build>" stays out of facts_in, which reads "Facebook <build>" as the target.
+        first += (f" Facebook Lite {lite} ({LITE_PACKAGE}) works too. Run its APK through Hush Unpacker, then patch "
+                  "the APK it makes.")
     patch_line = f"Patch the arm64-v8a bundle of Facebook {newest}"
     if "ARM64_V8A" in codes:
         patch_line += f", build {codes['ARM64_V8A']}"

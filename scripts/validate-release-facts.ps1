@@ -1099,7 +1099,7 @@ function Test-ReleaseReceiptHere {
         }
     }
     $receiptCheck = Test-ReleaseReceipt -Receipt $receiptDocument -ExpectedVersion $releaseVersion `
-        -ExpectedPatchNames @($resolvedList.PatchList.patches | ForEach-Object { [string]$_.name }) `
+        -ExpectedPatchNames @(Get-AppPatchNames -PatchList $resolvedList.PatchList -PackageName $receiptTarget.PackageName) `
         -ExpectedPatcherVersion $expectedToolchain.PatcherVersion `
         -ExpectedManagerFloor $expectedToolchain.ManagerFloor `
         -ExpectedPackageName $receiptTarget.PackageName -ExpectedPackageVersions $receiptTarget.PackageVersions `

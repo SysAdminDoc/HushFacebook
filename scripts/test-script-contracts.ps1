@@ -1750,7 +1750,7 @@ try {
     # the unanchored pattern also matched PackageVersions[0], the newest build alone; the release
     # root section below runs the check on a receipt of its own as well.
     $factsSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'validate-release-facts.ps1') -Raw
-    Assert-True ($factsSource -match '-ExpectedPatchNames @\(\$resolvedList\.PatchList\.patches' -and
+    Assert-True ($factsSource -match '-ExpectedPatchNames @\(Get-AppPatchNames -PatchList \$resolvedList\.PatchList ' -and
         $factsSource -match '\$receiptTarget = Get-PatchTarget -PatchList \$resolvedList\.PatchList' -and
         $factsSource -match '-ExpectedPackageName \$receiptTarget\.PackageName' -and
         $factsSource -match '-ExpectedPackageVersions \$receiptTarget\.PackageVersions(?![\w.\[])' -and
@@ -5560,7 +5560,9 @@ try {
     $releaseVersionHere = Get-BundleVersion -Root $releaseRepo
     $releaseCatalog = Get-Content -LiteralPath (Join-Path $releaseRepo 'patches-list.json') -Raw | ConvertFrom-Json
     $releaseTarget = Get-PatchTarget -PatchList $releaseCatalog
-    $releaseNames = @($releaseCatalog.patches | ForEach-Object { [string]$_.name })
+    # The receipt proves Facebook's patches; the bundle carries Facebook Lite's too (#92).
+    $releaseNames = @(Get-AppPatchNames -PatchList $releaseCatalog -PackageName $releaseTarget.PackageName)
+    $releaseBundleNames = @($releaseCatalog.patches | ForEach-Object { [string]$_.name })
     $releaseToolchain = Read-CatalogToolchain -Source 'the release fixture catalog' `
         -Text (Get-Content -LiteralPath (Join-Path $releaseRepo 'gradle/libs.versions.toml') -Raw)
     $releaseReceipt = Join-Path $releaseRepo "release-receipt-$releaseVersionHere.json"
@@ -6985,8 +6987,9 @@ function Invoke-InBuildQueue {
     # Another Meta app at a build the catalog declares. Neither script may hand it to the CLI: each
     # refuses it by name before anything is patched. The builder gets it beside the newest declared
     # build, so every declared build has a fixture and only the package check stands in the way.
-    $otherPackage = 'com.facebook.lite'
-    $otherApkm = Join-Path $fixtures "facebook-lite-$($unproved[0])-arm64-v8a.apkm"
+    # Messenger, since Facebook Lite has patches of its own now (#92) and patch-for-device takes it.
+    $otherPackage = 'com.facebook.orca'
+    $otherApkm = Join-Path $fixtures "messenger-$($unproved[0])-arm64-v8a.apkm"
     New-TestBundleArchive -Path $otherApkm -Entries ([ordered]@{
         'info.json' = "{`"versioncode`":`"$versionCode`"}"
         'base.apk' = Get-FixtureManifest -Build $unproved[0] -Code "$versionCode" -Package $otherPackage })
@@ -6994,7 +6997,8 @@ function Invoke-InBuildQueue {
     Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($fixturePaths[$releaseTarget.PackageVersion], $otherApkm) } $otherRefusal `
         'build-release-receipt.ps1 took a fixture of another package.'
     Assert-True (-not (Test-Path -LiteralPath $javaLog)) 'build-release-receipt.ps1 started the CLI on another package.'
-    Assert-Throws { Invoke-DeviceBuild -Apk $otherApkm } $otherRefusal 'patch-for-device.ps1 took another package.'
+    Assert-Throws { Invoke-DeviceBuild -Apk $otherApkm } "*No patch in patches-list.json is compatible with $otherPackage*" `
+        'patch-for-device.ps1 took another package.'
     Assert-True (-not (Test-Path -LiteralPath $javaLog)) 'patch-for-device.ps1 started the CLI on another package.'
 
     # The builder, the release check and the device build given relative paths, from a location
@@ -7047,7 +7051,7 @@ function Invoke-InBuildQueue {
     Invoke-FixtureGit -Root $releaseRoot -Arguments @('init', '--bare', '--quiet', $publishedRepo) | Out-Null
     Invoke-FixtureGit -Root $releaseRepo -Arguments @('config', "url.$publishedRepo.insteadOf", $indexRepository) | Out-Null
     Invoke-FixtureGit -Root $releaseRepo -Arguments @('push', '--quiet', $publishedRepo, "refs/tags/v$indexVersionHere") | Out-Null
-    Set-Content -LiteralPath (Join-Path $tools 'patch-names.txt') -Encoding ASCII -Value @($releaseNames | ForEach-Object { "Name: $_" })
+    Set-Content -LiteralPath (Join-Path $tools 'patch-names.txt') -Encoding ASCII -Value @($releaseBundleNames | ForEach-Object { "Name: $_" })
     $listJava = Join-Path $tools 'list-java.cmd'
     [System.IO.File]::WriteAllText($listJava, ((@(
         '@echo off',
@@ -7410,7 +7414,7 @@ function Invoke-InBuildQueue {
                     "no bundle built here is compared with the hosted patches-$indexVersionHere.mpp byte for byte",
                     "published bundle is pinned to v$indexVersionHere ($releaseCommit)",
                     'the published bundle carries classes.dex',
-                    "the published bundle carries $($releaseNames.Count) patches, as described",
+                    "the published bundle carries $($releaseBundleNames.Count) patches, as described",
                     "the bundle stamps patcher $($releaseToolchain.PatcherVersion), as the catalog pins",
                     "the receipt proves $($releaseNames.Count) patches on",
                     "the hosted patches-$indexVersionHere.cdx.json is the SBOM the receipt names",

@@ -133,6 +133,21 @@ function Get-PatchTarget {
     }
 }
 
+function Get-AppPatchNames {
+    # The names of the catalog's patches for one app, in catalog order. Facebook Lite's patches share
+    # the catalog (#92), so a run against one app asks for that app's patches only: a patch for the
+    # other app would be asked for, never applied, and fail the run.
+    param(
+        [Parameter(Mandatory = $true)][object]$PatchList,
+        [Parameter(Mandatory = $true)][string]$PackageName
+    )
+
+    return @(@($PatchList.patches) | Where-Object {
+        $null -ne $_ -and $null -ne $_.compatiblePackages -and
+            @($_.compatiblePackages.PSObject.Properties.Name) -ccontains $PackageName
+    } | ForEach-Object { [string]$_.name })
+}
+
 function Test-DeclaredBuild {
     <#
     .SYNOPSIS

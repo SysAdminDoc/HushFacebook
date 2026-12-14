@@ -138,12 +138,9 @@ try {
 } catch {
     throw "Could not read patch list ${PatchList}: $($_.Exception.Message)"
 }
-$expectedTarget = Get-PatchTarget -PatchList $catalog
 if ($names.Count -eq 0 -or @($names | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0) {
     throw "No valid patches listed in $PatchList."
 }
-$dependencyNames = @(Get-PatchDependencyNames -PatchList $catalog -RequestedNames $names)
-Write-Host "[verify] $($names.Count) patches from $(Split-Path -Leaf $Bundle)"
 
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 $workRoot = (Resolve-Path -LiteralPath $WorkDir).Path
@@ -163,9 +160,12 @@ $stockApk = Get-BaseApk -Apk $Apk -Destination (Resolve-WithinRoot -Path (Join-P
 . (Join-Path $PSScriptRoot 'release-receipt.ps1')
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $root
 $stock = Get-ApkManifestFacts -Apk $stockApk -Aapt2 $Aapt2
-if ($stock.package -ne $expectedTarget.PackageName) {
-    throw "$(Split-Path -Leaf $Apk) is $($stock.package), not the catalog's target $($expectedTarget.PackageName)."
-}
+# The app the APK is picks the target and the patches. Facebook Lite's share the catalog (#92), and
+# a patch for the other app would be asked for, never applied, and fail the run.
+$expectedTarget = Get-PatchTarget -PatchList $catalog -PackageName ([string]$stock.package)
+$names = @(Get-AppPatchNames -PatchList $catalog -PackageName $expectedTarget.PackageName)
+$dependencyNames = @(Get-PatchDependencyNames -PatchList $catalog -RequestedNames $names)
+Write-Host "[verify] $($names.Count) patches from $(Split-Path -Leaf $Bundle) for $($expectedTarget.PackageName)"
 if ([string]::IsNullOrWhiteSpace($stock.versionName)) {
     throw "$(Split-Path -Leaf $Apk) carries no versionName, so there is nothing to hold the result to."
 }
