@@ -212,6 +212,7 @@ public final class SettingsBackup {
             Settings.HIDE_COMMENT_REACTIONS,
             Settings.HIDE_COMMENT_REACTION_COUNTS,
             Settings.REACTIONS_ON_LIKE_BUTTON,
+            Settings.LIKE_FACE_WITHOUT_COUNT,
             Settings.HIDE_REACTION_BUBBLES,
             Settings.HIDE_REACTOR_NAMES,
             Settings.SHOW_POST_COMMENT_BUTTON,

@@ -4499,6 +4499,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_reactions_on_like_button", FALSE);
 
     /**
+     * With {@link #REACTIONS_ON_LIKE_BUTTON} on, a Like button with no count, on a post nobody reacted
+     * to or one whose count is hidden, shows the blue Like face the counted posts show instead of
+     * Facebook's plain thumb, or the viewer's own reaction once they react (#541). Off by default. A
+     * change shows on the posts drawn after it.
+     */
+    public static final BooleanSetting LIKE_FACE_WITHOUT_COUNT =
+            new BooleanSetting("hushfacebook_like_face_without_count", FALSE);
+
+    /**
      * The friend bubbles over a post's photo or video, each a friend's picture with the reaction they
      * left, are left out, and the media is drawn as for a post nobody Facebook shows reacted to
      * ({@link app.morphe.extension.facebook.feed.PostPrompts#hideReactionBubbles}, #483). Off by

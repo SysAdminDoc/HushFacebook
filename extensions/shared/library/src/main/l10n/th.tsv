@@ -1987,6 +1987,10 @@ Hides the stacked reaction icons and the reactions count under posts. The space 
 Show reactions on the Like button	แสดงความรู้สึกบนปุ่มถูกใจ
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row
 Moves a post's reaction faces from the end of its button row onto the Like button, right before the count. The Like button likes and reacts as before. A video showing its views there gets one Like face, or your own reaction once you react. Hide the reaction preview on posts overrules it. A change shows on the posts drawn after it.	ย้ายไอคอนความรู้สึกของโพสต์จากท้ายแถวปุ่มไปไว้บนปุ่ม "ถูกใจ" ก่อนตัวเลขพอดี ปุ่ม "ถูกใจ" ยังกดถูกใจและแสดงความรู้สึกได้เหมือนเดิม วิดีโอที่แสดงยอดการดูตรงนั้นจะได้ไอคอนถูกใจหนึ่งอัน หรือความรู้สึกของคุณเองเมื่อคุณแสดงความรู้สึก "ซ่อนการแสดงตัวอย่างความรู้สึกบนโพสต์" มีผลเหนือกว่า การเปลี่ยนแปลงจะเห็นได้ในโพสต์ที่แสดงหลังจากนั้น
+# context: switch title under Feed, after Show reactions on the Like button; the blue Like face on a Like button that shows no count (#541)
+Blue Like on posts with no count	ถูกใจสีน้ำเงินบนโพสต์ที่ไม่มีตัวเลข
+# context: summary of the Blue Like on posts with no count switch under Feed; names the Show reactions on the Like button switch (#541)
+With Show reactions on the Like button on, a post nobody reacted to, or one whose count is hidden, gets the blue Like face on its button like the posts with a count, instead of Facebook's plain thumb. Your own reaction shows there once you react. A change shows on the posts drawn after it.	เมื่อเปิด "แสดงความรู้สึกบนปุ่มถูกใจ" โพสต์ที่ยังไม่มีใครแสดงความรู้สึก หรือโพสต์ที่ซ่อนตัวเลขไว้ จะได้ไอคอนถูกใจสีน้ำเงินบนปุ่มเหมือนโพสต์ที่มีตัวเลข แทนนิ้วโป้งธรรมดาของ Facebook ความรู้สึกของคุณเองจะแสดงตรงนั้นเมื่อคุณแสดงความรู้สึก การเปลี่ยนแปลงจะเห็นได้ในโพสต์ที่แสดงหลังจากนั้น
 # context: switch title under Comments; the reaction preview is the stack of reaction icons in the corner of a comment
 Hide the reaction preview on comments	ซ่อนการแสดงตัวอย่างความรู้สึกในความคิดเห็น
 Hide reaction counts on comments	ซ่อนจำนวนความรู้สึกในความคิดเห็น

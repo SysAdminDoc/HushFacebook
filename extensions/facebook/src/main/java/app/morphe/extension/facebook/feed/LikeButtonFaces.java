@@ -70,7 +70,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>A Like button with no count, on a post nobody reacted to or one whose count is hidden, gets a
  * {@link #NO_COUNT} button: the same icon at the same one face's size in a box one face wide, so it
  * isn't larger than the buttons with a count beside it (#541). It never takes its row's faces, which
- * stay where Facebook put them.
+ * stay where Facebook put them. With Blue Like on posts with no count on, it draws the face the
+ * builders noted, the blue Like or the viewer's reaction, instead of the thumb (#541).
  */
 public final class LikeButtonFaces {
     private LikeButtonFaces() {
@@ -339,6 +340,12 @@ public final class LikeButtonFaces {
      */
     @Nullable
     public static Drawable facesFor(@Nullable Object icon, @Nullable String text) {
+        return facesDrawnWith(icon, text, PATCHED_GLYPHS);
+    }
+
+    /** {@link #facesFor}, with Facebook's thumb drawn through [glyphs]: the patch's helper, or a test's. */
+    @Nullable
+    static Drawable facesDrawnWith(@Nullable Object icon, @Nullable String text, Glyphs glyphs) {
         try {
             if (icon == null || !on()) return null;
             Drawable face;
@@ -347,7 +354,10 @@ public final class LikeButtonFaces {
                 face = likeIcons.get(icon);
             }
             HookStatus.bound(FAMILY, BUTTON);
-            return new Faces(face, hasCount(text) ? countOf(icon) : NO_COUNT, icon, PATCHED_GLYPHS);
+            boolean counted = hasCount(text);
+            // Blue Like on posts with no count (#541): the face it noted goes before Facebook's thumb.
+            boolean faceFirst = !counted && Settings.LIKE_FACE_WITHOUT_COUNT.get();
+            return new Faces(face, counted ? countOf(icon) : NO_COUNT, icon, glyphs, faceFirst);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, BUTTON, failure);
             return null;
@@ -498,9 +508,10 @@ public final class LikeButtonFaces {
      * The Like button's icon while the switch is on: its row's faces, right-aligned against the
      * count, fitted to the icon's box and never larger than the facepile drew them. Until the row has
      * faces to give, the icon Facebook would have shown at one face's size, so a wide box doesn't
-     * blow it up: its thumb glyph, else the face it noted.
-     * Equal to another for the same face, count of faces and icon, so a button drawn again keeps it
-     * and one the viewer just liked doesn't.
+     * blow it up: its thumb glyph, else the face it noted. A button with no count draws the noted face
+     * first while Blue Like on posts with no count is on (#541).
+     * Equal to another for the same face, count of faces, icon and that choice, so a button drawn
+     * again keeps it and one the viewer just liked doesn't.
      */
     static final class Faces extends Drawable {
         @Nullable private final Drawable source;
@@ -510,6 +521,8 @@ public final class LikeButtonFaces {
         /** The icon Facebook built for the button, drawn through [glyphs] when it's a glyph. */
         @Nullable private final Object icon;
         @Nullable private final Glyphs glyphs;
+        /** Whether the noted face goes before Facebook's thumb, on a button with no count (#541). */
+        final boolean faceFirst;
         @Nullable private Drawable glyph;
         private boolean glyphAsked;
         /** Whether this button's first draw with its row's faces has been logged. */
@@ -528,11 +541,17 @@ public final class LikeButtonFaces {
         }
 
         Faces(@Nullable Drawable source, int faces, @Nullable Object icon, @Nullable Glyphs glyphs) {
+            this(source, faces, icon, glyphs, false);
+        }
+
+        Faces(@Nullable Drawable source, int faces, @Nullable Object icon, @Nullable Glyphs glyphs,
+                boolean faceFirst) {
             this.source = source;
             this.face = own(source);
             this.faces = faces;
             this.icon = icon;
             this.glyphs = glyphs;
+            this.faceFirst = faceFirst;
         }
 
         @Nullable
@@ -562,7 +581,7 @@ public final class LikeButtonFaces {
                 logBox("its row's faces " + size(faces.getBounds()) + " from " + hostName(hostOf(faces)), box);
             }
             if (faces != null && drawFaces(canvas, faces, box)) return;
-            Drawable shown = glyphFor(host);
+            Drawable shown = faceFirst && face != null ? face : glyphFor(host);
             if (shown == null) shown = face;
             if (shown == null) {
                 if (!thumbNoted) {
@@ -661,12 +680,13 @@ public final class LikeButtonFaces {
         @Override
         public boolean equals(Object other) {
             return other instanceof Faces && ((Faces) other).source == source && ((Faces) other).faces == faces
-                    && Objects.equals(((Faces) other).icon, icon);
+                    && Objects.equals(((Faces) other).icon, icon) && ((Faces) other).faceFirst == faceFirst;
         }
 
         @Override
         public int hashCode() {
-            return (System.identityHashCode(source) * 31 + faces) * 31 + Objects.hashCode(icon);
+            return ((System.identityHashCode(source) * 31 + faces) * 31 + Objects.hashCode(icon)) * 31
+                    + (faceFirst ? 1 : 0);
         }
     }
 }

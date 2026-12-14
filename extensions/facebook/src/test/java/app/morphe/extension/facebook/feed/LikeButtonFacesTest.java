@@ -193,6 +193,7 @@ public class LikeButtonFacesTest {
     public void restore() {
         PauseForTests.resume();
         Settings.REACTIONS_ON_LIKE_BUTTON.resetToDefault();
+        Settings.LIKE_FACE_WITHOUT_COUNT.resetToDefault();
         Settings.HIDE_POST_REACTIONS.resetToDefault();
         Settings.HIDE_COMMENT_REACTIONS.resetToDefault();
         LikeButtonFaces.clearPending();
@@ -499,6 +500,51 @@ public class LikeButtonFacesTest {
         none.pile.draw(canvas);
         assertEquals("a button with no count took its row's faces", 2, none.pile.drawn);
         assertEquals("the faces moved off the end of a row whose Like button has no count", 0, none.pile.invalidated);
+    }
+
+    /**
+     * #541 (lotslove, 2026-12-13): a post with zero likes, or with its count hidden, showed
+     * Facebook's plain thumb on its Like button while every counted post showed the blue Like face.
+     * With Blue Like on posts with no count on, such a button draws the face its builders noted,
+     * the blue Like or the viewer's own reaction, at the same one face's size. Off, it keeps the
+     * thumb, and a button with a count still shows the thumb until its row's faces turn up.
+     */
+    @Test
+    public void blueLikeOnPostsWithNoCountDrawsTheNotedFaceInsteadOfTheThumb() {
+        Settings.REACTIONS_ON_LIKE_BUTTON.save(true);
+        Glyph icon = new Glyph("thumb");
+        Face like = new Face();
+        Face thumb = new Face();
+        LikeButtonFaces.Glyphs glyphs = (context, drawn) -> thumb;
+        LikeButtonFaces.remember(icon, like);
+        Row row = new Row();
+        Rect box = new Rect(0, 0, Math.round(56 * 0.8f), 56);
+
+        Drawable plain = LikeButtonFaces.facesDrawnWith(icon, "Like", glyphs);
+        plain.setBounds(box);
+        plain.setCallback(row.buttonHost);
+        plain.draw(canvas);
+        assertEquals("off, a button with no count didn't keep Facebook's thumb", 1, thumb.drawn);
+        assertEquals("off, a button with no count drew the Like face", 0, like.drawn);
+
+        Settings.LIKE_FACE_WITHOUT_COUNT.save(true);
+        for (String text : new String[] {"Like", "", null}) {
+            Drawable blue = LikeButtonFaces.facesDrawnWith(icon, text, glyphs);
+            assertNotEquals("a button reading \"" + text + "\" kept the plain thumb's icon", plain, blue);
+            blue.setBounds(box);
+            blue.setCallback(row.buttonHost);
+            int before = like.drawn;
+            blue.draw(canvas);
+            assertEquals("a button reading \"" + text + "\" didn't draw the Like face", before + 1, like.drawn);
+            assertEquals("the Like face on a button with no count isn't one face's size", 45, like.getBounds().width());
+        }
+        assertEquals("a button with no count drew Facebook's thumb too", 1, thumb.drawn);
+
+        Drawable counted = LikeButtonFaces.facesDrawnWith(icon, "12", glyphs);
+        counted.setBounds(0, 0, 135, 56);
+        counted.setCallback(new Row().buttonHost);
+        counted.draw(canvas);
+        assertEquals("a button with a count lost the thumb it shows until its row's faces turn up", 2, thumb.drawn);
     }
 
     @Test

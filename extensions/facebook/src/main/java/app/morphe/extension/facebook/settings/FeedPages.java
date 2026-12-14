@@ -352,6 +352,11 @@ final class FeedPages {
                                 + "right before the count. The Like button likes and reacts as before. A video showing "
                                 + "its views there gets one Like face, or your own reaction once you react. Hide the "
                                 + "reaction preview on posts overrules it. A change shows on the posts drawn after it.")));
+                feed.addPreference(toggle(context, Settings.LIKE_FACE_WITHOUT_COUNT,
+                        L10n.t("With Show reactions on the Like button on, a post nobody reacted to, or one whose count "
+                                + "is hidden, gets the blue Like face on its button like the posts with a count, instead "
+                                + "of Facebook's plain thumb. Your own reaction shows there once you react. A change "
+                                + "shows on the posts drawn after it.")));
                 feed.addPreference(toggle(context, Settings.HIDE_REACTION_BUBBLES,
                         L10n.t("Takes away the friend's picture with a reaction on it that Facebook puts on a photo or "
                                 + "video when a friend reacted. A change shows on the posts drawn after it.")));
