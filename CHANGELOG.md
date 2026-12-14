@@ -27,7 +27,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
-* Hushfacebook supports Facebook 590.1.0.55.111 now, build 708024990 on 64-bit phones and 708024989 on 32-bit ones. 589.0.0.103.55 still works beside it, so you don't have to update Facebook before you patch.
+* Hushfacebook supports Facebook 590.1.0.55.111 now, build 708024990 on 64-bit phones and 708024989 on 32-bit ones. 589.0.0.103.55 still works beside it, so you don't have to update Facebook before you patch. On a 64-bit phone with Android 9 or 10, take 590's build 708024988 and unpack it with Hush Unpacker first.
 * On Facebook 590, `Show the post date on reels` puts the date at the end of a reel's caption. Facebook 590 dropped the line under the author's name where the date used to go, so `Post date after the caption` only shows on 589, where there's still a choice to make.
 * Searching the settings for "friends" or "friends stories" finds `Hide stories from Pages` under Stories. That's the switch that keeps the tray to people's stories, your friends' and your own. It leaves out every Page's stories, the Pages you follow included, and it starts off. (#690)
 * Settings search finds `Tap shows a pause button on feed videos` when you type fullscreen, viewer or inline. That switch keeps a feed video playing where it is when you tap it, instead of opening it full screen. (#715)
@@ -36,6 +36,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Every patch applies to Facebook 590's Android 9 build once Hush Unpacker has unpacked it. `Remove the gap above Marketplace listings` and `Round stories tray` stopped patching it, and `Show feed reels uncropped`, `Hide replies button` and `Hide suggested groups in Discover` were left out with a warning.
 * `3-dot menu order for reels` now puts the rows you list at the top of a reel's More sheet. Facebook splits that sheet into separate cards, and a listed row used to move only within its own card, so Report or Save could stay near the bottom. Each card keeps its number of rows, and Interested, Not interested and Your algorithm stay in the top card. (#705)
 * A feed video held at 2x with `Hold a feed video for 2x` lets go of the press under your finger once it speeds up, so the video doesn't sit under a pale press highlight while you hold still. (Discussion #712)
 * `Instagram links open in` under Links and sharing lists the Instagram apps on your phone on Android 12 and newer, a copy under another package name included. It only offered The app Android picks when Instagram wasn't set to open its own links. If Android still sends Instagram links to the official app or a browser, choose your copy there. (#679)
