@@ -153,7 +153,7 @@ public final class TapToSeek {
             return true;
         }
         // Facebook gets a press on its thumb, then this move and the rest as they come.
-        play(bar, MotionEvent.ACTION_DOWN, thumb.exactCenterX(), event.getEventTime());
+        play(bar, MotionEvent.ACTION_DOWN, pressOnThumb(bar, thumb), event.getEventTime());
         handedOver = true;
         HookStatus.counted(FAMILY, DRAGGED);
         return false;
@@ -162,15 +162,49 @@ public final class TapToSeek {
     /** The held press lifted where it went down: a drag from the thumb to there, lifting a little later. */
     private static void seeksTo(SeekBar bar, MotionEvent event) {
         Rect thumb = thumbBounds(bar);
-        float x = event.getX();
         long at = event.getEventTime();
         release();
         if (thumb == null) return;
-        play(bar, MotionEvent.ACTION_DOWN, thumb.exactCenterX(), at);
+        float press = pressOnThumb(bar, thumb);
+        // The bar moves its thumb by what the drag moves from the press, so a press it takes as off
+        // the thumb's spot by a few pixels is made up for at the far end.
+        float gap = keptGap(bar, press);
+        float x = event.getX() + (bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? gap : -gap);
+        play(bar, MotionEvent.ACTION_DOWN, press, at);
         play(bar, MotionEvent.ACTION_MOVE, x, at);
         lift = new Lift(bar, x);
         Utils.runOnMainThreadDelayed(lift, LIFT_DELAY_MS);
         HookStatus.counted(FAMILY, TAPPED);
+    }
+
+    /**
+     * Where a played drag presses the thumb: the thumb's spot on the track, as Android's SeekBar
+     * measures a press against it, kept within the thumb's drawable, where Facebook's own check
+     * wants a press. The bar keeps the gap between a press on its thumb and that spot for the whole
+     * drag, so a drag pressed on the drawable's middle landed the seek that gap off the finger. 590's
+     * reel bar draws a wide thumb 6 px in, and its middle sat about 110 px right of the spot, so every
+     * tap landed about 10% of the bar short.
+     */
+    private static float pressOnThumb(SeekBar bar, Rect thumb) {
+        return Math.max(thumb.left, Math.min(thumb.right - 1, trackSpot(bar)));
+    }
+
+    /** The thumb's spot as the bar measures a press against it: the left padding and the progress's share of the track. */
+    private static float trackSpot(SeekBar bar) {
+        int track = bar.getWidth() - bar.getPaddingLeft() - bar.getPaddingRight();
+        int range = bar.getMax() - bar.getMin();
+        float share = range <= 0 ? 0f : (bar.getProgress() - bar.getMin()) / (float) range;
+        return bar.getPaddingLeft() + share * track;
+    }
+
+    /**
+     * The gap the bar keeps between a press at [press] and its thumb's spot for the drag that follows,
+     * or 0 when the press is further off than the bar's thumb offset, which it then takes as a press
+     * off the thumb and keeps no gap for.
+     */
+    private static float keptGap(SeekBar bar, float press) {
+        float gap = trackSpot(bar) - press;
+        return Math.abs(gap) > bar.getThumbOffset() ? 0f : gap;
     }
 
     /** Plays the waiting lift now, if there is one. */

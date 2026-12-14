@@ -131,6 +131,57 @@ public class TapToSeekTest {
         assertTrue(line, line != null && line.contains(TapToSeek.TAPPED + " 2"));
     }
 
+    /** A bar [width] px wide with its track [padding] px in on each side and a thumb [thumbWidth] wide, offset [thumbOffset]. */
+    private static SeekBar bar(int max, int progress, int width, int padding, int thumbWidth, int thumbOffset) {
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        ShapeDrawable thumb = new ShapeDrawable();
+        thumb.setIntrinsicWidth(thumbWidth);
+        thumb.setIntrinsicHeight(40);
+        bar.setThumb(thumb);
+        bar.setThumbOffset(thumbOffset);
+        bar.setPadding(padding, 0, padding, 0);
+        bar.setMax(max);
+        bar.setProgress(progress);
+        bar.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(60, View.MeasureSpec.EXACTLY));
+        bar.layout(0, 0, width, 60);
+        return bar;
+    }
+
+    /** Taps [bar] at each x and checks the seek lands under the finger: (x - padding) / track of the max. */
+    private void assertTapsLandUnderTheFinger(SeekBar bar, int padding, int... xs) {
+        int track = bar.getWidth() - 2 * padding;
+        for (int x : xs) {
+            assertTrue(touch(bar, MotionEvent.ACTION_DOWN, x, Y));
+            assertTrue(touch(bar, MotionEvent.ACTION_UP, x, Y));
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TapToSeek.LIFT_DELAY_MS));
+            int expected = Math.round((x - padding) / (float) track * bar.getMax());
+            assertTrue("a tap at " + x + " of " + bar.getWidth() + " should seek to about " + expected + " of " + bar.getMax()
+                    + ", got " + bar.getProgress(), Math.abs(expected - bar.getProgress()) <= bar.getMax() / 100);
+        }
+    }
+
+    /**
+     * Pass 31 on 590 (S22): taps at 80% and 50% of the reel bar landed at 70% and 40%. The bar's thumb
+     * drawable is far wider than the dot it shows and its track starts 6 px in, so the drawable's
+     * middle sits about 110 px right of where the bar measures its thumb, and Android's SeekBar keeps
+     * that gap for the whole drag a tap is played as.
+     */
+    @Test
+    public void aTapLandsUnderTheFingerOnABarWhoseThumbIsWiderThanItsPadding() {
+        Settings.TAP_TO_SEEK.save(true);
+        SeekBar bar = bar(10_000, 0, 1080, 6, 232, 116);
+        assertTapsLandUnderTheFinger(bar, 6, 864, 540, 200, 1000, 60);
+    }
+
+    /** A thumb drawn left of the spot the bar measures it at, by its padding: the drag makes up the gap the bar keeps. */
+    @Test
+    public void aTapLandsUnderTheFingerOnABarWhosePaddingIsWiderThanItsThumb() {
+        Settings.TAP_TO_SEEK.save(true);
+        SeekBar bar = bar(10_000, 2_000, 1080, 60, 40, 20);
+        assertTapsLandUnderTheFinger(bar, 60, 864, 540, 200, 1000);
+    }
+
     /**
      * 583's listener can post its start of a scrub as the drag starts, and a lift played before
      * that ran seeked first, then the start put the video back (#120). The lift waits for it.
