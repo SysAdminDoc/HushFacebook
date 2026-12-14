@@ -181,6 +181,20 @@ public class SettingsThemeTest {
         assertEquals("the card's corners", dp(14), card.getCornerRadii()[0], 0.5f);
     }
 
+    /**
+     * Tiles by meaning: Pause, backup and diagnostics leads with Pause, which the template and
+     * HushGram's Pause and diagnostics give green, with the pause glyph.
+     */
+    @Test public void thePauseCategoryWearsPausesGreen() {
+        assertEquals(0xFF46CC68, tileColor(rowView("section_Pause, backup and diagnostics")));
+        Preference pause = rows().get(position("section_Pause, backup and diagnostics"));
+        // Each glyph is decoded once, so a row wearing it holds this very bitmap.
+        android.graphics.Bitmap glyph = ((android.graphics.drawable.BitmapDrawable) SettingsIcons.icon(
+                org.robolectric.RuntimeEnvironment.getApplication(), SettingsIcons.PAUSE, 0xFFFFFFFF)).getBitmap();
+        assertTrue("the row doesn't wear the pause glyph",
+                glyph == ((android.graphics.drawable.BitmapDrawable) pause.getIcon()).getBitmap());
+    }
+
     /** HushGram's group names: quiet small capitals over each card, lined up with the cards' text. */
     @Test public void theGroupLabelsAreSmallCapsLinedUpWithTheCardsText() {
         for (int group = 0; group < 5; group++) {

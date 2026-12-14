@@ -228,7 +228,7 @@ final class SettingsNavigation extends BaseAdapter {
         section(CategoryGroups.APP, "Set when you patched", L10n.t("Built-in changes"),
                 L10n.t("What the patches you picked always do"), SettingsIcons.PATCHED, L10n.t("Set when you patched"));
         section(CategoryGroups.APP, "Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"),
-                L10n.t("Settings backups and bug reports"), SettingsIcons.TOOLS);
+                L10n.t("Settings backups and bug reports"), SettingsIcons.PAUSE);
         section(CategoryGroups.APP, "About", L10n.t("About"), L10n.t("Version number and licenses"),
                 SettingsIcons.ABOUT);
         for (int group = 0; group < CategoryGroups.COUNT; group++) {
@@ -1221,7 +1221,7 @@ final class SettingsNavigation extends BaseAdapter {
      * waits, the green button under the page stands in for Restart Facebook.
      */
     private void addRows(Section section) {
-        if (SettingsIcons.TOOLS.equals(section.icon)) {
+        if (SettingsIcons.PAUSE.equals(section.icon)) {
             Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
             if (favorites != null) visible.add(favorites);
             if (ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) == 0) visible.add(restartNow);
@@ -1265,7 +1265,7 @@ final class SettingsNavigation extends BaseAdapter {
      */
     private List<Setting<?>> resettable(Section section) {
         List<Setting<?>> settings = new ArrayList<>();
-        if (SettingsIcons.TOOLS.equals(section.icon) || SettingsIcons.PATCHED.equals(section.icon)
+        if (SettingsIcons.PAUSE.equals(section.icon) || SettingsIcons.PATCHED.equals(section.icon)
                 || SettingsIcons.ABOUT.equals(section.icon)) return settings;
         addResettable(section.category, settings);
         return settings;
