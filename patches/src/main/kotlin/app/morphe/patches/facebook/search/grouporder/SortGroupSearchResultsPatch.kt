@@ -87,7 +87,9 @@ internal sealed interface GroupLines {
  * "search-result-" key) draws. The card asks that result for its entity through [entity]
  * (LX/0xyP's GRW, then LX/0xyO's Aoz, an LX/0jnQ). The entity answers what it is through [kind]
  * (GIb, an LX/0jjy) and [typeName], and the lines under its name through [lines], each a call
- * answering something with words and that something's getText (GEY and GS9).
+ * answering something with words and that something's getText (GEY and GS9). The Groups tab shows
+ * each group as a result with buttons (its Join) instead, which the same tree answers through
+ * another call; [wrapped] holds each such way to the same entity result.
  */
 internal class EntityGroupRows(
     override val pages: SearchPages,
@@ -97,7 +99,24 @@ internal class EntityGroupRows(
     val kind: MethodReference,
     val typeName: MethodReference,
     val lines: List<Pair<MethodReference, MethodReference>>,
+    val wrapped: List<WrappedResults> = emptyList(),
 ) : GroupLines
+
+/**
+ * A result with buttons on 590 (#683), named here as on 590 arm64: the tree answers it through
+ * [result] (LX/0H2h's APr, an LX/0y6j), its card (LX/0vNy) reads its items through [list] (GjV),
+ * casts each to [item] (LX/0xyE) and asks it, through [itemResult] (APu), for the entity result
+ * [EntityGroupRows.view] answers on a plain result. [listCall] and [itemCall] are the invoke kinds
+ * [list] and [itemResult] take.
+ */
+internal class WrappedResults(
+    val result: MethodReference,
+    val list: MethodReference,
+    val item: String,
+    val itemResult: MethodReference,
+    val listCall: String,
+    val itemCall: String,
+)
 
 /**
  * How Facebook builds a group result's row from a search module, named here as on 589 arm64:
@@ -149,7 +168,9 @@ internal class GroupRows(
  * results keeps its place.
  *
  * 590 dropped the converter: a group result is an entity card drawn straight from the module's tree
- * ([EntityGroupRows]), so there the stub takes that way to the same lines.
+ * ([EntityGroupRows]), so there the stub takes that way to the same lines. 590's Groups tab draws
+ * each group as a result with buttons around that same entity result (its Join), which the stub
+ * reads too ([WrappedResults]); pass 31 saw that tab keep Facebook's order with no group read.
  */
 @Suppress("unused")
 val sortGroupSearchResultsPatch = patch(
@@ -469,7 +490,7 @@ internal fun BytecodePatchContext.entityGroupRows(): EntityGroupRows {
         classDef.methods.map(Method::readOnly).filterTo(makers) { builds(it, cards.keys) }
     }
 
-    class Way(val tree: FieldReference, val view: MethodReference, val entity: List<MethodReference>)
+    class Way(val maker: Method, val tree: FieldReference, val view: MethodReference, val entity: List<MethodReference>)
     val ways = makers.distinctBy { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" }.flatMap { maker ->
         // Only what the page hands a module's tree to picks a result's card.
         val tree = try {
@@ -480,7 +501,7 @@ internal fun BytecodePatchContext.entityGroupRows(): EntityGroupRows {
         val built = maker.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }.filter { it in cards }.toSet()
         castThenCalled(maker).flatMap { view ->
-            built.mapNotNull { card -> entityRead(cards.getValue(card), view.returnType)?.let { Way(tree, view, it) } }
+            built.mapNotNull { card -> entityRead(cards.getValue(card), view.returnType)?.let { Way(maker, tree, view, it) } }
         }
     }.filter { way ->
         val entity = classDefByOrNull(way.entity.last().returnType) ?: return@filter false
@@ -497,11 +518,65 @@ internal fun BytecodePatchContext.entityGroupRows(): EntityGroupRows {
     val lines = entity.methods.filter { it.parameterTypes.isEmpty() && declaresString(it.returnType, "getText") }
         .map { line -> line to ImmutableMethodReference(line.returnType, "getText", emptyList(), STRING) }
 
+    // The Groups tab's results with buttons, each a way the same picker reads the tree (#683).
+    val wrapped = wrappedResults(way.maker, way.view, cards).map { found ->
+        WrappedResults(found.result, found.list, found.item, found.itemResult, invokeOf(found.list.definingClass),
+            invokeOf(found.item))
+    }
+
     requireReadable(way.tree, "the search module's tree", static = false)
     (listOf(way.view to "a search result", kind to "an entity's kind", typeName to "an entity's type name") +
-        way.entity.map { it to "a result's entity" } + lines.flatMap { (line, text) -> listOf(line to "an entity's line", text to "a line's words") })
+        way.entity.map { it to "a result's entity" } + lines.flatMap { (line, text) -> listOf(line to "an entity's line", text to "a line's words") } +
+        wrapped.flatMap { listOf(it.result to "a result with buttons", it.list to "a result's items", it.itemResult to "an item's result") })
         .forEach { (call, what) -> requireCallable(call, what) }
-    return EntityGroupRows(pages, way.tree, way.view, way.entity, kind, typeName, lines)
+    wrapped.forEach { requirePublicType(it.item, "an item of a result with buttons") }
+    return EntityGroupRows(pages, way.tree, way.view, way.entity, kind, typeName, lines, wrapped)
+}
+
+/** How the stub calls a method of [type]: through the interface when it's one. */
+private fun BytecodePatchContext.invokeOf(type: String): String =
+    if (AccessFlags.INTERFACE.isSet(classDefBy(type).accessFlags)) "invoke-interface" else "invoke-virtual"
+
+private val LIST_TYPES = setOf(IMMUTABLE_LIST, "Ljava/util/List;")
+
+private val INSTANCE_CALLS = arrayOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+
+/**
+ * The results with buttons [picker] reads a module's tree for besides [view] (#683, 590 arm64
+ * LX/0DyQ's render asks LX/0H2h for APr beside APu). Each is asked of the type [view] is, and one of
+ * the cards [picker] builds keeps it in a field and lists its items, asking each for [view]'s result
+ * ([listedResults]). The invoke kinds are left blank for the caller.
+ */
+private fun wrappedResults(picker: Method, view: MethodReference, cards: Map<String, ClassDef>): List<WrappedResults> {
+    val built = picker.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
+        .map { ((it as ReferenceInstruction).reference as TypeReference).type }.filter { it in cards }.toSet()
+    return castThenCalled(picker).filter { smali(it) != smali(view) && it.definingClass == view.definingClass }.flatMap { result ->
+        built.map(cards::getValue).filter { card -> card.fields.any { it.type == result.returnType } }.flatMap { card ->
+            card.methods.map(Method::readOnly).flatMap { listedResults(it, result, view) }
+        }
+    }.distinctBy { listOf(it.result, it.list, it.itemResult).joinToString { call -> smali(call) } + it.item }
+}
+
+/**
+ * Each place in [method] that casts an item to a type and right away asks it, with nothing else,
+ * for [view]'s result, where the last call before it asked of [result]'s answer is a list (590 arm64
+ * LX/0vNy's render: GjV, then a cast to LX/0xyE and its APu).
+ */
+private fun listedResults(method: Method, result: MethodReference, view: MethodReference): List<WrappedResults> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.mapNotNull { at ->
+        if (code[at].opcode != Opcode.CHECK_CAST) return@mapNotNull null
+        val item = ((code[at] as ReferenceInstruction).reference as TypeReference).type
+        val asked = code.getOrNull(at + 1) ?: return@mapNotNull null
+        val ask = callOf(asked, *INSTANCE_CALLS)?.takeIf {
+            it.definingClass == item && it.parameterTypes.isEmpty() && it.returnType == view.returnType &&
+                argumentRegisters(asked) == listOf((code[at] as OneRegisterInstruction).registerA)
+        } ?: return@mapNotNull null
+        val list = (at - 1 downTo 0).firstNotNullOfOrNull { before ->
+            callOf(code[before], *INSTANCE_CALLS)?.takeIf { it.definingClass == result.returnType }
+        }?.takeIf { it.parameterTypes.isEmpty() && it.returnType in LIST_TYPES } ?: return@mapNotNull null
+        WrappedResults(result, list, item, ask, "", "")
+    }
 }
 
 /** Throws unless [type] is a public class of the app, which the stub may cast to and call through. */
@@ -652,7 +727,10 @@ internal fun groupLineSmali(rows: GroupRows): String {
 /**
  * The body of GroupSearchOrder's groupLine for 590's [rows]: for a search module whose tree is a
  * result answering an entity whose kind's type name is [GROUP_TYPE_NAME], the entity's lines, each
- * one's words, joined by newlines; null for any other module. Uses v0 to v3 and the parameter.
+ * one's words, joined by newlines; null for any other module. A tree answering no plain result is
+ * read through each result with buttons in turn ([EntityGroupRows.wrapped]), when that lists exactly
+ * one item, as each group on the Groups tab does (#683); one listing several keeps its place. Uses
+ * v0 to v3 and the parameter.
  */
 internal fun entityGroupLineSmali(rows: EntityGroupRows): String {
     val module = rows.pages.module
@@ -665,7 +743,35 @@ internal fun entityGroupLineSmali(rows: EntityGroupRows): String {
         appendLine("instance-of v1, v0, $view")
         appendLine("if-eqz v1, :none")
         appendLine("check-cast v0, $view")
-        for (call in listOf(rows.view) + rows.entity) {
+        appendLine("invoke-interface { v0 }, ${smali(rows.view)}")
+        appendLine("move-result-object v1")
+        appendLine("if-nez v1, :result")
+        rows.wrapped.forEachIndexed { index, way ->
+            appendLine("invoke-interface { v0 }, ${smali(way.result)}")
+            appendLine("move-result-object v2")
+            appendLine("if-eqz v2, :wrapped_$index")
+            appendLine("${way.listCall} { v2 }, ${smali(way.list)}")
+            appendLine("move-result-object v2")
+            appendLine("if-eqz v2, :wrapped_$index")
+            appendLine("invoke-interface { v2 }, Ljava/util/List;->size()I")
+            appendLine("move-result v3")
+            appendLine("const/4 v1, 0x1")
+            appendLine("if-ne v3, v1, :wrapped_$index")
+            appendLine("const/4 v3, 0x0")
+            appendLine("invoke-interface { v2, v3 }, Ljava/util/List;->get(I)Ljava/lang/Object;")
+            appendLine("move-result-object v2")
+            appendLine("instance-of v3, v2, ${way.item}")
+            appendLine("if-eqz v3, :wrapped_$index")
+            appendLine("check-cast v2, ${way.item}")
+            appendLine("${way.itemCall} { v2 }, ${smali(way.itemResult)}")
+            appendLine("move-result-object v1")
+            appendLine("if-nez v1, :result")
+            appendLine(":wrapped_$index")
+        }
+        appendLine("goto :none")
+        appendLine(":result")
+        appendLine("move-object v0, v1")
+        for (call in rows.entity) {
             appendLine("invoke-interface { v0 }, ${smali(call)}")
             appendLine("move-result-object v0")
             appendLine("if-eqz v0, :none")

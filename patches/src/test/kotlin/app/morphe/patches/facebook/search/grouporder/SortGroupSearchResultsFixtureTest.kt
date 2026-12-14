@@ -16,6 +16,7 @@ import app.morphe.patches.facebook.ads.sponsoredsearch.isRoleEnum
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.words.SEARCH_CARD_KEY
 import app.morphe.patches.facebook.feed.words.builds
+import app.morphe.patches.facebook.feed.words.castThenCalled
 import app.morphe.patches.facebook.search.KEPT_MODULES
 import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.hasPageModulesHook
@@ -165,6 +166,54 @@ class SortGroupSearchResultsFixtureTest {
             listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), code.takeLast(2).map { it.opcode })
     }
 
+    /**
+     * #683, device pass 31 (S22, 590 arm64): the Groups tab shows each group as a result with buttons
+     * (its Join), not a plain result. The card picker (LX/0DyQ;->render) asks the tree for that kind
+     * with another call (LX/0H2h;->APr), and its card (LX/0vNy;) draws the entity of each result it
+     * lists, asking each item for the same result the plain card reads (LX/0xyE;->APu). The stub read
+     * only the plain result, answered null for every group there, and the page kept Facebook's order.
+     * Each such way the picker has, found here from the app, has to be in the stub, in that order.
+     */
+    private fun assertStubReadsResultsWithButtons(
+        name: String,
+        rows: EntityGroupRows,
+        context: BytecodePatchContext,
+        makers: List<ClassDef>,
+        cards: List<ClassDef>,
+    ) {
+        val view = rows.view
+        val pickers = makers.flatMap { it.methods }.filter { method -> castThenCalled(method).any { smali(it) == smali(view) } }
+        val wrapped = pickers.flatMap { picker ->
+            val built = picker.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
+                .map { ((it as ReferenceInstruction).reference as TypeReference).type }.toSet()
+            castThenCalled(picker).filter { smali(it) != smali(view) }.flatMap { result ->
+                cards.filter { card -> card.type in built && card.fields.any { it.type == result.returnType } }.flatMap { card ->
+                    card.methods.flatMap { method ->
+                        val code = method.implementation?.instructions?.toList() ?: emptyList()
+                        code.indices.mapNotNull { at ->
+                            if (code[at].opcode != Opcode.CHECK_CAST) return@mapNotNull null
+                            val item = ((code[at] as ReferenceInstruction).reference as TypeReference).type
+                            val ask = (code.getOrNull(at + 1) as? ReferenceInstruction)?.reference as? MethodReference
+                            ask?.takeIf { it.definingClass == item && it.parameterTypes.isEmpty() && it.returnType == view.returnType }
+                                ?.let { result to it }
+                        }
+                    }
+                }
+            }
+        }.distinctBy { (result, item) -> smali(result) + smali(item) }
+        assertTrue("$name: 590 draws a result with buttons whose results the plain card reads", wrapped.isNotEmpty())
+        val order = with(context) { mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS) }
+        val stubCalls = calls(order.methods.single { it.name == GROUP_LINE_STUB }).map(::smali)
+        for ((result, item) in wrapped) {
+            val asked = stubCalls.indexOf(smali(result))
+            assertTrue(
+                "$name: the stub never reads the group a result with buttons holds (${smali(result)}, then ${smali(item)}), " +
+                    "the way 590's Groups tab shows every group, so no group there was read",
+                asked >= 0 && stubCalls.subList(asked, stubCalls.size).contains(smali(item)),
+            )
+        }
+    }
+
     @Test
     fun `each declared build reads a group result's lines and sorts the page through the shared hook`() {
         val versions = Fixtures.versions()
@@ -292,6 +341,7 @@ class SortGroupSearchResultsFixtureTest {
                 }
                 if (found is EntityGroupRows) with(context) { sortGroupRows(found) }
                 if (found is EntityGroupRows) assertEntityStub(name, module, found, context)
+                if (found is EntityGroupRows) assertStubReadsResultsWithButtons(name, found, context, makers, cards)
 
                 val pageClass = with(context) { mutableClassDefBy(page) }
                 val constructor = pageConstructorOf(pageClass.methods, pageClass.superclass, PATCH)
