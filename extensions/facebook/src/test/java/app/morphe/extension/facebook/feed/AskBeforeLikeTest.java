@@ -14,7 +14,10 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
@@ -31,7 +34,9 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowPackageManager;
 
+import app.morphe.extension.facebook.chats.MessengerIconForTests;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -315,6 +320,49 @@ public class AskBeforeLikeTest {
         }
     }
 
+    public static final class ProfileDetails {
+        public final String profileId;
+
+        ProfileDetails(String id) {
+            profileId = id;
+        }
+    }
+
+    @Test
+    public void profileMessageDoesNotReplaceTheConversationWithAnInbox() {
+        MessengerIconForTests.install();
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        ProfileBar.handle(button, "session", new ProfileDetails("123456789"), "MESSAGE", "surface", false);
+        assertEquals(1, ProfileBar.taps);
+        assertNull(shadowOf(screen).getNextStartedActivity());
+    }
+
+    @Test
+    public void profileMessageUsesTheProfileNotTheThreadOrAnotherAction() {
+        MessengerIconForTests.install();
+        ComponentName links = new ComponentName("com.facebook.orca", "com.facebook.messenger.intents.IntentHandlerActivity");
+        ShadowPackageManager packages = shadowOf(screen.getPackageManager());
+        packages.addActivityIfNotPresent(links);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        filter.addDataScheme("fb-messenger");
+        packages.addIntentFilterForActivity(links, filter);
+        ProfileDetails person = new ProfileDetails("123456789");
+        ProfileBar.handle(button, "session", person, "MESSAGE", "surface", false);
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        ProfileBar.handle(button, "session", person, "LIKE", "MESSAGE", false);
+        ProfileBar.handle(button, "session", new ProfileDetails("1234/other"), "MESSAGE", "surface", false);
+        assertEquals(3, ProfileBar.taps);
+        assertNull(shadowOf(screen).getNextStartedActivity());
+        ProfileBar.handle(button, "session", person, "MESSAGE", "surface", false);
+        assertEquals(3, ProfileBar.taps);
+        Intent opened = shadowOf(screen).getNextStartedActivity();
+        assertEquals(Intent.ACTION_VIEW, opened.getAction());
+        assertEquals("com.facebook.orca", opened.getPackage());
+        assertEquals("fb-messenger://user/123456789", opened.getDataString());
+        assertNull(opened.getExtras());
+    }
+
     private Activity screen;
     private View button;
     private Footer footer;
@@ -348,6 +396,8 @@ public class AskBeforeLikeTest {
         Settings.ASK_BEFORE_FOLLOWING_REELS.resetToDefault();
         Settings.ASK_BEFORE_REACTING_TO_STORIES.resetToDefault();
         Settings.ASK_BEFORE_FOLLOWING_PROFILES.resetToDefault();
+        Settings.OPEN_CHATS_IN_MESSENGER.resetToDefault();
+        MessengerIconForTests.uninstall();
         AskBeforeLike.pauserForTests = null;
         AskBeforeLike.pausedForTests = 0;
         AskBeforeLike.friendForTests = null;

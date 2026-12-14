@@ -402,6 +402,16 @@ public final class MessengerHandoff {
      * didn't vouch for. False leaves Facebook's own launch, on any failure too. Never throws.
      */
     public static boolean openInCopy(@Nullable Context context, @Nullable Intent intent, @Nullable String link) {
+        return openInCopy(context, intent, link, false);
+    }
+
+    /** A profile has no fallback inbox: let Facebook handle the tap if the link cannot open. */
+    public static boolean openProfileChat(Context context, String profileId) {
+        return openInCopy(context, null, "fb-messenger://user/" + profileId, true);
+    }
+
+    private static boolean openInCopy(@Nullable Context context, @Nullable Intent intent, @Nullable String link,
+                                      boolean requireChat) {
         try {
             HookStatus.invoked(FamilyNames.MESSENGER_ICON);
             if (context == null || !Utils.settingsReady() || HushfacebookPause.isPaused()
@@ -429,6 +439,7 @@ public final class MessengerHandoff {
             String messenger = homeScreen.getPackageName();
             Intent open = linkIn(packages, messenger, intent == null ? null : intent.getData());
             if (open == null && link != null && !link.isEmpty()) open = linkIn(packages, messenger, Uri.parse(link));
+            if (open == null && requireChat) return false;
             String opened = open != null ? "its chat link" : "its home screen";
             if (open == null) open = home;
             if (!(context instanceof Activity)) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import app.morphe.extension.facebook.chats.MessengerHandoff;
 import app.morphe.extension.facebook.reels.PostTextSelect;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -155,6 +156,11 @@ public final class AskBeforeLike {
         try {
             HookStatus.invoked(FamilyNames.ASK_BEFORE_LIKE);
             if (replaying || !Utils.settingsReady()) return false;
+            // Message is independent of the confirmation switch. Some profile taps skip the chats gate (#614).
+            if (kind == PROFILE_ACTION && Settings.OPEN_CHATS_IN_MESSENGER.get()
+                    && "MESSAGE".equals(profileType(descriptor, call))) {
+                return openProfileChat(call);
+            }
             BooleanSetting setting = settingOf(kind);
             if (setting == null || !setting.get()) return false;
             String type = kind == PROFILE_ACTION ? profileAsk(descriptor, call) : null;
@@ -215,22 +221,34 @@ public final class AskBeforeLike {
         return (kind >= REEL_FOLLOW && kind <= POST_ATTACHMENT_FOLLOW) || kind == PROFILE_ACTION;
     }
 
-    /**
-     * The type of the profile header tap [call] makes, when it's one to ask about, else null: the
-     * value of the handler's first string parameter, read from the descriptor's own parameters.
-     * FOLLOWING_STATUS and LIKE ask. FRIEND asks only while a request can go out, since Friends,
-     * Requested and Respond open Facebook's own sheet, and not when the status can't be read.
-     */
+    /** Only the first String parameter names the action. Other strings can mention Message too. */
     @Nullable
-    static String profileAsk(String descriptor, Object[] call) throws ReflectiveOperationException {
+    private static Object profileType(String descriptor, Object[] call) throws ReflectiveOperationException {
         Class<?>[] parameters = handler(descriptor).getParameterTypes();
         for (int index = 0; index < parameters.length && index + 1 < call.length; index++) {
-            if (parameters[index] != String.class) continue;
-            Object type = call[index + 1];
-            if (FOLLOWING_STATUS.equals(type) || LIKE.equals(type)) return (String) type;
-            if (FRIEND.equals(type) && CAN_REQUEST.equals(friendship(call))) return FRIEND;
-            return null;
+            if (parameters[index] == String.class) return call[index + 1];
         }
+        return null;
+    }
+
+    /** The third argument is the profile details on 589. Never guess a recipient from a thread key. */
+    private static boolean openProfileChat(Object[] call) throws IllegalAccessException {
+        if (call.length < 4 || !(call[1] instanceof View) || call[3] == null) return false;
+        Object id;
+        try {
+            id = call[3].getClass().getField("profileId").get(call[3]);
+        } catch (NoSuchFieldException missing) {
+            return false;
+        }
+        if (!(id instanceof String) || !((String) id).matches("[1-9][0-9]{3,18}")) return false;
+        return MessengerHandoff.openProfileChat(((View) call[1]).getContext(), (String) id);
+    }
+
+    @Nullable
+    static String profileAsk(String descriptor, Object[] call) throws ReflectiveOperationException {
+        Object type = profileType(descriptor, call);
+        if (FOLLOWING_STATUS.equals(type) || LIKE.equals(type)) return (String) type;
+        if (FRIEND.equals(type) && CAN_REQUEST.equals(friendship(call))) return FRIEND;
         return null;
     }
 
