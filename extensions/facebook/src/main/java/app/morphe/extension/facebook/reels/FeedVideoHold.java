@@ -187,6 +187,11 @@ public final class FeedVideoHold {
     /** The player a hold sped up, weakly, and the speed it played at before. */
     private static WeakReference<Object> heldPlayer = new WeakReference<>(null);
     private static float before = 1f;
+    /**
+     * The hold or lock in {@link #heldPlayer} is a story's. Its lift and the tap ending its lock name
+     * that surface, since the tap's own press resets {@link #stories} first.
+     */
+    private static boolean heldStory;
     /** The video under the finger as it went down, weakly, and the speed it played at then. */
     private static WeakReference<Object> downPlayer = new WeakReference<>(null);
     private static float downSpeed = Float.NaN;
@@ -360,7 +365,7 @@ public final class FeedVideoHold {
                 if (!(atDown < DOUBLE_SPEED - ReelHold.SAME)) {
                     HookStatus.counted(FAMILY, ALREADY_FAST);
                     float was = speed;
-                    Logger.printDebug(() -> "Feed video hold: the video already plays at " + was + "x");
+                    Logger.printDebug(() -> surface(stories) + "the video already plays at " + was + "x");
                     return;
                 }
                 // Facebook's own hold got there first; the press is still this one's.
@@ -369,16 +374,16 @@ public final class FeedVideoHold {
             }
             before = speed;
             heldPlayer = new WeakReference<>(player);
+            heldStory = stories;
             holding = true;
             pulled = false;
             players.speed(player, DOUBLE_SPEED);
             cancelLongPresses(root, x, y);
             ViewGroup view = players.view(player);
             if (view != null) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            HookStatus.counted(FAMILY, stories ? STORY_HELD : HELD);
+            HookStatus.counted(FAMILY, heldStory ? STORY_HELD : HELD);
             float was = speed;
-            Logger.printDebug(() -> (stories ? "Story hold: " : "Feed video hold: ") + DOUBLE_SPEED + "x, the video was at "
-                    + was + "x");
+            Logger.printDebug(() -> surface(heldStory) + DOUBLE_SPEED + "x, the video was at " + was + "x");
             cancelUnderFinger(root);
             // A hold of Facebook's own puts its speed back on that cancel, so this one goes back to 2x after.
             main().removeCallbacks(REASSERT);
@@ -433,7 +438,7 @@ public final class FeedVideoHold {
             Players players = access;
             if (Math.abs(players.speed(player) - DOUBLE_SPEED) < ReelHold.SAME) return;
             players.speed(player, DOUBLE_SPEED);
-            Logger.printDebug(() -> "Feed video hold: back at " + DOUBLE_SPEED + "x after Facebook's own hold let go");
+            Logger.printDebug(() -> surface(heldStory) + "back at " + DOUBLE_SPEED + "x after Facebook's own hold let go");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed video hold", failure);
         }
@@ -461,8 +466,8 @@ public final class FeedVideoHold {
         keptView = new WeakReference<>(view);
         root.getViewTreeObserver().addOnWindowFocusChangeListener(FOCUS);
         view.addOnAttachStateChangeListener(DETACH);
-        HookStatus.counted(FAMILY, stories ? STORY_KEPT : KEPT);
-        Logger.printDebug(() -> (stories ? "Story hold: " : "Feed video hold: ") + "kept at " + DOUBLE_SPEED + "x");
+        HookStatus.counted(FAMILY, heldStory ? STORY_KEPT : KEPT);
+        Logger.printDebug(() -> surface(heldStory) + "kept at " + DOUBLE_SPEED + "x");
         if (!Settings.HIDE_2X_POPUPS.get()) Utils.showToastShort(L10n.t("Locked at 2x. Tap the video to go back."));
     }
 
@@ -493,13 +498,19 @@ public final class FeedVideoHold {
             return;
         }
         float back = before;
+        String surface = surface(heldStory);
         try {
             unwatch();
             access.speed(player, back);
-            Logger.printDebug(() -> "Feed video hold: back to " + back + "x");
+            Logger.printDebug(() -> surface + "back to " + back + "x");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed video let go", failure);
         }
+    }
+
+    /** How the log names a hold's surface: a video story's or a feed video's. */
+    private static String surface(boolean story) {
+        return story ? "Story hold: " : "Feed video hold: ";
     }
 
     /** The views under the press had their long press timed from the same touch, so it would run next: cancels it. */
@@ -698,6 +709,7 @@ public final class FeedVideoHold {
         cancelling = false;
         heldPlayer = new WeakReference<>(null);
         before = 1f;
+        heldStory = false;
         synchronized (players) {
             players.clear();
         }

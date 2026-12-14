@@ -85,6 +85,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * Save all photos on a big album post now saves every photo in the album, not just the 12 or so Facebook sends with the post. It finds out how many the album really holds the same way Facebook's own "+20" tile does, and after you tap it asks Facebook for the rest the way Facebook's photo viewer does when you swipe through the album, one album at a time. It says how many photos it's saving when it starts and how many it saved when it's done. If Facebook stops handing over the rest early, it saves what came and tells you the others are in the album. When Facebook doesn't say how many there are, it tells you how many photos it's saving. (#702)
 * A greyed-out row in Hushfacebook settings no longer shows a dark seam above and below it. Its card keeps its edge, and only the row's text dims.
 * `Tap the bar to seek` lands where your finger tapped on Facebook 590. A tap used to land about a tenth of the bar short. The bar keeps the distance between where it's pressed and the middle of its thumb for the whole drag, and 590 draws a wide thumb, so pressing the thumb's middle threw every tap off by that much.
+* **Tooling:** With Debug logging on, letting go of a video story held with `Hold a video story for 2x`, or tapping to end its lock, logs "Story hold: back to 1.0x". It said "Feed video hold" there, as if a feed video had been held.
 
 ## 0.28.0 (2026-12-12)
 

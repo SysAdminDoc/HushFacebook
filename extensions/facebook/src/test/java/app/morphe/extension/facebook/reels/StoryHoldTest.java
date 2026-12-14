@@ -31,6 +31,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowToast;
 
 import java.time.Duration;
@@ -43,6 +44,7 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
@@ -186,6 +188,41 @@ public class StoryHoldTest {
         String status = statusLine(FamilyNames.HOLD_REEL_FOR_2X);
         assertTrue(status, status.contains(FeedVideoHold.STORY_HELD + " 1"));
         assertFalse(status, status.contains(FeedVideoHold.HELD + " "));
+    }
+
+    /** The debug lines a hold wrote, story or feed video, in order. */
+    private static List<String> holdLines() {
+        List<String> lines = new ArrayList<>();
+        for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+            if (line.msg != null && (line.msg.contains("Story hold:") || line.msg.contains("Feed video hold:"))) lines.add(line.msg);
+        }
+        return lines;
+    }
+
+    @Test
+    public void theLiftAndTheTapEndingALockSayTheStorysSpeedWentBack() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            deliver(event(MotionEvent.ACTION_DOWN, RIGHT));
+            holdLongEnough();
+            deliver(event(MotionEvent.ACTION_UP, RIGHT));
+            // A lock, then the tap on the left that ends it.
+            deliver(event(MotionEvent.ACTION_DOWN, RIGHT));
+            holdLongEnough();
+            int[] below = {RIGHT[0], RIGHT[1] + FeedVideoHold.PULL_TO_KEEP_DP + 10};
+            deliver(event(MotionEvent.ACTION_MOVE, below));
+            deliver(event(MotionEvent.ACTION_UP, below));
+            deliver(event(MotionEvent.ACTION_DOWN, LEFT));
+            deliver(event(MotionEvent.ACTION_UP, LEFT));
+            assertEquals(List.of(2f, 1f, 2f, 1f), sets);
+            List<String> lines = holdLines();
+            assertEquals("each speed going back is the story's: " + lines, 2,
+                    lines.stream().filter(line -> line.contains("Story hold: back to 1.0x")).count());
+            assertTrue("no line names a feed video: " + lines, lines.stream().noneMatch(line -> line.contains("Feed video hold:")));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
     }
 
     @Test
