@@ -55,7 +55,7 @@ manager-floor = "2.11.0"
 #noinspection GradleDependency
 smali = "a68ae1212f"
 # The Android Gradle plugin and Kotlin come from the software.morphe.patches settings plugin
-# (2.3.0 brings AGP 9.5.3 and the Kotlin Gradle plugin 2.4.21); nothing here pins them.
+# (2.3.1 brings AGP 9.5.3 and the Kotlin Gradle plugin 2.4.21); nothing here pins them.
 annotation = "1.11.0"
 gson = "2.15.0"
 # Compile-only for the extension: see extensions/facebook/build.gradle.kts. The settings

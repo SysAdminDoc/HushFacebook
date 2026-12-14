@@ -33,7 +33,8 @@ pluginManagement {
     }
 }
 
-// software.morphe:morphe-patches-gradle-plugin 2.3.0 brings kotlin-gradle-plugin 2.4.21.
+// software.morphe:morphe-patches-gradle-plugin 2.3.1 brings kotlin-gradle-plugin 2.4.21 (2.3.1 only
+// adds configuration cache support in its task actions over 2.3.0).
 // CVE-2026-53914 (GHSA-r937-wjx7-w2jp), a deserialisation flaw in the Kotlin build cache, covers
 // every release before 2.4.20, so Kotlin needs no force here any more;
 // gradle/verification-metadata.xml says which version actually resolved. kotlin-stdlib and
@@ -74,7 +75,7 @@ val allowMavenLocal = providers.gradleProperty("allowMavenLocal")
     .getOrElse(false)
 
 plugins {
-    id("software.morphe.patches") version "2.3.0"
+    id("software.morphe.patches") version "2.3.1"
 }
 
 // The plugin is resolved here, before any project's build script. A project buildEnvironment
