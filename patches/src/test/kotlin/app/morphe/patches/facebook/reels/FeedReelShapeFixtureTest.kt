@@ -88,19 +88,34 @@ class FeedReelShapeFixtureTest {
 
                     val returns = patched.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
                     assertEquals("$name: returns", original.count { it.opcode == Opcode.RETURN }, returns.size)
+                    // 590's Android 9 build keeps the shape in v19 of its instance copy (`LX/0BVj;->A03`,
+                    // read 2026-12-13), past a four-bit invoke, so each hook copies it down first.
+                    val copied = video > 15
+                    assertEquals("$name: the shape sits past v15 only in the Android 9 build's copy",
+                        name.contains("-minapi") && !AccessFlags.STATIC.isSet(shaper.accessFlags), copied)
                     val hooked = mutableSetOf<Int>()
+                    val added = mutableSetOf<Int>()
                     for (index in returns) {
                         val answer = (patched[index] as OneRegisterInstruction).registerA
                         val ask = patched[index - 2]
                         assertEquals("$name: the return at $index isn't handed to the extension",
                             FEED_REEL_SHAPE_HOOK, ask.called()?.let(::described))
                         ask as FiveRegisterInstruction
+                        val shape = if (!copied) video else {
+                            val copy = patched[index - 3]
+                            assertEquals("$name: the shape is copied down before the ask at ${index - 2}", Opcode.MOVE_FROM16, copy.opcode)
+                            copy as TwoRegisterInstruction
+                            assertEquals("$name: from the parameter", video, copy.registerB)
+                            assertTrue("$name: into a low register the return doesn't hand back", copy.registerA <= 15 && copy.registerA != answer)
+                            copy.registerA
+                        }
                         assertEquals("$name: the extension gets the answer and the video's shape",
-                            listOf(answer, video), listOf(ask.registerC, ask.registerD).take(ask.registerCount))
+                            listOf(answer, shape), listOf(ask.registerC, ask.registerD).take(ask.registerCount))
                         assertEquals("$name: the extension's answer isn't returned", Opcode.MOVE_RESULT, patched[index - 1].opcode)
                         assertEquals("$name: the extension's answer register", answer, (patched[index - 1] as OneRegisterInstruction).registerA)
-                        hooked += index - 1
-                        hooked += index
+                        val first = if (copied) index - 3 else index - 2
+                        hooked += (first + 1)..index
+                        added += first until index
                     }
 
                     // Every way to a return goes through the extension: no branch lands past the ask.
@@ -109,10 +124,9 @@ class FeedReelShapeFixtureTest {
                         val to = addresses.indexOf(addresses[index] + (branch as OffsetInstruction).codeOffset)
                         assertTrue("$name: the branch at $index skips the hook at $to", to !in hooked)
                     }
-                    val asks = returns.map { it - 2 }.toSet() + returns.map { it - 1 }
                     assertEquals("$name: the rest is Facebook's",
                         original.map { kind(it.opcode) }.filter { it != Opcode.NOP },
-                        patched.withIndex().filter { it.index !in asks }.map { kind(it.value.opcode) }.filter { it != Opcode.NOP })
+                        patched.withIndex().filter { it.index !in added }.map { kind(it.value.opcode) }.filter { it != Opcode.NOP })
                 }
                 checked += version
             }

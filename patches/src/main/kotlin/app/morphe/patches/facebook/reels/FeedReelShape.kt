@@ -78,15 +78,14 @@ internal fun feedReelShapers(owners: Iterable<ClassDef>): List<Method> =
 
 /**
  * The register holding [helper]'s last parameter, the video's shape, which every return hands to
- * the extension. It has to stay the video's shape to the end and sit low enough for a plain invoke.
- * Throws, naming what differs, otherwise.
+ * the extension. It has to stay the video's shape to the end. Past v15 the hook copies it down
+ * first ([feedReelVideoCopy]). Throws, naming what differs, otherwise.
  */
 internal fun feedReelVideoRegister(helper: Method): Int {
     val implementation = helper.implementation ?: refuseShape("${helper.label()} has no body")
     // The parameters fill the top registers, one each since none is wide, so the last is the top one
     // on an instance copy too.
     val video = implementation.registerCount - 1
-    if (video > 15) refuseShape("${helper.label()} keeps the video's shape in v$video, past what a four-bit invoke reaches")
     val instructions = implementation.instructions.toList()
     if (instructions.any { writesRegister(it, video) }) refuseShape("${helper.label()} overwrites the video's shape in v$video")
     val returns = instructions.filter { it.opcode == Opcode.RETURN }
@@ -97,6 +96,14 @@ internal fun feedReelVideoRegister(helper: Method): Int {
     }
     return video
 }
+
+/**
+ * The low register a return's hook copies the video's shape into when [video] sits past v15, where
+ * a four-bit invoke can't read it: v0, or v1 when the return hands back v0. At a return nothing else
+ * is read again, so the copy overwrites nothing Facebook still needs. Null when [video] is low enough.
+ * 590's Android 9 build keeps the shape in v19 (`LX/0BVj;->A03`, 20 registers, read 2026-12-13).
+ */
+internal fun feedReelVideoCopy(video: Int, answer: Int): Int? = if (video <= 15) null else if (answer == 0) 1 else 0
 
 /**
  * Show feed reels uncropped, off by default: every return of the feed reel's frame helper hands
@@ -115,12 +122,21 @@ internal fun BytecodePatchContext.uncropFeedReels() {
         val returns = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
         for (index in returns.asReversed()) {
             val answer = method.getInstruction<OneRegisterInstruction>(index).registerA
+            val copy = feedReelVideoCopy(video, answer)
             method.addInstructionsAtControlFlowLabel(
                 index,
-                """
-                    invoke-static { v$answer, v$video }, $FEED_REEL_SHAPE_HOOK
-                    move-result v$answer
-                """,
+                if (copy == null) {
+                    """
+                        invoke-static { v$answer, v$video }, $FEED_REEL_SHAPE_HOOK
+                        move-result v$answer
+                    """
+                } else {
+                    """
+                        move/from16 v$copy, v$video
+                        invoke-static { v$answer, v$copy }, $FEED_REEL_SHAPE_HOOK
+                        move-result v$answer
+                    """
+                },
             )
         }
     }
