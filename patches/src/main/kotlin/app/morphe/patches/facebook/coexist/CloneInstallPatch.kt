@@ -290,7 +290,7 @@ internal fun Method.taskAlreadyLabelled(at: Int): Boolean {
  */
 internal fun BytecodePatchContext.labelCloneTasks(): Int {
     val holders = mutableListOf<String>()
-    classDefForEach { if (!it.type.startsWith(EXTENSION_ROOT) && taskLabels(it).isNotEmpty()) holders += it.type }
+    forEachTaskDescriptionClass { if (!it.type.startsWith(EXTENSION_ROOT) && taskLabels(it).isNotEmpty()) holders += it.type }
     var hooked = 0
     for (type in holders.distinct()) {
         val holder = mutableClassDefBy(type)

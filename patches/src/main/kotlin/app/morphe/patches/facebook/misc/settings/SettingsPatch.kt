@@ -18,6 +18,7 @@ import app.morphe.patches.facebook.coexist.MAX_APP_NAME
 import app.morphe.patches.facebook.coexist.TaskLabel
 import app.morphe.patches.facebook.coexist.appLabelPatch
 import app.morphe.patches.facebook.coexist.clonedPackagePatch
+import app.morphe.patches.facebook.coexist.forEachTaskDescriptionClass
 import app.morphe.patches.facebook.coexist.labelsTaskWithAppName
 import app.morphe.patches.facebook.coexist.pickedAppName
 import app.morphe.patches.facebook.coexist.taskLabels
@@ -255,7 +256,7 @@ val settingsPatch = patch(
         // Facebook sets from its brand string. See AppLabel.kt.
         if (pickedAppName(appName) != null) {
             val labels = mutableListOf<TaskLabel>()
-            classDefForEach { if (!it.type.startsWith(EXTENSION_CLASSES)) labels += taskLabels(it) }
+            forEachTaskDescriptionClass { if (!it.type.startsWith(EXTENSION_CLASSES)) labels += taskLabels(it) }
             if (labels.isEmpty()) throw PatchException("Hushfacebook settings, App name: Facebook makes no task description from a label")
             // Highest index first, so the ones before it in the same method stay where they were.
             for (label in labels.sortedByDescending { it.at }) {

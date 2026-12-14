@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.coexist.TASK_LABEL
+import app.morphe.patches.facebook.coexist.forEachTaskDescriptionClass
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.settings.EXTENSION_ROOT
 import app.morphe.util.RegisterLiveness
@@ -97,7 +98,7 @@ internal fun MutableMethod.iconsTaskWithLauncherIcon(at: Int, picture: Int) {
  */
 internal fun BytecodePatchContext.iconTasks(): Int {
     val holders = mutableListOf<String>()
-    classDefForEach { if (!it.type.startsWith(EXTENSION_ROOT) && taskIcons(it).isNotEmpty()) holders += it.type }
+    forEachTaskDescriptionClass { if (!it.type.startsWith(EXTENSION_ROOT) && taskIcons(it).isNotEmpty()) holders += it.type }
     var hooked = 0
     for (type in holders.distinct()) {
         val holder = mutableClassDefBy(type)

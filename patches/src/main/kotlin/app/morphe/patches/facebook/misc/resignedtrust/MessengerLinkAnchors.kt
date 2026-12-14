@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -132,7 +133,8 @@ internal fun BytecodePatchContext.findMessengerLinkAnchors(): MessengerLinkAncho
  */
 internal fun BytecodePatchContext.sessionLookup(): Method {
     val lookups = mutableListOf<Pair<Method, String>>()
-    classDefForEach { classDef ->
+    // A lookup answers the FbUserSession, so only the classes naming it are read (the reference index).
+    classDefForEachReferencing(types = listOf(FB_USER_SESSION)) { classDef ->
         classDef.methods.forEach { method -> sessionLookupEnd(classDef, method)?.let { lookups += method to it } }
     }
     if (lookups.isEmpty()) missing("found no public static (Context) lookup of the FbUserSession")

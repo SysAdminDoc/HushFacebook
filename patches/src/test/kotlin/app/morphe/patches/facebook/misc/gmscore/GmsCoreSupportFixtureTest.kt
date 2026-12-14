@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.misc.gmscore
 
 import app.morphe.Fixtures
+import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,6 +46,14 @@ class GmsCoreSupportFixtureTest {
                 for (text in GMS_CORE_REQUIRED_TEXTS) {
                     assertTrue("${bundle.name}: $text kept", gmsCoreText(text) in rewritten)
                 }
+                // The patch reads only the bodies the indexes hand it, which has to plan the same edits.
+                val indexed = PatchContexts.of(classes).planGmsCore()
+                fun Method.at() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+                assertEquals("${bundle.name}: the indexed plan's texts",
+                    plan.texts.map { Triple(it.method.at(), it.index, it.text) }, indexed.texts.map { Triple(it.method.at(), it.index, it.text) })
+                assertEquals("${bundle.name}: the indexed plan's fields", plan.fields, indexed.fields)
+                assertEquals("${bundle.name}: the indexed plan's checks",
+                    listOf(plan.availability.at(), plan.frameworkProvider.at()), listOf(indexed.availability.at(), indexed.frameworkProvider.at()))
                 checked += version
             }
         }

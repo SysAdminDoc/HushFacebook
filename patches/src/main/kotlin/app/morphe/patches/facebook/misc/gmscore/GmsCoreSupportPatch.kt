@@ -10,6 +10,7 @@
  */
 package app.morphe.patches.facebook.misc.gmscore
 
+import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -24,6 +25,7 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import app.morphe.util.readOnly
@@ -400,9 +402,10 @@ internal data class GmsCorePlan(
  * - Every const-string outside Hushfacebook's own classes that [gmsCoreText] rewrites, and every static String
  *   field value it rewrites.
  *
+ * Every class's static fields are read, and the bodies of the classes [readsBodies] picks, all of them unless told.
  * Bodies are read without building the patcher's editable copy ([readOnly]); the plan keeps those read-only views.
  */
-internal fun planGmsCore(classes: Iterable<ClassDef>): GmsCorePlan {
+internal fun planGmsCore(classes: Iterable<ClassDef>, readsBodies: (ClassDef) -> Boolean = { true }): GmsCorePlan {
     val availability = mutableListOf<Method>()
     val providers = mutableListOf<Method>()
     val texts = mutableListOf<GmsCoreText>()
@@ -413,6 +416,7 @@ internal fun planGmsCore(classes: Iterable<ClassDef>): GmsCorePlan {
             val text = (field.initialValue as? StringEncodedValue)?.value ?: continue
             gmsCoreText(text)?.let { fields += GmsCoreField(owner.type, field.name, it) }
         }
+        if (!readsBodies(owner)) continue
         val holdsCredentialManager = owner.fields.any { it.type == CREDENTIAL_MANAGER && !AccessFlags.STATIC.isSet(it.accessFlags) }
         for (method in owner.methods.map { it.readOnly() }) {
             val body = method.implementation?.instructions?.toList() ?: continue
@@ -440,7 +444,23 @@ internal fun planGmsCore(classes: Iterable<ClassDef>): GmsCorePlan {
     return GmsCorePlan(availability.single(), providers.single(), texts, fields)
 }
 
-private fun BytecodePatchContext.planGmsCore() = planGmsCore(mutableListOf<ClassDef>().apply { classDefForEach { add(it) } })
+/**
+ * [planGmsCore] over the app, reading only the bodies that can hold something it looks for: a class loading one of
+ * the exact texts or the availability check's, one naming Credential Manager, or one loading a content:// address of
+ * an authority (the patcher's string index). Reading every body of the app twice, once in the preflight and once in
+ * the patch, cost about 3.5 s of the patch step on Facebook 589.
+ */
+internal fun BytecodePatchContext.planGmsCore(): GmsCorePlan {
+    val named = HashSet<String>()
+    classDefForEachReferencing(types = listOf(CREDENTIAL_MANAGER), strings = GMS_CORE_TEXTS.keys + AVAILABILITY_TEXTS) { named += it.type }
+    for (authority in GMS_AUTHORITIES) {
+        classDefByStrings("content://$authority", StringComparisonType.STARTS_WITH).mapTo(named) { it.type }
+    }
+    return planGmsCore(mutableListOf<ClassDef>().apply { classDefForEach { add(it) } }) { it.type in named }
+}
+
+/** The texts besides Play services' package that only the availability check loads. */
+private val AVAILABILITY_TEXTS = listOf("MetadataValueReader", "This should never happen.")
 
 /** Rewrites every planned text and field, then answers the two checks. Texts go first: they keep every index. */
 internal fun BytecodePatchContext.applyGmsCore(plan: GmsCorePlan) {

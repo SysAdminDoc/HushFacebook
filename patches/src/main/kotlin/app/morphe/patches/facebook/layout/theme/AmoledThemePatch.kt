@@ -1109,7 +1109,7 @@ internal fun BytecodePatchContext.fdsColorDataReaders(view: Method, theme: Metho
         classDef.methods.forEach { method ->
             val calls = method.readOnly().implementation?.instructions
                 ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } ?: return@forEach
-            if (method.signature() == skipped || calls.none { it.toString() == asked }) return@forEach
+            if (calls.none { it.name == theme.name && it.toString() == asked } || method.signature() == skipped) return@forEach
             if (calls.none { it.definingClass == FDS_COLOR_DATA && it.returnType == "I" }) return@forEach
             found += classDef.type to method.signature()
         }
@@ -1370,9 +1370,15 @@ private fun MutableMethod.hookBarColour(what: String, window: Int, colour: Int, 
  */
 internal fun BytecodePatchContext.systemBarColourMethods(): (Method) -> Boolean {
     fun Method.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    fun Method.calls(descriptors: Set<String>) = readOnly().implementation?.instructions?.any {
-        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() in descriptors
-    } == true
+    // The name goes first: writing every call of the app out as text to compare was most of this
+    // predicate's time. The body is read without building the patcher's editable copy.
+    fun Method.calls(descriptors: Set<String>): Boolean {
+        val names = descriptors.mapTo(HashSet()) { it.substringAfter("->").substringBefore('(') }
+        return readOnly().implementation?.instructions?.any {
+            val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+            call != null && call.name in names && call.toString() in descriptors
+        } == true
+    }
 
     val status = statusBarPainter().descriptor()
     val navigation = navigationBarPainter()
