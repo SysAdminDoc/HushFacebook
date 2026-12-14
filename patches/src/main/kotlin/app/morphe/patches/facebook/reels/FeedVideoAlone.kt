@@ -220,7 +220,7 @@ internal fun originRead(method: Method): OriginRead? {
 /** Where the reels list's builder reads whether more are coming: the index right after, and the registers of that answer and of the params. */
 internal data class LoadingPageRead(val index: Int, val more: Int, val params: Int)
 
-/** How far past a null check on the params the read of whether more are coming may sit. */
+/** How many instructions the walk from a null check on the params to the read of whether more are coming may take. */
 private const val MAX_REACH = 48
 
 /**
@@ -319,8 +319,11 @@ private fun isBooleanTest(code: List<Instruction>, at: Int): Boolean {
 
 /**
  * The boolean test ([isBooleanTest]) every way on from [from] comes to first, going forward only.
- * Null when a way turns back, ends, runs [MAX_REACH] instructions past [from], or the ways come to
- * different tests.
+ * Null when a way turns back, ends, takes more than [MAX_REACH] instructions in all, or the ways
+ * come to different tests. A goto back to a place still past [from] isn't turning back: 590 moves a
+ * null check's other way out of line, a copy and a goto back into the straight run (arm64
+ * LX/06j4;->A0r 504 to 554, then back to 508), so that copy sits more than [MAX_REACH] past [from]
+ * though the walk takes only a few dozen instructions; the reach counts what the walk takes.
  */
 private fun firstBooleanTest(code: List<Instruction>, flow: ControlFlow, from: Int): Int? {
     val seen = mutableSetOf<Int>()
@@ -334,11 +337,14 @@ private fun firstBooleanTest(code: List<Instruction>, flow: ControlFlow, from: I
             continue
         }
         val next = flow.normal[at]
-        if (at - from >= MAX_REACH || next.isEmpty() || next.any { it <= at }) return null
+        if (seen.size > MAX_REACH || next.isEmpty()) return null
+        if (next.any { it <= at && (code[at].opcode !in GOTOS || it <= from) }) return null
         ways += next
     }
     return tests.singleOrNull()
 }
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /**
  * Whether the instruction at [at] of [code] builds the pagination page: a static call [buildsPage]
