@@ -126,6 +126,7 @@ public class ReelHoldLockTest {
         Settings.HOLD_REEL_FOR_2X.resetToDefault();
         Settings.HOLD_REEL_LOCK.resetToDefault();
         Settings.HIDE_2X_POPUPS.resetToDefault();
+        Settings.HIDE_2X_LOCK_HINT.resetToDefault();
         ReelHold.forget();
         FeedVideoHold.reset();
         HookStatus.clear();
@@ -153,9 +154,17 @@ public class ReelHoldLockTest {
         boolean release = ReelHold.release(false);
         boolean speedUp = ReelHold.release(false);
         int heard = event.getActionMasked();
-        if ((heard == MotionEvent.ACTION_UP || heard == MotionEvent.ACTION_CANCEL) && release && speedUp) reel.set(noted);
+        boolean end = heard == MotionEvent.ACTION_UP || heard == MotionEvent.ACTION_CANCEL;
+        if (end) released = release && speedUp;
+        if (end && release && speedUp) reel.set(noted);
         return event;
     }
+
+    /**
+     * Whether the release listener's last lift or cancel got yes to both flags, which is what ends
+     * Facebook's own hold: its 2x pill and the hold on the Reels list go with it.
+     */
+    private boolean released;
 
     /** The long-press handler taking the speed-up path: its flag, the hold, and 2x through the setter. */
     private void hold() {
@@ -197,7 +206,9 @@ public class ReelHoldLockTest {
         MotionEvent lift = touch(MotionEvent.ACTION_UP, X + 15, BELOW);
         assertEquals("the lift is a lift", MotionEvent.ACTION_UP, lift.getActionMasked());
         assertEquals(Y, lift.getY(), 0f);
-        assertEquals("the lift left the reel fast", List.of(2f), sets);
+        assertTrue("the lock's lift didn't end Facebook's own hold, so its pull down hint stayed and "
+                + "the first swipe only ended the lock (D#712, S22 pass 30)", released);
+        assertEquals("the lift left the reel fast", List.of(2f, 2f), sets);
         assertTrue(ReelHold.lockedForTests());
         idle(100);
         assertEquals("Locked at 2x. Tap the video to go back.", ShadowToast.getTextOfLatestToast());
@@ -216,16 +227,16 @@ public class ReelHoldLockTest {
         MotionEvent lift = touch(MotionEvent.ACTION_UP, 300f, 600f);
         assertEquals("the tap reached Facebook as a cancel, so it doesn't pause", MotionEvent.ACTION_CANCEL,
                 lift.getActionMasked());
-        assertEquals("the listener's lift put back the speed from before the hold", 1.25f, reel.speed, 0f);
         idle(100);
-        assertEquals(List.of(2f, 1.25f), sets);
+        assertEquals("the tap's end put back the speed from before the hold", 1.25f, reel.speed, 0f);
+        assertEquals(List.of(2f, 2f, 1.25f), sets);
         assertFalse(ReelHold.lockedForTests());
 
         // The next tap is Facebook's own again.
         touch(MotionEvent.ACTION_DOWN, 300f, 600f);
         assertEquals(MotionEvent.ACTION_UP, touch(MotionEvent.ACTION_UP, 300f, 600f).getActionMasked());
         idle(100);
-        assertEquals(List.of(2f, 1.25f), sets);
+        assertEquals(List.of(2f, 2f, 1.25f), sets);
     }
 
     @Test
@@ -234,29 +245,36 @@ public class ReelHoldLockTest {
         // On a button over the reel, say: the reel's own listener hears none of it.
         finger(MotionEvent.ACTION_DOWN, 900f, 2000f);
         finger(MotionEvent.ACTION_UP, 900f, 2000f);
-        assertEquals("nothing set the speed during the gesture", List.of(2f), sets);
+        assertEquals("nothing set the speed during the gesture", List.of(2f, 2f), sets);
         idle(0);
-        assertEquals("the gesture's end put the speed back", List.of(2f, 1f), sets);
+        assertEquals("the gesture's end put the speed back", List.of(2f, 2f, 1f), sets);
         finger(MotionEvent.ACTION_DOWN, 900f, 2000f);
         finger(MotionEvent.ACTION_UP, 900f, 2000f);
         idle(100);
-        assertEquals(List.of(2f, 1f), sets);
+        assertEquals(List.of(2f, 2f, 1f), sets);
     }
 
+    /**
+     * D#712, S22 pass 30: a swipe up while locked ended the lock and the same reel stayed, since
+     * Facebook's hold still held the Reels list; a second swipe moved on. The lock's lift ends that
+     * hold now, so the reel's listener hears the swipe as an ordinary one, says nothing about a hold,
+     * and the swipe goes on to the next reel while the lock puts the speed back.
+     */
     @Test
     public void aSwipeEndsTheLockAndStillSwipes() {
         lockAt2x();
+        assertTrue("Facebook's own hold outlived the lock's lift", released);
         touch(MotionEvent.ACTION_DOWN, X, Y);
         MotionEvent move = touch(MotionEvent.ACTION_MOVE, X, Y - 400);
         assertEquals("the swipe moved as it went", Y - 400, move.getY(), 0f);
         // The list took the swipe, so the reel's listener got a cancel the window never saw.
         boolean release = ReelHold.release(false);
-        if (release && ReelHold.release(false)) reel.set(noted);
+        assertFalse("the swipe's cancel was taken for a hold's", release);
         assertEquals("the swipe's lift is a lift", MotionEvent.ACTION_UP,
                 finger(MotionEvent.ACTION_UP, X, Y - 900).getActionMasked());
         idle(0);
         assertEquals(1f, reel.speed, 0f);
-        assertEquals(List.of(2f, 1f), sets);
+        assertEquals(List.of(2f, 2f, 1f), sets);
     }
 
     /**
@@ -286,21 +304,35 @@ public class ReelHoldLockTest {
         assertEquals(List.of(2f, 1f, 2f, 1f), sets);
     }
 
+    /** D#712, S22 pass 30: while locked, the Reels pill no longer asks for the pull down that locked it. */
+    @Test
+    public void whileLockedTheReelsPillShowsNoPullDownHint() {
+        Settings.HIDE_2X_LOCK_HINT.save(false);
+        assertTrue(LockHint.reelPill(ReelHoldForTests.ReelPill.UNLOCKED_2X_SPEED, true));
+        lockAt2x();
+        assertFalse("the locked reel's pill still said pull down to lock",
+                LockHint.reelPill(ReelHoldForTests.ReelPill.UNLOCKED_2X_SPEED, true));
+        touch(MotionEvent.ACTION_DOWN, 300f, 600f);
+        touch(MotionEvent.ACTION_UP, 300f, 600f);
+        idle(100);
+        assertTrue("the hint stayed off after the lock", LockHint.reelPill(ReelHoldForTests.ReelPill.UNLOCKED_2X_SPEED, true));
+    }
+
     @Test
     public void theLockEndsWhenTheReelMovesOffTheScreenOrLeavesTheWindow() throws Exception {
         lockAt2x();
         scrolled();
-        assertEquals("a scroll that leaves the reel showing changes nothing", List.of(2f), sets);
+        assertEquals("a scroll that leaves the reel showing changes nothing", List.of(2f, 2f), sets);
         // Facebook moved on to the next reel with no finger on it.
         page.setTranslationY(-2400f);
         scrolled();
-        assertEquals(List.of(2f, 1f), sets);
+        assertEquals(List.of(2f, 2f, 1f), sets);
         assertFalse(ReelHold.lockedForTests());
 
         page.setTranslationY(0f);
         lockAt2x();
         root.removeView(page);
-        assertEquals(List.of(2f, 1f, 2f, 1f), sets);
+        assertEquals(List.of(2f, 2f, 1f, 2f, 2f, 1f), sets);
     }
 
     @Test
@@ -308,16 +340,16 @@ public class ReelHoldLockTest {
         lockAt2x();
         window.windowFocusChanged(false);
         idle(100);
-        assertEquals(List.of(2f, 1f), sets);
+        assertEquals(List.of(2f, 2f, 1f), sets);
     }
 
     @Test
     public void theLockEndsWhenTheReelsPlayerMovesToAnotherView() {
         lockAt2x();
         FeedVideoHold.attached(page, reel);
-        assertEquals("the same view again is the same reel", List.of(2f), sets);
+        assertEquals("the same view again is the same reel", List.of(2f, 2f), sets);
         FeedVideoHold.attached(new FrameLayout(window.get()), reel);
-        assertEquals(List.of(2f, 1f), sets);
+        assertEquals(List.of(2f, 2f, 1f), sets);
     }
 
     @Test
@@ -330,7 +362,7 @@ public class ReelHoldLockTest {
         assertEquals("a tap after it is Facebook's", MotionEvent.ACTION_UP,
                 touch(MotionEvent.ACTION_UP, X, Y).getActionMasked());
         idle(100);
-        assertEquals(List.of(2f, 1.5f), sets);
+        assertEquals(List.of(2f, 2f, 1.5f), sets);
     }
 
     @Test

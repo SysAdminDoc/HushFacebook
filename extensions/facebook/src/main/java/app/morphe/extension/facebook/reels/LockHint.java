@@ -78,7 +78,8 @@ public final class LockHint {
      * hints at all. With the flag on, a held reel's pill reads "Pull down to lock 2x speed" or
      * "Slide up to lock 2x speed"; with it off, the pill shows the plain speed, as Facebook draws it
      * where it has no lock. Answers the flag: off for the states that show the lock hint while the
-     * switch is on, so the states a pull itself shows keep their text. Never throws.
+     * switch is on, or while Pull down to lock a reel at 2x keeps a reel locked, so the states a pull
+     * itself shows keep their text. Never throws.
      *
      * @param state the Reels pill's state enum, as Facebook made the pill with it.
      * @param hints the flag Facebook made the pill with.
@@ -87,6 +88,12 @@ public final class LockHint {
         try {
             HookStatus.invoked(FAMILY);
             if (!hints || state == null || !reelHint(state.name())) return hints;
+            if (ReelHold.locked()) {
+                // Pull down to lock a reel at 2x has the reel locked already: asking for the pull
+                // again read wrong (D#712), so the pill shows the plain speed.
+                HookStatus.bound(FAMILY, "Reels 2x lock hint");
+                return false;
+            }
             if (!ReelHold.holdInBuild() || !Utils.settingsReady() || !Settings.HIDE_2X_LOCK_HINT.get()) return hints;
             HookStatus.bound(FAMILY, "Reels 2x lock hint");
             HookStatus.counted(FAMILY, HINT_HIDDEN);
