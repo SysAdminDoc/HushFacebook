@@ -10,6 +10,10 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.OvalShape;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,6 +28,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.time.Duration;
 
@@ -141,6 +146,40 @@ public class SpeakerSpotTest {
         play.layout(450, 1031, 630, 1211);
         spot.place();
         assertEquals("the speaker didn't follow the play button's own place", 1031 - gap, speaker.getBottom());
+    }
+
+    /**
+     * #665 (lotslove, 2026-12-13): "The speaker is not aligned vertically with the pause or play
+     * button. Please reduce the gap between them." Each button draws its circle inside its own box,
+     * and not always in the middle of it, so lining the boxes up left the circles off center and
+     * further apart than the gap. The circles line up now, {@link SpeakerSpot#GAP_DP} apart.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theSpeakersCircleSitsTheGapOverThePlayCircleCenteredOnIt() {
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        // The play circle is drawn 20 px in from the box's left and 8 from its right, 24 down from its top.
+        play.setBackground(circle(20, 24, 8, 4));
+        controlsSpeaker();
+        speaker.setBackground(circle(10, 6, 14, 16));
+        frame();
+
+        int playCircleTop = play.getTop() + 24;
+        int playCircleMiddle = play.getLeft() + (20 + 180 - 8) / 2;
+        int speakerCircleBottom = speaker.getBottom() - 16;
+        int speakerCircleMiddle = speaker.getLeft() + (10 + 118 - 14) / 2;
+        assertEquals("the speaker's circle isn't " + SpeakerSpot.GAP_DP + " dp over the play circle",
+                playCircleTop - gap, speakerCircleBottom);
+        assertEquals("the speaker's circle isn't centered on the play circle", playCircleMiddle, speakerCircleMiddle);
+        assertEquals("the play button moved", 931, play.getTop());
+        assertEquals("the speaker changed size", 118, speaker.getHeight());
+    }
+
+    /** A filled circle drawn inside a button's box, [left], [top], [right] and [bottom] px in from its sides. */
+    private static Drawable circle(int left, int top, int right, int bottom) {
+        ShapeDrawable oval = new ShapeDrawable(new OvalShape());
+        oval.getPaint().setColor(0x66000000);
+        return new InsetDrawable(oval, left, top, right, bottom);
     }
 
     @Test
