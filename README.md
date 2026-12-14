@@ -4,7 +4,7 @@
   <a href="https://github.com/SysAdminDoc/Hushfacebook/releases"><img src="https://img.shields.io/badge/version-0.28.0-0866FF" alt="Version 0.28.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%2011%2B-3DDC84" alt="Platform Android 11+">
-  <img src="https://img.shields.io/badge/Facebook-589.0.0.103.55-0866FF" alt="Facebook 589.0.0.103.55">
+  <img src="https://img.shields.io/badge/Facebook-590.1.0.55.111-0866FF" alt="Facebook 590.1.0.55.111">
   <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.11.0%2B-8A2BE2" alt="For Morphe Manager 2.11.0 or newer">
 </p>
 
@@ -33,7 +33,7 @@ The latest release is [v0.28.0](https://github.com/SysAdminDoc/Hushfacebook/rele
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.11.0 or newer.
 2. Add Hushfacebook as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook
-3. Download Facebook 589.0.0.103.55 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (120-480dpi) (Android 11+), build 707827137, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 707827136. Both are .apkm files. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft.
+3. Download Facebook 590.1.0.55.111 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (320-640dpi) (Android 11+), build 708024990, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708024989. Both are .apkm files. If you're still on 589.0.0.103.55, its builds 707827137 and 707827136 work too. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft.
 4. In Morphe Manager, tap **Select other apps**, then **Open APK file**, and pick that file. Android may ask for file access the first time.
 5. Patch with the default selection and install. If Meta's own Facebook is on the phone, Android makes you uninstall it first, as [Package conflict](docs/help.md#package-conflict) explains.
 
@@ -155,17 +155,19 @@ A few rows hand a link to another app instead of going online themselves. **Send
 | Field | Value |
 |---|---|
 | Package | `com.facebook.katana` |
-| Version | `589.0.0.103.55` |
-| 64-bit phones | build `707827137`, the (arm64-v8a) (120-480dpi) (Android 11+) bundle |
-| 32-bit phones | build `707827136`, the (arm-v7a) (320dpi) (Android 11+) bundle |
+| Version | `590.1.0.55.111`, and `589.0.0.103.55` before it |
+| 64-bit phones | build `708024990` of 590, the (arm64-v8a) (320-640dpi) (Android 11+) bundle, or `707827137` of 589, the (arm64-v8a) (120-480dpi) (Android 11+) one |
+| 32-bit phones | build `708024989` of 590 or `707827136` of 589, the (arm-v7a) (320dpi) (Android 11+) bundle |
 | Minimum Android version | Android 11 |
 | Download | [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/) |
 
-There are 137 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to that build. Older Facebook versions like 588 and 587 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and drops the one before. On a 64-bit phone with Android 9 or 10, take build `707827135` of 589 instead, the (arm64-v8a) (480dpi) (Android 9.0+) bundle. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 134 patches apply to what it makes, where 0.23.0 and older leave a few out that you uncheck before patching. Users on Android 10 have patched it this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all.
+There are 137 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to each of those builds. Older Facebook versions like 588 and 587 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and keeps the one before for a while, the way 589 stays beside 590 now. On a 64-bit phone with Android 9 or 10, take build `707827135` of 589 instead, the (arm64-v8a) (480dpi) (Android 9.0+) bundle. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 134 patches apply to what it makes, where 0.23.0 and older leave a few out that you uncheck before patching. Users on Android 10 have patched it this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all.
 
 SHA-256 of the .apkm files the patches are checked against:
 
 ```text
+708024990  62d34b50c0eec064e1d93265da537499742eae5eeb0dc428b55c810d7e525d9a  arm64-v8a
+708024989  f6a84a7a773096ad193f7321dc94ffbdd81aed4df410890dc1e728cbb73ae13b  armeabi-v7a
 707827137  b984a6b1d545c26f43f8bba0ab33d84ccdd1cb0573277ccf4e542ae3cfc14788  arm64-v8a
 707827136  ea0b2091cd3b40224b29b5e8ece38d0ff6ea218985880e0c55341f9efc34fb1c  armeabi-v7a
 ```
