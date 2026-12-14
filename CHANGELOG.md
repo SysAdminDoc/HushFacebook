@@ -41,6 +41,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * The bar at the top of Hushfacebook settings has no line under it anymore, so it runs into the page the way HushGram's does.
 * With the Material You theme, Hushfacebook settings in dark mode sit on a black page under raised cards, as HushGram's do, instead of a dark grey page. The light look, with or without that theme, puts white cards on a light grey page.
 * The group names on the settings main page (Privacy, Content, Media and storage, Look, App) are in small capitals and line up with the text on the cards.
+* `Restart Facebook` and `Switches that are on` moved from the bottom of the settings main page to the top of Pause, backup and diagnostics, so the main page ends with the same rows as HushGram's. `Switches Meta can see` sits on its own card under Import settings now. The green `Tap to apply changes` button still shows whenever a change needs a restart, and search finds all three.
 
 ### Fixed
 

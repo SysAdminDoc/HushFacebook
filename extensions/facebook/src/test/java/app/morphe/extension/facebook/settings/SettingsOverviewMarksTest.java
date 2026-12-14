@@ -62,6 +62,8 @@ public class SettingsOverviewMarksTest {
     }
 
     @Test public void switchesThatAreOnWearsTheSwitch() {
+        // It leads Pause, backup and diagnostics.
+        SettingsL10nTest.pageOf(dialog).navigation.navigate("Pause, backup and diagnostics");
         assertSame(glyph(SettingsIcons.SWITCHES), markOf(row(FavoriteSwitchesScreen.ROW)));
     }
 

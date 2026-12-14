@@ -88,7 +88,11 @@ public class RestartNowTest {
     }
 
     @Test public void restartFacebookStandsInWhileNothingWaits() {
+        // Its row leads Pause, backup and diagnostics; HushGram's main page has none.
         page.navigation.navigate("");
+        layout();
+        assertEquals("Restart Facebook is on the main page", -1, position(SettingsNavigation.RESTART_NOW));
+        page.navigation.navigate("Pause, backup and diagnostics");
         layout();
         assertTrue("no Restart Facebook with nothing waiting", position(SettingsNavigation.RESTART_NOW) >= 0);
         assertEquals(View.GONE, bar().getVisibility());
@@ -97,12 +101,14 @@ public class RestartNowTest {
 
         AbstractPreferenceFragment.restartPending.add(Settings.MARKETPLACE_ONLY.key);
         page.navigation.navigate("");
+        page.navigation.navigate("Pause, backup and diagnostics");
         layout();
         assertEquals("Restart Facebook and the button both show", -1, position(SettingsNavigation.RESTART_NOW));
         assertEquals(View.VISIBLE, bar().getVisibility());
 
         AbstractPreferenceFragment.restartPending.clear();
         page.navigation.navigate("");
+        page.navigation.navigate("Pause, backup and diagnostics");
         layout();
         assertEquals(View.GONE, bar().getVisibility());
         assertTrue(position(SettingsNavigation.RESTART_NOW) >= 0);

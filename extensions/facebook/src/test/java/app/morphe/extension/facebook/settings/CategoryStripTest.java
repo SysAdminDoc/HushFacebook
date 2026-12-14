@@ -87,9 +87,11 @@ public class CategoryStripTest {
             assertEquals(GROUPS.get(group), String.valueOf(item(at).getTitle()));
             assertTrue("group " + group + "'s name isn't over a section", item(at + 1).getKey().startsWith("section_"));
         }
-        // The chips sit over the sections, and Switches that are on joined the rows that end the page.
+        // The chips sit over the sections, and Report a problem starts the rows that end the page.
+        // Switches that are on leads Pause, backup and diagnostics instead.
         assertEquals(LABEL + 0, item(position(STRIP) + 1).getKey());
-        assertTrue(position(FavoriteSwitchesScreen.ROW) > position("section_About"));
+        assertTrue(position(SettingsNavigation.REPORT) > position("section_About"));
+        assertEquals(-1, position(FavoriteSwitchesScreen.ROW));
 
         Map<String, String> owner = new HashMap<>();
         for (String group : GROUPS) {

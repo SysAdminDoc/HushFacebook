@@ -406,9 +406,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         Preference startsOff = StartsOffNote.row(context, build);
         if (startsOff != null) screen.addPreference(startsOff);
         screen.addPreference(jumpRow(context));
-        // It sits among the section rows, which all lead with a mark.
+        // It leads Pause, backup and diagnostics (SettingsNavigation.addRows), whose rows all lead with a mark.
         screen.addPreference(mark(FavoriteSwitchesScreen.row(this, context), SettingsIcons.SWITCHES));
-        // The list shows them near its end, after Switches that are on (SettingsNavigation.addBottom).
+        // The list shows them near its end, after the view switches (SettingsNavigation.addBottom).
         HushfacebookPages.backup(this, screen, context);
 
         // The sections in the order they come on the page, each in its category page's class.
@@ -439,7 +439,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
         if (lacking != null) screen.addPreference(lacking);
-        // The list shows it after Switches that are on (SettingsNavigation.addBottom). It reads the
+        // The list shows it after Import, as HushGram does (SettingsNavigation.addBottom). It reads the
         // sections above, so it comes once they're built, and it's left out when none is marked.
         Preference metaSees = MetaSeesScreen.row(this, screen, context);
         if (metaSees != null) screen.addPreference(metaSees);

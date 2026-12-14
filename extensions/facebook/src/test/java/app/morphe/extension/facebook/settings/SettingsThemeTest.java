@@ -223,6 +223,35 @@ public class SettingsThemeTest {
         assertEquals(-1, position(SUSPENDED_HELP));
     }
 
+    /**
+     * Only HushGram's rows end the main page: Report a problem, the two view switches on a card of
+     * their own, Export and Import, Switches Meta can see on its own card where HushGram has its
+     * Settings Meta can see, If your account gets suspended and Support. Restart Facebook, which
+     * the green button stands in for while a change waits, and Switches that are on wait on
+     * Pause, backup and diagnostics.
+     */
+    @Test public void onlyHushGramsRowsEndTheMainPageAndTheOthersMoveToThePausePage() {
+        List<String> keys = new ArrayList<>();
+        for (Preference row : rows()) keys.add(row.getKey());
+        int report = keys.indexOf(SettingsNavigation.REPORT);
+        int support = keys.indexOf(HushfacebookPages.SUPPORT);
+        assertTrue(keys.toString(), report > 0 && support > report);
+        assertEquals(Arrays.asList(SettingsNavigation.REPORT, LIST_TOGGLE, GRID_TOGGLE,
+                SettingsBackupPreference.keyFor(SettingsBackupPreference.EXPORT),
+                SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT), MetaSeesScreen.ROW, SUSPENDED,
+                HushfacebookPages.SUPPORT), keys.subList(report, support + 1));
+        float round = dp(ScreenColors.CARD_RADIUS_DP);
+        assertEquals("Report a problem has a card of its own", round, card(rowView(SettingsNavigation.REPORT)).getCornerRadii()[4], 0.5f);
+        assertEquals("the view switches' card goes on past them", round, card(rowView(GRID_TOGGLE)).getCornerRadii()[4], 0.5f);
+        float[] meta = card(rowView(MetaSeesScreen.ROW)).getCornerRadii();
+        assertEquals("Switches Meta can see joins the card above", round, meta[0], 0.5f);
+        assertEquals("Switches Meta can see joins the card below", round, meta[4], 0.5f);
+
+        tap("section_Pause, backup and diagnostics");
+        assertTrue("Restart Facebook isn't on Pause, backup and diagnostics", position(SettingsNavigation.RESTART_NOW) >= 0);
+        assertTrue("Switches that are on isn't on Pause, backup and diagnostics", position(FavoriteSwitchesScreen.ROW) >= 0);
+    }
+
     @Test public void quickSetupsAreGone() {
         for (String name : new String[]{"app.morphe.extension.facebook.settings.QuickSetupKeys",
                 "app.morphe.extension.shared.settings.preference.QuickSetups"}) {

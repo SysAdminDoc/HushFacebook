@@ -1092,14 +1092,15 @@ final class SettingsNavigation extends BaseAdapter {
         visible.clear();
         List<String> terms = SettingsSearch.terms(query);
         boolean waiting = ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) > 0;
-        // Export and Import settings (#608) and Switches that are on (#353): near the bottom of the
-        // main page, and over the sections in search.
+        // Export and Import settings (#608): near the bottom of the main page, and over the sections
+        // in search, as Switches that are on (#353) is, whose page is Pause, backup and diagnostics.
         Preference[] backup = {
                 screen.findPreference(SettingsBackupPreference.keyFor(SettingsBackupPreference.EXPORT)),
                 screen.findPreference(SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT)),
         };
         Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
-        // Switches Meta can see (#691) follows it, here and in search.
+        // Switches Meta can see (#691) follows Import, where HushGram has its Settings Meta can see,
+        // and follows Switches that are on in search.
         Preference metaSees = screen.findPreference(MetaSeesScreen.ROW);
         // It offers the look the main page isn't showing.
         CharSequence gridTitle = CategoryGrid.wanted() ? L10n.t("Show categories as rows") : L10n.t("Show categories as a grid");
@@ -1174,7 +1175,7 @@ final class SettingsNavigation extends BaseAdapter {
             if (tiles) showTiles();
             else showSectionRows();
             // The bottom closes the last group, so a group of its own leaves it off.
-            if (listMode || shownGroup < 0 || shownGroup == CategoryGroups.APP) addBottom(waiting, backup, favorites, metaSees);
+            if (listMode || shownGroup < 0 || shownGroup == CategoryGroups.APP) addBottom(backup, metaSees);
             visible.add(buildDetails);
         }
         // Under the page, while a change waits for a restart: a tap restarts Facebook and the
@@ -1194,25 +1195,38 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * The bottom of the main page (HushGram's placeHomeRows): Report a problem with Restart
-     * Facebook, the view switches with Switches that are on and Switches Meta can see, Export and
-     * Import, If your account gets suspended, and Support Hushfacebook last, each a card of its own.
+     * The bottom of the main page (HushGram's placeHomeRows): Report a problem, the two view
+     * switches, Export and Import, Switches Meta can see where HushGram has its Settings Meta can
+     * see, If your account gets suspended, and Support Hushfacebook last, each a card of its own.
+     * Restart Facebook and Switches that are on lead Pause, backup and diagnostics instead
+     * ({@link #addRows}).
      */
-    private void addBottom(boolean waiting, Preference[] backup, @Nullable Preference favorites,
-                           @Nullable Preference metaSees) {
+    private void addBottom(Preference[] backup, @Nullable Preference metaSees) {
         visible.add(report);
-        if (!waiting) visible.add(restartNow);
         // The list view has its way back to the sections under Search.
         if (!listMode) {
             visible.add(listToggle);
             visible.add(gridToggle);
         }
-        if (favorites != null) visible.add(favorites);
-        if (metaSees != null) visible.add(metaSees);
         for (Preference row : backup) if (row != null) visible.add(row);
+        if (metaSees != null) visible.add(metaSees);
         visible.add(suspended);
         if (suspendedOpen) visible.addAll(suspendedRows);
         visible.add(supportProject);
+    }
+
+    /**
+     * [section]'s rows. Pause, backup and diagnostics leads with Switches that are on and Restart
+     * Facebook, which HushGram's main page has no place for, on a card of their own. While a change
+     * waits, the green button under the page stands in for Restart Facebook.
+     */
+    private void addRows(Section section) {
+        if (SettingsIcons.TOOLS.equals(section.icon)) {
+            Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
+            if (favorites != null) visible.add(favorites);
+            if (ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) == 0) visible.add(restartNow);
+        }
+        for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
     }
 
     /** The section whose own page or rows show, or null. */
@@ -1238,7 +1252,7 @@ final class SettingsNavigation extends BaseAdapter {
         showChips(false);
         hero.show(open.category.getTitle(), open.icon);
         visible.add(hero);
-        for (int i = 0; i < open.category.getPreferenceCount(); i++) visible.add(open.category.getPreference(i));
+        addRows(open);
         if (!resettable(open).isEmpty()) visible.add(reset);
     }
 
@@ -1407,9 +1421,7 @@ final class SettingsNavigation extends BaseAdapter {
             if (!listMode && shownGroup < 0 && section.group != lastGroup) visible.add(labels[section.group]);
             lastGroup = section.group;
             visible.add(listMode ? section.category : section.link);
-            if (listMode || expanded.contains(section.id)) {
-                for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
-            }
+            if (listMode || expanded.contains(section.id)) addRows(section);
         }
     }
 
@@ -1429,7 +1441,7 @@ final class SettingsNavigation extends BaseAdapter {
         for (Section section : sections) {
             if (!expanded.contains(section.id) || shownGroup >= 0 && section.group != shownGroup) continue;
             visible.add(section.category);
-            for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
+            addRows(section);
         }
     }
 
@@ -1744,11 +1756,14 @@ final class SettingsNavigation extends BaseAdapter {
         // A group's sections share one card. Open in place, a section's rows end it and start their own.
         // Not the group's name itself, which sits over the card and isn't part of it.
         for (Section section : sections) if (section.link == item) return groupCards[section.group];
-        // The bottom of the main page: a card each for help, the views and the backup.
-        if (item == report || item == restartNow) return report;
-        if (item == listToggle || item == gridToggle || FavoriteSwitchesScreen.ROW.equals(item.getKey())
-                || MetaSeesScreen.ROW.equals(item.getKey())) return listToggle;
+        // The bottom of the main page: a card each for help, the views, the backup and Switches
+        // Meta can see.
+        if (item == report) return report;
+        if (item == listToggle || item == gridToggle) return listToggle;
+        if (MetaSeesScreen.ROW.equals(item.getKey())) return MetaSeesScreen.ROW;
         if (backupRow(item)) return backupCard;
+        // The two that lead Pause, backup and diagnostics share a card over its first subheading.
+        if (item == restartNow || FavoriteSwitchesScreen.ROW.equals(item.getKey())) return restartNow;
         if (item == suspended || suspendedRows.contains(item)) return suspended;
         // A section's rows share one card, which a subheading inside it closes and opens again.
         if (item.getParent() != null) return item.getParent();
@@ -1766,8 +1781,9 @@ final class SettingsNavigation extends BaseAdapter {
 
     /**
      * Whether [item] is drawn edge to edge as a row of the page itself (the status card, a notice)
-     * rather than in an inset card. The sections' rows on the main page, the rows that end it and
-     * Reset to defaults belong to no section and still sit on cards.
+     * rather than in an inset card. The sections' rows on the main page, the rows that end it, the
+     * two that lead Pause, backup and diagnostics and Reset to defaults belong to no section and
+     * still sit on cards.
      */
     private boolean overview(Preference item) {
         if (headerId(item) != null || item == reset || item == report || item == restartNow || item == listToggle
@@ -1784,10 +1800,9 @@ final class SettingsNavigation extends BaseAdapter {
     private int tileColor(Preference item) {
         for (Section section : sections) if (section.link == item) return CategoryTiles.forCategory(section.icon);
         if (item == report) return CategoryTiles.ORANGE;
-        if (item == restartNow) return CategoryTiles.INDIGO;
-        if (item == listToggle || item == gridToggle || FavoriteSwitchesScreen.ROW.equals(item.getKey())) {
-            return CategoryTiles.GREY;
-        }
+        // Restart Facebook and Switches that are on sit on Pause, backup and diagnostics, whose
+        // rows keep their line icons.
+        if (item == listToggle || item == gridToggle) return CategoryTiles.GREY;
         if (MetaSeesScreen.ROW.equals(item.getKey())) return CategoryTiles.RED;
         if (backupRow(item)) return CategoryTiles.TEAL;
         if (item == suspended) return CategoryTiles.RED;

@@ -44,7 +44,7 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.Setting;
 
 /**
- * The Switches that are on row near the top of the page and the list it opens (#353): every switch
+ * The Switches that are on row atop Pause, backup and diagnostics and the list it opens (#353): every switch
  * that's on right now, each drawn as the page draws it, so the ones you changed can be looked over and
  * turned off in one place. A switch here is the page's own setting, so turning it off turns it off
  * everywhere, and its row on the page follows.
