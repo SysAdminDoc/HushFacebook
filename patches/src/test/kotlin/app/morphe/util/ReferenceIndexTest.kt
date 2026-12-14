@@ -8,6 +8,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -97,16 +98,35 @@ class ReferenceIndexTest {
     }
 
     @Test
-    fun `a class a patch has changed is always reached`() {
+    fun `a class a patch has changed is reached by what it names now`() {
         val context = PatchContexts.of(all)
         assertEquals(emptyList<String>(), context.reached(strings = listOf("absent")))
-        context.mutableClassDefBy(unrelated.type)
+        val changed = context.mutableClassDefBy(unrelated.type)
+        assertEquals(emptyList<String>(), context.reached(strings = listOf("absent")))
+        assertEquals(listOf(unrelated.type), context.reached(strings = listOf("hay")))
+        // Reading it built no body: a scan that only looks leaves nothing for the dex writer to keep.
+        changed.methods.forEach { assertEquals(false, bodyIsBuilt(it)) }
+        // An instruction a patch adds is named from the next walk on, and so is an added interface or field.
+        changed.methods.single().addInstructionsWithLabels(0, "const-string v0, \"absent\"")
         assertEquals(listOf(unrelated.type), context.reached(strings = listOf("absent")))
-        assertTrue(unrelated.type in context.reached(types = listOf(target)))
-        // An index first built after a patch changed a class reaches it too.
+        assertTrue(unrelated.type !in context.reached(types = listOf(target)))
+        changed.interfaces.add(target)
+        assertEquals(
+            context.allTypes().filter { it in setOf(calls.type, unrelated.type, arrays.type, declares.type) },
+            context.reached(types = listOf(target)),
+        )
+        val other = "Lfixture/Other;"
+        assertEquals(listOf(reads.type), context.reached(types = listOf(other)))
+        changed.staticFields.add(MutableField(ImmutableField(unrelated.type, "added", other, AccessFlags.STATIC.value, null, null, null)))
+        assertEquals(
+            context.allTypes().filter { it in setOf(reads.type, unrelated.type) },
+            context.reached(types = listOf(other)),
+        )
+        // An index first built after a patch changed a class reaches it by what it names too.
         val later = PatchContexts.of(all)
         later.mutableClassDefBy(unrelated.type)
-        assertEquals(listOf(unrelated.type), later.reached(strings = listOf("absent")))
+        assertEquals(emptyList<String>(), later.reached(strings = listOf("absent")))
+        assertEquals(listOf(unrelated.type), later.reached(strings = listOf("hay")))
     }
 
     @Test
