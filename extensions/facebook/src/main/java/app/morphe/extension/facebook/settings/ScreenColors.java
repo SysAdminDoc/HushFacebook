@@ -491,16 +491,19 @@ final class ScreenColors {
     /**
      * Group boundaries follow the visible rows, including a filtered search result. A row on the
      * page itself ([overview]) runs edge to edge with square corners and its side and top strokes
-     * pushed a dp off its bounds, so the page has no hairline down either edge and one between
-     * rows. A section's rows share one card, inset 18 dp, rounded at its top and bottom, with
-     * 4 dp more room above its first row and below its last. The card's height is the row's: its
-     * text wraps at any font size and the row grows to fit.
+     * pushed a dp off its bounds. A section's rows share one card, inset 18 dp, rounded at its top
+     * and bottom, with 4 dp more room above its first row and below its last. The card's height is
+     * the row's: its text wraps at any font size and the row grows to fit. As in HushGram, the card
+     * has no edge of its own (its stroke is the fill until focus draws it in the heading), and two
+     * rows of one card meet at a half-dp {@link Hairline} that starts where the text does.
      */
     void paintSurface(View row, Preference preference, boolean first, boolean last, boolean overview) {
         float radius = overview ? 0 : dp(row, CARD_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(card);
-        surface.setStroke(dp(row, 1), preference.isSelectable() ? rowOutline() : ColorStateList.valueOf(outline));
+        surface.setStroke(dp(row, 1), preference.isSelectable() ? rowOutline() : ColorStateList.valueOf(card));
+        row.setForeground(first ? null
+                : new Hairline(row, outline, overview ? 0 : dp(row, CARD_SIDE_DP), Math.max(1, dp(row, 1) / 2)));
         surface.setCornerRadii(new float[]{
                 first ? radius : 0, first ? radius : 0,
                 first ? radius : 0, first ? radius : 0,
@@ -993,12 +996,77 @@ final class ScreenColors {
     }
 
     /**
-     * A card row's edge (HushGram's rowOutline): the outline until focus draws it in the heading,
-     * and the full outline on a greyed-out row too. The stroke straddles the fill's edge, so dimmed
-     * like other outlines its outer half let the page through as a dark seam over and under the row.
+     * A card row's edge (HushGram's rowOutline): the card's own fill, so the card shows no edge,
+     * until focus draws it in the heading, and the fill on a greyed-out row too. The stroke
+     * straddles the fill's edge, so dimmed like other outlines its outer half let the page through
+     * as a dark seam over and under the row.
      */
     ColorStateList rowOutline() {
-        return interactionOutline(outline, heading, outline);
+        return interactionOutline(card, heading, card);
+    }
+
+    /**
+     * The line across the top of a row that shares a card with the one above (HushGram's
+     * Hairline): from where the row's title starts, read once the row is laid out, to [end] in
+     * from the other side, so it never touches the card's edge or runs under the icon.
+     */
+    static final class Hairline extends Drawable {
+        private final View row;
+        private final int end;
+        private final int width;
+        private final Paint paint = new Paint();
+
+        Hairline(View row, int color, int end, int width) {
+            this.row = row;
+            this.end = end;
+            this.width = width;
+            paint.setColor(color);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            boolean rtl = row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            int left;
+            int right;
+            View title = row.findViewById(android.R.id.title);
+            int titleLeft = title == null || title.getWidth() == 0 ? -1 : leftIn(title);
+            if (rtl) {
+                left = bounds.left + end;
+                right = titleLeft < 0 ? bounds.right - row.getPaddingStart() : bounds.left + titleLeft + title.getWidth();
+            } else {
+                left = titleLeft < 0 ? bounds.left + row.getPaddingStart() : bounds.left + titleLeft;
+                right = bounds.right - end;
+            }
+            if (right > left) canvas.drawRect(left, bounds.top, right, bounds.top + width, paint);
+        }
+
+        /** [view]'s left edge in the row's coordinates. */
+        private int leftIn(View view) {
+            int x = 0;
+            for (View step = view; step != null && step != row; ) {
+                x += step.getLeft();
+                step = step.getParent() instanceof View ? (View) step.getParent() : null;
+            }
+            return x;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter filter) {
+            paint.setColorFilter(filter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** A press ripple in [color] at 20%, and none on a disabled control. */

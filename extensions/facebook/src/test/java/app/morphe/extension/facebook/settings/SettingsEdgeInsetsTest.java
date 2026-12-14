@@ -41,7 +41,9 @@ import app.morphe.extension.shared.settings.PauseForTests;
 /**
  * Drawn pixels at the page's edges: the list fills the window on the black page, and a category on
  * the main page and an open section's card both stand on the 18 dp line with the page showing past
- * them and one line between rows. The list keeps room under its last row.
+ * them. As in HushGram, a card has no edge of its own, and two of its rows meet at one hairline
+ * that starts where the text does and stops at the card's edge. The list keeps room under its
+ * last row.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, qualifiers = "w390dp-h844dp-night-xhdpi")
@@ -91,17 +93,7 @@ public class SettingsEdgeInsetsTest {
         int at = position("section_Comments");
         assertTrue("Comments isn't in the middle of its card", item(at - 1).getKey().startsWith("section_")
                 && item(at + 1).getKey().startsWith("section_"));
-        Bitmap drawn = draw(at, colors.background);
-        int w = drawn.getWidth();
-        int h = drawn.getHeight();
-        int line = dp(18);
-        assertPixel("the page past the card's start", colors.background, drawn.getPixel(line - 1, h / 2));
-        assertPixel("the card's start", colors.outline, drawn.getPixel(line, h / 2));
-        assertPixel("inside the card", colors.card, drawn.getPixel(line + dp(1) + 1, h / 2));
-        assertPixel("the card's end", colors.outline, drawn.getPixel(w - line - 1, h / 2));
-        assertPixel("the page past the card's end", colors.background, drawn.getPixel(w - line, h / 2));
-        assertPixel("one line between rows, not two", colors.card, drawn.getPixel(line + dp(4), 0));
-        assertPixel("the line under the row", colors.outline, drawn.getPixel(line + dp(4), h - 1));
+        assertMiddleRowOfACard(at, colors);
     }
 
     @Test public void anOpenSectionsCardStandsOnThe18DpLine() {
@@ -113,17 +105,38 @@ public class SettingsEdgeInsetsTest {
         while (item(middle - 1) instanceof SettingsRows.Subheading || item(middle) instanceof SettingsRows.Subheading
                 || item(middle + 1) instanceof SettingsRows.Subheading) middle++;
         assertTrue("the section has no middle row", item(middle + 1).getParent() == section);
-        Bitmap drawn = draw(middle, colors.background);
+        assertMiddleRowOfACard(middle, colors);
+    }
+
+    /**
+     * The row at [position], one in the middle of its card: the page past the card's sides, the
+     * card's own fill right to its edge (no outline, as in HushGram), and across its top one
+     * hairline that starts under the text, not under the icon, and stops at the card's edge.
+     */
+    private void assertMiddleRowOfACard(int position, ScreenColors colors) {
+        View row = laidOut(position);
+        Bitmap drawn = draw(row, colors.background);
         int w = drawn.getWidth();
         int h = drawn.getHeight();
         int line = dp(18);
+        int text = leftIn(row, row.findViewById(android.R.id.title));
+        assertTrue("the text starts at the card's edge", text > line + dp(16));
         assertPixel("the page past the card's start", colors.background, drawn.getPixel(line - 1, h / 2));
-        assertPixel("the card's start", colors.outline, drawn.getPixel(line, h / 2));
-        assertPixel("inside the card", colors.card, drawn.getPixel(line + dp(1) + 1, h / 2));
-        assertPixel("the card's end", colors.outline, drawn.getPixel(w - line - 1, h / 2));
+        assertPixel("the card's start, with no edge of its own", colors.card, drawn.getPixel(line, h / 2));
+        assertPixel("the card's end, with no edge of its own", colors.card, drawn.getPixel(w - line - 1, h / 2));
         assertPixel("the page past the card's end", colors.background, drawn.getPixel(w - line, h / 2));
-        assertPixel("one line between rows, not two", colors.card, drawn.getPixel(line + dp(4), 0));
-        assertPixel("the line under the row", colors.outline, drawn.getPixel(line + dp(4), h - 1));
+        assertPixel("no line over the icon's column", colors.card, drawn.getPixel(line + dp(4), 0));
+        assertPixel("the line between rows, from the text", colors.outline, drawn.getPixel(text + dp(4), 0));
+        assertPixel("the line reaches the card's end", colors.outline, drawn.getPixel(w - line - 1, 0));
+        assertPixel("the line stops at the card's edge", colors.background, drawn.getPixel(w - line, 0));
+        assertPixel("one line between rows, not two", colors.card, drawn.getPixel(text + dp(4), h - 1));
+    }
+
+    /** [view]'s left edge in [row]'s coordinates. */
+    private static int leftIn(View row, View view) {
+        int x = 0;
+        for (View step = view; step != row; step = (View) step.getParent()) x += step.getLeft();
+        return x;
     }
 
     @Test public void theSearchStandsOnThe18DpLineAndTheToggleRunsEdgeToEdge() {
@@ -175,13 +188,19 @@ public class SettingsEdgeInsetsTest {
         assertTrue(where + ": expected #" + Integer.toHexString(expected) + ", drew #" + Integer.toHexString(actual), close);
     }
 
-    /** The row at [position], drawn by the page's own list at the phone's width over [page]. */
-    private Bitmap draw(int position, int page) {
+    /** The row at [position], made by the page's own list and laid out at the phone's width. */
+    private View laidOut(int position) {
         View row = list().getAdapter().getView(position, null, list());
         int width = controller.get().getResources().getDisplayMetrics().widthPixels;
         row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         row.layout(0, 0, width, row.getMeasuredHeight());
+        return row;
+    }
+
+    /** [row] drawn over [page]. */
+    private static Bitmap draw(View row, int page) {
+        int width = row.getWidth();
         Bitmap bitmap = Bitmap.createBitmap(width, row.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(page);
