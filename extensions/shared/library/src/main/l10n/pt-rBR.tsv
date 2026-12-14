@@ -3672,3 +3672,7 @@ A post with no words	Uma publicação sem texto
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	Uma publicação compartilhada sem texto
 Saving the %1$d photos Facebook sent with the post.	Salvando as %1$d fotos que vieram com a publicação.
+# context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
+Saving %1$d photos...	Salvando %1$d fotos...
+# context: toast when an album's saves end, with how many photos were actually saved (#702)
+Photos saved: %1$d.	Fotos salvas: %1$d.

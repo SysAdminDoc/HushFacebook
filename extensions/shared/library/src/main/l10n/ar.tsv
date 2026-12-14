@@ -2878,3 +2878,7 @@ A post with no words	منشور بلا نص
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	منشور مُشارَك بلا نص
 Saving the %1$d photos Facebook sent with the post.	جارٍ حفظ %1$d صور أرسلها فيسبوك مع المنشور.
+# context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
+Saving %1$d photos...	جارٍ حفظ %1$d صورة...
+# context: toast when an album's saves end, with how many photos were actually saved (#702)
+Photos saved: %1$d.	الصور المحفوظة: %1$d.

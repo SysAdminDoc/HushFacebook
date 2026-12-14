@@ -83,9 +83,11 @@ internal val SUBATTACHMENTS_FIELD = "subattachments".hashCode()
  * Its second switch puts Save photo in a post's own three-dot menu too, through the same place
  * Download any video adds its item ([postMenu]): after Facebook fills the menu, the extension's
  * PhotoMenuItem adds the item when the post holds photos, saving the one photo, or each photo of a
- * multi-photo post's attachment one after another. Its third switch adds Search photo there for a
- * post with one photo (#245, #248), which hands the photo to the app picked in Android's chooser
- * through the unexported provider [declarePhotoSearchProvider] declares.
+ * multi-photo post's attachment one after another. When a big album's post sent only some of its
+ * photos, the extension's AlbumPages fetches the rest after the tap through Facebook's own album
+ * query and GraphQL client, the run AlbumPagesAnchors.kt finds (#702). Its third switch adds
+ * Search photo there for a post with one photo (#245, #248), which hands the photo to the app picked
+ * in Android's chooser through the unexported provider [declarePhotoSearchProvider] declares.
  *
  * A comment's long-press sheet gets Save GIF on a GIF comment, next to where Facebook puts Save
  * photo on a photo one (#226, CommentGifAnchors.kt), behind the first switch.
@@ -126,6 +128,7 @@ val downloadPhotoPatch = patch(
         val addListingTouches = listingPhotoTouches()
         unlockPhotoSave()
         fillCdnResize()
+        fillAlbumPages()
         addPostMenuItem()
         addCommentGifRow()
         addCommentPhotoRow()

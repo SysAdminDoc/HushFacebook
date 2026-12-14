@@ -578,6 +578,16 @@ public final class MediaDownload {
      * thread running them, or null when nothing could start.
      */
     static Thread savePhotos(Context context, List<String> urls, List<PostDetails> details) {
+        return savePhotos(context, urls, details, null);
+    }
+
+    /**
+     * As above, handing [ended], when it isn't null, how many of the photos were saved once the last
+     * save ends, so an album's saves can say how many they took (#702). It isn't called when the
+     * saves are interrupted.
+     */
+    static Thread savePhotos(Context context, List<String> urls, List<PostDetails> details,
+                             java.util.function.IntConsumer ended) {
         List<Integer> usable = new ArrayList<>();
         for (int i = 0; i < urls.size(); i++) {
             String url = urls.get(i);
@@ -598,9 +608,10 @@ public final class MediaDownload {
             Thread chain = thread(() -> {
                 Reservation pending = first;
                 AtomicBoolean batchCancelled = new AtomicBoolean();
+                int saved = 0;
                 try {
                     for (int i : usable) {
-                        if (batchCancelled.get()) return;
+                        if (batchCancelled.get()) break;
                         try {
                             PostDetails known = i < details.size() ? details.get(i) : PostDetails.NONE;
                             if (pending == null) pending = awaitReservation();
@@ -608,7 +619,10 @@ public final class MediaDownload {
                             Job job = fileJob(safe, urls.get(i), Downloader.Kind.IMAGE);
                             Reservation owned = pending;
                             pending = null;
-                            startReserved(safe, false, known, job, owned, batchCancelled).join();
+                            // A turn with the batch's flag records how the save ended and toasts as before.
+                            Turn turn = new Turn(batchCancelled);
+                            startReserved(safe, false, known, job, owned, batchCancelled, turn).join();
+                            if (turn.ended == Downloader.Status.OK) saved++;
                         } catch (InterruptedException stop) {
                             Thread.currentThread().interrupt();
                             return;
@@ -621,6 +635,7 @@ public final class MediaDownload {
                             failure(() -> "a photo of the post could not start", t);
                         }
                     }
+                    if (ended != null) ended.accept(saved);
                 } finally {
                     if (pending != null) pending.close();
                 }

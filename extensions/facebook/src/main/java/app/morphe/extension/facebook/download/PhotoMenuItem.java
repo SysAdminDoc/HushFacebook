@@ -29,8 +29,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Facebook fills every post's menu through one call, and the patch calls {@link #add} right
  * after it. The item goes below Facebook's own rows and none of them changes. A post with one
  * photo gets Save photo, which saves it; a post whose attachment lists several (an album, as
- * Facebook draws a collage) gets Save all photos, which saves each of them one after another. A
- * shared post's photos are the shared post's. The photos are read while the menu opens, when
+ * Facebook draws a collage) gets Save all photos, which saves each of them one after another. An
+ * album counting more photos than the feed sent with the post gets the rest from {@link AlbumPages},
+ * which asks for them the way Facebook's own photo viewer does (#702). A shared post's photos are
+ * the shared post's. The photos are read while the menu opens, when
  * Facebook's models are still live, and each saves at the biggest size the post carries. With
  * {@link Settings#POST_MENU_PHOTO_SEARCH} on, a post with one photo also gets Search photo
  * ({@link PhotoSearch}), with or without Save photo's own switch.
@@ -81,12 +83,21 @@ public final class PhotoMenuItem {
     static final int EDGES = "edges".hashCode();
     static final int NODE = "node".hashCode();
 
-    /** One photo of the post: its biggest image and what the file name can say of it. */
+    /**
+     * One photo of the post: its biggest image, what the file name can say of it, and its id when
+     * the save read it, which tells a photo an album's pages send again from a new one (#702).
+     */
     static final class Photo {
+        final String id;
         final String url;
         final PostDetails details;
 
         Photo(String url, PostDetails details) {
+            this(null, url, details);
+        }
+
+        Photo(String id, String url, PostDetails details) {
+            this.id = id;
             this.url = url;
             this.details = details;
         }
@@ -94,11 +105,16 @@ public final class PhotoMenuItem {
 
     /**
      * The photos {@link #photosOf} found, how many more the post's albums count than it sent, and
-     * whether every album it read said how many photos it holds.
+     * whether every album it read said how many photos it holds. For the first attachment counting
+     * more than it sent, the attachment itself, the post, and the id of the last photo it sent,
+     * where {@link AlbumPages} starts fetching the rest.
      */
     static final class Album extends ArrayList<Photo> {
         int notSent;
         boolean countKnown = true;
+        Object pagedFrom;
+        Object story;
+        String lastListedId;
     }
 
     /**
@@ -197,6 +213,11 @@ public final class PhotoMenuItem {
                 () -> "Save photo tapped " + where + ", " + photos.size() + " photo(s)"
                     + (notSent > 0 ? ", " + notSent + " more counted but not sent with the post" : ""));
             if (MediaDownload.busy(application)) return null;
+            if (notSent > 0) {
+                // Fetch the rest the way Facebook's viewer does, and save them all (#702).
+                Thread all = AlbumPages.saveAll(application, context, (Album) photos);
+                if (all != null) return all;
+            }
             List<String> urls = new ArrayList<>();
             List<PostDetails> details = new ArrayList<>();
             for (Photo photo : photos) {
@@ -280,6 +301,7 @@ public final class PhotoMenuItem {
             int nodeCount = nodes == null ? 0 : nodes.size();
             int edgeCount = edges == null ? 0 : edges.size();
             int sent = Math.max(listedCount, Math.max(nodeCount, edgeCount));
+            int before = photos.size();
             if (nodeCount > listedCount && nodeCount >= edgeCount) {
                 for (Object node : nodes) {
                     if (node != null) addPhoto(photos, PostDetails.cachedTree(node, MEDIA), story, max, details);
@@ -298,7 +320,14 @@ public final class PhotoMenuItem {
             long wholeCount = all == null ? -1 : PostDetails.cachedCount(all, COUNT);
             long albumCount = albumMedia == null ? -1 : PostDetails.cachedCount(albumMedia, COUNT);
             long counted = Math.max(wholeCount, albumCount);
-            if (counted > sent) photos.notSent += (int) Math.min(counted - sent, MAX_PHOTOS);
+            if (counted > sent) {
+                photos.notSent += (int) Math.min(counted - sent, MAX_PHOTOS);
+                if (photos.pagedFrom == null) {
+                    photos.pagedFrom = attachment;
+                    photos.story = story;
+                    photos.lastListedId = photos.size() > before ? photos.get(photos.size() - 1).id : null;
+                }
+            }
             if (counted < 0 && sent > 1) photos.countKnown = false;
             if (details) {
                 final boolean live = PostDetails.isLiveTree(attachment);
@@ -317,10 +346,27 @@ public final class PhotoMenuItem {
     }
 
     private static void addPhoto(List<Photo> photos, Object media, Object story, int max, boolean details) {
-        if (media == null || photos.size() >= max || !PHOTO_TYPE.equals(typeName(media))) return;
+        if (photos.size() >= max) return;
+        Photo photo = photoOf(media, story, details);
+        if (photo != null) photos.add(photo);
+    }
+
+    /**
+     * [media] as a photo of [story] to save, with its id and what the file name needs, or null when
+     * it isn't a photo or has no image address. {@link AlbumPages} reads each photo of an album's
+     * pages this way.
+     */
+    static Photo photoOf(Object media, Object story) {
+        return photoOf(media, story, true);
+    }
+
+    private static Photo photoOf(Object media, Object story, boolean details) {
+        if (media == null || !PHOTO_TYPE.equals(typeName(media))) return null;
         String url = PhotoSave.largest(media);
-        if (url == null) return;
-        photos.add(new Photo(url, details ? PostDetails.read(PostDetails.string(media, PostDetails.ID), media, story) : null));
+        if (url == null) return null;
+        if (!details) return new Photo(url, null);
+        String id = PostDetails.string(media, PostDetails.ID);
+        return new Photo(id, url, PostDetails.read(id, media, story));
     }
 
     /** The post [item] is, followed through the posts it shares, or null when it's no post. */

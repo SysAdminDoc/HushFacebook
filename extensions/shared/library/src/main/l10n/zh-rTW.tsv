@@ -3790,3 +3790,7 @@ A post with no words	沒有文字的貼文
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	沒有文字的分享貼文
 Saving the %1$d photos Facebook sent with the post.	正在儲存隨貼文傳來的 %1$d 張相片。
+# context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
+Saving %1$d photos...	正在儲存 %1$d 張相片…
+# context: toast when an album's saves end, with how many photos were actually saved (#702)
+Photos saved: %1$d.	已儲存相片：%1$d 張。

@@ -3786,3 +3786,7 @@ A post with no words	Bài viết không có chữ
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	Bài viết chia sẻ không có chữ
 Saving the %1$d photos Facebook sent with the post.	Đang lưu %1$d ảnh Facebook gửi kèm bài viết.
+# context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
+Saving %1$d photos...	Đang lưu %1$d ảnh...
+# context: toast when an album's saves end, with how many photos were actually saved (#702)
+Photos saved: %1$d.	Đã lưu ảnh: %1$d.

@@ -3786,3 +3786,7 @@ A post with no words	글 없는 게시물
 # context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
 A shared post with no words	글 없는 공유 게시물
 Saving the %1$d photos Facebook sent with the post.	게시물과 함께 온 사진 %1$d장을 저장 중이에요.
+# context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
+Saving %1$d photos...	사진 %1$d장 저장 중…
+# context: toast when an album's saves end, with how many photos were actually saved (#702)
+Photos saved: %1$d.	저장한 사진: %1$d장

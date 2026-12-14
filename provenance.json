@@ -2035,6 +2035,16 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/AlbumPages.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/photo/AlbumPagesAnchors.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook from Facebook 589 and 590 for issue #702: after a tap on Download under a big album's post, the photos the feed didn't send are fetched through Facebook's own photo viewer query, picked by its kept rule helper for the attachment's media set token and started after the last listed photo, and run by Facebook's own GraphQL client through a helper the patch adds beside the connection controller's kept startFetchRequest, one album at a time and at most ten pages, then saved with the rest."
+    },
+    {
+      "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/CommentVideo.java"
       ],
       "origin": "original",
