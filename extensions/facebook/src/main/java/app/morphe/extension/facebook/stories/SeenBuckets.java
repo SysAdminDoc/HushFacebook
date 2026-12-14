@@ -36,6 +36,11 @@ import java.util.Map;
  * <p>A third, in {@link #TRAY_FILE}, keeps each tray bucket Facebook sent as watched by its id, with
  * its expiration_time in the newest story's place, so a later tray that sends it unwatched again
  * with no new story is still read as watched (#340).
+ *
+ * <p>A fourth, in {@link #OWNERS_FILE}, keeps whose stories were watched to the end by the owner's
+ * id, a person's or a Page's, with the newest story then, so the ring around their picture on
+ * their profile and in search can show as watched too (#666). Those rings carry the owner's id and
+ * nothing of the bucket. Each is kept a day, a story's life.
  */
 final class SeenBuckets {
     /** The preferences file, in Facebook's own preferences folder. Only this class writes it. */
@@ -46,6 +51,9 @@ final class SeenBuckets {
 
     /** The tray buckets' preferences file. */
     static final String TRAY_FILE = "hushfacebook_seen_tray_buckets";
+
+    /** The owners' preferences file (#666). */
+    static final String OWNERS_FILE = "hushfacebook_seen_story_owners";
 
     /** How many buckets are remembered. The least recently watched goes first. */
     static final int MAX_BUCKETS = 500;
@@ -71,6 +79,7 @@ final class SeenBuckets {
 
     private final SharedPreferences store;
     private final int max;
+    private final long keepMs;
     /** In the order they were watched, oldest first. */
     private final LinkedHashMap<String, Entry> buckets = new LinkedHashMap<>();
     private boolean loaded;
@@ -81,8 +90,14 @@ final class SeenBuckets {
 
     /** Keeps at most [max] of them. */
     SeenBuckets(SharedPreferences store, int max) {
+        this(store, max, KEEP_MS);
+    }
+
+    /** Keeps at most [max] of them, each for [keepMs] after it was watched. */
+    SeenBuckets(SharedPreferences store, int max, long keepMs) {
         this.store = store;
         this.max = max;
+        this.keepMs = keepMs;
     }
 
     /** The newest story [bucketId] had when it was watched to the end, or null. */
@@ -117,6 +132,12 @@ final class SeenBuckets {
             edit.remove(gone);
         }
         edit.apply();
+    }
+
+    /** Forgets [bucketId]. */
+    synchronized void forget(String bucketId, long now) {
+        load(now);
+        if (buckets.remove(bucketId) != null) store.edit().remove(bucketId).apply();
     }
 
     /** Forgets every bucket. */
@@ -166,8 +187,8 @@ final class SeenBuckets {
         edit.apply();
     }
 
-    private static boolean expired(Entry entry, long now) {
-        return now - entry.watchedAt > KEEP_MS;
+    private boolean expired(Entry entry, long now) {
+        return now - entry.watchedAt > keepMs;
     }
 
     /** The time first, since a story id could hold any character. */

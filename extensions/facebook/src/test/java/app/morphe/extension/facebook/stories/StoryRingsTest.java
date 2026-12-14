@@ -8,6 +8,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.content.Context;
+import android.os.Looper;
 
 import org.junit.After;
 import org.junit.Before;
@@ -15,7 +19,11 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+
+import java.util.Arrays;
+import java.util.List;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
@@ -35,11 +43,36 @@ public class StoryRingsTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     /** A stand-in for Facebook's ring kinds, which keep their names in the app. */
-    private enum Ring { LIVE, STORY_SEEN, STORY_UNSEEN }
+    private enum Ring { LIVE, STORY_SEEN, STORY_UNSEEN, STORY_UNSEEN_CLOSE_FRIEND }
+
+    /** Facebook's story bucket as the viewer plays it: its owner and its cards, oldest first. */
+    private static final class Played {
+        final String owner;
+        final List<String> cards;
+
+        Played(String owner, String... cards) {
+            this.owner = owner;
+            this.cards = Arrays.asList(cards);
+        }
+    }
+
+    /** The bucket stubs as the patch fills them. A bucket's id is its owner's, as it is for most people. */
+    private static final StorySeen.Stories PLAYED = new StorySeen.Stories() {
+        @Override public String bucketId(Object bucket) { return "bucket-" + ((Played) bucket).owner; }
+        @Override public List<?> cards(Object bucket) { return ((Played) bucket).cards; }
+        @Override public String storyId(Object card) { return (String) card; }
+        @Override public boolean hasUnwatched(Object bucket) { return true; }
+        @Override public void publishWatched(Object bucket, String bucketId) { }
+        @Override public String ownerId(Object bucket) { return ((Played) bucket).owner; }
+    };
+
+    private static final long HOUR_MS = 60L * 60 * 1000;
 
     @Before
     public void start() {
         HookStatus.clear();
+        forgetWatched();
+        StorySeen.useForTests(PLAYED);
     }
 
     @After
@@ -48,7 +81,34 @@ public class StoryRingsTest {
         Settings.HIDE_FEED_STORY_RINGS.resetToDefault();
         Settings.HIDE_COMMENT_STORY_RINGS.resetToDefault();
         Settings.HIDE_PROFILE_STORY_RINGS.resetToDefault();
+        Settings.VIEW_STORIES_ANONYMOUSLY.resetToDefault();
+        Settings.GRAY_WATCHED_STORIES.resetToDefault();
+        StoryRings.ringOwner(null);
+        StorySeen.useForTests(null);
+        forgetWatched();
         HookStatus.clear();
+    }
+
+    private static void forgetWatched() {
+        for (String file : new String[] {SeenBuckets.FILE, SeenBuckets.CARDS_FILE, SeenBuckets.TRAY_FILE, SeenBuckets.OWNERS_FILE}) {
+            RuntimeEnvironment.getApplication().getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+    }
+
+    /** The viewer plays each of [cards] of [bucket], one after the other. */
+    private static void watch(Played bucket, String... cards) {
+        for (String card : cards) StorySeen.viewed(bucket, card, new Object(), null);
+    }
+
+    /** The ring a render drawing [owner]'s picture ends up with, for Facebook's [ring]. */
+    private static Object ringOf(String owner, Object ring) {
+        StoryRings.ringOwner(owner);
+        return StoryRings.profileRing(ring);
+    }
+
+    private static void grayWatchedAnonymously() {
+        Settings.VIEW_STORIES_ANONYMOUSLY.save(true);
+        Settings.GRAY_WATCHED_STORIES.save(true);
     }
 
     private static String statusLine() {
@@ -129,5 +189,108 @@ public class StoryRingsTest {
         String line = statusLine();
         assertFalse("a ring left to Facebook was counted: " + line, line != null && line.contains("Counted"));
         assertFalse("on again after the pause, the feed ring stayed", StoryRings.feedRing(1));
+    }
+
+    /**
+     * #666: a Page's story watched to the end with View stories anonymously on reads as watched on
+     * its profile picture and in search too, gray instead of blue, though Facebook's servers never
+     * heard of the view. Someone else's ring, a LIVE ring and one already watched stay Facebook's.
+     */
+    @Test
+    public void aStoryWatchedToTheEndHereGraysItsOwnersProfileRing() {
+        grayWatchedAnonymously();
+        assertSame("before the watch", Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN));
+        watch(new Played("page", "c1", "c2"), "c1", "c2");
+
+        assertSame("the watched Page's ring", Ring.STORY_SEEN, ringOf("page", Ring.STORY_UNSEEN));
+        assertSame("a close friend's ring", Ring.STORY_SEEN, ringOf("page", Ring.STORY_UNSEEN_CLOSE_FRIEND));
+        assertSame("a ring already watched", Ring.STORY_SEEN, ringOf("page", Ring.STORY_SEEN));
+        assertSame("a LIVE ring", Ring.LIVE, ringOf("page", Ring.LIVE));
+        assertNull("no ring", ringOf("page", null));
+        assertSame("someone else's ring", Ring.STORY_UNSEEN, ringOf("friend", Ring.STORY_UNSEEN));
+        assertSame("a picture whose owner wasn't told", Ring.STORY_UNSEEN, ringOf(null, Ring.STORY_UNSEEN));
+
+        // A restart, which a force-stop is: the watch is read back from the phone.
+        StorySeen.useForTests(PLAYED);
+        assertSame("after a restart", Ring.STORY_SEEN, ringOf("page", Ring.STORY_UNSEEN));
+
+        String line = statusLine();
+        assertTrue(line, line.contains("Counted: " + StoryRings.PROFILE_RING_WATCHED + " 3"));
+    }
+
+    @Test
+    public void aStoryWatchedPartwayKeepsItsRing() {
+        grayWatchedAnonymously();
+        watch(new Played("page", "c1", "c2", "c3"), "c1", "c2");
+        assertSame(Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN));
+    }
+
+    /**
+     * A newer story brings the ring back: Facebook builds the owner's bucket with a newest card that
+     * wasn't watched here. One built with fewer cards, such as a Page opened from its picture, whose
+     * newest was watched, keeps it gray.
+     */
+    @Test
+    public void aNewerStoryBringsTheRingBack() {
+        grayWatchedAnonymously();
+        watch(new Played("page", "c1", "c2"), "c1", "c2");
+
+        StorySeen.bucketMade(new Played("page", "c1", "c2"));
+        StorySeen.bucketMade(new Played("page", "c1"));
+        StorySeen.bucketMade(new Played("friend", "f1"));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertSame("the same stories", Ring.STORY_SEEN, ringOf("page", Ring.STORY_UNSEEN));
+
+        StorySeen.bucketMade(new Played("page", "c1", "c2", "c3"));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertSame("a newer story", Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN));
+        StorySeen.useForTests(PLAYED);
+        assertSame("a newer story, after a restart", Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN));
+
+        watch(new Played("page", "c1", "c2", "c3"), "c3");
+        assertSame("the newer story watched too", Ring.STORY_SEEN, ringOf("page", Ring.STORY_UNSEEN));
+    }
+
+    /** A story is up for a day, so a watch is kept that long and no longer. */
+    @Test
+    public void aWatchIsKeptForADay() {
+        grayWatchedAnonymously();
+        long now = System.currentTimeMillis();
+        RuntimeEnvironment.getApplication().getSharedPreferences(SeenBuckets.OWNERS_FILE, Context.MODE_PRIVATE).edit()
+                .putString("today", SeenBuckets.encode("c1", now - 23 * HOUR_MS))
+                .putString("yesterday", SeenBuckets.encode("c1", now - 25 * HOUR_MS))
+                .commit();
+        assertSame("watched 23 hours ago", Ring.STORY_SEEN, ringOf("today", Ring.STORY_UNSEEN));
+        assertSame("watched 25 hours ago", Ring.STORY_UNSEEN, ringOf("yesterday", Ring.STORY_UNSEEN));
+    }
+
+    /**
+     * It takes View stories anonymously and Gray out watched stories, the switches the stories row
+     * grays by. Either off, paused or cold, Facebook's ring stands, and Hide story rings on
+     * profiles still takes the ring off.
+     */
+    @Test
+    public void itTakesBothSwitchesAndHidingStillWins() {
+        grayWatchedAnonymously();
+        watch(new Played("page", "c1"), "c1");
+        assertSame(Ring.STORY_SEEN, ringOf("page", Ring.STORY_UNSEEN));
+
+        Settings.GRAY_WATCHED_STORIES.save(false);
+        assertSame("Gray out watched stories off", Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN));
+        Settings.GRAY_WATCHED_STORIES.save(true);
+        Settings.VIEW_STORIES_ANONYMOUSLY.save(false);
+        assertSame("View stories anonymously off", Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN));
+        Settings.VIEW_STORIES_ANONYMOUSLY.save(true);
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("paused", Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() ->
+                assertSame("before the settings are ready", Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN)));
+
+        Settings.HIDE_PROFILE_STORY_RINGS.save(true);
+        assertNull("Hide story rings on profiles", ringOf("page", Ring.STORY_UNSEEN));
+        Settings.HIDE_PROFILE_STORY_RINGS.save(false);
+        assertSame("on again", Ring.STORY_SEEN, ringOf("page", Ring.STORY_UNSEEN));
     }
 }

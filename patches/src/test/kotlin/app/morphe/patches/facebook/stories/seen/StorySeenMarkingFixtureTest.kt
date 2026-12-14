@@ -13,19 +13,24 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
+import app.morphe.patches.facebook.stories.suggested.ID_FIELD
+import app.morphe.patches.facebook.stories.suggested.OWNER_FIELD
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -352,6 +357,79 @@ class StorySeenMarkingFixtureTest {
         }
     }
 
+    /**
+     * #666: the owner stub reads a RegularStoryBucket's story_bucket_owner off its tree, then the
+     * owner's id off that, through TreeJNI's public reads by a field's key, Java's hash of its name.
+     * Positive control: Facebook's own getOwner() asks the tree one interface method for the owner
+     * (589 arm64 LX/050l;->HBY), and a tree class answering it loads story_bucket_owner's key.
+     */
+    @Test
+    fun `each declared build's story bucket tree hands the extension its owner's id`() = bundles { bundle ->
+        val name = bundle.name
+        val stringType = "Ljava/lang/String;"
+        val classes = FixtureDex.classes(bundle, setOf(STORY_BUCKET, REGULAR_BUCKET, TREE_JNI))
+        val buckets = storyBuckets(classes.getValue(STORY_BUCKET), classes.getValue(REGULAR_BUCKET))
+        assertNotNull("$name: StoryBucket and RegularStoryBucket aren't shaped as the marking expects", buckets)
+        val tree = classes.getValue(TREE_JNI)
+        fun reads(method: String, answer: String) = tree.methods.any {
+            it.name == method && it.parameterTypes.map(Any::toString) == listOf("I") && it.returnType == answer &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
+        }
+        assertTrue("$name: TreeJNI has no public getTree(I)", reads("getTree", TREE))
+        assertTrue("$name: TreeJNI has no public getString(I)", reads("getString", stringType))
+
+        val getOwner = classes.getValue(REGULAR_BUCKET).methods.single { it.name == "getOwner" && it.parameterTypes.isEmpty() }
+        val owner = getOwner.implementation!!.instructions.toList()
+        val treeRead = owner.indexOfFirst { it.opcode == Opcode.IGET_OBJECT && (it as ReferenceInstruction).reference == buckets!!.tree }
+        assertTrue("$name: getOwner() doesn't read the bucket's tree", treeRead >= 0)
+        val ask = owner.drop(treeRead).filter { it.opcode == Opcode.INVOKE_INTERFACE }.mapNotNull { it.call }
+            .first { it.parameterTypes.isEmpty() && it.returnType.startsWith("L") }
+        val ownerKey = treeFieldKey(OWNER_FIELD)
+        val answers = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.name == ask.name } }) { method ->
+            method.name == ask.name && method.parameterTypes.isEmpty() && method.returnType == ask.returnType &&
+                method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == ownerKey } == true
+        }
+        assertTrue("$name: no tree answers ${ask.smali()} from $OWNER_FIELD's key", answers.isNotEmpty())
+
+        val context = PatchContexts.of(classes.values.toList() + ExtensionDex.classDef(STORY_SEEN))
+        val seenStubs = context.mutableClassDefBy(STORY_SEEN)
+        val stubs = { stub: String, answer: String, parameters: List<String> ->
+            seenStubs.methods.single {
+                it.name == stub && it.returnType == answer && it.parameterTypes.map(Any::toString) == parameters
+            }
+        }
+        // Only the owner stub is read here, so the publishing calls are stand-ins of the right shapes.
+        fun call(method: String, parameters: List<String>, answer: String) =
+            ImmutableMethodReference("Lfixture/Publisher;", method, parameters, answer)
+        val obj = "Ljava/lang/Object;"
+        fillSeenStubs(stubs, buckets!!, SeenPublisher(
+            call("consistency", listOf(obj), obj), call("factory", listOf(stringType), obj),
+            call("setId", listOf(obj, stringType), "V"), call("setFlag", listOf(stringType, "Z"), obj), call("build", emptyList(), obj),
+        ))
+        val filled = stubs("ownerIdOf", obj, listOf(obj, "I")).implementation!!.instructions.toList()
+        assertEquals(
+            "$name: the owner stub's reads",
+            listOf(
+                Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.CHECK_CAST, Opcode.CONST, Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.CONST, Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT,
+            ),
+            filled.take(12).map { it.opcode },
+        )
+        assertEquals("$name: the owner stub casts the bucket", REGULAR_BUCKET, (filled[0] as ReferenceInstruction).reference.toString())
+        assertEquals("$name: the owner stub reads the bucket's tree", buckets.tree, (filled[1] as ReferenceInstruction).reference)
+        assertEquals("$name: the owner stub's keys", listOf(ownerKey, treeFieldKey(ID_FIELD)),
+            listOf(filled[3], filled[8]).map { (it as NarrowLiteralInstruction).narrowLiteral })
+        assertEquals("$name: the owner stub's tree reads",
+            listOf("$TREE_JNI->getTree(I)$TREE", "$TREE_JNI->getString(I)$stringType"), listOf(filled[4], filled[9]).map { it.call!!.smali() })
+        assertEquals("$name: the owner stub answers null with no owner", 11, (filled[6] as OffsetInstruction).codeOffset.let { offset ->
+            var units = 0
+            var at = 6
+            while (units < offset) units += filled[at++].codeUnits
+            at
+        })
+    }
+
     @Test
     fun `the extension has the marking hooks and the stubs the patch fills`() {
         val seen = ExtensionDex.classDef(STORY_SEEN).methods
@@ -372,6 +450,7 @@ class StorySeenMarkingFixtureTest {
         assertTrue("StorySeen has no mediaOf", has("mediaOf", obj, obj))
         assertTrue("StorySeen has no seenFlagOf", has("seenFlagOf", "Z", obj))
         for (stub in listOf("bucketIdOf", "cardsOf", "storyIdOf", "sessionOf", "bucketTypeOf")) assertTrue("StorySeen has no $stub", has(stub, obj, obj))
+        assertTrue("StorySeen has no ownerIdOf (#666)", has("ownerIdOf", obj, obj, "I"))
         assertTrue("StorySeen has no hasUnwatchedOf", has("hasUnwatchedOf", "Z", obj))
         assertTrue("StorySeen has no publishSeen", has("publishSeen", "V", obj, string, string, string, "Z"))
     }

@@ -13,6 +13,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.tableStringAt
+import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
@@ -21,6 +22,8 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.search.history.callRegisters
+import app.morphe.patches.facebook.stories.suggested.ID_FIELD
+import app.morphe.patches.facebook.stories.suggested.OWNER_FIELD
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -1211,6 +1214,26 @@ internal fun fillSeenStubs(
             check-cast p0, $TREE_JNI
             invoke-virtual { p0 }, $TREE_JNI->getTypeName()$STRING
             move-result-object p0
+            return-object p0
+        """,
+    )
+    // Whose stories a bucket holds (#666): story_bucket_owner off the bucket's tree, then its id,
+    // through TreeJNI's reads by a field's key, as Facebook's own getOwner() reads the owner.
+    stub("ownerIdOf", OBJECT, listOf(OBJECT, "I")).addInstructions(
+        0,
+        """
+            check-cast p0, $REGULAR_BUCKET
+            iget-object p0, p0, ${buckets.tree.definingClass}->${buckets.tree.name}:${buckets.tree.type}
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey(OWNER_FIELD)}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getTree(I)$TREE
+            move-result-object p0
+            if-eqz p0, :none
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey(ID_FIELD)}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getString(I)$STRING
+            move-result-object p0
+            :none
             return-object p0
         """,
     )

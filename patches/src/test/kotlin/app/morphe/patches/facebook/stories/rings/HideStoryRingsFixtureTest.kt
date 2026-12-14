@@ -22,6 +22,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -52,6 +54,59 @@ class HideStoryRingsFixtureTest {
 
     private fun holding(bundle: File, string: String): List<ClassDef> =
         FixtureDex.classesHolding(bundle, string).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+
+    /**
+     * The field a profile ring render keeps whose picture it draws in, read off the stock render
+     * without the patch's finder: the render's own String field loaded into the register its
+     * one-element array is made from, the key Facebook remembers the ring state by and adds to the
+     * unseen ring's test tag (#666). 589 makes the array right after the read (arm64 LX/0D1E;) or a
+     * constant later (LX/0XPZ;), and 590 the same (LX/0DzV;, LX/0X85;).
+     */
+    private fun ownerKey(name: String, classDef: ClassDef, code: List<Instruction>): FieldReference {
+        val keys = code.indices.filter {
+            code[it].opcode == Opcode.FILLED_NEW_ARRAY && (code[it] as FiveRegisterInstruction).registerCount == 1
+        }.mapNotNull { at ->
+            val register = (code[at] as FiveRegisterInstruction).registerC
+            val writer = (at - 1 downTo maxOf(0, at - 3)).map { code[it] }
+                .firstOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register }
+            (writer?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? ReferenceInstruction)?.reference as? FieldReference
+        }.filter { it.definingClass == classDef.type && it.type == "Ljava/lang/String;" }.distinctBy { it.toString() }
+        assertEquals("$name: ${classDef.type}'s own String fields kept in a one-element array", 1, keys.size)
+        assertTrue("$name: ${keys.single()} isn't an instance field of ${classDef.type}",
+            classDef.instanceFields.any { it.name == keys.single().name && it.type == keys.single().type })
+        return keys.single()
+    }
+
+    /**
+     * #666: the render's first instructions copy `this` into a local, read the owner's field off it
+     * and hand it to the extension, which keeps it for the ring kind hook further down. No try block
+     * covers them, since Facebook's catch-all handlers in these renders read the composer's register.
+     */
+    private fun assertHandsOwnerFirst(name: String, classDef: ClassDef, render: Method, before: List<Instruction>, patched: Method) {
+        val code = patched.code()
+        val key = ownerKey(name, classDef, before)
+        assertEquals("$name: ${classDef.type} doesn't hand the extension whose picture it draws first",
+            OWNER_HOOK, code.take(OWNER_HOOK.size).map { it.opcode })
+        val self = render.implementation!!.registerCount - 1 - render.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+        val copy = code[0] as TwoRegisterInstruction
+        val read = code[1] as TwoRegisterInstruction
+        val call = code[2] as FiveRegisterInstruction
+        assertEquals("$name: ${classDef.type}'s owner hook copies this", self, copy.registerB)
+        assertEquals("$name: ${classDef.type}'s owner hook reads the field off the copy", copy.registerA, read.registerB)
+        assertEquals("$name: ${classDef.type}'s owner hook reads whose picture it draws", key.toString(), code[1].reference())
+        assertEquals("$name: ${classDef.type}'s owner hook", RING_OWNER, code[2].reference())
+        assertEquals("$name: ${classDef.type}'s owner hook hands over the field", listOf(1, read.registerA), listOf(call.registerCount, call.registerC))
+        assertTrue("$name: ${classDef.type}'s owner hook borrows a parameter register", copy.registerA < self && read.registerA < self)
+        val hookUnits = code.take(OWNER_HOOK.size).sumOf { it.codeUnits }
+        for (block in patched.implementation!!.tryBlocks) {
+            assertTrue("$name: a try block of ${classDef.type} covers the owner hook", block.startCodeAddress >= hookUnits)
+        }
+    }
+
+    private companion object {
+        /** What #666 puts first in each profile ring render, by opcode. */
+        val OWNER_HOOK = listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC)
+    }
 
     @Test
     fun `each declared build's feed, comment and profile rings ask the extension`() {
@@ -147,14 +202,16 @@ class HideStoryRingsFixtureTest {
 
                 for ((classDef, render) in profileRenders) {
                     val before = originals.getValue(classDef.type)
-                    val code = context.mutableClassDefBy(classDef.type).methods.single {
+                    val patched = context.mutableClassDefBy(classDef.type).methods.single {
                         it.name == render.name && it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString)
-                    }.code()
+                    }
+                    val code = patched.code()
                     val sites = code.indices.filter { code[it].opcode == Opcode.INVOKE_DIRECT_RANGE && code[it].reference() == photoSignature }
                     assertEquals("$name: ${classDef.type} lost or gained a profile photo",
                         before.count { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.reference() == photoSignature }, sites.size)
                     assertEquals("$name: ${classDef.type} grew by more than the hooks",
-                        before.count { it.opcode != Opcode.NOP } + 3 * sites.size, code.count { it.opcode != Opcode.NOP })
+                        before.count { it.opcode != Opcode.NOP } + 3 * sites.size + OWNER_HOOK.size, code.count { it.opcode != Opcode.NOP })
+                    assertHandsOwnerFirst(name, classDef, render, before, patched)
                     for (at in sites) {
                         val ringRegister = (code[at] as RegisterRangeInstruction).startRegister + offset
                         assertEquals("$name: ${classDef.type} builds a photo without asking about its ring",

@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.stories.rings
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -28,8 +29,11 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -60,6 +64,13 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   profile header (LX/0cXF;) once and the shared profile picture with ring (LX/0Duw;, also drawn
  *   by search and some lists) twice. Right before each build the kind goes through the extension,
  *   which answers null, Facebook's own no-ring value, with the switch on.
+ * - #666, read from 589 and 590, 2026-12-13, arm64: the renders are LX/0D1E; and LX/0XPZ; on 589,
+ *   LX/0DzV; and LX/0X85; on 590. Each keeps whose picture it draws, a profile or Page id, in a
+ *   String field of its own (A01 on all four), which it puts in a one-element array as the key it
+ *   remembers the ring state by and adds to the unseen ring's test tag. Redex reuses `this`'s
+ *   register later in the render, so the render's first instructions read that field off `this`
+ *   and hand it to the extension, which keeps it for the ring kind hook further down. A story
+ *   watched to the end with views held back then draws the owner's ring as watched.
  */
 
 internal const val STORY_RINGS_PATCH = "Hide story rings"
@@ -68,6 +79,7 @@ internal const val STORY_RINGS = "$EXTENSION_PACKAGE/stories/StoryRings;"
 internal const val FEED_RING = "$STORY_RINGS->feedRing(I)Z"
 internal const val HIDE_COMMENT_RING = "$STORY_RINGS->hideCommentRing()Z"
 internal const val PROFILE_RING = "$STORY_RINGS->profileRing(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val RING_OWNER = "$STORY_RINGS->ringOwner(Ljava/lang/String;)V"
 
 internal const val GRAPHQL_ACTOR = "Lcom/facebook/graphql/model/GraphQLActor;"
 
@@ -265,6 +277,27 @@ internal fun BytecodePatchContext.profileRingRenders(): List<Pair<ClassDef, Meth
 
 private fun Method.reference() = "$definingClass->$name(${parameterNames().joinToString("")})$returnType"
 
+/**
+ * The String field of [classDef]'s own that its profile ring [render] keeps whose picture it draws
+ * in (#666): the one read into the register a one-element array is made from, within the three
+ * instructions before it.
+ */
+internal fun ringOwnerField(classDef: ClassDef, render: Method): FieldReference {
+    val code = render.code()
+    val keys = code.indices.filter { at ->
+        code[at].opcode == Opcode.FILLED_NEW_ARRAY && (code[at] as FiveRegisterInstruction).registerCount == 1
+    }.mapNotNull { at ->
+        val register = (code[at] as FiveRegisterInstruction).registerC
+        val writer = (at - 1 downTo maxOf(0, at - 3)).map { code[it] }
+            .firstOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register }
+        (writer?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? ReferenceInstruction)?.reference as? FieldReference
+    }.filter { it.definingClass == classDef.type && it.type == "Ljava/lang/String;" }.distinctBy { it.toString() }
+    val key = keys.singleOrNull()
+        ?: refuse("${classDef.type}->${render.name} keeps ${keys.size} String fields of its own in a one-element array, not one")
+    if (classDef.instanceFields.none { it.name == key.name && it.type == key.type }) refuse("$key isn't an instance field of ${classDef.type}")
+    return key
+}
+
 /** Finds everything first, so a build without one of the parts refuses before any code changes. */
 internal fun BytecodePatchContext.hideStoryRings() {
     val feedChecks = feedRingChecks()
@@ -286,6 +319,7 @@ internal fun BytecodePatchContext.hideStoryRings() {
         if (at.isEmpty()) refuse("${classDef.type}->${render.name} tests for a ring but builds no profile photo")
         Triple(classDef, render, at)
     }
+    val owners = renders.map { (classDef, render) -> ringOwnerField(classDef, render) }
 
     for (check in feedChecks) {
         val method = mutableClassDefBy(check.definingClass).methods.singleOrNull {
@@ -313,7 +347,8 @@ internal fun BytecodePatchContext.hideStoryRings() {
         ExternalLabel("facebooks_ring", mutableHelper.getInstruction(0)),
     )
 
-    for ((classDef, render, at) in sites) {
+    for ((site, owner) in sites.zip(owners)) {
+        val (classDef, render, at) = site
         val method = mutableClassDefBy(classDef.type).findMutableMethodOf(render)
         for (index in at.asReversed()) {
             val register = method.getInstruction<RegisterRangeInstruction>(index).startRegister + ringOffset
@@ -326,5 +361,16 @@ internal fun BytecodePatchContext.hideStoryRings() {
                 """,
             )
         }
+        // Whose picture it draws, read off `this` before Redex reuses its register (#666). Nothing
+        // holds v0 at the entry, and the code put first stays outside every try block.
+        method.requireLocals(STORY_RINGS_PATCH, 1)
+        method.addInstructions(
+            0,
+            """
+                move-object/from16 v0, p0
+                iget-object v0, v0, $owner
+                invoke-static { v0 }, $RING_OWNER
+            """,
+        )
     }
 }
