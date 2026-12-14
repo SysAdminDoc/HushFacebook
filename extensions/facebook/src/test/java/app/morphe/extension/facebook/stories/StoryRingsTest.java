@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.stories;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -21,7 +22,9 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -30,6 +33,7 @@ import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
@@ -72,12 +76,15 @@ public class StoryRingsTest {
     public void start() {
         HookStatus.clear();
         forgetWatched();
+        StoryRings.forgetNoted();
         StorySeen.useForTests(PLAYED);
     }
 
     @After
     public void restore() {
         PauseForTests.resume();
+        BaseSettings.DEBUG.resetToDefault();
+        StoryRings.forgetNoted();
         Settings.HIDE_FEED_STORY_RINGS.resetToDefault();
         Settings.HIDE_COMMENT_STORY_RINGS.resetToDefault();
         Settings.HIDE_PROFILE_STORY_RINGS.resetToDefault();
@@ -109,6 +116,15 @@ public class StoryRingsTest {
     private static void grayWatchedAnonymously() {
         Settings.VIEW_STORIES_ANONYMOUSLY.save(true);
         Settings.GRAY_WATCHED_STORIES.save(true);
+    }
+
+    /** The debug lines the rings and the watches wrote since the log was cleared, in order. */
+    private static List<String> ringLines() {
+        List<String> lines = new ArrayList<>();
+        for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+            if (line.msg != null && (line.msg.contains("Story rings:") || line.msg.contains("newest story"))) lines.add(line.msg);
+        }
+        return lines;
     }
 
     private static String statusLine() {
@@ -292,5 +308,56 @@ public class StoryRingsTest {
         assertNull("Hide story rings on profiles", ringOf("page", Ring.STORY_UNSEEN));
         Settings.HIDE_PROFILE_STORY_RINGS.save(false);
         assertSame("on again", Ring.STORY_SEEN, ringOf("page", Ring.STORY_UNSEEN));
+    }
+
+    /**
+     * #666 on 590: with Debug logging on, an unwatched profile ring left blue says why once per
+     * owner, and a watch to the end says whose it recorded, both by the shape of the id alone, so a
+     * phone's log shows whether the two ids match. Never the whole id.
+     */
+    @Test
+    public void aRingLeftBlueSaysWhyOncePerOwnerByTheShapeOfTheId() {
+        String page = "100064000000001";
+        String other = "100064000000002";
+        BaseSettings.DEBUG.save(true);
+        grayWatchedAnonymously();
+        ShadowLog.clear();
+
+        assertSame(Ring.STORY_UNSEEN, ringOf(null, Ring.STORY_UNSEEN));
+        assertSame(Ring.STORY_UNSEEN, ringOf(null, Ring.STORY_UNSEEN));
+        assertSame(Ring.STORY_UNSEEN, ringOf(page, Ring.STORY_UNSEEN));
+        assertSame(Ring.STORY_UNSEEN_CLOSE_FRIEND, ringOf(page, Ring.STORY_UNSEEN_CLOSE_FRIEND));
+        assertSame(Ring.STORY_SEEN, ringOf(other, Ring.STORY_SEEN));
+        assertSame(Ring.LIVE, ringOf(other, Ring.LIVE));
+        watch(new Played(page, "c1", "c2"), "c1", "c2");
+        assertSame(Ring.STORY_SEEN, ringOf(page, Ring.STORY_UNSEEN));
+        watch(new Played(null, "n1"), "n1");
+        Settings.GRAY_WATCHED_STORIES.save(false);
+        assertSame(Ring.STORY_UNSEEN, ringOf(other, Ring.STORY_UNSEEN));
+
+        List<String> lines = ringLines();
+        assertEquals(lines.toString(), Arrays.asList(
+                "Story rings: an unwatched profile ring whose render didn't say whose picture it is",
+                "Story rings: an unwatched profile ring for the id of 15 digits starting 1000 stays Facebook's, "
+                        + "their stories weren't all watched here",
+                "Story views: watched the newest story of the id of 15 digits starting 1000 here",
+                "Story views: watched a bucket's newest story here, but the bucket has no owner id",
+                "Story rings: an unwatched profile ring for the id of 15 digits starting 1000 stays Facebook's, "
+                        + "Gray out watched stories is off"), lines);
+        for (String line : lines) assertFalse(line, line.contains("10006400"));
+        assertEquals("9 characters starting pfbi", StorySeen.idShape("pfbid0abc"));
+        assertEquals("4 digits", StorySeen.idShape("1234"));
+    }
+
+    @Test
+    public void theRingLinesTakeDebugLoggingAndStopAtTheirLimit() {
+        grayWatchedAnonymously();
+        ShadowLog.clear();
+        ringOf("100064000000001", Ring.STORY_UNSEEN);
+        assertTrue("Debug logging off wrote " + ringLines(), ringLines().isEmpty());
+
+        BaseSettings.DEBUG.save(true);
+        for (int owner = 0; owner < StoryRings.NOTED_OWNERS + 5; owner++) ringOf("owner" + owner, Ring.STORY_UNSEEN);
+        assertEquals(StoryRings.NOTED_OWNERS, ringLines().size());
     }
 }

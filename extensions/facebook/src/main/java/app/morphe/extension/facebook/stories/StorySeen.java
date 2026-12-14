@@ -427,6 +427,8 @@ public final class StorySeen {
             }
             if (!story.equals(newestStory(bucket, access))) return;
             String owner = access.ownerId(bucket);
+            Logger.printDebug(() -> owner == null ? "Story views: watched a bucket's newest story here, but the bucket has no owner id"
+                    : "Story views: watched the newest story of the id of " + idShape(owner) + " here");
             SeenBuckets owners = owner == null ? null : ownerStore();
             if (owners != null) owners.watched(owner, story, now);
             SeenBuckets seen = store();
@@ -508,7 +510,19 @@ public final class StorySeen {
         String newest = newestStory(bucket, access);
         if (newest == null || (cards != null && cards.newestWatched(newest, now) != null)) return;
         owners.forget(owner, now);
-        Logger.printDebug(() -> "Story views: a newer story, so its owner's ring is Facebook's again");
+        Logger.printDebug(() -> "Story views: a newer story from the id of " + idShape(owner) + ", so its ring is Facebook's again");
+    }
+
+    /**
+     * How [id] looks, for a debug line that never holds a whole id (#666): its length, whether it's
+     * all digits, and its first four characters once it has eight or more.
+     */
+    static String idShape(@Nullable String id) {
+        if (id == null) return "no id";
+        boolean digits = !id.isEmpty();
+        for (int at = 0; at < id.length() && digits; at++) digits = Character.isDigit(id.charAt(at));
+        String shape = id.length() + (digits ? " digits" : " characters");
+        return id.length() >= 8 ? shape + " starting " + id.substring(0, 4) : shape;
     }
 
     /**

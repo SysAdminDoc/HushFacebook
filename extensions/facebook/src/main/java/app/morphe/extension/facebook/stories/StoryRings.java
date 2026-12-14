@@ -6,10 +6,15 @@ package app.morphe.extension.facebook.stories;
 
 import androidx.annotation.Nullable;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * What the Hide story rings patch asks as a profile picture draws (#397).
@@ -49,6 +54,12 @@ public final class StoryRings {
 
     /** Whose picture the render on this thread draws, as it told {@link #ringOwner}. */
     private static final ThreadLocal<String> OWNER = new ThreadLocal<>();
+
+    /** How many pictures' unwatched rings get a debug line, each once (#666). */
+    static final int NOTED_OWNERS = 32;
+
+    /** The owners whose unwatched ring got its debug line, "" for a render that told none. */
+    private static final Set<String> NOTED = new HashSet<>();
 
     private StoryRings() {
     }
@@ -104,8 +115,10 @@ public final class StoryRings {
                 HookStatus.counted(FamilyNames.STORY_RINGS, PROFILE_RING_HIDDEN);
                 return null;
             }
-            Object watched = watchedRing(ring, OWNER.get());
+            String owner = OWNER.get();
+            Object watched = watchedRing(ring, owner);
             if (watched != ring) HookStatus.counted(FamilyNames.STORY_RINGS, PROFILE_RING_WATCHED);
+            else noteUnwatched(ring, owner);
             return watched;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_RINGS, "profile ring", failure);
@@ -124,5 +137,35 @@ public final class StoryRings {
             if (SEEN_RING.equals(((Enum<?>) kind).name())) return kind;
         }
         return ring;
+    }
+
+    /**
+     * With Debug logging on, says once per picture owner why an unwatched profile ring stays
+     * Facebook's (#666): the render told no owner, a switch is off, or that owner's stories weren't
+     * recorded as all watched here. The owner shows only as the shape of their id, which the line
+     * {@link StorySeen} writes for a watch can be matched against. Up to {@link #NOTED_OWNERS}.
+     */
+    private static void noteUnwatched(Object ring, @Nullable String owner) {
+        if (!(ring instanceof Enum) || !((Enum<?>) ring).name().startsWith(UNSEEN_RING) || !BaseSettings.DEBUG.get()) return;
+        synchronized (NOTED) {
+            if (NOTED.size() >= NOTED_OWNERS || !NOTED.add(owner == null ? "" : owner)) return;
+        }
+        if (owner == null) {
+            Logger.printDebug(() -> "Story rings: an unwatched profile ring whose render didn't say whose picture it is");
+            return;
+        }
+        String why = !SuggestedStories.grayWatched() ? "Gray out watched stories is off"
+                : !StorySeen.holdsViewsBack() ? "View stories anonymously is off or paused"
+                : StorySeen.ownerWatched(owner) ? "its ring kinds have no watched one"
+                : "their stories weren't all watched here";
+        Logger.printDebug(() -> "Story rings: an unwatched profile ring for the id of " + StorySeen.idShape(owner)
+                + " stays Facebook's, " + why);
+    }
+
+    /** Lets every owner's unwatched ring have its debug line again. */
+    static void forgetNoted() {
+        synchronized (NOTED) {
+            NOTED.clear();
+        }
     }
 }
