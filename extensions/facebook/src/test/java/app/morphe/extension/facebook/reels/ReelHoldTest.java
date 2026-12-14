@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.os.SystemClock;
 import android.view.MotionEvent;
+import android.view.ViewGroup;
 
 import org.junit.After;
 import org.junit.Before;
@@ -215,19 +216,45 @@ public class ReelHoldTest {
 
     /**
      * A hold that starts before the last one's speed went back, after a lift no listener heard, finds
-     * the reel at the first hold's 2x. Its lift goes back to the speed from before the first hold.
+     * the reel at the first hold's 2x. The new finger down ends the first hold before anything else
+     * (D#712), putting its speed back, so the second hold's lift goes back to the speed from before both.
      */
     @Test
     public void aHoldBeforeTheLastOnesSpeedWentBackEndsAtTheSpeedBeforeBoth() {
         Reel reel = new Reel();
         reel.set(1.5f);
         ReelHold.speeds = player -> ((Reel) player).speed;
-        finger(MotionEvent.ACTION_DOWN);
-        hold();
-        reel.set(2f);
-        finger(MotionEvent.ACTION_UP);
-        holdAndLift(reel, 1f);
-        assertEquals(1.5f, reel.speed, 0f);
+        FeedVideoHold.access = new FeedVideoHold.Players() {
+            @Override
+            public ViewGroup view(Object of) {
+                return null;
+            }
+
+            @Override
+            public Object origin(Object of) {
+                return null;
+            }
+
+            @Override
+            public float speed(Object of) {
+                return ((Reel) of).speed;
+            }
+
+            @Override
+            public void speed(Object of, float speed) {
+                ((Reel) of).set(speed);
+            }
+        };
+        try {
+            finger(MotionEvent.ACTION_DOWN);
+            hold();
+            reel.set(2f);
+            finger(MotionEvent.ACTION_UP);
+            holdAndLift(reel, 1f);
+            assertEquals(1.5f, reel.speed, 0f);
+        } finally {
+            FeedVideoHold.access = FeedVideoHold.PATCHED;
+        }
     }
 
     /** Only the reel held gets its speed back: a speed another player gets at the lift goes on as Facebook set it. */

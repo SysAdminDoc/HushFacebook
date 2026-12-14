@@ -259,6 +259,33 @@ public class ReelHoldLockTest {
         assertEquals(List.of(2f, 1f), sets);
     }
 
+    /**
+     * D#712, S22 pass 30, lock switch off: a hold pulled down about 200 px and lifted left the reel at
+     * 2x. The Reels list takes the pull, so the reel's listener never hears the lift; the hold's own
+     * end puts the speed back, and the next hold speeds up and goes back as usual.
+     */
+    @Test
+    public void withTheSwitchOffAPullTheListTakesStillEndsAtTheSpeedBefore() {
+        Settings.HOLD_REEL_LOCK.save(false);
+        touch(MotionEvent.ACTION_DOWN, X, Y);
+        hold();
+        touch(MotionEvent.ACTION_MOVE, X, Y + 40);
+        // The list takes the pull: the reel's listener hears nothing more, the window the rest.
+        finger(MotionEvent.ACTION_MOVE, X, BELOW);
+        finger(MotionEvent.ACTION_UP, X, BELOW);
+        idle(0);
+        assertEquals("the pull's lift left the reel at 2x", 1f, reel.speed, 0f);
+        assertEquals(List.of(2f, 1f), sets);
+
+        touch(MotionEvent.ACTION_DOWN, X, Y);
+        hold();
+        assertEquals("the next hold didn't speed the reel up", 2f, reel.speed, 0f);
+        touch(MotionEvent.ACTION_UP, X, Y);
+        idle(100);
+        assertEquals(1f, reel.speed, 0f);
+        assertEquals(List.of(2f, 1f, 2f, 1f), sets);
+    }
+
     @Test
     public void theLockEndsWhenTheReelMovesOffTheScreenOrLeavesTheWindow() throws Exception {
         lockAt2x();
