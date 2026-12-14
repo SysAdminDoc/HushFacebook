@@ -74,6 +74,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * A reel held for 2x with `Hold a reel for 2x` goes back to its speed when you pull down while holding and then let go. With `Pull down to lock a reel at 2x` off, the Reels list took the pull and the reel stayed at 2x, and so did the next hold. (Discussion #712)
 * On accounts where Facebook keeps the tabs along the bottom but moves its top bar as if the tabs were up there, Reels rows ran past the screen under the tab bar and the corner speaker was cut off. The tabs are now read from where the tab bar is actually laid out. (#594, #665)
 * `Hide profile notes` and `Hide Menu promotions` sat in a spot Facebook asks hundreds of times a second while the Menu or a profile scrolls. With their switches off they now get out of the way at once, and Diagnostics stops counting them as run. A note bubble, gift button or Menu card left out is now counted once in Diagnostics, not again on every redraw.
+* `3-dot menu order` no longer offers "Generic action" or "Something went wrong" in either list, and the post list no longer offers rows that only a reel's More sheet has, like "Remix this reel". An order you already saved with one of them still loads. (#705)
 
 ## 0.28.0 (2026-12-12)
 

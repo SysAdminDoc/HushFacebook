@@ -205,6 +205,36 @@ public class MenuOrderTest {
     }
 
     /**
+     * #705, S22 pass 30: both lists offered "Generic action" and "Something went wrong", and the post
+     * list "Remix this reel". Neither list offers a placeholder or an error row, the post list no reel
+     * More sheet row, and a saved order naming one of them still loads and shows on top.
+     */
+    @Test
+    public void noListOffersAPlaceholderOrAnErrorRowAndThePostListNoReelRow() {
+        Settings.SEEN_POST_MENU_ITEMS.save("SAVE,GENERIC_ACTION,BUG,REMIX,CLEAR_MODE,AUTO_ADVANCE,REPORT");
+        List<String> post = MenuOrder.choices(false);
+        List<String> reel = MenuOrder.choices(true);
+        for (String kind : Arrays.asList("GENERIC_ACTION", "BUG")) {
+            assertFalse(kind + " is in the post list", post.contains(kind));
+            assertFalse(kind + " is in the reel list", reel.contains(kind));
+        }
+        for (String kind : Arrays.asList("REMIX", "CLEAR_MODE", "AUTO_ADVANCE")) {
+            assertFalse(kind + " is in the post list", post.contains(kind));
+            assertTrue(kind + " is missing from the reel list", reel.contains(kind));
+        }
+        assertTrue(post.contains("SAVE") && post.contains("REPORT") && reel.contains("SAVE"));
+
+        String saved = MenuOrder.stored(Arrays.asList("REMIX", "SAVE", "GENERIC_ACTION"),
+                Arrays.asList("BUG", "COPY_CAPTION"));
+        assertTrue(saved, MenuOrder.isClean(saved));
+        assertEquals(Arrays.asList("REMIX", "SAVE", "GENERIC_ACTION"), MenuOrder.post(saved));
+        assertEquals(Arrays.asList("BUG", "COPY_CAPTION"), MenuOrder.reel(saved));
+        assertEquals("a saved row the list no longer offers still shows on top",
+                Arrays.asList("REMIX", "SAVE", "GENERIC_ACTION"),
+                MenuOrder.shown(MenuOrder.post(saved), post).subList(0, 3));
+    }
+
+    /**
      * #705 (12-13): Skip silent parts is offered only while its switch is on, the only time a menu has
      * its row, wherever the list learned the kind from.
      */

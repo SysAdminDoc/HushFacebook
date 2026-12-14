@@ -77,6 +77,24 @@ public final class MenuOrder {
     static final List<String> OWN_REEL = Collections.unmodifiableList(Arrays.asList(
             PLAYBACK_SPEED, DOWNLOAD, COPY_CAPTION, PICTURE_IN_PICTURE, PostMenuItems.SKIP_SILENT_PARTS));
 
+    /**
+     * Kinds neither list offers (#705, S22 pass 30): GENERIC_ACTION, the kind a post's menu gives a
+     * row Facebook has no kind for, which names no one row a person can find, and BUG, a reel row the
+     * list read as "Something went wrong" that no menu showed. A saved list naming one still loads,
+     * shows on top in its dialog and sorts.
+     */
+    static final Set<String> NOT_OFFERED = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
+            "GENERIC_ACTION", "BUG")));
+
+    /**
+     * Reel More sheet kinds the post list doesn't offer (#705: Remix this reel showed in it). None is
+     * a constant of the enum a post's menu types its rows with (589's LX/0JKS), so no post's menu has
+     * a row of one.
+     */
+    static final Set<String> REEL_ONLY = Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList(
+            PostMenuItems.REMIX, "CLEAR_MODE", "AUTO_ADVANCE", "CAPTIONS_AND_TRANSLATIONS", "TRANSCRIPT",
+            "AUDIO_AND_LANGUAGE", PostMenuItems.QUALITY, "OTHER")));
+
     /** Between the post menu's list and the reel menu's. */
     static final char SPLIT = ';';
 
@@ -246,14 +264,19 @@ public final class MenuOrder {
     /**
      * The rows a list offers, for the reel menu when [reel]: Hushfacebook's own first, then the kinds
      * Post menu items offers, but for Manage your Feed, the ones it keeps out and a story menu's, which
-     * neither menu has (#475). Skip silent parts only while its switch is on, the only time a menu has
-     * its row (#705).
+     * neither menu has (#475), the ones {@link #NOT_OFFERED} names, and in the post list the reel
+     * rows {@link #REEL_ONLY} names. Skip silent parts only while its switch is on, the only time a
+     * menu has its row (#705).
      */
     public static List<String> choices(boolean reel) {
         Set<String> all = new LinkedHashSet<>(reel ? OWN_REEL : OWN_POST);
         Set<String> hidden = PostMenuItems.hidden();
         for (String kind : PostMenuItems.choices()) {
-            if (!MANAGE_FEED.equals(kind) && !hidden.contains(kind) && !PostMenuItems.isStoryKind(kind)) all.add(kind);
+            if (MANAGE_FEED.equals(kind) || hidden.contains(kind) || PostMenuItems.isStoryKind(kind)
+                    || NOT_OFFERED.contains(kind) || (!reel && REEL_ONLY.contains(kind))) {
+                continue;
+            }
+            all.add(kind);
         }
         if (!Settings.SKIP_SILENT_PARTS.savedValue()) all.remove(PostMenuItems.SKIP_SILENT_PARTS);
         return new ArrayList<>(all);
