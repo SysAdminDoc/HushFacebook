@@ -9,7 +9,12 @@ import android.os.Build;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
+
+import androidx.annotation.Nullable;
+
+import java.lang.ref.WeakReference;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -40,6 +45,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * switch on, {@link #viewerTop} moves a video fitted in the middle of a screen-sized page down by
  * half of what the status bar covers, so the reel sits evenly between the status bar and the comment
  * box. The Reels tab's pager starts below the status bar, so its reels stay where Facebook puts them.
+ * Where Facebook shows its UP NEXT pill in place of the comment box, the black ends at the pill, not
+ * at the page's bottom, so the reel goes in the middle of the room between the status bar and the
+ * pill instead ({@link #evenedAbove}), and moves there when the pill shows after it was placed.
  */
 public final class FeedReelShape {
     /** The member the report names once the helper has asked. */
@@ -65,6 +73,41 @@ public final class FeedReelShape {
 
     /** What the report counts each time an opened reel moves down from under the status bar. */
     static final String VIEWER_EVENED = "Opened reel evened out under the status bar";
+
+    /** What the report counts each time an opened reel is evened out between the status bar and Up next (#688). */
+    static final String VIEWER_ABOVE_UP_NEXT = "Opened reel evened out above Up next";
+
+    /** A container that isn't in a page of a pager, for {@link #restTop}. */
+    static final int NO_PAGE = Integer.MIN_VALUE;
+
+    /** How many draws, at most, a pill that just showed is waited on to be laid out (#688). */
+    static final int PILL_DRAWS = 10;
+
+    /** The status bar's height in pixels for the viewer hook, or null to ask the window. A test sets it. */
+    @Nullable
+    static volatile Integer statusBarForTests;
+
+    /** The container of the UP NEXT pill last shown, held weakly; empty once another pill takes it (#688). */
+    private static volatile WeakReference<View> upNextPill = new WeakReference<>(null);
+
+    /** The opened reel last placed, for an UP NEXT pill that shows after it (#688). */
+    @Nullable
+    private static volatile Placed lastPlaced;
+
+    /** An opened reel's player view, Facebook's distance for it, its height and the distance it got. */
+    private static final class Placed {
+        final WeakReference<View> video;
+        final float facebooks;
+        final int height;
+        final float answered;
+
+        Placed(View video, float facebooks, int height, float answered) {
+            this.video = new WeakReference<>(video);
+            this.facebooks = facebooks;
+            this.height = height;
+            this.answered = answered;
+        }
+    }
 
     /** Facebook's top bar, which its own tallest feed frame leaves room for, in dp. */
     static final float TOP_BAR_DP = 52f;
@@ -193,18 +236,113 @@ public final class FeedReelShape {
             if (!(facebooks > 0) || height <= 0 || video == null) return facebooks;
             if (!Utils.settingsReady() || !Settings.UNCROPPED_FEED_REELS.get()) return facebooks;
             if (!video.isAttachedToWindow() || !(video.getParent() instanceof View)) return facebooks;
-            int covered = coveredAbove(video, statusBarShown(video.getRootWindowInsets()));
-            float evened = evened(facebooks, height, ((View) video.getParent()).getHeight(), covered);
-            if (evened != facebooks) {
-                HookStatus.counted(FamilyNames.REEL_DECLUTTER, VIEWER_EVENED);
-                Logger.printDebug(() -> "Feed reel viewer: a video " + height + " high, " + facebooks + " down, moved to "
-                        + evened + " under " + covered + " of status bar");
-            }
+            float evened = placed(video, facebooks, height, "");
+            lastPlaced = new Placed(video, facebooks, height, evened);
             return evened;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, VIEWER_HOOK, failure);
             return facebooks;
         }
+    }
+
+    /**
+     * Where an opened reel's [video] goes, Facebook having put it {@code facebooks} down its container:
+     * evened out under the status bar, and above the UP NEXT pill while one shows over the viewer
+     * (#688). Counted and logged when it moves; [when] starts the log line's ending.
+     */
+    private static float placed(View video, float facebooks, int height, String when) {
+        Integer forced = statusBarForTests;
+        int covered = coveredAbove(video, forced != null ? forced : statusBarShown(video.getRootWindowInsets()));
+        int container = ((View) video.getParent()).getHeight();
+        int card = upNextTop(video);
+        float evened = evenedAbove(facebooks, height, container, covered, card);
+        if (evened != facebooks) {
+            boolean aboveCard = evened != evened(facebooks, height, container, covered);
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, aboveCard ? VIEWER_ABOVE_UP_NEXT : VIEWER_EVENED);
+            Logger.printDebug(() -> "Feed reel viewer: a video " + height + " high, " + facebooks + " down, moved to "
+                    + evened + " under " + covered + " of status bar"
+                    + (aboveCard ? ", above Up next at " + card : "") + when);
+        }
+        return evened;
+    }
+
+    /**
+     * Called by Clean up Reels each time Facebook shows a pill over the full-screen viewer a feed video
+     * opens in, with the pill's container and whether it's the UP NEXT pill that shows (#688). The
+     * container is shared with the other pills, the 2x speed one among them, so only an UP NEXT pill
+     * marks it. The pill usually shows after the reel was placed, so once it's laid out, a reel still
+     * where this put it moves to the middle of the room above it. Never throws.
+     */
+    public static void pillShown(@Nullable View pill, boolean upNext) {
+        try {
+            if (pill == null) return;
+            if (!upNext) {
+                if (upNextPill.get() == pill) upNextPill = new WeakReference<>(null);
+                return;
+            }
+            upNextPill = new WeakReference<>(pill);
+            if (!Utils.settingsReady() || !Settings.UNCROPPED_FEED_REELS.get()) return;
+            Utils.runOnMainThreadNowOrLater(() -> placeOnceLaidOut(pill));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, VIEWER_HOOK, failure);
+        }
+    }
+
+    /** Forgets the UP NEXT pill, the reel last placed and a test's status bar. */
+    static void forgetForTests() {
+        upNextPill = new WeakReference<>(null);
+        lastPlaced = null;
+        statusBarForTests = null;
+    }
+
+    /** Places the reel last placed again on one of the next {@link #PILL_DRAWS} draws that find [pill] laid out. */
+    private static void placeOnceLaidOut(View pill) {
+        int[] draws = {0};
+        ViewTreeObserver observer = pill.getViewTreeObserver();
+        observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                boolean laidOut = pill.isShown() && pill.getHeight() > 0;
+                if (laidOut || ++draws[0] >= PILL_DRAWS) {
+                    ViewTreeObserver live = pill.getViewTreeObserver();
+                    if (live.isAlive()) live.removeOnPreDrawListener(this);
+                }
+                if (laidOut) placeAgain(pill);
+                return true;
+            }
+        });
+    }
+
+    /** Moves the reel last placed above [pill], when it's still at the distance it got and in the pill's window. */
+    private static void placeAgain(View pill) {
+        try {
+            Placed placed = lastPlaced;
+            View video = placed == null ? null : placed.video.get();
+            if (video == null || !video.isAttachedToWindow() || video.getRootView() != pill.getRootView()) return;
+            if (video.getTranslationY() != placed.answered || !(video.getParent() instanceof View)) return;
+            if (!Utils.settingsReady() || !Settings.UNCROPPED_FEED_REELS.get()) return;
+            float again = placed(video, placed.facebooks, placed.height, ", once Up next showed");
+            if (again == placed.answered) return;
+            lastPlaced = new Placed(video, placed.facebooks, placed.height, again);
+            video.setTranslationY(again);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, VIEWER_HOOK, failure);
+        }
+    }
+
+    /**
+     * The top of the UP NEXT pill showing over [video]'s viewer, in [video]'s container with its page
+     * at rest, the pill's own slide left out, or 0 for none: no pill marked, one hidden or not laid
+     * out, one in another window, or a container in no page of a pager.
+     */
+    static int upNextTop(View video) {
+        View pill = upNextPill.get();
+        if (pill == null || !pill.isShown() || pill.getHeight() <= 0 || pill.getRootView() != video.getRootView()) return 0;
+        int rest = restTop(video);
+        if (rest == NO_PAGE) return 0;
+        int[] at = new int[2];
+        pill.getLocationInWindow(at);
+        return Math.round(at[1] - pill.getTranslationY()) - rest;
     }
 
     /** How much of the window's top a shown status bar takes, in pixels: 0 while it's hidden or unknown. */
@@ -225,11 +363,22 @@ public final class FeedReelShape {
      * list whose child is as wide as it and at least as tall.
      */
     static int coveredAbove(View video, int statusBar) {
-        if (statusBar <= 0 || !(video.getParent() instanceof View)) return 0;
+        if (statusBar <= 0) return 0;
+        int rest = restTop(video);
+        return rest == NO_PAGE ? 0 : Math.max(0, statusBar - rest);
+    }
+
+    /**
+     * Where the top of [video]'s container sits in the window with its page at rest in its pager: the
+     * pager's top plus the container's place in its page. {@link #NO_PAGE} unless the container is
+     * about the size of the screen and sits in a page of a pager, as {@link #coveredAbove} reads it.
+     */
+    static int restTop(View video) {
+        if (!(video.getParent() instanceof View)) return NO_PAGE;
         View container = (View) video.getParent();
         DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
         if (!ReelFill.fullScreen(true, container.getWidth(), container.getHeight(), screen.widthPixels, screen.heightPixels)) {
-            return 0;
+            return NO_PAGE;
         }
         View page = container;
         ViewParent up = container.getParent();
@@ -237,16 +386,30 @@ public final class FeedReelShape {
             page = (View) up;
             up = up.getParent();
         }
-        if (!(up instanceof View)) return 0;
+        if (!(up instanceof View)) return NO_PAGE;
         View pager = (View) up;
-        if (pager.getHeight() <= 0 || page.getWidth() != pager.getWidth() || page.getHeight() < pager.getHeight()) return 0;
+        if (pager.getHeight() <= 0 || page.getWidth() != pager.getWidth() || page.getHeight() < pager.getHeight()) return NO_PAGE;
         int[] at = new int[2];
         pager.getLocationInWindow(at);
         int pagerTop = at[1];
         container.getLocationInWindow(at);
         int containerTop = at[1];
         page.getLocationInWindow(at);
-        return Math.max(0, statusBar - pagerTop - (containerTop - at[1]));
+        return pagerTop + (containerTop - at[1]);
+    }
+
+    /**
+     * {@link #evened}, or with Facebook's UP NEXT pill {@code card} pixels down the container (0 for
+     * none), the distance that puts the video in the middle of the room between the status bar and
+     * the pill, when that room holds it (#688). The pill covers the page's bottom or sits under it
+     * over black of its own, so the page's bottom isn't where the black under the video ends: on the
+     * S22 a 1937-pixel reel showed 43 black pixels under the status bar and 67 above the pill at row
+     * 2122. Never past the page's bottom, and Facebook's distance wherever {@link #evened} keeps it.
+     */
+    static float evenedAbove(float facebooks, int height, int container, int covered, int card) {
+        float evened = evened(facebooks, height, container, covered);
+        if (evened == facebooks || card - covered < height) return evened;
+        return Math.min(covered + (card - covered - height) / 2f, container - height);
     }
 
     /**

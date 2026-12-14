@@ -965,14 +965,16 @@ public final class ReelDeclutter {
      * switch is on: the container is hidden and Facebook returns before it shows it. Any other pill,
      * the 2x speed one included, and any pill once the switch is off, gets a container this hid shown
      * again first, since Facebook only shows what's inside it. An UP NEXT pill that shows is told to
-     * Hide the video comment box, whose band keeps room for it only where it shows (#585). Never
-     * throws: false shows the pill.
+     * Hide the video comment box, whose band keeps room for it only where it shows (#585), and each
+     * pill that shows to Show feed reels uncropped, which centers an opened reel above Up next (#688).
+     * Never throws: false shows the pill.
      */
     public static boolean hideUpNextPill(@Nullable View pill, @Nullable Integer kind, int peekKind, int nextKind) {
         boolean upNext = kind != null && (kind == peekKind || kind == nextKind);
         if (!upNext || !hidesUpNext(UP_NEXT_PILL, "Up next: pill not shown", false)) {
             showHiddenPill(pill);
             if (upNext) CommentSheetOptions.upNextPillShown(pill);
+            FeedReelShape.pillShown(pill, upNext);
             return false;
         }
         try {
