@@ -180,10 +180,22 @@ internal fun MutableMethod.trimBeforeInsetsMap(map: Method) {
     }
 }
 
-/** The view the SafeAreaView [manager] makes: the one type its View-returning methods make. */
-internal fun safeAreaViewType(manager: ClassDef): String =
-    manager.methods.filter { it.returnType == VIEW }.flatMap(::madeBy).distinct().singleOrNull()
-        ?: throw PatchException("$PATCH: expected $SAFE_AREA_VIEW_MANAGER to make one view")
+/**
+ * The view the SafeAreaView [manager] makes: the one type its View-returning methods make and its
+ * methods cast a View to. 590's Android 9 build moved the making into a method React Native's
+ * ViewManager shares among its managers (`ViewManager;->A0U`), so there the manager only casts to it
+ * (the pointerEvents prop's bridge, `setPointerEvents(View, String)` casting to `LX/11uS;`, read
+ * 2026-12-13).
+ */
+internal fun safeAreaViewType(manager: ClassDef): String {
+    val made = manager.methods.filter { it.returnType == VIEW }.flatMap(::madeBy)
+    val cast = manager.methods.flatMap { method ->
+        method.implementation?.instructions?.filter { it.opcode == Opcode.CHECK_CAST }
+            ?.map { ((it as ReferenceInstruction).reference as TypeReference).type }.orEmpty()
+    }
+    return (made + cast).distinct().singleOrNull()
+        ?: throw PatchException("$PATCH: expected $SAFE_AREA_VIEW_MANAGER to make or cast to one view, found ${(made + cast).distinct()}")
+}
 
 /** Whether [method] is an androidx insets listener: onApplyWindowInsets(View, WindowInsetsCompat). */
 internal fun isInsetsListener(method: Method): Boolean =
