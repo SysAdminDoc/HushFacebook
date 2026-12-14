@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.search.branchTarget
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -136,12 +137,21 @@ class FeedReelPreviewsFixtureTest {
                 assertEquals("$name: asks about the clip", PREVIEW_CLIP_ALLOWED, hooked[points.gate].called())
                 assertEquals("$name: takes the answer back", points.gateAnswer, (hooked[points.gate + 1] as OneRegisterInstruction).registerA)
                 assertEquals("$name: and Facebook branches on it", Opcode.IF_EQZ, hooked[points.gate + 2].opcode)
-                val store = points.store + 2
-                assertEquals("$name: asks about the end", PREVIEW_CLIP_END, hooked[store].called())
-                assertEquals("$name: takes the end back", points.end, (hooked[store + 1] as OneRegisterInstruction).registerA)
-                assertEquals("$name: and stores it", Opcode.IPUT, hooked[store + 2].opcode)
-                assertEquals("$name: then stores it again", Opcode.IPUT, hooked[store + 3].opcode)
-                val rest = hooked.filterIndexed { at, _ -> at != points.gate && at != points.gate + 1 && at != store && at != store + 1 }
+                val hook = points.endHook + 2
+                val stored = points.store + 4
+                assertEquals("$name: asks about the end", PREVIEW_CLIP_END, hooked[hook].called())
+                assertEquals("$name: takes the end back", points.end, (hooked[hook + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: and stores it", Opcode.IPUT, hooked[stored].opcode)
+                assertEquals("$name: then stores it again", Opcode.IPUT, hooked[stored + 1].opcode)
+                assertEquals("$name: stores the end it got back", points.end, (hooked[stored] as TwoRegisterInstruction).registerA)
+                // Every way to the store passes the hook: no jump from before it or after the store
+                // lands on the hook or anywhere up to the store (590 jumps over a tag call onto it).
+                val skipping = hooked.indices.filter { at ->
+                    val landing = branchTarget(hooked, at) ?: return@filter false
+                    landing in hook..stored && (at < hook || at > stored)
+                }
+                assertEquals("$name: jumps that skip the end's hook", emptyList<Int>(), skipping)
+                val rest = hooked.filterIndexed { at, _ -> at != points.gate && at != points.gate + 1 && at != hook && at != hook + 1 }
                 assertEquals("$name: the rest is Facebook's", original.map { it.opcode }, rest.map { it.opcode })
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")

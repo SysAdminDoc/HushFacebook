@@ -12,13 +12,16 @@ import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -49,6 +52,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   getters on the reel's preview model (arm64 LX/085u render, interface LX/0AhB: Ewf, EwQ, Ewd), one
  *   per field, whose two implementers hold the hashes. The other render calling the helper
  *   (LX/085h) never news up a VideoDataSource, so the player build still picks the tile out.
+ * - 590 (arm64 LX/085K render, builder LX/05Uh) keeps all of that, but render now jumps over an
+ *   optional tag call straight onto the end's first store, so the end's hook goes in ahead of that
+ *   jump. The other render (LX/083Y) builds only the debug overlay's text from the end.
  *
  * The hooks: the extension is handed the second check's answer before render branches on it, so
  * false takes Facebook's own no-clip path, and it's handed the end before the first store, so -1
@@ -72,9 +78,18 @@ private val INVOKES = setOf(
 
 /**
  * Where a tile's render takes the hooks: the if-eqz at [gate] on [gateAnswer], the last check before
- * the clip helper at [helper], and the first of the two stores of the end, at [store] from [end].
+ * the clip helper at [helper], and the first of the two stores of the end, at [store] from [end]. The
+ * end's hook goes in at [endHook], the store itself unless something jumps onto it (590 skips a tag
+ * call straight onto the store), then the latest place before it nothing jumps past.
  */
-internal data class PreviewClipPoints(val gate: Int, val gateAnswer: Int, val helper: Int, val store: Int, val end: Int)
+internal data class PreviewClipPoints(
+    val gate: Int,
+    val gateAnswer: Int,
+    val helper: Int,
+    val store: Int,
+    val end: Int,
+    val endHook: Int = store,
+)
 
 private fun Instruction.methodCalled() = if (opcode in INVOKES) (this as ReferenceInstruction).reference as? MethodReference else null
 
@@ -157,10 +172,47 @@ internal fun previewClipPoints(method: Method): PreviewClipPoints? {
     val store = stores.singleOrNull() ?: return null
     val end = (code[store] as TwoRegisterInstruction).registerA
 
-    val targets = branchTargets(code)
-    if (gate in targets || store in targets) return null
-    return PreviewClipPoints(gate, gateAnswer, helper, store, end)
+    if (gate in branchTargets(code)) return null
+    val endHook = endHookAt(code, store, end) ?: return null
+    return PreviewClipPoints(gate, gateAnswer, helper, store, end, endHook)
 }
+
+/** Every register [instruction] names, each also as the upper half of a wide pair starting one below. */
+private fun touchedRegisters(instruction: Instruction): Set<Int> =
+    instruction.namedRegisters().flatMap { listOf(it, it + 1) }.toSet()
+
+/**
+ * Where the end's hook goes ahead of the store at [store]: the latest index whose run up to the store
+ * nothing jumps into from outside (an insert leaves a jump's landing on Facebook's instruction, so a
+ * jump onto the hook's index skips it too) and never names [end], so every way to the store passes
+ * the hook and the end it hands back is the one stored. The store itself when nothing lands on it;
+ * null when no such place comes before the end was last touched.
+ */
+internal fun endHookAt(code: List<Instruction>, store: Int, end: Int): Int? {
+    val addresses = code.runningFold(0) { address, it -> address + it.codeUnits }
+    val indexOfAddress = addresses.withIndex().associate { (index, address) -> address to index }
+    // Each jump's source and landing, switch cases included.
+    val jumps = code.indices.flatMap { at ->
+        val branch = code[at] as? OffsetInstruction ?: return@flatMap emptyList()
+        val target = addresses[at] + branch.codeOffset
+        if (branch.opcode == Opcode.PACKED_SWITCH || branch.opcode == Opcode.SPARSE_SWITCH) {
+            (code[indexOfAddress[target] ?: return@flatMap emptyList()] as SwitchPayload).switchElements
+                .mapNotNull { element -> indexOfAddress[addresses[at] + element.offset]?.let { at to it } }
+        } else {
+            listOfNotNull(indexOfAddress[target]?.let { at to it })
+        }
+    }
+    for (at in store downTo 1) {
+        if (at < store && end in touchedRegisters(code[at])) return null
+        val skipped = jumps.any { (source, landing) -> landing in at..store && (source < at || source >= store) }
+        if (!skipped && code[at].opcode !in RESULT_MOVES) return at
+        if (!code[at - 1].opcode.canContinue()) return null
+    }
+    return null
+}
+
+/** What has to stay right behind the instruction before it, so nothing goes in ahead of one. */
+private val RESULT_MOVES = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_EXCEPTION)
 
 /**
  * Whether there are implementers in [keys] (as [previewGetterKeys] gives them) and each loads every
@@ -204,7 +256,7 @@ internal fun BytecodePatchContext.playFeedReelsWhole() {
         ?: throw PatchException("$PATCH: $owner->${holder.name} lost its preview clip before it was hooked")
     // The later place first, so the earlier one's index still holds.
     method.addInstructions(
-        points.store,
+        points.endHook,
         """
             invoke-static/range { v${points.end} .. v${points.end} }, $PREVIEW_CLIP_END
             move-result v${points.end}
