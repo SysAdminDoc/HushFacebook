@@ -429,12 +429,6 @@ internal fun MutableMethod.keepChatsInFacebookFirst() {
 }
 
 /**
- * First thing in Facebook's call question (CallRouteAnchors.kt): hand the extension the context,
- * copied down into v0, and answer false while it says the call stays in Facebook, so the router
- * starts Facebook's own call screen. Otherwise the question runs from its own first instruction.
- * v0 is free at index 0.
- */
-/**
  * Has one of Facebook's Messenger launches ask the extension first, handing it the launch's
  * context, its intent and, for the launch with one, declared parameter [link], the chat's link
  * (null otherwise), and return before starting anything when the extension opened a copy of
@@ -557,6 +551,12 @@ internal fun MutableMethod.leaveDiodeBeforeSignIn(at: DiodeStart, started: Int) 
     )
 }
 
+/**
+ * First thing in Facebook's call question (CallRouteAnchors.kt): hand the extension the context,
+ * copied down into v0, and answer false while it says the call stays in Facebook, so the router
+ * starts Facebook's own call screen. Otherwise the question runs from its own first instruction.
+ * v0 is free at index 0.
+ */
 internal fun MutableMethod.keepCallInFacebookFirst() {
     if (returnType != "Z" || parameterTypes.map(Any::toString) != listOf("Landroid/content/Context;")) {
         throw PatchException("$ICON_PATCH: $definingClass->$name isn't a (Context)Z question")
