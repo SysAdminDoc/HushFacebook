@@ -36,6 +36,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Download any photo` leaves a profile picture alone when its owner turned on Facebook's profile picture guard. Save photo shows on one only when Facebook offers it itself.
 * Hushfacebook's short pop-up messages are shorter, so each one fits in two lines on a narrow phone in every language. A few leave out a long file or app name to fit. When no app can open a link, its address now follows in a second pop-up.
 * Patching is faster and holds a bit less memory. On a desktop run of Facebook 589 with every patch, the patch step went from about 78 seconds to about 46, and the memory still in use once the last patch is done went from 952 MB to 935 MB. When Morphe gets less than 960 MB to work with, as on some phones, the resource table it lets go of between patches is now really freed.
+* Hushfacebook does a little less work while Facebook opens. It no longer sets up its whole list of patch groups on every start just to check whether the tab bar patch is in the build. (#728)
 
 ### Fixed
 

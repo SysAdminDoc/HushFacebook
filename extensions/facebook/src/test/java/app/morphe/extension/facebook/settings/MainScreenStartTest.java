@@ -55,6 +55,7 @@ public class MainScreenStartTest {
 
     @After public void restore() throws Exception {
         PatchFamilyForTests.reset();
+        SettingsEntry.tabBarInBuildForTests = null;
         NetworkUsage.resetForTests(null);
         Utils.awaitBackgroundTasksForTests();
         BaseSettings.DEBUG.resetToDefault();
@@ -64,6 +65,7 @@ public class MainScreenStartTest {
     /** The main screen opening with no start behind it gets the pill and the bars, and the count starts. */
     @Test public void theMainScreenRunsAStartThatNeverRan() {
         PatchFamilyForTests.carry(PatchFamily.BOTTOM_TAB_BAR);
+        SettingsEntry.tabBarInBuildForTests = true;
         NetworkUsage.resetForTests(null);
 
         ActivityController<FbMainTabActivity> main = openMainScreen();
@@ -83,6 +85,7 @@ public class MainScreenStartTest {
      */
     @Test public void aStartThatTookThisForAnotherProcessIsMadeUpByTheMainScreen() {
         PatchFamilyForTests.carry(PatchFamily.BOTTOM_TAB_BAR);
+        SettingsEntry.tabBarInBuildForTests = true;
         Application app = RuntimeEnvironment.getApplication();
         ApplicationInfo info = app.getApplicationInfo();
         String declared = info.processName;
@@ -105,6 +108,7 @@ public class MainScreenStartTest {
     /** A start that ran isn't run a second time, and no other screen runs it. */
     @Test public void aStartThatRanIsLeftAlone() {
         PatchFamilyForTests.carry(PatchFamily.BOTTOM_TAB_BAR);
+        SettingsEntry.tabBarInBuildForTests = true;
         Application app = RuntimeEnvironment.getApplication();
         ActivityController<Activity> other = Robolectric.buildActivity(Activity.class);
         SettingsEntry.onActivityCreate(other.get());

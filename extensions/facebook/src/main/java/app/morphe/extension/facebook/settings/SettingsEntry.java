@@ -151,6 +151,8 @@ public final class SettingsEntry {
     private static volatile WeakReference<Application> mainStart;
     /** Facebook's start reached {@link #onApplicationCreate} in this process, for the line a late start logs. */
     private static volatile boolean applicationStartSeen;
+    /** Says the tab bar patch is in the build, or with null, asks SettingsStatus again. */
+    static volatile Boolean tabBarInBuildForTests;
 
     private SettingsEntry() {
     }
@@ -238,8 +240,11 @@ public final class SettingsEntry {
             if (SettingsStatus.accentColor() || MaterialYouSwitch.off()) AccentResources.watchActivities(context);
             // AMOLED's Background color row, for the colours views inflated from XML read themselves (#214).
             if (SettingsStatus.amoledTheme()) AmoledResources.watchActivities(context);
-            // See-through bars, a switch of the tab bar patch: each main screen as it resumes.
-            if (PatchFamily.BOTTOM_TAB_BAR.inBuild()) {
+            // See-through bars, a switch of the tab bar patch: each main screen as it resumes. Asked
+            // of SettingsStatus like the lines above, since PatchFamily is a big enum every start
+            // would load and set up just for this (#728).
+            Boolean tabBarForced = tabBarInBuildForTests;
+            if (tabBarForced != null ? tabBarForced : SettingsStatus.bottomTabBar()) {
                 TranslucentBars.watch(context);
                 HiddenStatusBar.watch(context);
                 // Center the feed on big screens (#531): each main screen's lists as it lays out.
