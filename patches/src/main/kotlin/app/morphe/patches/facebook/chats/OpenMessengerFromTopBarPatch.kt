@@ -83,8 +83,10 @@ internal const val CHATS_STAY_IN_FACEBOOK = "$HANDOFF->chatsStayInFacebook()Z"
  * already do on accounts Meta hasn't moved into Facebook's Chats. The same answer goes first in
  * Facebook's own question of whether the account's chats live in Facebook, which the profile
  * Message button asks without the gate and which answers yes whenever Facebook can't match
- * Messenger's key to its own (#614). A build without the gate keeps the rest, says so in the
- * patch log, and MessengerHandoff.chatsInBuild stays false.
+ * Messenger's key to its own (#614). On 589 and 590 that button opens Facebook's own chat screen on
+ * a no, so it also asks the extension itself as soon as it has the chat's id, and the extension
+ * opens that chat in Messenger. A build without the gate keeps the rest, says so in the patch log,
+ * and MessengerHandoff.chatsInBuild stays false.
  *
  * With no switch, the patch also goes first in the question Facebook asks before it starts its own
  * call screen (CallRouteAnchors.kt, #568). Facebook sends the call to Messenger when the microphone
@@ -168,6 +170,14 @@ val openMessengerFromTopBarPatch = patch(
             patchLog.warning("${missing.message}, so $CHATS_SWITCH leaves the profile Message button to Facebook")
             null
         }
+        // The profile Message button itself, whose routes keep a no from that question in Facebook's own
+        // chat screen (#614, 589 and 590); without it the button keeps Facebook's routes.
+        val profileButton = if (gate == null) null else try {
+            profileMessageButton()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so $CHATS_SWITCH leaves the profile Message button to Facebook")
+            null
+        }
         // Its launch hook opens a copy of Messenger (#614); without it the switch needs Meta's.
         val launchers = if (gate == null) null else try {
             messengerLaunchers()
@@ -208,6 +218,10 @@ val openMessengerFromTopBarPatch = patch(
             mutableClassDefBy(gate.definingClass).methods.single { it.isSameAs(gate) }.leaveChatsToMessengerFirst()
             if (chatsHome != null) {
                 mutableClassDefBy(chatsHome.definingClass).methods.single { it.isSameAs(chatsHome) }.keepChatsInFacebookFirst()
+            }
+            if (profileButton != null) {
+                mutableClassDefBy(profileButton.method.definingClass).methods.single { it.isSameAs(profileButton.method) }
+                    .openProfileChatFirst(profileButton)
             }
             chatsInBuild.returnEarly(true)
             if (launchers != null) {
@@ -479,6 +493,29 @@ internal fun MutableMethod.openInCopyBefore(site: InlinedLaunch) {
             if-nez v$scratch, :opened
         """,
         ExternalLabel("opened", getInstruction(after)),
+    )
+}
+
+/**
+ * Right where the profile Message button has the chat's id ([ProfileMessageRoute]), before it picks
+ * a route (#614): hand the extension the button's context and the id, and return without opening
+ * anything when it opened the chat in Messenger. A no runs the button's own code from there. The
+ * answer goes in a local nothing reads from there on. Nothing jumps to that spot (the route checks),
+ * so the ask goes in plainly in front of it, and the no's jump lands on Facebook's own instruction.
+ */
+internal fun MutableMethod.openProfileChatFirst(route: ProfileMessageRoute) {
+    if (returnType != "V") throw PatchException("$ICON_PATCH: $definingClass->$name doesn't return void")
+    // Only a move-result and an if-eqz name the answer, which reach v255.
+    val answer = freeLocalsAt(ICON_PATCH, route.at, 1, highest = 255).single()
+    addInstructionsWithLabels(
+        route.at,
+        """
+            invoke-static { v${route.context}, v${route.target} }, $OPEN_PROFILE_CHAT
+            move-result v$answer
+            if-eqz v$answer, :facebook
+            return-void
+        """,
+        ExternalLabel("facebook", getInstruction(route.at)),
     )
 }
 

@@ -86,6 +86,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * A greyed-out row in Hushfacebook settings no longer shows a dark seam above and below it. Its card keeps its edge, and only the row's text dims.
 * `Tap the bar to seek` lands where your finger tapped on Facebook 590. A tap used to land about a tenth of the bar short. The bar keeps the distance between where it's pressed and the middle of its thumb for the whole drag, and 590 draws a wide thumb, so pressing the thumb's middle threw every tap off by that much.
 * **Tooling:** With Debug logging on, letting go of a video story held with `Hold a video story for 2x`, or tapping to end its lock, logs "Story hold: back to 1.0x". It said "Feed video hold" there, as if a feed video had been held.
+* With `Open chats in Messenger` on, the Message button on a friend's or a Page's profile opens that chat in Messenger, or in HushMessenger installed under another name. On Facebook 589 and 590 it still opened Facebook's own chat screen. (#614)
 
 ## 0.28.0 (2026-12-12)
 

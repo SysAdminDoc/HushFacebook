@@ -659,6 +659,61 @@ public class MessengerHandoffTest {
     }
 
     /**
+     * #614: the Message button on a friend's or a Page's profile, which hands over the chat's id as a
+     * Long. With Open chats in Messenger on it opens that chat in Messenger at its user-thread link,
+     * Meta's under its own name here, without anything of Facebook's going along.
+     */
+    @Test
+    public void aProfilesMessageButtonOpensTheChatInMessenger() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        installMessengerWithLinks();
+        assertTrue("the profile's Message button kept Facebook's chat screen",
+                MessengerHandoff.openProfileChat(running(MessengerIcon.FACEBOOK), Long.valueOf(4)));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerCard.MESSENGER, started.getPackage());
+        assertEquals("fb-messenger://user-thread/4", String.valueOf(started.getData()));
+        assertEquals(Intent.ACTION_VIEW, started.getAction());
+        assertTrue("Messenger got extras", started.getExtras() == null || started.getExtras().isEmpty());
+        assertTrue(statusLine(), statusLine().contains(MessengerHandoff.PROFILE_CHAT + " 1"));
+    }
+
+    /** #614's report: with only HushMessenger under another package name, the button opens the chat there. */
+    @Test
+    public void aProfilesMessageButtonOpensTheChatInACopyOfMessenger() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        installCopyWithLinks();
+        assertTrue("the profile's Message button kept Facebook's chat screen",
+                MessengerHandoff.openProfileChat(running(MessengerIcon.FACEBOOK), Long.valueOf(100004)));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerIconForTests.CLONE_PACKAGE, started.getPackage());
+        assertEquals("fb-messenger://user-thread/100004", String.valueOf(started.getData()));
+        assertTrue(statusLine(), statusLine().contains(MessengerHandoff.PROFILE_CHAT + " 1"));
+    }
+
+    /**
+     * The button keeps its own routes, and nothing starts, with the switch off, without Messenger,
+     * while paused, with no context, and with an id that isn't a positive number.
+     */
+    @Test
+    public void theProfileMessageButtonKeepsItsRoutesUnlessOnWithMessenger() {
+        Context app = running(MessengerIcon.FACEBOOK);
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        assertFalse("with no Messenger the button left Facebook", MessengerHandoff.openProfileChat(app, Long.valueOf(4)));
+        installCopyWithLinks();
+        Settings.OPEN_CHATS_IN_MESSENGER.save(false);
+        assertFalse("an off switch opened Messenger", MessengerHandoff.openProfileChat(app, Long.valueOf(4)));
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        assertFalse("no context opened Messenger", MessengerHandoff.openProfileChat(null, Long.valueOf(4)));
+        assertFalse("no id opened Messenger", MessengerHandoff.openProfileChat(app, null));
+        assertFalse("an id that isn't a number opened Messenger", MessengerHandoff.openProfileChat(app, "4"));
+        assertFalse("id 0 opened Messenger", MessengerHandoff.openProfileChat(app, Long.valueOf(0)));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("a pause opened Messenger", MessengerHandoff.openProfileChat(app, Long.valueOf(4)));
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+        assertFalse(statusLine(), statusLine().contains(MessengerHandoff.PROFILE_CHAT));
+    }
+
+    /**
      * Facebook's Get Messenger screen as fb://messaging links, notifications and its chat routes
      * start it, with the chat's link in Facebook's launch extra when there's one.
      */

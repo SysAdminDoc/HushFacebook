@@ -116,6 +116,12 @@ public final class MessengerHandoff {
      */
     static final String DIODE_LEFT = "Get Messenger screen gave way to Messenger";
 
+    /** Counted when a profile's Message button opened its chat in Messenger (#614). */
+    static final String PROFILE_CHAT = "profile Message button opened in Messenger";
+
+    /** Messenger's link to the chat with one person or Page, which it opens from other apps. */
+    static final String CHAT_WITH = "fb-messenger://user-thread/";
+
     /** The scheme and host of Messenger's sign-in handoff, which the Get Messenger screen starts (#614). */
     static final String SIGN_IN_SCHEME = "fb-messenger-secure";
     static final String SIGN_IN_HOST = "accounts";
@@ -438,6 +444,32 @@ public final class MessengerHandoff {
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSENGER_ICON, "Messenger launch", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Injection point, in the Message button on a friend's or a Page's profile, as soon as it has the
+     * chat's id and before it picks a route (#614). On 589 and 590 the button opens Facebook's own
+     * chat screen whenever Facebook's chats question says no, and {@link #chatsInMessenger} makes it
+     * say no while the switch is on, so the chat stayed in Facebook. True when the chat opened in
+     * Messenger here, at {@link #CHAT_WITH} and the id, through {@link #openInCopy}: Meta's Messenger
+     * or a copy under another package name, whichever that picks. The button then opens nothing.
+     * False leaves the button's own routes: off, paused, before the settings are ready, no context,
+     * no id, no Messenger, or on any failure. Never throws.
+     */
+    public static boolean openProfileChat(@Nullable Context context, @Nullable Object target) {
+        try {
+            HookStatus.invoked(FamilyNames.MESSENGER_ICON);
+            if (context == null || !(target instanceof Number) || !Utils.settingsReady() || HushfacebookPause.isPaused()
+                    || !Settings.OPEN_CHATS_IN_MESSENGER.get()) return false;
+            long id = ((Number) target).longValue();
+            if (id <= 0 || !openInCopy(context, null, CHAT_WITH + id)) return false;
+            HookStatus.counted(FamilyNames.MESSENGER_ICON, PROFILE_CHAT);
+            Logger.printDebug(() -> "Profile Message button opened the chat in Messenger");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSENGER_ICON, "profile Message button", failure);
             return false;
         }
     }

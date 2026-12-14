@@ -15,6 +15,7 @@ import app.morphe.patches.facebook.feed.tableStringAt
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.media.taptoplay.touchDispatches
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.misc.extension.liveAcrossInjection
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.notifications.TRAY_MANAGER
@@ -53,6 +54,9 @@ class MessengerIconFixtureTest {
     private val openCall = "Lapp/morphe/extension/facebook/chats/MessengerIcon;->open(Landroid/content/Context;Z)Z"
     private val touchCall = "Lapp/morphe/extension/facebook/chats/MessengerIcon;->touch(Landroid/view/MotionEvent;)V"
     private val USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+    private val feedIntentBuilder = "Lcom/facebook/intent/feed/IFeedIntentBuilder;"
+    private val profileTrigger = "fb_profile:message_button"
+    private val openProfileChat = "$HANDOFF->openProfileChat(Landroid/content/Context;Ljava/lang/Object;)Z"
 
     /** Classes running the plain Messenger launch's body themselves, by build: 590 inlines it into two callers. */
     private val inlinedLaunchClasses = mapOf("590.1.0.55.111" to 2)
@@ -204,9 +208,28 @@ class MessengerIconFixtureTest {
                 val startArguments = stockDiode[startCall].registers().takeLast(2)
                 assertEquals("$name: Facebook's start passes a context and an intent", 2, startArguments.size)
                 assertTrue("$name: Facebook's start reads its own answer's register", started !in stockDiode[startCall].registers())
+                // The profile Message button (#614): the one method naming its trigger that opens a chat
+                // link through Facebook's intent builder (589 `LX/0ZE8;->A03`, 590 arm64 `LX/0MOr;->A03`).
+                fun opensLink(method: Method) = method.implementation?.instructions?.any {
+                    it.call?.let { call -> call.definingClass == feedIntentBuilder && call.name == "getIntentForUri" } == true
+                } == true
+                val profileClass = FixtureDex.classesHolding(bundle, profileTrigger)
+                    .single { owner -> owner.methods.any(::opensLink) }
+                val stockProfile = profileClass.methods.single(::opensLink)
+                val profileCode = stockProfile.implementation!!.instructions.toList()
+                val linkOpen = profileCode.indexOfFirst { it.call?.name == "getIntentForUri" }
+                val profileContext = profileCode[linkOpen].registers()[2]
+                val linkFormat = (linkOpen downTo 0).first { profileCode[it].call?.name == "formatStrLocaleSafe" }
+                val profileTarget = profileCode[linkFormat].registers()[1]
+                val targetLong = profileCode.indices.single { at ->
+                    profileCode[at].call?.toString() == "Ljava/lang/Number;->longValue()J" && profileCode[at].registers() == listOf(profileTarget)
+                }
+                // From there the button picks a route, the first Facebook's own chats question.
+                val firstRoute = profileCode.indexOfFirst { it.call?.definingClass == chatsHomeClass.type }
+                assertTrue("$name: the button asks the chats question after it has the chat's id", firstRoute > targetLong)
                 val context = PatchContexts.of(
                     (listOf(tapClass, classes.getValue(handlerType), classes.getValue(FRAGMENT_ACTIVITY), router, gateClass,
-                        chatsHomeClass, callCheckClass, launcherClass, diodeClass,
+                        chatsHomeClass, callCheckClass, launcherClass, diodeClass, profileClass,
                         ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(HANDOFF)) +
                         handoffClasses + reelsEntryHolders + longPressTables + inlinedClasses)
                         .distinctBy { it.type },
@@ -313,6 +336,32 @@ class MessengerIconFixtureTest {
                 val chatsInBuild = context.mutableClassDefBy(HANDOFF).methods.single { it.name == "chatsInBuild" }
                 assertEquals("$name: MessengerHandoff.chatsInBuild still answers false", 1,
                     (chatsInBuild.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral)
+                // The profile Message button hands the extension its context and the chat's id right
+                // after it has the id, before its chats question or any route of its own, and opens
+                // nothing on its word (#614, still Facebook's chats on 0.28.0). With the question answering
+                // no, 589 and 590 open Facebook's own chat screen from there, never a Messenger launch.
+                val profile = context.mutableClassDefBy(profileClass.type).methods.single {
+                    it.name == stockProfile.name && it.parameterTypes == stockProfile.parameterTypes
+                }
+                val profilePatched = profile.implementation!!.instructions.toList()
+                val asks = profilePatched.indices.filter { profilePatched[it].call?.toString() == openProfileChat }
+                assertEquals("$name: the profile Message button never asks the extension before Facebook's own routes, " +
+                    "so with Open chats in Messenger on it still opens Facebook's chat screen", listOf(targetLong + 2), asks)
+                val ask = asks.single()
+                assertEquals("$name: what the button hands the extension", listOf(profileContext, profileTarget),
+                    profilePatched[ask].registers())
+                assertEquals("$name: the button's early return", listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID),
+                    profilePatched.subList(ask + 1, ask + 4).map { it.opcode })
+                val answer = (profilePatched[ask + 1] as OneRegisterInstruction).registerA
+                assertEquals("$name: the early return reads the extension's answer", answer,
+                    (profilePatched[ask + 2] as OneRegisterInstruction).registerA)
+                assertSame("$name: a no runs the button's own code from where the hook went in", profilePatched[ask + 4],
+                    (profilePatched[ask + 2] as BuilderOffsetInstruction).target.location.instruction)
+                assertEquals(profileCode[targetLong + 2].opcode, profilePatched[ask + 4].opcode)
+                assertTrue("$name: the hook's answer register holds something the button reads later",
+                    answer !in stockProfile.liveAcrossInjection(targetLong + 2))
+                assertEquals("$name: the rest of the button is Facebook's", profileCode.count { it.opcode != Opcode.NOP } + 4,
+                    profilePatched.count { it.opcode != Opcode.NOP })
                 // Both Messenger launches hand the extension their context, their intent and the
                 // chat's link (null where there's none) before anything else, and return without
                 // starting anything on its word, so a chat can open in a copy of Messenger (#614).
