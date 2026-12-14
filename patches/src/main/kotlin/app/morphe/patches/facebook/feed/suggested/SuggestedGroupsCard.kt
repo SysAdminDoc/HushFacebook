@@ -221,7 +221,8 @@ internal const val HIDES_DISCOVER_SUBTAB = "$EXTENSION_PACKAGE/feed/SuggestedGro
 /**
  * The Discover subtab's renders: `render` on a class outside the extension whose constructor names
  * [DISCOVER_SUBTAB_QUERY], an instance method taking its scope and answering a component. The subtab's
- * fragment and data fetch load the query too but have no render.
+ * fragment and data fetch load the query too but have no render. 590's Android 9 build's constructor
+ * (`LX/0fc0;`) asks a string table for the name, which [methodsNaming] follows.
  */
 internal fun BytecodePatchContext.discoverSubtabRenders(): List<Method> {
     val owners = methodsNaming(DISCOVER_SUBTAB_QUERY) { it.name == "<init>" }.map { it.definingClass }.toSet()

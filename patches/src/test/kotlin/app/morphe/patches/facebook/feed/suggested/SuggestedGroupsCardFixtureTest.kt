@@ -233,8 +233,20 @@ class SuggestedGroupsCardFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val classes = FixtureDex.classesHolding(bundle, DISCOVER_SUBTAB_QUERY)
+                val holders = FixtureDex.classesHolding(bundle, DISCOVER_SUBTAB_QUERY)
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                // 590's Android 9 build asks a string table for the query's name in the component's
+                // constructor (LX/0PY9;->A00 in LX/0fc0;-><init>, read 2026-12-14), so the classes asking
+                // a holder for it come too.
+                val tables = holders.associateBy { it.type }
+                val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
+                val askers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it in tables } }) { method ->
+                    method.name == "<init>" && namesString(method, DISCOVER_SUBTAB_QUERY, resolve)
+                }
+                val classes = (holders + FixtureDex.classes(bundle, askers.map { it.definingClass }.toSet()).values)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                assertEquals("$name: a constructor asks a string table for $DISCOVER_SUBTAB_QUERY",
+                    name.contains("-590.") && name.contains("-minapi"), askers.any { method -> holders.none { it.type == method.definingClass } })
                 val context = PatchContexts.of(classes)
                 val renders = context.discoverSubtabRenders()
                 assertEquals("$name: Discover subtab renders", 1, renders.size)
