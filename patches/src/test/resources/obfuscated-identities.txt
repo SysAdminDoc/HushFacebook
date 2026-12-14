@@ -7,6 +7,8 @@
 # BUG is the kind Facebook's server gives the "Something went wrong" row on a reel's More sheet
 # (588, #475), the same in every build, like OTHER and BEST_GUESS_POST beside it.
 extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/PostMenuItems.java|BUG
+# MenuOrder keeps BUG out of the order lists it offers (#705), naming the same kind.
+extensions/facebook/src/main/java/app/morphe/extension/facebook/misc/MenuOrder.java|BUG
 # App is the English name of the settings home's fifth group, looked up in the l10n table.
 extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/CategoryGroups.java|App
 # svg and g are SVG element names Icon picture reads from the user's picture (#592), not Facebook's.
