@@ -22,6 +22,7 @@ import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -84,6 +85,8 @@ private const val USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private val CONSTANTS = setOf(Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST_HIGH16)
 
+// A scan hands the finders below read-only views ([readOnly]), so a body is only given the patcher's
+// editable copy once a hook goes into it; the hooks look their method up again, mutable.
 private val Method.code get() = implementation?.instructions?.toList().orEmpty()
 
 private fun MethodReference.params() = parameterTypes.map(CharSequence::toString)
@@ -338,7 +341,7 @@ internal fun BytecodePatchContext.showReelPostDate(): ReelPostDateLine {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(names = listOf("getTimeValue")) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
-        classDef.methods.filterTo(found, ::isReelPostDate)
+        classDef.methods.map(Method::readOnly).filterTo(found, ::isReelPostDate)
     }
     if (found.isEmpty()) {
         val footer = reelFooter()
@@ -425,7 +428,7 @@ internal fun unboxesBoolean(code: List<Instruction>, at: Int): Boolean {
 private fun BytecodePatchContext.reelFooter(): MutableMethod {
     val builders = classDefByStrings(REASON_ALONE_FLAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-        .flatMap { classDef -> classDef.methods.filter { reasonAloneRead(it) >= 0 }.map { classDef.type to it } }
+        .flatMap { classDef -> classDef.methods.filter { reasonAloneRead(it.readOnly()) >= 0 }.map { classDef.type to it } }
     val (owner, builder) = builders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one reel footer that reads \"$REASON_ALONE_FLAG\" as a boolean, found ${builders.size}",
     )
@@ -594,7 +597,7 @@ private fun landedOn(method: Method, at: Int): Boolean {
 private fun BytecodePatchContext.groupAuthorRender(): MutableMethod {
     val renders = classDefByStrings(GROUP_AUTHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-        .flatMap { classDef -> classDef.methods.filter { groupPosterName(it) >= 0 }.map { classDef.type to it } }
+        .flatMap { classDef -> classDef.methods.filter { groupPosterName(it.readOnly()) >= 0 }.map { classDef.type to it } }
     val (owner, render) = renders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one \"$GROUP_AUTHOR\" render that names its poster in one call, found ${renders.size}",
     )
@@ -822,7 +825,7 @@ private fun parameterRegister(method: Method, type: String): Int? {
  * [soundTicker] from it and take a story of [storyType]: the soundtrack's own ticker label (#496).
  */
 internal fun soundTickerHelpers(methods: Iterable<Method>, helper: MethodReference, storyType: String): List<Method> =
-    methods.filter { method ->
+    methods.map(Method::readOnly).filter { method ->
         val code = method.code
         val calls = code.indices.filter { ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == helper.toString() }
         !(method.definingClass == helper.definingClass && method.name == helper.name) && calls.size == 1 &&
@@ -976,7 +979,8 @@ internal fun BytecodePatchContext.holdFooterOnDate() {
     if (flipper < 0) throw PatchException("$PATCH: the reel footer in $owner builds no view that flips through its rows")
     val rows = footerDateRows(method) { reference ->
         classDefByOrNull(reference.definingClass)?.methods?.any {
-            it.name == reference.name && it.parameterTypes.map(CharSequence::toString) == reference.params() && isReelPostDate(it)
+            it.name == reference.name && it.parameterTypes.map(CharSequence::toString) == reference.params() &&
+                isReelPostDate(it.readOnly())
         } == true
     }
     if (rows.isEmpty()) throw PatchException("$PATCH: the reel footer in $owner never asks the post date helper for its row")
@@ -1070,10 +1074,10 @@ internal fun captionBlockSkip(method: Method, block: Int, flow: ControlFlow = Co
 internal fun BytecodePatchContext.captionRender(): MutableMethod {
     val renders = classDefByStrings(CAPTION_RENDER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-        .flatMap { classDef -> classDef.methods.filter { captionDateReads(it).isNotEmpty() }.map { classDef.type to it } }
+        .flatMap { classDef -> classDef.methods.filter { captionDateReads(it.readOnly()).isNotEmpty() }.map { classDef.type to it } }
         // 588's Android 9 build dates the caption in a helper class (`LX/09TV;->A02`) that asks a string
         // table (`LX/0vfR;->A00(I)String`) for the render's name instead of loading it.
-        .ifEmpty { methodsNaming(CAPTION_RENDER) { captionDateReads(it).isNotEmpty() }.map { it.definingClass to it } }
+        .ifEmpty { methodsNaming(CAPTION_RENDER) { captionDateReads(it.readOnly()).isNotEmpty() }.map { it.definingClass to it } }
     val (owner, render) = renders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one reel caption render that dates its caption, found ${renders.size}",
     )
@@ -1253,7 +1257,7 @@ internal fun BytecodePatchContext.wordCaptionDates() {
     types.forEach { type ->
         if (classDefByOrNull(type) == null) throw PatchException("$PATCH: the caption date row $type isn't in this build")
         val owner = mutableClassDefBy(type)
-        val worded = owner.methods.filter { captionDateFormat(it) >= 0 }
+        val worded = owner.methods.filter { captionDateFormat(it.readOnly()) >= 0 }
         val method = worded.singleOrNull()
             ?: throw PatchException("$PATCH: expected one method of $type to word its date, found ${worded.size}")
         val at = captionDateFormat(method)

@@ -30,6 +30,7 @@ import app.morphe.patches.facebook.search.pageConstructorOf
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -268,9 +269,12 @@ private fun constantCall(code: List<Instruction>, index: Int, call: MethodRefere
     return ConstantCall(call, constants)
 }
 
-/** Walks [method]'s code forward, each step the first instruction after the last that [pick] answers. */
+/**
+ * Walks [method]'s code forward, each step the first instruction after the last that [pick] answers.
+ * It only reads, so the body gets no editable copy ([readOnly]).
+ */
 private class Walk(val method: Method) {
-    val code = method.implementation?.instructions?.toList().orEmpty()
+    val code = method.readOnly().implementation?.instructions?.toList().orEmpty()
 
     fun <T : Any> next(after: Int, what: String, until: Int = code.size, pick: (Instruction) -> T?): Pair<Int, T> {
         for (at in after + 1 until until) pick(code[at])?.let { return at to it }
@@ -292,7 +296,7 @@ internal fun BytecodePatchContext.groupRows(): GroupRows {
     val converters = classDefByStrings(GROUP_ROW_KEY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { methodsHolding(it, GROUP_ROW_KEY) }
-        .filter { method -> method.implementation?.instructions?.any { castsTo(it, module) } == true }
+        .filter { method -> method.readOnly().implementation?.instructions?.any { castsTo(it, module) } == true }
     val converter = converters.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one method loading \"$GROUP_ROW_KEY\" and casting to the search module $module, found " +
             converters.joinToString { "${it.definingClass}->${it.name}" }.ifEmpty { "none" },
@@ -418,7 +422,7 @@ private fun answeredCall(code: List<Instruction>, at: Int): MethodReference? {
  * unless there's exactly one such pair.
  */
 private fun entityRead(card: ClassDef, result: String): List<MethodReference>? {
-    val reads = card.methods.filter { method ->
+    val reads = card.methods.map(Method::readOnly).filter { method ->
         method.implementation?.instructions?.any { stringOf(it) == SEARCH_CARD_KEY } == true
     }.flatMap { method ->
         val code = method.implementation!!.instructions.toList()
@@ -461,7 +465,8 @@ internal fun BytecodePatchContext.entityGroupRows(): EntityGroupRows {
     val makers = mutableListOf<Method>()
     classDefForEachReferencing(types = cards.keys) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
-        classDef.methods.filterTo(makers) { builds(it, cards.keys) }
+        // Read only: the makers are only looked at, so none of these bodies gets an editable copy.
+        classDef.methods.map(Method::readOnly).filterTo(makers) { builds(it, cards.keys) }
     }
 
     class Way(val tree: FieldReference, val view: MethodReference, val entity: List<MethodReference>)

@@ -19,6 +19,7 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.pageConstructorOf
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -97,7 +98,7 @@ internal fun searchStoryField(module: ClassDef): Field {
         "$PATCH: ${module.type}, the search module, has ${fields.size} fields of GraphQLStory, expected one",
     )
     val written = module.methods.filter { it.name == "<init>" }.any { constructor ->
-        constructor.implementation?.instructions?.any { instruction ->
+        constructor.readOnly().implementation?.instructions?.any { instruction ->
             instruction.opcode == Opcode.IPUT_OBJECT &&
                 ((instruction as ReferenceInstruction).reference as FieldReference).let {
                     it.definingClass == module.type && it.name == field.name && it.type == GRAPHQL_STORY
@@ -135,9 +136,11 @@ private fun castsTo(instruction: Instruction, type: String) =
  * call left in its register: how the card asks each kind of view it may be handed for its post. Up
  * to 589 each call comes right after its cast; 590's card asks one view for one thing after
  * another, each past a null check, on the register that one cast filled (arm64 LX/0DyQ's render).
+ * [method] is only read, so it gets no editable copy ([readOnly]).
  */
 internal fun castThenCalled(method: Method): List<MethodReference> {
-    val instructions = method.implementation?.instructions?.toList() ?: return emptyList()
+    val view = method.readOnly()
+    val instructions = view.implementation?.instructions?.toList() ?: return emptyList()
     return instructions.withIndex().mapNotNull { (index, instruction) ->
         if (!isInterfaceCall(instruction)) return@mapNotNull null
         val call = (instruction as ReferenceInstruction).reference as MethodReference
@@ -147,14 +150,14 @@ internal fun castThenCalled(method: Method): List<MethodReference> {
         if (cast != null && cast.opcode == Opcode.CHECK_CAST && (cast as OneRegisterInstruction).registerA == receiver) {
             return@mapNotNull call.takeIf { castsTo(cast, it.definingClass) }
         }
-        val writers = method.writersReaching(index, receiver)
+        val writers = view.writersReaching(index, receiver)
         call.takeIf { writers.isNotEmpty() && writers.all { at -> at >= 0 && castsTo(instructions[at], it.definingClass) } }
     }.distinctBy { it.toString() }
 }
 
 /** Whether [method] builds one of [types]. */
 internal fun builds(method: Method, types: Set<String>): Boolean =
-    method.implementation?.instructions?.any {
+    method.readOnly().implementation?.instructions?.any {
         it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type in types
     } == true
 
@@ -188,7 +191,7 @@ internal fun BytecodePatchContext.postTextInTree(module: ClassDef): PostTextInTr
         val answers = asked.map { it.returnType }.toSet()
         // The card hands the post to more than one static call (588: 0E65's A00 builds the
         // body, 0E5I's A0A reads something else), so the builder is the one that reads words.
-        return draw.implementation!!.instructions.filter(::isStaticCall)
+        return draw.readOnly().implementation!!.instructions.filter(::isStaticCall)
             .map { (it as ReferenceInstruction).reference as MethodReference }
             .filter { parametersOf(it).size == 1 && parametersOf(it).single() in answers }
             .distinctBy { it.toString() }
@@ -243,7 +246,7 @@ private fun BytecodePatchContext.wordsReadBy(builder: MethodReference): List<Met
     val calls = classDefByOrNull(builder.definingClass)?.methods?.singleOrNull {
         it.name == builder.name && it.returnType == builder.returnType &&
             it.parameterTypes.map { type -> type.toString() } == parametersOf(builder)
-    }?.implementation?.instructions?.filter(::isInterfaceCall)
+    }?.readOnly()?.implementation?.instructions?.filter(::isInterfaceCall)
         ?.map { (it as ReferenceInstruction).reference as MethodReference } ?: return null
     val post = calls.firstOrNull()
         ?.takeIf { it.definingClass == parametersOf(builder).single() && it.parameterTypes.isEmpty() } ?: return null
@@ -266,7 +269,8 @@ internal fun BytecodePatchContext.cardTreeField(module: ClassDef, card: String, 
     classDefForEachReferencing(types = listOf(card)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
         for (method in classDef.methods) {
-            val instructions = method.implementation?.instructions?.toList() ?: continue
+            // Read only ([readOnly]), so a class an earlier patch made mutable gets no editable copy of each body.
+            val instructions = method.readOnly().implementation?.instructions?.toList() ?: continue
             for ((index, instruction) in instructions.withIndex()) {
                 if (instruction.opcode != Opcode.INVOKE_DIRECT && instruction.opcode != Opcode.INVOKE_DIRECT_RANGE) continue
                 val call = (instruction as ReferenceInstruction).reference as MethodReference

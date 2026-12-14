@@ -26,6 +26,7 @@ import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.ControlFlow
 import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -186,12 +187,12 @@ private const val OBJECT = "Ljava/lang/Object;"
 
 /**
  * Whether [method] can be the Warion step: an instance method answering nothing that takes the tap's
- * Context and View first and asks its own class's [CHANNEL_FEED_CHECK].
+ * Context and View first and asks its own class's [CHANNEL_FEED_CHECK]. It only reads ([readOnly]).
  */
 internal fun isWarionStep(method: Method): Boolean =
     method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.parameterTypes.take(2).map(CharSequence::toString) == TAP_PARAMS &&
-        method.implementation?.instructions?.any { instruction ->
+        method.readOnly().implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
                 it.definingClass == method.definingClass && it.name == CHANNEL_FEED_CHECK
             } == true
@@ -442,10 +443,11 @@ private fun BytecodePatchContext.buildsPaginationPage(call: MethodReference): Bo
 
 /**
  * Whether [method] is shaped like the reels list's builder: a method with a body answering an
- * object, either an instance method or, like Android 9's static one, one taking [paramsType].
+ * object, either an instance method or, like Android 9's static one, one taking [paramsType]. Asking
+ * whether there's a body builds no editable copy ([readOnly]).
  */
 internal fun listBuilderShape(method: Method, paramsType: String): Boolean =
-    method.returnType.startsWith("L") && method.implementation != null &&
+    method.returnType.startsWith("L") && method.readOnly().implementation != null &&
         (!AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.any { it.toString() == paramsType })
 
 /**
@@ -457,8 +459,9 @@ internal fun isListBuilder(method: Method, paramsType: String): Boolean =
 
 /** The one reels list builder naming [LOADING_PAGE], as a literal or through a string table, for its read. */
 private fun BytecodePatchContext.listBuilder(paramsType: String): MutableMethod {
+    // Read only; the one builder is looked up again below to be hooked.
     val found = methodsNaming(LOADING_PAGE) { listBuilderShape(it, paramsType) }
-        .filter { loadingPageRead(it, paramsType) != null }
+        .filter { loadingPageRead(it.readOnly(), paramsType) != null }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" }
     val builder = found.singleOrNull()
         ?: throw PatchException("$PATCH: expected one reels list builder naming \"$LOADING_PAGE\", found ${found.size}")
@@ -737,7 +740,7 @@ internal fun sourceVideosRead(method: Method, ask: VendAsk): MethodReference? {
 /** Whether [method] of [classDef] is a concrete [check] of a class implementing its interface. */
 internal fun implementsSeedCheck(classDef: ClassDef, method: Method, check: MethodReference): Boolean =
     check.definingClass in classDef.interfaces && method.name == check.name && method.returnType == "Z" &&
-        method.parameterTypes.isEmpty() && method.implementation != null
+        method.parameterTypes.isEmpty() && method.readOnly().implementation != null
 
 /** What the feed video opening hooks are called in a refusal or warning of their own. */
 private const val OPENING = "Feed video opening"

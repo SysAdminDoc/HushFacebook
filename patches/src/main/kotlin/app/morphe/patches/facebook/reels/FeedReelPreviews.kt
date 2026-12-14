@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -126,7 +127,7 @@ internal fun previewGetterKeys(classes: Iterable<ClassDef>, getters: List<Method
     return classes.filter { declaring in it.interfaces }.mapNotNull { classDef ->
         val keys = getters.map { getter ->
             classDef.methods.singleOrNull { it.name == getter.name && it.parameterTypes.isEmpty() }
-                ?.implementation?.instructions?.filter { it.opcode == Opcode.CONST }
+                ?.readOnly()?.implementation?.instructions?.filter { it.opcode == Opcode.CONST }
                 ?.map { (it as NarrowLiteralInstruction).narrowLiteral }?.singleOrNull()
         }
         if (keys.all { it != null }) keys.filterNotNull().toSet() else null
@@ -233,7 +234,8 @@ internal fun BytecodePatchContext.playFeedReelsWhole() {
     val found = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(VIDEO_DATA_SOURCE)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
-        classDef.methods.filter { previewClipPoints(it) != null }.mapTo(found) { classDef.type to it }
+        // Read only: the render is looked up again below to be hooked, so no other body gets an editable copy.
+        classDef.methods.map(Method::readOnly).filter { previewClipPoints(it) != null }.mapTo(found) { classDef.type to it }
     }
     val (owner, holder) = found.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one render that reads a reel's preview clip (${PREVIEW_FIELDS.joinToString()}) and builds its " +

@@ -20,6 +20,7 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.executeBytecode
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -134,9 +135,12 @@ internal class ChipRow(
     val draw: MethodReference,
 )
 
-/** Each method of [holders] loading [CHIP_TAB_NAME] that builds a chip row, with its chips and draw method. */
+/**
+ * Each method of [holders] loading [CHIP_TAB_NAME] that builds a chip row, with its chips and draw
+ * method. The builders are only read, so their bodies get no editable copy ([readOnly]).
+ */
 internal fun chipRows(holders: List<ClassDef>) =
-    holders.flatMap { holder -> methodsHolding(holder, CHIP_TAB_NAME) }
+    holders.flatMap { holder -> methodsHolding(holder, CHIP_TAB_NAME) }.map(Method::readOnly)
         .mapNotNull { method -> chipRow(method)?.let { method to it } }
 
 private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -184,11 +188,12 @@ internal fun chipRow(method: Method): ChipRow? {
 /**
  * The static `(Context)ImmutableMap` methods [rowClass] calls and looks a chip's label up in, casting
  * the answer to a tab: Facebook's label-to-tab table, the one a tap reads. 586 also calls a
- * tab-to-label table (`LX/0Dvf;->A01`) to name its default chip, which a tap never reads.
+ * tab-to-label table (`LX/0Dvf;->A01`) to name its default chip, which a tap never reads. Every body
+ * is read without the patcher's editable copy ([readOnly]), since [rowClass] comes mutable.
  */
 internal fun tabLabelTables(rowClass: ClassDef): List<MethodReference> =
     rowClass.methods.flatMap { method ->
-        val code = method.implementation?.instructions?.toList().orEmpty()
+        val code = method.readOnly().implementation?.instructions?.toList().orEmpty()
         code.indices.filter { at ->
             val table = code[at].methodRef()
             code[at].opcode == Opcode.INVOKE_STATIC && table != null &&
@@ -212,10 +217,11 @@ private fun castsLookup(code: List<Instruction>, at: Int): Boolean {
 /**
  * The method of [rowClass] that looks a tapped chip's label up in [table], and the register its
  * label comes in: the one method whose lookup's key is a String parameter nothing writes before
- * the lookup. Null unless there is exactly one.
+ * the lookup. Null unless there is exactly one. The method comes back read only ([readOnly]); the
+ * caller looks it up again to hook it.
  */
 internal fun tapHandler(rowClass: ClassDef, table: MethodReference): Pair<Method, Int>? =
-    rowClass.methods.mapNotNull { method ->
+    rowClass.methods.map(Method::readOnly).mapNotNull { method ->
         val implementation = method.implementation ?: return@mapNotNull null
         val code = implementation.instructions.toList()
         val at = code.indices.singleOrNull { at ->

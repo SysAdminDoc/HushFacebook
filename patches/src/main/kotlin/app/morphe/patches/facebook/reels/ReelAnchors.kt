@@ -10,6 +10,7 @@ import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.switchTarget
 import app.morphe.patches.facebook.feed.tableStringsAsked
 import app.morphe.patches.facebook.shared.redexOriginalName
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -186,7 +187,8 @@ private val Instruction.methodReference
 private val Instruction.string
     get() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
-private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+// Every anchor here only reads, so a body is read without the patcher's editable copy ([readOnly]).
+private fun Method.body(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun MethodReference.sameAs(other: MethodReference) =
     definingClass == other.definingClass && name == other.name && returnType == other.returnType &&
@@ -455,7 +457,7 @@ private class MadeHere(val type: String, val keyParameter: Int) : PickedLambda
 /** The index among [helper]'s declared parameters that [register] holds on entry (the helper is static), or null. */
 private fun parameterAt(helper: Method, register: Int): Int? {
     fun width(type: CharSequence) = if (type.toString() == "J" || type.toString() == "D") 2 else 1
-    var start = (helper.implementation?.registerCount ?: return null) - helper.parameterTypes.sumOf(::width)
+    var start = (helper.readOnly().implementation?.registerCount ?: return null) - helper.parameterTypes.sumOf(::width)
     helper.parameterTypes.forEachIndexed { index, type ->
         if (register == start) return index
         start += width(type)
@@ -528,7 +530,7 @@ internal fun followFlagsAt(body: List<Instruction>, literal: Int, classOf: (Stri
     val registers = invokeRegisters(body[picker]).takeIf { it.size == 3 } ?: return null
 
     val helper = classOf(pick.definingClass)?.methods?.singleOrNull {
-        it.sameAs(pick) && AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null
+        it.sameAs(pick) && AccessFlags.STATIC.isSet(it.accessFlags) && it.readOnly().implementation != null
     } ?: return null
     // Each lambda of the pair as its class and the key that names its case.
     val oneClass: List<Pair<String, Int>>? = if (pick.returnType == "Ljava/lang/String;" && parameters.drop(1) == listOf(FUNCTION0, "I")) {
@@ -568,7 +570,7 @@ private class CaseSite(val method: Method, val address: Int, val call: MethodRef
 
 /** The lambda's `invoke()`: no arguments, an Object back, a body. */
 private fun invokeOf(lambda: ClassDef): Method? = lambda.methods.singleOrNull {
-    it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == OBJECT && it.implementation != null
+    it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == OBJECT && it.readOnly().implementation != null
 }
 
 /**
@@ -590,7 +592,7 @@ private fun caseSite(lambda: ClassDef, key: Int): CaseSite? {
             call == null || call.definingClass != lambda.type -> return CaseSite(method, target, null)
             parameters == listOf(lambda.type) && call.returnType == OBJECT -> return CaseSite(method, target, call)
             parameters == listOf(lambda.type, "I") ->
-                method = lambda.methods.singleOrNull { it.sameAs(call) && it.implementation != null } ?: return null
+                method = lambda.methods.singleOrNull { it.sameAs(call) && it.readOnly().implementation != null } ?: return null
             // Some other call at the case's start, such as a holder lookup, is code of the case itself.
             else -> return CaseSite(method, target, null)
         }
@@ -772,7 +774,7 @@ internal fun namedRunnable(classDef: ClassDef, redexName: String): Method? {
     if (!footerRunnableNamed(redexOriginalName(classDef), redexName)) return null
     if (classDef.interfaces.none { it.toString() == RUNNABLE }) return null
     return classDef.methods.singleOrNull {
-        it.name == "run" && it.returnType == "V" && it.parameterTypes.isEmpty() && it.implementation != null
+        it.name == "run" && it.returnType == "V" && it.parameterTypes.isEmpty() && it.readOnly().implementation != null
     }
 }
 
