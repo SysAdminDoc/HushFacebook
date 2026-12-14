@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.profile;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -29,6 +30,7 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
@@ -233,6 +235,46 @@ public class ProfileNotesTest {
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         List<Node> nodes = Arrays.asList(ProfileNotesForTests.picture(), ProfileNotesForTests.giftButton());
         assertEquals(nodes, ProfileNotes.children(nodes));
+    }
+
+    /**
+     * S22 pass 30: the getters ran about 600 times a second while a profile scrolled, and this hook
+     * counted itself run on every one of them with each of its switches off. Off, it hands each list
+     * back after one kept read and isn't counted; each of its five switches turned on reaches it.
+     */
+    @Test
+    public void withEverySwitchOffTheHookHandsTheListBackAndIsntCountedAsRun() {
+        Settings.HIDE_PROFILE_NOTES.save(false);
+        List<Node> list = Arrays.asList(ProfileNotesForTests.picture(), ProfileNotesForTests.ownBubble());
+        for (int pass = 0; pass < 3; pass++) assertSame(list, ProfileNotes.children(list));
+        assertNull("a hook with every switch off counted itself run", statusLine());
+
+        for (BooleanSetting setting : Arrays.asList(Settings.HIDE_PROFILE_NOTES, Settings.HIDE_PROFILE_GIFTS,
+                Settings.HIDE_PROFILE_MESSAGE, Settings.HIDE_PROFILE_ADD_FRIEND, Settings.HIDE_PROFILE_FOLLOW)) {
+            setting.save(true);
+            ProfileNotes.children(list);
+            assertNotNull(setting.key + " on didn't reach the hook", statusLine());
+            setting.save(false);
+            HookStatus.clear();
+            ProfileNotes.children(list);
+            assertNull(setting.key + " off still ran the hook", statusLine());
+        }
+    }
+
+    /** S22 pass 30: the same lists come on every layout pass, so a bubble left out on each is counted once. */
+    @Test
+    public void aBubbleLeftOutOnEveryLayoutPassIsCountedOnce() {
+        Node picture = ProfileNotesForTests.picture();
+        List<Node> list = Arrays.asList(picture, ProfileNotesForTests.ownBubble());
+        for (int pass = 0; pass < 3; pass++) {
+            assertEquals("pass " + pass, Collections.singletonList(picture), ProfileNotes.children(list));
+        }
+        assertEquals(ProfileNotes.ROUTE + ": 0 lists, 0 items, 1 removed. Last reason: note bubble. Removed: "
+                + "note bubble 1", counterLine());
+        ProfileNotes.children(Arrays.asList(picture, ProfileNotesForTests.ownBubble()));
+        assertEquals("a profile laid out again from new nodes counts again",
+                ProfileNotes.ROUTE + ": 0 lists, 0 items, 2 removed. Last reason: note bubble. Removed: "
+                        + "note bubble 2", counterLine());
     }
 
     /** A node's answer is kept, so a layout pass over the same node doesn't read it again. */

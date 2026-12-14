@@ -29,6 +29,8 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushfacebookPause;
+import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
  * The cost of the hooks on the Bloks node class's child getters (#727, discussion #719): they run for
@@ -174,6 +176,56 @@ public class BloksChildHooksTest {
         int reads = picture.reads + bubble.reads + gift.reads;
         ProfileNotes.children(top);
         assertEquals("each node's answer is kept by the node", reads, picture.reads + bubble.reads + gift.reads);
+    }
+
+    /**
+     * S22 pass 30: with every switch off, a hook on these getters costs one kept read. The switches
+     * are read once and kept until one of them changes; while paused, nothing is kept.
+     */
+    @Test
+    public void aHooksSwitchesAreReadOnceUntilOneChanges() {
+        boolean[] on = {false};
+        BloksFacts.Switches switches = new BloksFacts.Switches(() -> on[0]);
+        for (int ask = 0; ask < 3; ask++) assertFalse(switches.on());
+        assertEquals("read once while nothing changed", 1, switches.readsForTests());
+        on[0] = true;
+        assertFalse("kept until a switch says it changed", switches.on());
+        switches.changed();
+        assertTrue(switches.on());
+        assertTrue(switches.on());
+        assertEquals(2, switches.readsForTests());
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        try {
+            switches.changed();
+            switches.on();
+            switches.on();
+            assertEquals("paused, nothing is kept", 4, switches.readsForTests());
+        } finally {
+            PauseForTests.resume();
+        }
+    }
+
+    /** S22 pass 30: patched nodes left out on every layout pass are counted once, in the Menu and on a profile. */
+    @Test
+    public void aPatchedNodeLeftOutOnEveryPassIsCountedOnce() {
+        PatchedNode profile = column(new PatchedNode().with(36, "condensed_switcher_profile_test_key"));
+        PatchedNode createPage = column(new PatchedNode().with(36, "condensed_switcher_create_another_profile_key"));
+        PatchedNode picture = new PatchedNode().with(0x23, "profile_picture");
+        PatchedNode bubble = new PatchedNode().with(0x2d,
+                "(bk.action.bloks.AsyncAction \"com.bloks.www.bloks.profile.note.self_note.tap_action.async\")");
+        for (int pass = 0; pass < 3; pass++) {
+            assertEquals(Collections.singletonList(profile), MenuBloks.children(Arrays.asList(profile, createPage)));
+            assertEquals(Collections.singletonList(picture), ProfileNotes.children(Arrays.asList(picture, bubble)));
+        }
+        String menu = null;
+        String notes = null;
+        for (String line : FeedFilterCounters.report()) {
+            if (line.startsWith("Menu Bloks:")) menu = line;
+            if (line.startsWith(ProfileNotes.ROUTE + ":")) notes = line;
+        }
+        assertTrue(menu, menu != null && menu.contains(" 1 removed."));
+        assertTrue(notes, notes != null && notes.contains(" 1 removed."));
     }
 
     @Test

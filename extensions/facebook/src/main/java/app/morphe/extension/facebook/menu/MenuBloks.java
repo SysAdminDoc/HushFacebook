@@ -43,7 +43,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * section in the Menu's top column. A list higher up holds the profile row and the hidden part in one
  * child and stays whole, and a list lower down has no profile row in it, so the profile card and the
  * rest of the Menu draw as before. A node's answer is kept by the node, since the getters and the walk
- * run on every layout pass.
+ * run on every layout pass, about 600 times a second while the Menu scrolls (S22 pass 30), and so is
+ * whether it was counted, so a part left out on every pass is counted and logged once. With every
+ * switch off a list only goes past {@link MenuName#read}, and the hook isn't counted as run.
  *
  * <p>The number by your name at the top of the Menu, which counts what's new on your other profiles
  * (#605), is a native template node in the same view, with no text naming it either. Beside it sit
@@ -114,6 +116,13 @@ public final class MenuBloks {
     /** Whether each node is the badge by your name, by node the same way. */
     private static final Map<Object, Boolean> BADGES = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** The nodes counted as left out, for a node the patch didn't give {@link BloksNode}. */
+    private static final Map<Object, Boolean> COUNTED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Whether any switch this hook hides something for is on: the badge by your name, Create Facebook Page, Your shortcuts. */
+    public static final BloksFacts.Switches SWITCHES = new BloksFacts.Switches(() ->
+            Settings.HIDE_MENU_TAB_BADGE.get() || Settings.HIDE_MENU_CREATE_PAGE.get() || Settings.HIDE_MENU_SHORTCUTS.get());
+
     private MenuBloks() {
     }
 
@@ -132,9 +141,10 @@ public final class MenuBloks {
      */
     public static List<?> children(@Nullable List<?> list) {
         try {
-            HookStatus.invoked(FamilyNames.MENU_PROMOTIONS);
             if (list == null || list.isEmpty() || !Utils.settingsReady()) return list;
             MenuName.read(list);
+            if (!SWITCHES.on()) return list;
+            HookStatus.invoked(FamilyNames.MENU_PROMOTIONS);
             List<?> shown = Settings.HIDE_MENU_TAB_BADGE.get() ? withoutProfileBadge(list) : list;
             if (shown.size() < 2) return shown;
             int hidden = (Settings.HIDE_MENU_CREATE_PAGE.get() ? HOLDS_CREATE_PAGE : 0)
@@ -153,10 +163,12 @@ public final class MenuBloks {
                 int part = (holds[index] & HOLDS_PROFILE_ROW) == 0 ? holds[index] & hidden : 0;
                 if (part != 0) {
                     if (kept == null) kept = new ArrayList<>(shown.subList(0, index));
-                    String reason = (part & HOLDS_CREATE_PAGE) != 0 ? CREATE_PAGE_HIDDEN : MenuSections.SHORTCUTS_HIDDEN;
                     HookStatus.bound(FamilyNames.MENU_PROMOTIONS, HOOK);
-                    FeedFilterCounters.removed(ROUTE, 1, reason);
-                    Logger.printDebug(() -> "Menu Bloks: left out " + reason);
+                    if (BloksFacts.firstLeftOut(shown.get(index), BloksFacts.MENU_COUNTED, COUNTED)) {
+                        String reason = (part & HOLDS_CREATE_PAGE) != 0 ? CREATE_PAGE_HIDDEN : MenuSections.SHORTCUTS_HIDDEN;
+                        FeedFilterCounters.removed(ROUTE, 1, reason);
+                        Logger.printDebug(() -> "Menu Bloks: left out " + reason);
+                    }
                 } else if (kept != null) {
                     kept.add(shown.get(index));
                 }
@@ -237,8 +249,10 @@ public final class MenuBloks {
             if (isProfileBadge(child)) {
                 if (kept == null) kept = new ArrayList<>(list.subList(0, index));
                 HookStatus.bound(FamilyNames.MENU_PROMOTIONS, HOOK);
-                FeedFilterCounters.removed(ROUTE, 1, PROFILE_BADGE_HIDDEN);
-                Logger.printDebug(() -> "Menu Bloks: left out the " + PROFILE_BADGE_HIDDEN);
+                if (BloksFacts.firstLeftOut(child, BloksFacts.MENU_COUNTED, COUNTED)) {
+                    FeedFilterCounters.removed(ROUTE, 1, PROFILE_BADGE_HIDDEN);
+                    Logger.printDebug(() -> "Menu Bloks: left out the " + PROFILE_BADGE_HIDDEN);
+                }
             } else if (kept != null) {
                 kept.add(child);
             }
@@ -313,6 +327,8 @@ public final class MenuBloks {
     static void forgetForTests() {
         HOLDS.clear();
         BADGES.clear();
+        COUNTED.clear();
+        SWITCHES.changed();
         MenuName.forgetForTests();
     }
 }

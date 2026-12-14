@@ -9,6 +9,11 @@ import android.util.SparseArray;
 import androidx.annotation.Nullable;
 
 import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.Setting;
 
 /**
  * What the hooks on the Bloks node class's child getters keep in each node (#727, discussion #719).
@@ -40,6 +45,15 @@ public final class BloksFacts {
     public static final int KIND_KNOWN = 1 << 7;
     public static final int KIND_SHIFT = 8;
     public static final int KIND_MASK = 3;
+
+    /**
+     * {@link ProfileNotes} counted the node as left out. The getters hand out the same lists on every
+     * layout pass, so a node left out on each of them is counted and logged once (S22 pass 30).
+     */
+    public static final int PROFILE_COUNTED = 1 << 10;
+
+    /** {@code MenuBloks} counted the node as left out, the same way. */
+    public static final int MENU_COUNTED = 1 << 11;
 
     /**
      * {@link ProfileButtons} found neither an action nor an impression event in the node, while its
@@ -75,6 +89,78 @@ public final class BloksFacts {
     /** Whether [facts] say the node named no action and no impression at [generation]. */
     public static boolean plainAt(int facts, int generation) {
         return generation >= 0 && generation <= MAX_GENERATION && (facts >>> PLAIN_SHIFT) == generation + 1;
+    }
+
+    /**
+     * Whether this is the first time [node] is left out under [bit] ({@link #PROFILE_COUNTED} or
+     * {@link #MENU_COUNTED}): a node the patch reached keeps the bit, any other goes in [seen], the
+     * hook's own weak map. False for null.
+     */
+    public static boolean firstLeftOut(@Nullable Object node, int bit, Map<Object, Boolean> seen) {
+        if (node instanceof BloksNode) {
+            BloksNode kept = (BloksNode) node;
+            int facts = kept.hushfacebookFacts();
+            if ((facts & bit) != 0) return false;
+            kept.hushfacebookSetFacts(facts | bit);
+            return true;
+        }
+        return node != null && seen.put(node, Boolean.TRUE) == null;
+    }
+
+    /**
+     * Whether any of a Bloks hook's switches is on, kept until one of them changes, which each of
+     * them tells {@link #changed} from Settings. The child getters run on every layout pass, about 600
+     * times a second while the Menu or a profile scrolls (S22 pass 30), so with every switch off a hook
+     * costs this one read. Before the settings are ready the answer is off and isn't kept, and while
+     * Hushfacebook is paused it's worked out on each ask, since every switch answers off then anyway.
+     */
+    public static final class Switches {
+        private static final int UNKNOWN = 0;
+        private static final int OFF = 1;
+        private static final int ON = 2;
+
+        private final BooleanSupplier read;
+        private volatile int state = UNKNOWN;
+        /** Each change so far, so an answer worked out across one isn't kept. Guarded by this. */
+        private int changes;
+        /** How many times the switches were read, for tests. Not exact across threads. */
+        private int reads;
+
+        public Switches(BooleanSupplier read) {
+            this.read = read;
+        }
+
+        /** Whether any of the switches is on. Never throws past what the reader throws. */
+        public boolean on() {
+            int known = state;
+            if (known != UNKNOWN) return known == ON;
+            if (!Utils.settingsReady()) return false;
+            int seen;
+            synchronized (this) {
+                seen = changes;
+            }
+            reads++;
+            boolean on = read.getAsBoolean();
+            if (!Setting.isPaused()) {
+                synchronized (this) {
+                    if (changes == seen) state = on ? ON : OFF;
+                }
+            }
+            return on;
+        }
+
+        /** One of the switches changed, so the next ask reads them again. */
+        public void changed() {
+            synchronized (this) {
+                changes++;
+                state = UNKNOWN;
+            }
+        }
+
+        /** How many times the switches were read, for tests. */
+        public int readsForTests() {
+            return reads;
+        }
     }
 
     /** Whether [value] is a Bloks node: one the patch reached, or one whose class keeps a SparseArray. */

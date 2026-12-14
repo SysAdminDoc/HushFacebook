@@ -5,6 +5,7 @@
 package app.morphe.extension.facebook.menu;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -29,6 +30,7 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
@@ -130,6 +132,41 @@ public class MenuBloksTest {
     public void bothSwitchesStartOffAndLeaveEveryListAsItIs() {
         for (List<Object> list : lists()) assertSame(list, MenuBloks.children(list));
         assertNull(counterLine());
+    }
+
+    /**
+     * S22 pass 30: the getters ran about 600 times a second while the Menu scrolled, and this hook
+     * counted itself run on every one of them. With every switch off a list only goes past the name
+     * read and the hook isn't counted; each of its three switches turned on reaches it again.
+     */
+    @Test
+    public void withEverySwitchOffTheHookIsntCountedAsRun() {
+        for (int pass = 0; pass < 3; pass++) {
+            for (List<Object> list : lists()) assertSame(list, MenuBloks.children(list));
+        }
+        assertNull("a hook with every switch off counted itself run", statusLine());
+
+        for (BooleanSetting setting : Arrays.asList(Settings.HIDE_MENU_TAB_BADGE, Settings.HIDE_MENU_CREATE_PAGE,
+                Settings.HIDE_MENU_SHORTCUTS)) {
+            setting.save(true);
+            MenuBloks.children(switcher.children());
+            assertNotNull(setting.key + " on didn't reach the hook", statusLine());
+            setting.save(false);
+            HookStatus.clear();
+            MenuBloks.children(switcher.children());
+            assertNull(setting.key + " off still ran the hook", statusLine());
+        }
+    }
+
+    /** S22 pass 30: the same lists come on every layout pass, so a part left out on each is counted once. */
+    @Test
+    public void createPageLeftOutOnEveryLayoutPassIsCountedOnce() {
+        Settings.HIDE_MENU_CREATE_PAGE.save(true);
+        for (int pass = 0; pass < 3; pass++) {
+            assertEquals("pass " + pass, Collections.singletonList(profileContainer), MenuBloks.children(switcher.children()));
+        }
+        assertEquals(MenuBloks.ROUTE + ": 0 lists, 0 items, 1 removed. Last reason: Create Facebook Page. Removed: "
+                + "Create Facebook Page 1", counterLine());
     }
 
     @Test
@@ -307,8 +344,9 @@ public class MenuBloksTest {
         for (List<Object> list : lists()) assertSame("the rest of the Menu stays", list, MenuBloks.children(list));
         List<Object> beside = Arrays.asList(name, badge);
         assertEquals(Collections.singletonList(name), MenuBloks.children(beside));
+        // One number left out of two lists is still one number left out.
         String line = counterLine();
-        assertTrue(line, line != null && line.contains(MenuBloks.PROFILE_BADGE_HIDDEN + " 2"));
+        assertTrue(line, line != null && line.contains(MenuBloks.PROFILE_BADGE_HIDDEN + " 1"));
     }
 
     /**

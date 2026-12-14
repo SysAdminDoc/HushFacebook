@@ -21,7 +21,6 @@ import java.util.regex.Pattern;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
@@ -51,7 +50,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>Only a node's own string attributes are read, never the ones of its children, so a node that
  * holds the bubble somewhere below it, the profile picture's stack among them, is kept. A node's
- * answer is kept by the node, since the getters run on every layout pass.
+ * answer is kept by the node, since the getters run on every layout pass, about 600 times a second
+ * while a profile or the Menu scrolls (S22 pass 30), and so is whether it was counted, so a node left
+ * out on every pass is counted and logged once. With every switch off the hook hands the list back
+ * after one read ({@link #SWITCHES}) and isn't counted as run.
  *
  * <p>It fails open: switches off, a pause, settings that aren't ready, or any failure in here, and
  * the list goes back as Facebook made it.
@@ -97,6 +99,13 @@ public final class ProfileNotes {
     /** Each node's bits, for a node the patch didn't give {@link BloksNode}. Bloks nodes keep Object's identity equality, so this is by node. */
     private static final Map<Object, Integer> KINDS = Collections.synchronizedMap(new WeakHashMap<>());
 
+    /** The nodes counted as left out, for a node the patch didn't give {@link BloksNode}. */
+    private static final Map<Object, Boolean> COUNTED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Whether any switch this hook reads is on: the note, the gift, and the three {@link ProfileButtons} read. */
+    public static final BloksFacts.Switches SWITCHES = new BloksFacts.Switches(() ->
+            Settings.HIDE_PROFILE_NOTES.get() || Settings.HIDE_PROFILE_GIFTS.get() || ProfileButtons.switches() != 0);
+
     private ProfileNotes() {
     }
 
@@ -108,9 +117,8 @@ public final class ProfileNotes {
      */
     public static List<?> children(@Nullable List<?> list) {
         try {
+            if (!SWITCHES.on() || list == null || list.isEmpty()) return list;
             HookStatus.invoked(FamilyNames.PROFILE_NOTES);
-            if (list == null || list.isEmpty()) return list;
-            if (!Utils.settingsReady()) return list;
             int hidden = (Settings.HIDE_PROFILE_NOTES.get() ? NOTE : 0) | (Settings.HIDE_PROFILE_GIFTS.get() ? GIFT : 0);
             int buttons = ProfileButtons.switches();
             if (hidden == 0 && buttons == 0) return list;
@@ -127,6 +135,7 @@ public final class ProfileNotes {
                 String button = kind == 0 ? ProfileButtons.hiddenAs(child, buttons) : null;
                 if (kind != 0 || button != null) {
                     if (kept == null) kept = new ArrayList<>(list.subList(0, index));
+                    if (!BloksFacts.firstLeftOut(child, BloksFacts.PROFILE_COUNTED, COUNTED)) continue;
                     if ((kind & NOTE) != 0) notes++;
                     else if (kind != 0) gifts++;
                     else if (ProfileButtons.MESSAGE_REASON.equals(button)) messages++;
@@ -145,8 +154,10 @@ public final class ProfileNotes {
             int leftNotes = notes;
             int leftGifts = gifts;
             int leftButtons = messages + friends + follows;
-            Logger.printDebug(() -> "Profile notes: left out " + leftNotes + " note bubble node(s), "
-                    + leftGifts + " gift button node(s) and " + leftButtons + " profile button node(s)");
+            if (leftNotes + leftGifts + leftButtons > 0) {
+                Logger.printDebug(() -> "Profile notes: left out " + leftNotes + " note bubble node(s), "
+                        + leftGifts + " gift button node(s) and " + leftButtons + " profile button node(s)");
+            }
             return kept;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.PROFILE_NOTES, "Bloks children", failure);
@@ -255,6 +266,8 @@ public final class ProfileNotes {
     static void forgetForTests() {
         ATTRIBUTES.clear();
         KINDS.clear();
+        COUNTED.clear();
+        SWITCHES.changed();
         lookups = 0;
     }
 }
