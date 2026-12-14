@@ -21,6 +21,7 @@ import java.lang.ref.SoftReference
 import java.util.Arrays
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
+import kotlin.concurrent.thread
 
 /**
  * What each class of the app names, so a pass that wants the classes naming one thing can skip the
@@ -168,23 +169,47 @@ internal class ReferenceIndex private constructor(
 
         private class Held(val index: SoftReference<ReferenceIndex>, val builds: Int)
 
+        /**
+         * Reads every class on up to [MAX_BUILD_THREADS] threads, each a run of classes in order
+         * with runs of its own, so the build takes about half as long on two cores. Only dex and
+         * immutable classes are read, which nothing changes, and every thread is done before the
+         * index is handed out.
+         */
         private fun build(context: BytecodePatchContext): ReferenceIndex {
-            var count = 0
-            context.classDefForEach { count++ }
+            val all = ArrayList<ClassDef>()
+            context.classDefForEach { all += it }
+            val count = all.size
             val classes = arrayOfNulls<ClassDef>(count)
             val starts = IntArray(count)
-            val runs = RunWriter()
-            val keys = KeyBuffer()
-            var at = 0
-            context.classDefForEach { classDef ->
-                if (at == count) return@classDefForEach
-                if ((classDef is DexBackedClassDef || classDef is ImmutableClassDef) && keys.read(classDef)) {
-                    classes[at] = classDef
-                    starts[at] = runs.write(keys)
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, MAX_BUILD_THREADS)
+            val parts = (0 until threads).map { part -> (count.toLong() * part / threads).toInt() until (count.toLong() * (part + 1) / threads).toInt() }
+            val written = arrayOfNulls<Array<CharArray>>(parts.size)
+            val failures = arrayOfNulls<Throwable>(parts.size)
+            fun read(part: Int) = try {
+                val runs = RunWriter()
+                val keys = KeyBuffer()
+                for (at in parts[part]) {
+                    val classDef = all[at]
+                    if ((classDef is DexBackedClassDef || classDef is ImmutableClassDef) && keys.read(classDef)) {
+                        classes[at] = classDef
+                        starts[at] = runs.write(keys)
+                    }
                 }
-                at++
+                written[part] = runs.chunks()
+            } catch (failure: Throwable) {
+                failures[part] = failure
             }
-            return ReferenceIndex(classes, starts, runs.chunks())
+            val helpers = (1 until parts.size).map { part -> thread(name = "Hushfacebook reference index $part") { read(part) } }
+            read(0)
+            helpers.forEach { it.join() }
+            failures.firstOrNull { it != null }?.let { throw it }
+            // Each part's runs point into its own chunks, which follow the earlier parts' chunks.
+            var before = 0
+            for ((part, range) in parts.withIndex()) {
+                if (before > 0) for (at in range) if (classes[at] != null) starts[at] += before shl CHUNK_BITS
+                before += written[part]!!.size
+            }
+            return ReferenceIndex(classes, starts, written.flatMap { it!!.asList() }.toTypedArray())
         }
     }
 }
@@ -239,6 +264,9 @@ private fun LongArray.has(key: Char) = this[key.code ushr 6] and (1L shl key.cod
 
 /** The first build and two more after memory pressure took it back. */
 private const val MAX_BUILDS = 3
+
+/** At most this many threads read the classes for a build, each with a key buffer of about 260 KB. */
+private const val MAX_BUILD_THREADS = 4
 
 // Chunks of 64K keys, 128 KB. G1 gives an array of half a heap region or more (512 KB at a 768 MB
 // heap) whole regions of its own, so chunks of 256K keys, 16 bytes past that, took twice their size.
