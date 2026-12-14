@@ -116,8 +116,15 @@ public class CategoryPagesSettingsTest {
             if (category.getPreferenceCount() == 0) continue;
             int heading = indexOf(category);
             assertTrue("no heading for " + category.getTitle(), heading >= 0);
+            // Switches that are on and Restart Facebook lead Pause, backup and diagnostics.
+            int lead = 0;
+            if ("Pause, backup and diagnostics".equals(String.valueOf(category.getTitle()))) {
+                assertEquals(FavoriteSwitchesScreen.ROW, item(heading + 1).getKey());
+                assertEquals(SettingsNavigation.RESTART_NOW, item(heading + 2).getKey());
+                lead = 2;
+            }
             for (int row = 0; row < category.getPreferenceCount(); row++) {
-                assertSame(category.getTitle() + " row " + row, category.getPreference(row), item(heading + 1 + row));
+                assertSame(category.getTitle() + " row " + row, category.getPreference(row), item(heading + 1 + lead + row));
             }
         }
         assertTrue(position(SettingsNavigation.REPORT) >= 0);

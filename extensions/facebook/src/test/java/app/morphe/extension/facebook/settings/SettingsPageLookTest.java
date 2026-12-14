@@ -137,8 +137,9 @@ public class SettingsPageLookTest {
         touch(title, title.getWidth() - 2);
         AlertDialog shown = (AlertDialog) ShadowDialog.getLatestDialog();
         assertNotNull("the info mark showed nothing", shown);
-        TextView message = shown.findViewById(android.R.id.message);
-        assertEquals(String.valueOf(page.findPreference(key).getSummary()), String.valueOf(message.getText()));
+        // The help sheet from the bottom (HelpSheet), with the description under the title.
+        assertEquals(String.valueOf(page.findPreference(key).getTitle()), String.valueOf(HelpSheet.title(shown).getText()));
+        assertEquals(String.valueOf(page.findPreference(key).getSummary()), String.valueOf(HelpSheet.text(shown).getText()));
         shown.dismiss();
 
         // Off, the description is back under the name.

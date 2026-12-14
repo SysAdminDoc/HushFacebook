@@ -113,6 +113,10 @@ public class SettingsCardsTest {
         assertEquals("every section opens from a row on the page", page.sections().size(), sections);
     }
 
+    private static boolean leads(Preference item) {
+        return FavoriteSwitchesScreen.ROW.equals(item.getKey()) || SettingsNavigation.RESTART_NOW.equals(item.getKey());
+    }
+
     private boolean isSection(int at) {
         if (at < 0 || at >= list().getCount()) return false;
         String key = item(at).getKey();
@@ -127,10 +131,18 @@ public class SettingsCardsTest {
             String key = "section_" + page.navigation.sectionId(section);
             tap(key);
             int header = position(key);
-            int end = header + 1;
+            // Switches that are on and Restart Facebook lead Pause, backup and diagnostics on a
+            // card of their own, closed before its first subheading.
+            int start = header;
+            while (start + 1 < list().getCount() && leads(item(start + 1))) start++;
+            if (start > header) {
+                float[] lead = card(render(start)).getCornerRadii();
+                assertEquals(section.getTitle() + "'s leading card stays open", dp(ScreenColors.CARD_RADIUS_DP), lead[4], 0.01);
+            }
+            int end = start + 1;
             while (end < list().getCount() && item(end).getParent() == section) end++;
-            assertTrue(section.getTitle() + " opened on nothing", end > header + 1);
-            for (int at = header + 1; at < end; at++) {
+            assertTrue(section.getTitle() + " opened on nothing", end > start + 1);
+            for (int at = start + 1; at < end; at++) {
                 Preference item = item(at);
                 if (item instanceof SettingsRows.Subheading) continue;
                 String name = section.getTitle() + " > " + item.getTitle();
