@@ -549,18 +549,22 @@ final class ScreenColors {
         row.setPaddingRelative(dp(row, 22), dp(row, 20), dp(row, 22), dp(row, 8));
     }
 
-    /** A group's name over its first section on the home page: quieter than a section title, on the page itself. */
+    /**
+     * A group's name over its first section on the home page, on the page itself: HushGram's quiet
+     * small capitals, lined up with the cards' text (the header's logo edge).
+     */
     void paintGroupLabel(View row) {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
             title.setTextColor(summary);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            title.setLetterSpacing(0.02f);
-            title.setAllCaps(false);
+            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            title.setLetterSpacing(0.06f);
+            title.setAllCaps(true);
         }
         row.setBackground(null);
-        row.setPaddingRelative(dp(row, 20), dp(row, 18), dp(row, 20), dp(row, 4));
+        int side = CARD_SIDE_DP + 14;
+        row.setPaddingRelative(dp(row, side), dp(row, 22), dp(row, side), dp(row, 8));
         row.setMinimumHeight(0);
     }
 

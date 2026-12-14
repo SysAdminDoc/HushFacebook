@@ -40,6 +40,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * Hushfacebook does a little less work while Facebook opens. It no longer sets up its whole list of patch groups on every start just to check whether the tab bar patch is in the build. (#728)
 * The bar at the top of Hushfacebook settings has no line under it anymore, so it runs into the page the way HushGram's does.
 * With the Material You theme, Hushfacebook settings in dark mode sit on a black page under raised cards, as HushGram's do, instead of a dark grey page. The light look, with or without that theme, puts white cards on a light grey page.
+* The group names on the settings main page (Privacy, Content, Media and storage, Look, App) are in small capitals and line up with the text on the cards.
 
 ### Fixed
 

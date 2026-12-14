@@ -181,6 +181,19 @@ public class SettingsThemeTest {
         assertEquals("the card's corners", dp(14), card.getCornerRadii()[0], 0.5f);
     }
 
+    /** HushGram's group names: quiet small capitals over each card, lined up with the cards' text. */
+    @Test public void theGroupLabelsAreSmallCapsLinedUpWithTheCardsText() {
+        for (int group = 0; group < 5; group++) {
+            View label = rowView("hushfacebook_category_group_" + group);
+            TextView title = label.findViewById(android.R.id.title);
+            assertTrue("group " + group + " isn't in capitals", title.isAllCaps());
+            assertEquals(sp(13), title.getTextSize(), 0.5f);
+            assertTrue("group " + group + " is bold", title.getTypeface() == null || !title.getTypeface().isBold());
+            assertEquals("group " + group + " doesn't line up with the cards' text",
+                    dp(SettingsHeader.sideDp()), label.getPaddingStart());
+        }
+    }
+
     @Test public void theMainPageEndsWithReportTheViewsBackupSuspendedAndSupport() {
         List<String> keys = new ArrayList<>();
         for (Preference row : rows()) keys.add(row.getKey());
