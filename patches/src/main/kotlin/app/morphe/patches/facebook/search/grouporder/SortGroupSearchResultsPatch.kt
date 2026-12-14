@@ -16,6 +16,10 @@ import app.morphe.patches.facebook.ads.sponsoredsearch.requireSharedPageShape
 import app.morphe.patches.facebook.ads.sponsoredsearch.searchPages
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
+import app.morphe.patches.facebook.feed.words.SEARCH_CARD_KEY
+import app.morphe.patches.facebook.feed.words.builds
+import app.morphe.patches.facebook.feed.words.cardTreeField
+import app.morphe.patches.facebook.feed.words.castThenCalled
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -24,10 +28,12 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.pageConstructorOf
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -42,6 +48,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
 internal const val PATCH = "Sort group search results"
 
@@ -66,6 +73,31 @@ private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 /** A call made with constants after its first argument: the call, and each constant (an Int, or a class type). */
 internal class ConstantCall(val call: MethodReference, val constants: List<Any>)
 
+/** How a build's group results show their lines: [GroupRows] up to 589, [EntityGroupRows] from 590 on. */
+internal sealed interface GroupLines {
+    val pages: SearchPages
+}
+
+/**
+ * How 590 shows a group result, named here as on 590 arm64. The search results converter and its
+ * lines reader are gone: the page hands a module's [tree] (LX/0E03's A0B) to the method that picks
+ * a result's card (LX/0DyQ's render), which casts it to a result and asks it, through [view]
+ * (LX/0H2h's APu), for an entity result that the entity card (LX/0vFl, loading the
+ * "search-result-" key) draws. The card asks that result for its entity through [entity]
+ * (LX/0xyP's GRW, then LX/0xyO's Aoz, an LX/0jnQ). The entity answers what it is through [kind]
+ * (GIb, an LX/0jjy) and [typeName], and the lines under its name through [lines], each a call
+ * answering something with words and that something's getText (GEY and GS9).
+ */
+internal class EntityGroupRows(
+    override val pages: SearchPages,
+    val tree: FieldReference,
+    val view: MethodReference,
+    val entity: List<MethodReference>,
+    val kind: MethodReference,
+    val typeName: MethodReference,
+    val lines: List<Pair<MethodReference, MethodReference>>,
+) : GroupLines
+
 /**
  * How Facebook builds a group result's row from a search module, named here as on 589 arm64:
  * the module's [edge] (LX/0CyF's A02, an LX/01cL), the edge's [node] (A0r, an LX/0Cyf), the
@@ -77,7 +109,7 @@ internal class ConstantCall(val call: MethodReference, val constants: List<Any>)
  * LX/07cp's A0s).
  */
 internal class GroupRows(
-    val pages: SearchPages,
+    override val pages: SearchPages,
     val edge: FieldReference,
     val node: MethodReference,
     val results: MethodReference,
@@ -91,7 +123,7 @@ internal class GroupRows(
     val lineList: ConstantCall,
     val lineTree: ConstantCall,
     val lineText: MethodReference,
-)
+) : GroupLines
 
 /**
  * Sort group search results (#683).
@@ -114,6 +146,9 @@ internal class GroupRows(
  * behind its own switch. The server sends the page a batch at a time as you scroll, so each batch is
  * put in order as it is built, which is what the setting's row says. A module that holds several
  * results keeps its place.
+ *
+ * 590 dropped the converter: a group result is an entity card drawn straight from the module's tree
+ * ([EntityGroupRows]), so there the stub takes that way to the same lines.
  */
 @Suppress("unused")
 val sortGroupSearchResultsPatch = patch(
@@ -128,8 +163,26 @@ val sortGroupSearchResultsPatch = patch(
 
     executeBytecode {
         requireStatusMethod("groupSearchOrder")
-        sortGroupRows(groupRows())
+        sortGroupRows(groupLines())
         enableStatus("groupSearchOrder")
+    }
+}
+
+/**
+ * The way this build shows a group result's lines: the converter's ([groupRows]), or, where the
+ * converter is gone (590), the entity card's ([entityGroupRows]). Throws, with both reasons, when
+ * neither is there.
+ */
+internal fun BytecodePatchContext.groupLines(): GroupLines {
+    val converter = try {
+        return groupRows()
+    } catch (moved: PatchException) {
+        moved
+    }
+    return try {
+        entityGroupRows()
+    } catch (entity: PatchException) {
+        throw PatchException("${converter.message}, and ${entity.message}")
     }
 }
 
@@ -138,7 +191,7 @@ val sortGroupSearchResultsPatch = patch(
  * constructor, which the extension then runs GroupSearchOrder in. The hook goes in once whichever
  * search patches ask for it.
  */
-internal fun BytecodePatchContext.sortGroupRows(rows: GroupRows) {
+internal fun BytecodePatchContext.sortGroupRows(rows: GroupLines) {
     fillGroupLine(rows)
     val page = mutableClassDefBy(rows.pages.page)
     val constructor = pageConstructorOf(page.methods, page.superclass, PATCH)
@@ -352,6 +405,100 @@ internal fun BytecodePatchContext.groupRows(): GroupRows {
     )
 }
 
+/** The no-argument interface call at [at] in [code] whose answer the next instruction takes, or null. */
+private fun answeredCall(code: List<Instruction>, at: Int): MethodReference? {
+    val call = code.getOrNull(at)?.let { callOf(it, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE) } ?: return null
+    return call.takeIf { it.parameterTypes.isEmpty() && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT }
+}
+
+/**
+ * How [card] reads its entity off the [result] it was built with: in a method that loads
+ * [SEARCH_CARD_KEY], the field holding the result read, then right away two calls, the first asked
+ * of the result and the second of its answer (590 arm64 LX/0vFl: A04, then GRW and Aoz). Null
+ * unless there's exactly one such pair.
+ */
+private fun entityRead(card: ClassDef, result: String): List<MethodReference>? {
+    val reads = card.methods.filter { method ->
+        method.implementation?.instructions?.any { stringOf(it) == SEARCH_CARD_KEY } == true
+    }.flatMap { method ->
+        val code = method.implementation!!.instructions.toList()
+        code.indices.mapNotNull { at ->
+            val read = code[at]
+            if (read.opcode != Opcode.IGET_OBJECT) return@mapNotNull null
+            val field = (read as ReferenceInstruction).reference as FieldReference
+            if (field.definingClass != card.type || field.type != result) return@mapNotNull null
+            val first = answeredCall(code, at + 1)?.takeIf {
+                it.definingClass == result && argumentRegisters(code[at + 1]) == listOf((read as TwoRegisterInstruction).registerA)
+            } ?: return@mapNotNull null
+            val second = answeredCall(code, at + 3)?.takeIf {
+                it.definingClass == first.returnType &&
+                    argumentRegisters(code[at + 3]) == listOf((code[at + 2] as OneRegisterInstruction).registerA)
+            } ?: return@mapNotNull null
+            listOf<MethodReference>(first, second)
+        }
+    }.distinctBy { calls -> calls.joinToString { smali(it) } }
+    return reads.singleOrNull()
+}
+
+/** Whether [type] is a class of the app declaring `[name]()String`. */
+private fun BytecodePatchContext.declaresString(type: String, name: String): Boolean =
+    classDefByOrNull(type)?.methods?.any { it.name == name && it.parameterTypes.isEmpty() && it.returnType == STRING } == true
+
+/**
+ * The way [EntityGroupRows] names, found where 590 draws a search result: among the methods that
+ * build a card loading [SEARCH_CARD_KEY], the one the page hands a module's tree to ([cardTreeField]),
+ * which casts the tree to a result ([castThenCalled]) and builds a card from one of the result's
+ * answers. That card reads its entity off it ([entityRead]), and the entity has one call answering
+ * something with a getTypeName and at least one answering something with a getText, its lines in
+ * the order the entity declares them. Every class the stub reaches, and the tree, has to be public.
+ * Throws when any of it has moved, or when it isn't exactly one way.
+ */
+internal fun BytecodePatchContext.entityGroupRows(): EntityGroupRows {
+    val pages = searchPages()
+    val module = classDefBy(pages.module)
+    val cards = classDefByStrings(SEARCH_CARD_KEY, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
+    val makers = mutableListOf<Method>()
+    classDefForEachReferencing(types = cards.keys) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        classDef.methods.filterTo(makers) { builds(it, cards.keys) }
+    }
+
+    class Way(val tree: FieldReference, val view: MethodReference, val entity: List<MethodReference>)
+    val ways = makers.distinctBy { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})" }.flatMap { maker ->
+        // Only what the page hands a module's tree to picks a result's card.
+        val tree = try {
+            cardTreeField(module, maker.definingClass, PATCH)
+        } catch (notTheTree: PatchException) {
+            return@flatMap emptyList()
+        }
+        val built = maker.implementation!!.instructions.filter { it.opcode == Opcode.NEW_INSTANCE }
+            .map { ((it as ReferenceInstruction).reference as TypeReference).type }.filter { it in cards }.toSet()
+        castThenCalled(maker).flatMap { view ->
+            built.mapNotNull { card -> entityRead(cards.getValue(card), view.returnType)?.let { Way(tree, view, it) } }
+        }
+    }.filter { way ->
+        val entity = classDefByOrNull(way.entity.last().returnType) ?: return@filter false
+        entity.methods.count { it.parameterTypes.isEmpty() && declaresString(it.returnType, "getTypeName") } == 1 &&
+            entity.methods.any { it.parameterTypes.isEmpty() && declaresString(it.returnType, "getText") }
+    }
+    val way = ways.singleOrNull() ?: throw PatchException(
+        "$PATCH: expected one search result card drawing an entity with a type name and lines from a module's tree, found " +
+            ways.joinToString { "${it.view.definingClass}->${it.view.name}" }.ifEmpty { "none" },
+    )
+    val entity = classDefBy(way.entity.last().returnType)
+    val kind = entity.methods.single { it.parameterTypes.isEmpty() && declaresString(it.returnType, "getTypeName") }
+    val typeName = ImmutableMethodReference(kind.returnType, "getTypeName", emptyList(), STRING)
+    val lines = entity.methods.filter { it.parameterTypes.isEmpty() && declaresString(it.returnType, "getText") }
+        .map { line -> line to ImmutableMethodReference(line.returnType, "getText", emptyList(), STRING) }
+
+    requireReadable(way.tree, "the search module's tree", static = false)
+    (listOf(way.view to "a search result", kind to "an entity's kind", typeName to "an entity's type name") +
+        way.entity.map { it to "a result's entity" } + lines.flatMap { (line, text) -> listOf(line to "an entity's line", text to "a line's words") })
+        .forEach { (call, what) -> requireCallable(call, what) }
+    return EntityGroupRows(pages, way.tree, way.view, way.entity, kind, typeName, lines)
+}
+
 /** Throws unless [type] is a public class of the app, which the stub may cast to and call through. */
 private fun BytecodePatchContext.requirePublicType(type: String, what: String) {
     val classDef = classDefByOrNull(type) ?: throw PatchException("$PATCH: $type, $what, isn't in the app")
@@ -498,10 +645,66 @@ internal fun groupLineSmali(rows: GroupRows): String {
 }
 
 /**
- * Rebuilds GroupSearchOrder's groupLine with [groupLineSmali]. D8 builds the stub's `return null`
- * in two registers, so it's replaced by one with [GROUP_LINE_REGISTERS].
+ * The body of GroupSearchOrder's groupLine for 590's [rows]: for a search module whose tree is a
+ * result answering an entity whose kind's type name is [GROUP_TYPE_NAME], the entity's lines, each
+ * one's words, joined by newlines; null for any other module. Uses v0 to v3 and the parameter.
  */
-internal fun BytecodePatchContext.fillGroupLine(rows: GroupRows) {
+internal fun entityGroupLineSmali(rows: EntityGroupRows): String {
+    val module = rows.pages.module
+    val view = rows.view.definingClass
+    return buildString {
+        appendLine("instance-of v0, p0, $module")
+        appendLine("if-eqz v0, :none")
+        appendLine("check-cast p0, $module")
+        appendLine("iget-object v0, p0, ${smali(rows.tree)}")
+        appendLine("instance-of v1, v0, $view")
+        appendLine("if-eqz v1, :none")
+        appendLine("check-cast v0, $view")
+        for (call in listOf(rows.view) + rows.entity) {
+            appendLine("invoke-interface { v0 }, ${smali(call)}")
+            appendLine("move-result-object v0")
+            appendLine("if-eqz v0, :none")
+        }
+        appendLine("invoke-interface { v0 }, ${smali(rows.kind)}")
+        appendLine("move-result-object v1")
+        appendLine("if-eqz v1, :none")
+        appendLine("invoke-interface { v1 }, ${smali(rows.typeName)}")
+        appendLine("move-result-object v1")
+        appendLine("const-string v2, \"$GROUP_TYPE_NAME\"")
+        appendLine("invoke-virtual { v2, v1 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
+        appendLine("move-result v1")
+        appendLine("if-eqz v1, :none")
+        appendLine("new-instance v2, Ljava/lang/StringBuilder;")
+        appendLine("invoke-direct { v2 }, Ljava/lang/StringBuilder;-><init>()V")
+        rows.lines.forEachIndexed { index, (line, text) ->
+            appendLine("invoke-interface { v0 }, ${smali(line)}")
+            appendLine("move-result-object v1")
+            appendLine("if-eqz v1, :skip_$index")
+            appendLine("invoke-interface { v1 }, ${smali(text)}")
+            appendLine("move-result-object v1")
+            appendLine("if-eqz v1, :skip_$index")
+            appendLine("invoke-virtual { v2 }, Ljava/lang/StringBuilder;->length()I")
+            appendLine("move-result v3")
+            appendLine("if-eqz v3, :first_$index")
+            appendLine("const/16 v3, 0xa")
+            appendLine("invoke-virtual { v2, v3 }, Ljava/lang/StringBuilder;->append(C)Ljava/lang/StringBuilder;")
+            appendLine(":first_$index")
+            appendLine("invoke-virtual { v2, v1 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;")
+            appendLine(":skip_$index")
+        }
+        appendLine("return-object v2")
+        appendLine(":none")
+        appendLine("const/4 v0, 0x0")
+        appendLine("return-object v0")
+    }
+}
+
+/**
+ * Rebuilds GroupSearchOrder's groupLine with [groupLineSmali], or [entityGroupLineSmali] on 590.
+ * D8 builds the stub's `return null` in two registers, so it's replaced by one with
+ * [GROUP_LINE_REGISTERS].
+ */
+internal fun BytecodePatchContext.fillGroupLine(rows: GroupLines) {
     val order = mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS)
     val stubbed = order.methods.singleOrNull {
         it.name == GROUP_LINE_STUB && it.returnType == CHAR_SEQUENCE && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -513,5 +716,11 @@ internal fun BytecodePatchContext.fillGroupLine(rows: GroupRows) {
     ).toMutable()
     if (!order.methods.remove(stubbed)) throw PatchException("$GROUP_SEARCH_ORDER_CLASS->$GROUP_LINE_STUB couldn't be replaced")
     order.methods.add(line)
-    line.addInstructionsWithLabels(0, groupLineSmali(rows))
+    line.addInstructionsWithLabels(
+        0,
+        when (rows) {
+            is GroupRows -> groupLineSmali(rows)
+            is EntityGroupRows -> entityGroupLineSmali(rows)
+        },
+    )
 }

@@ -7,12 +7,15 @@ package app.morphe.patches.facebook.search.grouporder
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.sponsoredsearch.IMMUTABLE_LIST
 import app.morphe.patches.facebook.ads.sponsoredsearch.isModuleClass
 import app.morphe.patches.facebook.ads.sponsoredsearch.isPageBuilder
 import app.morphe.patches.facebook.ads.sponsoredsearch.isRoleEnum
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.words.SEARCH_CARD_KEY
+import app.morphe.patches.facebook.feed.words.builds
 import app.morphe.patches.facebook.search.KEPT_MODULES
 import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.hasPageModulesHook
@@ -93,6 +96,75 @@ class SortGroupSearchResultsFixtureTest {
 
     private fun smali(field: FieldReference) = "${field.definingClass}->${field.name}:${field.type}"
 
+    /**
+     * 590's way (no converter there): the tree is the module's own public field, each step asks what
+     * the one before answered, and the app itself reads the entity's kind's type name into a method
+     * that tells "Group" apart and reads each line's words, so the stub reads what the card shows.
+     */
+    private fun assertEntityRows(bundle: java.io.File, version: String, module: ClassDef, rows: EntityGroupRows) {
+        val name = bundle.name
+        assertTrue("$name: only 590 on draws group results without the converter", version.substringBefore('.').toInt() >= 590)
+        assertEquals("$name: the tree is the module's own field", module.type, rows.tree.definingClass)
+        assertTrue("$name: the extension can read the tree",
+            AccessFlags.PUBLIC.isSet(module.fields.single { it.name == rows.tree.name }.accessFlags))
+        val steps = listOf(rows.view) + rows.entity
+        steps.zipWithNext().forEach { (asked, next) ->
+            assertEquals("$name: ${smali(next)} is asked of what ${smali(asked)} answers", asked.returnType, next.definingClass)
+        }
+        assertEquals("$name: the kind is the entity's", steps.last().returnType, rows.kind.definingClass)
+        assertEquals("$name: the type name is the kind's", listOf(rows.kind.returnType, "getTypeName"),
+            listOf(rows.typeName.definingClass, rows.typeName.name))
+        assertTrue("$name: the entity has lines", rows.lines.isNotEmpty())
+        for ((line, text) in rows.lines) {
+            assertEquals("$name: ${smali(line)} is the entity's", steps.last().returnType, line.definingClass)
+            assertEquals("$name: and its words are read with getText", listOf(line.returnType, "getText"),
+                listOf(text.definingClass, text.name))
+        }
+        // Positive control: the app reads the kind's type name and hands it to a method telling "Group"
+        // apart (590 arm64 LX/0oKV;->A00), and reads each line's words the same way.
+        val kindReaders = FixtureDex.methodsWhere(bundle, { true }) { method -> calls(method).any { smali(it) == smali(rows.typeName) } }
+        val sorters = kindReaders.flatMap { method ->
+            val code = method.implementation!!.instructions.toList()
+            code.indices.filter { at ->
+                ((code[at] as? ReferenceInstruction)?.reference as? MethodReference)?.let { smali(it) } == smali(rows.typeName)
+            }.mapNotNull { at -> ((code.getOrNull(at + 2) as? ReferenceInstruction)?.reference as? MethodReference) }
+        }.filter { it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") }
+        val sorterClasses = FixtureDex.classes(bundle, sorters.map { it.definingClass }.toSet())
+        assertTrue("$name: the app tells a group by ${smali(rows.typeName)}", sorters.any { sorter ->
+            sorterClasses[sorter.definingClass]?.methods?.any { method ->
+                method.name == sorter.name && method.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GROUP_TYPE_NAME
+                } == true
+            } == true
+        })
+        for ((line, text) in rows.lines) {
+            assertTrue("$name: the app reads ${smali(line)}'s words", kindReaders.any { method ->
+                val read = calls(method).map(::smali)
+                smali(line) in read && smali(text) in read
+            })
+        }
+    }
+
+    /** The stub for 590's way: a module's tree, each step in order, a group only, every line, null otherwise. */
+    private fun assertEntityStub(name: String, module: ClassDef, rows: EntityGroupRows, context: BytecodePatchContext) {
+        val order = context.mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS)
+        val line = order.methods.single { it.name == GROUP_LINE_STUB }
+        assertEquals("$name: the stub's registers", GROUP_LINE_REGISTERS, line.implementation!!.registerCount)
+        val code = line.implementation!!.instructions.toList()
+        assertEquals("$name: the stub starts by asking whether it was handed a search module",
+            listOf(Opcode.INSTANCE_OF, module.type),
+            listOf(code[0].opcode, ((code[0] as ReferenceInstruction).reference as TypeReference).type))
+        assertEquals("$name: the stub reads the module's tree only", listOf(smali(rows.tree)),
+            code.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.map(::smali))
+        val route = (listOf(rows.view) + rows.entity + listOf(rows.kind, rows.typeName) + rows.lines.flatMap { it.toList() }).map(::smali)
+        assertEquals("$name: the stub takes the card's steps in order", route, calls(line).map(::smali).filter { it in route })
+        assertTrue("$name: only a group is read", code.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GROUP_TYPE_NAME
+        })
+        assertEquals("$name: the stub ends answering null for anything else",
+            listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), code.takeLast(2).map { it.opcode })
+    }
+
     @Test
     fun `each declared build reads a group result's lines and sorts the page through the shared hook`() {
         val versions = Fixtures.versions()
@@ -127,67 +199,99 @@ class SortGroupSearchResultsFixtureTest {
                 reached += FixtureDex.classes(bundle, named(called) - reached.keys)
                 withSuperclasses(bundle, reached)
 
-                val pool = (reached.values + listOf(role, module) + builderClasses + support.values + converters +
-                    groupSearchOrder()).associateBy { it.type }
-                val context = PatchContexts.of(pool.values)
-                val rows = with(context) { groupRows() }
-
-                assertEquals("$name: the module", module.type, rows.pages.module)
-                assertEquals("$name: the edge is the module's own field", module.type, rows.edge.definingClass)
-                assertTrue("$name: the extension can read the edge",
-                    AccessFlags.PUBLIC.isSet(module.fields.single { it.name == rows.edge.name }.accessFlags))
-                assertEquals("$name: the node answers the edge's results", rows.node.returnType, rows.results.definingClass)
-                assertEquals("$name: an item is an edge", rows.edge.type, rows.entity.definingClass)
-                assertEquals("$name: an item's entity is a node", rows.node.returnType, rows.entity.returnType)
-                assertEquals("$name: the row holder is built from the edge and its node",
-                    listOf(rows.edge.type, "Ljava/lang/Object;", "I"), rows.parent.parameterTypes.map { it.toString() })
-                assertEquals("$name: an item's row is a row holder", rows.parent.definingClass, rows.child.returnType)
-                assertEquals("$name: the reader is a singleton", rows.reader.definingClass, rows.reader.type)
-                assertEquals("$name: the reader reads a row", listOf(rows.parent.definingClass),
-                    rows.lines.parameterTypes.map { it.toString() })
-                assertEquals(name, "getTypeName", rows.typeName.name)
-
-                // The subtitle, line 0, is read with the same list and words calls as the meta lines,
-                // so the stub's lines are the ones the row shows.
-                val reader = reached.getValue(rows.reader.definingClass)
-                val subtitles = reader.methods.filter {
-                    it.returnType == "Ljava/lang/CharSequence;" &&
-                        it.parameterTypes.map { type -> type.toString() }.contains(rows.lines.returnType)
+                // 590's way: the cards loading the result key, the methods that build them from a
+                // module's tree and what builds those, and what each names, two steps out.
+                val cards = FixtureDex.classesHolding(bundle, SEARCH_CARD_KEY)
+                val cardTypes = cards.map { it.type }.toSet()
+                val makers = mutableListOf<ClassDef>()
+                FixtureDex.forEach(bundle) { dex ->
+                    for (classDef in dex.classes) {
+                        if (classDef.methods.any { builds(it, cardTypes) }) makers += ImmutableClassDef.of(classDef)
+                    }
                 }
-                assertTrue("$name: the reader builds a subtitle from the lines", subtitles.isNotEmpty())
-                val subtitleCalls = subtitles.flatMap(::calls).map(::smali)
-                for (call in listOf(rows.lineList.call, rows.lineTree.call, rows.lineText)) {
-                    assertTrue("$name: the subtitle reads ${smali(call)}", smali(call) in subtitleCalls)
+                val makerTypes = makers.map { it.type }.toSet()
+                val makersOfMakers = mutableListOf<ClassDef>()
+                FixtureDex.forEach(bundle) { dex ->
+                    for (classDef in dex.classes) {
+                        if (classDef.methods.any { builds(it, makerTypes) }) makersOfMakers += ImmutableClassDef.of(classDef)
+                    }
                 }
-                val subtitleConstants = subtitles.flatMap { method ->
-                    method.implementation!!.instructions.mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
-                }.toSet()
-                assertTrue("$name: the subtitle reads the list and its words with the same keys, ${rows.lineList.constants} " +
-                    "${rows.lineTree.constants}",
-                    (rows.lineList.constants + rows.lineTree.constants).filterIsInstance<Int>().all { it in subtitleConstants })
+                val drawn = FixtureDex.classes(bundle, named((cards + makers).flatMap { it.methods }))
+                val answered = FixtureDex.classes(bundle, drawn.values.flatMap { it.methods }.map { it.returnType }.toSet() - drawn.keys)
+                val entities = FixtureDex.classes(bundle,
+                    answered.values.flatMap { it.methods }.map { it.returnType }.toSet() - drawn.keys - answered.keys)
+                val further = FixtureDex.classes(bundle,
+                    entities.values.flatMap { it.methods }.map { it.returnType }.toSet() - drawn.keys - answered.keys - entities.keys)
 
-                with(context) { sortGroupRows(rows) }
-                val order = with(context) { mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS) }
-                val line = order.methods.single { it.name == GROUP_LINE_STUB }
-                assertEquals("$name: the stub's registers", GROUP_LINE_REGISTERS, line.implementation!!.registerCount)
-                val code = line.implementation!!.instructions.toList()
-                assertEquals("$name: the stub starts by asking whether it was handed a search module",
-                    listOf(Opcode.INSTANCE_OF, module.type),
-                    listOf(code[0].opcode, ((code[0] as ReferenceInstruction).reference as TypeReference).type))
-                val read = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.map(::smali)
-                assertEquals("$name: the stub reads the module's edge and the reader",
-                    listOf(smali(rows.edge), smali(rows.reader)), read)
-                val stubCalls = calls(line).map(::smali)
-                val route = listOf(
-                    rows.node, rows.results, rows.items, rows.entity, rows.typeName, rows.parent, rows.child, rows.lines,
-                    rows.lineList.call, rows.lineTree.call, rows.lineText,
-                ).map(::smali)
-                assertEquals("$name: the stub takes the converter's steps in order", route, stubCalls.filter { it in route })
-                assertTrue("$name: only a group is read", code.any {
-                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GROUP_TYPE_NAME
-                })
-                assertEquals("$name: the stub ends answering null for anything else",
-                    listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), code.takeLast(2).map { it.opcode })
+                val pool = (listOf(groupSearchOrder()) + reached.values + listOf(role, module) + builderClasses + support.values +
+                    converters + cards + makers + makersOfMakers + drawn.values + answered.values + entities.values + further.values)
+                    .distinctBy { it.type }
+                val context = PatchContexts.of(pool)
+                val found = with(context) { groupLines() }
+                assertEquals("$name: the module", module.type, found.pages.module)
+                if (found is EntityGroupRows) {
+                    assertEntityRows(bundle, version, module, found)
+                } else {
+                    val rows = found as GroupRows
+                    assertEquals("$name: the module", module.type, rows.pages.module)
+                    assertEquals("$name: the edge is the module's own field", module.type, rows.edge.definingClass)
+                    assertTrue("$name: the extension can read the edge",
+                        AccessFlags.PUBLIC.isSet(module.fields.single { it.name == rows.edge.name }.accessFlags))
+                    assertEquals("$name: the node answers the edge's results", rows.node.returnType, rows.results.definingClass)
+                    assertEquals("$name: an item is an edge", rows.edge.type, rows.entity.definingClass)
+                    assertEquals("$name: an item's entity is a node", rows.node.returnType, rows.entity.returnType)
+                    assertEquals("$name: the row holder is built from the edge and its node",
+                        listOf(rows.edge.type, "Ljava/lang/Object;", "I"), rows.parent.parameterTypes.map { it.toString() })
+                    assertEquals("$name: an item's row is a row holder", rows.parent.definingClass, rows.child.returnType)
+                    assertEquals("$name: the reader is a singleton", rows.reader.definingClass, rows.reader.type)
+                    assertEquals("$name: the reader reads a row", listOf(rows.parent.definingClass),
+                        rows.lines.parameterTypes.map { it.toString() })
+                    assertEquals(name, "getTypeName", rows.typeName.name)
+
+                    // The subtitle, line 0, is read with the same list and words calls as the meta lines,
+                    // so the stub's lines are the ones the row shows.
+                    val reader = reached.getValue(rows.reader.definingClass)
+                    val subtitles = reader.methods.filter {
+                        it.returnType == "Ljava/lang/CharSequence;" &&
+                            it.parameterTypes.map { type -> type.toString() }.contains(rows.lines.returnType)
+                    }
+                    assertTrue("$name: the reader builds a subtitle from the lines", subtitles.isNotEmpty())
+                    val subtitleCalls = subtitles.flatMap(::calls).map(::smali)
+                    for (call in listOf(rows.lineList.call, rows.lineTree.call, rows.lineText)) {
+                        assertTrue("$name: the subtitle reads ${smali(call)}", smali(call) in subtitleCalls)
+                    }
+                    val subtitleConstants = subtitles.flatMap { method ->
+                        method.implementation!!.instructions.mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+                    }.toSet()
+                    assertTrue("$name: the subtitle reads the list and its words with the same keys, ${rows.lineList.constants} " +
+                        "${rows.lineTree.constants}",
+                        (rows.lineList.constants + rows.lineTree.constants).filterIsInstance<Int>().all { it in subtitleConstants })
+
+                    with(context) { sortGroupRows(rows) }
+                    val order = with(context) { mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS) }
+                    val line = order.methods.single { it.name == GROUP_LINE_STUB }
+                    assertEquals("$name: the stub's registers", GROUP_LINE_REGISTERS, line.implementation!!.registerCount)
+                    val code = line.implementation!!.instructions.toList()
+                    assertEquals("$name: the stub starts by asking whether it was handed a search module",
+                        listOf(Opcode.INSTANCE_OF, module.type),
+                        listOf(code[0].opcode, ((code[0] as ReferenceInstruction).reference as TypeReference).type))
+                    val read = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.map(::smali)
+                    assertEquals("$name: the stub reads the module's edge and the reader",
+                        listOf(smali(rows.edge), smali(rows.reader)), read)
+                    val stubCalls = calls(line).map(::smali)
+                    val route = listOf(
+                        rows.node, rows.results, rows.items, rows.entity, rows.typeName, rows.parent, rows.child, rows.lines,
+                        rows.lineList.call, rows.lineTree.call, rows.lineText,
+                    ).map(::smali)
+                    assertEquals("$name: the stub takes the converter's steps in order", route, stubCalls.filter { it in route })
+                    assertTrue("$name: only a group is read", code.any {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GROUP_TYPE_NAME
+                    })
+                    assertEquals("$name: the stub ends answering null for anything else",
+                        listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), code.takeLast(2).map { it.opcode })
+                }
+                if (found is EntityGroupRows) with(context) { sortGroupRows(found) }
+                if (found is EntityGroupRows) assertEntityStub(name, module, found, context)
 
                 val pageClass = with(context) { mutableClassDefBy(page) }
                 val constructor = pageConstructorOf(pageClass.methods, pageClass.superclass, PATCH)
