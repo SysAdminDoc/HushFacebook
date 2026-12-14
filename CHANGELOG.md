@@ -90,6 +90,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Plain post text` shows a short post on a colored background at the regular size too, instead of in big text. (Discussion #639)
 * `Biggest groups first` sorts the Groups tab of a search on Facebook 590 too. That tab shows each group with its Join button, and the sort only read groups shown without one, so it left the tab in Facebook's order. (#683)
 * **Tooling:** With Debug logging on, a profile picture's story ring that stays blue logs why, once per person or Page, and watching someone's newest story logs whose watch was kept. Both name the account only by the shape of its id, never the id itself. (#666)
+* **Tooling:** A hook placed in front of an instruction that Facebook's code jumps to can now skip itself and land on that instruction. The skip used to land back on the hook and loop, so a patch had to go around the helper instead. The fix comes from HushPinterest.
 
 ## 0.28.0 (2026-12-12)
 
