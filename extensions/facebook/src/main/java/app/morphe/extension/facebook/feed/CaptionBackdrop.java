@@ -180,6 +180,21 @@ public final class CaptionBackdrop {
     /** How far a soft box fades out past its edge, in dp. */
     static final float SOFT_DP = 6f;
 
+    /**
+     * The room Facebook leaves under a full-screen video's date, in dp (#706). 589's date (LX/0egw;->render)
+     * pads its column 8 dp at the bottom (LX/04rH;->A0X() as LX/02jL;->A0D's bottom padding) and lays its
+     * text out trimmed to its letters' top and its baseline, so a box over the column had the letters on
+     * its top edge and all its spare room under them: rows 1819 to 1866 on the S22, letters 1819 to 1850.
+     */
+    static final float DATE_PADDING_DP = 8f;
+
+    /**
+     * Where the middle of a date's letters sits down its trimmed line, as a share of that line (#706). On
+     * the S22, "1 day ago" in a 48 px box at density 2.8125 (a 25.5 px line over 8 dp) runs from row 1819
+     * to 1850, and both its lowercase body (1826 to 1843) and all its letters center on row 1835, 16 px down.
+     */
+    static final float DATE_INK_MIDDLE = 0.63f;
+
     private static final String FAMILY = FamilyNames.FULL_POST_TEXT;
 
     /**
@@ -242,6 +257,7 @@ public final class CaptionBackdrop {
     private static volatile boolean loggedReelLines;
     private static volatile boolean loggedReelChars;
     private static volatile boolean loggedViewerDate;
+    private static volatile boolean loggedDateLift;
     private static volatile boolean loggedGroup;
 
     private CaptionBackdrop() {
@@ -302,6 +318,44 @@ public final class CaptionBackdrop {
         box.setColor(color);
         box.setCornerRadius(CORNER_DP * density);
         return box;
+    }
+
+    /** {@link #box()} for a full-screen video's date, drawn {@link #dateLift} higher so the date sits in its middle (#706). */
+    private static Drawable dateBox() {
+        float density = Resources.getSystem().getDisplayMetrics().density;
+        int color = colorFor(darknessPercent(Settings.TEXT_BOX_DARKNESS.get()));
+        if (Settings.SOFT_TEXT_BOXES.get()) {
+            SoftBox soft = new SoftBox(color, CORNER_DP * density, SOFT_DP * density);
+            soft.date = true;
+            return soft;
+        }
+        GradientDrawable box = new DateBox();
+        box.setColor(color);
+        box.setCornerRadius(CORNER_DP * density);
+        return box;
+    }
+
+    /**
+     * How far up a full-screen video's date box draws, in px, so the date's letters sit in its middle
+     * (#706): half the box's height less where the letters' middle sits down the date's line, the box's
+     * height less Facebook's {@link #DATE_PADDING_DP} under it. None on a box too short to hold that room.
+     */
+    static float dateLift(Rect bounds, float density) {
+        float line = bounds.height() - DATE_PADDING_DP * density;
+        if (line <= 0) return 0;
+        return Math.max(0, bounds.height() / 2f - line * DATE_INK_MIDDLE);
+    }
+
+    /** {@link #dateLift(Rect, float)} at the screen's density, logged the first time it raises a box. */
+    private static float dateLift(Rect bounds) {
+        float lift = dateLift(bounds, Resources.getSystem().getDisplayMetrics().density);
+        if (lift > 0 && !loggedDateLift) {
+            loggedDateLift = true;
+            int px = Math.round(lift);
+            Logger.printDebug(() -> "Full post text: a full-screen video's date box draws " + px
+                    + " px higher, so the date sits in its middle");
+        }
+        return lift;
     }
 
     /**
@@ -848,7 +902,8 @@ public final class CaptionBackdrop {
      * reel) take the post's date, the line under the caption (#490). Answers the box while Dark box behind
      * open captions or Dark box behind folded captions is on, so the date gets the box the caption above it
      * has, otherwise null, which keeps Facebook's look. The date goes into its own Litho style, so the box
-     * covers it alone and never doubles up on the caption's.
+     * covers it alone and never doubles up on the caption's. That style spans Facebook's room under the
+     * date too, so the box draws higher by {@link #dateLift} to keep the date in its middle (#706).
      */
     public static Drawable forViewerDate() {
         try {
@@ -861,7 +916,7 @@ public final class CaptionBackdrop {
                 loggedViewerDate = true;
                 Logger.printDebug(() -> "Full post text: a full-screen video's date got its dark box");
             }
-            return box();
+            return dateBox();
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, VIEWER_DATE, failure);
             return null;
@@ -1199,6 +1254,20 @@ public final class CaptionBackdrop {
     }
 
     /**
+     * The flat box behind a full-screen video's date, drawn {@link #dateLift} higher than its bounds, into
+     * the room Facebook leaves above the date, so the date sits in its middle (#706).
+     */
+    static final class DateBox extends GradientDrawable {
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            int saved = canvas.save();
+            canvas.translate(0, -dateLift(getBounds()));
+            super.draw(canvas);
+            canvas.restoreToCount(saved);
+        }
+    }
+
+    /**
      * Soft box edges: the box stays whole under the text and fades out past its edge, so it has no
      * hard line. It carries no padding, so the text keeps its place.
      */
@@ -1210,6 +1279,8 @@ public final class CaptionBackdrop {
         private final RectF rect = new RectF();
         /** A folded caption's, for its box to end where its text does (#490); null for every other box. */
         volatile Reach reach;
+        /** A full-screen video's date's, drawn {@link #dateLift} higher so the date sits in its middle (#706). */
+        boolean date;
         private final ScrollWatch[] watch = new ScrollWatch[1];
 
         SoftBox(int color, float corner, float blur) {
@@ -1230,6 +1301,7 @@ public final class CaptionBackdrop {
             if (rect.top > bounds.top) rect.top += blur;
             if (rect.bottom < bounds.bottom) rect.bottom -= blur;
             rect.right = Math.min(rect.right, right);
+            if (date) rect.offset(0, -dateLift(bounds));
             canvas.drawRoundRect(rect, corner, corner, paint);
         }
 

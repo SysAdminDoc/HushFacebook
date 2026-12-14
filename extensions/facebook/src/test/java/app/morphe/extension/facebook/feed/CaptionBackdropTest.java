@@ -206,6 +206,64 @@ public class CaptionBackdropTest {
     }
 
     /**
+     * #706, S22 pass 30: the date's box ran from row 1819 to 1866 at density 2.8125 while "1 day ago"'s
+     * letters ran from 1819 to 1850, so they touched its top edge with 16 px spare under them. Raised,
+     * the box leaves as much room above the letters as under them, and keeps its height.
+     */
+    @Test
+    public void aDatesBoxRisesUntilTheS22DateSitsInItsMiddle() {
+        float density = 2.8125f;
+        Rect bounds = new Rect(21, 1819, 177, 1867);
+        float lift = CaptionBackdrop.dateLift(bounds, density);
+        float above = 1819 - (bounds.top - lift);
+        float below = (bounds.bottom - lift) - 1851;
+        assertEquals("the room above the date's letters and under them differ", above, below, 1f);
+        assertTrue("the box rose past Facebook's room above the date", lift <= CaptionBackdrop.DATE_PADDING_DP * density);
+        assertEquals("a box too short for Facebook's room under the date rose", 0f,
+                CaptionBackdrop.dateLift(new Rect(0, 0, 100, 20), density), 0f);
+    }
+
+    /** #706: the date's box draws that much higher, plain or soft, while a caption's box keeps its bounds. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "xxhdpi")
+    public void aDatesBoxDrawsHigherPlainOrSoftWhileACaptionsKeepsItsPlace() {
+        Settings.DIM_OPEN_REEL_CAPTIONS.save(true);
+        float density = Resources.getSystem().getDisplayMetrics().density;
+        Rect bounds = new Rect(20, 80, 220, 80 + 26 + Math.round(CaptionBackdrop.DATE_PADDING_DP * density));
+        float lift = CaptionBackdrop.dateLift(bounds, density);
+
+        int[] caption = rowsDrawn(CaptionBackdrop.forCaption(Integer.MAX_VALUE, CAPTION), bounds);
+        assertEquals("a caption's box left its top", bounds.top, caption[0]);
+        assertEquals("a caption's box left its bottom", bounds.bottom - 1, caption[1]);
+        int[] date = rowsDrawn(CaptionBackdrop.forViewerDate(), bounds);
+        assertTrue("the date's box didn't draw higher at density " + density, date[0] <= bounds.top - 4);
+        assertEquals("the date's box didn't draw as high as its lift", bounds.top - lift, date[0], 1f);
+        assertEquals("the date's box changed height", caption[1] - caption[0], date[1] - date[0], 1f);
+
+        Settings.SOFT_TEXT_BOXES.save(true);
+        int[] softCaption = rowsDrawn(CaptionBackdrop.forCaption(Integer.MAX_VALUE, CAPTION), bounds);
+        int[] softDate = rowsDrawn(CaptionBackdrop.forViewerDate(), bounds);
+        assertEquals("a soft date box didn't draw higher", softCaption[0] - lift, softDate[0], 1f);
+        assertEquals("a soft date box changed height", softCaption[1] - lift, softDate[1], 1f);
+    }
+
+    /** The first and last rows down the middle of [bounds] that [box] draws at least half dark. */
+    private static int[] rowsDrawn(Drawable box, Rect bounds) {
+        Bitmap drawn = Bitmap.createBitmap(bounds.right + 20, bounds.bottom + 60, Bitmap.Config.ARGB_8888);
+        box.setBounds(bounds);
+        box.draw(new Canvas(drawn));
+        int first = -1;
+        int last = -1;
+        for (int y = 0; y < drawn.getHeight(); y++) {
+            if (Color.alpha(drawn.getPixel(bounds.centerX(), y)) * 2 >= Color.alpha(CaptionBackdrop.COLOR)) {
+                if (first < 0) first = y;
+                last = y;
+            }
+        }
+        assertTrue("the box drew nothing", first >= 0);
+        return new int[] {first, last};
+    }
+
+    /**
      * A group reel's name and the line under it get one box from Dark box behind reel names, and keep
      * Facebook's look with it off, with only the other name switches on, or Hushfacebook paused (#490).
      */
