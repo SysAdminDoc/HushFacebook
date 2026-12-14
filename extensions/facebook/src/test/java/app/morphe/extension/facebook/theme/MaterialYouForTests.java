@@ -9,6 +9,11 @@ public final class MaterialYouForTests {
     private MaterialYouForTests() {
     }
 
+    /** Forgets the switch's answer, so the next ask reads Settings.MATERIAL_YOU again, as a new start would. */
+    public static void forget() {
+        MaterialYouSwitch.forgetForTests();
+    }
+
     /**
      * Whether a server colour Facebook gives in dark mode takes the palette's place, read as a new
      * start would: the switch is read once per start, so each ask forgets the last answer.

@@ -94,6 +94,8 @@ public class SettingPicturesTest {
         ShadowAlertDialog.reset();
         PatchFamily.inBuildForTests = null;
         HeaderPicturePreference.logoForTests = null;
+        Settings.MATERIAL_YOU.resetToDefault();
+        app.morphe.extension.facebook.theme.MaterialYouForTests.forget();
         ScreenColors.shown = null;
         Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
         SettingPictures.forgetFailuresForTests();
@@ -140,9 +142,12 @@ public class SettingPicturesTest {
      */
     @Test public void everyPictureIsARealRowOnItsPageWithAQuestionMarkThatOpensIt() {
         Settings.DESCRIPTIONS_BEHIND_INFO.save(false);
-        // Every row a full build has: Material You's switch, and the logo row the settings patch's
-        // drawable brings, which the test app lacks.
+        // Every row a full build has: Material You's switch, switched off so the AMOLED rows it
+        // hides while on show too, and the logo row the settings patch's drawable brings, which the
+        // test app lacks.
         PatchFamily.inBuildForTests.add(PatchFamily.MATERIAL_YOU_THEME);
+        Settings.MATERIAL_YOU.save(false);
+        app.morphe.extension.facebook.theme.MaterialYouForTests.forget();
         HeaderPicturePreference.logoForTests = android.R.drawable.star_big_on;
         openList();
         ListAdapter adapter = page.navigation;
