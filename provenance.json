@@ -28,6 +28,14 @@
       "changes": "Moved to morphe-patcher 2.0: the default flag in place of use, the per-target compatibility list read as it is, and the old compatiblePackages map rebuilt from it (stable targets only, unless a package declares nothing else) for Manager 1.x."
     },
     {
+      "paths": ["patches/src/main/kotlin/app/morphe/util/ResourceTableRelease.kt"],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/hushfeed",
+      "commit": "92679641a7a20fb1b62794f83653f948ccc15252",
+      "license": "GPL-3.0-only",
+      "changes": "Hushfeed's release of the resource table ARSCLib's style footer keeps, made internal and called from the resource bodies in PatchBodies.kt rather than from each patch, with the small-heap limit of patcher 2.9.0 in its notes."
+    },
+    {
       "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/shared/MobileConfigReads.kt"],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",

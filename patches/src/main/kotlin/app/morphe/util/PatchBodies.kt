@@ -46,16 +46,22 @@ internal fun PatchDefinition.executeBytecode(block: BytecodePatchContext.() -> U
 internal fun PatchDefinition.finalizeBytecode(block: BytecodePatchContext.() -> Unit) =
     finalize { bytecodeContext.block() }
 
+// Every resource body ends with releaseResourceTable, so a resource table the patcher drops on a
+// small heap can be collected rather than kept to the end of the run by ARSCLib's style footer.
+
 /** Runs [block] on the resources of the APK being patched, as `resourcePatch { execute { } }` did. */
 internal fun PatchDefinition.executeResources(block: ResourcePatchContext.() -> Unit) =
-    execute { resourceContext.block() }
+    execute { onResources(block) }
 
 /** Runs [block] on the resources once every patch has run, as `resourcePatch { finalize { } }` did. */
 internal fun PatchDefinition.finalizeResources(block: ResourcePatchContext.() -> Unit) =
-    finalize { resourceContext.block() }
+    finalize { onResources(block) }
 
 /** Runs [block] on the bytecode of the APK being patched, inside an execute or finalize the caller writes. */
 internal inline fun onBytecode(block: BytecodePatchContext.() -> Unit) = bytecodeContext.block()
 
 /** Runs [block] on the resources of the APK being patched, inside an execute or finalize the caller writes. */
-internal inline fun onResources(block: ResourcePatchContext.() -> Unit) = resourceContext.block()
+internal inline fun onResources(block: ResourcePatchContext.() -> Unit) {
+    resourceContext.block()
+    releaseResourceTable()
+}
