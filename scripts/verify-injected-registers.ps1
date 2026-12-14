@@ -50,6 +50,16 @@
     classes*.dex byte for byte (handed base.apk as its last argument), and it fails a clean side
     that holds any of the bundle's own code. The device half runs base.apk, the same app code.
 
+    Facebook Lite (com.facebook.lite) keeps its code in a Superpack archive the patcher can't read,
+    so it's patched from the APK Hush Unpacker makes of Meta's, <name>-storeless.apk, which carries
+    that code as classes2.dex and up and no signature. Its clean side is that storeless APK, with
+    Meta's stock APK beside it under the same name without -storeless: the stock one has to be
+    signed by a Lite signer patches-list.json declares and be the same build, and the storeless one
+    has to carry its classes.dex byte for byte. The decoded classes2.dex and up have no signature to
+    check, so for them the storeless APK stands in as Hush Unpacker's decode, and DexDiff still fails
+    it if it holds any of the bundle's code. Lite's patched APK is held to
+    scripts/injected-mutation-contracts-lite.txt, not Facebook's contracts.
+
 .EXAMPLE
     scripts/verify-injected-registers.ps1 -PatchedApk C:\work\patched.apk
 
@@ -136,10 +146,19 @@ function Invoke-DexDiff {
     Invoke-HeavyJob -Label 'register check' -ScriptBlock {
         $ErrorActionPreference = 'Continue'
         $global:LASTEXITCODE = -1
-        $diffRun.Output = @(& $Java '-Xmx8g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'DexDiff.java') `
-            $CleanMerged $PatchedApk $ReportPath `
-            (Join-Path $PSScriptRoot 'injected-register-removal-allowlist.txt') `
-            (Join-Path $PSScriptRoot 'injected-mutation-contracts.txt') $cleanBase 2>&1 | ForEach-Object { "$_" })
+        if (-not $isLite) {
+            $diffRun.Output = @(& $Java '-Xmx8g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'DexDiff.java') `
+                $CleanMerged $PatchedApk $ReportPath `
+                (Join-Path $PSScriptRoot 'injected-register-removal-allowlist.txt') `
+                (Join-Path $PSScriptRoot 'injected-mutation-contracts.txt') $cleanBase 2>&1 | ForEach-Object { "$_" })
+        } else {
+            # Lite's own contracts, and no signed base: the storeless APK carries more classes*.dex
+            # than Meta's signed one, whose classes.dex was held to it above.
+            $diffRun.Output = @(& $Java '-Xmx8g' '-cp' $DesktopJar (Join-Path $PSScriptRoot 'DexDiff.java') `
+                $CleanMerged $PatchedApk $ReportPath `
+                (Join-Path $PSScriptRoot 'injected-register-removal-allowlist.txt') `
+                (Join-Path $PSScriptRoot 'injected-mutation-contracts-lite.txt') 2>&1 | ForEach-Object { "$_" })
+        }
     }
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $diffRun.Output }
 }
@@ -185,21 +204,50 @@ $patched = Get-ApkManifestFacts -Apk $PatchedApk -Aapt2 $Aapt2
 # Clone install (#417) renames the package, by default to com.facebook.katana.hush, and verify-all
 # applies every patch, so a patched Facebook is the stock name or one under it.
 $facebookPackage = '^com\.facebook\.katana(\.[A-Za-z][A-Za-z0-9_]*)*$'
-if ($patched.package -notmatch $facebookPackage -or [string]::IsNullOrWhiteSpace($patched.versionName)) {
-    throw "$PatchedApk is $($patched.package) $($patched.versionName), not a Facebook build."
+# Facebook Lite has no clone patch, so it keeps its own name.
+$litePackage = 'com.facebook.lite'
+$isLite = $patched.package -ceq $litePackage
+if ((-not $isLite -and $patched.package -notmatch $facebookPackage) -or [string]::IsNullOrWhiteSpace($patched.versionName)) {
+    throw "$PatchedApk is $($patched.package) $($patched.versionName), not a Facebook or Facebook Lite build."
 }
+$cleanPackage = if ($isLite) { $litePackage } else { 'com.facebook.katana' }
+$appName = if ($isLite) { 'Facebook Lite' } else { 'Facebook' }
 
 if (-not $CleanApk) {
     $fixtures = if ($env:HUSHFACEBOOK_FIXTURE_DIR) { $env:HUSHFACEBOOK_FIXTURE_DIR } else { Join-Path $root 'fixtures' }
-    $matching = @(Get-ChildItem -LiteralPath $fixtures -File -ErrorAction SilentlyContinue |
-        Where-Object { $_.Extension -in '.apk', '.apkm' -and $_.Name -like "*$($patched.versionName)*" })
+    if ($isLite) {
+        # Lite's fixtures sit in lite\, one storeless APK per ABI, so the version code picks one.
+        $matching = @(Get-ChildItem -LiteralPath (Join-Path $fixtures 'lite') -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -like "*$($patched.versionName)*-storeless.apk" } |
+            Where-Object { (Get-ApkManifestFacts -Apk $_.FullName -Aapt2 $Aapt2).versionCode -eq $patched.versionCode })
+    } else {
+        $matching = @(Get-ChildItem -LiteralPath $fixtures -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Extension -in '.apk', '.apkm' -and $_.Name -like "*$($patched.versionName)*" })
+    }
     if ($matching.Count -ne 1) {
-        throw ("No single fixture for Facebook $($patched.versionName) in $fixtures (found $($matching.Count)). " +
+        throw ("No single fixture for $appName $($patched.versionName) in $fixtures (found $($matching.Count)). " +
             'Pass -CleanApk with Meta''s build of that version.')
     }
     $CleanApk = $matching[0].FullName
 }
 if (-not (Test-Path -LiteralPath $CleanApk -PathType Leaf)) { throw "No clean APK at $CleanApk." }
+# Lite's clean side is the storeless APK and Meta's signed one beside it, whichever was named.
+$signedApk = $null
+if ($isLite) {
+    $CleanApk = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CleanApk)
+    if ($CleanApk -like '*-storeless.apk') {
+        $signedApk = $CleanApk.Substring(0, $CleanApk.Length - '-storeless.apk'.Length) + '.apk'
+    } else {
+        $signedApk = $CleanApk
+        $CleanApk = [System.IO.Path]::ChangeExtension($CleanApk, $null).TrimEnd('.') + '-storeless.apk'
+    }
+    foreach ($side in $CleanApk, $signedApk) {
+        if (-not (Test-Path -LiteralPath $side -PathType Leaf)) {
+            throw ("Facebook Lite's clean side is Meta's APK and Hush Unpacker's -storeless.apk of it, side by side, " +
+                "and $side isn't there. scripts/superpack-unpack.ps1 -Desktop makes the storeless one.")
+        }
+    }
+}
 # Facebook ships as a split bundle. Its base APK holds the manifest, Meta's signature and the app's
 # own classes*.dex, which is what the device half verifies.
 $cleanBase = Get-BaseApk -Apk $CleanApk -Destination (Join-Path $work 'clean-base.apk')
@@ -213,19 +261,46 @@ $cleanBase = Get-BaseApk -Apk $CleanApk -Destination (Join-Path $work 'clean-bas
 # Meta's signed base.apk.
 $raisedVersionCode = [string][int]::MaxValue
 $clean = Get-ApkManifestFacts -Apk $cleanBase -Aapt2 $Aapt2
-if ($clean.package -ne 'com.facebook.katana' -or $clean.versionName -ne $patched.versionName -or
+if ($clean.package -ne $cleanPackage -or $clean.versionName -ne $patched.versionName -or
         ($clean.versionCode -ne $patched.versionCode -and [string]$patched.versionCode -ne $raisedVersionCode)) {
     throw ("The clean APK is $($clean.package) $($clean.versionName) ($($clean.versionCode)) and the " +
         "patched one $($patched.package) $($patched.versionName) ($($patched.versionCode)); they have to be the same build.")
 }
 $catalog = Get-Content -LiteralPath (Join-Path $root 'patches-list.json') -Raw | ConvertFrom-Json
 $metaSigners = @($catalog.patches | ForEach-Object { $_.compatibility } |
-    Where-Object { $_.packageName -eq 'com.facebook.katana' } |
+    Where-Object { $_.packageName -eq $cleanPackage } |
     ForEach-Object { $_.signatures } | Sort-Object -Unique)
-if ($metaSigners.Count -eq 0) { throw 'patches-list.json declares no Facebook signer to hold the clean APK to.' }
-$cleanSigners = @(Get-SignerDigests -Apk $cleanBase)
+if ($metaSigners.Count -eq 0) { throw "patches-list.json declares no $appName signer to hold the clean APK to." }
+# Facebook's signer is on base.apk. Lite's storeless APK carries none, so it's on Meta's APK beside it,
+# which has to be the same build and hand the storeless one its classes.dex unchanged.
+if ($isLite) {
+    $signed = Get-ApkManifestFacts -Apk $signedApk -Aapt2 $Aapt2
+    if ($signed.package -ne $clean.package -or $signed.versionName -ne $clean.versionName -or
+            $signed.versionCode -ne $clean.versionCode) {
+        throw ("Meta's APK at $signedApk is $($signed.package) $($signed.versionName) ($($signed.versionCode)), " +
+            "not the build the storeless one was made from, $($clean.package) $($clean.versionName) ($($clean.versionCode)).")
+    }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $shellDigests = foreach ($side in $signedApk, $CleanApk) {
+        $zip = [System.IO.Compression.ZipFile]::OpenRead($side)
+        try {
+            $entry = $zip.GetEntry('classes.dex')
+            if (-not $entry) { throw "$side has no classes.dex." }
+            $stream = $entry.Open()
+            try {
+                $sha = [System.Security.Cryptography.SHA256]::Create()
+                try { [System.BitConverter]::ToString($sha.ComputeHash($stream)) } finally { $sha.Dispose() }
+            } finally { $stream.Dispose() }
+        } finally { $zip.Dispose() }
+    }
+    if ($shellDigests[0] -ne $shellDigests[1]) {
+        throw "The storeless APK at $CleanApk doesn't carry the classes.dex of Meta's APK at $signedApk as it is; it is not Hush Unpacker's copy of it."
+    }
+}
+$signerSource = if ($isLite) { $signedApk } else { $cleanBase }
+$cleanSigners = @(Get-SignerDigests -Apk $signerSource)
 if (@($cleanSigners | Where-Object { $_ -in $metaSigners }).Count -eq 0) {
-    throw "The clean APK at $CleanApk is signed by $($cleanSigners -join ', '), not by Meta; it is not a vendor build."
+    throw "The clean APK at $(if ($isLite) { $signedApk } else { $CleanApk }) is signed by $($cleanSigners -join ', '), not by Meta; it is not a vendor build."
 }
 # The dex comparison's clean side: the whole bundle, merged as the CLI merged it before patching,
 # so a split's dex (580's in-app browser) is on both sides. DexDiff holds it to the signed base.apk's
@@ -240,7 +315,11 @@ if (-not $CleanMerged) {
 }
 if (-not (Test-Path -LiteralPath $CleanMerged -PathType Leaf)) { throw "No merged clean APK at $CleanMerged." }
 
-Write-Host "[registers] clean   $CleanApk (Facebook $($clean.versionName), signed by Meta)"
+if ($isLite) {
+    Write-Host "[registers] clean   $CleanApk (Facebook Lite $($clean.versionName), unpacked from $signedApk, signed by Meta)"
+} else {
+    Write-Host "[registers] clean   $CleanApk (Facebook $($clean.versionName), signed by Meta)"
+}
 Write-Host "[registers] merged  $CleanMerged (the dex comparison's clean side)"
 Write-Host "[registers] patched $PatchedApk"
 

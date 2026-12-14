@@ -505,8 +505,8 @@ try {
 }
 
 # The verifier run end to end, with stand-ins for the tools it starts: a java that answers the
-# version probe and plays DexDiff with the given exit code, an aapt2 that describes Facebook 580,
-# and an apksigner that reports Meta's signer. With -JavaGone the apksigner also deletes that java,
+# version probe and plays DexDiff with the given exit code, an aapt2 that describes Facebook 580
+# (or Facebook Lite 542), and an apksigner that reports Meta's signer. With -JavaGone the apksigner also deletes that java,
 # which leaves it unable to start by the time DexDiff runs, as a JDK replaced mid-run would. A
 # Continue preference around the DexDiff call once turned exactly that into '[registers] success.'.
 $standIns = [System.IO.Path]::GetFullPath((Join-Path ([System.IO.Path]::GetTempPath()) `
@@ -516,6 +516,11 @@ $metaSigner = @((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScri
     Where-Object { $_.packageName -eq 'com.facebook.katana' } | ForEach-Object { $_.signatures } |
     Sort-Object -Unique | Select-Object -First 1)
 Assert-True ($metaSigner.Count -eq 1) 'patches-list.json declares no Facebook signer for the stand-in apksigner.'
+$liteSigner = @((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'patches-list.json') -Raw |
+    ConvertFrom-Json).patches | ForEach-Object { $_.compatibility } |
+    Where-Object { $_.packageName -eq 'com.facebook.lite' } | ForEach-Object { $_.signatures } |
+    Sort-Object -Unique | Select-Object -First 1)
+Assert-True ($liteSigner.Count -eq 1) 'patches-list.json declares no Facebook Lite signer for the stand-in apksigner.'
 
 function Write-StandIn {
     param([string]$Path, [string]$Text)
@@ -584,9 +589,25 @@ switch ([string]$argv[2]) {
 exit 1
 '@
 
+function New-StandInApk {
+    param([string]$Path, [string[]]$Dex)
+    $zip = [System.IO.Compression.ZipFile]::Open($Path, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        for ($i = 0; $i -lt $Dex.Count; $i++) {
+            $entryName = if ($i -eq 0) { 'classes.dex' } else { "classes$($i + 1).dex" }
+            $writer = [System.IO.StreamWriter]::new($zip.CreateEntry($entryName).Open(), [System.Text.Encoding]::ASCII)
+            try { $writer.Write($Dex[$i]) } finally { $writer.Dispose() }
+        }
+    } finally { $zip.Dispose() }
+}
+
+# -LiteShell makes the pair a Facebook Lite one: Meta's lite-542.apk and the storeless APK made
+# from it beside it, whose classes.dex is Meta's ('same') or isn't ('other'), or which is missing
+# ('missing'). -LiteNamed stock hands the verifier Meta's APK instead of the storeless one. The java
+# stand-in writes what it was handed for DexDiff to dexdiff-args.txt.
 function Invoke-VerifierWithStandIns {
     param([string]$Name, [int]$DexDiffExit, [switch]$JavaGone, [string]$ReceiptPath, [string]$Serial,
-        [string]$DeviceMode = 'clean')
+        [string]$DeviceMode = 'clean', [string]$LiteShell, [string]$LiteNamed = 'storeless', [string]$Signer)
     $case = Join-Path $standIns $Name
     New-Item -ItemType Directory -Path $case -Force | Out-Null
     $javaStandIn = Join-Path $case 'java.cmd'
@@ -596,26 +617,39 @@ if "%~1"=="-version" (
   echo openjdk version "21.0.0"
   exit /b 0
 )
+> "%~dp0dexdiff-args.txt" echo %*
 echo [diff] structural findings: 0
 exit /b $DexDiffExit
 "@
-    Write-StandIn (Join-Path $case 'aapt2.cmd') @'
+    $manifestFacts = if ($LiteShell) { @('517801948', '542.0.0.7.103', 'com.facebook.lite') }
+        else { @('475019344', '580.0.0.51.74', 'com.facebook.katana') }
+    Write-StandIn (Join-Path $case 'aapt2.cmd') @"
 @echo off
 echo   E: manifest (line=2)
-echo     A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=475019344
-echo     A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)="580.0.0.51.74" (Raw: "580.0.0.51.74")
-echo     A: package="com.facebook.katana" (Raw: "com.facebook.katana")
+echo     A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=$($manifestFacts[0])
+echo     A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)="$($manifestFacts[1])" (Raw: "$($manifestFacts[1])")
+echo     A: package="$($manifestFacts[2])" (Raw: "$($manifestFacts[2])")
 exit /b 0
-'@
+"@
     $delete = if ($JavaGone) { "del /f /q `"$javaStandIn`"" } else { 'rem' }
+    $digest = if ($Signer) { $Signer } elseif ($LiteShell) { $liteSigner[0] } else { $metaSigner[0] }
     Write-StandIn (Join-Path $case 'apksigner.bat') @"
 @echo off
 $delete
-echo Signer #1 certificate SHA-256 digest: $($metaSigner[0])
+echo Signer #1 certificate SHA-256 digest: $digest
 exit /b 0
 "@
     foreach ($file in 'clean.apk', 'patched.apk', 'desktop.jar') {
         [System.IO.File]::WriteAllText((Join-Path $case $file), 'stand-in')
+    }
+    $cleanArgument = Join-Path $case 'clean.apk'
+    if ($LiteShell) {
+        New-StandInApk -Path (Join-Path $case 'lite-542.apk') -Dex @("dex`n035`0shell")
+        if ($LiteShell -ne 'missing') {
+            $storelessShell = if ($LiteShell -eq 'same') { "dex`n035`0shell" } else { "dex`n035`0another shell" }
+            New-StandInApk -Path (Join-Path $case 'lite-542-storeless.apk') -Dex @($storelessShell, "dex`n035`0decoded")
+        }
+        $cleanArgument = Join-Path $case $(if ($LiteNamed -eq 'stock') { 'lite-542.apk' } else { 'lite-542-storeless.apk' })
     }
     $receiptArguments = if ($ReceiptPath) { @('-ReceiptPath', $ReceiptPath) } else { @() }
     if ($Serial) {
@@ -633,10 +667,13 @@ exit /b 0
     $ErrorActionPreference = 'Continue'
     $global:LASTEXITCODE = 0
     $output = @(& (Get-Process -Id $PID).Path -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $verifier `
-        -CleanApk (Join-Path $case 'clean.apk') -PatchedApk (Join-Path $case 'patched.apk') `
+        -CleanApk $cleanArgument -PatchedApk (Join-Path $case 'patched.apk') `
         -ReportPath (Join-Path $case 'report.txt') -Java $javaStandIn -DesktopJar (Join-Path $case 'desktop.jar') `
         -Aapt2 (Join-Path $case 'aapt2.cmd') @receiptArguments 2>&1 | ForEach-Object { "$_" })
-    [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output; Text = $output -join "`n" }
+    $exitCode = $LASTEXITCODE
+    $argsFile = Join-Path $case 'dexdiff-args.txt'
+    $dexDiffArgs = if (Test-Path -LiteralPath $argsFile) { ([System.IO.File]::ReadAllText($argsFile)).Trim() } else { '' }
+    [pscustomobject]@{ ExitCode = $exitCode; Output = $output; Text = $output -join "`n"; DexDiffArgs = $dexDiffArgs; Case = $case }
 }
 
 try {
@@ -647,6 +684,10 @@ try {
     Assert-True ($passed.ExitCode -eq 0 -and $passed.Text -match $reached -and
         $passed.Output -contains '[registers] success.') `
         "The verifier did not pass a comparison DexDiff passed.`n$($passed.Text)"
+    # Facebook's comparison: its own contracts, and Meta's signed base.apk last.
+    Assert-True ($passed.DexDiffArgs -match '\binjected-mutation-contracts\.txt\b' -and
+        $passed.DexDiffArgs.EndsWith((Join-Path $passed.Case 'clean.apk'))) `
+        "The verifier didn't hand DexDiff Facebook's contracts and the signed base: $($passed.DexDiffArgs)"
     $refused = Invoke-VerifierWithStandIns -Name 'refused' -DexDiffExit 1
     Assert-True ($refused.ExitCode -eq 1 -and $refused.Text -match $reached -and
         $refused.Text -match 'FAIL: the dex comparison exited 1' -and
@@ -715,6 +756,41 @@ try {
         $offlineCleanup -ccontains 'rm -rf /data/local/tmp/hushfacebook-verify-clean' -and
         $offlineCleanup -ccontains 'rm -rf /data/local/tmp/hushfacebook-verify-clean.apk') `
         "The CLI did not attempt both remote removals after its offline log read ($($offlineCleanup.Count)): $($offlineCleanup -join ' | ')"
+
+    # Facebook Lite: the storeless APK is the clean side, held to Lite's contracts with no signed
+    # base, and Meta's APK beside it has to carry a Lite signer and the same classes.dex.
+    foreach ($named in 'storeless', 'stock') {
+        $lite = Invoke-VerifierWithStandIns -Name "lite-$named" -DexDiffExit 0 -LiteShell 'same' -LiteNamed $named
+        $storeless = Join-Path $lite.Case 'lite-542-storeless.apk'
+        Assert-True ($lite.ExitCode -eq 0 -and $lite.Text -match $reached -and $lite.Output -contains '[registers] success.' -and
+            $lite.Text -match [regex]::Escape("unpacked from $(Join-Path $lite.Case 'lite-542.apk')") -and
+            $lite.DexDiffArgs -match ([regex]::Escape($storeless) + ' ') -and
+            $lite.DexDiffArgs.EndsWith('injected-mutation-contracts-lite.txt')) `
+            "A Facebook Lite pair named by its $named APK didn't run DexDiff on the storeless APK with Lite's contracts and nothing after them (exit $($lite.ExitCode)).`n$($lite.DexDiffArgs)`n$($lite.Text)"
+    }
+    $liteOther = Invoke-VerifierWithStandIns -Name 'lite-other-shell' -DexDiffExit 0 -LiteShell 'other'
+    Assert-True ($liteOther.ExitCode -ne 0 -and $liteOther.Text -notmatch $reached -and
+        $liteOther.Text -match "doesn't carry the classes\.dex of Meta's APK" -and -not $liteOther.DexDiffArgs) `
+        "A storeless APK whose classes.dex isn't Meta's was compared (exit $($liteOther.ExitCode)).`n$($liteOther.Text)"
+    $liteAlone = Invoke-VerifierWithStandIns -Name 'lite-no-storeless' -DexDiffExit 0 -LiteShell 'missing' -LiteNamed 'stock'
+    Assert-True ($liteAlone.ExitCode -ne 0 -and $liteAlone.Text -notmatch $reached -and
+        $liteAlone.Text -match "lite-542-storeless\.apk isn't there" -and -not $liteAlone.DexDiffArgs) `
+        "Meta's Lite APK with no storeless APK beside it was compared (exit $($liteAlone.ExitCode)).`n$($liteAlone.Text)"
+    # Meta signs Lite with one of Facebook's keys, so the stand-in takes a Facebook key Lite doesn't use.
+    $facebookOnlySigner = @(@((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'patches-list.json') -Raw |
+        ConvertFrom-Json).patches | ForEach-Object { $_.compatibility } |
+        Where-Object { $_.packageName -eq 'com.facebook.katana' } | ForEach-Object { $_.signatures } |
+        Sort-Object -Unique) | Where-Object { $_ -notin $liteSigner })
+    Assert-True ($facebookOnlySigner.Count -ge 1) 'patches-list.json declares no Facebook signer that Lite lacks.'
+    $liteSignedByFacebook = Invoke-VerifierWithStandIns -Name 'lite-facebook-signer' -DexDiffExit 0 -LiteShell 'same' -Signer $facebookOnlySigner[0]
+    Assert-True ($liteSignedByFacebook.ExitCode -ne 0 -and $liteSignedByFacebook.Text -notmatch $reached -and
+        $liteSignedByFacebook.Text -match 'not by Meta; it is not a vendor build' -and -not $liteSignedByFacebook.DexDiffArgs) `
+        "A Lite pair whose stock APK carries no Lite signer was compared (exit $($liteSignedByFacebook.ExitCode)).`n$($liteSignedByFacebook.Text)"
+    # Facebook's clean side still has to carry Meta's signer itself.
+    $facebookUnsigned = Invoke-VerifierWithStandIns -Name 'facebook-other-signer' -DexDiffExit 0 -Signer ('f' * 64)
+    Assert-True ($facebookUnsigned.ExitCode -ne 0 -and $facebookUnsigned.Text -notmatch $reached -and
+        $facebookUnsigned.Text -match 'not by Meta; it is not a vendor build') `
+        "A Facebook pair whose clean APK carries no Meta signer was compared (exit $($facebookUnsigned.ExitCode)).`n$($facebookUnsigned.Text)"
 } finally {
     Remove-Item -LiteralPath $standIns -Recurse -Force -ErrorAction SilentlyContinue
 }
