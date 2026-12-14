@@ -195,6 +195,36 @@ public class SettingsThemeTest {
                 glyph == ((android.graphics.drawable.BitmapDrawable) pause.getIcon()).getBitmap());
     }
 
+    /**
+     * A row that can't be used yet dims its content, never its card's edge: the stroke straddles
+     * the fill's edge, so a dimmed one let the black page through as a seam above and below it.
+     */
+    @Test public void aGreyedOutRowKeepsItsCardEdge() {
+        ScreenColors colors = ScreenColors.current();
+        int height = dp(64);
+        int[] edge = new int[2];
+        for (int pass = 0; pass < 2; pass++) {
+            boolean enabled = pass == 0;
+            android.widget.LinearLayout row = new android.widget.LinearLayout(controller.get());
+            colors.paintSurface(row, new Preference(controller.get()), true, true, false);
+            row.setEnabled(enabled);
+            row.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            row.layout(0, 0, 780, height);
+            android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(780, height,
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(shot);
+            canvas.drawColor(colors.background);
+            row.draw(canvas);
+            // The card's left edge, halfway down: the outer half of its stroke.
+            edge[pass] = shot.getPixel(dp(ScreenColors.CARD_SIDE_DP), height / 2);
+            shot.recycle();
+        }
+        assertEquals("a greyed-out row's card edge isn't an enabled one's",
+                Integer.toHexString(edge[0]), Integer.toHexString(edge[1]));
+        assertFalse("no card edge drawn, so this proves nothing", edge[0] == colors.background);
+    }
+
     /** HushGram's group names: quiet small capitals over each card, lined up with the cards' text. */
     @Test public void theGroupLabelsAreSmallCapsLinedUpWithTheCardsText() {
         for (int group = 0; group < 5; group++) {

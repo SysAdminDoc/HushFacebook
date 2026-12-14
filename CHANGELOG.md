@@ -83,6 +83,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `3-dot menu order` no longer offers "Generic action" or "Something went wrong" in either list, and the post list no longer offers rows that only a reel's More sheet has, like "Remix this reel". An order you already saved with one of them still loads. (#705)
 * The dark box behind the date under a reel's caption now has the date in its middle. The date's letters used to touch the top of the box, with all the spare room underneath. (#706)
 * Save all photos on a big album post now saves every photo in the album, not just the 12 or so Facebook sends with the post. It finds out how many the album really holds the same way Facebook's own "+20" tile does, and after you tap it asks Facebook for the rest the way Facebook's photo viewer does when you swipe through the album, one album at a time. It says how many photos it's saving when it starts and how many it saved when it's done. If Facebook stops handing over the rest early, it saves what came and tells you the others are in the album. When Facebook doesn't say how many there are, it tells you how many photos it's saving. (#702)
+* A greyed-out row in Hushfacebook settings no longer shows a dark seam above and below it. Its card keeps its edge, and only the row's text dims.
 
 ## 0.28.0 (2026-12-12)
 

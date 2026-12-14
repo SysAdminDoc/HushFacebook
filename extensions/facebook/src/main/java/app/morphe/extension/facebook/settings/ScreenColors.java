@@ -500,8 +500,7 @@ final class ScreenColors {
         float radius = overview ? 0 : dp(row, CARD_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(card);
-        surface.setStroke(dp(row, 1), preference.isSelectable() ? interactionOutline(outline)
-                : ColorStateList.valueOf(outline));
+        surface.setStroke(dp(row, 1), preference.isSelectable() ? rowOutline() : ColorStateList.valueOf(outline));
         surface.setCornerRadii(new float[]{
                 first ? radius : 0, first ? radius : 0,
                 first ? radius : 0, first ? radius : 0,
@@ -973,7 +972,7 @@ final class ScreenColors {
     }
 
     /**
-     * A row's or a field's edge: [normal] at rest, at 38% when it's disabled, and in the heading
+     * A control's or a field's edge: [normal] at rest, at 38% when it's disabled, and in the heading
      * colour while a keyboard, a mouse or a list's own selection is on it (focused, hovered,
      * selected, activated or checked), so each of those stays visible.
      */
@@ -982,12 +981,24 @@ final class ScreenColors {
     }
 
     private static ColorStateList interactionOutline(int normal, int focused) {
+        return interactionOutline(normal, focused, (normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24));
+    }
+
+    private static ColorStateList interactionOutline(int normal, int focused, int disabled) {
         return new ColorStateList(new int[][]{
                 {-android.R.attr.state_enabled}, {android.R.attr.state_focused},
                 {android.R.attr.state_hovered}, {android.R.attr.state_selected},
                 {android.R.attr.state_activated}, {android.R.attr.state_checked}, {}},
-                new int[]{(normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24),
-                        focused, focused, focused, focused, focused, normal});
+                new int[]{disabled, focused, focused, focused, focused, focused, normal});
+    }
+
+    /**
+     * A card row's edge (HushGram's rowOutline): the outline until focus draws it in the heading,
+     * and the full outline on a greyed-out row too. The stroke straddles the fill's edge, so dimmed
+     * like other outlines its outer half let the page through as a dark seam over and under the row.
+     */
+    ColorStateList rowOutline() {
+        return interactionOutline(outline, heading, outline);
     }
 
     /** A press ripple in [color] at 20%, and none on a disabled control. */
