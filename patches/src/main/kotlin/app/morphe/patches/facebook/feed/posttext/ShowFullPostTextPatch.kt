@@ -35,6 +35,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Format
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -313,6 +314,7 @@ val showFullPostTextPatch = patch(
         // Last, so the indexes the cut was read at above still hold.
         addPlainText(builder)
         addPlainSize()
+        addPlainBackgroundSize()
         enableStatus("fullPostText")
     }
 }
@@ -411,6 +413,92 @@ internal fun BytecodePatchContext.addPlainSize() {
         """
             invoke-static/range { v${size.register} .. v${size.register} }, $PLAIN_SIZE
             move-result v${size.register}
+        """,
+    )
+}
+
+/** The name Facebook's component for a short post on a colored background gives itself. */
+internal const val IMMERSIVE_POST = "FDSImmersivePostSATP"
+internal const val PLAIN_BACKGROUND_SIZE = "$FULL_POST_TEXT->plainBackgroundSize(Ljava/lang/Float;)Ljava/lang/Float;"
+private const val FLOAT_OF = "Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"
+
+/** Where a colored background post's size goes onto its text: [method] hands it over from [register] at [index]. */
+internal class BackgroundSize(val method: Method, val index: Int, val register: Int)
+
+/**
+ * Where [method] sets the size of the text [text] holds, when [text] is the one text field of the
+ * component a short post on a colored background is drawn with (589 `LX/0UZa;`, 590 arm64
+ * `LX/0XFs;`). Its render (589 `LX/14hb;`, 590 arm64 `LX/17II;`, a lambda) reads the field and hands
+ * it to a text builder's (CharSequence)V, then boxes the background style's size with Float.valueOf
+ * and hands that to the same builder's (Float)V right away. Null for any other method.
+ */
+internal fun backgroundSize(method: Method, text: FieldReference): BackgroundSize? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val reads = code.indices.filter { at ->
+        code[at].opcode == Opcode.IGET_OBJECT && ((code[at] as ReferenceInstruction).reference as FieldReference).let {
+            it.definingClass == text.definingClass && it.name == text.name && it.type == text.type
+        }
+    }
+    val read = reads.singleOrNull() ?: return null
+    val textSet = code.getOrNull(read + 1) as? FiveRegisterInstruction ?: return null
+    val textCall = (textSet as ReferenceInstruction).reference as? MethodReference ?: return null
+    if (textSet.opcode != Opcode.INVOKE_VIRTUAL || textSet.registerCount != 2 || textCall.returnType != "V" ||
+        textCall.parameterTypes.map(CharSequence::toString) != listOf(CHAR_SEQUENCE) ||
+        textSet.registerD != (code[read] as TwoRegisterInstruction).registerA
+    ) return null
+    val boxed = (read + 2 until code.size).firstOrNull {
+        (code[it] as? ReferenceInstruction)?.reference?.toString() == FLOAT_OF
+    } ?: return null
+    val result = code.getOrNull(boxed + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: return null
+    val sizeSet = code.getOrNull(boxed + 2) as? FiveRegisterInstruction ?: return null
+    val sizeCall = (sizeSet as ReferenceInstruction).reference as? MethodReference ?: return null
+    if (sizeSet.opcode != Opcode.INVOKE_VIRTUAL || sizeSet.registerCount != 2 || sizeCall.returnType != "V" ||
+        sizeCall.definingClass != textCall.definingClass || sizeCall.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/Float;") ||
+        sizeSet.registerC != textSet.registerC || sizeSet.registerD != result.registerA
+    ) return null
+    return BackgroundSize(method, boxed + 2, result.registerA)
+}
+
+/**
+ * Plain post text's size for a short post on a colored background (discussion #639, 2026-12-14):
+ * Facebook draws it with its immersive component (589 and 590), in big bold centered text at the
+ * size the background style picks, and the styled render [addPlainSize] covers never ran for it on
+ * a 590 phone. The boxed size goes through the extension right before it's handed to the text, and
+ * an answer of null leaves the text at the size every other post's text has. Jumps onto the hand-over
+ * land on the hook.
+ */
+internal fun BytecodePatchContext.addPlainBackgroundSize() {
+    fun textFields(classDef: ClassDef) = classDef.fields.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == CHAR_SEQUENCE
+    }
+    val components = mutableListOf<ClassDef>()
+    classDefForEachReferencing(strings = listOf(IMMERSIVE_POST)) { classDef ->
+        if (!classDef.type.startsWith(EXTENSION_CLASSES) && textFields(classDef).size == 1) components += classDef
+    }
+    val component = components.distinctBy { it.type }.singleOrNull()
+    if (component == null) {
+        patchLog.warning("$PATCH: found ${components.size} components naming \"$IMMERSIVE_POST\" with one text field, " +
+            "so Plain post text leaves a post on a colored background at its size")
+        return
+    }
+    val text = textFields(component).single()
+    val found = mutableListOf<BackgroundSize>()
+    classDefForEachReferencing(types = listOf(component.type)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        classDef.methods.mapNotNullTo(found) { backgroundSize(it, text) }
+    }
+    val size = found.distinctBy { "${it.method.definingClass}->${it.method.name}${it.method.parameterTypes}@${it.index}" }.singleOrNull()
+    if (size == null) {
+        patchLog.warning("$PATCH: found ${found.size} places a colored background post's size is set, " +
+            "so Plain post text leaves its size as it is")
+        return
+    }
+    val method = mutableClassDefBy(size.method.definingClass).findMutableMethodOf(size.method)
+    method.addInstructionsAtControlFlowLabel(
+        size.index,
+        """
+            invoke-static/range { v${size.register} .. v${size.register} }, $PLAIN_BACKGROUND_SIZE
+            move-result-object v${size.register}
         """,
     )
 }

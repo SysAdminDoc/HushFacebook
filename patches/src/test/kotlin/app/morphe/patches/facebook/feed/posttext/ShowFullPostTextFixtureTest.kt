@@ -15,6 +15,7 @@ import app.morphe.patches.facebook.feed.tableIndexAt
 import app.morphe.patches.facebook.feed.tableIndices
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.reels.resolveCalled
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -160,6 +161,17 @@ internal fun captionTypes(bundle: File, found: List<Method>): Set<String> {
  * it's stored. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class ShowFullPostTextFixtureTest {
+    private val floatOf = "Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"
+    private val plainBackgroundSize = "Lapp/morphe/extension/facebook/feed/FullPostText;->plainBackgroundSize(Ljava/lang/Float;)Ljava/lang/Float;"
+
+    /** The registers [instruction] passes to its call, in order. */
+    private fun passed(instruction: Instruction): List<Int> = when (instruction) {
+        is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+            instruction.registerF, instruction.registerG).take(instruction.registerCount)
+        is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
+        else -> emptyList()
+    }
+
     /** Where one build keeps the cut and the post's state. */
     private data class Place(val builder: String, val cut: Int, val story: Int, val component: String, val state: String)
 
@@ -259,8 +271,42 @@ class ShowFullPostTextFixtureTest {
                     !it.definingClass.startsWith(EXTENSION_CLASSES) && styledSize(it) != null
                 }
                 assertEquals("$name: places a styled post's size is set", 1, styled.size)
+                // A short post on a colored background (discussion #639): pass 31 never saw the render
+                // above run on 590. Facebook draws that post with its immersive component (589 `LX/0UZa;`,
+                // 590 arm64 `LX/0XFs;`), whose one text field goes onto the text, and right after it the
+                // background style's size as a Float (589 `LX/14hb;`, 590 arm64 `LX/17II;`).
+                val immersive = FixtureDex.classesHolding(bundle, "FDSImmersivePostSATP").filter { owner ->
+                    owner.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Ljava/lang/CharSequence;" } == 1
+                }
+                assertEquals("$name: the colored background post's component", 1, immersive.size)
+                val immersiveText = immersive.single().fields.single {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Ljava/lang/CharSequence;"
+                }
+                fun readsImmersiveText(instruction: Instruction) = instruction.opcode == Opcode.IGET_OBJECT &&
+                    ((instruction as ReferenceInstruction).reference as FieldReference).let {
+                        it.definingClass == immersiveText.definingClass && it.name == immersiveText.name
+                    }
+                val backgroundSizers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == immersiveText.definingClass } }) {
+                    !it.definingClass.startsWith(EXTENSION_CLASSES) && it.implementation?.instructions?.any(::readsImmersiveText) == true &&
+                        it.implementation!!.instructions.any { instruction -> instruction.names(floatOf) }
+                }
+                assertEquals("$name: renders sizing the colored background post's text", 1, backgroundSizers.size)
+                val backgroundSizer = backgroundSizers.single()
+                val sizerOriginal = backgroundSizer.code()
+                val textRead = sizerOriginal.indices.single { readsImmersiveText(sizerOriginal[it]) }
+                val boxed = (textRead until sizerOriginal.size).first { sizerOriginal[it].names(floatOf) }
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, sizerOriginal[boxed + 1].opcode)
+                val boxedSize = (sizerOriginal[boxed + 1] as OneRegisterInstruction).registerA
+                val sizeSet = (boxed + 2 until sizerOriginal.size).first { at ->
+                    (sizerOriginal[at] as? ReferenceInstruction)?.reference.let { it is MethodReference && it.returnType == "V" }
+                }
+                val setter = (sizerOriginal[sizeSet] as ReferenceInstruction).reference as MethodReference
+                assertEquals("$name: the size goes onto the text right after it's boxed", listOf("Ljava/lang/Float;"),
+                    setter.parameterTypes.map(CharSequence::toString))
+                assertEquals(boxedSize, passed(sizerOriginal[sizeSet]).getOrNull(1))
                 val classes = FixtureDex.classes(bundle, foldTypes(found) + cut.method.definingClass + captionTypes(bundle, found) +
-                    askers.map { it.definingClass } + listOfNotNull(wrapper?.definingClass) + styled.single().definingClass)
+                    askers.map { it.definingClass } + listOfNotNull(wrapper?.definingClass) + styled.single().definingClass +
+                    immersiveText.definingClass + backgroundSizer.definingClass)
 
                 // Negative control: without the state class that flips it, no caption state is taken.
                 val stateless = PatchContexts.of(classes.filterKeys { it !in states }.values.toList())
@@ -307,6 +353,23 @@ class ShowFullPostTextFixtureTest {
                 assertEquals("$name: jumps onto the styled size's hook", jumpsInto(sizeOriginal, size.index),
                     jumpsInto(sizePatched, size.index))
                 assertEquals("$name: jumps past the styled size's hook", 0, jumpsInto(sizePatched, size.index + 2))
+
+                // The colored background post's size goes through the extension right before it's set.
+                val sizerPatched = context.mutableClassDefBy(backgroundSizer.definingClass).methods.single {
+                    it.name == backgroundSizer.name && it.parameterTypes == backgroundSizer.parameterTypes
+                }.code()
+                assertTrue("$name: the size of a post on a colored background isn't made plain, so it keeps its big text",
+                    sizerPatched[sizeSet].names(plainBackgroundSize))
+                assertEquals(listOf(boxedSize), passed(sizerPatched[sizeSet]))
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, sizerPatched[sizeSet + 1].opcode)
+                assertEquals(boxedSize, (sizerPatched[sizeSet + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$name: the size is set right after", kind(sizerOriginal[sizeSet]), kind(sizerPatched[sizeSet + 2]))
+                assertEquals(setter.toString(), (sizerPatched[sizeSet + 2] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the rest of the colored background post's render is Facebook's", sizerOriginal.map(::kind),
+                    sizerPatched.filterIndexed { at, _ -> at != sizeSet && at != sizeSet + 1 }.map(::kind))
+                assertEquals("$name: jumps onto the colored background size's hook", jumpsInto(sizerOriginal, sizeSet),
+                    jumpsInto(sizerPatched, sizeSet))
+                assertEquals("$name: jumps past the colored background size's hook", 0, jumpsInto(sizerPatched, sizeSet + 2))
 
                 // A reel caption's first "expanded" goes through the extension right after the prop is read.
                 val captionPatched = context.mutableClassDefBy(caption.method.definingClass).methods.single {

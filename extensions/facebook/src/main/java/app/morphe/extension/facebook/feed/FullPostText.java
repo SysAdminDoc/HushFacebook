@@ -13,6 +13,8 @@ import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
 
+import androidx.annotation.Nullable;
+
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -76,6 +78,12 @@ public final class FullPostText {
     /** The member the report names once a styled post's size has gone through Plain post text, and its count. */
     static final String PLAIN_SIZE = "styled post size made plain";
 
+    /**
+     * The member the report names once a short post on a colored background has gone through Plain
+     * post text's size, and its count.
+     */
+    static final String PLAIN_BACKGROUND_SIZE = "colored background post size made plain";
+
     /** The key a story's id is cached under on its GraphQL model (Facebook's own truncation map reads it, 585). */
     static final int STORY_ID = 0xe6297af8;
 
@@ -102,6 +110,8 @@ public final class FullPostText {
     private static volatile boolean plainLogged;
 
     private static volatile boolean plainSizeLogged;
+
+    private static volatile boolean plainBackgroundLogged;
 
     private FullPostText() {
     }
@@ -266,6 +276,32 @@ public final class FullPostText {
             return 0;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAIN_SIZE, failure);
+            return size;
+        }
+    }
+
+    /**
+     * The hook on the size a short post on a colored background asks for, right before Facebook
+     * hands it to the post's text (discussion #639). Facebook draws that post with its immersive
+     * component, in big bold centered text at the size its background style picks, and the styled
+     * render {@link #plainSize} goes in never ran for it on Facebook 590. With Plain post text on,
+     * the answer is null, which the text reads as no size of its own, so the post shows at the size
+     * every other post has. Off, or with no size to begin with, the size itself comes back.
+     */
+    @Nullable
+    public static Float plainBackgroundSize(@Nullable Float size) {
+        try {
+            HookStatus.bound(FAMILY, PLAIN_BACKGROUND_SIZE);
+            if (size == null || !Utils.settingsReady() || !Settings.PLAIN_POST_TEXT.get()) return size;
+            HookStatus.invoked(FAMILY);
+            HookStatus.counted(FAMILY, PLAIN_BACKGROUND_SIZE);
+            if (!plainBackgroundLogged) {
+                plainBackgroundLogged = true;
+                Logger.printDebug(() -> "Full post text: a post on a colored background shows at the regular size");
+            }
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAIN_BACKGROUND_SIZE, failure);
             return size;
         }
     }

@@ -291,4 +291,23 @@ public class FullPostTextTest {
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertEquals("a paused Hushfacebook still changed the size", big, FullPostText.plainSize(big));
     }
+
+    /**
+     * Discussion #639 on 590: a short post on a colored background kept its big text with Plain post
+     * text on. Facebook hands that text its background style's size as a Float, where null means the
+     * size every other post has, so the hook answers null.
+     */
+    @Test
+    public void plainPostTextTakesAColoredBackgroundPostsSizeOff() {
+        Float big = 24f;
+        assertSame("off, the size changed", big, FullPostText.plainBackgroundSize(big));
+        assertNull("off, a post with no size of its own got one", FullPostText.plainBackgroundSize(null));
+        Settings.PLAIN_POST_TEXT.save(true);
+        assertNull("the colored background post kept its big size", FullPostText.plainBackgroundSize(big));
+        assertNull("a post with no size of its own got one", FullPostText.plainBackgroundSize(null));
+        assertEquals(FamilyNames.FULL_POST_TEXT + ": invoked 1, 1 found, 0 missing. Counted: "
+                + FullPostText.PLAIN_BACKGROUND_SIZE + " 1", statusLine());
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("a paused Hushfacebook still changed the size", big, FullPostText.plainBackgroundSize(big));
+    }
 }
