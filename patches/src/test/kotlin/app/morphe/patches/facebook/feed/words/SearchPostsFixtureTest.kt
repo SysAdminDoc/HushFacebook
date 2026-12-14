@@ -114,12 +114,22 @@ class SearchPostsFixtureTest {
                 val page = builderClasses.flatMap { it.methods }.filter(::isPageBuilder).map { it.returnType }.toSet().single()
                 val support = FixtureDex.classes(bundle, setOf(page, IMMUTABLE_LIST, GRAPHQL_STORY))
                 assertEquals("$name: a support class is missing", setOf(page, IMMUTABLE_LIST, GRAPHQL_STORY), support.keys)
-                val cardMethods = cards.flatMap { card -> card.methods.filter { holdsString(it, SEARCH_CARD_KEY) } }
+                // 590 reads the post where the keyed card is built (arm64 LX/0DyQ's render), and the
+                // page builds that method's class from the module's tree.
+                val makerTypes = makers.map { it.type }.toSet()
+                val makersOfMakers = mutableListOf<ClassDef>()
+                FixtureDex.forEach(bundle) { dex ->
+                    for (classDef in dex.classes) {
+                        if (classDef.methods.any { builds(it, makerTypes) }) makersOfMakers += ImmutableClassDef.of(classDef)
+                    }
+                }
+                val cardMethods = cards.flatMap { card -> card.methods.filter { holdsString(it, SEARCH_CARD_KEY) } } +
+                    makers.flatMap { maker -> maker.methods.filter { builds(it, cardTypes) } }
                 val viewModels = FixtureDex.classes(bundle, calledStatically(cardMethods))
                 val views = FixtureDex.classes(bundle, named(cardMethods + viewModels.values.flatMap { it.methods }))
 
                 val pool = (listOf(role, module, timelineWords()) + builderClasses + support.values + cards + makers +
-                    viewModels.values + views.values).associateBy { it.type }
+                    makersOfMakers + viewModels.values + views.values).distinctBy { it.type }.associateBy { it.type }
                 val context = PatchContexts.of(pool.values)
                 val found = with(context) { searchPosts() }
                 assertEquals("$name: the module", module.type, found.pages.module)
