@@ -129,7 +129,7 @@ foreach ($field in @('patch_sources', 'selected_patches')) {
 $catalog = Get-Content -LiteralPath (Join-Path $Root 'patches-list.json') -Raw | ConvertFrom-Json
 $target = Get-PatchTarget -PatchList $catalog
 Assert-True ($target.PackageName -eq 'com.facebook.katana') 'The catalog package was not resolved.'
-Assert-True (@($target.PackageVersions).Count -eq 1 -and $target.PackageVersion -eq $target.PackageVersions[0]) `
+Assert-True (@($target.PackageVersions).Count -ge 1 -and $target.PackageVersion -eq $target.PackageVersions[0]) `
     "The catalog's declared Facebook builds were not read: $($target.PackageVersions -join ', ')"
 foreach ($patch in @($catalog.patches)) {
     # Facebook Lite's patches (#92) name Lite alone and declare Lite's own build.
@@ -6362,8 +6362,10 @@ try {
     # gigabytes, and then refuse its own receipt.
     $declaredOthers = @($releaseTarget.PackageVersions | Where-Object { $unproved -notcontains $_ })
     foreach ($partial in @(@($newerBuild), @($declaredOthers + @($newerBuild)))) {
+        # Every declared build the given fixtures leave out, newest first, as the refusal names them.
+        $missingHere = @($releaseTarget.PackageVersions | Where-Object { $partial -notcontains $_ })
         Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($partial | ForEach-Object { $fixturePaths[$_] }) } `
-            "*No fixture is the declared $($releaseTarget.PackageName) $($unproved -join ', ')*Nothing was patched*" `
+            "*No fixture is the declared $($releaseTarget.PackageName) $($missingHere -join ', ')*Nothing was patched*" `
             "build-release-receipt.ps1 went ahead with fixtures of $($partial -join ', ') only."
         if (Test-Path -LiteralPath $javaLog) {
             throw ("build-release-receipt.ps1 patched before it found a declared build missing: " +
@@ -6516,7 +6518,8 @@ try {
             @{ Mode = 'old'; Pattern = "*zipalign exited 1*without naming an entry*the 16 KB check didn't run*Unknown option*" })) {
         $env:HUSHFACEBOOK_CONTRACT_ZIPALIGN = $alignment.Mode
         try {
-            Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($allFixtures | Select-Object -First 1) } $alignment.Pattern `
+            # One fixture of every declared build: the builder refuses a missing one before it aligns anything.
+            Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($releaseTarget.PackageVersions | ForEach-Object { $fixturePaths[$_] }) } $alignment.Pattern `
                 "build-release-receipt.ps1 went ahead past a zipalign that answered '$($alignment.Mode)'."
         } finally {
             Remove-Item Env:\HUSHFACEBOOK_CONTRACT_ZIPALIGN -ErrorAction SilentlyContinue
@@ -6994,7 +6997,7 @@ function Invoke-InBuildQueue {
         'info.json' = "{`"versioncode`":`"$versionCode`"}"
         'base.apk' = Get-FixtureManifest -Build $unproved[0] -Code "$versionCode" -Package $otherPackage })
     $otherRefusal = "*$(Split-Path -Leaf $otherApkm) is $otherPackage, not the catalog's target $($releaseTarget.PackageName)*"
-    Assert-Throws { Invoke-ReceiptBuilder -Fixtures @($fixturePaths[$releaseTarget.PackageVersion], $otherApkm) } $otherRefusal `
+    Assert-Throws { Invoke-ReceiptBuilder -Fixtures @(@($releaseTarget.PackageVersions | ForEach-Object { $fixturePaths[$_] }) + @($otherApkm)) } $otherRefusal `
         'build-release-receipt.ps1 took a fixture of another package.'
     Assert-True (-not (Test-Path -LiteralPath $javaLog)) 'build-release-receipt.ps1 started the CLI on another package.'
     Assert-Throws { Invoke-DeviceBuild -Apk $otherApkm } "*No patch in patches-list.json is compatible with $otherPackage*" `
