@@ -255,9 +255,14 @@ internal const val FILTERS_DISCOVER_PAGE =
 
 private fun Instruction.literal(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
+/** How the Discover page's section tests the page it read for null. */
+internal val DISCOVER_PAGE_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
+
 /**
  * Where [method] reads the page it lays out: the index of an `iget-object` off `this` whose register
- * an `if-eqz` tests, unchanged, before [DISCOVER_LANDING_KEY] is loaded. Null when there's none.
+ * an `if-eqz` tests, unchanged, before [DISCOVER_LANDING_KEY] is loaded. 590's Android 9 build tests
+ * it the other way round, `if-nez` past the empty answer to the layout (`LX/0Qek;->A0d`, read
+ * 2026-12-13). Null when there's none.
  */
 internal fun discoverPageRead(method: Method): Int? {
     val implementation = method.implementation ?: return null
@@ -274,7 +279,7 @@ internal fun discoverPageRead(method: Method): Int? {
         if (read.registerB != self) continue
         val page = read.registerA
         val tested = (index + 1 until key).firstOrNull {
-            code[it].opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == page
+            code[it].opcode in DISCOVER_PAGE_TESTS && (code[it] as OneRegisterInstruction).registerA == page
         } ?: continue
         if ((index + 1 until tested).any { code[it].writes(page) }) continue
         return index

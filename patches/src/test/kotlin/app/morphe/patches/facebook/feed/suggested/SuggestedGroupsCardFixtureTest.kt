@@ -193,9 +193,11 @@ class SuggestedGroupsCardFixtureTest {
                 val read = code[at] as TwoRegisterInstruction
                 val field = (read as ReferenceInstruction).reference as FieldReference
                 assertEquals("$name: the page is read off the section's own prop", section.definingClass, field.definingClass)
-                // A section with no page lays out nothing: the test of the read skips to the answer.
-                val test = code.drop(at + 1).first { it.opcode == Opcode.IF_EQZ }
-                assertEquals("$name: the read is what's tested", read.registerA, (test as OneRegisterInstruction).registerA)
+                // A section with no page lays out nothing: the test of the read skips to the answer, or
+                // in 590's Android 9 build (`LX/0Qek;->A0d`, read 2026-12-13) skips past it to the layout.
+                val test = code.drop(at + 1).first { it.opcode in DISCOVER_PAGE_TESTS && (it as OneRegisterInstruction).registerA == read.registerA }
+                assertEquals("$name: how the read is tested", if (name.contains("-590.") && name.contains("-minapi")) Opcode.IF_NEZ else Opcode.IF_EQZ,
+                    test.opcode)
 
                 context.hookGroupsDiscoverPage()
                 val patched = context.mutableClassDefBy(section.definingClass).methods
