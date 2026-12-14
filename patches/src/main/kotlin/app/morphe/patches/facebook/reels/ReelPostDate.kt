@@ -62,6 +62,11 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *   its own, the same type the helper takes second and casts to TreeJNI for creation_time, and joins
  *   "<artist> · <title>" with one static call of three Strings. A third hook hands the joined line
  *   and the story to the extension, which puts the date in front.
+ * - 590 (arm64 footer LX/09Ns;->A16, read 2026-12-13) dropped the line and its helper: where 589's
+ *   footer asked the helper for its row it now only makes its label lists, and the formatter's only
+ *   callers left are the caption's date row (LX/0cS2) and a comment sheet's caption (LX/0cTS). The
+ *   story type then comes from the footer's label wording call, and the extension is told there's
+ *   no line ([AUTHOR_DATE_MISSING]), so the date goes after the caption, the one place 590 has.
  */
 
 internal const val SHOW_POST_DATE = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->showsPostDate(ZLjava/lang/Object;)Z"
@@ -287,15 +292,61 @@ private fun handFlagAndStory(method: MutableMethod, at: Int, flag: Int, story: I
 }
 
 /**
+ * The type of the reel's story the reel footer, [footer], words its labels with: the third parameter
+ * of each static (FbUserSession, attribution, story, ...) to String call past [SUBTITLE_LABEL] that a
+ * move-result-object takes, when the footer also reads a field of its own class of that type. 590
+ * has no post date helper to take it from, and every build's footer words its labels this way. Null
+ * unless those calls agree on one type.
+ */
+internal fun footerStoryType(footer: Method): String? {
+    val code = footer.code
+    val named = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == SUBTITLE_LABEL }
+    if (named < 0) return null
+    val own = code.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+            ?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == footer.definingClass }?.type
+    }.toSet()
+    return code.indices.mapNotNull { at ->
+        val reference = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        val params = reference.params()
+        val static = code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE
+        params.getOrNull(2)?.takeIf {
+            at > named && static && reference.returnType == STRING && params[0] == USER_SESSION && params[1].startsWith("L") &&
+                it in own && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+        }
+    }.distinct().singleOrNull()
+}
+
+/**
+ * The type of the reel's story the post date hooks read their reel by, and whether this build draws
+ * the post date line under a reel's author at all ([underAuthor]): 590 dropped that line and its
+ * helper, and dates a reel only after its caption.
+ */
+internal data class ReelPostDateLine(val storyType: String, val underAuthor: Boolean)
+
+/** The extension's answer to whether this build draws no post date line under a reel's author, made yes where none is found. */
+internal const val AUTHOR_DATE_MISSING = "authorDateMissing"
+
+/**
  * Hands the line's server switch to the extension, which says yes while the setting is on, with the
  * reel's story, so a reel with no caption keeps its date here while the date goes after captions
- * (#490). Answers the type of the story the line is built from.
+ * (#490). Answers the type of the story the line is built from, and whether there was a line: on a
+ * build with no post date helper (590) nothing is hooked and the story type comes from the reel
+ * footer's labels ([footerStoryType]).
  */
-internal fun BytecodePatchContext.showReelPostDate(): String {
+internal fun BytecodePatchContext.showReelPostDate(): ReelPostDateLine {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(names = listOf("getTimeValue")) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
         classDef.methods.filterTo(found, ::isReelPostDate)
+    }
+    if (found.isEmpty()) {
+        val footer = reelFooter()
+        val storyType = footerStoryType(footer) ?: throw PatchException(
+            "$PATCH: found no post date line reading creation_time behind a server switch, and the reel footer in " +
+                "${footer.definingClass} words its labels with no one story type",
+        )
+        return ReelPostDateLine(storyType, underAuthor = false)
     }
     val helper = found.singleOrNull()
         ?: throw PatchException("$PATCH: expected one post date line reading creation_time behind a server switch, found ${found.size}")
@@ -319,7 +370,7 @@ internal fun BytecodePatchContext.showReelPostDate(): String {
     val storyType = helper.parameterTypes[1].toString()
     // A helper whose story can't be found hands null, and the date follows the switches alone.
     handFlagAndStory(method, gate + 2, result, parameterStory(method, gate + 2, storyType), SHOW_POST_DATE)
-    return storyType
+    return ReelPostDateLine(storyType, underAuthor = true)
 }
 
 /**
@@ -767,15 +818,29 @@ private fun parameterRegister(method: Method, type: String): Int? {
 }
 
 /**
- * The methods in [helper]'s class, other than [helper] itself, that word one label with it, build a
+ * The methods among [methods], other than [helper] itself, that word one label with it, build a
  * [soundTicker] from it and take a story of [storyType]: the soundtrack's own ticker label (#496).
  */
 internal fun soundTickerHelpers(methods: Iterable<Method>, helper: MethodReference, storyType: String): List<Method> =
     methods.filter { method ->
         val code = method.code
         val calls = code.indices.filter { ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == helper.toString() }
-        method.name != helper.name && calls.size == 1 && code.getOrNull(calls.single() + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+        !(method.definingClass == helper.definingClass && method.name == helper.name) && calls.size == 1 &&
+            code.getOrNull(calls.single() + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
             soundTicker(method, calls.single()) != null && parameterRegister(method, storyType) != null
+    }
+
+/**
+ * The soundtrack's own ticker label (#496): in [helper]'s class up to 589 (arm64 LX/09E7;->A09), or,
+ * where 590 moved it out (arm64 LX/0Brb;->A00), among the classes that load [SOUNDTRACK_CHIP], the
+ * type name it looks for.
+ */
+internal fun BytecodePatchContext.soundtrackTickers(helper: MethodReference, storyType: String): List<Method> =
+    soundTickerHelpers(classDefByOrNull(helper.definingClass)?.methods ?: emptyList(), helper, storyType).ifEmpty {
+        classDefByStrings(SOUNDTRACK_CHIP, StringComparisonType.EQUALS)
+            .filterNot { it.type.startsWith(EXTENSION_PACKAGE) || it.type == helper.definingClass }
+            .distinctBy { it.type }
+            .flatMap { soundTickerHelpers(it.methods, helper, storyType) }
     }
 
 /**
@@ -794,11 +859,11 @@ internal fun BytecodePatchContext.dateSoundLabels(storyType: String) {
     val story = audioLineStory(footer, ticker.first, storyType)
         ?: throw PatchException("$PATCH: the reel footer in $owner holds no story of $storyType where it builds a label")
     dateSoundTicker(footer, call, ticker, story)
-    val helpers = soundTickerHelpers(classDefByOrNull(helper.definingClass)?.methods ?: emptyList(), helper, storyType)
+    val helpers = soundtrackTickers(helper, storyType)
     val soundtrack = helpers.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one soundtrack ticker label beside ${helper.definingClass}->${helper.name}, found ${helpers.size}",
     )
-    val method = mutableClassDefBy(helper.definingClass).methods.single {
+    val method = mutableClassDefBy(soundtrack.definingClass).methods.single {
         it.name == soundtrack.name && it.parameterTypes.map(CharSequence::toString) == soundtrack.parameterTypes.map(CharSequence::toString)
     }
     val worded = method.code.indices.single { ((method.code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == helper.toString() }

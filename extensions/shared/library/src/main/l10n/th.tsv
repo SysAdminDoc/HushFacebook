@@ -2447,6 +2447,7 @@ The thin line along the top of the comment box goes away.	เส้นบาง�
 Show Comment when comments are off	แสดงปุ่ม "แสดงความคิดเห็น" เมื่อปิดความคิดเห็น
 Show the post date on reels	แสดงวันที่โพสต์ใน Reels
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	แสดงเวลาที่โพสต์ Reel หรือวิดีโอที่คุณเปิดแบบเต็มหน้าจอใต้ชื่อของผู้โพสต์ การเปลี่ยนแปลงจะมีผลตั้งแต่ Reel ถัดไป
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	แสดงเวลาที่โพสต์ Reel หรือวิดีโอที่คุณเปิดแบบเต็มหน้าจอไว้ท้ายคำบรรยาย การเปลี่ยนแปลงจะมีผลตั้งแต่ Reel ถัดไป
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	คงปุ่มความคิดเห็นไว้ใน Reels ที่ปิดความคิดเห็น เพื่อให้คุณยังคงสามารถอ่านความคิดเห็นที่มีอยู่แล้วได้ การเปลี่ยนแปลงจะมีผลตั้งแต่ Reel ถัดไป
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	ปุ่มด้านข้างบนวิดีโอยาว

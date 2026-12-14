@@ -104,6 +104,7 @@ public class ReelDeclutterTest {
         FeedFilterCounters.clear();
         HookStatus.clear();
         ReelDeclutter.forgetLoggedForTests();
+        ReelDeclutter.authorDateMissingForTests = false;
     }
 
     private static TypedFeedUnit chip(String type) {
@@ -860,6 +861,33 @@ public class ReelDeclutterTest {
         }
         Settings.SHOW_REEL_POST_DATE.save(false);
         assertFalse("turning the date off still dated a closed caption", ReelDeclutter.captionDateOpen(false));
+    }
+
+    /**
+     * Facebook 590 draws no date line under a reel's author, so there the date goes after the caption
+     * with Post date after the caption off too: the caption keeps its date row, a closed caption gets
+     * one, and the reason-alone flag stays Facebook's. With the date off, nothing changes. A build
+     * that has the line keeps the date under the author.
+     */
+    @Test
+    public void withNoLineUnderTheAuthorTheDateGoesAfterTheCaption() {
+        ReelDeclutter.authorDateMissingForTests = true;
+        try {
+            Settings.SHOW_REEL_POST_DATE.save(true);
+            assertFalse("the date was under an author line the build doesn't have", ReelDeclutter.dateUnderAuthor());
+            assertTrue("the caption date stayed out with no line under the author", ReelDeclutter.captionDateShows(true));
+            assertTrue("a caption the server left undated stayed undated", ReelDeclutter.captionDateShows(false));
+            assertTrue("a closed caption had no row for the date", ReelDeclutter.captionDateOpen(false));
+            assertTrue("the reason-alone flag was turned down for a date that isn't on the line", ReelDeclutter.reasonAlone(true));
+            Settings.SHOW_REEL_POST_DATE.save(false);
+            assertTrue("the caption date went with the switch off", ReelDeclutter.captionDateShows(true));
+            assertFalse("the date switch off still dated a closed caption", ReelDeclutter.captionDateOpen(false));
+        } finally {
+            ReelDeclutter.authorDateMissingForTests = false;
+        }
+        Settings.SHOW_REEL_POST_DATE.save(true);
+        assertTrue("a build with the line lost the date under the author", ReelDeclutter.dateUnderAuthor());
+        assertFalse("a build with the line dated the caption as well", ReelDeclutter.captionDateShows(true));
     }
 
     /**

@@ -27,6 +27,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Changed
 
+* On Facebook 590, `Show the post date on reels` puts the date at the end of a reel's caption. Facebook 590 dropped the line under the author's name where the date used to go, so `Post date after the caption` only shows on 589, where there's still a choice to make.
 * Searching the settings for "friends" or "friends stories" finds `Hide stories from Pages` under Stories. That's the switch that keeps the tray to people's stories, your friends' and your own. It leaves out every Page's stories, the Pages you follow included, and it starts off. (#690)
 * Settings search finds `Tap shows a pause button on feed videos` when you type fullscreen, viewer or inline. That switch keeps a feed video playing where it is when you tap it, instead of opening it full screen. (#715)
 * `Download any photo` leaves a profile picture alone when its owner turned on Facebook's profile picture guard. Save photo shows on one only when Facebook offers it itself.

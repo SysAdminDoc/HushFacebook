@@ -33,6 +33,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 import app.morphe.extension.facebook.reels.ReelDateStyle;
+import app.morphe.extension.facebook.reels.ReelDeclutter;
 import app.morphe.extension.shared.SettingsContextRule;
 
 /**
@@ -54,6 +55,7 @@ public class ReelDateStyleSettingsTest {
     @After
     public void restore() {
         PatchFamily.inBuildForTests = null;
+        ReelDeclutter.authorDateMissingForTests = false;
         ScreenColors.shown = null;
         Settings.REEL_POST_DATE_STYLE.resetToDefault();
     }
@@ -79,6 +81,36 @@ public class ReelDateStyleSettingsTest {
             assertEquals(ReelDateStyle.DATE, Settings.REEL_POST_DATE_STYLE.savedValue());
             String summary = String.valueOf(row.getSummary());
             assertTrue(summary, summary.matches("Like \"[A-Z][a-z]{2} \\d{1,2}(, \\d{4})?\"\\. A change shows from the next reel\\."));
+        }
+    }
+
+    /**
+     * Facebook 590 draws no date line under a reel's author, so there Show the post date says the
+     * date goes at the end of the caption, and Post date after the caption, which would have no
+     * other place to move it from, isn't offered. A build with the line offers both as before.
+     */
+    @Test
+    public void withNoLineUnderTheAuthorTheDateRowSaysCaptionAndTheMoveIsntOffered() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(page(controller));
+            int date = indexOfKey(rows, Settings.SHOW_REEL_POST_DATE.key);
+            assertTrue("Show the post date is missing", date >= 0);
+            assertTrue("a build with the line lost Post date after the caption",
+                    indexOfKey(rows, Settings.REEL_POST_DATE_AFTER_CAPTION.key) >= 0);
+            assertTrue(String.valueOf(rows.get(date).getSummary()), String.valueOf(rows.get(date).getSummary()).contains("under the name"));
+        }
+        ReelDeclutter.authorDateMissingForTests = true;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(page(controller));
+            int date = indexOfKey(rows, Settings.SHOW_REEL_POST_DATE.key);
+            assertTrue("Show the post date is missing", date >= 0);
+            assertEquals("Post date after the caption was offered with no line to move the date from",
+                    -1, indexOfKey(rows, Settings.REEL_POST_DATE_AFTER_CAPTION.key));
+            assertEquals("Shows when a reel or a video you open full screen was posted, at the end of its caption. "
+                    + "A change shows from the next reel.", String.valueOf(rows.get(date).getSummary()));
+            assertEquals("the date style still follows the date switch", date + 1, indexOfKey(rows, Settings.REEL_POST_DATE_STYLE.key));
+        } finally {
+            ReelDeclutter.authorDateMissingForTests = false;
         }
     }
 

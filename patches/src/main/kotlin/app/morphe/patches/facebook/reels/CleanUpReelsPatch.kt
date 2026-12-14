@@ -26,6 +26,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
+import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -164,8 +165,14 @@ val cleanUpReelsPatch = patch(
             patchLog.warning("${exception.message}, so Hide hashtags in reel captions leaves them in a reel's open description.")
         }
         // #296: the post date under a reel's author, behind a server switch. Its story type is the
-        // one the audio line's hide reads its reel by (#490).
-        val storyType = showReelPostDate()
+        // one the audio line's hide reads its reel by (#490). 590 draws no such line, so there the
+        // extension is told so and dates the caption instead.
+        val postDateLine = showReelPostDate()
+        val storyType = postDateLine.storyType
+        if (!postDateLine.underAuthor) {
+            mutableClassDefBy(DECLUTTER).methods.single { it.name == AUTHOR_DATE_MISSING }.returnEarly(true)
+            patchLog.info("$PATCH: this Facebook draws no post date under a reel's author, so Show the post date on reels dates the caption")
+        }
         // #200: the Reels tab draws the audio line in a row of its own, past the chip list. Looked up
         // once: the hide's early return makes the row stop reading as one, and #357 dates it below.
         val audioLine = reelsTabAudioLine()
@@ -207,10 +214,13 @@ val cleanUpReelsPatch = patch(
         // #496: and where a recommendation reason would push the date and every label off that line.
         keepPostDateBesideReason()
         // #503: and the line under the author holds on the date instead of flipping to a location or New for you.
-        try {
-            holdFooterOnDate()
-        } catch (exception: PatchException) {
-            patchLog.warning("${exception.message}, so the line under a reel's author still flips from the date to its other labels.")
+        // A build with no date on that line has nothing to hold it on.
+        if (postDateLine.underAuthor) {
+            try {
+                holdFooterOnDate()
+            } catch (exception: PatchException) {
+                patchLog.warning("${exception.message}, so the line under a reel's author still flips from the date to its other labels.")
+            }
         }
         // #503: and Facebook's own date after the caption stays out while that one shows.
         try {

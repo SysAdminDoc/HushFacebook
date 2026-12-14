@@ -43,6 +43,7 @@ import java.util.Set;
 
 import app.morphe.extension.facebook.feed.CaptionBackdrop;
 import app.morphe.extension.facebook.feed.ProfilePictures;
+import app.morphe.extension.facebook.reels.ReelDeclutter;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -281,15 +282,21 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.LONG_VIDEO_BUTTONS,
                     L10n.t("Brings back Like, Comment, Share and Save down the side of a long video in the Reels "
                             + "viewer, where Facebook leaves them off. A change shows from the next video.")));
-            reels.addPreference(toggle(context, Settings.SHOW_REEL_POST_DATE,
-                    L10n.t("Shows when a reel or a video you open full screen was posted, under the name of "
-                            + "who posted it. A change shows from the next reel.")));
+            // Facebook 590 draws no date line under a reel's author, so the date only goes after the caption there.
+            boolean authorLine = !ReelDeclutter.authorDateMissing();
+            reels.addPreference(toggle(context, Settings.SHOW_REEL_POST_DATE, authorLine
+                    ? L10n.t("Shows when a reel or a video you open full screen was posted, under the name of "
+                            + "who posted it. A change shows from the next reel.")
+                    : L10n.t("Shows when a reel or a video you open full screen was posted, at the end of its "
+                            + "caption. A change shows from the next reel.")));
             // Asked as each reel's date is worded, so a change shows from the next reel (#357).
             reels.addPreference(reelDateStyleRow(context));
             // Asked as each reel's caption and footer are built, so no restart (#490).
-            reels.addPreference(toggle(context, Settings.REEL_POST_DATE_AFTER_CAPTION,
-                    L10n.t("With Show the post date on reels on, puts the date at the end of the caption instead of "
-                            + "under the name, where the song and other labels crowd it. A change shows from the next reel.")));
+            if (authorLine) {
+                reels.addPreference(toggle(context, Settings.REEL_POST_DATE_AFTER_CAPTION,
+                        L10n.t("With Show the post date on reels on, puts the date at the end of the caption instead of "
+                                + "under the name, where the song and other labels crowd it. A change shows from the next reel.")));
+            }
             reels.addPreference(toggle(context, Settings.HIDE_REEL_NEW_FOR_YOU,
                     L10n.t("Takes \"New for you\", and other reasons Facebook gives for showing you a reel, off the line "
                             + "under its author, so the date and the song show right away. A change shows from the next reel.")));

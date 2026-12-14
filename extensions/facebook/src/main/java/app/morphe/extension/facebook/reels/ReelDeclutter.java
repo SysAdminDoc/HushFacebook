@@ -1137,7 +1137,19 @@ public final class ReelDeclutter {
      * #captionDateOpen}), 589 drew such a reel's date twice (#706), so the switches alone decide.
      */
     static boolean dateUnderAuthor() {
-        return Settings.SHOW_REEL_POST_DATE.get() && !Settings.REEL_POST_DATE_AFTER_CAPTION.get();
+        return Settings.SHOW_REEL_POST_DATE.get() && !Settings.REEL_POST_DATE_AFTER_CAPTION.get() && !authorDateMissing();
+    }
+
+    /** What {@link #authorDateMissing} answers in a test, which the patch's rewrite can't reach. */
+    public static boolean authorDateMissingForTests;
+
+    /**
+     * Whether this build draws no post date line under a reel's author for {@link #showsPostDate}
+     * to be handed; the patch makes it answer true where it finds none. Facebook 590 dropped that
+     * line, so there the date goes after the caption whatever Post date after the caption says.
+     */
+    public static boolean authorDateMissing() {
+        return authorDateMissingForTests;
     }
 
     /**
@@ -1158,7 +1170,7 @@ public final class ReelDeclutter {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get()) return shown;
-            if (Settings.REEL_POST_DATE_AFTER_CAPTION.get()) {
+            if (!dateUnderAuthor()) {
                 if (shown) return true;
                 FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_AFTER_CAPTION);
                 logOnce(DATE_AFTER_CAPTION, () -> "Reel post date: drawn after the caption");
@@ -1186,7 +1198,7 @@ public final class ReelDeclutter {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             if (open) return true;
-            if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get() || !Settings.REEL_POST_DATE_AFTER_CAPTION.get()) {
+            if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get() || dateUnderAuthor()) {
                 return false;
             }
             FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_CLOSED_CAPTION);

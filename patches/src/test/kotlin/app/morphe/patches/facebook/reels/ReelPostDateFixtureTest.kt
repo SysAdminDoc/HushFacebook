@@ -53,6 +53,28 @@ class ReelPostDateFixtureTest {
     /** How many ways jump to the reel footer's ticker label: 589 builds one ticker for two attribution kinds. */
     private val tickerJumps = mapOf("589.0.0.103.55" to 1, "590.1.0.55.111" to 1)
 
+    /** The reel footer's builder in [bundle], the one method reading the reason-alone flag. */
+    private fun footerOf(bundle: File): Method =
+        FixtureDex.classesHolding(bundle, REASON_ALONE_FLAG).flatMap { owner -> owner.methods.filter { reasonAloneRead(it) >= 0 } }.single()
+
+    /**
+     * The reel's story type in [bundle], as the reel footer words its labels with it. Where the
+     * build still has the post date helper (589), its second parameter is the same type.
+     */
+    private fun storyTypeOf(bundle: File): String {
+        val name = bundle.name
+        val fromFooter = footerStoryType(footerOf(bundle))
+        assertNotNull("$name: the footer words its labels with no one story type", fromFooter)
+        val helper = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate).singleOrNull()
+        if (helper != null) {
+            assertEquals("$name: the footer's story type is the date helper's", helper.parameterTypes[1].toString(), fromFooter)
+        }
+        return fromFooter!!
+    }
+
+    /** Whether [version] is a build with no post date line under a reel's author: 590 dropped it. */
+    private fun dropsAuthorLine(version: String) = version.substringBefore('.').toInt() >= 590
+
     @Test
     fun `each declared build hands the post date's server switch to the extension`() {
         val versions = Fixtures.versions()
@@ -63,87 +85,95 @@ class ReelPostDateFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val helpers = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate)
-                assertEquals("$name: post date helpers", 1, helpers.size)
-                val helper = helpers.single()
-                val classes = FixtureDex.classes(bundle, setOf(helper.definingClass)).values.toList()
-                assertThrows("$name: no helper must refuse the patch", PatchException::class.java) {
+                assertEquals("$name: post date helpers", if (dropsAuthorLine(version)) 0 else 1, helpers.size)
+                assertThrows("$name: no helper and no footer must refuse the patch", PatchException::class.java) {
                     PatchContexts.of(emptyList()).showReelPostDate()
                 }
-                val context = PatchContexts.of(classes)
-                val storyType = context.showReelPostDate()
-                assertEquals("$name: the story type is the helper's second parameter", helper.parameterTypes[1].toString(), storyType)
-                val patched = context.mutableClassDefBy(helper.definingClass).methods.single {
-                    it.name == helper.name &&
-                        it.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString)
-                }.code()
-                val calls = patched.indices.filter {
-                    ((patched[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == SHOW_POST_DATE
+                val storyType = storyTypeOf(bundle)
+                if (helpers.isEmpty()) {
+                    // 590 draws no line under the author: nothing is hooked for it, the patch says so, and
+                    // the story type comes from the footer's labels.
+                    val line = PatchContexts.of(FixtureDex.classesHolding(bundle, REASON_ALONE_FLAG)).showReelPostDate()
+                    assertEquals("$name: the footer's story type, with no line under the author", ReelPostDateLine(storyType, false), line)
+                } else {
+                    val helper = helpers.single()
+                    val classes = FixtureDex.classes(bundle, setOf(helper.definingClass)).values.toList()
+                    val context = PatchContexts.of(classes)
+                    assertEquals("$name: the story type is the helper's second parameter, with a line under the author",
+                        ReelPostDateLine(helper.parameterTypes[1].toString(), true), context.showReelPostDate())
+                    val patched = context.mutableClassDefBy(helper.definingClass).methods.single {
+                        it.name == helper.name &&
+                            it.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString)
+                    }.code()
+                    val calls = patched.indices.filter {
+                        ((patched[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == SHOW_POST_DATE
+                    }
+                    assertEquals("$name: one hook", 1, calls.size)
+                    val at = calls.single()
+                    // #490: the switch's answer and the reel's story, each the original register or a copy of it
+                    // made right before the hook, below v16.
+                    val answered = (at - 1 downTo 0).first { patched[it].opcode == Opcode.MOVE_RESULT }
+                    val result = (patched[answered] as OneRegisterInstruction).registerA
+                    val gate = (patched[answered - 1] as ReferenceInstruction).reference as MethodReference
+                    assertEquals("$name: the switch hands back a boolean", "Z", gate.returnType)
+                    val switchCopies = (answered + 1 until at).map { patched[it] }
+                    assertTrue("$name: only copies between the switch and the hook",
+                        switchCopies.all { it.opcode == Opcode.MOVE_FROM16 || it.opcode == Opcode.MOVE_OBJECT_FROM16 })
+                    fun switchCopy(register: Int) = switchCopies.lastOrNull { (it as TwoRegisterInstruction).registerA == register }
+                        ?.let { (it as TwoRegisterInstruction).registerB } ?: register
+                    val switchHook = patched[at] as FiveRegisterInstruction
+                    assertEquals("$name: the hook passes two registers", 2, switchHook.registerCount)
+                    assertEquals("$name: the switch's answer first", result, switchCopy(switchHook.registerC))
+                    val helperStory = switchCopy(switchHook.registerD)
+                    // The original helper's story there is its story parameter, or the one copy of it nothing wrote over.
+                    val originalGate = postDateGate(helper, creationTimeRead(helper))!!
+                    val parameter = helper.implementation!!.registerCount - helper.parameterTypes.sumOf {
+                        if (it.toString() == "J" || it.toString() == "D") 2 else 1
+                    } + 1
+                    val writers = helper.writersReaching(originalGate + 2, helperStory)
+                    assertTrue("$name: the hook passes the reel's story", helperStory == parameter && writers == listOf(-1) ||
+                        writers.size == 1 && writers.single() >= 0 && helper.code()[writers.single()].opcode in
+                        setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
+                        (helper.code()[writers.single()] as TwoRegisterInstruction).registerB == parameter &&
+                        helper.writersReaching(writers.single(), parameter) == listOf(-1))
+                    assertEquals("$name: the extension's answer comes back", Opcode.MOVE_RESULT, patched[at + 1].opcode)
+                    assertEquals("$name: into the register passed", switchHook.registerC, (patched[at + 1] as OneRegisterInstruction).registerA)
+                    val copiedBack = if (switchHook.registerC == result) 0 else 1
+                    if (copiedBack == 1) {
+                        assertEquals("$name: and is copied back", Opcode.MOVE_FROM16, patched[at + 2].opcode)
+                        assertEquals("$name: into the answer's own register", result, (patched[at + 2] as TwoRegisterInstruction).registerA)
+                        assertEquals("$name: from the extension's answer", switchHook.registerC, (patched[at + 2] as TwoRegisterInstruction).registerB)
+                    }
+                    // Facebook compares the answer with yes right after, and draws nothing for anything else.
+                    assertEquals("$name: Facebook branches on the answer next", Opcode.IF_NE, patched[at + 2 + copiedBack].opcode)
+                    assertEquals("$name: on the same register", result, (patched[at + 2 + copiedBack] as TwoRegisterInstruction).registerA)
+                    assertTrue("$name: the date is read after the switch", creationTimeRead(helper) > originalGate)
+                    // #357: the formatter's words, null past what Facebook words, go to the extension with the time.
+                    val texts = patched.indices.filter {
+                        ((patched[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == POST_DATE_TEXT
+                    }
+                    assertEquals("$name: one wording hook", 1, texts.size)
+                    val worded = texts.single()
+                    val format = (patched[worded - 2] as ReferenceInstruction).reference as MethodReference
+                    assertEquals("$name: the wording hook follows the formatter", "Ljava/lang/String;", format.returnType)
+                    assertEquals("$name: a formatter of the time", "J", format.parameterTypes.last().toString())
+                    assertEquals("$name: and its move-result-object", Opcode.MOVE_RESULT_OBJECT, patched[worded - 1].opcode)
+                    val words = (patched[worded - 1] as OneRegisterInstruction).registerA
+                    val formatCall = patched[worded - 2] as FiveRegisterInstruction
+                    val hook = patched[worded] as FiveRegisterInstruction
+                    assertEquals("$name: the hook takes three registers", 3, hook.registerCount)
+                    assertEquals("$name: Facebook's words first", words, hook.registerC)
+                    assertEquals("$name: then the time's low half", formatCall.registerF, hook.registerD)
+                    assertEquals("$name: and its high half", formatCall.registerG, hook.registerE)
+                    assertEquals("$name: the extension's words replace Facebook's", Opcode.MOVE_RESULT_OBJECT, patched[worded + 1].opcode)
+                    assertEquals("$name: into the same register", words, (patched[worded + 1] as OneRegisterInstruction).registerA)
+                    // Facebook draws nothing for null right after, so a filled-in date reaches the line.
+                    assertEquals("$name: Facebook checks the words for null next", Opcode.IF_EQZ, patched[worded + 2].opcode)
+                    assertEquals("$name: the same words", words, (patched[worded + 2] as OneRegisterInstruction).registerA)
+                    assertTrue("$name: the wording hook comes after the switch's", worded > at)
+                    assertEquals("$name: four executable instructions added, and the copies",
+                        helper.code().count { it.opcode != Opcode.NOP } + 4 + switchCopies.size + copiedBack, patched.count { it.opcode != Opcode.NOP })
                 }
-                assertEquals("$name: one hook", 1, calls.size)
-                val at = calls.single()
-                // #490: the switch's answer and the reel's story, each the original register or a copy of it
-                // made right before the hook, below v16.
-                val answered = (at - 1 downTo 0).first { patched[it].opcode == Opcode.MOVE_RESULT }
-                val result = (patched[answered] as OneRegisterInstruction).registerA
-                val gate = (patched[answered - 1] as ReferenceInstruction).reference as MethodReference
-                assertEquals("$name: the switch hands back a boolean", "Z", gate.returnType)
-                val switchCopies = (answered + 1 until at).map { patched[it] }
-                assertTrue("$name: only copies between the switch and the hook",
-                    switchCopies.all { it.opcode == Opcode.MOVE_FROM16 || it.opcode == Opcode.MOVE_OBJECT_FROM16 })
-                fun switchCopy(register: Int) = switchCopies.lastOrNull { (it as TwoRegisterInstruction).registerA == register }
-                    ?.let { (it as TwoRegisterInstruction).registerB } ?: register
-                val switchHook = patched[at] as FiveRegisterInstruction
-                assertEquals("$name: the hook passes two registers", 2, switchHook.registerCount)
-                assertEquals("$name: the switch's answer first", result, switchCopy(switchHook.registerC))
-                val helperStory = switchCopy(switchHook.registerD)
-                // The original helper's story there is its story parameter, or the one copy of it nothing wrote over.
-                val originalGate = postDateGate(helper, creationTimeRead(helper))!!
-                val parameter = helper.implementation!!.registerCount - helper.parameterTypes.sumOf {
-                    if (it.toString() == "J" || it.toString() == "D") 2 else 1
-                } + 1
-                val writers = helper.writersReaching(originalGate + 2, helperStory)
-                assertTrue("$name: the hook passes the reel's story", helperStory == parameter && writers == listOf(-1) ||
-                    writers.size == 1 && writers.single() >= 0 && helper.code()[writers.single()].opcode in
-                    setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
-                    (helper.code()[writers.single()] as TwoRegisterInstruction).registerB == parameter &&
-                    helper.writersReaching(writers.single(), parameter) == listOf(-1))
-                assertEquals("$name: the extension's answer comes back", Opcode.MOVE_RESULT, patched[at + 1].opcode)
-                assertEquals("$name: into the register passed", switchHook.registerC, (patched[at + 1] as OneRegisterInstruction).registerA)
-                val copiedBack = if (switchHook.registerC == result) 0 else 1
-                if (copiedBack == 1) {
-                    assertEquals("$name: and is copied back", Opcode.MOVE_FROM16, patched[at + 2].opcode)
-                    assertEquals("$name: into the answer's own register", result, (patched[at + 2] as TwoRegisterInstruction).registerA)
-                    assertEquals("$name: from the extension's answer", switchHook.registerC, (patched[at + 2] as TwoRegisterInstruction).registerB)
-                }
-                // Facebook compares the answer with yes right after, and draws nothing for anything else.
-                assertEquals("$name: Facebook branches on the answer next", Opcode.IF_NE, patched[at + 2 + copiedBack].opcode)
-                assertEquals("$name: on the same register", result, (patched[at + 2 + copiedBack] as TwoRegisterInstruction).registerA)
-                assertTrue("$name: the date is read after the switch", creationTimeRead(helper) > originalGate)
-                // #357: the formatter's words, null past what Facebook words, go to the extension with the time.
-                val texts = patched.indices.filter {
-                    ((patched[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == POST_DATE_TEXT
-                }
-                assertEquals("$name: one wording hook", 1, texts.size)
-                val worded = texts.single()
-                val format = (patched[worded - 2] as ReferenceInstruction).reference as MethodReference
-                assertEquals("$name: the wording hook follows the formatter", "Ljava/lang/String;", format.returnType)
-                assertEquals("$name: a formatter of the time", "J", format.parameterTypes.last().toString())
-                assertEquals("$name: and its move-result-object", Opcode.MOVE_RESULT_OBJECT, patched[worded - 1].opcode)
-                val words = (patched[worded - 1] as OneRegisterInstruction).registerA
-                val formatCall = patched[worded - 2] as FiveRegisterInstruction
-                val hook = patched[worded] as FiveRegisterInstruction
-                assertEquals("$name: the hook takes three registers", 3, hook.registerCount)
-                assertEquals("$name: Facebook's words first", words, hook.registerC)
-                assertEquals("$name: then the time's low half", formatCall.registerF, hook.registerD)
-                assertEquals("$name: and its high half", formatCall.registerG, hook.registerE)
-                assertEquals("$name: the extension's words replace Facebook's", Opcode.MOVE_RESULT_OBJECT, patched[worded + 1].opcode)
-                assertEquals("$name: into the same register", words, (patched[worded + 1] as OneRegisterInstruction).registerA)
-                // Facebook draws nothing for null right after, so a filled-in date reaches the line.
-                assertEquals("$name: Facebook checks the words for null next", Opcode.IF_EQZ, patched[worded + 2].opcode)
-                assertEquals("$name: the same words", words, (patched[worded + 2] as OneRegisterInstruction).registerA)
-                assertTrue("$name: the wording hook comes after the switch's", worded > at)
-                assertEquals("$name: four executable instructions added, and the copies",
-                    helper.code().count { it.opcode != Opcode.NOP } + 4 + switchCopies.size + copiedBack, patched.count { it.opcode != Opcode.NOP })
                 // #357: on most reels the Reels tab's song line takes that spot, so the date goes in front of it.
                 val chipHolders = FixtureDex.classesHolding(bundle, SOUNDTRACK_CHIP)
                 val renders = chipHolders.flatMap { owner -> owner.methods.filter(::isAudioLineRender) }
@@ -366,8 +396,8 @@ class ReelPostDateFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val helper = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate).single()
-                val storyType = helper.parameterTypes[1].toString()
+                val helper = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate).singleOrNull()
+                val storyType = storyTypeOf(bundle)
                 val holders = FixtureDex.classesHolding(bundle, GROUP_AUTHOR)
                 val renders = holders.flatMap { owner -> owner.methods.filter { groupPosterName(it) >= 0 } }
                 assertEquals("$name: group author renders", 1, renders.size)
@@ -376,7 +406,7 @@ class ReelPostDateFixtureTest {
                 val original = render.code()
                 assertTrue("$name: the row never asks the post date helper", original.none {
                     val call = (it as? ReferenceInstruction)?.reference as? MethodReference
-                    call?.definingClass == helper.definingClass && call.name == helper.name
+                    helper != null && call?.definingClass == helper.definingClass && call.name == helper.name
                 })
                 val spans = original.indices.filter {
                     val call = (original[it] as? ReferenceInstruction)?.reference as? MethodReference
@@ -454,7 +484,7 @@ class ReelPostDateFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val storyType = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate).single().parameterTypes[1].toString()
+                val storyType = storyTypeOf(bundle)
                 val holders = FixtureDex.classesHolding(bundle, REASON_ALONE_FLAG)
                 val footer = holders.flatMap { owner -> owner.methods.filter { reasonAloneRead(it) >= 0 } }.single()
                 val call = subtitleLabelCall(footer, storyType)
@@ -465,8 +495,11 @@ class ReelPostDateFixtureTest {
                 assertEquals("$name: ways that jump to the ticker", tickerJumps.getValue(version), jumpsInto(footer, ticker!!.first))
                 val story = audioLineStory(footer, ticker!!.first, storyType)
                 assertNotNull("$name: the footer holds the story where it builds the label", story)
-                val helperClasses = FixtureDex.classes(bundle, setOf(helper.definingClass)).values.toList()
-                val soundtracks = soundTickerHelpers(helperClasses.single().methods, helper, storyType)
+                // 590 moved the soundtrack's ticker label out of the helper's class, so the patch also
+                // looks among the classes that load the soundtrack's type name.
+                val helperClasses = (FixtureDex.classes(bundle, setOf(helper.definingClass)).values.toList() +
+                    FixtureDex.classesHolding(bundle, SOUNDTRACK_CHIP)).distinctBy { it.type }
+                val soundtracks = PatchContexts.of(helperClasses).soundtrackTickers(helper, storyType)
                 assertEquals("$name: soundtrack ticker labels", 1, soundtracks.size)
                 val soundtrack = soundtracks.single()
                 assertTrue("$name: the second helper is the soundtrack's", soundtrack.code().any {
@@ -475,7 +508,7 @@ class ReelPostDateFixtureTest {
                 assertThrows("$name: no footer must refuse the patch", PatchException::class.java) {
                     PatchContexts.of(emptyList()).dateSoundLabels(storyType)
                 }
-                val context = PatchContexts.of(holders + helperClasses)
+                val context = PatchContexts.of((holders + helperClasses).distinctBy { it.type })
                 context.dateSoundLabels(storyType)
 
                 val patchedFooter = context.mutableClassDefBy(footer.definingClass).methods.single {
@@ -628,7 +661,7 @@ class ReelPostDateFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val storyType = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate).single().parameterTypes[1].toString()
+                val storyType = storyTypeOf(bundle)
                 val chipHolders = FixtureDex.classesHolding(bundle, SOUNDTRACK_CHIP)
                 val render = chipHolders.flatMap { owner -> owner.methods.filter(::isAudioLineRender) }.single()
                 val original = render.code()
@@ -690,65 +723,73 @@ class ReelPostDateFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val helper = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate).single()
-                val helperParams = helper.parameterTypes.map(CharSequence::toString)
-                val dateClasses = FixtureDex.classes(bundle, setOf(helper.definingClass)).values.toList()
+                val helper = FixtureDex.methodsWhere(bundle, { true }, ::isReelPostDate).singleOrNull()
+                val dateClasses = helper?.let { FixtureDex.classes(bundle, setOf(it.definingClass)).values.toList() }.orEmpty()
                 val holders = FixtureDex.classesHolding(bundle, REASON_ALONE_FLAG)
                 val footer = holders.flatMap { owner -> owner.methods.filter { reasonAloneRead(it) >= 0 } }.single()
                 val original = footer.code()
-                val asked = original.indices.filter {
+                val asked = if (helper == null) emptyList() else original.indices.filter {
                     val call = (original[it] as? ReferenceInstruction)?.reference as? MethodReference
                     call != null && call.definingClass == helper.definingClass && call.name == helper.name &&
-                        call.parameterTypes.map(CharSequence::toString) == helperParams
+                        call.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString)
                 }
-                assertTrue("$name: the footer asks the post date helper for its row", asked.isNotEmpty())
-                asked.forEach { assertEquals("$name: and takes its row at $it", Opcode.MOVE_RESULT_OBJECT, original[it + 1].opcode) }
-                val flipper = footerFlipper(footer)
-                assertTrue("$name: the footer builds one view that flips through its rows", flipper >= 0)
-                val flipperInit = (original[flipper] as ReferenceInstruction).reference as MethodReference
-                assertEquals("$name: whose third parameter is the rows", "Ljava/util/List;", flipperInit.parameterTypes[2].toString())
-                val list = original[flipper].namedRegisters()[3]
-                assertThrows("$name: no footer must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(emptyList()).holdFooterOnDate()
+                if (helper == null) {
+                    // 590 draws no date line under the author: the footer asks no helper for one, the hook
+                    // refuses it, and Clean up Reels leaves it out, while the footer's other hooks go in below.
+                    assertTrue("$name: only 590 on has no post date helper", dropsAuthorLine(version))
+                    assertThrows("$name: a footer without the date helper must refuse the patch", PatchException::class.java) {
+                        PatchContexts.of(holders).holdFooterOnDate()
+                    }
+                } else {
+                    assertTrue("$name: the footer asks the post date helper for its row", asked.isNotEmpty())
+                    asked.forEach { assertEquals("$name: and takes its row at $it", Opcode.MOVE_RESULT_OBJECT, original[it + 1].opcode) }
+                    val flipper = footerFlipper(footer)
+                    assertTrue("$name: the footer builds one view that flips through its rows", flipper >= 0)
+                    val flipperInit = (original[flipper] as ReferenceInstruction).reference as MethodReference
+                    assertEquals("$name: whose third parameter is the rows", "Ljava/util/List;", flipperInit.parameterTypes[2].toString())
+                    val list = original[flipper].namedRegisters()[3]
+                    assertThrows("$name: no footer must refuse the patch", PatchException::class.java) {
+                        PatchContexts.of(emptyList()).holdFooterOnDate()
+                    }
+                    assertThrows("$name: a footer without the date helper must refuse the patch", PatchException::class.java) {
+                        PatchContexts.of(holders).holdFooterOnDate()
+                    }
+                    val alone = PatchContexts.of(holders + dateClasses)
+                    alone.holdFooterOnDate()
+                    val patched = patchedOf(alone, footer)
+                    val kept = patched.calling(FOOTER_DATE_ROW)
+                    assertEquals("$name: one date row hook for each time the helper is asked", asked.size, kept.size)
+                    // A branch onto the instruction after a row lands past its hook (588 has three).
+                    val flow = ControlFlow.of(patchedMethodOf(alone, footer))
+                    for (at in kept) {
+                        assertTrue("$name: only the row's move-result reaches the hook at $at",
+                            flow.normal.indices.none { from -> from != at - 1 && at in flow.normal[from] } &&
+                                flow.exceptional.none { at in it })
+                    }
+                    for (at in kept) {
+                        val row = (patched[at - 1] as OneRegisterInstruction).registerA
+                        assertEquals("$name: the hook follows the row's move-result", Opcode.MOVE_RESULT_OBJECT, patched[at - 1].opcode)
+                        assertEquals("$name: of the helper's call", helper.name,
+                            ((patched[at - 2] as ReferenceInstruction).reference as MethodReference).name)
+                        assertEquals("$name: and passes that row alone", listOf(row), patched[at].namedRegisters())
+                    }
+                    val handed = patched.calling(FOOTER_ROWS)
+                    assertEquals("$name: one rows hook", 1, handed.size)
+                    val at = handed.single()
+                    assertEquals("$name: the hook passes the rows", listOf(list), patched[at].namedRegisters())
+                    assertEquals("$name: the extension's rows come back", Opcode.MOVE_RESULT_OBJECT, patched[at + 1].opcode)
+                    assertEquals("$name: into the rows' register", list, (patched[at + 1] as OneRegisterInstruction).registerA)
+                    assertEquals("$name: right before the view's constructor", flipperInit.toString(),
+                        ((patched[at + 2] as ReferenceInstruction).reference as MethodReference).toString())
+                    assertEquals("$name: which still takes them", list, patched[at + 2].namedRegisters()[3])
+                    assertEquals("$name: one instruction per row hook and two for the rows",
+                        original.count { it.opcode != Opcode.NOP } + asked.size + 2, patched.count { it.opcode != Opcode.NOP })
                 }
-                assertThrows("$name: a footer without the date helper must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(holders).holdFooterOnDate()
-                }
-                val alone = PatchContexts.of(holders + dateClasses)
-                alone.holdFooterOnDate()
-                val patched = patchedOf(alone, footer)
-                val kept = patched.calling(FOOTER_DATE_ROW)
-                assertEquals("$name: one date row hook for each time the helper is asked", asked.size, kept.size)
-                // A branch onto the instruction after a row lands past its hook (588 has three).
-                val flow = ControlFlow.of(patchedMethodOf(alone, footer))
-                for (at in kept) {
-                    assertTrue("$name: only the row's move-result reaches the hook at $at",
-                        flow.normal.indices.none { from -> from != at - 1 && at in flow.normal[from] } &&
-                            flow.exceptional.none { at in it })
-                }
-                for (at in kept) {
-                    val row = (patched[at - 1] as OneRegisterInstruction).registerA
-                    assertEquals("$name: the hook follows the row's move-result", Opcode.MOVE_RESULT_OBJECT, patched[at - 1].opcode)
-                    assertEquals("$name: of the helper's call", helper.name,
-                        ((patched[at - 2] as ReferenceInstruction).reference as MethodReference).name)
-                    assertEquals("$name: and passes that row alone", listOf(row), patched[at].namedRegisters())
-                }
-                val handed = patched.calling(FOOTER_ROWS)
-                assertEquals("$name: one rows hook", 1, handed.size)
-                val at = handed.single()
-                assertEquals("$name: the hook passes the rows", listOf(list), patched[at].namedRegisters())
-                assertEquals("$name: the extension's rows come back", Opcode.MOVE_RESULT_OBJECT, patched[at + 1].opcode)
-                assertEquals("$name: into the rows' register", list, (patched[at + 1] as OneRegisterInstruction).registerA)
-                assertEquals("$name: right before the view's constructor", flipperInit.toString(),
-                    ((patched[at + 2] as ReferenceInstruction).reference as MethodReference).toString())
-                assertEquals("$name: which still takes them", list, patched[at + 2].namedRegisters()[3])
-                assertEquals("$name: one instruction per row hook and two for the rows",
-                    original.count { it.opcode != Opcode.NOP } + asked.size + 2, patched.count { it.opcode != Opcode.NOP })
                 // In the patch's order, beside the footer's other hooks.
-                val storyType = helperParams[1]
+                val storyType = storyTypeOf(bundle)
                 val call = subtitleLabelCall(footer, storyType)
                 val soundHelper = (original[call] as ReferenceInstruction).reference as MethodReference
-                val soundClasses = FixtureDex.classes(bundle, setOf(soundHelper.definingClass)).values.toList()
+                val soundClasses = FixtureDex.classes(bundle, setOf(soundHelper.definingClass)).values.toList() + FixtureDex.classesHolding(bundle, SOUNDTRACK_CHIP)
                 // 588's Android 9 build reads New for you's place through a static (Object, long) int helper elsewhere.
                 val outlined = original.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.filter {
                     it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "J")
@@ -756,13 +797,13 @@ class ReelPostDateFixtureTest {
                 val configHelpers = FixtureDex.classes(bundle, outlined).values.toList()
                 val all = PatchContexts.of((holders + dateClasses + soundClasses + configHelpers).distinctBy { it.type })
                 all.keepPostDateBesideReason()
-                all.holdFooterOnDate()
+                if (helper != null) all.holdFooterOnDate()
                 all.dateSoundLabels(storyType)
                 all.slotNewForYou()
                 val together = patchedOf(all, footer)
                 assertEquals("$name: the reason-alone hook", 1, together.calling(REASON_ALONE).size)
                 assertEquals("$name: the date row hooks", asked.size, together.calling(FOOTER_DATE_ROW).size)
-                assertEquals("$name: the rows hook", 1, together.calling(FOOTER_ROWS).size)
+                assertEquals("$name: the rows hook", if (helper != null) 1 else 0, together.calling(FOOTER_ROWS).size)
                 assertEquals("$name: the sound label hook", 1, together.calling(SOUND_LABEL_TEXT).size)
                 assertEquals("$name: the New for you hooks", 2, together.calling(SLOT_NEW_FOR_YOU).size)
                 checked += version
@@ -1006,5 +1047,10 @@ class ReelPostDateFixtureTest {
                 "${sound!!.definingClass}->${sound.name}(${sound.parameterTypes.joinToString("")})${sound.returnType}")
             assertTrue("$method isn't static", AccessFlags.STATIC.isSet(sound.accessFlags))
         }
+        // The build fact Clean up Reels flips on a Facebook with no date line under the author (590 on).
+        val missing = ExtensionDex.classDef(type).methods.singleOrNull { it.name == AUTHOR_DATE_MISSING }
+        assertNotNull("the extension has no ReelDeclutter.$AUTHOR_DATE_MISSING", missing)
+        assertEquals("$AUTHOR_DATE_MISSING's shape", "()Z", "(${missing!!.parameterTypes.joinToString("")})${missing.returnType}")
+        assertTrue("$AUTHOR_DATE_MISSING isn't static", AccessFlags.STATIC.isSet(missing.accessFlags))
     }
 }
