@@ -35,6 +35,7 @@ import java.util.Map;
 import app.morphe.extension.facebook.profile.FriendList.Gone;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushfacebookPause;
@@ -254,18 +255,15 @@ public class FriendListTest {
     }
 
     @Test
-    public void theToastNamesUpToThreeAndCountsTheRest() {
+    public void theToastNamesTheNewestAndCountsTheRest() {
         Gone ann = new Gone("1", "Ann Lee", 0, 1);
         Gone bo = new Gone("2", "Bo Park", 0, 1);
         Gone cy = new Gone("3", "Cy Diaz", 0, 1);
-        Gone di = new Gone("4", "Di Fox", 0, 1);
         assertNull(FriendList.toast(Collections.emptyList()));
-        assertTrue(FriendList.toast(Arrays.asList(ann)).contains("Ann Lee"));
+        assertEquals(L10n.isolate("Ann Lee") + " dropped off your friends list.", FriendList.toast(Arrays.asList(ann)));
         String three = FriendList.toast(Arrays.asList(ann, bo, cy));
-        assertTrue(three.contains("Ann Lee") && three.contains("Bo Park") && three.contains("Cy Diaz"));
-        String four = FriendList.toast(Arrays.asList(ann, bo, cy, di));
-        assertFalse(four.contains("Di Fox"));
-        assertTrue(four.contains("1 more"));
+        assertEquals(L10n.isolate("Ann Lee") + " and 2 more dropped off your list.", three);
+        assertFalse(three.contains("Bo Park") || three.contains("Cy Diaz"));
     }
 
     /** Found again, someone moves to the top with the new dates instead of showing twice; the list is capped. */

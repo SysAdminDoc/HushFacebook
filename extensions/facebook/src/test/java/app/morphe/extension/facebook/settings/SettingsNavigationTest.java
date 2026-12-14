@@ -306,8 +306,9 @@ public class SettingsNavigationTest {
         assertEquals("the tap changed the page", count, list().getCount());
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         tap(HushfacebookPages.SUPPORT);
-        assertEquals("No app on this phone can open the link. The address is " + L10n.isolate("ko-fi.com/X8K126YVER") + ".",
-                ShadowToast.getTextOfLatestToast());
+        // The address follows on a toast of its own, so neither runs past two lines.
+        assertTrue(ShadowToast.showedToast("No app on this phone can open the link."));
+        assertEquals("ko-fi.com/X8K126YVER", ShadowToast.getTextOfLatestToast());
         assertFalse(controller.get().isFinishing());
         assertEquals(before, savedValues());
         assertEquals(home, list().getCount());
@@ -427,6 +428,8 @@ public class SettingsNavigationTest {
             String line = lines[0];
             assertTrue(line, line.contains("couldn't be removed") && line.endsWith("then tap Resume again."));
             assertEquals(HushfacebookPreferenceFragment.overviewBuildDetails(), lines[1]);
+            // The toast leaves the file name and folder to the card, so it fits two short lines.
+            assertEquals("The safe mode file is still there. Delete it first.", ShadowToast.getTextOfLatestToast());
         } finally {
             held.delete();
             marker.delete();
@@ -946,8 +949,8 @@ public class SettingsNavigationTest {
 
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         tap(SettingsNavigation.REPORT);
-        assertEquals("No app on this phone can open the link. The address is "
-                + L10n.isolate("github.com/SysAdminDoc/Hushfacebook") + ".", ShadowToast.getTextOfLatestToast());
+        assertTrue(ShadowToast.showedToast("No app on this phone can open the link."));
+        assertEquals("github.com/SysAdminDoc/Hushfacebook", ShadowToast.getTextOfLatestToast());
         assertFalse(controller.get().isFinishing());
     }
 

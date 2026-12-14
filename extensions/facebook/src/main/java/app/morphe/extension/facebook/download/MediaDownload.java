@@ -404,7 +404,7 @@ public final class MediaDownload {
                 }
                 if (missed) {
                     Feedback.show(safe,
-                        L10n.t(safe, "Couldn't save this video. Play it for a moment, then try again."), true);
+                        L10n.t(safe, "Couldn't save it. Play it a moment and try again."), true);
                 }
             }, "hushfacebook-post-saves");
             chain.setDaemon(true);
@@ -1451,7 +1451,7 @@ public final class MediaDownload {
                 Feedback.show(application, L10n.t(application, "Saving..."), false);
             } else {
                 Feedback.show(application,
-                    L10n.t(application, "Saving... To cancel, open Downloads in Hushfacebook settings."), true);
+                    L10n.t(application, "Saving... Cancel it in Hushfacebook Downloads."), true);
             }
 
             Thread worker = thread(() -> {
@@ -1543,14 +1543,14 @@ public final class MediaDownload {
                 if (smaller > 0) {
                     String picture = smaller + "p";
                     return location == null
-                        ? L10n.f(application, "Saved to the gallery at %1$s, since the bigger file is over 512 MB", picture)
-                        : L10n.f(application, "Saved to %1$s at %2$s, since the bigger file is over 512 MB",
+                        ? L10n.f(application, "Saved to the gallery at %1$s, under 512 MB", picture)
+                        : L10n.f(application, "Saved at %2$s, under 512 MB, to %1$s",
                             L10n.isolate(location), picture);
                 }
                 if (lower) {
                     return location == null
-                        ? L10n.t(application, "Saved to the gallery in lower quality than on Facebook")
-                        : L10n.f(application, "Saved to %1$s in lower quality than on Facebook", L10n.isolate(location));
+                        ? L10n.t(application, "Saved to the gallery in lower quality")
+                        : L10n.f(application, "Saved to %1$s in lower quality", L10n.isolate(location));
                 }
                 return location == null
                     ? L10n.t(application, "Saved to the gallery")
@@ -1576,21 +1576,21 @@ public final class MediaDownload {
             case EXPIRED:
                 return L10n.t(application, "Link expired. Reopen the item and try again.");
             case SERVER:
-                return L10n.t(application, "Facebook's server didn't send the file. Try again in a moment.");
+                return L10n.t(application, "Facebook didn't send the file. Try again in a moment.");
             case NOT_MEDIA:
                 return L10n.t(application, "Not saved: that isn't a Facebook photo or video");
             case TOO_LARGE:
                 return L10n.t(application, "Not saved: the file is over 512 MB");
             case INCOMPLETE:
-                return L10n.t(application, "The download ended before the whole file arrived. Try again.");
+                return L10n.t(application, "The download was cut short. Try again.");
             case STORAGE:
-                return L10n.t(application, "Your phone couldn't write the file. Check your free space and try again.");
+                return L10n.t(application, "Couldn't write the file. Free up space and try again.");
             case NO_SPACE:
-                return L10n.t(application, "Not enough free space to save this. Free some up and try again.");
+                return L10n.t(application, "Not enough space. Free some up and try again.");
             case CONVERSION:
-                return L10n.t(application, "Your phone couldn't put this video together. Try another Download quality.");
+                return L10n.t(application, "Couldn't assemble the video. Try another quality.");
             case GALLERY:
-                return L10n.t(application, "The file couldn't be copied into your phone's gallery. Try again in a moment.");
+                return L10n.t(application, "Couldn't add it to your gallery. Try again soon.");
             default:
                 return null;
         }
@@ -1605,7 +1605,7 @@ public final class MediaDownload {
     static String refusedMessage(Context application, boolean notified) {
         return notified
             ? L10n.t(application, "Saved, but WhatsApp and some editors may not accept it")
-            : L10n.t(application, "Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.");
+            : L10n.t(application, "Saved, but WhatsApp may refuse it. Fix in Downloads.");
     }
 
     /**

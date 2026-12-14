@@ -712,11 +712,11 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
     }
 
     protected CharSequence preferenceChangeRecoveredMessage(@Nullable Context context) {
-        return L10n.t(context, "The setting couldn't finish updating. Its saved value is shown.");
+        return L10n.t(context, "Couldn't update the setting. Showing its saved value.");
     }
 
     protected CharSequence preferenceChangeRecoveryFailedMessage(@Nullable Context context) {
-        return L10n.t(context, "Settings couldn't refresh completely. Reopen settings and try again.");
+        return L10n.t(context, "Couldn't refresh settings. Reopen them and try again.");
     }
 
     public static void showRestartDialog(Context context) {

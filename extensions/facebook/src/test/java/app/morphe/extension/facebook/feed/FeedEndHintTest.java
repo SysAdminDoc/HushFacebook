@@ -97,7 +97,7 @@ public class FeedEndHintTest {
     @Test
     public void tenSuggestionsHiddenInARowSayWhyHomeEnds() {
         hideSuggestions(FeedEndHint.SHOWN_AFTER);
-        assertEquals("Hush hid the suggested posts after this, so Home ends here.", reachTheBottom());
+        assertEquals("Home ends here. Suggested posts past it are hidden.", reachTheBottom());
         String line = statusLine();
         assertTrue(line, line.contains(FeedEndHint.SHOWN + " 1"));
     }
@@ -106,7 +106,7 @@ public class FeedEndHintTest {
     public void theEndOfTheListSaysWhyWithoutFacebooksMarker() {
         // On a phone Facebook kept paging suggestions and its bottom marker never mounted.
         hideSuggestions(FeedEndHint.SHOWN_AFTER);
-        assertEquals("Hush hid the suggested posts after this, so Home ends here.", scrollTo(9, 10, 1_000));
+        assertEquals("Home ends here. Suggested posts past it are hidden.", scrollTo(9, 10, 1_000));
         assertTrue(statusLine(), statusLine().contains(FeedEndHint.SHOWN + " 1"));
         ShadowToast.reset();
         assertNull("once per start, whichever end says it", reachTheBottom());

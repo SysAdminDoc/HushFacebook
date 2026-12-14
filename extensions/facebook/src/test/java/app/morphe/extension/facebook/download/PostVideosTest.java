@@ -63,7 +63,7 @@ public class PostVideosTest {
     private static final String SHARED = VideoMenuItemForTests.ATTACHED_STORY;
     private static final String SUBATTACHMENTS = PhotoMenuItemForTests.SUBATTACHMENTS;
 
-    private static final String NO_FILE_MESSAGE = "Couldn't save this video. Play it for a moment, then try again.";
+    private static final String NO_FILE_MESSAGE = "Couldn't save it. Play it a moment and try again.";
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 

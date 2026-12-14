@@ -33,17 +33,19 @@ Clear diagnostic data	진단 데이터 지우기
 Copy or save a report to send with a bug report. Links, IDs, cookies and sign-in details are left out. Check it before sharing.	버그 신고와 함께 보낼 보고서를 복사하거나 저장해요. 링크, ID, 쿠키, 로그인 정보는 빠져요. 공유하기 전에 확인하세요.
 Copy quick report	빠른 보고서 복사
 Copying to the gallery	갤러리에 복사하는 중
-Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	설정을 가져오지 못했고, 기존 설정도 복원하지 못했어요. 이 화면의 스위치를 확인하세요.
-Couldn't import the settings. Nothing was changed.	설정을 가져오지 못했어요. 변경된 내용은 없어요.
-Couldn't open or share that saved file. Try again.	저장된 파일을 열거나 공유하지 못했어요. 다시 시도하세요.
+Import failed and couldn't undo. Check your switches.	가져오기와 되돌리기에 실패했어요. 스위치를 확인하세요.
+Import failed. Nothing was changed.	가져오지 못했어요. 바뀐 건 없어요.
+Couldn't open or share that saved file. Try again.	파일을 열거나 공유하지 못했어요. 다시 시도하세요.
 Couldn't open that file. Nothing was changed.	파일을 열지 못했어요. 변경된 내용은 없어요.
 Couldn't open the file picker. Try again.	파일 선택기를 열지 못했어요. 다시 시도하세요.
 Couldn't put back the diagnostic data. Try again.	진단 데이터를 복원할 수 없습니다. 다시 시도하세요.
 Couldn't save the settings file. Try again.	설정 파일을 저장하지 못했어요. 다시 시도하세요.
-Couldn't save this video. Play it for a moment, then try again.	이 동영상을 저장하지 못했어요. 잠시 재생한 다음 다시 시도하세요.
+Couldn't save it. Play it a moment and try again.	저장하지 못했어요. 잠시 재생한 뒤 다시 시도하세요.
 Couldn't start that. Try again in a moment.	시작하지 못했어요. 잠시 후 다시 시도하세요.
-Couldn't start the report export. Try again shortly.	보고서 내보내기를 시작할 수 없습니다. 잠시 후 다시 시도하세요.
+Couldn't start the report export. Try again shortly.	내보내기를 시작하지 못했어요. 곧 다시 시도하세요.
 Couldn't turn Hushfacebook back on. Try again.	Hushfacebook을 다시 켜지 못했어요. 다시 시도하세요.
+# context: toast when Resume can't delete the safe mode file; the status card names the file and its folder
+The safe mode file is still there. Delete it first.	안전 모드 파일이 아직 있어요. 먼저 삭제하세요.
 Dark mode uses black instead of dark gray. Turn on dark mode in Facebook to see it.	다크 모드에서 짙은 회색 대신 검은색을 사용해요. 확인하려면 Facebook에서 다크 모드를 켜세요.
 Dark mode uses %1$s instead of dark gray. Turn on dark mode in Facebook to see it.	다크 모드에서 짙은 회색 대신 %1$s 색을 사용해요. 확인하려면 Facebook에서 다크 모드를 켜세요.
 Debug logging	디버그 로그
@@ -75,15 +77,14 @@ Try Facebook without Hushfacebook. From the next start, switches act as if off, 
 Hides Stories shown between posts, from the next time the feed loads. The Stories tray at the top has its own switch.	다음에 피드를 불러올 때부터 게시물 사이에 표시되는 스토리를 숨겨요. 상단의 스토리 영역은 별도의 스위치가 있어요.
 Open	열기
 Photo saved	사진 저장됨
-Settings exported. Hushfacebook couldn't read the file back to check it.	설정을 내보냈어요. Hushfacebook이 파일을 다시 읽어 확인하지는 못했어요.
+Settings exported, but the file couldn't be checked.	내보냈지만 파일을 확인하지 못했어요.
 Share	공유
 That saved file is no longer available.	저장된 파일을 더 이상 사용할 수 없어요.
-The app holding that file is taking too long, so Hushfacebook stopped waiting. Nothing was changed.	파일을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 변경된 내용은 없어요.
-The app holding the last settings file still hasn't answered. Try again later.	마지막 설정 파일을 가진 앱이 아직 응답하지 않았어요. 나중에 다시 시도하세요.
-The app holding the settings file is taking too long, so Hushfacebook stopped waiting. That app may still finish saving it, so check the file before you rely on it.	설정 파일을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 그 앱이 저장을 마칠 수도 있으니 파일을 사용하기 전에 확인하세요.
+That app took too long. Nothing was changed.	앱 응답이 너무 늦어요. 바뀐 건 없어요.
+That app took too long. Check the saved file.	앱 응답이 너무 늦어요. 저장된 파일을 확인하세요.
 The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	%1$s 파일을 삭제하지 못했어요. %2$s에서 삭제한 다음 재개를 다시 탭하세요.
-The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new file.	설정 파일이 저장됐지만 Hushfacebook이 쓴 내용과 일치하지 않아요. 새 파일로 다시 저장하세요.
-There's no app here that can open or share this saved file.	이 저장된 파일을 열거나 공유할 수 있는 앱이 없어요.
+The file doesn't match. Save it again as a new file.	파일이 일치하지 않아요. 새 파일로 다시 저장하세요.
+No app here can open or share this file.	이 파일을 열거나 공유할 앱이 없어요.
 # context: line at the top of a settings page while paused; Lock Facebook keeps working while paused
 Until you resume, every switch but Debug logging and Lock Facebook acts as if it were off. Changes made when you patched stay in.	재개할 때까지 디버그 로그와 Facebook 잠금을 제외한 모든 스위치가 꺼진 것처럼 작동해요. 패치할 때 적용된 변경 사항은 그대로 유지돼요.
 Shows your phone's own emoji instead of Facebook's, or the ones in a font file you choose below. Reactions and stickers don't change. Restart Facebook to see the change.	Facebook 이모티콘 대신 휴대폰 자체 이모티콘이나 아래에서 선택한 글꼴 파일의 이모티콘을 표시해요. 감정 표현과 스티커는 바뀌지 않아요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
@@ -133,14 +134,9 @@ Draws Facebook's text in your phone's font, or in a font file you choose below. 
 Font file	글꼴 파일
 Use your phone's font	휴대폰 글꼴 사용
 Copying the font file	글꼴 파일 복사 중
-That isn't a .ttf or .otf font file. Your font didn't change.	.ttf 또는 .otf 글꼴 파일이 아니에요. 글꼴은 바뀌지 않았어요.
-That font file is over %1$d MB. Your font didn't change.	글꼴 파일이 %1$dMB를 넘어요. 글꼴은 바뀌지 않았어요.
-Android couldn't use that font file. Your font didn't change.	Android에서 이 글꼴 파일을 사용할 수 없어요. 글꼴은 바뀌지 않았어요.
-Couldn't save a copy of that font. Check that the phone has room, then try again.	글꼴 사본을 저장하지 못했어요. 휴대폰에 저장 공간이 있는지 확인한 다음 다시 시도하세요.
-Couldn't open that file. Your font didn't change.	파일을 열지 못했어요. 글꼴은 바뀌지 않았어요.
+Couldn't copy that font. Free up space and try again.	글꼴을 복사하지 못했어요. 공간을 비우고 다시 시도하세요.
 Couldn't go back to your phone's font. Try again.	휴대폰 글꼴로 되돌리지 못했어요. 다시 시도하세요.
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your font didn't change.	글꼴 파일을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 글꼴은 바뀌지 않았어요.
-The app holding the last font file still hasn't answered. Try again later.	마지막 글꼴 파일을 가진 앱이 아직 응답하지 않았어요. 나중에 다시 시도하세요.
+The last app hasn't answered yet. Try again later.	마지막 앱이 응답이 없어요. 나중에 다시 시도하세요.
 Full report saved to %1$s	전체 보고서가 %1$s에 저장되었습니다
 The GPL-3.0 license, plus notices for the projects this is built on	GPL-3.0 라이선스와 이 앱의 기반이 된 프로젝트의 고지 사항
 Hide "People you may know"	"알 수도 있는 사람" 숨기기
@@ -165,7 +161,7 @@ Import	가져오기
 Import settings	설정 가져오기
 Importing settings	설정 가져오는 중
 Licenses	라이선스
-Link expired. Reopen the item and try again.	링크가 만료되었습니다. 항목을 다시 열고 다시 시도하세요.
+Link expired. Reopen the item and try again.	링크가 만료됐어요. 항목을 다시 열어 보세요.
 Links	링크
 Privacy	개인정보
 Material You theme	Material You 테마
@@ -214,13 +210,13 @@ Save folder	저장 폴더
 Save full report	전체 보고서 저장
 Saved to %1$s	%1$s에 저장됨
 Saved to the gallery	갤러리에 저장됨
-Saved to %1$s in lower quality than on Facebook	Facebook보다 낮은 화질로 %1$s에 저장됨
-Saved to the gallery in lower quality than on Facebook	Facebook보다 낮은 화질로 갤러리에 저장됨
+Saved to %1$s in lower quality	낮은 화질로 %1$s에 저장됨
+Saved to the gallery in lower quality	낮은 화질로 갤러리에 저장됨
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the folder, %2$s the smaller file's quality, such as 480p
-Saved to %1$s at %2$s, since the bigger file is over 512 MB	더 큰 파일이 512MB를 넘어서 %1$s에 %2$s 화질로 저장됨
+Saved at %2$s, under 512 MB, to %1$s	%1$s에 %2$s 화질로 저장됨(512MB 미만)
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
-Saved to the gallery at %1$s, since the bigger file is over 512 MB	더 큰 파일이 512MB를 넘어서 갤러리에 %1$s 화질로 저장됨
-Saved. Restart Facebook to see the change.	저장했어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+Saved to the gallery at %1$s, under 512 MB	갤러리에 %1$s 화질로 저장됨(512MB 미만)
+Saved. Restart Facebook to see the change.	저장했어요. Facebook을 다시 시작하세요.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	스위치와 다운로드 설정을 파일로 저장해서 백업하거나 다른 휴대폰으로 옮길 수 있어요. 일시 정지, 디버그 로그, 업데이트 확인은 포함되지 않아요.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
 Check for new Hushfacebook releases	Hushfacebook 새 버전 확인
@@ -244,7 +240,7 @@ Saving the settings file	설정 파일 저장 중
 Saving...	저장하는 중…
 Set when you patched	패치할 때 설정되는 기능
 Settings couldn't open	설정을 열 수 없습니다
-Settings couldn't refresh completely. Reopen settings and try again.	설정이 완전히 새로 고쳐지지 않았습니다. 설정을 다시 열고 다시 시도하세요.
+Couldn't refresh settings. Reopen them and try again.	설정을 새로 고치지 못했어요. 다시 열어 보세요.
 Settings exported.	설정을 내보냈어요.
 Settings imported. %1$d switch changed.	설정을 가져왔어요. 스위치 %1$d개가 바뀌었어요.
 Settings imported. %1$d switches changed.	설정을 가져왔어요. 스위치 %1$d개가 바뀌었어요.
@@ -254,26 +250,25 @@ Stays in while paused	일시 정지 중에 유지되는 기능
 Stories	스토리
 Removes tracking tags like mibextid from links you share or copy. A facebook.com/share/ link is unique to each share, so Facebook can still trace it.	공유하거나 복사하는 링크에서 mibextid 같은 추적 태그를 제거해요. facebook.com/share/ 링크는 공유할 때마다 달라서 Facebook이 여전히 추적할 수 있어요.
 Tap to turn it back on.	탭하여 이것을 다시 활성화하세요.
-That file is too large to be a settings file. Nothing was changed.	설정 파일이라기에는 파일이 너무 커요. 변경된 내용은 없어요.
-That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	읽을 수 있는 텍스트 파일이 아니어서 전송 중에 손상되었을 수 있어요. 변경된 내용은 없어요.
-That file lists a setting twice, so Hushfacebook can't tell which value to use. Nothing was changed.	파일에 같은 설정이 두 번 들어 있어서 Hushfacebook이 어떤 값을 써야 할지 알 수 없어요. 변경된 내용은 없어요.
-That isn't a Hushfacebook settings file. Nothing was changed.	Hushfacebook 설정 파일이 아니에요. 변경된 내용은 없어요.
-That settings file holds a value Hushfacebook can't read. Nothing was changed.	설정 파일에 Hushfacebook이 읽을 수 없는 값이 있어요. 변경된 내용은 없어요.
+That file is too large. Nothing was changed.	파일이 너무 커요. 바뀐 건 없어요.
+That file isn't readable text. Nothing was changed.	읽을 수 있는 텍스트가 아니에요. 바뀐 건 없어요.
+That file lists a setting twice. Nothing was changed.	같은 설정이 두 번 있어요. 바뀐 건 없어요.
+Not a Hushfacebook settings file. Nothing was changed.	Hushfacebook 설정 파일이 아니에요. 바뀐 건 없어요.
+That file has an unreadable value. Nothing was changed.	읽을 수 없는 값이 있어요. 바뀐 건 없어요.
 # context: a settings file refused on import: its word lists, beside one it leaves as it is, take more than the room the two lists share
-The word lists in that file are longer than the two lists have room for. Nothing was changed.	파일의 단어 목록이 두 목록에 들어갈 수 있는 길이보다 길어요. 변경된 내용은 없어요.
-That settings file is damaged or only partly downloaded. Nothing was changed.	설정 파일이 손상되었거나 일부만 다운로드되었어요. 변경된 내용은 없어요.
-That settings file was written by a newer Hushfacebook than this one. Nothing was changed.	이 버전보다 최신 Hushfacebook에서 만든 설정 파일이에요. 변경된 내용은 없어요.
-The diagnostic report couldn't be saved yet. Try again in a moment.	아직 진단 보고서를 저장할 수 없습니다. 잠시 후 다시 시도하세요.
-The diagnostic report couldn't be saved. Try again.	진단 보고서를 저장할 수 없습니다. 다시 시도하세요.
+The word lists are too long. Nothing was changed.	단어 목록이 너무 길어요. 바뀐 건 없어요.
+That file is damaged or cut off. Nothing was changed.	파일이 손상됐거나 잘렸어요. 바뀐 건 없어요.
+Needs a newer Hushfacebook. Nothing was changed.	더 최신 Hushfacebook이 필요해요. 바뀐 건 없어요.
+The report couldn't be saved yet. Try again soon.	보고서를 아직 저장하지 못했어요. 곧 다시 시도하세요.
 The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.	%1$s 파일을 삭제하지 못했어요. Hushfacebook을 다시 켜려면 %2$s에서 삭제하세요.
 Hides friend suggestions between posts and on your own profile.	게시물 사이와 내 프로필의 친구 추천을 숨겨요.
 Hides the row of stories at the top of the feed, including Create story.	"스토리 만들기"를 포함해 피드 상단의 스토리 줄을 숨겨요.
 Hides rows of reels between posts, and the reels Facebook adds where your feed ends.	게시물 사이의 릴스 줄과 피드 끝에 Facebook이 추가하는 릴스를 숨겨요.
-The setting couldn't finish updating. Its saved value is shown.	설정 업데이트를 완료하지 못하였습니다. 저장된 값이 표시됩니다.
+Couldn't update the setting. Showing its saved value.	설정을 업데이트하지 못했어요. 저장된 값을 표시해요.
 There's no diagnostic data to clear.	삭제할 진단 데이터가 없습니다.
 There's no diagnostic data to put back.	복원할 진단 데이터가 없습니다.
 They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	패치할 때 Morphe Manager에서 선택하며, 일시 정지로는 끌 수 없어요. 바꾸려면 다시 패치하세요.
-This phone has no file picker, so there's no way to choose a file here.	이 휴대폰에는 파일 선택기가 없어서 여기에서 파일을 선택할 수 없어요.
+This phone has no file picker.	이 휴대폰에는 파일 선택기가 없어요.
 Try again, or go back to Facebook.	다시 시도하거나 Facebook으로 돌아가세요.
 A change shows the next time you pull down to refresh.	변경 사항은 다음에 아래로 당겨 새로고침할 때 반영돼요.
 Use the system font	시스템 글꼴 사용
@@ -315,8 +310,8 @@ Hide post cards between reels	릴스 사이의 게시물 카드 숨기기
 Hides the carousels of posts Facebook puts between reels, like "Catch up on conversations" from your groups. Off by default.	그룹의 "대화 따라잡기"처럼 Facebook이 릴스 사이에 넣는 게시물 슬라이드를 숨겨요. 기본적으로 꺼져 있어요.
 Only reels from accounts I follow	팔로우하는 계정의 릴스만
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Facebook이 다음에 불러오는 릴스부터 릴스 탭에 팔로우하는 사람과 페이지의 릴스만 표시해요. 탭이 채워지는 데 시간이 더 걸릴 수 있어요. 기본적으로 꺼져 있어요.
-Facebook has no more reels your filters would keep, so these reels aren't filtered for now.	필터 조건에 맞는 릴스가 Facebook에 더 이상 없어서 지금은 이 릴스를 거르지 않아요.
-Hush hid the suggested posts after this, so Home ends here.	Hush가 이후의 추천 게시물을 숨겨서 홈이 여기서 끝나요.
+Filters ran out of reels, so these aren't filtered.	필터에 맞는 릴스가 없어서 이 릴스는 거르지 않아요.
+Home ends here. Suggested posts past it are hidden.	홈은 여기까지예요. 이후 추천 게시물은 숨겼어요.
 Download quality	다운로드 화질
 Choose quality on each save	저장할 때마다 화질 선택
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	릴스의 다운로드 버튼과 동영상의 "휴대폰에 다운로드"를 누르면 먼저 화질 목록이 표시되고, 선택한 화질로 저장해요. 다운로드 화질 설정은 그대로 유지돼요.
@@ -340,7 +335,10 @@ Saved photos will be named %1$s.	저장되는 사진 이름은 %1$s 형식이 �
 File name	파일 이름
 File name set to %1$s.	파일 이름이 %1$s로 설정되었습니다.
 Hide AI-detected reels and videos	AI 감지 릴스 및 동영상 숨기기
-No app on this phone can open the link. The address is %1$s.	이 링크를 열 수 있는 앱이 없습니다. 주소는 %1$s입니다.
+# context: toast when no browser or app takes a link; the address follows on a toast of its own
+No app on this phone can open the link.	이 링크를 열 수 있는 앱이 없어요.
+# context: toast on the Recently watched list for a story saved without the story tray it belongs to, so it has no address
+This story has no link to open.	이 스토리에는 열 수 있는 링크가 없어요.
 Hushfacebook pauses when Facebook restarts.	Facebook을 다시 시작하면 Hushfacebook이 일시 정지돼요.
 Pause, backup and diagnostics	일시 정지, 백업 및 진단
 Updates	업데이트
@@ -549,7 +547,7 @@ Hide reaction counts	감정 표현 수 숨기기
 # context: summary of that row; Preferences and Reaction preferences are the names Facebook's own settings use
 Facebook has its own setting for this. Open Facebook's settings, then Preferences and Reaction preferences.	Facebook 자체 설정이 있어요. Facebook 설정에서 환경설정 > 감정 표현 환경설정을 여세요.
 # context: message shown when Facebook's own settings could not be opened from that row
-Facebook's settings didn't open. You'll find Reaction preferences in its Settings, under Preferences.	Facebook 설정이 열리지 않았어요. 설정의 환경설정 아래에서 감정 표현 환경설정을 찾을 수 있어요.
+Didn't open. See Preferences in Facebook's settings.	열리지 않았어요. Facebook 설정의 환경설정을 보세요.
 # context: title of the list of comment orders, and of its dialog
 Comment order	댓글 순서
 # context: entry of that list: the order Facebook's servers pick, which is what happens without Hushfacebook
@@ -610,7 +608,7 @@ Ignore taps beside the buttons	버튼 옆 탭 무시
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	게시물 아래 줄에서 버튼과 감정 표현 아이콘 사이의 빈 곳을 탭해도 댓글이나 감정 표현을 남긴 사람 목록이 열리지 않아요. 버튼은 이전처럼 작동해요.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
-Hushfacebook settings can't open here. Long-press the Facebook logo instead.	여기서는 Hushfacebook 설정을 열 수 없어요. 대신 Facebook 로고를 길게 누르세요.
+Can't open here. Long-press the Facebook logo instead.	여기선 안 열려요. Facebook 로고를 길게 누르세요.
 # context: switch title under News feed; the row of groups Facebook suggests joining, shown between posts
 Hide suggested groups	추천 그룹 숨기기
 # context: summary of that switch; Discover more groups is the label of Facebook's own button under that row
@@ -779,7 +777,7 @@ Hides posts featuring Meta's AI characters, the chatbots people make with Meta A
 Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Facebook이 직접 감지한 게시물뿐 아니라 작성자가 AI로 만들었다고 표시한 게시물도 숨겨요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
 Return to regular Facebook	일반 Facebook으로 돌아가기
 Restore the normal tabs at the next restart. Your other settings stay saved.	다음에 다시 시작할 때 원래 탭을 복원해요. 다른 설정은 저장된 상태로 남아요.
-Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.	"마켓플레이스만"과 "이벤트만"이 꺼져 있어요. 원래 탭을 복원하려면 Facebook을 다시 시작하세요.
+Marketplace and Events only are off. Restart Facebook.	마켓플레이스만/이벤트만이 꺼졌어요. 다시 시작하세요.
 Couldn't save the change. Try again.	변경 사항을 저장하지 못했어요. 다시 시도하세요.
 Marketplace only chooses the opening tab. Your previous choice stays saved.	"마켓플레이스만"이 시작 탭을 정해요. 이전 선택은 저장된 상태로 남아요.
 # context: summary of the tab rows under Opening Facebook while Events only is on
@@ -848,7 +846,7 @@ The app Android picks	Android가 고르는 앱
 # context: a list entry for an app picked before that's no longer installed; %1$s is its package name
 %1$s (not installed)	%1$s (설치되지 않음)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android는 패치된 Facebook을 Facebook 링크용으로 인증할 수 없어요. 주소를 직접 선택하면 해당 링크가 여기로 와요. 다른 링크 설정은 그대로 유지돼요.
-Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	이 앱의 Android 설정이 열리지 않았어요. Facebook 아이콘에서 앱 정보를 연 다음 "기본으로 열기"를 여세요.
+Settings didn't open. Try Facebook's App info.	열리지 않았어요. Facebook 앱 정보를 열어 보세요.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
 Meta App Manager	Meta App Manager
 # context: that row once Facebook's web addresses go to this app
@@ -856,7 +854,7 @@ Facebook's web addresses open here now.	이제 Facebook 웹 주소가 여기에�
 # context: that row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Meta App Manager can claim Facebook's web addresses for itself, so their links skip this app. Tap, turn off Open supported links there, then recheck Supported links above.	Meta App Manager가 Facebook 웹 주소를 가져가서 해당 링크가 이 앱을 건너뛸 수 있어요. 탭한 다음 거기에서 "지원되는 링크 열기"를 끄고, 위의 "지원되는 링크"를 다시 확인하세요.
 # context: message when Android's page for Meta App Manager doesn't open; "Open by default" is Android's page name
-Meta App Manager's settings didn't open. Find it in Android's app list with system apps shown, then Open by default.	Meta App Manager 설정이 열리지 않았어요. 시스템 앱을 표시한 상태로 Android 앱 목록에서 찾은 다음 "기본으로 열기"를 여세요.
+Didn't open. Find Meta App Manager among system apps.	안 열렸어요. 시스템 앱에서 Meta App Manager를 찾으세요.
 # context: title of a row under Links; Messenger is the name of Meta's app, keep it as is
 Messenger	Messenger
 # context: title of a row under Links; Instagram is the name of Meta's app, keep it as is
@@ -866,9 +864,9 @@ Messenger can claim facebook.com and m.me links for itself, which turns this app
 # context: the Instagram row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Instagram can claim facebook.com links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	Instagram이 facebook.com 링크를 가져가면 이 앱의 링크 스위치가 다시 꺼져요. 탭한 다음 거기에서 "지원되는 링크 열기"를 끄고(최신 Android에서는 "브라우저에서" 선택), 위의 "지원되는 링크"를 다시 확인하세요.
 # context: message when Android's page for Messenger doesn't open; "App info" and "Open by default" are Android's page names
-Messenger's settings didn't open. Open App info from Messenger's icon, then Open by default.	메신저 설정이 열리지 않았어요. 메신저 아이콘에서 앱 정보를 연 다음 "기본으로 열기"를 여세요.
+Settings didn't open. Try Messenger's App info.	열리지 않았어요. 메신저 앱 정보를 열어 보세요.
 # context: message when Android's page for Instagram doesn't open; "App info" and "Open by default" are Android's page names
-Instagram's settings didn't open. Open App info from Instagram's icon, then Open by default.	Instagram 설정이 열리지 않았어요. Instagram 아이콘에서 앱 정보를 연 다음 "기본으로 열기"를 여세요.
+Settings didn't open. Try Instagram's App info.	열리지 않았어요. Instagram 앱 정보를 열어 보세요.
 # context: the Messenger row's description once both addresses open in this app; keep facebook.com and m.me as is
 facebook.com and m.me links open here now.	이제 facebook.com과 m.me 링크가 여기에서 열려요.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
@@ -878,9 +876,9 @@ facebook.com links open here now.	이제 facebook.com 링크가 여기에서 열
 # context: that row's description once the addresses that app (%1$s) held open in this app
 The addresses %1$s held open here now.	이제 %1$s 앱이 가져갔던 주소가 여기에서 열려요.
 # context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
-%1$s's settings didn't open. Open App info from its icon, then Open by default.	%1$s 설정이 열리지 않았어요. 앱 아이콘에서 앱 정보를 연 다음 "기본으로 열기"를 여세요.
+Settings didn't open. Try its App info.	열리지 않았어요. 앱 정보를 열어 보세요.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
-Saving... To cancel, open Downloads in Hushfacebook settings.	저장하는 중… 취소하려면 Hushfacebook 설정에서 다운로드를 여세요.
+Saving... Cancel it in Hushfacebook Downloads.	저장하는 중… 다운로드에서 취소할 수 있어요.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
 Turn off double tap to like	두 번 탭하여 좋아요 표시 비활성화
 # context: summary of that switch; Like is the name of Facebook's own button, as Facebook shows it in this language
@@ -941,7 +939,7 @@ With the switch above on, only a hold on the right third of a reel plays it at d
 Hold a feed video for 2x	피드 동영상을 길게 눌러 2배속
 # context: summary of that switch; Watch is Facebook's video tab, keep its name; the switches above are Hold a reel for 2x and Only on the right edge
 Holding a video in the feed or in Watch plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the video to go back. It works without the switches above.	피드나 Watch의 동영상을 누르고 있는 동안 2배속으로 재생해요. 손을 떼기 전에 아래로 당기면 2배속이 유지되고, 원래대로 돌아가려면 동영상을 탭하세요. 위 스위치 없이도 작동해요.
-Locked at 2x. Tap the video to go back.	2배속으로 고정됐어요. 원래대로 돌아가려면 동영상을 탭하세요.
+Locked at 2x. Tap the video to go back.	2배속으로 고정됐어요. 동영상을 탭하면 돌아가요.
 Hide the pull down to lock hint	아래로 당겨 고정 안내 숨기기
 Hide the 2x popups	2배속 팝업 숨기기
 Holding a video for 2x shows no pill at all, so no "Speed: 2x", "Release to lock" or "Locked at 2x speed", and feed videos drop the "2x speed" tip. The hold and the lock still work.	동영상을 눌러 2배속으로 재생할 때 "속도: 2x", "손을 떼면 고정", "2배속으로 고정됨" 같은 알약 모양 표시가 전혀 나타나지 않고, 피드 동영상의 "2배속" 팁도 사라져요. 길게 누르기와 고정은 그대로 작동해요.
@@ -998,11 +996,11 @@ Test the Messenger link	메신저 연결 테스트
 # context: summary of that row; Debug logging is the switch's name as this table gives it
 Checks now whether Facebook can reach Messenger, the way it does at startup, and shows each result. Appears while Debug logging is on.	시작할 때처럼 Facebook이 메신저에 연결할 수 있는지 지금 확인하고 각 결과를 보여 줘요. 디버그 로그가 켜져 있을 때 표시돼요.
 # context: toast when the test can't begin
-The Messenger link test couldn't start. Try again.	메신저 연결 테스트를 시작하지 못했어요. 다시 시도하세요.
+The Messenger link test couldn't start. Try again.	메신저 연결 테스트를 시작 못 했어요. 다시 시도하세요.
 # context: toast on a build without the test
 This build can't run the Messenger link test.	이 빌드에서는 메신저 연결 테스트를 실행할 수 없어요.
 # context: toast when Facebook has no signed-in account
-No signed-in account to test with. Sign in to Facebook and try again.	테스트할 로그인 계정이 없어요. Facebook에 로그인하고 다시 시도하세요.
+No account signed in. Sign in and try again.	로그인한 계정이 없어요. 로그인하고 다시 시도하세요.
 # context: toast with the test's result; each placeholder is one of: answered, no answer, failed (...)
 Opt-out read: %1$s. Triggered read: %2$s.	수신 거부 읽기: %1$s. 트리거 읽기: %2$s.
 # context: a read's result in that toast
@@ -1042,9 +1040,9 @@ Not in this build: %1$s. Morphe Manager selects it by default. Patch again with 
 # context: that row's summary once opened, several patches missing; the placeholder is their English names joined as a list
 Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	이 빌드에 없는 패치: %1$s. Morphe Manager에서 기본으로 선택되는 패치예요. 해당 기능을 사용하려면 이 패치들을 선택하고 다시 패치하세요.
 # context: Toast at the end of a video save whose file uses a codec WhatsApp and some video editors can't open (AV1, VP9, HEVC or xHE-AAC). A notification with a button to the fix is showing too. Keep it short: Android shows two lines at most.
-Saved, but WhatsApp and some editors may not accept it	저장됐지만 WhatsApp과 일부 편집기에서 열리지 않을 수 있음
+Saved, but WhatsApp and some editors may not accept it	저장됨. WhatsApp 등 일부 앱에서 안 열릴 수 있음
 # context: Toast at the end of a video save whose file WhatsApp may not open, when no notification can be shown. Downloads is the section of Hushfacebook settings with the fix. Two lines at most.
-Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.	저장됐지만 WhatsApp에서 열리지 않을 수 있어요. 해결하려면 Hushfacebook 설정에서 다운로드를 여세요.
+Saved, but WhatsApp may refuse it. Fix in Downloads.	저장됨. WhatsApp이 거부할 수 있어요. 다운로드 참고.
 # context: Second line of the notification after such a save. %1$s is the switch's name, Save videos other apps can open. They: WhatsApp and the editors.
 Turn on %1$s to save videos that WhatsApp and these editors accept.	WhatsApp과 이러한 편집기에서 열리는 동영상으로 저장하려면 "%1$s" 스위치를 켜세요.
 # context: Title of the notification after a video save whose file uses a codec WhatsApp and some video editors can't open.
@@ -1205,7 +1203,7 @@ The ID of the app that gets the links, such as %1$s for YTDLnis or %2$s for Seal
 # context: Hint in the send-to app field
 App ID	앱 ID
 # context: Toast when what was typed in the send-to app row isn't a package name; %1$s is what was typed
-%1$s isn't a valid app ID, so the app stays as it was.	"%1$s" 값은 올바른 앱 ID가 아니어서 앱이 바뀌지 않았어요.
+%1$s isn't a valid app ID.	%1$s 값은 올바른 앱 ID가 아니에요.
 # context: Summary of the send-to app row with no app named
 Android asks which app each time.	Android가 매번 앱을 물어봐요.
 # context: Summary of the send-to app row; %1$s is the package name
@@ -1319,8 +1317,8 @@ Takes out the empty band some phones show above a listing's top row, like Pixels
 # context: the Save Facebook's notification sound row under Notifications and its toasts (#83)
 Save Facebook's notification sound	Facebook 알림음 저장
 Adds Facebook's chime to your phone's notification sounds, for categories set to None. Then pick it in Android's notification settings for Facebook, under Sound.	알림음이 "없음"으로 설정된 카테고리를 위해 Facebook 알림음을 휴대폰 알림음에 추가해요. 그런 다음 Facebook의 Android 알림 설정에서 소리 아래에서 선택하세요.
-Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification settings for Facebook.	Notifications 폴더에 %1$s 파일로 저장했어요. Facebook의 Android 알림 설정에서 소리 아래에서 선택하세요.
-%1$s is already in your notification sounds.	%1$s 파일이 이미 알림음에 있어요.
+Saved to Notifications. Pick it under Sound.	Notifications에 저장했어요. 소리에서 고르세요.
+It's already in your notification sounds.	이미 알림음에 있어요.
 This build has no notification sound to save.	이 빌드에는 저장할 알림음이 없어요.
 Couldn't save the sound. Try again.	알림음을 저장하지 못했어요. 다시 시도하세요.
 # context: switch title on the Feed page; the composer row is the "What's on your mind?" box at the top of Home where a post starts
@@ -1396,7 +1394,7 @@ Save all photos	사진 모두 저장
 # context: menu item in a post's three-dot menu that saves every video of a post with several videos
 Save all videos	동영상 모두 저장
 # context: short message shown when the photos of a post could not start saving
-Couldn't save this post's photos. Try again in a moment.	이 게시물의 사진을 저장하지 못했어요. 잠시 후 다시 시도하세요.
+Couldn't save the photos. Try again in a moment.	사진을 저장하지 못했어요. 잠시 후 다시 시도하세요.
 # context: row in a comment's long-press sheet that saves the GIF the comment holds; keep it short like Save photo
 Save GIF	GIF 저장
 # context: message after a tap on Save GIF when the save didn't start
@@ -1404,8 +1402,7 @@ Couldn't save this GIF. Try again in a moment.	이 GIF를 저장하지 못했어
 Couldn't save this photo. Try again in a moment.	이 사진을 저장하지 못했어요. 잠시 후 다시 시도하세요.
 # context: sentence added after the summary of the Save any photo switch; Save GIF is the row's name, keep it as translated for that row
 A GIF comment gets Save GIF when you long-press it.	GIF 댓글을 길게 누르면 "GIF 저장"이 표시돼요.
-Couldn't save this story's photo. Try again in a moment.	이 스토리의 사진을 저장하지 못했어요. 잠시 후 다시 시도하세요.
-Too many saves at once. Try again when one finishes.	동시에 저장하는 항목이 너무 많아요. 하나가 끝나면 다시 시도하세요.
+Too many saves at once. Try again when one finishes.	저장이 너무 많아요. 하나가 끝나면 다시 시도하세요.
 # context: settings switch under Block Instant Games ads that makes a game's rewarded ad count as watched
 Answer rewarded game ads as watched	보상형 게임 광고를 시청한 것으로 처리
 # context: description under that switch
@@ -1475,7 +1472,7 @@ Download the video you copied?	복사한 동영상을 다운로드할까요?
 # context: button of that dialog that declines; the same link is never offered again
 No thanks	괜찮아요
 # context: toast when a copied share link couldn't be followed to a video, so Facebook opened the link itself
-Couldn't find the video in that link, so it opened in Facebook instead.	링크에서 동영상을 찾지 못해서 대신 Facebook에서 열었어요.
+No video found in that link, so it opened in Facebook.	링크에 동영상이 없어서 Facebook에서 열었어요.
 # context: toast when Download on a copied link opens the video first, so Facebook loads it and the save can start
 Opening the video to save it	저장하려고 동영상을 여는 중
 # context: switch title under Stories, View stories anonymously's second switch; it adds an eye button over each story
@@ -1535,7 +1532,7 @@ A few seconds after you leave Facebook, it closes all the way and leaves your re
 # context: summary of the Lock Facebook switch; the time below is the Lock after row under it
 Facebook asks for your fingerprint, face or screen lock at startup and when you return after the time below. Your phone needs a screen lock.	Facebook을 시작할 때와 아래 시간이 지난 후 돌아올 때 지문, 얼굴 또는 화면 잠금을 요청해요. 휴대폰에 화면 잠금이 설정되어 있어야 해요.
 # context: toast when Lock Facebook is turned on and the phone has no screen lock to ask for
-Set a screen lock in your phone's settings first, so Facebook has something to ask for.	Facebook이 잠금 해제를 요청할 수 있도록 먼저 휴대폰 설정에서 화면 잠금을 설정하세요.
+Set a screen lock in your phone's settings first.	먼저 휴대폰 설정에서 화면 잠금을 설정하세요.
 Lock Facebook needs Android 10 or newer.	Facebook 잠금은 Android 10 이상이 필요해요.
 # context: title of the row and list that picks how long Facebook may be away before it locks
 Lock after	잠금 시간
@@ -1792,7 +1789,7 @@ A diagnostic report is already being exported.	진단 보고서를 이미 내보
 Copying diagnostic report...	진단 보고서 복사 중…
 Diagnostic report copied.	진단 보고서를 복사했어요.
 Diagnostic report saved.	진단 보고서가 저장되었습니다.
-Font file cleared. Restart Facebook to apply the font change.	글꼴 파일을 지웠어요. 글꼴 변경 사항을 적용하려면 Facebook을 다시 시작하세요.
+Font cleared. Restart Facebook to apply it.	글꼴을 지웠어요. Facebook을 다시 시작하세요.
 Last save	마지막 저장
 Line %1$d can't be saved. Check its length or use the profile or Page ID, then save again.	%1$d번째 줄을 저장할 수 없어요. 길이를 확인하거나 프로필 또는 페이지 ID를 사용한 다음 다시 저장하세요.
 No file chosen. Choose a .ttf or .otf font file of up to %1$d MB.	선택한 파일이 없어요. 최대 %1$dMB의 .ttf 또는 .otf 글꼴 파일을 선택하세요.
@@ -1800,17 +1797,15 @@ Removes the saved font file. Restart Facebook to use your phone's font.	저장�
 Removes the saved font file. Use the system font stays off.	저장된 글꼴 파일을 삭제해요. "시스템 글꼴 사용"은 꺼진 상태로 유지돼요.
 Saving diagnostic report...	진단 보고서를 저장하는 중...
 Selected %1$s. Font changes apply after restarting Facebook.	%1$s 파일을 선택했어요. 글꼴 변경 사항은 Facebook을 다시 시작한 후 적용돼요.
-Selected %1$s. Restart Facebook to apply the font change.	%1$s 파일을 선택했어요. 글꼴 변경 사항을 적용하려면 Facebook을 다시 시작하세요.
-Selected %1$s. Turn on Use the system font and restart Facebook to use it.	%1$s 파일을 선택했어요. 사용하려면 "시스템 글꼴 사용"을 켜고 Facebook을 다시 시작하세요.
+Selected. Turn on Use the system font, then restart.	선택했어요. "시스템 글꼴 사용"을 켜고 재시작하세요.
 Selected %1$s. Use the system font is off. Turn it on and restart Facebook to use this file.	%1$s 파일을 선택했어요. "시스템 글꼴 사용"이 꺼져 있어요. 이 파일을 사용하려면 켜고 Facebook을 다시 시작하세요.
-The diagnostic report couldn't be copied. Try again.	진단 보고서를 복사하지 못했어요. 다시 시도하세요.
 The list holds up to %1$d people, Pages or sites. Remove some, then save again.	목록에는 사람, 페이지, 사이트를 최대 %1$d개까지 넣을 수 있어요. 일부를 삭제한 다음 다시 저장하세요.
 The photo wasn't saved. Try again.	사진이 저장되지 않았어요. 다시 시도하세요.
 The report couldn't be copied. Try again.	보고서를 복사하지 못했어요. 다시 시도하세요.
 The report couldn't be saved. Try again.	보고서를 저장하지 못했어요. 다시 시도하세요.
 The saved copy of %1$s is missing. Choose the file again.	저장된 %1$s 사본이 없어요. 파일을 다시 선택하세요.
 The video wasn't saved. Try again.	동영상이 저장되지 않았어요. 다시 시도하세요.
-This list needs more room than it has. Shorten it, then save again.	이 목록에 필요한 공간이 부족해요. 목록을 줄인 다음 다시 저장하세요.
+This list is too long. Shorten it, then save again.	목록이 너무 길어요. 줄인 뒤 다시 저장하세요.
 Your settings already match that file, so nothing will change.	설정이 이미 파일과 같아서 바뀌는 것이 없어요.
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook이 종료된 후 이 페이지에서 다시 열려요.
@@ -1820,19 +1815,19 @@ Restart Facebook	Facebook 다시 시작
 Report a problem	문제 신고하기
 Opens a GitHub report with your versions and settings filled in. Add what happened.	버전과 설정이 미리 채워진 GitHub 신고를 엽니다. 무슨 일이 있었는지 적어 주세요.
 # context: toast and Last save row: a save failed for want of a connection
-The connection failed. Check your internet and try again.	연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.
+The connection failed. Check your internet and try again.	연결하지 못했어요. 인터넷을 확인하고 다시 시도하세요.
 # context: toast and Last save row: the server answered a save with an error, not the file
-Facebook's server didn't send the file. Try again in a moment.	Facebook 서버가 파일을 보내지 않았어요. 잠시 후 다시 시도하세요.
+Facebook didn't send the file. Try again in a moment.	Facebook이 파일을 안 보냈어요. 곧 다시 시도하세요.
 # context: toast and Last save row: the file a save fetched came empty or cut short
-The download ended before the whole file arrived. Try again.	파일을 모두 받기 전에 다운로드가 끝났어요. 다시 시도하세요.
+The download was cut short. Try again.	다운로드가 중간에 끊겼어요. 다시 시도하세요.
 # context: toast and Last save row: a save's work file couldn't be written, for a reason the phone didn't give
-Your phone couldn't write the file. Check your free space and try again.	휴대폰에서 파일을 쓰지 못했어요. 여유 공간을 확인하고 다시 시도하세요.
+Couldn't write the file. Free up space and try again.	파일을 쓰지 못했어요. 공간을 비우고 다시 시도하세요.
 # context: toast and Last save row: the phone was measured and has too little free space for a save
-Not enough free space to save this. Free some up and try again.	저장할 여유 공간이 부족해요. 공간을 확보한 다음 다시 시도하세요.
+Not enough space. Free some up and try again.	공간이 부족해요. 공간을 비우고 다시 시도하세요.
 # context: toast and Last save row: a video's picture and sound couldn't be converted or joined; Download quality is the setting's name
-Your phone couldn't put this video together. Try another Download quality.	휴대폰에서 이 동영상을 합치지 못했어요. 다른 다운로드 화질을 선택해 보세요.
+Couldn't assemble the video. Try another quality.	동영상을 합치지 못했어요. 다른 화질을 골라 보세요.
 # context: toast and Last save row: the gallery refused a finished photo or video
-The file couldn't be copied into your phone's gallery. Try again in a moment.	파일을 휴대폰 갤러리에 복사하지 못했어요. 잠시 후 다시 시도하세요.
+Couldn't add it to your gallery. Try again soon.	갤러리에 추가하지 못했어요. 잠시 후 다시 시도하세요.
 # context: title of a switch on the Menu settings page: whether the Hushfacebook settings shortcut shows when you hold Facebook's launcher icon
 Settings shortcut on the app icon	앱 아이콘의 설정 바로가기
 # context: title of a switch on the Menu settings page: whether a long press on the Facebook logo opens the Hushfacebook settings
@@ -2051,7 +2046,7 @@ Open in another app	다른 앱에서 열기
 # context: title of Android's app chooser, shown over the apps that can play a video
 Open the video with	동영상을 열 앱
 # context: toast when the video has no single file to hand to another app
-Couldn't find a file for this video. Play it for a moment, then try again.	이 동영상의 파일을 찾지 못했어요. 잠시 재생한 다음 다시 시도하세요.
+No video file yet. Play it a moment and try again.	아직 동영상 파일이 없어요. 잠시 재생해 보세요.
 # context: toast when Android has no app that plays a video file
 No app on this phone can open this video	이 휴대폰에 이 동영상을 열 수 있는 앱이 없음
 New	새로 추가됨
@@ -2258,24 +2253,12 @@ The saved copy of %1$s is missing. Choose the picture again.	저장된 %1$s 사�
 Selected %1$s. It shows at the top of Home in place of your words and Facebook's logo.	%1$s 파일을 선택했어요. 홈 상단에 내 문구와 Facebook 로고 대신 표시돼요.
 # context: summary under Home header picture while the picked picture is copied
 Copying the picture	사진 복사 중
-# context: toast after a picture is picked; %1$s is the picked file's name
-Selected %1$s. Restart Facebook to see it at the top of Home.	%1$s 파일을 선택했어요. 홈 상단에서 보려면 Facebook을 다시 시작하세요.
-# context: toast when the picked file isn't a picture
-That isn't a picture Android can open. The top of Home didn't change.	Android에서 열 수 있는 사진이 아니에요. 홈 상단은 바뀌지 않았어요.
-# context: toast when the picked picture is too large; %1$d is the limit in megabytes
-That picture is over %1$d MB. The top of Home didn't change.	사진이 %1$dMB를 넘어요. 홈 상단은 바뀌지 않았어요.
 # context: toast when the picture's copy can't be written
-Couldn't save a copy of that picture. Check that the phone has room, then try again.	사진 사본을 저장하지 못했어요. 휴대폰에 저장 공간이 있는지 확인한 다음 다시 시도하세요.
-# context: toast when the picked file can't be read
-Couldn't open that file. The top of Home didn't change.	파일을 열지 못했어요. 홈 상단은 바뀌지 않았어요.
+Couldn't copy that picture. Free up space and try again.	사진을 복사하지 못했어요. 공간을 비우고 다시 시도하세요.
 # context: toast after Remove the header picture
-Header picture removed. Restart Facebook to see the change.	상단 사진을 삭제했어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+Header picture removed. Restart Facebook.	상단 사진을 삭제했어요. Facebook을 다시 시작하세요.
 # context: toast when Remove the header picture couldn't save
 Couldn't remove the header picture. Try again.	상단 사진을 삭제하지 못했어요. 다시 시도하세요.
-# context: toast when the app holding the picked picture stalls
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The top of Home didn't change.	사진을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 홈 상단은 바뀌지 않았어요.
-# context: toast when a tap on Home header picture comes while the last stalled app still holds a worker
-The app holding the last picture still hasn't answered. Try again later.	마지막 사진을 가진 앱이 아직 응답하지 않았어요. 나중에 다시 시도하세요.
 Inline feed video controls	피드 동영상 재생 컨트롤
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	피드 동영상에 재생/일시 정지 버튼을 추가해요. 전체 화면으로 열려면 동영상 자체를 탭하세요. 광고는 자체 컨트롤을 유지해요. "탭하여 재생"도 켜져 있으면 버튼이 표시될 수 있도록 Facebook 자체 "자동 재생" 설정은 설정한 그대로 유지되고, 동영상은 여전히 탭할 때까지 기다려요.
 Play feed video	피드 동영상 재생
@@ -2567,7 +2550,7 @@ Remove %1$s	%1$s 삭제
 # context: line under the Recently watched list, next to its Undo button, after one entry was removed; %1$s is that row's title
 Removed %1$s	%1$s 삭제됨
 # context: toast when Undo can't put a removed entry back
-It wasn't put back. It was watched again since, or its time on the list is up.	복원하지 못했어요. 그 사이에 다시 시청했거나 목록 보관 기간이 끝났어요.
+Couldn't put it back. It was watched again or expired.	복원하지 못했어요. 다시 봤거나 기간이 끝났어요.
 # context: import preview and toast; Recently watched is the list's name
 Recently watched will keep entries until you clear them.	최근 시청이 지울 때까지 항목을 보관해요.
 # context: import preview and toast; Recently watched is the list's name and %1$s is 7 days or 30 days
@@ -2718,13 +2701,11 @@ Friends no longer on your list	더 이상 목록에 없는 친구
 # context: summary of that row
 People who were on your friends list one time you scrolled it to the end and weren't the next. Tap one to open their profile.	친구 목록을 끝까지 스크롤했을 때는 있었지만 다음번에는 없던 사람들이에요. 누르면 프로필이 열려요.
 # context: toast the first time your friends list is kept; %1$d is how many friends are on it
-Hushfacebook kept a copy of your %1$d friends. Next time you scroll the list to its end, it tells you who's no longer on it.	Hushfacebook이 친구 %1$d명의 사본을 보관했어요. 다음에 목록을 끝까지 스크롤하면 더 이상 목록에 없는 사람을 알려 줘요.
+Saved a list of %1$d friends to spot who drops off.	친구 %1$d명을 저장했어요. 빠진 사람을 알려 드려요.
 # context: toast; %1$s is one person's name
-%1$s is no longer on your friends list.	%1$s님이 더 이상 친구 목록에 없어요.
-# context: toast; %1$s is two or three people's names separated by commas
-No longer on your friends list: %1$s.	더 이상 친구 목록에 없음: %1$s.
+%1$s dropped off your friends list.	%1$s님이 친구 목록에서 빠졌어요.
 # context: toast; %1$s is three people's names separated by commas, %2$d how many other people
-No longer on your friends list: %1$s and %2$d more.	더 이상 친구 목록에 없음: %1$s 외 %2$d명.
+%1$s and %2$d more dropped off your list.	%1$s 외 %2$d명이 목록에서 빠졌어요.
 # context: toast when tapping a person in that list doesn't open their profile
 Their profile can't open here.	여기서는 프로필을 열 수 없어요.
 # context: shown in place of a person's name when Facebook gave none
@@ -2838,7 +2819,7 @@ Hide pictures on the Blocked list	차단 목록의 사진 숨기기
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Facebook 설정의 차단 페이지에서 차단한 사람이 프로필 사진 없이 표시돼요. 이미 열려 있으면 페이지를 다시 여세요.
 Hide Up next on videos	동영상의 다음 동영상 숨기기
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	피드에서 연 동영상 하단의 다음 동영상(UP NEXT) 바와 그 자리를 위한 빈 공간을 없애서 탐색 막대가 맨 아래에 있도록 해요. 변경 사항은 다음에 여는 동영상부터 적용돼요.
-Icons look soft on this screen. Repatch with the 120-480dpi bundle.	이 화면에서 아이콘이 흐릿하게 보여요. 120-480dpi 번들로 다시 패치하세요.
+Icons look soft. Repatch with the 120-480dpi bundle.	아이콘이 흐려요. 120-480dpi 번들로 다시 패치하세요.
 Icons look soft on this screen	이 화면에서 아이콘이 흐릿하게 보임
 The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	패치한 Facebook에 이 화면용 이미지가 없어서 일부 아이콘이 확대되어 있어요. 모든 화면용 이미지가 있는 APKMirror의 (arm64-v8a) (120-480dpi) 번들로 Facebook을 다시 패치하세요.
 Let each post come back once	각 게시물 한 번 더 표시
@@ -3009,10 +2990,10 @@ While the search box holds words, comments without them are hidden. Clearing the
 Queue reel saves	릴스 저장 대기열
 Each reel you tap Download on joins a queue that saves one reel at a time in the background. Pause or cancel it from its notification or from Downloads here. A reel already in the queue is skipped, and one that fails gets one more try. The queue lasts until Facebook closes. Hold Download to save that reel and the ones after it, 10 to 150 at a time.	다운로드를 탭한 릴스가 대기열에 추가되어 백그라운드에서 한 번에 하나씩 저장돼요. 알림이나 여기의 다운로드에서 일시 정지하거나 취소할 수 있어요. 이미 대기열에 있는 릴스는 건너뛰고, 실패한 릴스는 한 번 더 시도해요. 대기열은 Facebook이 종료될 때까지 유지돼요. 다운로드를 길게 누르면 해당 릴스와 그 뒤의 릴스를 한 번에 10~150개씩 저장해요.
 Added to the reel queue	릴스 대기열에 추가됨
-Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings.	릴스 대기열에 추가했어요. 일시 정지하거나 취소하려면 Hushfacebook 설정에서 다운로드를 여세요.
+Added to the reel queue. See Hushfacebook Downloads.	릴스 대기열에 추가했어요. 다운로드에서 확인하세요.
 Already in the reel queue	이미 릴스 대기열에 있음
 That reel is already saved	이미 저장된 릴스임
-The reel queue is full. Try again when it's shorter.	릴스 대기열이 가득 찼어요. 대기열이 줄어든 후 다시 시도하세요.
+The reel queue is full. Try again when it's shorter.	릴스 대기열이 가득 찼어요. 줄어든 뒤 다시 시도하세요.
 Saving queued reels	대기열 릴스 저장 중
 Reel queue paused	릴스 대기열 일시 정지됨
 Reel queue done	릴스 대기열 완료
@@ -3021,9 +3002,9 @@ Reel queue canceled	릴스 대기열 취소됨
 Cancel the reel queue	릴스 대기열 취소
 Save this reel and the ones after it	이 릴스와 이후 릴스 저장
 %1$d reels	릴스 %1$d개
-Going through %1$d reels for the reel queue. Hold Download again or cancel the queue to stop.	릴스 대기열에 넣을 릴스 %1$d개를 살펴보는 중이에요. 멈추려면 다운로드를 다시 길게 누르거나 대기열을 취소하세요.
+Queuing %1$d reels. Hold Download again to stop.	릴스 %1$d개 추가 중. 다운로드를 길게 누르면 멈춰요.
 Put %1$d reels in the reel queue	릴스 %1$d개를 대기열에 넣음
-No more reels came. %1$d went in the reel queue.	더 이상 불러올 릴스가 없어요. 릴스 %1$d개를 대기열에 넣었어요.
+No more reels came. %1$d went in the reel queue.	더 이상 릴스가 없어요. %1$d개를 대기열에 넣었어요.
 Stopped going through reels	릴스 살펴보기를 멈춤
 Reel from %1$s	%1$s 님의 릴스
 Reel %1$d	릴스 %1$d
@@ -3107,11 +3088,11 @@ Brings back the switches and choices you had before the last reset.	마지막 �
 Couldn't reset the settings. Nothing was changed.	설정을 초기화하지 못했어요. 변경된 내용은 없어요.
 Your settings already match a new install.	설정이 이미 새로 설치한 상태와 같아요.
 Resetting settings	설정 초기화 중
-Settings reset. Undo the reset puts yours back.	설정을 초기화했어요. "초기화 실행 취소"로 이전 설정을 되돌릴 수 있어요.
+Settings reset. Undo the reset puts yours back.	초기화했어요. "초기화 실행 취소"로 되돌릴 수 있어요.
 Couldn't undo the reset. Nothing was changed.	초기화를 실행 취소하지 못했어요. 변경된 내용은 없어요.
 Putting your settings back	설정을 되돌리는 중
-Your settings are back the way they were before the reset.	설정이 초기화 전 상태로 돌아왔어요.
-Couldn't finish, and couldn't put back the settings you had. Check the switches on this screen.	완료하지 못했고, 이전 설정도 되돌리지 못했어요. 이 화면의 스위치를 확인하세요.
+Your settings are back as before the reset.	설정이 초기화 전 상태로 돌아왔어요.
+Couldn't finish or undo. Check your switches.	완료도 되돌리기도 못했어요. 스위치를 확인하세요.
 Show every reaction on comments	댓글의 모든 감정 표현 표시
 Where Facebook shows only a comment's top reaction next to its count, keeps Like, Reply and every reaction instead. A change shows on the comments drawn after it.	Facebook이 댓글 수 옆에 가장 많은 감정 표현만 표시하는 곳에서 좋아요, 답글 달기, 모든 감정 표현을 대신 유지해요. 변경 사항은 이후에 표시되는 댓글부터 적용돼요.
 Move seen stories to the end	본 스토리를 맨 뒤로 이동
@@ -3127,7 +3108,7 @@ React to this story?	이 스토리에 감정 표현을 남길까요?
 # context: In-app proxy, an HTTP proxy address (host:port) Facebook's connections go through
 In-app proxy	앱 내 프록시
 The address and port of an HTTP proxy for Facebook's connections, like %1$s. The local proxy port of a VLESS or V2Ray app such as v2rayNG works here. Leave it blank to connect the way your phone does.	Facebook 연결에 사용할 HTTP 프록시의 주소와 포트예요(예: %1$s). v2rayNG 같은 VLESS 또는 V2Ray 앱의 로컬 프록시 포트도 사용할 수 있어요. 휴대폰과 같은 방식으로 연결하려면 비워 두세요.
-Type an HTTP proxy's address and port, like %1$s.	HTTP 프록시의 주소와 포트를 입력하세요(예: %1$s).
+Type a proxy as host:port, like %1$s.	host:port로 입력하세요(예: %1$s).
 Facebook connects the way your phone does. Type a proxy's address and port to send its connections through it.	Facebook이 휴대폰과 같은 방식으로 연결돼요. 연결을 프록시로 보내려면 프록시 주소와 포트를 입력하세요.
 Facebook's connections go through the proxy at %1$s.	Facebook 연결이 %1$s 프록시를 거쳐요.
 # context: switch title on the Downloads page; on, a tap on a download button asks first
@@ -3150,27 +3131,23 @@ Selected %1$s. Emoji changes apply after restarting Facebook.	%1$s 파일을 선
 # context: under Emoji font file while the switch is off; %1$s is the file's name
 Selected %1$s. Use the phone's emoji is off. Turn it on and restart Facebook to use this file.	%1$s 파일을 선택했어요. "휴대폰 이모티콘 사용"이 꺼져 있어요. 이 파일을 사용하려면 이 스위치를 켜고 Facebook을 다시 시작하세요.
 # context: toast after an emoji font is picked; %1$s is the file's name
-Selected %1$s. Restart Facebook to apply the emoji change.	%1$s 파일을 선택했어요. 이모티콘 변경 사항을 적용하려면 Facebook을 다시 시작하세요.
+%1$s selected. Restart Facebook.	%1$s 선택됨. Facebook을 재시작하세요.
 # context: toast after an emoji font is picked while the switch is off; %1$s is the file's name
-Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.	%1$s 파일을 선택했어요. 사용하려면 "휴대폰 이모티콘 사용"을 켜고 Facebook을 다시 시작하세요.
+Selected. Turn on Use the phone's emoji, then restart.	선택했어요. "휴대폰 이모티콘 사용"을 켜고 재시작하세요.
 # context: under Emoji font file while the picked file is copied
 Copying the emoji font file	이모티콘 글꼴 파일 복사 중
 # context: toast when the file picked as an emoji font isn't a font
-That isn't a .ttf or .otf font file. Your emoji didn't change.	.ttf 또는 .otf 글꼴 파일이 아니에요. 이모티콘은 바뀌지 않았어요.
+That isn't a .ttf or .otf font. Nothing was changed.	.ttf 또는 .otf 글꼴이 아니에요. 바뀐 건 없어요.
 # context: toast when the emoji font is too large; %1$d is a number of megabytes
-That font file is over %1$d MB. Your emoji didn't change.	글꼴 파일이 %1$dMB를 넘어요. 이모티콘은 바뀌지 않았어요.
+That font is over %1$d MB. Nothing was changed.	글꼴이 %1$dMB를 넘어요. 바뀐 건 없어요.
 # context: toast when Android can't load the picked emoji font
-Android couldn't use that font file. Your emoji didn't change.	Android에서 이 글꼴 파일을 사용할 수 없어요. 이모티콘은 바뀌지 않았어요.
+Android can't use that font. Nothing was changed.	Android에서 이 글꼴을 쓸 수 없어요. 바뀐 건 없어요.
 # context: toast when the font picked as an emoji font is a text font
-That font has no emoji in it. Your emoji didn't change.	이 글꼴에는 이모티콘이 없어요. 이모티콘은 바뀌지 않았어요.
-# context: toast when the picked emoji font can't be read
-Couldn't open that file. Your emoji didn't change.	파일을 열 수 없어요. 이모티콘은 바뀌지 않았어요.
+That font has no emoji. Nothing was changed.	이 글꼴에는 이모티콘이 없어요. 바뀐 건 없어요.
 # context: toast after Remove emoji font file
-Emoji font file cleared. Restart Facebook to apply the emoji change.	이모티콘 글꼴 파일을 삭제했어요. 이모티콘 변경 사항을 적용하려면 Facebook을 다시 시작하세요.
+Emoji font cleared. Restart Facebook to apply it.	이모티콘 글꼴을 지웠어요. Facebook을 다시 시작하세요.
 # context: toast when Remove emoji font file fails
 Couldn't go back to your phone's emoji. Try again.	휴대폰 이모티콘으로 되돌리지 못했어요. 다시 시도하세요.
-# context: toast when the app holding the emoji font doesn't answer in time
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your emoji didn't change.	글꼴 파일이 있는 앱의 응답이 너무 늦어서 Hushfacebook이 기다리기를 멈췄어요. 이모티콘은 바뀌지 않았어요.
 Never	안 함
 Back to Clean mode	클린 모드로 복귀
 When the comments or a menu close	댓글이나 메뉴가 닫힐 때
@@ -3261,9 +3238,9 @@ Something went wrong	문제가 발생했어요
 Mark all notifications as read	모든 알림을 읽음으로 표시
 Clears every unread dot in the Notifications tab at once, like Mark all as read in the three-dot menu there, which some accounts don't have.	알림 탭의 읽지 않음 점을 한 번에 모두 지워요. 알림 탭 점 3개 메뉴의 "모두 읽음으로 표시"와 같으며, 일부 계정에는 이 항목이 없어요.
 All your notifications are marked as read.	모든 알림을 읽음으로 표시했어요.
-Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab once, then try again.	Facebook이 로그인한 계정을 알려 주지 않아서 아무것도 표시하지 않았어요. 알림 탭을 한 번 연 다음 다시 시도하세요.
+Nothing marked. Visit Notifications and try again.	표시한 게 없어요. 알림 탭을 연 뒤 다시 시도하세요.
 This build can't mark notifications as read.	이 빌드에서는 알림을 읽음으로 표시할 수 없어요.
-Facebook couldn't mark your notifications as read. Try again in a moment.	Facebook에서 알림을 읽음으로 표시하지 못했어요. 잠시 후 다시 시도하세요.
+Couldn't mark them as read. Try again in a moment.	읽음으로 표시하지 못했어요. 잠시 후 다시 시도하세요.
 # context: Share to Facebook chats, a switch on the Chats page and the share target it adds; the notes are short toasts
 Share to Facebook chats	Facebook 채팅으로 공유
 Adds Facebook chats to Android's share menu. A photo or video you share there is saved to your gallery and text is copied, then your chats open so you can pick one and send it.	Android 공유 메뉴에 Facebook 채팅을 추가해요. 여기로 공유한 사진이나 동영상은 갤러리에 저장되고 텍스트는 복사돼요. 그다음 채팅이 열리니 하나를 골라 보내면 돼요.
@@ -3468,19 +3445,15 @@ Takes the picture away from behind your Home feed, so Facebook's own background 
 # context: summary under Home feed picture when nothing is picked
 No picture chosen. Choose one to show behind your Home feed.	선택한 사진이 없어요. 홈 피드 뒤에 표시할 사진을 선택하세요.
 # context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
-Selected %1$s. It shows behind your Home feed.	%1$s 파일을 선택했어요. 홈 피드 뒤에 표시돼요.
+%1$s now shows behind your feed.	%1$s 파일이 피드 뒤에 보여요.
 # context: toast when the file picked for Home feed picture can't be read as a picture
-That isn't a picture Android can open. The picture behind your feed didn't change.	Android에서 열 수 있는 사진이 아니에요. 피드 배경 사진은 바뀌지 않았어요.
+That picture won't open. Nothing was changed.	열 수 없는 사진이에요. 바뀐 건 없어요.
 # context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
-That picture is over %1$d MB. The picture behind your feed didn't change.	사진이 %1$dMB를 넘어요. 피드 배경 사진은 바뀌지 않았어요.
-# context: toast when the file picked for Home feed picture can't be opened
-Couldn't open that file. The picture behind your feed didn't change.	파일을 열지 못했어요. 피드 배경 사진은 바뀌지 않았어요.
+That picture is over %1$d MB. Nothing was changed.	사진이 %1$dMB를 넘어요. 바뀐 건 없어요.
 # context: toast after Remove the feed picture
 Feed picture removed.	피드 배경 사진을 삭제했어요.
 # context: toast when Remove the feed picture couldn't save
 Couldn't remove the feed picture. Try again.	피드 배경 사진을 삭제하지 못했어요. 다시 시도하세요.
-# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	사진을 가진 앱의 응답이 너무 오래 걸려서 Hushfacebook이 기다리기를 멈췄어요. 피드 배경 사진은 바뀌지 않았어요.
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger 및 더 깔끔한 채팅 목록
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3639,7 +3612,7 @@ Hide the Discover button in Groups	그룹의 둘러보기 버튼 숨기기
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	그룹 탭 위쪽 버튼에서 둘러보기를 없애요. 탭이 둘러보기로 열렸다면 남은 첫 번째 버튼으로 열려요.
 # context: toast as Save all photos starts on an album Facebook sent only part of
-Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	사진 %1$d장을 저장하는 중이에요. Facebook이 나머지 %2$d장은 게시물과 함께 불러오지 않았으니 앨범을 열어 저장하세요.
+Saving %1$d photos. Open the album for the other %2$d.	사진 %1$d장 저장 중. 나머지 %2$d장은 앨범을 여세요.
 # context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
 Hold a video story for 2x	동영상 스토리를 길게 눌러 2배속
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does

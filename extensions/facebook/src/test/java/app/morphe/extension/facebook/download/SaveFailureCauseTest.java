@@ -60,13 +60,13 @@ public class SaveFailureCauseTest {
     private static final String PLAIN = "Download failed. Try again in a moment.";
     private static final String NETWORK = "The connection failed. Check your internet and try again.";
     private static final String EXPIRED = "Link expired. Reopen the item and try again.";
-    private static final String SERVER = "Facebook's server didn't send the file. Try again in a moment.";
+    private static final String SERVER = "Facebook didn't send the file. Try again in a moment.";
     private static final String NOT_MEDIA = "Not saved: that isn't a Facebook photo or video";
-    private static final String INCOMPLETE = "The download ended before the whole file arrived. Try again.";
-    private static final String STORAGE = "Your phone couldn't write the file. Check your free space and try again.";
-    private static final String NO_SPACE = "Not enough free space to save this. Free some up and try again.";
-    private static final String CONVERSION = "Your phone couldn't put this video together. Try another Download quality.";
-    private static final String GALLERY = "The file couldn't be copied into your phone's gallery. Try again in a moment.";
+    private static final String INCOMPLETE = "The download was cut short. Try again.";
+    private static final String STORAGE = "Couldn't write the file. Free up space and try again.";
+    private static final String NO_SPACE = "Not enough space. Free some up and try again.";
+    private static final String CONVERSION = "Couldn't assemble the video. Try another quality.";
+    private static final String GALLERY = "Couldn't add it to your gallery. Try again soon.";
 
     private static final String META_VIDEO = "https://scontent.xx.fbcdn.net/v.mp4";
     private static final String META_PHOTO = "https://scontent.xx.fbcdn.net/p.jpg";

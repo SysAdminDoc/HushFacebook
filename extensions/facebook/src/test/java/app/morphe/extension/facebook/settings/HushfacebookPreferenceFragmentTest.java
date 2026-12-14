@@ -846,7 +846,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertFalse("something that isn't a package name was kept", ok.onPreferenceChange(app, "seal --exec"));
             ShadowLooper.idleMainLooper();
             assertEquals(SendLink.SEAL, Settings.SEND_TO_APP.savedValue());
-            assertEquals(L10n.isolate("seal --exec") + " isn't a valid app ID, so the app stays as it was.",
+            assertEquals(L10n.isolate("seal --exec") + " isn't a valid app ID.",
                     ShadowToast.getTextOfLatestToast());
 
             assertTrue("a clean name was changed", ok.onPreferenceChange(app, SendLink.YTDLNIS));
@@ -1030,7 +1030,7 @@ public class HushfacebookPreferenceFragmentTest {
             list.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             ShadowLooper.idleMainLooper();
             assertTrue("a Save past the list's room closed it", list.isShowing());
-            assertEquals("This list needs more room than it has. Shorten it, then save again.",
+            assertEquals("This list is too long. Shorten it, then save again.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals(longType, Settings.HIDDEN_SHARE_ITEMS.savedValue());
             assertEquals(summary, String.valueOf(items.getSummary()));

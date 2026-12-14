@@ -348,7 +348,7 @@ public class FontFilePreference extends Preference implements ImmediateAction {
             page.startActivityForResult(intent, slot.request());
         } catch (ActivityNotFoundException missing) {
             Logger.printInfo(() -> "No file picker for the font file");
-            Utils.showToastLong(L10n.t("This phone has no file picker, so there's no way to choose a file here."));
+            Utils.showToastLong(L10n.t("This phone has no file picker."));
         } catch (RuntimeException error) {
             Logger.printInfo(() -> "Could not open the file picker: " + error.getClass().getSimpleName());
             Utils.showToastLong(L10n.t("Couldn't open the file picker. Try again."));
@@ -405,19 +405,13 @@ public class FontFilePreference extends Preference implements ImmediateAction {
             }
         });
         if (!accepted) notStarted(run);
-        else watch(run, slot);
+        else watch(run);
     }
 
     private static String pickedMessage(Slot slot, String name) {
-        boolean on = slot.override().savedValue();
-        if (slot == Slot.EMOJI) {
-            return on ? L10n.f("Selected %1$s. Restart Facebook to apply the emoji change.", L10n.isolate(name))
-                    : L10n.f("Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.",
-                            L10n.isolate(name));
-        }
-        return on ? L10n.f("Selected %1$s. Restart Facebook to apply the font change.", L10n.isolate(name))
-                : L10n.f("Selected %1$s. Turn on Use the system font and restart Facebook to use it.",
-                        L10n.isolate(name));
+        if (slot.override().savedValue()) return L10n.f("%1$s selected. Restart Facebook.", L10n.isolate(name));
+        return slot == Slot.EMOJI ? L10n.t("Selected. Turn on Use the phone's emoji, then restart.")
+                : L10n.t("Selected. Turn on Use the system font, then restart.");
     }
 
     /** The picked file's bytes, opened through its app with [run]'s cancel signal and held where the screen can close them. */
@@ -447,30 +441,30 @@ public class FontFilePreference extends Preference implements ImmediateAction {
         if (slot == Slot.EMOJI) {
             switch (reason) {
                 case NOT_A_FONT:
-                    return L10n.t("That isn't a .ttf or .otf font file. Your emoji didn't change.");
+                    return L10n.t("That isn't a .ttf or .otf font. Nothing was changed.");
                 case TOO_LARGE:
-                    return L10n.f("That font file is over %1$d MB. Your emoji didn't change.", FontFile.MAX_EMOJI_MEGABYTES);
+                    return L10n.f("That font is over %1$d MB. Nothing was changed.", FontFile.MAX_EMOJI_MEGABYTES);
                 case WONT_LOAD:
-                    return L10n.t("Android couldn't use that font file. Your emoji didn't change.");
+                    return L10n.t("Android can't use that font. Nothing was changed.");
                 case NO_EMOJI:
-                    return L10n.t("That font has no emoji in it. Your emoji didn't change.");
+                    return L10n.t("That font has no emoji. Nothing was changed.");
                 case NOT_SAVED:
-                    return L10n.t("Couldn't save a copy of that font. Check that the phone has room, then try again.");
+                    return L10n.t("Couldn't copy that font. Free up space and try again.");
                 default:
-                    return L10n.t("Couldn't open that file. Your emoji didn't change.");
+                    return L10n.t("Couldn't open that file. Nothing was changed.");
             }
         }
         switch (reason) {
             case NOT_A_FONT:
-                return L10n.t("That isn't a .ttf or .otf font file. Your font didn't change.");
+                return L10n.t("That isn't a .ttf or .otf font. Nothing was changed.");
             case TOO_LARGE:
-                return L10n.f("That font file is over %1$d MB. Your font didn't change.", FontFile.MAX_MEGABYTES);
+                return L10n.f("That font is over %1$d MB. Nothing was changed.", FontFile.MAX_MEGABYTES);
             case WONT_LOAD:
-                return L10n.t("Android couldn't use that font file. Your font didn't change.");
+                return L10n.t("Android can't use that font. Nothing was changed.");
             case NOT_SAVED:
-                return L10n.t("Couldn't save a copy of that font. Check that the phone has room, then try again.");
+                return L10n.t("Couldn't copy that font. Free up space and try again.");
             default:
-                return L10n.t("Couldn't open that file. Your font didn't change.");
+                return L10n.t("Couldn't open that file. Nothing was changed.");
         }
     }
 
@@ -544,8 +538,8 @@ public class FontFilePreference extends Preference implements ImmediateAction {
                         Logger.printInfo(() -> "The font file copy couldn't be removed");
                     }
                     said = slot == Slot.EMOJI
-                            ? L10n.t("Emoji font file cleared. Restart Facebook to apply the emoji change.")
-                            : L10n.t("Font file cleared. Restart Facebook to apply the font change.");
+                            ? L10n.t("Emoji font cleared. Restart Facebook to apply it.")
+                            : L10n.t("Font cleared. Restart Facebook to apply it.");
                 } else {
                     said = slot == Slot.EMOJI
                             ? L10n.t("Couldn't go back to your phone's emoji. Try again.")
@@ -616,7 +610,7 @@ public class FontFilePreference extends Preference implements ImmediateAction {
      * closed. An app can ignore the cancel, so the message says only that the screen stopped
      * waiting. The font didn't change: the copy can't name it after this.
      */
-    private static void watch(Run run, Slot slot) {
+    private static void watch(Run run) {
         Utils.runOnMainThreadDelayed(() -> {
             if (OWNER.get() != run || !run.abandon()) return;
             finish(run);
@@ -626,11 +620,7 @@ public class FontFilePreference extends Preference implements ImmediateAction {
             // Closing can wait on the app too, so not on the main thread.
             if (open != null) new Thread(() -> closeQuietly(open), "hushfacebook-font-file").start();
             Logger.printInfo(() -> "Font file: stopped waiting on the app holding it");
-            Utils.showToastLong(slot == Slot.EMOJI
-                    ? L10n.t("The app holding that font file is taking too long, so Hushfacebook stopped "
-                            + "waiting. Your emoji didn't change.")
-                    : L10n.t("The app holding that font file is taking too long, so Hushfacebook stopped "
-                            + "waiting. Your font didn't change."));
+            Utils.showToastLong(L10n.t("That app took too long. Nothing was changed."));
         }, timeoutMs);
     }
 
@@ -638,7 +628,7 @@ public class FontFilePreference extends Preference implements ImmediateAction {
     private static boolean stillStalled() {
         Run held = stalled;
         if (held == null || held.ended) return false;
-        Utils.showToastLong(L10n.t("The app holding the last font file still hasn't answered. Try again later."));
+        Utils.showToastLong(L10n.t("The last app hasn't answered yet. Try again later."));
         return true;
     }
 

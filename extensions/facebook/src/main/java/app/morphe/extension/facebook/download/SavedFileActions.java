@@ -297,7 +297,7 @@ public final class SavedFileActions {
             activity.startActivity(request.share ? Intent.createChooser(target, L10n.t(activity, "Share")) : target);
         } catch (ActivityNotFoundException missing) {
             Feedback.show(activity.getApplicationContext(),
-                    L10n.t(activity, "There's no app here that can open or share this saved file."), true);
+                    L10n.t(activity, "No app here can open or share this file."), true);
         } catch (Exception failure) {
             Feedback.show(activity.getApplicationContext(),
                     L10n.t(activity, "Couldn't open or share that saved file. Try again."), true);

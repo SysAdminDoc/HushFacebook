@@ -211,7 +211,7 @@ public class ExportDiagnosticReportPreferenceTest {
 
         assertTrue(row.isEnabled());
         assertEquals("The report couldn't be copied. Try again.", row.getSummary());
-        assertEquals("The diagnostic report couldn't be copied. Try again.", ShadowToast.getTextOfLatestToast());
+        assertEquals("The report couldn't be copied. Try again.", ShadowToast.getTextOfLatestToast());
         assertEquals("before", clipboard().getPrimaryClip().getItemAt(0).getText());
         assertFalse(row.getSummary().toString().contains("private"));
     }

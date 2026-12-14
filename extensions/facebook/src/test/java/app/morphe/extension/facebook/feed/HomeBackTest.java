@@ -27,12 +27,10 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowToast;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10nTablesForTests;
+import app.morphe.extension.shared.NarrowPhone;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -294,31 +292,14 @@ public class HomeBackTest {
         assertFalse(Shadows.shadowOf(screen.get()).isTaskMovedToBack());
     }
 
-    /** The toast fits two lines of about 28 characters in every language Hushfacebook carries. */
+    /** The toast fits two lines of a narrow phone in every language Hushfacebook carries. */
     @Test public void theToastFitsTwoShortLinesInEveryLanguage() {
-        assertTrue(lines(TOAST) <= 2);
+        assertTrue(NarrowPhone.fits(TOAST));
         for (String language : new String[]{"ar", "bg", "de", "es", "fr", "in", "it", "ko", "pt-rbr", "ru", "th", "tr", "vi",
                 "zh-rcn", "zh-rtw"}) {
             String translated = L10nTablesForTests.of(language).get(TOAST);
             assertNotNull(language + " has no toast", translated);
-            assertTrue(language + ": " + translated, lines(translated) <= 2);
+            assertTrue(language + ": " + translated, NarrowPhone.fits(translated));
         }
-    }
-
-    /** How many lines [text] takes wrapped at word breaks to 28 characters; text with no spaces wraps anywhere. */
-    private static int lines(String text) {
-        if (text.indexOf(' ') < 0) return (text.codePointCount(0, text.length()) + 27) / 28;
-        List<String> lines = new ArrayList<>();
-        StringBuilder line = new StringBuilder();
-        for (String word : text.split(" ")) {
-            if (line.length() > 0 && line.length() + 1 + word.length() > 28) {
-                lines.add(line.toString());
-                line.setLength(0);
-            }
-            if (line.length() > 0) line.append(' ');
-            line.append(word);
-        }
-        lines.add(line.toString());
-        return lines.size();
     }
 }

@@ -322,7 +322,7 @@ public class LogBufferManagerClipboardTest {
         Utils.awaitBackgroundTasksForTests();
         ShadowLooper.idleMainLooper();
 
-        assertEquals("The diagnostic report couldn't be copied. Try again.", ShadowToast.getTextOfLatestToast());
+        assertEquals("The report couldn't be copied. Try again.", ShadowToast.getTextOfLatestToast());
         assertEquals("before", clipText(clipboard));
     }
 

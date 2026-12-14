@@ -275,7 +275,7 @@ public class MenuSettingsRowTest {
     public void aTapWithNoScreenBehindItSaysWhereTheSettingsAre() {
         assertTrue(MenuSettingsRow.onTap(null, MenuSettingsRow.ROW_ID));
         ShadowLooper.idleMainLooper();
-        assertEquals("Hushfacebook settings can't open here. Long-press the Facebook logo instead.",
+        assertEquals("Can't open here. Long-press the Facebook logo instead.",
                 ShadowToast.getTextOfLatestToast());
     }
 

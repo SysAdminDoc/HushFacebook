@@ -137,7 +137,7 @@ public class FollowedReelsTest {
 
         assertTrue(viewerPage(viewer, notFollowedSection()).isEmpty());
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("Facebook has no more reels your filters would keep, so these reels aren't filtered for now.",
+        assertEquals("Filters ran out of reels, so these aren't filtered.",
                 ShadowToast.getTextOfLatestToast());
         String sections = line(FollowedReels.SECTIONS_ROUTE);
         assertTrue(sections, sections.contains(FollowedReels.SHOWING_ALL + " 1"));

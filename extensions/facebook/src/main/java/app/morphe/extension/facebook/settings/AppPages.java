@@ -21,8 +21,6 @@ import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 
-import androidx.annotation.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -495,12 +493,11 @@ final class AppPages {
             case DONE:
                 return L10n.t("All your notifications are marked as read.");
             case NO_SESSION:
-                return L10n.t("Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab "
-                        + "once, then try again.");
+                return L10n.t("Nothing marked. Visit Notifications and try again.");
             case NOT_IN_BUILD:
                 return L10n.t("This build can't mark notifications as read.");
             default:
-                return L10n.t("Facebook couldn't mark your notifications as read. Try again in a moment.");
+                return L10n.t("Couldn't mark them as read. Try again in a moment.");
         }
     }
 
@@ -521,24 +518,26 @@ final class AppPages {
         row.setOnPreferenceClickListener(p -> {
             boolean accepted = Utils.runOnBackgroundThread(() ->
                     Utils.showToastLong(notificationSoundMessage(NotificationSound.save(app))));
-            if (!accepted) Utils.showToastLong(notificationSoundMessage(NotificationSound.Outcome.FAILED, null));
+            if (!accepted) Utils.showToastLong(notificationSoundMessage(NotificationSound.Outcome.FAILED));
             return true;
         });
         return row;
     }
 
     static String notificationSoundMessage(NotificationSound.Result result) {
-        return notificationSoundMessage(result.outcome, result.name);
+        return notificationSoundMessage(result.outcome);
     }
 
-    /** What the row's toast says for each way a save can go; the name is the file's, for the two that have one. */
-    static String notificationSoundMessage(NotificationSound.Outcome outcome, @Nullable String name) {
+    /**
+     * What the row's toast says for each way a save can go. The file's name stays out: it ran the
+     * toast past two lines, and Android's sound picker shows the sound by its title anyway.
+     */
+    static String notificationSoundMessage(NotificationSound.Outcome outcome) {
         switch (outcome) {
             case SAVED:
-                return L10n.f("Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification "
-                        + "settings for Facebook.", L10n.isolate(name));
+                return L10n.t("Saved to Notifications. Pick it under Sound.");
             case ALREADY_THERE:
-                return L10n.f("%1$s is already in your notification sounds.", L10n.isolate(name));
+                return L10n.t("It's already in your notification sounds.");
             case NO_SOUND:
                 return L10n.t("This build has no notification sound to save.");
             default:
@@ -635,7 +634,7 @@ final class AppPages {
             }
             ShareSheetItems.Hidden saved = ShareSheetItems.hide(picked);
             if (saved == ShareSheetItems.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == ShareSheetItems.Hidden.NOT_STORED) {
@@ -699,7 +698,7 @@ final class AppPages {
             }
             MenuTiles.Hidden saved = MenuTiles.hide(picked);
             if (saved == MenuTiles.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == MenuTiles.Hidden.NOT_STORED) {
@@ -727,8 +726,7 @@ final class AppPages {
             if (Boolean.TRUE.equals(value) && !AppLock.canLock(context)) {
                 Utils.showToastLong(Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                         ? L10n.t("Lock Facebook needs Android 10 or newer.")
-                        : L10n.t("Set a screen lock in your phone's settings first, so Facebook has "
-                                + "something to ask for."));
+                        : L10n.t("Set a screen lock in your phone's settings first."));
                 return false;
             }
             return true;

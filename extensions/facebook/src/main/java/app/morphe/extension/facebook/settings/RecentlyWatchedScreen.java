@@ -259,7 +259,7 @@ public final class RecentlyWatchedScreen {
             undo.setOnClickListener(button -> {
                 undoBar.setVisibility(View.GONE);
                 if (!RecentlyWatched.restore(gone)) {
-                    Utils.showToastLong(L10n.t("It wasn't put back. It was watched again since, or its time on the list is up."));
+                    Utils.showToastLong(L10n.t("Couldn't put it back. It was watched again or expired."));
                 }
                 listing.replace(RecentlyWatched.entries());
             });
@@ -295,10 +295,13 @@ public final class RecentlyWatchedScreen {
         Activity activity = host.activity();
         Context from = activity != null && !activity.isFinishing() ? activity : context;
         String link = entry.link();
-        if (link == null || !startView(from, link)) {
-            String address = link == null ? "" : link;
-            Utils.showToastLong(L10n.f("No app on this phone can open the link. The address is %1$s.",
-                    L10n.isolate(address)));
+        if (link == null) {
+            Utils.showToastLong(L10n.t("This story has no link to open."));
+            return;
+        }
+        // The address stays out: a facebook.com story or reel link alone takes three lines.
+        if (!startView(from, link)) {
+            Utils.showToastLong(L10n.t("No app on this phone can open the link."));
             return;
         }
         Logger.printDebug(() -> "Recently watched: opened a " + entry.kind);

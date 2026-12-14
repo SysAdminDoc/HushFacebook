@@ -274,7 +274,7 @@ public final class ReelQueue {
             if (quiet) return true;
             if (!carded) {
                 Feedback.show(app, L10n.t(app,
-                    "Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings."), true);
+                    "Added to the reel queue. See Hushfacebook Downloads."), true);
             } else if (!MediaDownload.quietSaves()) {
                 Feedback.show(app, L10n.t(app, "Added to the reel queue"), false);
             }

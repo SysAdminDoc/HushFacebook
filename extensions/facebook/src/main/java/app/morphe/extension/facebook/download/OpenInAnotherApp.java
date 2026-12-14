@@ -127,7 +127,7 @@ public final class OpenInAnotherApp {
             Logger.diagnosticError(DiagnosticCategory.DOWNLOADS, SOURCE,
                 () -> "no single file of this video was found to hand over", null);
             Feedback.show(application,
-                L10n.t(application, "Couldn't find a file for this video. Play it for a moment, then try again."), true);
+                L10n.t(application, "No video file yet. Play it a moment and try again."), true);
             return;
         }
         try {

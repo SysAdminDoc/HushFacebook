@@ -566,8 +566,7 @@ final class HushfacebookPages {
             } catch (ActivityNotFoundException | SecurityException missing) {
                 // No browser, or none switched on. Uncaught, Android's exception closed Facebook.
                 Logger.printInfo(() -> "No app opened the source code link");
-                Utils.showToastLong(L10n.f("No app on this phone can open the link. The address is %1$s.",
-                        L10n.isolate(SOURCE_ADDRESS)));
+                noAppOpens(SOURCE_ADDRESS);
             }
             return true;
         });
@@ -609,9 +608,18 @@ final class HushfacebookPages {
         } catch (ActivityNotFoundException | SecurityException missing) {
             // No browser, or none switched on. Uncaught, Android's exception closed Facebook.
             Logger.printInfo(() -> "No app opened the support link");
-            Utils.showToastLong(L10n.f("No app on this phone can open the link. The address is %1$s.",
-                    L10n.isolate(SUPPORT_ADDRESS)));
+            noAppOpens(SUPPORT_ADDRESS);
         }
+    }
+
+    /**
+     * Says no app here opens the link, then gives [address] on a toast of its own, so the person
+     * can type it elsewhere. In one toast they ran past two lines on a narrow phone, where Android
+     * cuts a toast, and the address was what got cut.
+     */
+    static void noAppOpens(String address) {
+        Utils.showToastLong(L10n.t("No app on this phone can open the link."));
+        Utils.showToastLong(address);
     }
 
     /**

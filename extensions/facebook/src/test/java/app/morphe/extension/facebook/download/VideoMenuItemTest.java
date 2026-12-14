@@ -383,7 +383,7 @@ public class VideoMenuItemTest {
         tap(menu);
 
         String report = report();
-        assertEquals("Couldn't save this video. Play it for a moment, then try again.",
+        assertEquals("Couldn't save it. Play it a moment and try again.",
                 ShadowToast.getTextOfLatestToast());
         assertTrue(report, report.contains("Download to phone tapped"));
         assertTrue(report, report.contains("nothing to save: no player of this video was recorded and the post names no file"));
@@ -476,7 +476,7 @@ public class VideoMenuItemTest {
         String report = report();
         assertTrue(report, report.contains("nothing to save: none of the 1 addresses was a video file"));
         assertFalse(report, report.contains("saving image"));
-        assertEquals("Couldn't save this video. Play it for a moment, then try again.",
+        assertEquals("Couldn't save it. Play it a moment and try again.",
                 ShadowToast.getTextOfLatestToast());
         assertNoAddressIn(report);
     }

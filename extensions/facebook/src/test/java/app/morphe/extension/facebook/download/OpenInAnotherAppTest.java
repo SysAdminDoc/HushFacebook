@@ -179,7 +179,7 @@ public class OpenInAnotherAppTest {
         tap(filled(post(null, null)));
 
         assertNull(Shadows.shadowOf((Application) context).getNextStartedActivity());
-        assertEquals("Couldn't find a file for this video. Play it for a moment, then try again.",
+        assertEquals("No video file yet. Play it a moment and try again.",
                 ShadowToast.getTextOfLatestToast());
     }
 
@@ -246,7 +246,7 @@ public class OpenInAnotherAppTest {
         cast("1414213562373095");
 
         assertNull("another video's file never goes out", Shadows.shadowOf((Application) context).getNextStartedActivity());
-        assertEquals("Couldn't find a file for this video. Play it for a moment, then try again.",
+        assertEquals("No video file yet. Play it a moment and try again.",
                 ShadowToast.getTextOfLatestToast());
     }
 
@@ -314,7 +314,7 @@ public class OpenInAnotherAppTest {
         castReel(null, "https://example.com/clip.mp4");
 
         assertNull(Shadows.shadowOf((Application) context).getNextStartedActivity());
-        assertEquals("Couldn't find a file for this video. Play it for a moment, then try again.",
+        assertEquals("No video file yet. Play it a moment and try again.",
                 ShadowToast.getTextOfLatestToast());
     }
 

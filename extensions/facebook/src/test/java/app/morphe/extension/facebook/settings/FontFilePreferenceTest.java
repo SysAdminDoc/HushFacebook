@@ -77,10 +77,9 @@ public class FontFilePreferenceTest {
     /** The app behind every file the tests pick. */
     private static final String AUTHORITY = "font-test";
     private static final String KHMER = "content://font-test/documents/NotoSansKhmer-VF.ttf";
-    private static final String TIMEOUT = "The app holding that font file is taking too long, so Hushfacebook stopped "
-            + "waiting. Your font didn't change.";
-    private static final String STALLED = "The app holding the last font file still hasn't answered. Try again later.";
-    private static final String CLEARED = "Font file cleared. Restart Facebook to apply the font change.";
+    private static final String TIMEOUT = "That app took too long. Nothing was changed.";
+    private static final String STALLED = "The last app hasn't answered yet. Try again later.";
+    private static final String CLEARED = "Font cleared. Restart Facebook to apply it.";
 
     /** The read a test's app is holding, if any. */
     private volatile StallingStream stalledRead;
@@ -225,8 +224,7 @@ public class FontFilePreferenceTest {
             assertEquals("Rubik-Regular.ttf", Settings.FONT_SOURCE.savedValue());
             assertArrayEquals(rubik, Files.readAllBytes(copy().toPath()));
             assertFalse("picking a font enabled the override", Settings.USE_SYSTEM_FONT.savedValue());
-            assertEquals("Selected " + L10n.isolate("Rubik-Regular.ttf")
-                            + ". Turn on Use the system font and restart Facebook to use it.",
+            assertEquals("Selected. Turn on Use the system font, then restart.",
                     ShadowToast.getTextOfLatestToast());
             Preference choose = page.findPreference(FontFilePreference.CHOOSE_KEY);
             assertEquals("Selected " + L10n.isolate("Rubik-Regular.ttf")
@@ -248,8 +246,7 @@ public class FontFilePreferenceTest {
             deliver(activity, tap(activity, page), "content://font-test/Rubik-Regular.ttf",
                     FontFileTest.font(FontFileTest.STATIC_FONT));
             Preference choose = page.findPreference(FontFilePreference.CHOOSE_KEY);
-            assertEquals("Selected " + L10n.isolate("Rubik-Regular.ttf")
-                            + ". Restart Facebook to apply the font change.",
+            assertEquals(L10n.isolate("Rubik-Regular.ttf") + " selected. Restart Facebook.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals("Selected " + L10n.isolate("Rubik-Regular.ttf")
                             + ". Font changes apply after restarting Facebook.", String.valueOf(choose.getSummary()));
@@ -280,8 +277,7 @@ public class FontFilePreferenceTest {
             AbstractPreferenceFragment.restartPending.clear();
             deliver(activity, tap(activity, page), "content://font-test/second/font.ttf", replacement);
             assertEquals("The replacement was refused after the picker result reached its worker",
-                    "Selected " + L10n.isolate("font.ttf")
-                            + ". Turn on Use the system font and restart Facebook to use it.",
+                    "Selected. Turn on Use the system font, then restart.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals("font.ttf", Settings.FONT_SOURCE.savedValue());
             assertArrayEquals(replacement, Files.readAllBytes(copy().toPath()));
@@ -337,7 +333,7 @@ public class FontFilePreferenceTest {
             HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             byte[] photo = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
             deliver(activity, tap(activity, page), "content://font-test/photo.png", photo);
-            assertEquals("That isn't a .ttf or .otf font file. Your font didn't change.",
+            assertEquals("That isn't a .ttf or .otf font. Nothing was changed.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals("", Settings.FONT_SOURCE.savedValue());
             assertFalse(copy().exists());
@@ -345,13 +341,13 @@ public class FontFilePreferenceTest {
             assertTrue(page.findPreference(FontFilePreference.CHOOSE_KEY).isEnabled());
             assertNull(page.findPreference(FontFilePreference.PHONE_FONT_KEY));
         }
-        assertEquals("That font file is over 20 MB. Your font didn't change.",
+        assertEquals("That font is over 20 MB. Nothing was changed.",
                 FontFilePreference.refusal(FontFile.Refusal.TOO_LARGE));
-        assertEquals("Android couldn't use that font file. Your font didn't change.",
+        assertEquals("Android can't use that font. Nothing was changed.",
                 FontFilePreference.refusal(FontFile.Refusal.WONT_LOAD));
-        assertEquals("Couldn't open that file. Your font didn't change.",
+        assertEquals("Couldn't open that file. Nothing was changed.",
                 FontFilePreference.refusal(FontFile.Refusal.UNREADABLE));
-        assertEquals("Couldn't save a copy of that font. Check that the phone has room, then try again.",
+        assertEquals("Couldn't copy that font. Free up space and try again.",
                 FontFilePreference.refusal(FontFile.Refusal.NOT_SAVED));
     }
 
@@ -373,7 +369,7 @@ public class FontFilePreferenceTest {
             assertNull("going back to the phone's font opened something", shadowOf(activity).getNextStartedActivityForResult());
             assertEquals("", Settings.FONT_SOURCE.savedValue());
             assertFalse(copy().exists());
-            assertEquals("Font file cleared. Restart Facebook to apply the font change.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Font cleared. Restart Facebook to apply it.", ShadowToast.getTextOfLatestToast());
             assertTrue(AbstractPreferenceFragment.restartPending.contains(FontFilePreference.CHOOSE_KEY));
             assertFalse("clearing a file enabled the override", Settings.USE_SYSTEM_FONT.savedValue());
             assertNull("the way back stayed with nothing to go back from",
@@ -411,7 +407,7 @@ public class FontFilePreferenceTest {
                 assertTrue(aside.renameTo(folder));
             }
 
-            assertEquals("Couldn't save a copy of that font. Check that the phone has room, then try again.",
+            assertEquals("Couldn't copy that font. Free up space and try again.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals("Rubik-Regular.ttf", Settings.FONT_SOURCE.savedValue());
             assertArrayEquals("the copy moved on without its name", rubik, Files.readAllBytes(copy().toPath()));
@@ -440,7 +436,7 @@ public class FontFilePreferenceTest {
             settle();
             assertFalse(copy.exists());
             assertEquals("", Settings.FONT_SOURCE.savedValue());
-            assertEquals("Font file cleared. Restart Facebook to apply the font change.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Font cleared. Restart Facebook to apply it.", ShadowToast.getTextOfLatestToast());
             assertTrue(AbstractPreferenceFragment.restartPending.contains(FontFilePreference.CHOOSE_KEY));
             assertNull(page.findPreference(FontFilePreference.PHONE_FONT_KEY));
         }
@@ -805,7 +801,7 @@ public class FontFilePreferenceTest {
             assertArrayEquals(emoji, Files.readAllBytes(emojiCopy().toPath()));
             assertEquals("Rubik-Regular.ttf", Settings.FONT_SOURCE.savedValue());
             assertArrayEquals(rubik, Files.readAllBytes(copy().toPath()));
-            assertEquals(L10n.f("Selected %1$s. Restart Facebook to apply the emoji change.", L10n.isolate("Smileys.ttf")),
+            assertEquals(L10n.f("%1$s selected. Restart Facebook.", L10n.isolate("Smileys.ttf")),
                     ShadowToast.getTextOfLatestToast());
             assertTrue(AbstractPreferenceFragment.restartPending.contains(FontFilePreference.CHOOSE_EMOJI_KEY));
             assertFalse("the text font's row owes a restart it doesn't",
@@ -820,8 +816,7 @@ public class FontFilePreferenceTest {
             Activity activity = controller.get();
             HushfacebookPreferenceFragment page = emojiPage(activity);
             deliver(activity, tap(activity, page, FontFilePreference.CHOOSE_EMOJI_KEY), SMILEYS, smileys(), "Smileys.ttf");
-            assertEquals(L10n.f("Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.",
-                    L10n.isolate("Smileys.ttf")), ShadowToast.getTextOfLatestToast());
+            assertEquals("Selected. Turn on Use the phone's emoji, then restart.", ShadowToast.getTextOfLatestToast());
             assertFalse("picking a file turned the switch on", Settings.USE_SYSTEM_EMOJI.savedValue());
         }
     }
@@ -835,7 +830,7 @@ public class FontFilePreferenceTest {
             HushfacebookPreferenceFragment page = emojiPage(activity);
             deliver(activity, tap(activity, page, FontFilePreference.CHOOSE_EMOJI_KEY),
                     "content://font-test/documents/Rubik-Regular.ttf", FontFileTest.font(FontFileTest.STATIC_FONT));
-            assertEquals("That font has no emoji in it. Your emoji didn't change.", ShadowToast.getTextOfLatestToast());
+            assertEquals("That font has no emoji. Nothing was changed.", ShadowToast.getTextOfLatestToast());
             assertEquals("", Settings.EMOJI_FONT_SOURCE.savedValue());
             assertFalse(emojiCopy().exists());
             assertFalse(partial().exists());
@@ -861,7 +856,7 @@ public class FontFilePreferenceTest {
             assertNull("removing the file opened something", shadowOf(activity).getNextStartedActivityForResult());
             assertEquals("", Settings.EMOJI_FONT_SOURCE.savedValue());
             assertFalse(emojiCopy().exists());
-            assertEquals("Emoji font file cleared. Restart Facebook to apply the emoji change.",
+            assertEquals("Emoji font cleared. Restart Facebook to apply it.",
                     ShadowToast.getTextOfLatestToast());
             assertTrue(AbstractPreferenceFragment.restartPending.contains(FontFilePreference.CHOOSE_EMOJI_KEY));
             assertNull(page.findPreference(FontFilePreference.PHONE_EMOJI_KEY));
@@ -918,8 +913,7 @@ public class FontFilePreferenceTest {
             ShadowLooper.idleMainLooper();
             assertTrue("the app never got the request", FontFileProvider.holding.tryAcquire(5, TimeUnit.SECONDS));
             waitOut();
-            assertEquals("The app holding that font file is taking too long, so Hushfacebook stopped waiting. "
-                    + "Your emoji didn't change.", ShadowToast.getTextOfLatestToast());
+            assertEquals("That app took too long. Nothing was changed.", ShadowToast.getTextOfLatestToast());
             release.countDown();
             settle();
             assertEquals("", Settings.EMOJI_FONT_SOURCE.savedValue());
@@ -927,15 +921,21 @@ public class FontFilePreferenceTest {
         }
     }
 
+    /**
+     * The emoji row's refusals say nothing changed, as the font row's do: the toast follows a pick
+     * on that row, and "Your emoji didn't change" ran them past two lines in some languages.
+     */
     @Test
-    public void everyEmojiRefusalTalksAboutTheEmoji() {
+    public void everyEmojiRefusalSaysNothingChanged() {
         for (FontFile.Refusal reason : FontFile.Refusal.values()) {
             String said = FontFilePreference.refusal(FontFilePreference.Slot.EMOJI, reason);
             if (reason != FontFile.Refusal.NOT_SAVED) {
-                assertTrue(reason + ": " + said, said.endsWith("Your emoji didn't change."));
+                assertTrue(reason + ": " + said, said.endsWith("Nothing was changed."));
             }
             assertEquals(FontFilePreference.refusal(reason), FontFilePreference.refusal(FontFilePreference.Slot.TEXT, reason));
         }
+        assertEquals("That font has no emoji. Nothing was changed.",
+                FontFilePreference.refusal(FontFilePreference.Slot.EMOJI, FontFile.Refusal.NO_EMOJI));
         assertTrue(FontFilePreference.refusal(FontFilePreference.Slot.EMOJI, FontFile.Refusal.TOO_LARGE)
                 .contains(String.valueOf(FontFile.MAX_EMOJI_MEGABYTES)));
     }

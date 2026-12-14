@@ -216,7 +216,7 @@ public final class LogBufferManager {
     private static void clipboardFailed(Exception ex) {
         // The exception's own text stays in the log. It can carry a path or a signed URL,
         // and a reader on a phone cannot act on it from a toast.
-        Utils.showToastLong(say(copyFailedMessage, L10n.t("The diagnostic report couldn't be copied. Try again.")));
+        Utils.showToastLong(say(copyFailedMessage, L10n.t("The report couldn't be copied. Try again.")));
         Logger.printException(() -> "Failed to export diagnostics", ex);
     }
 
@@ -229,7 +229,7 @@ public final class LogBufferManager {
         if (!beginExport(completed)) return;
         Context context = Utils.getContext();
         if (context == null) {
-            Utils.showToastLong(say(noContextMessage, L10n.t("The diagnostic report couldn't be saved yet. Try again in a moment.")));
+            Utils.showToastLong(say(noContextMessage, L10n.t("The report couldn't be saved yet. Try again soon.")));
             finishExport(completed, false);
             return;
         }
@@ -241,9 +241,12 @@ public final class LogBufferManager {
                 try {
                     String path = writeToFile(app, buildExportText());
                     saved = true;
-                    Utils.showToastLong(String.format(say(savedToMessage, L10n.t("Full report saved to %1$s")), L10n.isolate(path)));
+                    // The folder only: the timestamped file name ran the toast to four lines, and
+                    // Android cuts a toast at two. The newest report in the folder is this one.
+                    Utils.showToastLong(String.format(say(savedToMessage, L10n.t("Full report saved to %1$s")),
+                            L10n.isolate(folderOf(path))));
                 } catch (Exception ex) {
-                    Utils.showToastLong(say(exportFailedMessage, L10n.t("The diagnostic report couldn't be saved. Try again.")));
+                    Utils.showToastLong(say(exportFailedMessage, L10n.t("The report couldn't be saved. Try again.")));
                     Logger.printException(() -> "Failed to save diagnostics", ex);
                 } finally {
                     finishExport(completed, saved);
@@ -267,6 +270,12 @@ public final class LogBufferManager {
     private static void finishExport(@Nullable Consumer<Boolean> completed, boolean succeeded) {
         EXPORT_RUNNING.set(false);
         if (completed != null) Utils.runOnMainThreadNowOrLater(() -> completed.accept(succeeded));
+    }
+
+    /** The folder part of [path], a saved report's place, with no slash at its end. */
+    static String folderOf(String path) {
+        int slash = path.lastIndexOf('/');
+        return slash > 0 ? path.substring(0, slash) : path;
     }
 
     static String writeToFile(Context context, String exportText) throws Exception {

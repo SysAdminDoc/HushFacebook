@@ -242,7 +242,7 @@ public final class MenuSettingsRow {
                         + (activity == null ? "no activity" : activity.getClass().getSimpleName()));
                 Context context = Utils.getContext();
                 if (context != null) {
-                    Utils.showToastShort(L10n.t(context, "Hushfacebook settings can't open here. Long-press the Facebook logo instead."));
+                    Utils.showToastShort(L10n.t(context, "Can't open here. Long-press the Facebook logo instead."));
                 }
             }
         } catch (Throwable failure) {

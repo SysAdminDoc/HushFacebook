@@ -15,9 +15,7 @@ import android.preference.TwoStatePreference;
 import java.util.ArrayList;
 import java.util.List;
 
-import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.ReportProblem;
 
@@ -75,8 +73,7 @@ final class ReportProblemForm {
         } catch (ActivityNotFoundException | SecurityException missing) {
             // No browser, or none switched on. Uncaught, Android's exception closed Facebook.
             Logger.printInfo(() -> "No app opened the bug report link");
-            Utils.showToastLong(L10n.f("No app on this phone can open the link. The address is %1$s.",
-                    L10n.isolate(HushfacebookPreferenceFragment.SOURCE_ADDRESS)));
+            HushfacebookPages.noAppOpens(HushfacebookPreferenceFragment.SOURCE_ADDRESS);
         }
     }
 }

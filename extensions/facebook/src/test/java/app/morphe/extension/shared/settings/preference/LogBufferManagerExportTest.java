@@ -196,8 +196,11 @@ public class LogBufferManagerExportTest {
         }
 
         assertNotNull("the export said nothing", toast);
-        String saved = Environment.DIRECTORY_DOWNLOADS + "/Hushfacebook/" + downloads.row(1).getAsString(MediaStore.MediaColumns.DISPLAY_NAME);
-        assertEquals("Full report saved to " + app.morphe.extension.shared.L10n.isolate(saved), toast);
+        assertTrue(downloads.row(1).getAsString(MediaStore.MediaColumns.DISPLAY_NAME).startsWith("morphe-diagnostics-"));
+        // The folder, not the file: the file's name ran the toast past two lines.
+        String folder = Environment.DIRECTORY_DOWNLOADS + "/Hushfacebook";
+        assertEquals("Full report saved to " + app.morphe.extension.shared.L10n.isolate(folder), toast);
+        assertTrue(app.morphe.extension.shared.NarrowPhone.fits(toast));
     }
 
     /**

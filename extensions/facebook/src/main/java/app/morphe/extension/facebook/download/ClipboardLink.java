@@ -446,7 +446,7 @@ public final class ClipboardLink {
                                 () -> "a copied short link named no video, so it opened in Facebook");
                         open(application, screen, found.link);
                         Feedback.show(application,
-                                L10n.t(application, "Couldn't find the video in that link, so it opened in Facebook instead."), true);
+                                L10n.t(application, "No video found in that link, so it opened in Facebook."), true);
                     }
                 });
             })) {

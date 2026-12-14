@@ -86,9 +86,8 @@ final class WhitehatScreen {
         } catch (ActivityNotFoundException | SecurityException missing) {
             // A build without the activity, or no browser. Uncaught, Android's exception closed Facebook.
             Logger.printInfo(() -> "Nothing opened Facebook's Whitehat settings: " + missing.getClass().getSimpleName());
-            Utils.showToastLong(screen
-                    ? L10n.t("This Facebook build has no Whitehat settings screen.")
-                    : L10n.f("No app on this phone can open the link. The address is %1$s.", L10n.isolate(WEB_PAGE)));
+            if (screen) Utils.showToastLong(L10n.t("This Facebook build has no Whitehat settings screen."));
+            else HushfacebookPages.noAppOpens(WEB_PAGE);
         }
     }
 

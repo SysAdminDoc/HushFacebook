@@ -57,7 +57,7 @@ public class ViewerVideoItemTest {
 
     private static final String ROW = "Download to phone";
     private static final String VIDEO_ID = "1234567890123456";
-    private static final String NO_FILE_MESSAGE = "Couldn't save this video. Play it for a moment, then try again.";
+    private static final String NO_FILE_MESSAGE = "Couldn't save it. Play it a moment and try again.";
 
     /** The viewer's screen, as far as the row sees it: AndroidX's kept getContext. */
     public static final class Screen {

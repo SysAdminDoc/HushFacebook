@@ -140,7 +140,7 @@ public class MessengerLinkCheckTest {
     @Test
     public void withoutASignedInSessionNoReaderIsMade() {
         reads.session = null;
-        assertEquals("No signed-in account to test with. Sign in to Facebook and try again.", MessengerLinkCheck.run(context));
+        assertEquals("No account signed in. Sign in and try again.", MessengerLinkCheck.run(context));
         assertEquals(List.of("session"), reads.calls);
     }
 

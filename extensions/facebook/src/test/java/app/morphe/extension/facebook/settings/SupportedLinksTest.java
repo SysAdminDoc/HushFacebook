@@ -353,7 +353,7 @@ public class SupportedLinksTest {
         assertTrue(row.getOnPreferenceClickListener().onPreferenceClick(row));
         ShadowLooper.idleMainLooper();
         assertNull(shadowOf(controller.get()).getNextStartedActivity());
-        assertEquals("Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.",
+        assertEquals("Settings didn't open. Try Facebook's App info.",
                 ShadowToast.getTextOfLatestToast());
     }
 

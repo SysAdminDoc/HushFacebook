@@ -10,6 +10,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
+import static app.morphe.extension.shared.NarrowPhone.lines;
 
 import android.app.Activity;
 import android.content.ComponentName;
@@ -218,29 +219,11 @@ public class ShareToChatsTest {
         assertEquals("Copied. Pick a chat and paste it.", ShareToChats.note(app(), true, false));
     }
 
-    /** The lines [text] takes at [width] characters, words kept whole unless one is wider than a line. */
-    static int lines(String text, int width) {
-        int lines = 1;
-        int column = 0;
-        for (String word : text.trim().split(" +")) {
-            int length = word.codePointCount(0, word.length());
-            int needed = column == 0 ? length : column + 1 + length;
-            if (needed <= width) {
-                column = needed;
-                continue;
-            }
-            if (column > 0) lines++;
-            lines += (length - 1) / width;
-            column = (length - 1) % width + 1;
-        }
-        return lines;
-    }
-
     @Test
     public void everyNoteFitsTwoLinesOfANarrowPhoneInEveryLanguage() {
         assertEquals(1, lines("Nothing in it to send.", 28));
         assertEquals("the check can say no", 3, lines("a b c d e f g h i j k l m n o p q r s t u v w x y z a b c", 20));
-        assertEquals(2, lines("一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十", 28));
+        assertEquals("a CJK letter takes two columns", 3, lines("一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十", 28));
         List<String> wide = new ArrayList<>();
         for (String language : LANGUAGES) {
             // L10n reads the app's own locales, so the whole app changes language.

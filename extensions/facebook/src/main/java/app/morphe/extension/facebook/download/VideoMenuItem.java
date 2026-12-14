@@ -199,7 +199,7 @@ public final class VideoMenuItem {
     private static boolean save(Context application, Video video) {
         if (MediaDownload.saveFeedVideo(application, video.details, video.hd, video.sd)) return true;
         Feedback.show(application,
-            L10n.t(application, "Couldn't save this video. Play it for a moment, then try again."), true);
+            L10n.t(application, "Couldn't save it. Play it a moment and try again."), true);
         return false;
     }
 
@@ -252,7 +252,7 @@ public final class VideoMenuItem {
     private static boolean saveAll(Context application, List<Video> videos, List<PhotoMenuItem.Photo> photos) {
         if (MediaDownload.savePost(application, photos, videos) != null) return true;
         Feedback.show(application,
-            L10n.t(application, "Couldn't save this video. Play it for a moment, then try again."), true);
+            L10n.t(application, "Couldn't save it. Play it a moment and try again."), true);
         return false;
     }
 

@@ -467,7 +467,7 @@ public class ReelQueueTest {
         Shadows.shadowOf(manager).setNotificationsEnabled(false);
         holdOf("a");
         assertTrue(ReelQueue.add(context, "1", reel("a")));
-        assertEquals("Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings.", toast());
+        assertEquals("Added to the reel queue. See Hushfacebook Downloads.", toast());
         assertNull(card());
         holds.get("a").countDown();
         finishRun();

@@ -243,7 +243,7 @@ public class PhotoMenuItemTest {
         saves.join(20_000);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertTrue("the save didn't say what it couldn't reach", ShadowToast.showedToast(
-                "Saving 12 photos. Facebook didn't load the other 12 with the post, so open the album to save those."));
+                "Saving 12 photos. Open the album for the other 12."));
         assertEquals("each photo went to the downloader", 12, saved.size());
     }
 

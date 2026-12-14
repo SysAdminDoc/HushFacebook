@@ -150,7 +150,7 @@ final class FeedPages {
                 if (Settings.MARKETPLACE_ONLY.save(false) && Settings.EVENTS_ONLY.save(false)) {
                     page.refreshSwitches();
                     Utils.showToastLong(MarketplaceOnly.state() == MarketplaceOnly.State.RESTART_NEEDED
-                            ? L10n.t("Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.")
+                            ? L10n.t("Marketplace and Events only are off. Restart Facebook.")
                             : L10n.t("Marketplace only and Events only are off."));
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't save the change. Try again."));
@@ -727,7 +727,7 @@ final class FeedPages {
             }
             PostMenuItems.Hidden saved = PostMenuItems.hide(picked);
             if (saved == PostMenuItems.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == PostMenuItems.Hidden.NOT_STORED) {
@@ -879,7 +879,7 @@ final class FeedPages {
             }
             FeedTypeNames.Hidden saved = FeedTypeNames.hide(picked);
             if (saved == FeedTypeNames.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == FeedTypeNames.Hidden.NOT_STORED) {
@@ -1419,8 +1419,7 @@ final class FeedPages {
         row.setPersistent(false);
         row.setOnPreferenceClickListener(p -> {
             if (!CommentSheetOptions.openReactionSettings(p.getContext())) {
-                Utils.showToastLong(L10n.t("Facebook's settings didn't open. You'll find Reaction preferences in its Settings, "
-                        + "under Preferences."));
+                Utils.showToastLong(L10n.t("Didn't open. See Preferences in Facebook's settings."));
             }
             return true;
         });

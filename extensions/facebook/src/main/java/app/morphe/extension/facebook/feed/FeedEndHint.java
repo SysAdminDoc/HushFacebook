@@ -107,7 +107,7 @@ public final class FeedEndHint {
 
     /** No count: Facebook can judge one edge twice, and a wrong number would mislead more than none. */
     static String message() {
-        return L10n.t("Hush hid the suggested posts after this, so Home ends here.");
+        return L10n.t("Home ends here. Suggested posts past it are hidden.");
     }
 
     static void resetForTests() {

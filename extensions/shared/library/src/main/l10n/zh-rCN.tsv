@@ -33,17 +33,19 @@ Clear diagnostic data	清除诊断数据
 Copy or save a report to send with a bug report. Links, IDs, cookies and sign-in details are left out. Check it before sharing.	复制或保存一份报告，随错误反馈一起发送。其中不含链接、ID、Cookie 和登录信息。分享前请先检查。
 Copy quick report	复制简要报告
 Copying to the gallery	正在复制到相册
-Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	无法导入设置，也无法恢复你原来的设置。请检查此页面上的开关。
-Couldn't import the settings. Nothing was changed.	无法导入设置。未更改任何内容。
+Import failed and couldn't undo. Check your switches.	导入失败且无法撤销。请检查开关。
+Import failed. Nothing was changed.	导入失败。未做任何更改。
 Couldn't open or share that saved file. Try again.	无法打开或分享该已保存的文件。请重试。
 Couldn't open that file. Nothing was changed.	无法打开该文件。未更改任何内容。
 Couldn't open the file picker. Try again.	无法打开文件选择器。请重试。
 Couldn't put back the diagnostic data. Try again.	无法恢复诊断数据。请重试。
 Couldn't save the settings file. Try again.	无法保存设置文件。请重试。
-Couldn't save this video. Play it for a moment, then try again.	无法保存这个视频。请先播放片刻，然后重试。
+Couldn't save it. Play it a moment and try again.	无法保存。请先播放片刻再试。
 Couldn't start that. Try again in a moment.	无法启动。请稍后重试。
 Couldn't start the report export. Try again shortly.	无法开始导出报告。请稍后重试。
 Couldn't turn Hushfacebook back on. Try again.	无法重新开启 Hushfacebook。请重试。
+# context: toast when Resume can't delete the safe mode file; the status card names the file and its folder
+The safe mode file is still there. Delete it first.	安全模式文件仍在。请先删除它。
 Dark mode uses black instead of dark gray. Turn on dark mode in Facebook to see it.	深色模式使用黑色而不是深灰色。请在 Facebook 中开启深色模式后查看。
 Dark mode uses %1$s instead of dark gray. Turn on dark mode in Facebook to see it.	深色模式使用%1$s而不是深灰色。请在 Facebook 中开启深色模式后查看。
 Debug logging	调试日志
@@ -75,15 +77,14 @@ Try Facebook without Hushfacebook. From the next start, switches act as if off, 
 Hides Stories shown between posts, from the next time the feed loads. The Stories tray at the top has its own switch.	从动态消息下次加载起，隐藏帖子之间显示的快拍。顶部的快拍栏有单独的开关。
 Open	打开
 Photo saved	照片已保存
-Settings exported. Hushfacebook couldn't read the file back to check it.	设置已导出。Hushfacebook 无法读回该文件进行检查。
+Settings exported, but the file couldn't be checked.	已导出，但无法检查文件。
 Share	分享
 That saved file is no longer available.	该已保存的文件已不可用。
-The app holding that file is taking too long, so Hushfacebook stopped waiting. Nothing was changed.	持有该文件的应用响应太慢，Hushfacebook 已停止等待。未更改任何内容。
-The app holding the last settings file still hasn't answered. Try again later.	持有上一个设置文件的应用仍未响应。请稍后重试。
-The app holding the settings file is taking too long, so Hushfacebook stopped waiting. That app may still finish saving it, so check the file before you rely on it.	持有设置文件的应用响应太慢，Hushfacebook 已停止等待。该应用可能仍会完成保存，因此请先检查文件再使用。
+That app took too long. Nothing was changed.	该应用响应太慢。未做任何更改。
+That app took too long. Check the saved file.	该应用响应太慢。请检查已保存的文件。
 The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	无法删除文件 %1$s。请从 %2$s 中删除它，然后再次点按“恢复”。
-The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new file.	设置文件已保存，但与 Hushfacebook 写入的内容不一致。请另存为新文件。
-There's no app here that can open or share this saved file.	这里没有可以打开或分享该已保存文件的应用。
+The file doesn't match. Save it again as a new file.	文件不一致。请另存为新文件。
+No app here can open or share this file.	没有应用能打开或分享此文件。
 # context: line at the top of a settings page while paused; Lock Facebook keeps working while paused
 Until you resume, every switch but Debug logging and Lock Facebook acts as if it were off. Changes made when you patched stay in.	在你恢复之前，除“调试日志”和“锁定 Facebook”外，所有开关都按关闭处理。修补时所做的更改仍然生效。
 Shows your phone's own emoji instead of Facebook's, or the ones in a font file you choose below. Reactions and stickers don't change. Restart Facebook to see the change.	显示手机自带的表情符号，而不是 Facebook 的，也可以显示你在下方选择的字体文件中的表情符号。回应表情和贴纸不变。重启 Facebook 后可看到更改。
@@ -133,14 +134,9 @@ Draws Facebook's text in your phone's font, or in a font file you choose below. 
 Font file	字体文件
 Use your phone's font	使用手机的字体
 Copying the font file	正在复制字体文件
-That isn't a .ttf or .otf font file. Your font didn't change.	这不是 .ttf 或 .otf 字体文件。你的字体没有更改。
-That font file is over %1$d MB. Your font didn't change.	该字体文件超过 %1$d MB。你的字体没有更改。
-Android couldn't use that font file. Your font didn't change.	Android 无法使用该字体文件。你的字体没有更改。
-Couldn't save a copy of that font. Check that the phone has room, then try again.	无法保存该字体的副本。请检查手机空间是否足够，然后重试。
-Couldn't open that file. Your font didn't change.	无法打开该文件。你的字体没有更改。
+Couldn't copy that font. Free up space and try again.	无法复制字体。请释放空间后重试。
 Couldn't go back to your phone's font. Try again.	无法恢复为手机的字体。请重试。
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your font didn't change.	持有该字体文件的应用响应太慢，Hushfacebook 已停止等待。你的字体没有更改。
-The app holding the last font file still hasn't answered. Try again later.	持有上一个字体文件的应用仍未响应。请稍后重试。
+The last app hasn't answered yet. Try again later.	上一个应用尚未响应。请稍后再试。
 Full report saved to %1$s	完整报告已保存到 %1$s
 The GPL-3.0 license, plus notices for the projects this is built on	GPL-3.0 许可证，以及本项目所基于的各项目的声明
 Hide "People you may know"	隐藏“你可能认识的人”
@@ -214,12 +210,12 @@ Save folder	保存文件夹
 Save full report	保存完整报告
 Saved to %1$s	已保存到 %1$s
 Saved to the gallery	已保存到相册
-Saved to %1$s in lower quality than on Facebook	已保存到 %1$s，画质低于 Facebook 上的画质
-Saved to the gallery in lower quality than on Facebook	已保存到相册，画质低于 Facebook 上的画质
+Saved to %1$s in lower quality	已以较低画质保存到 %1$s
+Saved to the gallery in lower quality	已以较低画质保存到相册
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the folder, %2$s the smaller file's quality, such as 480p
-Saved to %1$s at %2$s, since the bigger file is over 512 MB	已以 %2$s 保存到 %1$s，因为更大的文件超过 512 MB
+Saved at %2$s, under 512 MB, to %1$s	已按 %2$s（低于 512 MB）保存到 %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
-Saved to the gallery at %1$s, since the bigger file is over 512 MB	已以 %1$s 保存到相册，因为更大的文件超过 512 MB
+Saved to the gallery at %1$s, under 512 MB	已按 %1$s（低于 512 MB）保存到相册
 Saved. Restart Facebook to see the change.	已保存。重启 Facebook 后可看到更改。
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	把你的开关和下载选项保存到文件中，用于备份或复制到另一部手机。不包括暂停、调试日志和更新检查。
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -244,7 +240,7 @@ Saving the settings file	正在保存设置文件
 Saving...	正在保存…
 Set when you patched	修补时设置
 Settings couldn't open	无法打开设置
-Settings couldn't refresh completely. Reopen settings and try again.	设置未能完全刷新。请重新打开设置后重试。
+Couldn't refresh settings. Reopen them and try again.	无法刷新设置。请重新打开后再试。
 Settings exported.	设置已导出。
 Settings imported. %1$d switch changed.	设置已导入。已更改 %1$d 个开关。
 Settings imported. %1$d switches changed.	设置已导入。已更改 %1$d 个开关。
@@ -254,26 +250,25 @@ Stays in while paused	暂停时仍生效
 Stories	快拍
 Removes tracking tags like mibextid from links you share or copy. A facebook.com/share/ link is unique to each share, so Facebook can still trace it.	移除你分享或复制的链接中的 mibextid 等跟踪标记。facebook.com/share/ 链接对每次分享都是唯一的，所以 Facebook 仍可追踪。
 Tap to turn it back on.	点按可重新开启。
-That file is too large to be a settings file. Nothing was changed.	该文件太大，不可能是设置文件。未更改任何内容。
-That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	该文件不是可读的文本，可能在传输过程中已损坏。未更改任何内容。
-That file lists a setting twice, so Hushfacebook can't tell which value to use. Nothing was changed.	该文件中同一个设置出现了两次，Hushfacebook 无法确定使用哪个值。未更改任何内容。
-That isn't a Hushfacebook settings file. Nothing was changed.	这不是 Hushfacebook 设置文件。未更改任何内容。
-That settings file holds a value Hushfacebook can't read. Nothing was changed.	该设置文件包含 Hushfacebook 无法读取的值。未更改任何内容。
+That file is too large. Nothing was changed.	文件太大。未做任何更改。
+That file isn't readable text. Nothing was changed.	文件不是可读文本。未做任何更改。
+That file lists a setting twice. Nothing was changed.	文件中有重复的设置。未做任何更改。
+Not a Hushfacebook settings file. Nothing was changed.	不是 Hushfacebook 设置文件。未做任何更改。
+That file has an unreadable value. Nothing was changed.	文件含有无法读取的值。未做任何更改。
 # context: a settings file refused on import: its word lists, beside one it leaves as it is, take more than the room the two lists share
-The word lists in that file are longer than the two lists have room for. Nothing was changed.	该文件中的词表比两个列表所能容纳的更长。未更改任何内容。
-That settings file is damaged or only partly downloaded. Nothing was changed.	该设置文件已损坏，或只下载了一部分。未更改任何内容。
-That settings file was written by a newer Hushfacebook than this one. Nothing was changed.	该设置文件由比当前版本更新的 Hushfacebook 写入。未更改任何内容。
-The diagnostic report couldn't be saved yet. Try again in a moment.	暂时无法保存诊断报告。请稍后重试。
-The diagnostic report couldn't be saved. Try again.	无法保存诊断报告。请重试。
+The word lists are too long. Nothing was changed.	词语列表太长。未做任何更改。
+That file is damaged or cut off. Nothing was changed.	文件已损坏或不完整。未做任何更改。
+Needs a newer Hushfacebook. Nothing was changed.	需要更新版 Hushfacebook。未做任何更改。
+The report couldn't be saved yet. Try again soon.	报告尚未保存。请稍后再试。
 The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.	无法删除文件 %1$s。请从 %2$s 中删除它，以重新开启 Hushfacebook。
 Hides friend suggestions between posts and on your own profile.	隐藏帖子之间以及你个人主页上的好友推荐。
 Hides the row of stories at the top of the feed, including Create story.	隐藏动态消息顶部的快拍行，包括“创建快拍”。
 Hides rows of reels between posts, and the reels Facebook adds where your feed ends.	隐藏帖子之间的 Reels 行，以及动态消息末尾 Facebook 添加的 Reels。
-The setting couldn't finish updating. Its saved value is shown.	该设置未能完成更新。显示的是它已保存的值。
+Couldn't update the setting. Showing its saved value.	无法更新设置。正在显示已保存的值。
 There's no diagnostic data to clear.	没有可清除的诊断数据。
 There's no diagnostic data to put back.	没有可恢复的诊断数据。
 They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	它们是在你修补时于 Morphe Manager 中选定的，暂停不会将其关闭。要更改请重新修补。
-This phone has no file picker, so there's no way to choose a file here.	这部手机没有文件选择器，因此无法在此选择文件。
+This phone has no file picker.	此手机没有文件选择器。
 Try again, or go back to Facebook.	请重试，或返回 Facebook。
 A change shows the next time you pull down to refresh.	更改会在你下次下拉刷新时显示。
 Use the system font	使用系统字体
@@ -315,8 +310,8 @@ Hide post cards between reels	隐藏 Reels 之间的帖子卡片
 Hides the carousels of posts Facebook puts between reels, like "Catch up on conversations" from your groups. Off by default.	隐藏 Facebook 插在 Reels 之间的帖子轮播，比如来自你小组的“跟上对话”。默认关闭。
 Only reels from accounts I follow	只看我关注的账号的 Reels
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Reels 标签页只显示你关注的人和公共主页的 Reels，从 Facebook 加载的下一批开始。标签页可能需要更久才能填满。默认关闭。
-Facebook has no more reels your filters would keep, so these reels aren't filtered for now.	Facebook 没有更多能通过你的筛选的 Reels 了，所以这些 Reels 暂时不筛选。
-Hush hid the suggested posts after this, so Home ends here.	Hush 隐藏了之后的推荐帖子，所以主页到这里就结束了。
+Filters ran out of reels, so these aren't filtered.	筛选器已无可用 Reels，这些未经筛选。
+Home ends here. Suggested posts past it are hidden.	主页到此为止。之后的推荐帖子已隐藏。
 Download quality	下载画质
 Choose quality on each save	每次保存时选择画质
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Reels 的下载按钮和视频的“下载到手机”会先列出画质，保存你选的那一个。下载画质设置保持不变。
@@ -340,7 +335,10 @@ Saved photos will be named %1$s.	保存的照片将命名为 %1$s。
 File name	文件名
 File name set to %1$s.	文件名已设为 %1$s。
 Hide AI-detected reels and videos	隐藏 AI 检测到的 Reels 和视频
-No app on this phone can open the link. The address is %1$s.	这部手机上没有应用可以打开该链接。地址是 %1$s。
+# context: toast when no browser or app takes a link; the address follows on a toast of its own
+No app on this phone can open the link.	这部手机上没有应用能打开该链接。
+# context: toast on the Recently watched list for a story saved without the story tray it belongs to, so it has no address
+This story has no link to open.	这条快拍没有可打开的链接。
 Hushfacebook pauses when Facebook restarts.	Facebook 重启时，Hushfacebook 会暂停。
 Pause, backup and diagnostics	暂停、备份和诊断
 Updates	更新
@@ -549,7 +547,7 @@ Hide reaction counts	隐藏回应数量
 # context: summary of that row; Preferences and Reaction preferences are the names Facebook's own settings use
 Facebook has its own setting for this. Open Facebook's settings, then Preferences and Reaction preferences.	Facebook 有专门的设置。请打开 Facebook 的设置，然后进入“偏好设置”和“回应偏好设置”。
 # context: message shown when Facebook's own settings could not be opened from that row
-Facebook's settings didn't open. You'll find Reaction preferences in its Settings, under Preferences.	Facebook 的设置没有打开。你可以在它的“设置”中，“偏好设置”下找到“回应偏好设置”。
+Didn't open. See Preferences in Facebook's settings.	未能打开。请在 Facebook 设置中查看“偏好设置”。
 # context: title of the list of comment orders, and of its dialog
 Comment order	评论排序
 # context: entry of that list: the order Facebook's servers pick, which is what happens without Hushfacebook
@@ -610,7 +608,7 @@ Ignore taps beside the buttons	忽略按钮旁边的点按
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	点按帖子下方那一行的空白处（按钮和心情图标之间）不会有任何反应，而不是打开评论或谁发了心情。按钮照常可用。
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
-Hushfacebook settings can't open here. Long-press the Facebook logo instead.	Hushfacebook 设置无法在这里打开。请改为长按 Facebook 徽标。
+Can't open here. Long-press the Facebook logo instead.	此处无法打开。请长按 Facebook 徽标。
 # context: switch title under News feed; the row of groups Facebook suggests joining, shown between posts
 Hide suggested groups	隐藏推荐小组
 # context: summary of that switch; Discover more groups is the label of Facebook's own button under that row
@@ -779,7 +777,7 @@ Hides posts featuring Meta's AI characters, the chatbots people make with Meta A
 Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	同时隐藏创作者自行标注为 AI 制作的帖子，而不只是 Facebook 自己检测到的。默认关闭，因为尚未在真实动态上试过。
 Return to regular Facebook	恢复为普通 Facebook
 Restore the normal tabs at the next restart. Your other settings stay saved.	下次重启时恢复正常的标签页。你的其他设置仍会保存。
-Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.	“仅 Marketplace”和“仅活动”已关闭。重启 Facebook 以恢复它的正常标签页。
+Marketplace and Events only are off. Restart Facebook.	已关闭仅 Marketplace 和仅活动。请重启 Facebook。
 Couldn't save the change. Try again.	无法保存更改。请重试。
 Marketplace only chooses the opening tab. Your previous choice stays saved.	“仅 Marketplace”决定打开时进入的标签页。你之前的选择仍会保存。
 # context: summary of the tab rows under Opening Facebook while Events only is on
@@ -845,7 +843,7 @@ The app Android picks	Android 选择的应用
 # context: a list entry for an app picked before that's no longer installed; %1$s is its package name
 %1$s (not installed)	%1$s（未安装）
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android 无法为 Facebook 链接验证已修补的 Facebook。自行选定这些网址后，这些链接会发送到这里。你的其他链接设置保持不变。
-Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	此应用的 Android 设置没有打开。请从 Facebook 图标打开“应用信息”，然后进入“默认打开”。
+Settings didn't open. Try Facebook's App info.	未能打开。请试试 Facebook 的应用信息。
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
 Meta App Manager	Meta App Manager
 # context: that row once Facebook's web addresses go to this app
@@ -853,7 +851,7 @@ Facebook's web addresses open here now.	Facebook 的网址现在会在这里打�
 # context: that row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Meta App Manager can claim Facebook's web addresses for itself, so their links skip this app. Tap, turn off Open supported links there, then recheck Supported links above.	Meta App Manager 可以把 Facebook 的网址据为己有，导致这些链接绕过此应用。点按后，在那里关闭“打开支持的链接”，然后重新检查上面的“受支持的链接”。
 # context: message when Android's page for Meta App Manager doesn't open; "Open by default" is Android's page name
-Meta App Manager's settings didn't open. Find it in Android's app list with system apps shown, then Open by default.	Meta App Manager 的设置没有打开。请在 Android 的应用列表中（显示系统应用）找到它，然后进入“默认打开”。
+Didn't open. Find Meta App Manager among system apps.	未能打开。请在系统应用中找到 Meta App Manager。
 # context: title of a row under Links; Messenger is the name of Meta's app, keep it as is
 Messenger	Messenger
 # context: title of a row under Links; Instagram is the name of Meta's app, keep it as is
@@ -863,9 +861,9 @@ Messenger can claim facebook.com and m.me links for itself, which turns this app
 # context: the Instagram row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Instagram can claim facebook.com links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	Instagram 可以把 facebook.com 链接据为己有，这会让此应用的链接开关再次关闭。点按后，在那里关闭“打开支持的链接”（较新的 Android 请选择“在浏览器中”），然后重新检查上面的“受支持的链接”。
 # context: message when Android's page for Messenger doesn't open; "App info" and "Open by default" are Android's page names
-Messenger's settings didn't open. Open App info from Messenger's icon, then Open by default.	Messenger 的设置没有打开。请从 Messenger 图标打开“应用信息”，然后进入“默认打开”。
+Settings didn't open. Try Messenger's App info.	未能打开。请试试 Messenger 的应用信息。
 # context: message when Android's page for Instagram doesn't open; "App info" and "Open by default" are Android's page names
-Instagram's settings didn't open. Open App info from Instagram's icon, then Open by default.	Instagram 的设置没有打开。请从 Instagram 图标打开“应用信息”，然后进入“默认打开”。
+Settings didn't open. Try Instagram's App info.	未能打开。请试试 Instagram 的应用信息。
 # context: the Messenger row's description once both addresses open in this app; keep facebook.com and m.me as is
 facebook.com and m.me links open here now.	facebook.com 和 m.me 链接现在会在这里打开。
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
@@ -875,9 +873,9 @@ facebook.com links open here now.	facebook.com 链接现在会在这里打开。
 # context: that row's description once the addresses that app (%1$s) held open in this app
 The addresses %1$s held open here now.	%1$s 之前占用的网址现在会在这里打开。
 # context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
-%1$s's settings didn't open. Open App info from its icon, then Open by default.	%1$s 的设置没有打开。请从它的图标打开“应用信息”，然后进入“默认打开”。
+Settings didn't open. Try its App info.	未能打开。请试试它的应用信息。
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
-Saving... To cancel, open Downloads in Hushfacebook settings.	正在保存…… 要取消，请打开 Hushfacebook 设置中的“下载”。
+Saving... Cancel it in Hushfacebook Downloads.	正在保存…可在“下载”中取消。
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
 Turn off double tap to like	关闭双击点赞
 # context: summary of that switch; Like is the name of Facebook's own button, as Facebook shows it in this language
@@ -999,7 +997,7 @@ The Messenger link test couldn't start. Try again.	Messenger 链接测试无法�
 # context: toast on a build without the test
 This build can't run the Messenger link test.	此版本无法运行 Messenger 链接测试。
 # context: toast when Facebook has no signed-in account
-No signed-in account to test with. Sign in to Facebook and try again.	没有可用于测试的已登录账号。请登录 Facebook 后重试。
+No account signed in. Sign in and try again.	未登录账号。请登录后再试。
 # context: toast with the test's result; each placeholder is one of: answered, no answer, failed (...)
 Opt-out read: %1$s. Triggered read: %2$s.	退出读取：%1$s。触发读取：%2$s。
 # context: a read's result in that toast
@@ -1041,7 +1039,7 @@ Not in this build: %1$s. Morphe Manager selects them by default. Patch again wit
 # context: Toast at the end of a video save whose file uses a codec WhatsApp and some video editors can't open (AV1, VP9, HEVC or xHE-AAC). A notification with a button to the fix is showing too. Keep it short: Android shows two lines at most.
 Saved, but WhatsApp and some editors may not accept it	已保存，但 WhatsApp 和部分编辑器可能不支持
 # context: Toast at the end of a video save whose file WhatsApp may not open, when no notification can be shown. Downloads is the section of Hushfacebook settings with the fix. Two lines at most.
-Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.	已保存，但 WhatsApp 可能不支持。请打开 Hushfacebook 设置中的“下载”进行修复。
+Saved, but WhatsApp may refuse it. Fix in Downloads.	已保存，但 WhatsApp 可能拒收。请查看“下载”。
 # context: Second line of the notification after such a save. %1$s is the switch's name, Save videos other apps can open. They: WhatsApp and the editors.
 Turn on %1$s to save videos that WhatsApp and these editors accept.	开启“%1$s”，即可保存 WhatsApp 和这些编辑器支持的视频。
 # context: Title of the notification after a video save whose file uses a codec WhatsApp and some video editors can't open.
@@ -1202,7 +1200,7 @@ The ID of the app that gets the links, such as %1$s for YTDLnis or %2$s for Seal
 # context: Hint in the send-to app field
 App ID	应用 ID
 # context: Toast when what was typed in the send-to app row isn't a package name; %1$s is what was typed
-%1$s isn't a valid app ID, so the app stays as it was.	%1$s 不是有效的应用 ID，因此应用保持不变。
+%1$s isn't a valid app ID.	%1$s 不是有效的应用 ID。
 # context: Summary of the send-to app row with no app named
 Android asks which app each time.	Android 每次都会询问使用哪个应用。
 # context: Summary of the send-to app row; %1$s is the package name
@@ -1315,8 +1313,8 @@ Takes out the empty band some phones show above a listing's top row, like Pixels
 # context: the Save Facebook's notification sound row under Notifications and its toasts (#83)
 Save Facebook's notification sound	保存 Facebook 的通知提示音
 Adds Facebook's chime to your phone's notification sounds, for categories set to None. Then pick it in Android's notification settings for Facebook, under Sound.	把 Facebook 的提示音添加到手机的通知提示音中，供设为“无”的类别使用。然后在 Android 中 Facebook 的通知设置里，于“提示音”下选择它。
-Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification settings for Facebook.	已作为 %1$s 保存在“通知”文件夹中。请在 Android 中 Facebook 的通知设置里，于“提示音”下选择它。
-%1$s is already in your notification sounds.	%1$s 已在你的通知提示音中。
+Saved to Notifications. Pick it under Sound.	已保存到 Notifications。请在“声音”中选择。
+It's already in your notification sounds.	已在你的通知铃声中。
 This build has no notification sound to save.	此版本没有可保存的通知提示音。
 Couldn't save the sound. Try again.	无法保存提示音。请重试。
 # context: switch title on the Feed page; the composer row is the "What's on your mind?" box at the top of Home where a post starts
@@ -1392,7 +1390,7 @@ Save all photos	保存所有照片
 # context: menu item in a post's three-dot menu that saves every video of a post with several videos
 Save all videos	保存所有视频
 # context: short message shown when the photos of a post could not start saving
-Couldn't save this post's photos. Try again in a moment.	无法保存此帖子的照片。请稍后重试。
+Couldn't save the photos. Try again in a moment.	无法保存照片。请稍后再试。
 # context: row in a comment's long-press sheet that saves the GIF the comment holds; keep it short like Save photo
 Save GIF	保存 GIF
 # context: message after a tap on Save GIF when the save didn't start
@@ -1400,7 +1398,6 @@ Couldn't save this GIF. Try again in a moment.	无法保存此 GIF。请稍后�
 Couldn't save this photo. Try again in a moment.	无法保存此照片。请稍后重试。
 # context: sentence added after the summary of the Save any photo switch; Save GIF is the row's name, keep it as translated for that row
 A GIF comment gets Save GIF when you long-press it.	长按 GIF 评论即可看到“保存 GIF”。
-Couldn't save this story's photo. Try again in a moment.	无法保存此快拍的照片。请稍后重试。
 Too many saves at once. Try again when one finishes.	同时保存的数量太多。请等其中一个完成后再试。
 # context: settings switch under Block Instant Games ads that makes a game's rewarded ad count as watched
 Answer rewarded game ads as watched	将游戏奖励广告视为已观看
@@ -1471,7 +1468,7 @@ Download the video you copied?	要下载你复制的视频吗？
 # context: button of that dialog that declines; the same link is never offered again
 No thanks	不用了
 # context: toast when a copied share link couldn't be followed to a video, so Facebook opened the link itself
-Couldn't find the video in that link, so it opened in Facebook instead.	在该链接中找不到视频，因此改为在 Facebook 中打开了它。
+No video found in that link, so it opened in Facebook.	链接中没有视频，已在 Facebook 中打开。
 # context: toast when Download on a copied link opens the video first, so Facebook loads it and the save can start
 Opening the video to save it	正在打开视频以便保存
 # context: switch title under Stories, View stories anonymously's second switch; it adds an eye button over each story
@@ -1531,7 +1528,7 @@ A few seconds after you leave Facebook, it closes all the way and leaves your re
 # context: summary of the Lock Facebook switch; the time below is the Lock after row under it
 Facebook asks for your fingerprint, face or screen lock at startup and when you return after the time below. Your phone needs a screen lock.	Facebook 会在启动时，以及你在下方设定的时间后返回时，要求验证你的指纹、面部或屏幕锁。你的手机需要设置屏幕锁。
 # context: toast when Lock Facebook is turned on and the phone has no screen lock to ask for
-Set a screen lock in your phone's settings first, so Facebook has something to ask for.	请先在手机设置中设置屏幕锁，这样 Facebook 才有可验证的内容。
+Set a screen lock in your phone's settings first.	请先在手机设置中设置屏幕锁定。
 Lock Facebook needs Android 10 or newer.	锁定 Facebook 需要 Android 10 或更高版本.
 # context: title of the row and list that picks how long Facebook may be away before it locks
 Lock after	锁定时间
@@ -1787,7 +1784,7 @@ A diagnostic report is already being exported.	已有诊断报告正在导出。
 Copying diagnostic report...	正在复制诊断报告……
 Diagnostic report copied.	诊断报告已复制。
 Diagnostic report saved.	诊断报告已保存。
-Font file cleared. Restart Facebook to apply the font change.	字体文件已清除。重启 Facebook 以应用字体更改。
+Font cleared. Restart Facebook to apply it.	已清除字体。请重启 Facebook。
 Last save	上次保存
 Line %1$d can't be saved. Check its length or use the profile or Page ID, then save again.	无法保存第 %1$d 行。请检查其长度，或使用个人主页或公共主页 ID，然后再保存。
 No file chosen. Choose a .ttf or .otf font file of up to %1$d MB.	未选择文件。请选择不超过 %1$d MB 的 .ttf 或 .otf 字体文件。
@@ -1795,17 +1792,15 @@ Removes the saved font file. Restart Facebook to use your phone's font.	删除�
 Removes the saved font file. Use the system font stays off.	删除已保存的字体文件。“使用系统字体”保持关闭。
 Saving diagnostic report...	正在保存诊断报告……
 Selected %1$s. Font changes apply after restarting Facebook.	已选择 %1$s。字体更改在重启 Facebook 后生效。
-Selected %1$s. Restart Facebook to apply the font change.	已选择 %1$s。重启 Facebook 以应用字体更改。
-Selected %1$s. Turn on Use the system font and restart Facebook to use it.	已选择 %1$s。请开启“使用系统字体”并重启 Facebook 以使用它。
+Selected. Turn on Use the system font, then restart.	已选择。请开启“使用系统字体”后重启。
 Selected %1$s. Use the system font is off. Turn it on and restart Facebook to use this file.	已选择 %1$s。“使用系统字体”已关闭。请开启它并重启 Facebook 以使用此文件。
-The diagnostic report couldn't be copied. Try again.	无法复制诊断报告。请重试。
 The list holds up to %1$d people, Pages or sites. Remove some, then save again.	该列表最多容纳 %1$d 个用户、公共主页或网站。请删除一些后再保存。
 The photo wasn't saved. Try again.	照片未保存。请重试。
 The report couldn't be copied. Try again.	无法复制报告。请重试。
 The report couldn't be saved. Try again.	无法保存报告。请重试。
 The saved copy of %1$s is missing. Choose the file again.	%1$s 的已保存副本丢失。请重新选择该文件。
 The video wasn't saved. Try again.	视频未保存。请重试。
-This list needs more room than it has. Shorten it, then save again.	此列表需要的空间超过了可用空间。请缩短后再保存。
+This list is too long. Shorten it, then save again.	列表太长。请缩短后再保存。
 Your settings already match that file, so nothing will change.	你的设置已与该文件一致，因此不会有任何更改。
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook 会关闭并重新打开此页面。
@@ -1817,17 +1812,17 @@ Opens a GitHub report with your versions and settings filled in. Add what happen
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	连接失败。请检查网络后重试。
 # context: toast and Last save row: the server answered a save with an error, not the file
-Facebook's server didn't send the file. Try again in a moment.	Facebook 的服务器没有发送该文件。请稍后重试。
+Facebook didn't send the file. Try again in a moment.	Facebook 未发送文件。请稍后再试。
 # context: toast and Last save row: the file a save fetched came empty or cut short
-The download ended before the whole file arrived. Try again.	整个文件还没传完下载就结束了。请重试。
+The download was cut short. Try again.	下载中断。请重试。
 # context: toast and Last save row: a save's work file couldn't be written, for a reason the phone didn't give
-Your phone couldn't write the file. Check your free space and try again.	你的手机无法写入该文件。请检查剩余空间后重试。
+Couldn't write the file. Free up space and try again.	无法写入文件。请释放空间后重试。
 # context: toast and Last save row: the phone was measured and has too little free space for a save
-Not enough free space to save this. Free some up and try again.	剩余空间不足，无法保存。请腾出一些空间后重试。
+Not enough space. Free some up and try again.	空间不足。请释放一些后再试。
 # context: toast and Last save row: a video's picture and sound couldn't be converted or joined; Download quality is the setting's name
-Your phone couldn't put this video together. Try another Download quality.	你的手机无法合成这个视频。请尝试其他“下载画质”。
+Couldn't assemble the video. Try another quality.	无法合成视频。请换个画质。
 # context: toast and Last save row: the gallery refused a finished photo or video
-The file couldn't be copied into your phone's gallery. Try again in a moment.	无法把该文件复制到手机相册。请稍后重试。
+Couldn't add it to your gallery. Try again soon.	无法添加到相册。请稍后再试。
 # context: title of a switch on the Menu settings page: whether the Hushfacebook settings shortcut shows when you hold Facebook's launcher icon
 Settings shortcut on the app icon	应用图标上的设置快捷方式
 # context: title of a switch on the Menu settings page: whether a long press on the Facebook logo opens the Hushfacebook settings
@@ -2046,7 +2041,7 @@ Open in another app	用其他应用打开
 # context: title of Android's app chooser, shown over the apps that can play a video
 Open the video with	用以下应用打开视频
 # context: toast when the video has no single file to hand to another app
-Couldn't find a file for this video. Play it for a moment, then try again.	找不到此视频的文件。请先播放片刻，然后重试。
+No video file yet. Play it a moment and try again.	还没有视频文件。请先播放片刻再试。
 # context: toast when Android has no app that plays a video file
 No app on this phone can open this video	这部手机上没有可以打开此视频的应用
 New	新
@@ -2253,24 +2248,12 @@ The saved copy of %1$s is missing. Choose the picture again.	%1$s 的已保存�
 Selected %1$s. It shows at the top of Home in place of your words and Facebook's logo.	已选择 %1$s。它会代替你的文字和 Facebook 标志显示在主页顶部。
 # context: summary under Home header picture while the picked picture is copied
 Copying the picture	正在复制图片
-# context: toast after a picture is picked; %1$s is the picked file's name
-Selected %1$s. Restart Facebook to see it at the top of Home.	已选择 %1$s。重启 Facebook 后可在主页顶部看到它。
-# context: toast when the picked file isn't a picture
-That isn't a picture Android can open. The top of Home didn't change.	这不是 Android 能打开的图片。主页顶部没有更改。
-# context: toast when the picked picture is too large; %1$d is the limit in megabytes
-That picture is over %1$d MB. The top of Home didn't change.	该图片超过 %1$d MB。主页顶部没有更改。
 # context: toast when the picture's copy can't be written
-Couldn't save a copy of that picture. Check that the phone has room, then try again.	无法保存该图片的副本。请确认手机有足够空间，然后重试。
-# context: toast when the picked file can't be read
-Couldn't open that file. The top of Home didn't change.	无法打开该文件。主页顶部没有更改。
+Couldn't copy that picture. Free up space and try again.	无法复制图片。请释放空间后重试。
 # context: toast after Remove the header picture
-Header picture removed. Restart Facebook to see the change.	顶部图片已移除。重启 Facebook 后可看到更改。
+Header picture removed. Restart Facebook.	顶部图片已移除。请重启 Facebook。
 # context: toast when Remove the header picture couldn't save
 Couldn't remove the header picture. Try again.	无法移除顶部图片。请重试。
-# context: toast when the app holding the picked picture stalls
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The top of Home didn't change.	持有该图片的应用响应太慢，Hushfacebook 已停止等待。主页顶部没有更改。
-# context: toast when a tap on Home header picture comes while the last stalled app still holds a worker
-The app holding the last picture still hasn't answered. Try again later.	持有上一张图片的应用仍未响应。请稍后重试。
 Inline feed video controls	动态消息视频控件
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	为动态消息视频添加播放或暂停按钮。点按视频本身仍会全屏打开。广告保留原有控件。同时开启“点按播放”时，Facebook 自己的自动播放设置会保持你的选择，这样按钮才能显示，视频仍会等你点按。
 Play feed video	播放动态消息视频
@@ -2562,7 +2545,7 @@ Remove %1$s	移除 %1$s
 # context: line under the Recently watched list, next to its Undo button, after one entry was removed; %1$s is that row's title
 Removed %1$s	已移除 %1$s
 # context: toast when Undo can't put a removed entry back
-It wasn't put back. It was watched again since, or its time on the list is up.	未能恢复。它之后又被观看过，或它在列表中的时间已到。
+Couldn't put it back. It was watched again or expired.	无法恢复。它已被再次观看或已过期。
 # context: import preview and toast; Recently watched is the list's name
 Recently watched will keep entries until you clear them.	最近观看将保留记录，直到你清空。
 # context: import preview and toast; Recently watched is the list's name and %1$s is 7 days or 30 days
@@ -2713,13 +2696,11 @@ Friends no longer on your list	已不在你列表中的好友
 # context: summary of that row
 People who were on your friends list one time you scrolled it to the end and weren't the next. Tap one to open their profile.	你某次把好友列表滑到底时还在、下一次却不在的人。点按某人可打开其主页。
 # context: toast the first time your friends list is kept; %1$d is how many friends are on it
-Hushfacebook kept a copy of your %1$d friends. Next time you scroll the list to its end, it tells you who's no longer on it.	Hushfacebook 已保存你的 %1$d 位好友的副本。下次你把列表滑到底时，它会告诉你谁已不在列表中。
+Saved a list of %1$d friends to spot who drops off.	已保存 %1$d 位好友名单，以便发现谁离开。
 # context: toast; %1$s is one person's name
-%1$s is no longer on your friends list.	%1$s 已不在你的好友列表中。
-# context: toast; %1$s is two or three people's names separated by commas
-No longer on your friends list: %1$s.	已不在你的好友列表中：%1$s。
+%1$s dropped off your friends list.	%1$s 已离开你的好友列表。
 # context: toast; %1$s is three people's names separated by commas, %2$d how many other people
-No longer on your friends list: %1$s and %2$d more.	已不在你的好友列表中：%1$s，以及另外 %2$d 人。
+%1$s and %2$d more dropped off your list.	%1$s 等 %2$d 人已离开好友列表。
 # context: toast when tapping a person in that list doesn't open their profile
 Their profile can't open here.	无法在这里打开其主页。
 # context: shown in place of a person's name when Facebook gave none
@@ -2833,7 +2814,7 @@ Hide pictures on the Blocked list	隐藏屏蔽列表中的头像
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	你屏蔽的人在 Facebook 设置的屏蔽页面上不显示头像。如果该页面已打开，请重新打开。
 Hide Up next on videos	隐藏视频上的“接下来播放”
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	去掉从动态打开的视频底部显示下一个视频的“接下来播放”栏，以及为它留出的空白，让进度条留在底部。更改从你打开的下一个视频起生效。
-Icons look soft on this screen. Repatch with the 120-480dpi bundle.	此屏幕上的图标显示模糊。请用 120-480dpi 安装包重新修补。
+Icons look soft. Repatch with the 120-480dpi bundle.	图标显示模糊。请用 120-480dpi 安装包重新修补。
 Icons look soft on this screen	此屏幕上的图标显示模糊
 The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	你修补的 Facebook 没有适合此屏幕的图片，因此部分图标被放大了。请使用 APKMirror 上的 (arm64-v8a) (120-480dpi) 安装包重新修补 Facebook，它包含适合所有屏幕的图片。
 Let each post come back once	让每条帖子再出现一次
@@ -3004,7 +2985,7 @@ While the search box holds words, comments without them are hidden. Clearing the
 Queue reel saves	排队保存 Reels
 Each reel you tap Download on joins a queue that saves one reel at a time in the background. Pause or cancel it from its notification or from Downloads here. A reel already in the queue is skipped, and one that fails gets one more try. The queue lasts until Facebook closes. Hold Download to save that reel and the ones after it, 10 to 150 at a time.	每个你点了“下载”的 Reels 都会加入一个队列，在后台一次保存一个。可以在它的通知或这里的“下载”中暂停或取消。已在队列中的 Reels 会被跳过，保存失败的会再试一次。队列会保留到 Facebook 关闭为止。长按“下载”可保存该 Reels 及之后的 Reels，每次 10 到 150 个。
 Added to the reel queue	已加入 Reels 队列
-Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings.	已加入 Reels 队列。要暂停或取消，请打开 Hushfacebook 设置中的“下载”。
+Added to the reel queue. See Hushfacebook Downloads.	已加入 Reels 队列。请查看“下载”。
 Already in the reel queue	已在 Reels 队列中
 That reel is already saved	这个 Reels 已经保存过了
 The reel queue is full. Try again when it's shorter.	Reels 队列已满。请等队列变短后再试。
@@ -3016,7 +2997,7 @@ Reel queue canceled	Reels 队列已取消
 Cancel the reel queue	取消 Reels 队列
 Save this reel and the ones after it	保存这个 Reels 及之后的 Reels
 %1$d reels	%1$d 个 Reels
-Going through %1$d reels for the reel queue. Hold Download again or cancel the queue to stop.	正在为 Reels 队列浏览 %1$d 个 Reels。再次长按“下载”或取消队列即可停止。
+Queuing %1$d reels. Hold Download again to stop.	正在加入 %1$d 个 Reels。长按“下载”即可停止。
 Put %1$d reels in the reel queue	已将 %1$d 个 Reels 加入 Reels 队列
 No more reels came. %1$d went in the reel queue.	没有更多 Reels 了。已有 %1$d 个加入 Reels 队列。
 Stopped going through reels	已停止浏览 Reels
@@ -3105,8 +3086,8 @@ Resetting settings	正在重置设置
 Settings reset. Undo the reset puts yours back.	设置已重置。“撤销重置”可以找回你原来的设置。
 Couldn't undo the reset. Nothing was changed.	无法撤销重置。未更改任何内容。
 Putting your settings back	正在恢复你的设置
-Your settings are back the way they were before the reset.	你的设置已恢复到重置之前的样子。
-Couldn't finish, and couldn't put back the settings you had. Check the switches on this screen.	无法完成，也无法恢复你原来的设置。请检查此页面上的开关。
+Your settings are back as before the reset.	你的设置已恢复到重置前。
+Couldn't finish or undo. Check your switches.	未完成也无法撤销。请检查开关。
 Show every reaction on comments	显示评论上的所有回应
 Where Facebook shows only a comment's top reaction next to its count, keeps Like, Reply and every reaction instead. A change shows on the comments drawn after it.	在 Facebook 只在数量旁显示评论最多的那个回应时，改为保留赞、回复和所有回应。更改对之后显示的评论生效。
 Move seen stories to the end	将已看过的快拍移到末尾
@@ -3122,7 +3103,7 @@ React to this story?	要回应这条快拍吗？
 # context: In-app proxy, an HTTP proxy address (host:port) Facebook's connections go through
 In-app proxy	应用内代理
 The address and port of an HTTP proxy for Facebook's connections, like %1$s. The local proxy port of a VLESS or V2Ray app such as v2rayNG works here. Leave it blank to connect the way your phone does.	Facebook 连接所用 HTTP 代理的地址和端口，例如 %1$s。v2rayNG 等 VLESS 或 V2Ray 应用的本地代理端口可以用在这里。留空则按手机自己的方式连接。
-Type an HTTP proxy's address and port, like %1$s.	请输入 HTTP 代理的地址和端口，例如 %1$s。
+Type a proxy as host:port, like %1$s.	请按 host:port 输入代理，例如 %1$s。
 Facebook connects the way your phone does. Type a proxy's address and port to send its connections through it.	Facebook 按手机自己的方式连接。输入代理的地址和端口，让它的连接经过该代理。
 Facebook's connections go through the proxy at %1$s.	Facebook 的连接经过代理 %1$s。
 # context: switch title on the Downloads page; on, a tap on a download button asks first
@@ -3145,27 +3126,23 @@ Selected %1$s. Emoji changes apply after restarting Facebook.	已选择 %1$s。�
 # context: under Emoji font file while the switch is off; %1$s is the file's name
 Selected %1$s. Use the phone's emoji is off. Turn it on and restart Facebook to use this file.	已选择 %1$s。“使用手机的表情符号”已关闭。请开启它并重启 Facebook 以使用此文件。
 # context: toast after an emoji font is picked; %1$s is the file's name
-Selected %1$s. Restart Facebook to apply the emoji change.	已选择 %1$s。重启 Facebook 以应用表情符号更改。
+%1$s selected. Restart Facebook.	已选择 %1$s。请重启 Facebook。
 # context: toast after an emoji font is picked while the switch is off; %1$s is the file's name
-Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.	已选择 %1$s。请开启“使用手机的表情符号”并重启 Facebook 以使用它。
+Selected. Turn on Use the phone's emoji, then restart.	已选择。请开启“使用手机的表情符号”后重启。
 # context: under Emoji font file while the picked file is copied
 Copying the emoji font file	正在复制表情符号字体文件
 # context: toast when the file picked as an emoji font isn't a font
-That isn't a .ttf or .otf font file. Your emoji didn't change.	这不是 .ttf 或 .otf 字体文件。你的表情符号没有更改。
+That isn't a .ttf or .otf font. Nothing was changed.	不是 .ttf 或 .otf 字体。未做任何更改。
 # context: toast when the emoji font is too large; %1$d is a number of megabytes
-That font file is over %1$d MB. Your emoji didn't change.	该字体文件超过 %1$d MB。你的表情符号没有更改。
+That font is over %1$d MB. Nothing was changed.	字体超过 %1$d MB。未做任何更改。
 # context: toast when Android can't load the picked emoji font
-Android couldn't use that font file. Your emoji didn't change.	Android 无法使用该字体文件。你的表情符号没有更改。
+Android can't use that font. Nothing was changed.	Android 无法使用该字体。未做任何更改。
 # context: toast when the font picked as an emoji font is a text font
-That font has no emoji in it. Your emoji didn't change.	该字体不含表情符号。你的表情符号没有更改。
-# context: toast when the picked emoji font can't be read
-Couldn't open that file. Your emoji didn't change.	无法打开该文件。你的表情符号没有更改。
+That font has no emoji. Nothing was changed.	该字体不含表情符号。未做任何更改。
 # context: toast after Remove emoji font file
-Emoji font file cleared. Restart Facebook to apply the emoji change.	表情符号字体文件已清除。重启 Facebook 以应用表情符号更改。
+Emoji font cleared. Restart Facebook to apply it.	已清除表情字体。请重启 Facebook。
 # context: toast when Remove emoji font file fails
 Couldn't go back to your phone's emoji. Try again.	无法恢复为手机的表情符号。请重试。
-# context: toast when the app holding the emoji font doesn't answer in time
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your emoji didn't change.	持有该字体文件的应用响应太慢，Hushfacebook 已停止等待。你的表情符号没有更改。
 Never	从不
 Back to Clean mode	回到简洁模式
 When the comments or a menu close	评论或菜单关闭时
@@ -3256,9 +3233,9 @@ Something went wrong	出了点问题
 Mark all notifications as read	将所有通知标为已读
 Clears every unread dot in the Notifications tab at once, like Mark all as read in the three-dot menu there, which some accounts don't have.	一次清除“通知”标签中的所有未读圆点，和那里三点菜单中的“全部标为已读”一样，有些账户没有这个菜单。
 All your notifications are marked as read.	你的所有通知都已标为已读。
-Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab once, then try again.	没有标记任何通知，因为 Facebook 没有告知当前登录的是谁。请先打开一次“通知”标签，然后再试。
+Nothing marked. Visit Notifications and try again.	未标记任何内容。请打开“通知”后再试。
 This build can't mark notifications as read.	此版本无法将通知标为已读。
-Facebook couldn't mark your notifications as read. Try again in a moment.	Facebook 无法将你的通知标为已读。请稍后再试。
+Couldn't mark them as read. Try again in a moment.	无法标为已读。请稍后再试。
 # context: Share to Facebook chats, a switch on the Chats page and the share target it adds; the notes are short toasts
 Share to Facebook chats	分享到 Facebook 聊天
 Adds Facebook chats to Android's share menu. A photo or video you share there is saved to your gallery and text is copied, then your chats open so you can pick one and send it.	在 Android 的分享菜单中加入 Facebook 聊天。分享到这里的照片或视频会保存到图库，文字会被复制，然后打开你的聊天，选一个发送即可。
@@ -3463,19 +3440,15 @@ Takes the picture away from behind your Home feed, so Facebook's own background 
 # context: summary under Home feed picture when nothing is picked
 No picture chosen. Choose one to show behind your Home feed.	未选择图片。选择一张图片，显示在主页动态消息后面.
 # context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
-Selected %1$s. It shows behind your Home feed.	已选择 %1$s。它会显示在主页动态消息后面.
+%1$s now shows behind your feed.	%1$s 现在显示在动态消息后面。
 # context: toast when the file picked for Home feed picture can't be read as a picture
-That isn't a picture Android can open. The picture behind your feed didn't change.	这不是 Android 能打开的图片。动态消息后面的图片没有更改.
+That picture won't open. Nothing was changed.	无法打开该图片。未做任何更改。
 # context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
-That picture is over %1$d MB. The picture behind your feed didn't change.	该图片超过 %1$d MB。动态消息后面的图片没有更改.
-# context: toast when the file picked for Home feed picture can't be opened
-Couldn't open that file. The picture behind your feed didn't change.	无法打开该文件。动态消息后面的图片没有更改.
+That picture is over %1$d MB. Nothing was changed.	图片超过 %1$d MB。未做任何更改。
 # context: toast after Remove the feed picture
 Feed picture removed.	动态背景图片已移除.
 # context: toast when Remove the feed picture couldn't save
 Couldn't remove the feed picture. Try again.	无法移除动态背景图片。请重试.
-# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	持有该图片的应用响应太慢，Hushfacebook 已停止等待。动态消息后面的图片没有更改.
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger 和更简洁的聊天列表
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3634,7 +3607,7 @@ Hide the Discover button in Groups	隐藏小组中的“发现”按钮
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	从小组标签页顶部的按钮中去掉“发现”。如果标签页原本打开在“发现”，就会改为打开剩下的第一个按钮。
 # context: toast as Save all photos starts on an album Facebook sent only part of
-Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	正在保存 %1$d 张照片。Facebook 没有随帖子加载另外 %2$d 张，请打开相册保存这些照片。
+Saving %1$d photos. Open the album for the other %2$d.	正在保存 %1$d 张照片。其余 %2$d 张请打开相册。
 # context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
 Hold a video story for 2x	按住视频快拍以 2 倍速播放
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does

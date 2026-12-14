@@ -730,8 +730,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                     : L10n.f("The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.",
                     file, folder);
             statusCard.setSummary(left + "\n" + overviewBuildDetails());
-            // Resume can be tapped on a category page too, where the card isn't in view.
-            Utils.showToastLong(left);
+            // Resume can be tapped on a category page too, where the card isn't in view. The card's
+            // file name and folder would run a toast past two lines, so the toast says only what to do.
+            Utils.showToastLong(L10n.t("The safe mode file is still there. Delete it first."));
             return;
         }
         if (still != HushfacebookPause.Reason.NONE) {
@@ -857,7 +858,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             row.setPersistent(false);
             row.setSummary(SupportedLinks.otherHolderSummary(other, snapshot));
             row.setOnPreferenceClickListener(p -> {
-                openLinkPage(SupportedLinks.otherHolderIntents(other), "link holder", SupportedLinks.otherHolderNotOpened(other));
+                openLinkPage(SupportedLinks.otherHolderIntents(other), "link holder", SupportedLinks.otherHolderNotOpened());
                 return true;
             });
             otherLinkHolders.put(key, other);
@@ -884,8 +885,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
 
     private void openLinkSettings(Context context) {
         openLinkPage(SupportedLinks.settingsIntents(context), "supported links",
-                L10n.t("Android's settings for this app didn't open. Open App info from Facebook's icon, "
-                        + "then Open by default."));
+                L10n.t("Settings didn't open. Try Facebook's App info."));
     }
 
     private void openLinkPage(List<Intent> pages, String what, String failure) {
@@ -3265,7 +3265,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             if (raw.isEmpty()) return true;
             InAppProxy.Address proxy = InAppProxy.parse(raw);
             if (proxy == null) {
-                Utils.showToastLong(L10n.f("Type an HTTP proxy's address and port, like %1$s.", PROXY_EXAMPLE));
+                Utils.showToastLong(L10n.f("Type a proxy as host:port, like %1$s.", PROXY_EXAMPLE));
                 return false;
             }
             String clean = proxy.toString();
@@ -4126,7 +4126,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             String raw = typed == null ? "" : typed.toString();
             String clean = raw.trim();
             if (!clean.isEmpty() && SendLink.targetPackage(clean) == null) {
-                Utils.showToastShort(L10n.f("%1$s isn't a valid app ID, so the app stays as it was.",
+                Utils.showToastShort(L10n.f("%1$s isn't a valid app ID.",
                         L10n.isolate(clean)));
                 return false;
             }
@@ -4317,7 +4317,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             if (!duplicate) {
                 return kept.length == PostSources.MAX_RULES
                         ? L10n.f("The list holds up to %1$d people, Pages or sites. Remove some, then save again.", PostSources.MAX_RULES)
-                        : L10n.t("This list needs more room than it has. Shorten it, then save again.");
+                        : L10n.t("This list is too long. Shorten it, then save again.");
             }
         }
         return null;

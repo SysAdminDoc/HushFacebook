@@ -349,12 +349,9 @@ public class SettingsL10nTest {
                     }
                 }
                 assertTrue("the translated switch was absent from search", found);
-                String saved = "Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification "
-                        + "settings for Facebook.";
-                String name = "Facebook notification.m4a";
-                assertEquals(String.format(Locale.TAIWAN, traditional.get(saved), L10n.isolate(name)),
+                assertEquals(traditional.get("Saved to Notifications. Pick it under Sound."),
                         AppPages.notificationSoundMessage(
-                                app.morphe.extension.facebook.notifications.NotificationSound.Outcome.SAVED, name));
+                                app.morphe.extension.facebook.notifications.NotificationSound.Outcome.SAVED));
             } finally {
                 dialog.dismissAllowingStateLoss();
                 ShadowLooper.idleMainLooper();
@@ -666,7 +663,7 @@ public class SettingsL10nTest {
     private static void addNotificationSoundText(Set<String> shown) {
         for (app.morphe.extension.facebook.notifications.NotificationSound.Outcome outcome
                 : app.morphe.extension.facebook.notifications.NotificationSound.Outcome.values()) {
-            shown.add(AppPages.notificationSoundMessage(outcome, "Facebook notification.m4a"));
+            shown.add(AppPages.notificationSoundMessage(outcome));
         }
     }
 

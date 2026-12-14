@@ -259,7 +259,7 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
         if (!copyExists) {
             return L10n.f("The saved copy of %1$s is missing. Choose the picture again.", L10n.isolate(source));
         }
-        return L10n.f("Selected %1$s. It shows behind your Home feed.", L10n.isolate(source));
+        return L10n.f("%1$s now shows behind your feed.", L10n.isolate(source));
     }
 
     /** The setting that names the feed's picture or the header's. */
@@ -291,7 +291,7 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
             page.startActivityForResult(intent, feed ? PICK_FEED_PICTURE : PICK_PICTURE);
         } catch (ActivityNotFoundException missing) {
             Logger.printInfo(() -> "No file picker for the picture");
-            Utils.showToastLong(L10n.t("This phone has no file picker, so there's no way to choose a file here."));
+            Utils.showToastLong(L10n.t("This phone has no file picker."));
         } catch (RuntimeException error) {
             Logger.printInfo(() -> "Could not open the file picker: " + error.getClass().getSimpleName());
             Utils.showToastLong(L10n.t("Couldn't open the file picker. Try again."));
@@ -395,19 +395,19 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
                 if (feed) HomeFeedPicture.copy(source.open(context, run), HomeFeedPicture.file(context), choice);
                 else HeaderPicture.copy(source.open(context, run), HeaderPicture.file(context), choice);
                 pictureChanged(feed);
-                String said = feed ? L10n.f("Selected %1$s. It shows behind your Home feed.", L10n.isolate(name))
-                        : L10n.f("Selected %1$s. Restart Facebook to see it at the top of Home.", L10n.isolate(name));
+                String said = feed ? L10n.f("%1$s now shows behind your feed.", L10n.isolate(name))
+                        : L10n.f("%1$s selected. Restart Facebook.", L10n.isolate(name));
                 result = () -> Utils.showToastLong(said);
             } catch (HeaderPicture.Refused refused) {
                 Logger.printInfo(() -> (feed ? "Home feed" : "Header") + " picture refused: " + refused.reason);
-                String said = feed ? feedRefusal(refused.reason) : refusal(refused.reason);
+                String said = refusal(refused.reason);
                 result = () -> Utils.showToastLong(said);
             } finally {
                 ended(run, result);
             }
         });
         if (!accepted) notStarted(run);
-        else watch(run, feed);
+        else watch(run);
     }
 
     /** The picked file's bytes, opened through its app with [run]'s cancel signal and held where the screen can close them. */
@@ -425,32 +425,17 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
         }
     }
 
-    /** One sentence per refusal. */
+    /** One sentence per refusal, the same for the header picture and the one behind the Home feed (#672). */
     static String refusal(HeaderPicture.Refusal reason) {
         switch (reason) {
             case NOT_A_PICTURE:
-                return L10n.t("That isn't a picture Android can open. The top of Home didn't change.");
+                return L10n.t("That picture won't open. Nothing was changed.");
             case TOO_LARGE:
-                return L10n.f("That picture is over %1$d MB. The top of Home didn't change.", HeaderPicture.MAX_MEGABYTES);
+                return L10n.f("That picture is over %1$d MB. Nothing was changed.", HeaderPicture.MAX_MEGABYTES);
             case NOT_SAVED:
-                return L10n.t("Couldn't save a copy of that picture. Check that the phone has room, then try again.");
+                return L10n.t("Couldn't copy that picture. Free up space and try again.");
             default:
-                return L10n.t("Couldn't open that file. The top of Home didn't change.");
-        }
-    }
-
-    /** One sentence per refusal of a picture for behind the Home feed (#672). */
-    static String feedRefusal(HeaderPicture.Refusal reason) {
-        switch (reason) {
-            case NOT_A_PICTURE:
-                return L10n.t("That isn't a picture Android can open. The picture behind your feed didn't change.");
-            case TOO_LARGE:
-                return L10n.f("That picture is over %1$d MB. The picture behind your feed didn't change.",
-                        HeaderPicture.MAX_MEGABYTES);
-            case NOT_SAVED:
-                return L10n.t("Couldn't save a copy of that picture. Check that the phone has room, then try again.");
-            default:
-                return L10n.t("Couldn't open that file. The picture behind your feed didn't change.");
+                return L10n.t("Couldn't open that file. Nothing was changed.");
         }
     }
 
@@ -473,7 +458,7 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
                         Logger.printInfo(() -> "The picture copy couldn't be removed");
                     }
                     said = feed ? L10n.t("Feed picture removed.")
-                            : L10n.t("Header picture removed. Restart Facebook to see the change.");
+                            : L10n.t("Header picture removed. Restart Facebook.");
                 } else {
                     said = feed ? L10n.t("Couldn't remove the feed picture. Try again.")
                             : L10n.t("Couldn't remove the header picture. Try again.");
@@ -551,7 +536,7 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
      * After {@link #timeoutMs} the rows come back if [run] still holds them and hasn't gone on to
      * name the picture, the open is cancelled through the file's app and the file is closed.
      */
-    private static void watch(Run run, boolean feed) {
+    private static void watch(Run run) {
         Utils.runOnMainThreadDelayed(() -> {
             if (OWNER.get() != run || !run.abandon()) return;
             finish(run);
@@ -561,11 +546,7 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
             // Closing can wait on the app too, so not on the main thread.
             if (open != null) new Thread(() -> closeQuietly(open), "hushfacebook-header-picture").start();
             Logger.printInfo(() -> "Picture: stopped waiting on the app holding it");
-            Utils.showToastLong(feed
-                    ? L10n.t("The app holding that picture is taking too long, so Hushfacebook stopped waiting. The "
-                            + "picture behind your feed didn't change.")
-                    : L10n.t("The app holding that picture is taking too long, so Hushfacebook stopped "
-                            + "waiting. The top of Home didn't change."));
+            Utils.showToastLong(L10n.t("That app took too long. Nothing was changed."));
         }, timeoutMs);
     }
 
@@ -573,7 +554,7 @@ public class HeaderPicturePreference extends Preference implements ImmediateActi
     private static boolean stillStalled() {
         Run held = stalled;
         if (held == null || held.ended) return false;
-        Utils.showToastLong(L10n.t("The app holding the last picture still hasn't answered. Try again later."));
+        Utils.showToastLong(L10n.t("The last app hasn't answered yet. Try again later."));
         return true;
     }
 

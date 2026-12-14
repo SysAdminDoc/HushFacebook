@@ -98,9 +98,6 @@ public final class FriendList {
     /** The most friends no longer on your list kept, newest first. */
     static final int MAX_GONE = 500;
 
-    /** How many names a toast spells out before it counts the rest. */
-    static final int NAMES_IN_TOAST = 3;
-
     /** A friend who was on your list at one read to its end and not at the next. */
     public static final class Gone {
         public final String id;
@@ -322,24 +319,21 @@ public final class FriendList {
             for (int each = 0; each < gone.size(); each++) HookStatus.counted(FAMILY, DROPPED_OFF);
             Logger.printDebug(() -> FAMILY + ": " + gone.size() + " no longer on your list");
         }
-        String message = first ? L10n.f("Hushfacebook kept a copy of your %1$d friends. Next time you scroll the list to "
-                + "its end, it tells you who's no longer on it.", friends.size()) : toast(gone);
+        String message = first ? L10n.f("Saved a list of %1$d friends to spot who drops off.", friends.size()) : toast(gone);
         if (message != null) Utils.showToastLong(message);
     }
 
-    /** What the toast says about [gone], or null when nobody dropped off. */
+    /**
+     * What the toast says about [gone], or null when nobody dropped off. It names one and counts the
+     * rest: a second long name ran it past two lines on a narrow phone, and the full list
+     * is under Friends no longer on your list.
+     */
     @Nullable
     static String toast(List<Gone> gone) {
         if (gone.isEmpty()) return null;
-        if (gone.size() == 1) return L10n.f("%1$s is no longer on your friends list.", L10n.isolate(gone.get(0).name));
-        List<String> names = new ArrayList<>();
-        for (int index = 0; index < Math.min(NAMES_IN_TOAST, gone.size()); index++) {
-            names.add(L10n.isolate(gone.get(index).name));
-        }
-        String shown = android.text.TextUtils.join(", ", names);
-        return gone.size() <= NAMES_IN_TOAST
-                ? L10n.f("No longer on your friends list: %1$s.", shown)
-                : L10n.f("No longer on your friends list: %1$s and %2$d more.", shown, gone.size() - NAMES_IN_TOAST);
+        String first = L10n.isolate(gone.get(0).name);
+        if (gone.size() == 1) return L10n.f("%1$s dropped off your friends list.", first);
+        return L10n.f("%1$s and %2$d more dropped off your list.", first, gone.size() - 1);
     }
 
     /** Whether [missing] of [kept] friends gone at once looks like a list only partly loaded. */

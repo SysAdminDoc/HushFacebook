@@ -747,7 +747,7 @@ public class SettingsBackupTest {
                 shownPreview().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
                 settle();
             }
-            assertEquals("Couldn't import the settings. Nothing was changed.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Import failed. Nothing was changed.", ShadowToast.getTextOfLatestToast());
             assertTrue("the process runs a switch the file never managed to set", Settings.HIDE_SPONSORED_POSTS.savedValue());
             assertTrue(row.isChecked());
             assertFalse(store().containsKey(Settings.HIDE_SPONSORED_POSTS.key));
@@ -758,8 +758,7 @@ public class SettingsBackupTest {
                 shownPreview().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
                 settle();
             }
-            assertEquals("Couldn't import the settings, and couldn't put back the ones you had. "
-                    + "Check the switches on this screen.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Import failed and couldn't undo. Check your switches.", ShadowToast.getTextOfLatestToast());
             assertEquals(false, store().get(Settings.HIDE_SPONSORED_POSTS.key));
             assertFalse(Settings.HIDE_SPONSORED_POSTS.savedValue());
             assertFalse("the screen shows a switch the store doesn't hold", row.isChecked());
@@ -2712,7 +2711,7 @@ public class SettingsBackupTest {
 
             click(page.findPreference(UNDO_RESET_ROW));
             settle();
-            assertEquals("Your settings are back the way they were before the reset.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Your settings are back as before the reset.", ShadowToast.getTextOfLatestToast());
             assertEquals("the undo brought back something else", chosen, SettingsBackup.create());
             assertEquals("{date}_{video_id}", Settings.FILENAME_TEMPLATE.savedValue());
             assertEquals(StartTab.MARKETPLACE, Settings.START_TAB.savedValue());
@@ -4719,7 +4718,7 @@ public class SettingsBackupTest {
                 assertNotNull(row + " opened nothing", opened);
                 Activity screen = Robolectric.buildActivity(SettingsFileActivity.class, opened).create().get();
                 ShadowLooper.idleMainLooper();
-                assertEquals(row, "This phone has no file picker, so there's no way to choose a file here.",
+                assertEquals(row, "This phone has no file picker.",
                         ShadowToast.getTextOfLatestToast());
                 assertTrue(row + " left its screen up", screen.isFinishing());
                 assertTrue(row + " stayed out of reach", page.findPreference(row).isEnabled());
@@ -5310,15 +5309,13 @@ public class SettingsBackupTest {
 
     // ---- The app holding the file ------------------------------------------------------------
 
-    private static final String EXPORT_TIMEOUT = "The app holding the settings file is taking too long, so Hushfacebook "
-            + "stopped waiting. That app may still finish saving it, so check the file before you rely on it.";
+    private static final String EXPORT_TIMEOUT = "That app took too long. Check the saved file.";
     private static final String IMPORT_TIMEOUT =
-            "The app holding that file is taking too long, so Hushfacebook stopped waiting. Nothing was changed.";
-    private static final String STALLED = "The app holding the last settings file still hasn't answered. Try again later.";
+            "That app took too long. Nothing was changed.";
+    private static final String STALLED = "The last app hasn't answered yet. Try again later.";
     private static final String MISMATCH =
-            "The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new "
-                    + "file.";
-    private static final String UNCHECKED = "Settings exported. Hushfacebook couldn't read the file back to check it.";
+            "The file doesn't match. Save it again as a new file.";
+    private static final String UNCHECKED = "Settings exported, but the file couldn't be checked.";
 
     /**
      * An app that turns "wt" down gets "w", which here keeps the old file's longer tail. The file is

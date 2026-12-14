@@ -159,7 +159,7 @@ public final class MessengerLinkCheck {
             logFailure("the session lookup", failure);
             session = null;
         }
-        if (session == null) return L10n.t("No signed-in account to test with. Sign in to Facebook and try again.");
+        if (session == null) return L10n.t("No account signed in. Sign in and try again.");
         Object reader;
         try {
             reader = access.reader(session);

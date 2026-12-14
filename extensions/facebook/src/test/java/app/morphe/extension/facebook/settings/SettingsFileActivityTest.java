@@ -155,7 +155,7 @@ public class SettingsFileActivityTest {
             Activity screen = Robolectric.buildActivity(SettingsFileActivity.class, opened(SettingsBackupPreference.EXPORT))
                     .create().get();
             ShadowLooper.idleMainLooper();
-            assertEquals("This phone has no file picker, so there's no way to choose a file here.",
+            assertEquals("This phone has no file picker.",
                     ShadowToast.getTextOfLatestToast());
             assertTrue(screen.isFinishing());
         } finally {

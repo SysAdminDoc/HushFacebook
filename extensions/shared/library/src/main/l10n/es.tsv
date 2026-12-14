@@ -33,21 +33,23 @@ Clear diagnostic data	Borrar datos de diagnóstico
 Copy or save a report to send with a bug report. Links, IDs, cookies and sign-in details are left out. Check it before sharing.	Copia o guarda un informe para enviarlo con un informe de error. Se omiten enlaces, ID, cookies y datos de inicio de sesión. Revísalo antes de compartirlo.
 Copy quick report	Copiar informe rápido
 Copying to the gallery	Copiando a la galería
-Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	No se pudo importar la configuración ni restaurar la que tenías. Revisa los interruptores de esta pantalla.
-Couldn't import the settings. Nothing was changed.	No se pudo importar la configuración. No se cambió nada.
-Couldn't open or share that saved file. Try again.	No se pudo abrir o compartir ese archivo guardado. Inténtalo de nuevo.
+Import failed and couldn't undo. Check your switches.	No se importó ni deshizo. Revisa los interruptores.
+Import failed. Nothing was changed.	No se pudo importar. No se cambió nada.
+Couldn't open or share that saved file. Try again.	No se pudo abrir ni compartir el archivo.
 Couldn't open that file. Nothing was changed.	No se pudo abrir ese archivo. No se cambió nada.
-Couldn't open the file picker. Try again.	No se pudo abrir el selector de archivos. Inténtalo de nuevo.
-Couldn't put back the diagnostic data. Try again.	No se pudieron restaurar los datos de diagnóstico. Inténtalo de nuevo.
-Couldn't save the settings file. Try again.	No se pudo guardar el archivo de configuración. Inténtalo de nuevo.
-Couldn't save this video. Play it for a moment, then try again.	No se pudo guardar este video. Reprodúcelo un momento y vuelve a intentarlo.
-Couldn't start that. Try again in a moment.	No se pudo iniciar. Inténtalo de nuevo en un momento.
-Couldn't start the report export. Try again shortly.	No se pudo iniciar la exportación del informe. Inténtalo de nuevo en breve.
-Couldn't turn Hushfacebook back on. Try again.	No se pudo volver a activar Hushfacebook. Inténtalo de nuevo.
+Couldn't open the file picker. Try again.	No se pudo abrir el selector de archivos.
+Couldn't put back the diagnostic data. Try again.	No se restauraron los datos de diagnóstico.
+Couldn't save the settings file. Try again.	No se guardó el archivo de ajustes. Prueba otra vez.
+Couldn't save it. Play it a moment and try again.	No se guardó. Reprodúcelo un momento y vuelve a probar.
+Couldn't start that. Try again in a moment.	No se pudo iniciar. Inténtalo en un momento.
+Couldn't start the report export. Try again shortly.	No se inició la exportación. Inténtalo en breve.
+Couldn't turn Hushfacebook back on. Try again.	No se reactivó Hushfacebook. Inténtalo de nuevo.
+# context: toast when Resume can't delete the safe mode file; the status card names the file and its folder
+The safe mode file is still there. Delete it first.	El archivo de modo seguro sigue ahí. Bórralo primero.
 Dark mode uses black instead of dark gray. Turn on dark mode in Facebook to see it.	El modo oscuro usa negro en lugar de gris oscuro. Activa el modo oscuro en Facebook para verlo.
 Dark mode uses %1$s instead of dark gray. Turn on dark mode in Facebook to see it.	El modo oscuro usa %1$s en lugar de gris oscuro. Activa el modo oscuro en Facebook para verlo.
 Debug logging	Registro de depuración
-Diagnostic data cleared. Tap again to put it back.	Se borraron los datos de diagnóstico. Toca de nuevo para restaurarlos.
+Diagnostic data cleared. Tap again to put it back.	Diagnóstico borrado. Toca otra vez para recuperarlo.
 Diagnostic data put back.	Se restauraron los datos de diagnóstico.
 Diagnostic report copied to the clipboard.	Informe de diagnóstico copiado en el portapapeles.
 Download	Descargar
@@ -75,15 +77,14 @@ Try Facebook without Hushfacebook. From the next start, switches act as if off, 
 Hides Stories shown between posts, from the next time the feed loads. The Stories tray at the top has its own switch.	Oculta las historias que aparecen entre publicaciones, desde la próxima vez que se cargue el feed. La bandeja de historias de arriba tiene su propio interruptor.
 Open	Abrir
 Photo saved	Foto guardada
-Settings exported. Hushfacebook couldn't read the file back to check it.	Ajustes exportados. Hushfacebook no pudo volver a leer el archivo para comprobarlo.
+Settings exported, but the file couldn't be checked.	Exportado, pero no se pudo comprobar el archivo.
 Share	Compartir
 That saved file is no longer available.	Ese archivo guardado ya no está disponible.
-The app holding that file is taking too long, so Hushfacebook stopped waiting. Nothing was changed.	La app que guarda ese archivo tarda demasiado, así que Hushfacebook dejó de esperar. No se cambió nada.
-The app holding the last settings file still hasn't answered. Try again later.	La app del último archivo de configuración aún no ha respondido. Inténtalo más tarde.
-The app holding the settings file is taking too long, so Hushfacebook stopped waiting. That app may still finish saving it, so check the file before you rely on it.	La app que guarda el archivo de configuración tarda demasiado, así que Hushfacebook dejó de esperar. Esa app aún puede terminar de guardarlo, así que revisa el archivo antes de confiar en él.
+That app took too long. Nothing was changed.	La app tardó demasiado. No se cambió nada.
+That app took too long. Check the saved file.	La app tardó demasiado. Revisa el archivo guardado.
 The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	No se pudo eliminar el archivo %1$s. Bórralo de %2$s y luego vuelve a tocar Reanudar.
-The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new file.	El archivo de ajustes se guardó, pero no coincide con lo que escribió Hushfacebook. Guárdalo de nuevo como archivo nuevo.
-There's no app here that can open or share this saved file.	No hay ninguna app que pueda abrir o compartir este archivo guardado.
+The file doesn't match. Save it again as a new file.	El archivo no coincide. Guárdalo como uno nuevo.
+No app here can open or share this file.	Ninguna app puede abrir ni compartir este archivo.
 # context: line at the top of a settings page while paused; Lock Facebook keeps working while paused
 Until you resume, every switch but Debug logging and Lock Facebook acts as if it were off. Changes made when you patched stay in.	Hasta que reanudes, todos los interruptores, salvo el Registro de depuración y “Bloquear Facebook”, funcionan como si estuvieran desactivados. Lo que se aplicó al parchear se mantiene.
 Shows your phone's own emoji instead of Facebook's, or the ones in a font file you choose below. Reactions and stickers don't change. Restart Facebook to see the change.	Muestra los emojis del teléfono en lugar de los de Facebook, o los de un archivo de fuente que elijas abajo. Las reacciones y los stickers no cambian. Reinicia Facebook para ver el cambio.
@@ -133,14 +134,9 @@ Draws Facebook's text in your phone's font, or in a font file you choose below. 
 Font file	Archivo de fuente
 Use your phone's font	Usar la fuente del teléfono
 Copying the font file	Copiando el archivo de fuente
-That isn't a .ttf or .otf font file. Your font didn't change.	Eso no es un archivo de fuente .ttf ni .otf. Tu fuente no cambió.
-That font file is over %1$d MB. Your font didn't change.	Ese archivo de fuente pesa más de %1$d MB. Tu fuente no cambió.
-Android couldn't use that font file. Your font didn't change.	Android no pudo usar ese archivo de fuente. Tu fuente no cambió.
-Couldn't save a copy of that font. Check that the phone has room, then try again.	No se pudo guardar una copia de esa fuente. Comprueba que el teléfono tenga espacio y vuelve a intentarlo.
-Couldn't open that file. Your font didn't change.	No se pudo abrir ese archivo. Tu fuente no cambió.
-Couldn't go back to your phone's font. Try again.	No se pudo volver a la fuente de tu teléfono. Inténtalo de nuevo.
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your font didn't change.	La app que guarda ese archivo de fuente tarda demasiado, así que Hushfacebook dejó de esperar. Tu fuente no cambió.
-The app holding the last font file still hasn't answered. Try again later.	La app del último archivo de fuente aún no ha respondido. Inténtalo más tarde.
+Couldn't copy that font. Free up space and try again.	No se pudo copiar la fuente. Libera espacio.
+Couldn't go back to your phone's font. Try again.	No se pudo volver a la fuente del teléfono.
+The last app hasn't answered yet. Try again later.	La última app aún no responde. Inténtalo luego.
 Full report saved to %1$s	Informe completo guardado en %1$s
 The GPL-3.0 license, plus notices for the projects this is built on	La licencia GPL-3.0 y los avisos de los proyectos en los que se basa
 Hide "People you may know"	Ocultar “Personas que quizá conozcas”
@@ -165,7 +161,7 @@ Import	Importar
 Import settings	Importar configuración
 Importing settings	Importando la configuración
 Licenses	Licencias
-Link expired. Reopen the item and try again.	El enlace expiró. Vuelve a abrir el contenido e inténtalo de nuevo.
+Link expired. Reopen the item and try again.	El enlace caducó. Vuelve a abrir el contenido.
 Links	Enlaces
 Privacy	Privacidad
 Material You theme	Tema Material You
@@ -214,12 +210,12 @@ Save folder	Carpeta de guardado
 Save full report	Guardar informe completo
 Saved to %1$s	Se guardó en %1$s
 Saved to the gallery	Se guardó en la galería
-Saved to %1$s in lower quality than on Facebook	Se guardó en %1$s con menos calidad que en Facebook
-Saved to the gallery in lower quality than on Facebook	Se guardó en la galería con menos calidad que en Facebook
+Saved to %1$s in lower quality	Guardado en %1$s con menos calidad
+Saved to the gallery in lower quality	Guardado en la galería con menos calidad
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the folder, %2$s the smaller file's quality, such as 480p
-Saved to %1$s at %2$s, since the bigger file is over 512 MB	Se guardó en %1$s en %2$s, porque el archivo más grande supera los 512 MB
+Saved at %2$s, under 512 MB, to %1$s	Guardado a %2$s, bajo 512 MB, en %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
-Saved to the gallery at %1$s, since the bigger file is over 512 MB	Se guardó en la galería en %1$s, porque el archivo más grande supera los 512 MB
+Saved to the gallery at %1$s, under 512 MB	Guardado en la galería a %1$s, bajo 512 MB
 Saved. Restart Facebook to see the change.	Guardado. Reinicia Facebook para ver el cambio.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Guarda tus interruptores y opciones de descarga en un archivo, para hacer una copia o pasarlos a otro teléfono. Pausa, Registro de depuración y la búsqueda de actualizaciones no se incluyen.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -244,7 +240,7 @@ Saving the settings file	Guardando el archivo de configuración
 Saving...	Guardando...
 Set when you patched	Aplicado al parchear
 Settings couldn't open	No se pudo abrir la configuración
-Settings couldn't refresh completely. Reopen settings and try again.	No se pudo actualizar la configuración por completo. Vuelve a abrirla e inténtalo de nuevo.
+Couldn't refresh settings. Reopen them and try again.	No se actualizaron los ajustes. Vuelve a abrirlos.
 Settings exported.	Configuración exportada.
 Settings imported. %1$d switch changed.	Configuración importada. Cambió %1$d interruptor.
 Settings imported. %1$d switches changed.	Configuración importada. Cambiaron %1$d interruptores.
@@ -254,26 +250,25 @@ Stays in while paused	Se mantiene durante la pausa
 Stories	Historias
 Removes tracking tags like mibextid from links you share or copy. A facebook.com/share/ link is unique to each share, so Facebook can still trace it.	Quita las etiquetas de seguimiento como mibextid de los enlaces que compartes o copias. Un enlace facebook.com/share/ es único para cada vez que compartes, así que Facebook aún puede rastrearlo.
 Tap to turn it back on.	Toca para volver a activarlo.
-That file is too large to be a settings file. Nothing was changed.	Ese archivo es demasiado grande para ser un archivo de configuración. No se cambió nada.
-That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	Ese archivo no es texto legible, así que puede haberse dañado por el camino. No se cambió nada.
-That file lists a setting twice, so Hushfacebook can't tell which value to use. Nothing was changed.	Ese archivo repite un ajuste, así que Hushfacebook no sabe qué valor usar. No se cambió nada.
-That isn't a Hushfacebook settings file. Nothing was changed.	Eso no es un archivo de configuración de Hushfacebook. No se cambió nada.
-That settings file holds a value Hushfacebook can't read. Nothing was changed.	Ese archivo de configuración contiene un valor que Hushfacebook no puede leer. No se cambió nada.
+That file is too large. Nothing was changed.	El archivo es demasiado grande. No cambió nada.
+That file isn't readable text. Nothing was changed.	El archivo no es texto legible. No cambió nada.
+That file lists a setting twice. Nothing was changed.	El archivo repite un ajuste. No cambió nada.
+Not a Hushfacebook settings file. Nothing was changed.	No es de Hushfacebook. No se cambió nada.
+That file has an unreadable value. Nothing was changed.	El archivo tiene un valor ilegible. No cambió nada.
 # context: a settings file refused on import: its word lists, beside one it leaves as it is, take more than the room the two lists share
-The word lists in that file are longer than the two lists have room for. Nothing was changed.	Las listas de palabras de ese archivo ocupan más espacio del que tienen las dos listas. No se cambió nada.
-That settings file is damaged or only partly downloaded. Nothing was changed.	Ese archivo de configuración está dañado o solo se descargó en parte. No se cambió nada.
-That settings file was written by a newer Hushfacebook than this one. Nothing was changed.	Ese archivo de configuración lo escribió una versión de Hushfacebook más reciente que esta. No se cambió nada.
-The diagnostic report couldn't be saved yet. Try again in a moment.	Todavía no se pudo guardar el informe de diagnóstico. Inténtalo de nuevo en un momento.
-The diagnostic report couldn't be saved. Try again.	No se pudo guardar el informe de diagnóstico. Inténtalo de nuevo.
+The word lists are too long. Nothing was changed.	Las listas de palabras son muy largas. No cambió nada.
+That file is damaged or cut off. Nothing was changed.	El archivo está dañado o incompleto. No cambió nada.
+Needs a newer Hushfacebook. Nothing was changed.	Requiere un Hushfacebook más nuevo. No cambió nada.
+The report couldn't be saved yet. Try again soon.	Aún no se pudo guardar el informe. Inténtalo pronto.
 The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.	No se pudo eliminar el archivo %1$s. Bórralo de %2$s para volver a activar Hushfacebook.
 Hides friend suggestions between posts and on your own profile.	Oculta las sugerencias de amistad entre publicaciones y en tu propio perfil.
 Hides the row of stories at the top of the feed, including Create story.	Oculta la fila de historias en la parte superior del feed, incluido Crear historia.
 Hides rows of reels between posts, and the reels Facebook adds where your feed ends.	Oculta las filas de reels entre publicaciones y los reels que Facebook añade al final de tu feed.
-The setting couldn't finish updating. Its saved value is shown.	No se pudo terminar de actualizar el ajuste. Se muestra su valor guardado.
+Couldn't update the setting. Showing its saved value.	No se actualizó. Se muestra el valor guardado.
 There's no diagnostic data to clear.	No hay datos de diagnóstico que borrar.
 There's no diagnostic data to put back.	No hay datos de diagnóstico que restaurar.
 They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	Se eligen en Morphe Manager al parchear, y Pausar no los desactiva. Vuelve a parchear para cambiarlos.
-This phone has no file picker, so there's no way to choose a file here.	Este teléfono no tiene selector de archivos, así que aquí no hay forma de elegir un archivo.
+This phone has no file picker.	Este teléfono no tiene selector de archivos.
 Try again, or go back to Facebook.	Inténtalo de nuevo o vuelve a Facebook.
 A change shows the next time you pull down to refresh.	El cambio se ve la próxima vez que deslices hacia abajo para actualizar.
 Use the system font	Usar la fuente del sistema
@@ -315,8 +310,8 @@ Hide post cards between reels	Ocultar las tarjetas de publicaciones entre reels
 Hides the carousels of posts Facebook puts between reels, like "Catch up on conversations" from your groups. Off by default.	Oculta los carruseles de publicaciones que Facebook pone entre reels, como «Ponte al día con las conversaciones» de tus grupos. Apagado por defecto.
 Only reels from accounts I follow	Solo reels de cuentas que sigo
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	La pestaña Reels solo muestra reels de personas y páginas que sigues, a partir del próximo lote que cargue Facebook. La pestaña puede tardar más en llenarse. Apagado por defecto.
-Facebook has no more reels your filters would keep, so these reels aren't filtered for now.	Facebook no tiene más reels que tus filtros conservarían, así que por ahora estos reels no se filtran.
-Hush hid the suggested posts after this, so Home ends here.	Hush ocultó las publicaciones sugeridas que venían después, por eso Inicio termina aquí.
+Filters ran out of reels, so these aren't filtered.	Los filtros no dejan más reels. Estos no se filtran.
+Home ends here. Suggested posts past it are hidden.	Inicio termina aquí. Se ocultan las sugerencias.
 Download quality	Calidad de descarga
 Choose quality on each save	Elegir la calidad en cada descarga
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	El botón Descargar de un reel y «Descargar en el teléfono» de un video muestran primero las calidades, y se guarda la que elijas. La calidad de descarga no cambia.
@@ -338,9 +333,12 @@ Photos are named %1$s.	Las fotos se llaman %1$s.
 Saved videos will be named %1$s.	Los videos guardados se llamarán %1$s.
 Saved photos will be named %1$s.	Las fotos guardadas se llamarán %1$s.
 File name	Nombre de archivo
-File name set to %1$s.	Nombre de archivo establecido en %1$s.
+File name set to %1$s.	Nombre de archivo: %1$s.
 Hide AI-detected reels and videos	Ocultar reels y videos detectados como IA
-No app on this phone can open the link. The address is %1$s.	Ninguna app de este teléfono puede abrir el enlace. La dirección es %1$s.
+# context: toast when no browser or app takes a link; the address follows on a toast of its own
+No app on this phone can open the link.	Ninguna app del teléfono puede abrir el enlace.
+# context: toast on the Recently watched list for a story saved without the story tray it belongs to, so it has no address
+This story has no link to open.	Esta historia no tiene un enlace para abrirla.
 Hushfacebook pauses when Facebook restarts.	Hushfacebook se pausa cuando Facebook se reinicie.
 Pause, backup and diagnostics	Pausa, copia de seguridad y diagnóstico
 Updates	Actualizaciones
@@ -549,7 +547,7 @@ Hide reaction counts	Ocultar el número de reacciones
 # context: summary of that row; Preferences and Reaction preferences are the names Facebook's own settings use
 Facebook has its own setting for this. Open Facebook's settings, then Preferences and Reaction preferences.	Facebook tiene su propio ajuste para esto. Abre la configuración de Facebook y luego Preferencias y Preferencias de reacciones.
 # context: message shown when Facebook's own settings could not be opened from that row
-Facebook's settings didn't open. You'll find Reaction preferences in its Settings, under Preferences.	La configuración de Facebook no se abrió. Encontrarás Preferencias de reacciones en su Configuración, dentro de Preferencias.
+Didn't open. See Preferences in Facebook's settings.	No se abrió. Ve a Preferencias en Facebook.
 # context: title of the list of comment orders, and of its dialog
 Comment order	Orden de los comentarios
 # context: entry of that list: the order Facebook's servers pick, which is what happens without Hushfacebook
@@ -610,7 +608,7 @@ Ignore taps beside the buttons	Ignorar los toques junto a los botones
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	Un toque en la parte vacía de la fila debajo de una publicación, entre los botones y los iconos de reacciones, no hace nada en vez de abrir los comentarios o quién reaccionó. Los botones funcionan como antes.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
-Hushfacebook settings can't open here. Long-press the Facebook logo instead.	La configuración de Hushfacebook no se puede abrir aquí. Mantén pulsado el logotipo de Facebook.
+Can't open here. Long-press the Facebook logo instead.	No se abre aquí. Mantén pulsado el logo de Facebook.
 # context: switch title under News feed; the row of groups Facebook suggests joining, shown between posts
 Hide suggested groups	Ocultar grupos sugeridos
 # context: summary of that switch; Discover more groups is the label of Facebook's own button under that row
@@ -779,7 +777,7 @@ Hides posts featuring Meta's AI characters, the chatbots people make with Meta A
 Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Oculta también las publicaciones que su creador marcó como hechas con IA, no solo las que detecta Facebook. Apagado por defecto, porque aún no se ha probado en un feed real.
 Return to regular Facebook	Volver a Facebook normal
 Restore the normal tabs at the next restart. Your other settings stay saved.	Restaura las pestañas normales al reiniciar. Tus otros ajustes se conservan.
-Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.	Los modos Marketplace y Eventos están desactivados. Reinicia Facebook para restaurar sus pestañas normales.
+Marketplace and Events only are off. Restart Facebook.	Solo Marketplace/Eventos apagados. Reinicia Facebook.
 Couldn't save the change. Try again.	No se pudo guardar el cambio. Inténtalo de nuevo.
 Marketplace only chooses the opening tab. Your previous choice stays saved.	El modo Marketplace elige la pestaña de inicio. Tu selección anterior se conserva.
 # context: summary of the tab rows under Opening Facebook while Events only is on
@@ -848,7 +846,7 @@ The app Android picks	La app que elija Android
 # context: a list entry for an app picked before that's no longer installed; %1$s is its package name
 %1$s (not installed)	%1$s (no instalada)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android no puede verificar un Facebook parcheado para los enlaces de Facebook. Si seleccionas tú las direcciones, esos enlaces se abren aquí. Tus otros ajustes de enlaces se quedan.
-Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	No se abrieron los ajustes de Android para esta app. Abre Información de la app desde el icono de Facebook y luego Abrir de forma predeterminada.
+Settings didn't open. Try Facebook's App info.	No abrió. Prueba Información de la app de Facebook.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
 Meta App Manager	Meta App Manager
 # context: that row once Facebook's web addresses go to this app
@@ -856,7 +854,7 @@ Facebook's web addresses open here now.	Las direcciones web de Facebook ahora se
 # context: that row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Meta App Manager can claim Facebook's web addresses for itself, so their links skip this app. Tap, turn off Open supported links there, then recheck Supported links above.	Meta App Manager puede reclamar para sí las direcciones web de Facebook, así que sus enlaces se saltan esta app. Toca, desactiva allí Abrir enlaces compatibles y vuelve a revisar Enlaces compatibles arriba.
 # context: message when Android's page for Meta App Manager doesn't open; "Open by default" is Android's page name
-Meta App Manager's settings didn't open. Find it in Android's app list with system apps shown, then Open by default.	No se abrieron los ajustes de Meta App Manager. Búscala en la lista de apps de Android mostrando las apps del sistema y luego Abrir de forma predeterminada.
+Didn't open. Find Meta App Manager among system apps.	No se abrió. Busca Meta App Manager en apps del sistema.
 # context: title of a row under Links; Messenger is the name of Meta's app, keep it as is
 Messenger	Messenger
 # context: title of a row under Links; Instagram is the name of Meta's app, keep it as is
@@ -866,9 +864,9 @@ Messenger can claim facebook.com and m.me links for itself, which turns this app
 # context: the Instagram row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Instagram can claim facebook.com links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	Instagram puede reclamar para sí los enlaces de facebook.com, lo que vuelve a apagar los interruptores de enlaces de esta app. Toca, desactiva allí Abrir enlaces compatibles (en Android más reciente, elige En el navegador) y vuelve a revisar Enlaces compatibles arriba.
 # context: message when Android's page for Messenger doesn't open; "App info" and "Open by default" are Android's page names
-Messenger's settings didn't open. Open App info from Messenger's icon, then Open by default.	No se abrieron los ajustes de Messenger. Abre Información de la app desde el icono de Messenger y luego Abrir de forma predeterminada.
+Settings didn't open. Try Messenger's App info.	No abrió. Prueba Información de la app de Messenger.
 # context: message when Android's page for Instagram doesn't open; "App info" and "Open by default" are Android's page names
-Instagram's settings didn't open. Open App info from Instagram's icon, then Open by default.	No se abrieron los ajustes de Instagram. Abre Información de la app desde el icono de Instagram y luego Abrir de forma predeterminada.
+Settings didn't open. Try Instagram's App info.	No abrió. Prueba Información de la app de Instagram.
 # context: the Messenger row's description once both addresses open in this app; keep facebook.com and m.me as is
 facebook.com and m.me links open here now.	Los enlaces de facebook.com y m.me ahora se abren aquí.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
@@ -878,9 +876,9 @@ facebook.com links open here now.	Los enlaces de facebook.com ahora se abren aqu
 # context: that row's description once the addresses that app (%1$s) held open in this app
 The addresses %1$s held open here now.	Las direcciones que tenía %1$s ahora se abren aquí.
 # context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
-%1$s's settings didn't open. Open App info from its icon, then Open by default.	No se abrieron los ajustes de %1$s. Abre Información de la app desde su icono y luego Abrir de forma predeterminada.
+Settings didn't open. Try its App info.	No abrió. Prueba Información de la app.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
-Saving... To cancel, open Downloads in Hushfacebook settings.	Guardando… Para cancelar, abre Descargas en los ajustes de Hushfacebook.
+Saving... Cancel it in Hushfacebook Downloads.	Guardando… Cancélalo en Descargas de Hushfacebook.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
 Turn off double tap to like	Desactivar tocar dos veces para dar Me gusta
 # context: summary of that switch; Like is the name of Facebook's own button, as Facebook shows it in this language
@@ -998,13 +996,13 @@ Test the Messenger link	Probar la conexión con Messenger
 # context: summary of that row; Debug logging is the switch's name as this table gives it
 Checks now whether Facebook can reach Messenger, the way it does at startup, and shows each result. Appears while Debug logging is on.	Comprueba ahora si Facebook puede comunicarse con Messenger, como lo hace al iniciar, y muestra cada resultado. Aparece mientras el Registro de depuración está activado.
 # context: toast when the test can't begin
-The Messenger link test couldn't start. Try again.	La prueba del enlace de Messenger no pudo iniciarse. Inténtalo de nuevo.
+The Messenger link test couldn't start. Try again.	La prueba de Messenger no se inició. Inténtalo de nuevo.
 # context: toast on a build without the test
-This build can't run the Messenger link test.	Esta versión no puede hacer la prueba de la conexión con Messenger.
+This build can't run the Messenger link test.	Esta versión no puede probar el enlace de Messenger.
 # context: toast when Facebook has no signed-in account
-No signed-in account to test with. Sign in to Facebook and try again.	No hay ninguna cuenta con la sesión iniciada para probar. Inicia sesión en Facebook e inténtalo de nuevo.
+No account signed in. Sign in and try again.	No hay sesión iniciada. Inicia sesión en Facebook.
 # context: toast with the test's result; each placeholder is one of: answered, no answer, failed (...)
-Opt-out read: %1$s. Triggered read: %2$s.	Lectura de exclusión: %1$s. Lectura de activación: %2$s.
+Opt-out read: %1$s. Triggered read: %2$s.	Exclusión: %1$s. Activación: %2$s.
 # context: a read's result in that toast
 no answer	sin respuesta
 # context: a read's result in that toast
@@ -1042,9 +1040,9 @@ Not in this build: %1$s. Morphe Manager selects it by default. Patch again with 
 # context: that row's summary once opened, several patches missing; the placeholder is their English names joined as a list
 Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	No están en esta compilación: %1$s. Morphe Manager los selecciona por defecto. Selecciónalos y vuelve a parchear para obtener lo que hacen.
 # context: Toast at the end of a video save whose file uses a codec WhatsApp and some video editors can't open (AV1, VP9, HEVC or xHE-AAC). A notification with a button to the fix is showing too. Keep it short: Android shows two lines at most.
-Saved, but WhatsApp and some editors may not accept it	Guardado, pero WhatsApp y algunos editores podrían no aceptarlo
+Saved, but WhatsApp and some editors may not accept it	Guardado. WhatsApp y algunos editores podrían rechazarlo
 # context: Toast at the end of a video save whose file WhatsApp may not open, when no notification can be shown. Downloads is the section of Hushfacebook settings with the fix. Two lines at most.
-Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.	Guardado, pero WhatsApp podría no aceptarlo. Abre Descargas en los ajustes de Hushfacebook para solucionarlo.
+Saved, but WhatsApp may refuse it. Fix in Downloads.	Guardado, WhatsApp podría rechazarlo. Mira Descargas.
 # context: Second line of the notification after such a save. %1$s is the switch's name, Save videos other apps can open. They: WhatsApp and the editors.
 Turn on %1$s to save videos that WhatsApp and these editors accept.	Activa %1$s para guardar vídeos que WhatsApp y estos editores acepten.
 # context: Title of the notification after a video save whose file uses a codec WhatsApp and some video editors can't open.
@@ -1205,7 +1203,7 @@ The ID of the app that gets the links, such as %1$s for YTDLnis or %2$s for Seal
 # context: Hint in the send-to app field
 App ID	ID de la app
 # context: Toast when what was typed in the send-to app row isn't a package name; %1$s is what was typed
-%1$s isn't a valid app ID, so the app stays as it was.	%1$s no es un ID de app válido, así que la app se queda como estaba.
+%1$s isn't a valid app ID.	%1$s no es un ID de app válido.
 # context: Summary of the send-to app row with no app named
 Android asks which app each time.	Android pregunta qué app usar cada vez.
 # context: Summary of the send-to app row; %1$s is the package name
@@ -1248,13 +1246,13 @@ Your launcher has no room for another shortcut.	Tu lanzador no tiene espacio par
 Saved isn't available in this build.	Guardado no está disponible en esta versión.
 Watch history	Historial de reproducciones
 Watch history shortcut	Acceso directo al historial de reproducciones
-Watch history isn't available in this build.	El historial de reproducciones no está disponible en esta versión.
+Watch history isn't available in this build.	Historial de reproducciones no está en esta versión.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Añade Historial de reproducciones, los videos y reels que has visto, al menú que aparece al mantener pulsado el icono de Facebook, si hay espacio, y una fila Historial de reproducciones en Configuración y privacidad. Los accesos directos existentes se conservan.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Añade Historial de reproducciones, los videos y reels que has visto, al menú que aparece al mantener pulsado el icono de Facebook, si hay espacio. Los accesos directos existentes se conservan.
 # context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
 Likes and reactions	Me gusta y reacciones
 Likes and reactions shortcut	Acceso directo a Me gusta y reacciones
-Likes and reactions isn't available in this build.	Me gusta y reacciones no está disponible en esta versión.
+Likes and reactions isn't available in this build.	Me gusta y reacciones no está en esta versión.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Añade Me gusta y reacciones, las publicaciones y comentarios que te gustaron o a los que reaccionaste, al menú que aparece al mantener pulsado el icono de Facebook, si hay espacio, y una fila Me gusta y reacciones en Configuración y privacidad. Los accesos directos existentes se conservan.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Añade Me gusta y reacciones, las publicaciones y comentarios que te gustaron o a los que reaccionaste, al menú que aparece al mantener pulsado el icono de Facebook, si hay espacio. Los accesos directos existentes se conservan.
 # context: The optional matching mode for both post word lists.
@@ -1319,9 +1317,9 @@ Takes out the empty band some phones show above a listing's top row, like Pixels
 # context: the Save Facebook's notification sound row under Notifications and its toasts (#83)
 Save Facebook's notification sound	Guardar el sonido de notificación de Facebook
 Adds Facebook's chime to your phone's notification sounds, for categories set to None. Then pick it in Android's notification settings for Facebook, under Sound.	Añade el sonido de Facebook a los sonidos de notificación del teléfono, para categorías en Ninguno. Luego elígelo en los ajustes de notificaciones de Android para Facebook, en Sonido.
-Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification settings for Facebook.	Guardado como %1$s en la carpeta Notifications. Elígelo en Sonido, en los ajustes de notificaciones de Android para Facebook.
-%1$s is already in your notification sounds.	%1$s ya está en tus sonidos de notificación.
-This build has no notification sound to save.	Esta compilación no tiene ningún sonido de notificación que guardar.
+Saved to Notifications. Pick it under Sound.	Guardado en Notifications. Elígelo en Sonido.
+It's already in your notification sounds.	Ya está en tus sonidos de notificación.
+This build has no notification sound to save.	Esta versión no tiene sonido de notificación.
 Couldn't save the sound. Try again.	No se pudo guardar el sonido. Inténtalo de nuevo.
 # context: switch title on the Feed page; the composer row is the "What's on your mind?" box at the top of Home where a post starts
 Hide the composer row	Ocultar la fila para publicar
@@ -1386,7 +1384,7 @@ Search photo with	Buscar foto con
 Search photo in post menus	Buscar foto en los menús de publicaciones
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Con Guardar cualquier foto activado, una publicación con una sola foto tiene Buscar foto en su menú de tres puntos. Pasa la foto a la app que elijas, como Google Lens, para saber qué hay en ella o copiar su texto.
 No app on this phone can search with a photo	Ninguna app de este teléfono puede buscar con una foto
-Couldn't get this photo. Try again in a moment.	No se pudo obtener esta foto. Vuelve a intentarlo en un momento.
+Couldn't get this photo. Try again in a moment.	No se obtuvo la foto. Inténtalo en un momento.
 # context: menu item in a post's three-dot menu that saves the post's one photo to the phone
 Save photo	Guardar foto
 # context: primary save row for a Story that reshares a Reel
@@ -1396,16 +1394,15 @@ Save all photos	Guardar todas las fotos
 # context: menu item in a post's three-dot menu that saves every video of a post with several videos
 Save all videos	Guardar todos los videos
 # context: short message shown when the photos of a post could not start saving
-Couldn't save this post's photos. Try again in a moment.	No se pudieron guardar las fotos de esta publicación. Vuelve a intentarlo en un momento.
+Couldn't save the photos. Try again in a moment.	No se guardaron las fotos. Inténtalo en un momento.
 # context: row in a comment's long-press sheet that saves the GIF the comment holds; keep it short like Save photo
 Save GIF	Guardar GIF
 # context: message after a tap on Save GIF when the save didn't start
-Couldn't save this GIF. Try again in a moment.	No se pudo guardar este GIF. Vuelve a intentarlo en un momento.
-Couldn't save this photo. Try again in a moment.	No se pudo guardar esta foto. Vuelve a intentarlo en un momento.
+Couldn't save this GIF. Try again in a moment.	No se guardó este GIF. Inténtalo en un momento.
+Couldn't save this photo. Try again in a moment.	No se guardó esta foto. Inténtalo en un momento.
 # context: sentence added after the summary of the Save any photo switch; Save GIF is the row's name, keep it as translated for that row
 A GIF comment gets Save GIF when you long-press it.	Al mantener pulsado un comentario con GIF aparece Guardar GIF.
-Couldn't save this story's photo. Try again in a moment.	No se pudo guardar la foto de esta historia. Vuelve a intentarlo en un momento.
-Too many saves at once. Try again when one finishes.	Hay demasiadas descargas en curso. Vuelve a intentarlo cuando termine una.
+Too many saves at once. Try again when one finishes.	Demasiadas descargas. Prueba cuando termine una.
 # context: settings switch under Block Instant Games ads that makes a game's rewarded ad count as watched
 Answer rewarded game ads as watched	Dar por vistos los anuncios con recompensa de los juegos
 # context: description under that switch
@@ -1475,7 +1472,7 @@ Download the video you copied?	¿Descargar el video que copiaste?
 # context: button of that dialog that declines; the same link is never offered again
 No thanks	No, gracias
 # context: toast when a copied share link couldn't be followed to a video, so Facebook opened the link itself
-Couldn't find the video in that link, so it opened in Facebook instead.	No se encontró el video en ese enlace, así que se abrió en Facebook.
+No video found in that link, so it opened in Facebook.	El enlace no tiene video. Se abrió en Facebook.
 # context: toast when Download on a copied link opens the video first, so Facebook loads it and the save can start
 Opening the video to save it	Abriendo el video para guardarlo
 # context: switch title under Stories, View stories anonymously's second switch; it adds an eye button over each story
@@ -1535,7 +1532,7 @@ A few seconds after you leave Facebook, it closes all the way and leaves your re
 # context: summary of the Lock Facebook switch; the time below is the Lock after row under it
 Facebook asks for your fingerprint, face or screen lock at startup and when you return after the time below. Your phone needs a screen lock.	Facebook pide tu huella, tu cara o el bloqueo de pantalla al abrirse y cuando vuelves pasado el tiempo de abajo. El teléfono necesita un bloqueo de pantalla.
 # context: toast when Lock Facebook is turned on and the phone has no screen lock to ask for
-Set a screen lock in your phone's settings first, so Facebook has something to ask for.	Primero configura un bloqueo de pantalla en los ajustes del teléfono, para que Facebook tenga algo que pedir.
+Set a screen lock in your phone's settings first.	Primero configura un bloqueo de pantalla en el teléfono.
 Lock Facebook needs Android 10 or newer.	Bloquear Facebook necesita Android 10 o posterior.
 # context: title of the row and list that picks how long Facebook may be away before it locks
 Lock after	Bloquear después de
@@ -1693,7 +1690,7 @@ Facebook's own screen for security testing. It can make Facebook trust security 
 # context: summary of that row when Facebook hasn't downloaded the screen, so the row opens a web page
 Facebook hasn't downloaded this screen to this phone, so a tap opens the Whitehat page on the web instead.	Facebook no ha descargado esta pantalla en este teléfono, así que al tocar se abre la página de Whitehat en la web.
 # context: toast when the Facebook version has no such screen
-This Facebook build has no Whitehat settings screen.	Esta versión de Facebook no tiene la pantalla de ajustes de Whitehat.
+This Facebook build has no Whitehat settings screen.	Esta versión de Facebook no tiene ajustes de Whitehat.
 Only the first reel waits	Solo espera el primer reel
 With the switch above on, after you play one reel, the reels you swipe to play on their own. The feed and Watch always wait.	Con el interruptor de arriba activado, después de reproducir un reel, los reels a los que deslizas se reproducen solos. El feed y Watch siempre esperan.
 Slower speeds	Velocidades más lentas
@@ -1792,7 +1789,7 @@ A diagnostic report is already being exported.	Ya se está exportando un informe
 Copying diagnostic report...	Copiando el informe de diagnóstico...
 Diagnostic report copied.	Informe de diagnóstico copiado.
 Diagnostic report saved.	Informe de diagnóstico guardado.
-Font file cleared. Restart Facebook to apply the font change.	Archivo de fuente eliminado. Reinicia Facebook para aplicar el cambio de fuente.
+Font cleared. Restart Facebook to apply it.	Fuente quitada. Reinicia Facebook.
 Last save	Último guardado
 Line %1$d can't be saved. Check its length or use the profile or Page ID, then save again.	No se puede guardar la línea %1$d. Revisa su longitud o usa el ID del perfil o de la página e intenta guardar de nuevo.
 No file chosen. Choose a .ttf or .otf font file of up to %1$d MB.	No hay ningún archivo elegido. Elige un archivo de fuente .ttf u .otf de hasta %1$d MB.
@@ -1800,17 +1797,15 @@ Removes the saved font file. Restart Facebook to use your phone's font.	Elimina 
 Removes the saved font file. Use the system font stays off.	Elimina el archivo de fuente guardado. "Usar la fuente del sistema" seguirá desactivado.
 Saving diagnostic report...	Guardando el informe de diagnóstico...
 Selected %1$s. Font changes apply after restarting Facebook.	Seleccionado %1$s. Los cambios de fuente se aplican al reiniciar Facebook.
-Selected %1$s. Restart Facebook to apply the font change.	Seleccionado %1$s. Reinicia Facebook para aplicar el cambio de fuente.
-Selected %1$s. Turn on Use the system font and restart Facebook to use it.	Seleccionado %1$s. Activa "Usar la fuente del sistema" y reinicia Facebook para usarlo.
+Selected. Turn on Use the system font, then restart.	Elegida. Activa "Usar la fuente del sistema".
 Selected %1$s. Use the system font is off. Turn it on and restart Facebook to use this file.	Seleccionado %1$s. "Usar la fuente del sistema" está desactivado. Actívalo y reinicia Facebook para usar este archivo.
-The diagnostic report couldn't be copied. Try again.	No se pudo copiar el informe de diagnóstico. Inténtalo de nuevo.
 The list holds up to %1$d people, Pages or sites. Remove some, then save again.	La lista admite hasta %1$d personas, páginas o sitios. Elimina algunos y vuelve a guardar.
 The photo wasn't saved. Try again.	La foto no se guardó. Inténtalo de nuevo.
 The report couldn't be copied. Try again.	No se pudo copiar el informe. Inténtalo de nuevo.
 The report couldn't be saved. Try again.	No se pudo guardar el informe. Inténtalo de nuevo.
 The saved copy of %1$s is missing. Choose the file again.	Falta la copia guardada de %1$s. Elige el archivo de nuevo.
 The video wasn't saved. Try again.	El video no se guardó. Inténtalo de nuevo.
-This list needs more room than it has. Shorten it, then save again.	Esta lista necesita más espacio del disponible. Acórtala y vuelve a guardar.
+This list is too long. Shorten it, then save again.	Esta lista es muy larga. Acórtala y guarda de nuevo.
 Your settings already match that file, so nothing will change.	Tus ajustes ya coinciden con ese archivo, así que no cambiará nada.
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook se cierra y se vuelve a abrir en esta página.
@@ -1820,19 +1815,19 @@ Restart Facebook	Reiniciar Facebook
 Report a problem	Informar de un problema
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Abre un informe en GitHub con tus versiones y ajustes ya rellenados. Añade lo que pasó.
 # context: toast and Last save row: a save failed for want of a connection
-The connection failed. Check your internet and try again.	Falló la conexión. Revisa tu internet e inténtalo de nuevo.
+The connection failed. Check your internet and try again.	Falló la conexión. Revisa tu internet.
 # context: toast and Last save row: the server answered a save with an error, not the file
-Facebook's server didn't send the file. Try again in a moment.	El servidor de Facebook no envió el archivo. Inténtalo de nuevo en un momento.
+Facebook didn't send the file. Try again in a moment.	Facebook no envió el archivo. Prueba en un rato.
 # context: toast and Last save row: the file a save fetched came empty or cut short
-The download ended before the whole file arrived. Try again.	La descarga terminó antes de que llegara todo el archivo. Inténtalo de nuevo.
+The download was cut short. Try again.	La descarga se cortó. Inténtalo de nuevo.
 # context: toast and Last save row: a save's work file couldn't be written, for a reason the phone didn't give
-Your phone couldn't write the file. Check your free space and try again.	Tu teléfono no pudo escribir el archivo. Revisa el espacio libre e inténtalo de nuevo.
+Couldn't write the file. Free up space and try again.	No se escribió el archivo. Libera espacio.
 # context: toast and Last save row: the phone was measured and has too little free space for a save
-Not enough free space to save this. Free some up and try again.	No hay espacio libre suficiente para guardar esto. Libera un poco e inténtalo de nuevo.
+Not enough space. Free some up and try again.	No hay espacio. Libera un poco e inténtalo de nuevo.
 # context: toast and Last save row: a video's picture and sound couldn't be converted or joined; Download quality is the setting's name
-Your phone couldn't put this video together. Try another Download quality.	Tu teléfono no pudo armar este video. Prueba otra Calidad de descarga.
+Couldn't assemble the video. Try another quality.	No se pudo armar el video. Prueba otra calidad.
 # context: toast and Last save row: the gallery refused a finished photo or video
-The file couldn't be copied into your phone's gallery. Try again in a moment.	No se pudo copiar el archivo a la galería del teléfono. Inténtalo en un momento.
+Couldn't add it to your gallery. Try again soon.	No se pudo añadir a la galería. Inténtalo pronto.
 # context: title of a switch on the Menu settings page: whether the Hushfacebook settings shortcut shows when you hold Facebook's launcher icon
 Settings shortcut on the app icon	Acceso directo a la configuración en el icono
 # context: title of a switch on the Menu settings page: whether a long press on the Facebook logo opens the Hushfacebook settings
@@ -2051,7 +2046,7 @@ Open in another app	Abrir en otra app
 # context: title of Android's app chooser, shown over the apps that can play a video
 Open the video with	Abrir el video con
 # context: toast when the video has no single file to hand to another app
-Couldn't find a file for this video. Play it for a moment, then try again.	No se encontró un archivo para este video. Reprodúcelo un momento y vuelve a intentarlo.
+No video file yet. Play it a moment and try again.	Aún no hay archivo de video. Reprodúcelo un momento.
 # context: toast when Android has no app that plays a video file
 No app on this phone can open this video	Ninguna app de este teléfono puede abrir este video
 New	Nuevo
@@ -2258,24 +2253,12 @@ The saved copy of %1$s is missing. Choose the picture again.	Falta la copia guar
 Selected %1$s. It shows at the top of Home in place of your words and Facebook's logo.	Seleccionado %1$s. Se muestra en la parte superior de Inicio en lugar de tus palabras y del logo de Facebook.
 # context: summary under Home header picture while the picked picture is copied
 Copying the picture	Copiando la imagen
-# context: toast after a picture is picked; %1$s is the picked file's name
-Selected %1$s. Restart Facebook to see it at the top of Home.	Seleccionado %1$s. Reinicia Facebook para verlo en la parte superior de Inicio.
-# context: toast when the picked file isn't a picture
-That isn't a picture Android can open. The top of Home didn't change.	Eso no es una imagen que Android pueda abrir. La parte superior de Inicio no cambió.
-# context: toast when the picked picture is too large; %1$d is the limit in megabytes
-That picture is over %1$d MB. The top of Home didn't change.	Esa imagen pesa más de %1$d MB. La parte superior de Inicio no cambió.
 # context: toast when the picture's copy can't be written
-Couldn't save a copy of that picture. Check that the phone has room, then try again.	No se pudo guardar una copia de esa imagen. Comprueba que el teléfono tenga espacio y vuelve a intentarlo.
-# context: toast when the picked file can't be read
-Couldn't open that file. The top of Home didn't change.	No se pudo abrir ese archivo. La parte superior de Inicio no cambió.
+Couldn't copy that picture. Free up space and try again.	No se pudo copiar la imagen. Libera espacio.
 # context: toast after Remove the header picture
-Header picture removed. Restart Facebook to see the change.	Imagen del encabezado quitada. Reinicia Facebook para ver el cambio.
+Header picture removed. Restart Facebook.	Imagen del encabezado quitada. Reinicia Facebook.
 # context: toast when Remove the header picture couldn't save
-Couldn't remove the header picture. Try again.	No se pudo quitar la imagen del encabezado. Inténtalo de nuevo.
-# context: toast when the app holding the picked picture stalls
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The top of Home didn't change.	La app que guarda esa imagen tarda demasiado, así que Hushfacebook dejó de esperar. La parte superior de Inicio no cambió.
-# context: toast when a tap on Home header picture comes while the last stalled app still holds a worker
-The app holding the last picture still hasn't answered. Try again later.	La app de la última imagen aún no ha respondido. Inténtalo más tarde.
+Couldn't remove the header picture. Try again.	No se quitó la imagen del encabezado. Prueba otra vez.
 Inline feed video controls	Controles de video en el feed
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Añade un botón de reproducción y pausa a los videos del feed. Toca el video para abrirlo a pantalla completa. Los anuncios conservan sus propios controles. Si “Toca para reproducir” también está activado, el ajuste de reproducción automática de Facebook se queda como lo elegiste para que el botón pueda aparecer, y los videos siguen esperando a que los toques.
 Play feed video	Reproducir video del feed
@@ -2567,7 +2550,7 @@ Remove %1$s	Quitar %1$s
 # context: line under the Recently watched list, next to its Undo button, after one entry was removed; %1$s is that row's title
 Removed %1$s	Se quitó %1$s
 # context: toast when Undo can't put a removed entry back
-It wasn't put back. It was watched again since, or its time on the list is up.	No se restauró. Se volvió a ver desde entonces o ya se cumplió su tiempo en la lista.
+Couldn't put it back. It was watched again or expired.	No se restauró. Se volvió a ver o caducó.
 # context: import preview and toast; Recently watched is the list's name
 Recently watched will keep entries until you clear them.	Vistos recientemente conservará las entradas hasta que las borres.
 # context: import preview and toast; Recently watched is the list's name and %1$s is 7 days or 30 days
@@ -2635,8 +2618,8 @@ Hide titles with	Ocultar títulos con
 Only show listings in	Mostrar solo anuncios en
 Go	Ir
 Clear all	Borrar todo
-Search box not found. Type the search again.	No se encontró el cuadro de búsqueda. Vuelve a escribir la búsqueda.
-The search box didn't open. Type the search again.	El cuadro de búsqueda no se abrió. Vuelve a escribir la búsqueda.
+Search box not found. Type the search again.	No se encontró el buscador. Repite la búsqueda.
+The search box didn't open. Type the search again.	El buscador no se abrió. Repite la búsqueda.
 Hide stories from Pages	Ocultar historias de páginas
 Hide seen stories	Ocultar historias vistas
 Shows only people's stories in the Stories tray, without the Pages you follow. Applies when Facebook next loads the tray.	Muestra solo historias de personas en la bandeja de historias, sin las páginas que sigues. Se aplica cuando Facebook cargue la bandeja de nuevo.
@@ -2718,13 +2701,11 @@ Friends no longer on your list	Amigos que ya no están en tu lista
 # context: summary of that row
 People who were on your friends list one time you scrolled it to the end and weren't the next. Tap one to open their profile.	Personas que estaban en tu lista de amigos una vez que la desplazaste hasta el final y ya no estaban la siguiente. Toca una para abrir su perfil.
 # context: toast the first time your friends list is kept; %1$d is how many friends are on it
-Hushfacebook kept a copy of your %1$d friends. Next time you scroll the list to its end, it tells you who's no longer on it.	Hushfacebook guardó una copia de tus %1$d amigos. La próxima vez que desplaces la lista hasta el final, te dirá quién ya no está en ella.
+Saved a list of %1$d friends to spot who drops off.	Lista de %1$d amigos guardada para ver quién se va.
 # context: toast; %1$s is one person's name
-%1$s is no longer on your friends list.	%1$s ya no está en tu lista de amigos.
-# context: toast; %1$s is two or three people's names separated by commas
-No longer on your friends list: %1$s.	Ya no están en tu lista de amigos: %1$s.
+%1$s dropped off your friends list.	%1$s ya no está en tu lista de amigos.
 # context: toast; %1$s is three people's names separated by commas, %2$d how many other people
-No longer on your friends list: %1$s and %2$d more.	Ya no están en tu lista de amigos: %1$s y %2$d más.
+%1$s and %2$d more dropped off your list.	%1$s y %2$d más ya no están en tu lista.
 # context: toast when tapping a person in that list doesn't open their profile
 Their profile can't open here.	Su perfil no se puede abrir aquí.
 # context: shown in place of a person's name when Facebook gave none
@@ -2807,7 +2788,7 @@ Videos in search results don't start by themselves. Tap one to play it. Works wi
 Custom color	Color personalizado
 Preview	Vista previa
 Blue	Azul
-Type a six-digit color code, like #2ECC71.	Escribe un código de color de seis digitos, como #2ECC71.
+Type a six-digit color code, like #2ECC71.	Escribe un color de 6 dígitos, como #2ECC71.
 Pick Custom color again to change it.	Elige Color personalizado otra vez para cambiarlo.
 Switches that are on	Interruptores activados
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Todos los interruptores que tienes activados, en una lista. Si apagas uno aquí, queda apagado en todas partes.
@@ -2838,12 +2819,12 @@ Hide pictures on the Blocked list	Ocultar fotos en la lista de bloqueados
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Las personas que bloqueaste aparecen sin foto de perfil en la página Bloqueos de la configuración de Facebook. Vuelve a abrir la página si ya está abierta.
 Hide Up next on videos	Ocultar A continuación en los videos
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Quita la barra A CONTINUACIÓN con el siguiente video de la parte de abajo de un video que abres desde el feed, junto con el espacio vacío que se le reserva, así la barra de progreso queda abajo. Un cambio se aplica desde el próximo video que abras.
-Icons look soft on this screen. Repatch with the 120-480dpi bundle.	Los iconos se ven borrosos en esta pantalla. Vuelve a parchear con el paquete 120-480dpi.
+Icons look soft. Repatch with the 120-480dpi bundle.	Iconos borrosos. Vuelve a parchear con 120-480dpi.
 Icons look soft on this screen	Los iconos se ven borrosos en esta pantalla
 The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	El Facebook que parcheaste no tiene imágenes hechas para esta pantalla, así que algunos iconos se amplían. Vuelve a parchear Facebook con el paquete (arm64-v8a) (120-480dpi) de APKMirror, que tiene imágenes para todas las pantallas.
 Let each post come back once	Dejar que cada publicación vuelva una vez
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	Una publicación por la que ya pasaste aparece una vez más, y al pasar por ella otra vez se oculta. Así se pierden menos publicaciones al desplazarte rápido.
-There's no Facebook link in what you shared.	No hay ningún enlace de Facebook en lo que compartiste.
+There's no Facebook link in what you shared.	Lo que compartiste no tiene un enlace de Facebook.
 Open in Facebook from the share menu	Open in Facebook en el menú Compartir
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	Comparte un enlace de Facebook desde el navegador de Messenger o cualquier otra app y elige Open in Facebook para abrirlo aquí.
 GmsCore support	Compatibilidad con GmsCore
@@ -3009,10 +2990,10 @@ While the search box holds words, comments without them are hidden. Clearing the
 Queue reel saves	Poner en cola las descargas de reels
 Each reel you tap Download on joins a queue that saves one reel at a time in the background. Pause or cancel it from its notification or from Downloads here. A reel already in the queue is skipped, and one that fails gets one more try. The queue lasts until Facebook closes. Hold Download to save that reel and the ones after it, 10 to 150 at a time.	Cada reel en el que tocas Descargar entra en una cola que guarda un reel a la vez en segundo plano. Pausa o cancela la cola desde su notificación o desde Descargas aquí. Un reel que ya está en la cola se omite, y uno que falla tiene un intento más. La cola dura hasta que se cierra Facebook. Mantén pulsado Descargar para guardar ese reel y los siguientes, de 10 a 150 a la vez.
 Added to the reel queue	Añadido a la cola de reels
-Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings.	Añadido a la cola de reels. Para pausarla o cancelarla, abre Descargas en los ajustes de Hushfacebook.
+Added to the reel queue. See Hushfacebook Downloads.	Añadido a la cola de reels. Mira Descargas.
 Already in the reel queue	Ya está en la cola de reels
 That reel is already saved	Ese reel ya está guardado
-The reel queue is full. Try again when it's shorter.	La cola de reels está llena. Inténtalo de nuevo cuando sea más corta.
+The reel queue is full. Try again when it's shorter.	La cola de reels está llena. Prueba cuando sea más corta.
 Saving queued reels	Guardando reels de la cola
 Reel queue paused	Cola de reels en pausa
 Reel queue done	Cola de reels terminada
@@ -3021,9 +3002,9 @@ Reel queue canceled	Cola de reels cancelada
 Cancel the reel queue	Cancelar la cola de reels
 Save this reel and the ones after it	Guardar este reel y los siguientes
 %1$d reels	%1$d reels
-Going through %1$d reels for the reel queue. Hold Download again or cancel the queue to stop.	Recorriendo %1$d reels para la cola de reels. Mantén pulsado Descargar otra vez o cancela la cola para parar.
+Queuing %1$d reels. Hold Download again to stop.	Poniendo %1$d reels en cola. Mantén Descargar para parar.
 Put %1$d reels in the reel queue	%1$d reels añadidos a la cola de reels
-No more reels came. %1$d went in the reel queue.	No llegaron más reels. %1$d entraron en la cola de reels.
+No more reels came. %1$d went in the reel queue.	No llegaron más reels. %1$d entraron en la cola.
 Stopped going through reels	Se dejó de recorrer reels
 Reel from %1$s	Reel de %1$s
 Reel %1$d	Reel %1$d
@@ -3104,14 +3085,14 @@ Reset settings	Restablecer configuración
 Turns every switch and choice that Export settings saves back to how a new install has them. Pause, Debug logging and the update check stay as they are.	Devuelve cada interruptor y opción que guarda Exportar configuración a como vienen en una instalación nueva. Pausa, Registro de depuración y la búsqueda de actualizaciones se quedan como están.
 Undo the reset	Deshacer el restablecimiento
 Brings back the switches and choices you had before the last reset.	Recupera los interruptores y opciones que tenías antes del último restablecimiento.
-Couldn't reset the settings. Nothing was changed.	No se pudo restablecer la configuración. No se cambió nada.
+Couldn't reset the settings. Nothing was changed.	No se pudo restablecer. No se cambió nada.
 Your settings already match a new install.	Tu configuración ya es la de una instalación nueva.
 Resetting settings	Restableciendo la configuración
-Settings reset. Undo the reset puts yours back.	Configuración restablecida. Deshacer el restablecimiento recupera la tuya.
-Couldn't undo the reset. Nothing was changed.	No se pudo deshacer el restablecimiento. No se cambió nada.
+Settings reset. Undo the reset puts yours back.	Ajustes restablecidos. Puedes deshacerlo.
+Couldn't undo the reset. Nothing was changed.	No se pudo deshacer. No se cambió nada.
 Putting your settings back	Recuperando tu configuración
-Your settings are back the way they were before the reset.	Tu configuración volvió a estar como antes del restablecimiento.
-Couldn't finish, and couldn't put back the settings you had. Check the switches on this screen.	No se pudo terminar ni restaurar la configuración que tenías. Revisa los interruptores de esta pantalla.
+Your settings are back as before the reset.	Tus ajustes están como antes del restablecimiento.
+Couldn't finish or undo. Check your switches.	Falló y no se pudo deshacer. Revisa los interruptores.
 Show every reaction on comments	Mostrar todas las reacciones en los comentarios
 Where Facebook shows only a comment's top reaction next to its count, keeps Like, Reply and every reaction instead. A change shows on the comments drawn after it.	Donde Facebook muestra solo la reacción principal de un comentario junto al número, deja Me gusta, Responder y todas las reacciones. Un cambio se ve en los comentarios que se muestren después.
 Move seen stories to the end	Mover las historias vistas al final
@@ -3127,7 +3108,7 @@ React to this story?	¿Reaccionar a esta historia?
 # context: In-app proxy, an HTTP proxy address (host:port) Facebook's connections go through
 In-app proxy	Proxy en la app
 The address and port of an HTTP proxy for Facebook's connections, like %1$s. The local proxy port of a VLESS or V2Ray app such as v2rayNG works here. Leave it blank to connect the way your phone does.	La dirección y el puerto de un proxy HTTP para las conexiones de Facebook, como %1$s. Sirve el puerto de proxy local de una app VLESS o V2Ray como v2rayNG. Déjalo en blanco para conectarte como lo hace tu teléfono.
-Type an HTTP proxy's address and port, like %1$s.	Escribe la dirección y el puerto de un proxy HTTP, como %1$s.
+Type a proxy as host:port, like %1$s.	Proxy: escribe host:puerto, como %1$s.
 Facebook connects the way your phone does. Type a proxy's address and port to send its connections through it.	Facebook se conecta como lo hace tu teléfono. Escribe la dirección y el puerto de un proxy para que sus conexiones pasen por él.
 Facebook's connections go through the proxy at %1$s.	Las conexiones de Facebook pasan por el proxy %1$s.
 # context: switch title on the Downloads page; on, a tap on a download button asks first
@@ -3150,27 +3131,23 @@ Selected %1$s. Emoji changes apply after restarting Facebook.	Seleccionado %1$s.
 # context: under Emoji font file while the switch is off; %1$s is the file's name
 Selected %1$s. Use the phone's emoji is off. Turn it on and restart Facebook to use this file.	Seleccionado %1$s. "Usar los emojis del teléfono" está desactivado. Actívalo y reinicia Facebook para usar este archivo.
 # context: toast after an emoji font is picked; %1$s is the file's name
-Selected %1$s. Restart Facebook to apply the emoji change.	Seleccionado %1$s. Reinicia Facebook para aplicar el cambio de emojis.
+%1$s selected. Restart Facebook.	%1$s elegido. Reinicia Facebook.
 # context: toast after an emoji font is picked while the switch is off; %1$s is the file's name
-Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.	Seleccionado %1$s. Activa "Usar los emojis del teléfono" y reinicia Facebook para usarlo.
+Selected. Turn on Use the phone's emoji, then restart.	Elegida. Activa "Usar los emojis del teléfono".
 # context: under Emoji font file while the picked file is copied
 Copying the emoji font file	Copiando el archivo de fuente de emojis
 # context: toast when the file picked as an emoji font isn't a font
-That isn't a .ttf or .otf font file. Your emoji didn't change.	Eso no es un archivo de fuente .ttf ni .otf. Tus emojis no cambiaron.
+That isn't a .ttf or .otf font. Nothing was changed.	No es una fuente .ttf ni .otf. No cambió nada.
 # context: toast when the emoji font is too large; %1$d is a number of megabytes
-That font file is over %1$d MB. Your emoji didn't change.	Ese archivo de fuente pesa más de %1$d MB. Tus emojis no cambiaron.
+That font is over %1$d MB. Nothing was changed.	Esa fuente pesa más de %1$d MB. No cambió nada.
 # context: toast when Android can't load the picked emoji font
-Android couldn't use that font file. Your emoji didn't change.	Android no pudo usar ese archivo de fuente. Tus emojis no cambiaron.
+Android can't use that font. Nothing was changed.	Android no puede usar esa fuente. No cambió nada.
 # context: toast when the font picked as an emoji font is a text font
-That font has no emoji in it. Your emoji didn't change.	Esa fuente no tiene emojis. Tus emojis no cambiaron.
-# context: toast when the picked emoji font can't be read
-Couldn't open that file. Your emoji didn't change.	No se pudo abrir ese archivo. Tus emojis no cambiaron.
+That font has no emoji. Nothing was changed.	Esa fuente no tiene emojis. No cambió nada.
 # context: toast after Remove emoji font file
-Emoji font file cleared. Restart Facebook to apply the emoji change.	Archivo de fuente de emojis eliminado. Reinicia Facebook para aplicar el cambio de emojis.
+Emoji font cleared. Restart Facebook to apply it.	Fuente de emojis quitada. Reinicia Facebook.
 # context: toast when Remove emoji font file fails
-Couldn't go back to your phone's emoji. Try again.	No se pudo volver a los emojis de tu teléfono. Inténtalo de nuevo.
-# context: toast when the app holding the emoji font doesn't answer in time
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your emoji didn't change.	La app que guarda ese archivo de fuente tarda demasiado, así que Hushfacebook dejó de esperar. Tus emojis no cambiaron.
+Couldn't go back to your phone's emoji. Try again.	No se pudo volver a los emojis del teléfono.
 Never	Nunca
 Back to Clean mode	Volver al modo limpio
 When the comments or a menu close	Al cerrar los comentarios o un menú
@@ -3261,9 +3238,9 @@ Something went wrong	Algo salió mal
 Mark all notifications as read	Marcar todas las notificaciones como leídas
 Clears every unread dot in the Notifications tab at once, like Mark all as read in the three-dot menu there, which some accounts don't have.	Quita de una vez todos los puntos de no leído de la pestaña Notificaciones, como Marcar todo como leído en su menú de tres puntos, que algunas cuentas no tienen.
 All your notifications are marked as read.	Todas tus notificaciones están marcadas como leídas.
-Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab once, then try again.	No se marcó nada porque Facebook no indicó quién inició sesión. Abre la pestaña Notificaciones una vez y vuelve a intentarlo.
-This build can't mark notifications as read.	Esta compilación no puede marcar las notificaciones como leídas.
-Facebook couldn't mark your notifications as read. Try again in a moment.	Facebook no pudo marcar tus notificaciones como leídas. Vuelve a intentarlo en un momento.
+Nothing marked. Visit Notifications and try again.	No se marcó nada. Abre Notificaciones y reintenta.
+This build can't mark notifications as read.	Esta versión no puede marcar notificaciones como leídas.
+Couldn't mark them as read. Try again in a moment.	No se marcaron como leídas. Inténtalo en un momento.
 # context: Share to Facebook chats, a switch on the Chats page and the share target it adds; the notes are short toasts
 Share to Facebook chats	Compartir en chats de Facebook
 Adds Facebook chats to Android's share menu. A photo or video you share there is saved to your gallery and text is copied, then your chats open so you can pick one and send it.	Añade los chats de Facebook al menú de compartir de Android. Una foto o un vídeo que compartas ahí se guarda en tu galería y el texto se copia. Luego se abren tus chats para que elijas uno y lo envíes.
@@ -3440,7 +3417,7 @@ Hold the Home tab to pick a post age	Mantén pulsada la pestaña Inicio para ele
 # context: summary of that switch; %1$s is the list row Hide posts older than, keep it as translated for that row; the list's last row opens the Hushfacebook settings when holding Home also opens them
 Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Mantén pulsada la pestaña Inicio para elegir el valor de %1$s en una lista corta sobre tu feed, e Inicio se vuelve a cargar con él. Si mantener pulsado Inicio también abre esta configuración, es la última fila de la lista.
 # context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
-Post age: %1$s	Antigüedad de las publicaciones: %1$s
+Post age: %1$s	Antigüedad de publicaciones: %1$s
 # context: row title on the tab bar page under See-through bars; a color for the top bar on the Home tab
 Top bar color	Color de la barra superior
 # context: row title under Top bar color; a second color the top bar fades into from left to right
@@ -3468,19 +3445,15 @@ Takes the picture away from behind your Home feed, so Facebook's own background 
 # context: summary under Home feed picture when nothing is picked
 No picture chosen. Choose one to show behind your Home feed.	No hay ninguna imagen elegida. Elige una para mostrarla detrás del feed de Inicio.
 # context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
-Selected %1$s. It shows behind your Home feed.	Seleccionado %1$s. Se muestra detrás del feed de Inicio.
+%1$s now shows behind your feed.	%1$s ahora se ve detrás del feed.
 # context: toast when the file picked for Home feed picture can't be read as a picture
-That isn't a picture Android can open. The picture behind your feed didn't change.	Eso no es una imagen que Android pueda abrir. La imagen detrás de tu feed no cambió.
+That picture won't open. Nothing was changed.	Esa imagen no se abre. No cambió nada.
 # context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
-That picture is over %1$d MB. The picture behind your feed didn't change.	Esa imagen pesa más de %1$d MB. La imagen detrás de tu feed no cambió.
-# context: toast when the file picked for Home feed picture can't be opened
-Couldn't open that file. The picture behind your feed didn't change.	No se pudo abrir ese archivo. La imagen detrás de tu feed no cambió.
+That picture is over %1$d MB. Nothing was changed.	Esa imagen pesa más de %1$d MB. No cambió nada.
 # context: toast after Remove the feed picture
 Feed picture removed.	Imagen del feed quitada.
 # context: toast when Remove the feed picture couldn't save
-Couldn't remove the feed picture. Try again.	No se pudo quitar la imagen del feed. Inténtalo de nuevo.
-# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	La app que guarda esa imagen tarda demasiado, así que Hushfacebook dejó de esperar. La imagen detrás de tu feed no cambió.
+Couldn't remove the feed picture. Try again.	No se quitó la imagen del feed. Inténtalo de nuevo.
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger y una lista de chats más limpia
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3639,7 +3612,7 @@ Hide the Discover button in Groups	Ocultar el botón Descubrir en Grupos
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Quita Descubrir de los botones de arriba de la pestaña Grupos. Si la pestaña se abría en Descubrir, se abre en el primer botón que queda.
 # context: toast as Save all photos starts on an album Facebook sent only part of
-Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	Guardando %1$d fotos. Facebook no cargó las otras %2$d con la publicación, así que abre el álbum para guardarlas.
+Saving %1$d photos. Open the album for the other %2$d.	Guardando %1$d fotos. Abre el álbum para las otras %2$d.
 # context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
 Hold a video story for 2x	Mantener una historia de video para 2x
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does

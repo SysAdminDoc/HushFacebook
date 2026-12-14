@@ -203,7 +203,7 @@ public final class StoryPhoto {
             String address = PhotoSave.fullSize(image);
             if (address != null && !address.equals(own)) HookStatus.counted(FamilyNames.STORY_DOWNLOAD, FULL_SIZE);
             if (!MediaDownload.savePhoto(application, address, PostDetails.ofCard(null, card))) {
-                Feedback.show(application, L10n.t(application, "Couldn't save this story's photo. Try again in a moment."), true);
+                Feedback.show(application, L10n.t(application, "Couldn't save this photo. Try again in a moment."), true);
             }
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story photo save", t);

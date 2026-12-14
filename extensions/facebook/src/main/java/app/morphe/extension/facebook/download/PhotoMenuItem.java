@@ -190,11 +190,11 @@ public final class PhotoMenuItem {
             }
             Thread saves = MediaDownload.savePhotos(application, urls, details);
             if (saves == null) {
-                Feedback.show(application, L10n.t(application, "Couldn't save this post's photos. Try again in a moment."), true);
+                Feedback.show(application, L10n.t(application, "Couldn't save the photos. Try again in a moment."), true);
             } else if (notSent > 0) {
                 // Say it rather than finish quietly short (#702).
                 Feedback.show(application, L10n.f(application,
-                    "Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.",
+                    "Saving %1$d photos. Open the album for the other %2$d.",
                     photos.size(), notSent), true);
             }
             return saves;

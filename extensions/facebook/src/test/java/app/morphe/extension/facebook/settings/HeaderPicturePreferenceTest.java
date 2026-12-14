@@ -131,7 +131,7 @@ public class HeaderPicturePreferenceTest {
             assertNull("no picker opened", shadowOf(activity).getNextStartedActivityForResult());
             assertEquals("Hushfacebook logo", Settings.HEADER_PICTURE.savedValue());
             assertNotNull("the copy is a picture", BitmapFactory.decodeFile(copy().getPath()));
-            assertEquals("Selected " + L10n.isolate("Hushfacebook logo") + ". Restart Facebook to see it at the top of Home.",
+            assertEquals(L10n.isolate("Hushfacebook logo") + " selected. Restart Facebook.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals("Selected " + L10n.isolate("Hushfacebook logo")
                             + ". It shows at the top of Home in place of your words and Facebook's logo.",
@@ -152,7 +152,7 @@ public class HeaderPicturePreferenceTest {
             Preference logo = page.findPreference(HeaderPicturePreference.LOGO_KEY);
             logo.getOnPreferenceClickListener().onPreferenceClick(logo);
             settle();
-            assertEquals("Couldn't open that file. The top of Home didn't change.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Couldn't open that file. Nothing was changed.", ShadowToast.getTextOfLatestToast());
             assertEquals("", Settings.HEADER_PICTURE.savedValue());
             assertFalse(copy().exists());
             assertTrue("the rows came back", logo.isEnabled());
@@ -223,10 +223,10 @@ public class HeaderPicturePreferenceTest {
             assertEquals(1920, kept.getWidth());
             assertEquals(960, kept.getHeight());
             assertFalse("no partial copy is left", new File(feedCopy().getPath() + ".part").exists());
-            assertEquals("Selected " + L10n.isolate("Beach.jpg") + ". It shows behind your Home feed.",
+            assertEquals(L10n.isolate("Beach.jpg") + " now shows behind your feed.",
                     ShadowToast.getTextOfLatestToast());
             Preference feed = page.findPreference(HeaderPicturePreference.FEED_KEY);
-            assertEquals("Selected " + L10n.isolate("Beach.jpg") + ". It shows behind your Home feed.",
+            assertEquals(L10n.isolate("Beach.jpg") + " now shows behind your feed.",
                     String.valueOf(feed.getSummary()));
             assertFalse("the feed reads it at its next frame",
                     AbstractPreferenceFragment.restartPending.contains(HeaderPicturePreference.CHOOSE_KEY));
@@ -260,7 +260,7 @@ public class HeaderPicturePreferenceTest {
             deliver(activity, tapFeed(activity, page), "content://picture-test/documents/notes.txt",
                     "just some words".getBytes(StandardCharsets.UTF_8), null);
 
-            assertEquals("That isn't a picture Android can open. The picture behind your feed didn't change.",
+            assertEquals("That picture won't open. Nothing was changed.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals("", Settings.HOME_FEED_PICTURE.savedValue());
             assertFalse(feedCopy().exists());
@@ -273,12 +273,12 @@ public class HeaderPicturePreferenceTest {
     public void theFeedsLinesSayWhatHappened() {
         assertEquals("The saved copy of " + L10n.isolate("beach.png") + " is missing. Choose the picture again.",
                 HeaderPicturePreference.feedSummary("beach.png", false));
-        assertEquals("That picture is over 20 MB. The picture behind your feed didn't change.",
-                HeaderPicturePreference.feedRefusal(HeaderPicture.Refusal.TOO_LARGE));
-        assertEquals("Couldn't open that file. The picture behind your feed didn't change.",
-                HeaderPicturePreference.feedRefusal(HeaderPicture.Refusal.UNREADABLE));
-        assertEquals("Couldn't save a copy of that picture. Check that the phone has room, then try again.",
-                HeaderPicturePreference.feedRefusal(HeaderPicture.Refusal.NOT_SAVED));
+        assertEquals("That picture is over 20 MB. Nothing was changed.",
+                HeaderPicturePreference.refusal(HeaderPicture.Refusal.TOO_LARGE));
+        assertEquals("Couldn't open that file. Nothing was changed.",
+                HeaderPicturePreference.refusal(HeaderPicture.Refusal.UNREADABLE));
+        assertEquals("Couldn't copy that picture. Free up space and try again.",
+                HeaderPicturePreference.refusal(HeaderPicture.Refusal.NOT_SAVED));
     }
 
     @Test
@@ -310,7 +310,7 @@ public class HeaderPicturePreferenceTest {
             Bitmap kept = BitmapFactory.decodeFile(copy().getPath());
             assertEquals(512, kept.getWidth());
             assertEquals(256, kept.getHeight());
-            assertEquals("Selected " + L10n.isolate("Our logo.jpg") + ". Restart Facebook to see it at the top of Home.",
+            assertEquals(L10n.isolate("Our logo.jpg") + " selected. Restart Facebook.",
                     ShadowToast.getTextOfLatestToast());
             Preference choose = page.findPreference(HeaderPicturePreference.CHOOSE_KEY);
             assertEquals("Selected " + L10n.isolate("Our logo.jpg")
@@ -328,7 +328,7 @@ public class HeaderPicturePreferenceTest {
             settle();
             assertEquals("", Settings.HEADER_PICTURE.savedValue());
             assertFalse("the copy is gone", copy().exists());
-            assertEquals("Header picture removed. Restart Facebook to see the change.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Header picture removed. Restart Facebook.", ShadowToast.getTextOfLatestToast());
             assertNull("nothing left to remove", page.findPreference(HeaderPicturePreference.REMOVE_KEY));
             assertEquals("No picture chosen. Choose one to show at the top of Home instead of Facebook's logo.",
                     String.valueOf(choose.getSummary()));
@@ -343,7 +343,7 @@ public class HeaderPicturePreferenceTest {
             deliver(activity, tap(activity, page), "content://picture-test/documents/notes.txt",
                     "just some words".getBytes(StandardCharsets.UTF_8), null);
 
-            assertEquals("That isn't a picture Android can open. The top of Home didn't change.",
+            assertEquals("That picture won't open. Nothing was changed.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals("", Settings.HEADER_PICTURE.savedValue());
             assertFalse(copy().exists());
@@ -358,7 +358,7 @@ public class HeaderPicturePreferenceTest {
     public void aMissingCopySaysToChooseAgain() {
         assertEquals("The saved copy of " + L10n.isolate("logo.png") + " is missing. Choose the picture again.",
                 HeaderPicturePreference.chosenSummary("logo.png", false));
-        assertEquals("That picture is over 20 MB. The top of Home didn't change.",
+        assertEquals("That picture is over 20 MB. Nothing was changed.",
                 HeaderPicturePreference.refusal(HeaderPicture.Refusal.TOO_LARGE));
     }
 

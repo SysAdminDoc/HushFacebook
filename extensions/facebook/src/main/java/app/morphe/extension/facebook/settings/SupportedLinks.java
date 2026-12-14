@@ -126,12 +126,11 @@ final class SupportedLinks {
         String notOpened() {
             switch (this) {
                 case MESSENGER:
-                    return L10n.t("Messenger's settings didn't open. Open App info from Messenger's icon, then Open by default.");
+                    return L10n.t("Settings didn't open. Try Messenger's App info.");
                 case INSTAGRAM:
-                    return L10n.t("Instagram's settings didn't open. Open App info from Instagram's icon, then Open by default.");
+                    return L10n.t("Settings didn't open. Try Instagram's App info.");
                 default:
-                    return L10n.t("Meta App Manager's settings didn't open. Find it in Android's app list with system apps "
-                            + "shown, then Open by default.");
+                    return L10n.t("Didn't open. Find Meta App Manager among system apps.");
             }
         }
     }
@@ -304,10 +303,12 @@ final class SupportedLinks {
                 + "recheck Supported links above.", name);
     }
 
-    /** What the toast says when [holder]'s link page didn't open. */
-    static String otherHolderNotOpened(OtherHolder holder) {
-        return L10n.f("%1$s's settings didn't open. Open App info from its icon, then Open by default.",
-                L10n.isolate(holder.label));
+    /**
+     * What the toast says when another link holder's page didn't open. It follows a tap on that
+     * app's own row, so "its" is enough; a long app name ran the toast past two lines.
+     */
+    static String otherHolderNotOpened() {
+        return L10n.t("Settings didn't open. Try its App info.");
     }
 
     /** What Android says about this app's links, or UNKNOWN when it couldn't be read. */

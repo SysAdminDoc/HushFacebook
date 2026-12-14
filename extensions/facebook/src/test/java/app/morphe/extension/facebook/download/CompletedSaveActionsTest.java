@@ -318,7 +318,7 @@ public class CompletedSaveActionsTest {
                     SettingsEntry.onActivityCreate(controller.get());
                     controller.start().resume();
                     settle();
-                    assertEquals(missing ? "There's no app here that can open or share this saved file."
+                    assertEquals(missing ? "No app here can open or share this file."
                             : "Couldn't open or share that saved file. Try again.", ShadowToast.getTextOfLatestToast());
                 }
             }

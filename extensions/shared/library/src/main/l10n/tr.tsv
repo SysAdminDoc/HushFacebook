@@ -33,21 +33,23 @@ Clear diagnostic data	Tanılama verilerini temizle
 Copy or save a report to send with a bug report. Links, IDs, cookies and sign-in details are left out. Check it before sharing.	Hata bildirimiyle göndermek için bir rapor kopyalayın veya kaydedin. Bağlantılar, kimlikler, çerezler ve oturum bilgileri dışarıda bırakılır. Paylaşmadan önce kontrol edin.
 Copy quick report	Hızlı raporu kopyala
 Copying to the gallery	Galeriye kopyalanıyor
-Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	Ayarlar içe aktarılamadı ve önceki ayarların geri yüklenemedi. Bu ekrandaki anahtarları kontrol et.
-Couldn't import the settings. Nothing was changed.	Ayarlar içe aktarılamadı. Hiçbir şey değiştirilmedi.
-Couldn't open or share that saved file. Try again.	Kaydedilen dosya açılamadı veya paylaşılamadı. Tekrar deneyin.
+Import failed and couldn't undo. Check your switches.	İçe aktarılamadı, geri de alınamadı. Anahtarlara bak.
+Import failed. Nothing was changed.	İçe aktarılamadı. Hiçbir şey değişmedi.
+Couldn't open or share that saved file. Try again.	Dosya açılamadı ya da paylaşılamadı. Tekrar dene.
 Couldn't open that file. Nothing was changed.	Bu dosya açılamadı. Hiçbir şey değiştirilmedi.
 Couldn't open the file picker. Try again.	Dosya seçici açılamadı. Tekrar dene.
 Couldn't put back the diagnostic data. Try again.	Tanılama verileri geri getirilemedi. Tekrar dene.
 Couldn't save the settings file. Try again.	Ayar dosyası kaydedilemedi. Tekrar dene.
-Couldn't save this video. Play it for a moment, then try again.	Bu video kaydedilemedi. Biraz oynat, sonra tekrar dene.
+Couldn't save it. Play it a moment and try again.	Kaydedilemedi. Biraz oynat ve tekrar dene.
 Couldn't start that. Try again in a moment.	Bu işlem başlatılamadı. Birazdan tekrar dene.
-Couldn't start the report export. Try again shortly.	Rapor dışa aktarımı başlatılamadı. Birazdan tekrar dene.
+Couldn't start the report export. Try again shortly.	Dışa aktarım başlamadı. Birazdan tekrar dene.
 Couldn't turn Hushfacebook back on. Try again.	Hushfacebook yeniden açılamadı. Tekrar dene.
+# context: toast when Resume can't delete the safe mode file; the status card names the file and its folder
+The safe mode file is still there. Delete it first.	Güvenli mod dosyası hâlâ orada. Önce onu sil.
 Dark mode uses black instead of dark gray. Turn on dark mode in Facebook to see it.	Karanlık mod koyu gri yerine siyah kullanır. Görmek için Facebook'ta karanlık modu açın.
 Dark mode uses %1$s instead of dark gray. Turn on dark mode in Facebook to see it.	Karanlık mod koyu gri yerine %1$s kullanır. Görmek için Facebook'ta karanlık modu açın.
 Debug logging	Hata ayıklama günlüğü
-Diagnostic data cleared. Tap again to put it back.	Tanılama verileri temizlendi. Geri getirmek için tekrar dokun.
+Diagnostic data cleared. Tap again to put it back.	Tanılama verisi silindi. Geri almak için yine dokun.
 Diagnostic data put back.	Tanılama verileri geri getirildi.
 Diagnostic report copied to the clipboard.	Tanılama raporu panoya kopyalandı.
 Download	İndir
@@ -75,15 +77,14 @@ Try Facebook without Hushfacebook. From the next start, switches act as if off, 
 Hides Stories shown between posts, from the next time the feed loads. The Stories tray at the top has its own switch.	Gönderilerin arasında görünen hikayeleri, feed bir sonraki yüklenişinden itibaren gizler. Üstteki Hikayeler çubuğunun kendi anahtarı var.
 Open	Aç
 Photo saved	Fotoğraf kaydedildi
-Settings exported. Hushfacebook couldn't read the file back to check it.	Ayarlar dışa aktarıldı. Hushfacebook dosyayı kontrol etmek için geri okuyamadı.
+Settings exported, but the file couldn't be checked.	Dışa aktarıldı, ama dosya denetlenemedi.
 Share	Paylaş
 That saved file is no longer available.	Kaydedilen dosya artık kullanılamıyor.
-The app holding that file is taking too long, so Hushfacebook stopped waiting. Nothing was changed.	O dosyayı tutan uygulama çok uzun sürüyor, bu yüzden Hushfacebook beklemeyi bıraktı. Hiçbir şey değiştirilmedi.
-The app holding the last settings file still hasn't answered. Try again later.	Son ayar dosyasını tutan uygulama hâlâ yanıt vermedi. Daha sonra tekrar dene.
-The app holding the settings file is taking too long, so Hushfacebook stopped waiting. That app may still finish saving it, so check the file before you rely on it.	Ayar dosyasını tutan uygulama çok uzun sürüyor, bu yüzden Hushfacebook beklemeyi bıraktı. O uygulama kaydetmeyi yine de bitirebilir, bu yüzden dosyaya güvenmeden önce onu kontrol et.
+That app took too long. Nothing was changed.	Uygulama çok yavaştı. Hiçbir şey değişmedi.
+That app took too long. Check the saved file.	Uygulama çok yavaştı. Dosyayı kontrol et.
 The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	%1$s dosyası kaldırılamadı. Onu %2$s içinden sil, sonra yeniden Devam et'e dokun.
-The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new file.	Ayar dosyası kaydedildi ama Hushfacebook'un yazdığıyla eşleşmiyor. Yeni bir dosya olarak yeniden kaydedin.
-There's no app here that can open or share this saved file.	Bu kaydedilen dosyayı açabilecek veya paylaşabilecek bir uygulama yok.
+The file doesn't match. Save it again as a new file.	Dosya eşleşmiyor. Yeni dosya olarak kaydet.
+No app here can open or share this file.	Bu dosyayı açacak ya da paylaşacak uygulama yok.
 # context: line at the top of a settings page while paused; Lock Facebook keeps working while paused
 Until you resume, every switch but Debug logging and Lock Facebook acts as if it were off. Changes made when you patched stay in.	Devam ettirene kadar Hata ayıklama günlüğü ve “Facebook'u kilitle” dışındaki her anahtar kapalıymış gibi davranır. Yamaladığında ayarlananlar devrede kalır.
 Shows your phone's own emoji instead of Facebook's, or the ones in a font file you choose below. Reactions and stickers don't change. Restart Facebook to see the change.	Facebook'unkiler yerine telefonunuzun kendi emojilerini veya aşağıda seçtiğiniz yazı tipi dosyasındakileri gösterir. Tepkiler ve çıkartmalar değişmez. Değişikliği görmek için Facebook'u yeniden başlatın.
@@ -133,14 +134,9 @@ Draws Facebook's text in your phone's font, or in a font file you choose below. 
 Font file	Yazı tipi dosyası
 Use your phone's font	Telefonun yazı tipini kullan
 Copying the font file	Yazı tipi dosyası kopyalanıyor
-That isn't a .ttf or .otf font file. Your font didn't change.	Bu bir .ttf veya .otf yazı tipi dosyası değil. Yazı tipiniz değişmedi.
-That font file is over %1$d MB. Your font didn't change.	Bu yazı tipi dosyası %1$d MB'tan büyük. Yazı tipin değişmedi.
-Android couldn't use that font file. Your font didn't change.	Android bu yazı tipi dosyasını kullanamadı. Yazı tipiniz değişmedi.
-Couldn't save a copy of that font. Check that the phone has room, then try again.	Bu yazı tipinin kopyası kaydedilemedi. Telefonda yer olup olmadığını kontrol et, sonra tekrar dene.
-Couldn't open that file. Your font didn't change.	Bu dosya açılamadı. Yazı tipin değişmedi.
+Couldn't copy that font. Free up space and try again.	Yazı tipi kopyalanamadı. Yer aç ve tekrar dene.
 Couldn't go back to your phone's font. Try again.	Telefonunun yazı tipine geri dönülemedi. Tekrar dene.
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your font didn't change.	O yazı tipi dosyasını tutan uygulama çok uzun sürüyor, bu yüzden Hushfacebook beklemeyi bıraktı. Yazı tipin değişmedi.
-The app holding the last font file still hasn't answered. Try again later.	Son yazı tipi dosyasını tutan uygulama hâlâ yanıt vermedi. Daha sonra tekrar dene.
+The last app hasn't answered yet. Try again later.	Son uygulama henüz yanıt vermedi. Sonra tekrar dene.
 Full report saved to %1$s	Tam rapor şuraya kaydedildi: %1$s
 The GPL-3.0 license, plus notices for the projects this is built on	GPL-3.0 lisansı ve bu çalışmanın dayandığı projelerin bildirimleri
 Hide "People you may know"	“Tanıyor olabileceğin kişiler” bölümünü gizle
@@ -165,13 +161,13 @@ Import	İçe aktar
 Import settings	Ayarları içe aktar
 Importing settings	Ayarlar içe aktarılıyor
 Licenses	Lisanslar
-Link expired. Reopen the item and try again.	Bağlantının süresi doldu. Öğeyi yeniden açıp tekrar dene.
+Link expired. Reopen the item and try again.	Bağlantının süresi doldu. Öğeyi yeniden aç.
 Links	Bağlantılar
 Privacy	Gizlilik
 Material You theme	Material You teması
 News feed	Akış
 Facebook doesn't watch for screenshots to target ads, and doesn't report which apps you install.	Facebook reklam hedeflemek için ekran görüntülerini izlemez ve hangi uygulamaları yüklediğinizi bildirmez.
-Not saved: that isn't a Facebook photo or video	Kaydedilmedi: Bu bir Facebook fotoğrafı veya videosu değil
+Not saved: that isn't a Facebook photo or video	Kaydedilmedi: bu bir Facebook medyası değil
 Not saved: the file is over 512 MB	Kaydedilmedi: Dosya 512 MB'tan büyük
 OK	Tamam
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s.	Movies ve Pictures altında bir klasör adı seç. Geçersiz karakterler alt çizgiye dönüşür. Varsayılan %1$s klasörünü kullanmak için boş bırak.
@@ -214,13 +210,13 @@ Save folder	Kayıt klasörü
 Save full report	Tam raporu kaydet
 Saved to %1$s	Şuraya kaydedildi: %1$s
 Saved to the gallery	Galeriye kaydedildi
-Saved to %1$s in lower quality than on Facebook	Şuraya Facebook'takinden düşük kalitede kaydedildi: %1$s
-Saved to the gallery in lower quality than on Facebook	Galeriye Facebook'takinden düşük kalitede kaydedildi
+Saved to %1$s in lower quality	%1$s içine düşük kalitede kaydedildi
+Saved to the gallery in lower quality	Galeriye düşük kalitede kaydedildi
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the folder, %2$s the smaller file's quality, such as 480p
-Saved to %1$s at %2$s, since the bigger file is over 512 MB	Büyük dosya 512 MB'ı aştığı için %2$s olarak kaydedildi: %1$s
+Saved at %2$s, under 512 MB, to %1$s	Kaydedildi (%2$s, 512 MB altı): %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
-Saved to the gallery at %1$s, since the bigger file is over 512 MB	Büyük dosya 512 MB'ı aştığı için galeriye %1$s olarak kaydedildi
-Saved. Restart Facebook to see the change.	Kaydedildi. Değişikliği görmek için Facebook'u yeniden başlatın.
+Saved to the gallery at %1$s, under 512 MB	Galeriye %1$s kaydedildi, 512 MB altı
+Saved. Restart Facebook to see the change.	Kaydedildi. Facebook'u yeniden başlat.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Anahtarlarınızı ve indirme seçimlerinizi bir dosyaya kaydeder; yedeklemek veya başka bir telefona taşımak için. Duraklat, Hata ayıklama günlüğü ve güncelleme denetimi dahil değildir.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
 Check for new Hushfacebook releases	Yeni Hushfacebook sürümlerini denetle
@@ -244,7 +240,7 @@ Saving the settings file	Ayar dosyası kaydediliyor
 Saving...	Kaydediliyor...
 Set when you patched	Yamaladığında ayarlananlar
 Settings couldn't open	Ayarlar açılamadı
-Settings couldn't refresh completely. Reopen settings and try again.	Ayarlar tamamen yenilenemedi. Ayarları yeniden açıp tekrar dene.
+Couldn't refresh settings. Reopen them and try again.	Ayarlar yenilenemedi. Yeniden aç ve tekrar dene.
 Settings exported.	Ayarlar dışa aktarıldı.
 Settings imported. %1$d switch changed.	Ayarlar içe aktarıldı. %1$d anahtar değişti.
 Settings imported. %1$d switches changed.	Ayarlar içe aktarıldı. %1$d anahtar değişti.
@@ -254,26 +250,25 @@ Stays in while paused	Duraklatılsa da devrede kalır
 Stories	Hikayeler
 Removes tracking tags like mibextid from links you share or copy. A facebook.com/share/ link is unique to each share, so Facebook can still trace it.	Paylaştığınız veya kopyaladığınız bağlantılardan mibextid gibi izleme etiketlerini kaldırır. facebook.com/share/ bağlantısı her paylaşıma özeldir, bu yüzden Facebook yine de izini sürebilir.
 Tap to turn it back on.	Yeniden açmak için dokun.
-That file is too large to be a settings file. Nothing was changed.	Bu dosya bir ayar dosyası olamayacak kadar büyük. Hiçbir şey değiştirilmedi.
-That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	Bu dosya okunabilir bir metin değil, aktarım sırasında hasar görmüş olabilir. Hiçbir şey değiştirilmedi.
-That file lists a setting twice, so Hushfacebook can't tell which value to use. Nothing was changed.	Bu dosya bir ayarı iki kez listeliyor, bu yüzden Hushfacebook hangi değerin kullanılacağını bilemez. Hiçbir şey değiştirilmedi.
-That isn't a Hushfacebook settings file. Nothing was changed.	Bu bir Hushfacebook ayar dosyası değil. Hiçbir şey değiştirilmedi.
-That settings file holds a value Hushfacebook can't read. Nothing was changed.	Bu ayar dosyasında Hushfacebook'un okuyamadığı bir değer var. Hiçbir şey değiştirilmedi.
+That file is too large. Nothing was changed.	Dosya çok büyük. Hiçbir şey değişmedi.
+That file isn't readable text. Nothing was changed.	Dosya okunabilir metin değil. Hiçbir şey değişmedi.
+That file lists a setting twice. Nothing was changed.	Dosyada bir ayar iki kez var. Hiçbir şey değişmedi.
+Not a Hushfacebook settings file. Nothing was changed.	Hushfacebook dosyası değil. Hiçbir şey değişmedi.
+That file has an unreadable value. Nothing was changed.	Dosyada okunamayan değer var. Hiçbir şey değişmedi.
 # context: a settings file refused on import: its word lists, beside one it leaves as it is, take more than the room the two lists share
-The word lists in that file are longer than the two lists have room for. Nothing was changed.	Bu dosyadaki kelime listeleri iki listenin alanına sığmıyor. Hiçbir şey değiştirilmedi.
-That settings file is damaged or only partly downloaded. Nothing was changed.	Bu ayar dosyası hasarlı ya da yalnızca bir kısmı indirilmiş. Hiçbir şey değiştirilmedi.
-That settings file was written by a newer Hushfacebook than this one. Nothing was changed.	Bu ayar dosyası, Hushfacebook'un bu sürümünden daha yeni bir sürümüyle oluşturulmuş. Hiçbir şey değiştirilmedi.
-The diagnostic report couldn't be saved yet. Try again in a moment.	Tanılama raporu henüz kaydedilemedi. Birazdan tekrar dene.
-The diagnostic report couldn't be saved. Try again.	Tanılama raporu kaydedilemedi. Tekrar dene.
+The word lists are too long. Nothing was changed.	Kelime listeleri çok uzun. Hiçbir şey değişmedi.
+That file is damaged or cut off. Nothing was changed.	Dosya bozuk ya da eksik. Hiçbir şey değişmedi.
+Needs a newer Hushfacebook. Nothing was changed.	Daha yeni Hushfacebook gerekli. Değişiklik yok.
+The report couldn't be saved yet. Try again soon.	Rapor henüz kaydedilemedi. Birazdan tekrar dene.
 The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.	%1$s dosyası kaldırılamadı. Hushfacebook'u yeniden açmak için onu %2$s içinden sil.
 Hides friend suggestions between posts and on your own profile.	Gönderilerin arasındaki ve kendi profilinizdeki arkadaş önerilerini gizler.
 Hides the row of stories at the top of the feed, including Create story.	Akışın üstündeki hikaye satırını, Hikaye oluştur dahil, gizler.
 Hides rows of reels between posts, and the reels Facebook adds where your feed ends.	Gönderilerin arasındaki reel satırlarını ve Facebook'un akışınızın sonuna eklediği reelleri gizler.
-The setting couldn't finish updating. Its saved value is shown.	Ayarın güncellenmesi tamamlanamadı. Kayıtlı değeri gösteriliyor.
+Couldn't update the setting. Showing its saved value.	Güncellenemedi. Kayıtlı değer gösteriliyor.
 There's no diagnostic data to clear.	Temizlenecek tanılama verisi yok.
 There's no diagnostic data to put back.	Geri getirilecek tanılama verisi yok.
 They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	Bunlar yamalarken Morphe Manager'da seçilir ve Duraklatma bunları kapatmaz. Değiştirmek için yeniden yamala.
-This phone has no file picker, so there's no way to choose a file here.	Bu telefonda dosya seçici yok, bu yüzden burada dosya seçmenin bir yolu yok.
+This phone has no file picker.	Bu telefonda dosya seçici yok.
 Try again, or go back to Facebook.	Tekrar dene veya Facebook'a geri dön.
 A change shows the next time you pull down to refresh.	Değişiklik, bir dahaki sefere aşağı çekip yenilediğinizde görünür.
 Use the system font	Sistem yazı tipini kullan
@@ -315,8 +310,8 @@ Hide post cards between reels	Reels arasındaki gönderi kartlarını gizle
 Hides the carousels of posts Facebook puts between reels, like "Catch up on conversations" from your groups. Off by default.	Facebook'un reeller arasına koyduğu gönderi karusellerini gizler, örneğin gruplarından “Sohbetlere yetiş”. Varsayılan olarak kapalı.
 Only reels from accounts I follow	Yalnızca takip ettiğim hesapların reelleri
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Reels sekmesi, Facebook'un yükleyeceği bir sonraki gruptan başlayarak yalnızca takip ettiğin kişi ve Sayfaların reellerini gösterir. Sekmenin dolması daha uzun sürebilir. Varsayılan olarak kapalı.
-Facebook has no more reels your filters would keep, so these reels aren't filtered for now.	Facebook'ta filtrelerinin tutacağı başka reel kalmadı, bu yüzden bu reeller şimdilik filtrelenmiyor.
-Hush hid the suggested posts after this, so Home ends here.	Hush bundan sonraki önerilen gönderileri gizledi, bu yüzden Ana Sayfa burada bitiyor.
+Filters ran out of reels, so these aren't filtered.	Filtrelere reel kalmadı, bunlar filtrelenmedi.
+Home ends here. Suggested posts past it are hidden.	Ana Sayfa burada bitiyor. Öneriler gizli.
 Download quality	İndirme kalitesi
 Choose quality on each save	Her kaydetmede kaliteyi seç
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Bir Reels videosunun İndir düğmesi ve bir videonun Telefona indir seçeneği önce kaliteleri gösterir, seçtiğiniz kalite kaydedilir. İndirme kalitesi olduğu gibi kalır.
@@ -340,7 +335,10 @@ Saved photos will be named %1$s.	Kaydedilen fotoğrafların adı %1$s olacak.
 File name	Dosya adı
 File name set to %1$s.	Dosya adı %1$s olarak ayarlandı.
 Hide AI-detected reels and videos	Yapay zekâ ile üretildiği tespit edilen reels ve videoları gizle
-No app on this phone can open the link. The address is %1$s.	Bu telefondaki hiçbir uygulama bağlantıyı açamıyor. Adres: %1$s.
+# context: toast when no browser or app takes a link; the address follows on a toast of its own
+No app on this phone can open the link.	Bu telefonda bağlantıyı açacak uygulama yok.
+# context: toast on the Recently watched list for a story saved without the story tray it belongs to, so it has no address
+This story has no link to open.	Bu hikayenin açılacak bir bağlantısı yok.
 Hushfacebook pauses when Facebook restarts.	Hushfacebook, Facebook yeniden başladığında duraklatılır.
 Pause, backup and diagnostics	Duraklatma, yedekleme ve tanılama
 Updates	Güncellemeler
@@ -549,7 +547,7 @@ Hide reaction counts	Tepki sayılarını gizle
 # context: summary of that row; Preferences and Reaction preferences are the names Facebook's own settings use
 Facebook has its own setting for this. Open Facebook's settings, then Preferences and Reaction preferences.	Facebook'un bunun için kendi ayarı var. Facebook ayarlarını aç, ardından Tercihler ve Tepki tercihleri'ne git.
 # context: message shown when Facebook's own settings could not be opened from that row
-Facebook's settings didn't open. You'll find Reaction preferences in its Settings, under Preferences.	Facebook ayarları açılmadı. Tepki tercihleri, Facebook Ayarları'nda Tercihler altında.
+Didn't open. See Preferences in Facebook's settings.	Açılmadı. Facebook'ta Tercihler'e bak.
 # context: title of the list of comment orders, and of its dialog
 Comment order	Yorum sırası
 # context: entry of that list: the order Facebook's servers pick, which is what happens without Hushfacebook
@@ -610,7 +608,7 @@ Ignore taps beside the buttons	Düğmelerin yanındaki dokunmaları yok say
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	Bir gönderinin altındaki satırın boş kısmına, düğmelerle tepki simgeleri arasına dokunmak, yorumları veya tepki verenleri açmak yerine hiçbir şey yapmaz. Düğmeler eskisi gibi çalışır.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
-Hushfacebook settings can't open here. Long-press the Facebook logo instead.	Hushfacebook ayarları burada açılamıyor. Bunun yerine Facebook logosuna basılı tut.
+Can't open here. Long-press the Facebook logo instead.	Burada açılmıyor. Facebook logosuna uzun bas.
 # context: switch title under News feed; the row of groups Facebook suggests joining, shown between posts
 Hide suggested groups	Önerilen grupları gizle
 # context: summary of that switch; Discover more groups is the label of Facebook's own button under that row
@@ -779,7 +777,7 @@ Hides posts featuring Meta's AI characters, the chatbots people make with Meta A
 Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Yalnızca Facebook'un kendi tespit ettiklerini değil, yaratıcısının yapay zekayla üretildi olarak işaretlediği gönderileri de gizler. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
 Return to regular Facebook	Normal Facebook'a dön
 Restore the normal tabs at the next restart. Your other settings stay saved.	Bir sonraki yeniden başlatmada normal sekmeleri geri getirir. Diğer ayarlarınız kayıtlı kalır.
-Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.	Marketplace ve Etkinlikler modları kapalı. Normal sekmeleri geri getirmek için Facebook'u yeniden başlatın.
+Marketplace and Events only are off. Restart Facebook.	Marketplace/Etkinlikler modu kapalı. Yeniden başlat.
 Couldn't save the change. Try again.	Değişiklik kaydedilemedi. Tekrar deneyin.
 Marketplace only chooses the opening tab. Your previous choice stays saved.	Açılış sekmesini Marketplace modu belirler. Önceki seçiminiz kayıtlı kalır.
 # context: summary of the tab rows under Opening Facebook while Events only is on
@@ -848,7 +846,7 @@ The app Android picks	Android'in seçtiği uygulama
 # context: a list entry for an app picked before that's no longer installed; %1$s is its package name
 %1$s (not installed)	%1$s (yüklü değil)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android, yamalı bir Facebook'u Facebook bağlantıları için doğrulayamaz. Adresleri kendiniz seçerseniz bu bağlantılar burada açılır. Diğer bağlantı ayarlarınız kalır.
-Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	Bu uygulamanın Android ayarları açılamadı. Facebook simgesinden Uygulama bilgileri'ni, ardından Varsayılan olarak aç'ı açın.
+Settings didn't open. Try Facebook's App info.	Açılmadı. Facebook'un Uygulama bilgileri'ni dene.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
 Meta App Manager	Meta App Manager
 # context: that row once Facebook's web addresses go to this app
@@ -856,7 +854,7 @@ Facebook's web addresses open here now.	Facebook'un web adresleri artık burada 
 # context: that row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Meta App Manager can claim Facebook's web addresses for itself, so their links skip this app. Tap, turn off Open supported links there, then recheck Supported links above.	Meta App Manager Facebook'un web adreslerini kendine alabilir, bu yüzden bağlantıları bu uygulamayı atlar. Dokunun, orada Desteklenen bağlantıları aç seçeneğini kapatın, sonra yukarıdaki Desteklenen bağlantılar'ı yeniden kontrol edin.
 # context: message when Android's page for Meta App Manager doesn't open; "Open by default" is Android's page name
-Meta App Manager's settings didn't open. Find it in Android's app list with system apps shown, then Open by default.	Meta App Manager ayarları açılamadı. Sistem uygulamaları gösterilirken Android'in uygulama listesinde bulun, ardından Varsayılan olarak aç'ı açın.
+Didn't open. Find Meta App Manager among system apps.	Açılmadı. Meta App Manager'ı sistem uygulamalarında bul.
 # context: title of a row under Links; Messenger is the name of Meta's app, keep it as is
 Messenger	Messenger
 # context: title of a row under Links; Instagram is the name of Meta's app, keep it as is
@@ -866,9 +864,9 @@ Messenger can claim facebook.com and m.me links for itself, which turns this app
 # context: the Instagram row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Instagram can claim facebook.com links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	Instagram facebook.com bağlantılarını kendine alabilir, bu da bu uygulamanın bağlantı anahtarlarını yeniden kapatır. Dokunun, orada Desteklenen bağlantıları aç seçeneğini kapatın (yeni Android sürümlerinde Tarayıcınızda seçeneğini seçin), sonra yukarıdaki Desteklenen bağlantılar'ı yeniden kontrol edin.
 # context: message when Android's page for Messenger doesn't open; "App info" and "Open by default" are Android's page names
-Messenger's settings didn't open. Open App info from Messenger's icon, then Open by default.	Messenger ayarları açılamadı. Messenger simgesinden Uygulama bilgileri'ni, ardından Varsayılan olarak aç'ı açın.
+Settings didn't open. Try Messenger's App info.	Açılmadı. Messenger'ın Uygulama bilgileri'ni dene.
 # context: message when Android's page for Instagram doesn't open; "App info" and "Open by default" are Android's page names
-Instagram's settings didn't open. Open App info from Instagram's icon, then Open by default.	Instagram ayarları açılamadı. Instagram simgesinden Uygulama bilgileri'ni, ardından Varsayılan olarak aç'ı açın.
+Settings didn't open. Try Instagram's App info.	Açılmadı. Instagram'ın Uygulama bilgileri'ni dene.
 # context: the Messenger row's description once both addresses open in this app; keep facebook.com and m.me as is
 facebook.com and m.me links open here now.	facebook.com ve m.me bağlantıları artık burada açılıyor.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
@@ -878,9 +876,9 @@ facebook.com links open here now.	facebook.com bağlantıları artık burada aç
 # context: that row's description once the addresses that app (%1$s) held open in this app
 The addresses %1$s held open here now.	%1$s uygulamasının aldığı adresler artık burada açılıyor.
 # context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
-%1$s's settings didn't open. Open App info from its icon, then Open by default.	%1$s ayarları açılamadı. Uygulamanın simgesinden Uygulama bilgileri'ni, ardından Varsayılan olarak aç'ı açın.
+Settings didn't open. Try its App info.	Açılmadı. Uygulama bilgileri'ni dene.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
-Saving... To cancel, open Downloads in Hushfacebook settings.	Kaydediliyor… İptal etmek için Hushfacebook ayarlarında İndirmeler'i açın.
+Saving... Cancel it in Hushfacebook Downloads.	Kaydediliyor... İndirmeler'den iptal et.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
 Turn off double tap to like	Beğenmek için çift dokunmayı kapat
 # context: summary of that switch; Like is the name of Facebook's own button, as Facebook shows it in this language
@@ -998,13 +996,13 @@ Test the Messenger link	Messenger bağlantısını test et
 # context: summary of that row; Debug logging is the switch's name as this table gives it
 Checks now whether Facebook can reach Messenger, the way it does at startup, and shows each result. Appears while Debug logging is on.	Facebook'un açılışta yaptığı gibi Messenger'a ulaşıp ulaşamadığını şimdi denetler ve her sonucu gösterir. Hata ayıklama günlüğü açıkken görünür.
 # context: toast when the test can't begin
-The Messenger link test couldn't start. Try again.	Messenger bağlantı testi başlatılamadı. Yeniden deneyin.
+The Messenger link test couldn't start. Try again.	Messenger bağlantı testi başlamadı. Tekrar dene.
 # context: toast on a build without the test
 This build can't run the Messenger link test.	Bu sürüm Messenger bağlantı testini çalıştıramaz.
 # context: toast when Facebook has no signed-in account
-No signed-in account to test with. Sign in to Facebook and try again.	Test için oturum açmış hesap yok. Facebook'ta oturum açıp yeniden deneyin.
+No account signed in. Sign in and try again.	Hesap girişi yok. Giriş yap ve tekrar dene.
 # context: toast with the test's result; each placeholder is one of: answered, no answer, failed (...)
-Opt-out read: %1$s. Triggered read: %2$s.	Vazgeçme okuması: %1$s. Tetikleme okuması: %2$s.
+Opt-out read: %1$s. Triggered read: %2$s.	Opt-out: %1$s. Tetiklenen: %2$s.
 # context: a read's result in that toast
 no answer	yanıt yok
 # context: a read's result in that toast
@@ -1042,9 +1040,9 @@ Not in this build: %1$s. Morphe Manager selects it by default. Patch again with 
 # context: that row's summary once opened, several patches missing; the placeholder is their English names joined as a list
 Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	Bu sürümde yok: %1$s. Morphe Manager bunları varsayılan olarak seçer. Yaptıkları işi almak için onları seçip yeniden yamala.
 # context: Toast at the end of a video save whose file uses a codec WhatsApp and some video editors can't open (AV1, VP9, HEVC or xHE-AAC). A notification with a button to the fix is showing too. Keep it short: Android shows two lines at most.
-Saved, but WhatsApp and some editors may not accept it	Kaydedildi ama WhatsApp ve bazı düzenleyiciler kabul etmeyebilir
+Saved, but WhatsApp and some editors may not accept it	Kaydedildi. WhatsApp ve bazı editörler reddedebilir
 # context: Toast at the end of a video save whose file WhatsApp may not open, when no notification can be shown. Downloads is the section of Hushfacebook settings with the fix. Two lines at most.
-Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.	Kaydedildi ama WhatsApp kabul etmeyebilir. Düzeltmek için Hushfacebook ayarlarında İndirmeler'i aç.
+Saved, but WhatsApp may refuse it. Fix in Downloads.	Kaydedildi. WhatsApp için İndirmeler'e bak.
 # context: Second line of the notification after such a save. %1$s is the switch's name, Save videos other apps can open. They: WhatsApp and the editors.
 Turn on %1$s to save videos that WhatsApp and these editors accept.	WhatsApp ve bu düzenleyicilerin kabul ettiği videoları kaydetmek için %1$s seçeneğini açın.
 # context: Title of the notification after a video save whose file uses a codec WhatsApp and some video editors can't open.
@@ -1205,7 +1203,7 @@ The ID of the app that gets the links, such as %1$s for YTDLnis or %2$s for Seal
 # context: Hint in the send-to app field
 App ID	Uygulama kimliği
 # context: Toast when what was typed in the send-to app row isn't a package name; %1$s is what was typed
-%1$s isn't a valid app ID, so the app stays as it was.	%1$s geçerli bir uygulama kimliği değil, bu yüzden uygulama eskisi gibi kalır.
+%1$s isn't a valid app ID.	%1$s geçerli bir uygulama kimliği değil.
 # context: Summary of the send-to app row with no app named
 Android asks which app each time.	Android her seferinde hangi uygulamanın kullanılacağını sorar.
 # context: Summary of the send-to app row; %1$s is the package name
@@ -1319,8 +1317,8 @@ Takes out the empty band some phones show above a listing's top row, like Pixels
 # context: the Save Facebook's notification sound row under Notifications and its toasts (#83)
 Save Facebook's notification sound	Facebook'un bildirim sesini kaydet
 Adds Facebook's chime to your phone's notification sounds, for categories set to None. Then pick it in Android's notification settings for Facebook, under Sound.	Facebook'un bildirim sesini telefonunuzun bildirim seslerine ekler; sesi Hiçbiri olan kategoriler için. Sonra Android'in Facebook bildirim ayarlarında Ses bölümünden seçin.
-Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification settings for Facebook.	Notifications klasörüne %1$s olarak kaydedildi. Android'in Facebook bildirim ayarlarında Ses altından seç.
-%1$s is already in your notification sounds.	%1$s zaten bildirim seslerinde.
+Saved to Notifications. Pick it under Sound.	Notifications'a kaydedildi. Ses altında seç.
+It's already in your notification sounds.	Zaten bildirim seslerinde.
 This build has no notification sound to save.	Bu derlemede kaydedilecek bir bildirim sesi yok.
 Couldn't save the sound. Try again.	Ses kaydedilemedi. Tekrar dene.
 # context: switch title on the Feed page; the composer row is the "What's on your mind?" box at the top of Home where a post starts
@@ -1385,7 +1383,7 @@ Search photo	Fotoğrafla ara
 Search photo with	Fotoğrafla şununla ara
 Search photo in post menus	Gönderi menülerinde fotoğrafla ara
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Her fotoğrafı kaydet açıkken tek fotoğraflı bir gönderinin üç nokta menüsüne Fotoğrafla ara eklenir. Fotoğraf, içinde ne olduğunu bulmak ya da metnini kopyalamak için seçtiğin uygulamaya, örneğin Google Lens'e gider.
-No app on this phone can search with a photo	Bu telefonda fotoğrafla arama yapabilen bir uygulama yok
+No app on this phone can search with a photo	Fotoğrafla arayacak uygulama yok
 Couldn't get this photo. Try again in a moment.	Bu fotoğraf alınamadı. Birazdan tekrar dene.
 # context: menu item in a post's three-dot menu that saves the post's one photo to the phone
 Save photo	Fotoğrafı kaydet
@@ -1396,7 +1394,7 @@ Save all photos	Tüm fotoğrafları kaydet
 # context: menu item in a post's three-dot menu that saves every video of a post with several videos
 Save all videos	Tüm videoları kaydet
 # context: short message shown when the photos of a post could not start saving
-Couldn't save this post's photos. Try again in a moment.	Bu gönderinin fotoğrafları kaydedilemedi. Birazdan tekrar dene.
+Couldn't save the photos. Try again in a moment.	Fotoğraflar kaydedilemedi. Birazdan tekrar dene.
 # context: row in a comment's long-press sheet that saves the GIF the comment holds; keep it short like Save photo
 Save GIF	GIF'i kaydet
 # context: message after a tap on Save GIF when the save didn't start
@@ -1404,8 +1402,7 @@ Couldn't save this GIF. Try again in a moment.	Bu GIF kaydedilemedi. Birazdan te
 Couldn't save this photo. Try again in a moment.	Bu fotoğraf kaydedilemedi. Birazdan tekrar dene.
 # context: sentence added after the summary of the Save any photo switch; Save GIF is the row's name, keep it as translated for that row
 A GIF comment gets Save GIF when you long-press it.	Bir GIF yorumuna basılı tuttuğunda GIF'i kaydet çıkar.
-Couldn't save this story's photo. Try again in a moment.	Bu hikayenin fotoğrafı kaydedilemedi. Birazdan tekrar dene.
-Too many saves at once. Try again when one finishes.	Aynı anda çok fazla indirme var. Biri bitince tekrar dene.
+Too many saves at once. Try again when one finishes.	Aynı anda çok fazla indirme. Biri bitince tekrar dene.
 # context: settings switch under Block Instant Games ads that makes a game's rewarded ad count as watched
 Answer rewarded game ads as watched	Ödüllü oyun reklamlarını izlenmiş say
 # context: description under that switch
@@ -1475,7 +1472,7 @@ Download the video you copied?	Kopyaladığın video indirilsin mi?
 # context: button of that dialog that declines; the same link is never offered again
 No thanks	Hayır, teşekkürler
 # context: toast when a copied share link couldn't be followed to a video, so Facebook opened the link itself
-Couldn't find the video in that link, so it opened in Facebook instead.	Bu bağlantıda video bulunamadı, bu yüzden Facebook'ta açıldı.
+No video found in that link, so it opened in Facebook.	Bağlantıda video yok, Facebook'ta açıldı.
 # context: toast when Download on a copied link opens the video first, so Facebook loads it and the save can start
 Opening the video to save it	Video kaydetmek için açılıyor
 # context: switch title under Stories, View stories anonymously's second switch; it adds an eye button over each story
@@ -1535,8 +1532,8 @@ A few seconds after you leave Facebook, it closes all the way and leaves your re
 # context: summary of the Lock Facebook switch; the time below is the Lock after row under it
 Facebook asks for your fingerprint, face or screen lock at startup and when you return after the time below. Your phone needs a screen lock.	Facebook, açılırken ve aşağıdaki süreden sonra geri döndüğünüzde parmak izi, yüz veya ekran kilidi ister. Telefonunuzda ekran kilidi olmalı.
 # context: toast when Lock Facebook is turned on and the phone has no screen lock to ask for
-Set a screen lock in your phone's settings first, so Facebook has something to ask for.	Facebook'un isteyebileceği bir şey olsun diye önce telefonunun ayarlarından bir ekran kilidi ayarla.
-Lock Facebook needs Android 10 or newer.	Facebook'u kilitlemek için Android 10 veya daha yenisi gerekir.
+Set a screen lock in your phone's settings first.	Önce telefon ayarlarından ekran kilidi kur.
+Lock Facebook needs Android 10 or newer.	Facebook'u kilitle, Android 10 veya üstü ister.
 # context: title of the row and list that picks how long Facebook may be away before it locks
 Lock after	Kilitleme süresi
 # context: Lock after choice: Facebook locks the moment you leave it
@@ -1693,7 +1690,7 @@ Facebook's own screen for security testing. It can make Facebook trust security 
 # context: summary of that row when Facebook hasn't downloaded the screen, so the row opens a web page
 Facebook hasn't downloaded this screen to this phone, so a tap opens the Whitehat page on the web instead.	Facebook bu ekranı bu telefona indirmedi, bu yüzden dokunduğunda web'deki Whitehat sayfası açılır.
 # context: toast when the Facebook version has no such screen
-This Facebook build has no Whitehat settings screen.	Bu Facebook sürümünde Whitehat ayarları ekranı yok.
+This Facebook build has no Whitehat settings screen.	Bu Facebook sürümünde Whitehat ayar ekranı yok.
 Only the first reel waits	Yalnızca ilk reel bekler
 With the switch above on, after you play one reel, the reels you swipe to play on their own. The feed and Watch always wait.	Yukarıdaki anahtar açıkken bir reel oynattıktan sonra kaydırdığınız reeller kendiliğinden oynar. Akış ve Watch her zaman bekler.
 Slower speeds	Daha yavaş hızlar
@@ -1792,7 +1789,7 @@ A diagnostic report is already being exported.	Bir tanılama raporu zaten dışa
 Copying diagnostic report...	Tanılama raporu kopyalanıyor...
 Diagnostic report copied.	Tanılama raporu kopyalandı.
 Diagnostic report saved.	Tanılama raporu kaydedildi.
-Font file cleared. Restart Facebook to apply the font change.	Yazı tipi dosyası kaldırıldı. Değişikliği uygulamak için Facebook'u yeniden başlat.
+Font cleared. Restart Facebook to apply it.	Yazı tipi kaldırıldı. Facebook'u yeniden başlat.
 Last save	Son kaydetme
 Line %1$d can't be saved. Check its length or use the profile or Page ID, then save again.	%1$d. satır kaydedilemiyor. Uzunluğunu kontrol et veya profil ya da Sayfa kimliğini kullanıp tekrar kaydet.
 No file chosen. Choose a .ttf or .otf font file of up to %1$d MB.	Dosya seçilmedi. En fazla %1$d MB boyutunda bir .ttf veya .otf yazı tipi dosyası seç.
@@ -1800,17 +1797,15 @@ Removes the saved font file. Restart Facebook to use your phone's font.	Kayıtl�
 Removes the saved font file. Use the system font stays off.	Kayıtlı yazı tipi dosyasını siler. "Sistem yazı tipini kullan" kapalı kalır.
 Saving diagnostic report...	Tanılama raporu kaydediliyor...
 Selected %1$s. Font changes apply after restarting Facebook.	%1$s seçildi. Yazı tipi değişiklikleri Facebook yeniden başlatılınca uygulanır.
-Selected %1$s. Restart Facebook to apply the font change.	%1$s seçildi. Değişikliği uygulamak için Facebook'u yeniden başlat.
-Selected %1$s. Turn on Use the system font and restart Facebook to use it.	%1$s seçildi. Kullanmak için "Sistem yazı tipini kullan" seçeneğini açıp Facebook'u yeniden başlat.
+Selected. Turn on Use the system font, then restart.	Seçildi. Şunu aç: Sistem yazı tipini kullan.
 Selected %1$s. Use the system font is off. Turn it on and restart Facebook to use this file.	%1$s seçildi. "Sistem yazı tipini kullan" kapalı. Bu dosyayı kullanmak için seçeneği açıp Facebook'u yeniden başlat.
-The diagnostic report couldn't be copied. Try again.	Tanılama raporu kopyalanamadı. Tekrar dene.
 The list holds up to %1$d people, Pages or sites. Remove some, then save again.	Liste en fazla %1$d kişi, Sayfa veya site tutar. Bazılarını kaldırıp tekrar kaydet.
 The photo wasn't saved. Try again.	Fotoğraf kaydedilmedi. Tekrar dene.
 The report couldn't be copied. Try again.	Rapor kopyalanamadı. Tekrar dene.
 The report couldn't be saved. Try again.	Rapor kaydedilemedi. Tekrar dene.
 The saved copy of %1$s is missing. Choose the file again.	%1$s dosyasının kayıtlı kopyası yok. Dosyayı tekrar seç.
 The video wasn't saved. Try again.	Video kaydedilmedi. Tekrar dene.
-This list needs more room than it has. Shorten it, then save again.	Bu liste ayrılan alana sığmıyor. Kısaltıp tekrar kaydet.
+This list is too long. Shorten it, then save again.	Liste çok uzun. Kısaltıp tekrar kaydet.
 Your settings already match that file, so nothing will change.	Ayarların zaten bu dosyayla aynı, bu yüzden hiçbir şey değişmeyecek.
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook kapanır ve bu sayfada yeniden açılır.
@@ -1820,19 +1815,19 @@ Restart Facebook	Facebook'u yeniden başlat
 Report a problem	Sorun bildir
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümleriniz ve ayarlarınız doldurulmuş bir GitHub raporu açar. Ne olduğunu ekleyin.
 # context: toast and Last save row: a save failed for want of a connection
-The connection failed. Check your internet and try again.	Bağlantı başarısız oldu. İnternetini kontrol edip tekrar dene.
+The connection failed. Check your internet and try again.	Bağlantı kurulamadı. İnterneti kontrol et.
 # context: toast and Last save row: the server answered a save with an error, not the file
-Facebook's server didn't send the file. Try again in a moment.	Facebook'un sunucusu dosyayı göndermedi. Birazdan tekrar dene.
+Facebook didn't send the file. Try again in a moment.	Facebook dosyayı göndermedi. Birazdan tekrar dene.
 # context: toast and Last save row: the file a save fetched came empty or cut short
-The download ended before the whole file arrived. Try again.	İndirme, dosyanın tamamı gelmeden bitti. Tekrar dene.
+The download was cut short. Try again.	İndirme yarıda kesildi. Tekrar dene.
 # context: toast and Last save row: a save's work file couldn't be written, for a reason the phone didn't give
-Your phone couldn't write the file. Check your free space and try again.	Telefonun dosyayı yazamadı. Boş alanını kontrol edip tekrar dene.
+Couldn't write the file. Free up space and try again.	Dosya yazılamadı. Yer aç ve tekrar dene.
 # context: toast and Last save row: the phone was measured and has too little free space for a save
-Not enough free space to save this. Free some up and try again.	Bunu kaydetmek için yeterli boş alan yok. Biraz yer açıp tekrar dene.
+Not enough space. Free some up and try again.	Yer yetersiz. Biraz yer aç ve tekrar dene.
 # context: toast and Last save row: a video's picture and sound couldn't be converted or joined; Download quality is the setting's name
-Your phone couldn't put this video together. Try another Download quality.	Telefonun bu videoyu birleştiremedi. Başka bir İndirme kalitesi dene.
+Couldn't assemble the video. Try another quality.	Video birleştirilemedi. Başka kalite dene.
 # context: toast and Last save row: the gallery refused a finished photo or video
-The file couldn't be copied into your phone's gallery. Try again in a moment.	Dosya telefonunun galerisine kopyalanamadı. Birazdan tekrar dene.
+Couldn't add it to your gallery. Try again soon.	Galeriye eklenemedi. Birazdan tekrar dene.
 # context: title of a switch on the Menu settings page: whether the Hushfacebook settings shortcut shows when you hold Facebook's launcher icon
 Settings shortcut on the app icon	Uygulama simgesinde ayarlar kısayolu
 # context: title of a switch on the Menu settings page: whether a long press on the Facebook logo opens the Hushfacebook settings
@@ -1946,7 +1941,7 @@ Hide the search button	Arama düğmesini gizle
 Takes the search button out of the top bar. Restart Facebook to see the change.	Arama düğmesini üst çubuktan kaldırır. Değişikliği görmek için Facebook'u yeniden başlatın.
 Search with a picture	Resimle ara
 Press and hold the search button to open Google Lens, then point the camera at something or pick a picture to find out what it is. The picture goes to Google, not Facebook. Restart Facebook to see the change.	Google Lens'i açmak için arama düğmesine basılı tutun, ardından kamerayı bir şeye doğrultun ya da ne olduğunu öğrenmek için bir resim seçin. Resim Facebook'a değil, Google'a gider. Değişikliği görmek için Facebook'u yeniden başlatın.
-No app on this phone can open Google Lens	Bu telefondaki hiçbir uygulama Google Lens'i açamıyor
+No app on this phone can open Google Lens	Google Lens'i açacak uygulama yok
 # context: switch title under News feed; the counts are the numbers on the Like, Comment and Share buttons under a post
 Hide counts on posts	Gönderilerdeki sayıları gizle
 # context: summary of that switch; Like, Comment and Share are Facebook's own button labels, so use Facebook's wording in your language
@@ -2051,7 +2046,7 @@ Open in another app	Başka uygulamada aç
 # context: title of Android's app chooser, shown over the apps that can play a video
 Open the video with	Videoyu şununla aç
 # context: toast when the video has no single file to hand to another app
-Couldn't find a file for this video. Play it for a moment, then try again.	Bu video için bir dosya bulunamadı. Biraz oynatıp tekrar dene.
+No video file yet. Play it a moment and try again.	Henüz video dosyası yok. Biraz oynat ve tekrar dene.
 # context: toast when Android has no app that plays a video file
 No app on this phone can open this video	Bu telefondaki hiçbir uygulama bu videoyu açamıyor
 New	Yeni
@@ -2258,24 +2253,12 @@ The saved copy of %1$s is missing. Choose the picture again.	%1$s dosyasının k
 Selected %1$s. It shows at the top of Home in place of your words and Facebook's logo.	%1$s seçildi. Ana Sayfa'nın üstünde sözlerinin ve Facebook'un logosunun yerine gösterilir.
 # context: summary under Home header picture while the picked picture is copied
 Copying the picture	Resim kopyalanıyor
-# context: toast after a picture is picked; %1$s is the picked file's name
-Selected %1$s. Restart Facebook to see it at the top of Home.	%1$s seçildi. Ana Sayfa'nın üstünde görmek için Facebook'u yeniden başlat.
-# context: toast when the picked file isn't a picture
-That isn't a picture Android can open. The top of Home didn't change.	Bu, Android'in açabildiği bir resim değil. Ana Sayfa'nın üstü değişmedi.
-# context: toast when the picked picture is too large; %1$d is the limit in megabytes
-That picture is over %1$d MB. The top of Home didn't change.	Bu resim %1$d MB'tan büyük. Ana Sayfa'nın üstü değişmedi.
 # context: toast when the picture's copy can't be written
-Couldn't save a copy of that picture. Check that the phone has room, then try again.	Bu resmin kopyası kaydedilemedi. Telefonda yer olduğunu kontrol et, sonra tekrar dene.
-# context: toast when the picked file can't be read
-Couldn't open that file. The top of Home didn't change.	Bu dosya açılamadı. Ana Sayfa'nın üstü değişmedi.
+Couldn't copy that picture. Free up space and try again.	Resim kopyalanamadı. Yer aç ve tekrar dene.
 # context: toast after Remove the header picture
-Header picture removed. Restart Facebook to see the change.	Başlık resmi kaldırıldı. Değişikliği görmek için Facebook'u yeniden başlat.
+Header picture removed. Restart Facebook.	Başlık resmi kaldırıldı. Facebook'u yeniden başlat.
 # context: toast when Remove the header picture couldn't save
 Couldn't remove the header picture. Try again.	Başlık resmi kaldırılamadı. Tekrar dene.
-# context: toast when the app holding the picked picture stalls
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The top of Home didn't change.	O resmi tutan uygulama çok uzun sürüyor, bu yüzden Hushfacebook beklemeyi bıraktı. Ana Sayfa'nın üstü değişmedi.
-# context: toast when a tap on Home header picture comes while the last stalled app still holds a worker
-The app holding the last picture still hasn't answered. Try again later.	Son resmi tutan uygulama hâlâ yanıt vermedi. Daha sonra tekrar dene.
 Inline feed video controls	Akış videosu denetimleri
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Akış videolarına oynat/duraklat düğmesi ekler. Tam ekran açmak için videonun kendisine dokunun. Reklamlar kendi denetimlerini korur. “Oynatmak için dokun” da açıksa Facebook'un kendi otomatik oynatma ayarı seçtiğiniz gibi kalır, böylece düğme görünebilir. Videolar yine de dokunmanızı bekler.
 Play feed video	Akış videosunu oynat
@@ -2567,7 +2550,7 @@ Remove %1$s	Kaldır: %1$s
 # context: line under the Recently watched list, next to its Undo button, after one entry was removed; %1$s is that row's title
 Removed %1$s	Kaldırıldı: %1$s
 # context: toast when Undo can't put a removed entry back
-It wasn't put back. It was watched again since, or its time on the list is up.	Geri konmadı. O zamandan beri yeniden izlendi ya da listedeki süresi doldu.
+Couldn't put it back. It was watched again or expired.	Geri gelmedi. Yine izlendi ya da süresi doldu.
 # context: import preview and toast; Recently watched is the list's name
 Recently watched will keep entries until you clear them.	Son izlenenler girişleri sen temizleyene kadar tutacak.
 # context: import preview and toast; Recently watched is the list's name and %1$s is 7 days or 30 days
@@ -2718,13 +2701,11 @@ Friends no longer on your list	Artık listende olmayan arkadaşlar
 # context: summary of that row
 People who were on your friends list one time you scrolled it to the end and weren't the next. Tap one to open their profile.	Listeni bir kez sonuna kadar kaydırdığında arkadaş listende olan ama bir sonrakinde olmayan kişiler. Profilini açmak için birine dokun.
 # context: toast the first time your friends list is kept; %1$d is how many friends are on it
-Hushfacebook kept a copy of your %1$d friends. Next time you scroll the list to its end, it tells you who's no longer on it.	Hushfacebook %1$d arkadaşının bir kopyasını sakladı. Listeyi bir dahaki sefere sonuna kadar kaydırdığında, artık kimin listede olmadığını söyler.
+Saved a list of %1$d friends to spot who drops off.	Gidenleri görmek için %1$d arkadaş kaydedildi.
 # context: toast; %1$s is one person's name
-%1$s is no longer on your friends list.	%1$s artık arkadaş listende değil.
-# context: toast; %1$s is two or three people's names separated by commas
-No longer on your friends list: %1$s.	Artık arkadaş listende değil: %1$s.
+%1$s dropped off your friends list.	%1$s artık arkadaş listende değil.
 # context: toast; %1$s is three people's names separated by commas, %2$d how many other people
-No longer on your friends list: %1$s and %2$d more.	Artık arkadaş listende değil: %1$s ve %2$d kişi daha.
+%1$s and %2$d more dropped off your list.	%1$s ve %2$d kişi daha listeden çıktı.
 # context: toast when tapping a person in that list doesn't open their profile
 Their profile can't open here.	Profil burada açılamıyor.
 # context: shown in place of a person's name when Facebook gave none
@@ -2838,7 +2819,7 @@ Hide pictures on the Blocked list	Engellenenler listesinde fotoğrafları gizle
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Engellediğiniz kişiler, Facebook ayarlarındaki Engelleme sayfasında profil fotoğrafı olmadan görünür. Sayfa zaten açıksa yeniden açın.
 Hide Up next on videos	Videolarda Sıradaki'ni gizle
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Akıştan açtığın bir videonun altındaki, sonraki videoyu gösteren SIRADAKİ çubuğunu ve onun için ayrılan boş alanı kaldırır, böylece ilerleme çubuğu altta kalır. Değişiklik açtığın bir sonraki videodan itibaren geçerli olur.
-Icons look soft on this screen. Repatch with the 120-480dpi bundle.	Simgeler bu ekranda bulanık görünüyor. 120-480dpi paketiyle yeniden yamalayın.
+Icons look soft. Repatch with the 120-480dpi bundle.	Simgeler bulanık. 120-480dpi ile yeniden yamala.
 Icons look soft on this screen	Simgeler bu ekranda bulanık görünüyor
 The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	Yamaladığınız Facebook'ta bu ekran için yapılmış görseller yok, bu yüzden bazı simgeler büyütülüyor. Facebook'u APKMirror'daki (arm64-v8a) (120-480dpi) paketinden yeniden yamalayın, bu pakette her ekran için görseller var.
 Let each post come back once	Her gönderinin bir kez geri gelmesine izin ver
@@ -3009,7 +2990,7 @@ While the search box holds words, comments without them are hidden. Clearing the
 Queue reel saves	Reel kaydetmelerini sıraya al
 Each reel you tap Download on joins a queue that saves one reel at a time in the background. Pause or cancel it from its notification or from Downloads here. A reel already in the queue is skipped, and one that fails gets one more try. The queue lasts until Facebook closes. Hold Download to save that reel and the ones after it, 10 to 150 at a time.	İndir'e dokunduğunuz her reel, arka planda reelleri tek tek kaydeden bir sıraya girer. Sırayı bildiriminden veya buradaki İndirmeler bölümünden duraklatabilir ya da iptal edebilirsiniz. Zaten sırada olan bir reel atlanır, kaydedilemeyen bir reel bir kez daha denenir. Sıra, Facebook kapanana kadar sürer. O reeli ve sonrakileri kaydetmek için İndir'e basılı tutun, bir seferde 10 ile 150 arası.
 Added to the reel queue	Reel sırasına eklendi
-Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings.	Reel sırasına eklendi. Duraklatmak veya iptal etmek için Hushfacebook ayarlarında İndirmeler'i açın.
+Added to the reel queue. See Hushfacebook Downloads.	Reel kuyruğuna eklendi. İndirmeler'e bak.
 Already in the reel queue	Zaten reel sırasında
 That reel is already saved	Bu reel zaten kaydedildi
 The reel queue is full. Try again when it's shorter.	Reel sırası dolu. Sıra kısaldığında tekrar deneyin.
@@ -3021,7 +3002,7 @@ Reel queue canceled	Reel sırası iptal edildi
 Cancel the reel queue	Reel sırasını iptal et
 Save this reel and the ones after it	Bu reeli ve sonrakileri kaydet
 %1$d reels	%1$d reel
-Going through %1$d reels for the reel queue. Hold Download again or cancel the queue to stop.	Reel sırası için %1$d reel geziliyor. Durdurmak için İndir'e yeniden basılı tutun veya sırayı iptal edin.
+Queuing %1$d reels. Hold Download again to stop.	%1$d reel sıraya alınıyor. İndir'e uzun basınca durur.
 Put %1$d reels in the reel queue	Reel sırasına %1$d reel eklendi
 No more reels came. %1$d went in the reel queue.	Başka reel gelmedi. %1$d reel sıraya girdi.
 Stopped going through reels	Reellerde gezinme durduruldu
@@ -3107,11 +3088,11 @@ Brings back the switches and choices you had before the last reset.	Son sıfırl
 Couldn't reset the settings. Nothing was changed.	Ayarlar sıfırlanamadı. Hiçbir şey değiştirilmedi.
 Your settings already match a new install.	Ayarların zaten yeni bir kurulumla aynı.
 Resetting settings	Ayarlar sıfırlanıyor
-Settings reset. Undo the reset puts yours back.	Ayarlar sıfırlandı. Sıfırlamayı geri al seninkileri geri getirir.
+Settings reset. Undo the reset puts yours back.	Sıfırlandı. Sıfırlamayı geri al seninkileri getirir.
 Couldn't undo the reset. Nothing was changed.	Sıfırlama geri alınamadı. Hiçbir şey değiştirilmedi.
 Putting your settings back	Ayarların geri getiriliyor
-Your settings are back the way they were before the reset.	Ayarların sıfırlamadan önceki hâline döndü.
-Couldn't finish, and couldn't put back the settings you had. Check the switches on this screen.	Tamamlanamadı ve önceki ayarların geri yüklenemedi. Bu ekrandaki anahtarları kontrol et.
+Your settings are back as before the reset.	Ayarların sıfırlamadan önceki haline döndü.
+Couldn't finish or undo. Check your switches.	Bitmedi, geri de alınamadı. Anahtarları kontrol et.
 Show every reaction on comments	Yorumlarda tüm tepkileri göster
 Where Facebook shows only a comment's top reaction next to its count, keeps Like, Reply and every reaction instead. A change shows on the comments drawn after it.	Facebook bir yorumun sayısının yanında yalnızca en çok verilen tepkiyi gösterdiğinde, bunun yerine Beğen, Yanıtla ve tüm tepkiler kalır. Değişiklik, sonrasında gösterilen yorumlarda görünür.
 Move seen stories to the end	İzlenen hikayeleri sona taşı
@@ -3127,7 +3108,7 @@ React to this story?	Bu hikayeye tepki verilsin mi?
 # context: In-app proxy, an HTTP proxy address (host:port) Facebook's connections go through
 In-app proxy	Uygulama içi proxy
 The address and port of an HTTP proxy for Facebook's connections, like %1$s. The local proxy port of a VLESS or V2Ray app such as v2rayNG works here. Leave it blank to connect the way your phone does.	Facebook'un bağlantıları için bir HTTP proxy'nin adresi ve bağlantı noktası, örneğin %1$s. v2rayNG gibi bir VLESS veya V2Ray uygulamasının yerel proxy bağlantı noktası burada çalışır. Telefonun her zamanki gibi bağlanması için boş bırakın.
-Type an HTTP proxy's address and port, like %1$s.	Bir HTTP proxy'nin adresini ve bağlantı noktasını yazın, örneğin %1$s.
+Type a proxy as host:port, like %1$s.	Proxy'yi host:port olarak yaz, ör. %1$s.
 Facebook connects the way your phone does. Type a proxy's address and port to send its connections through it.	Facebook telefonunuzun bağlandığı gibi bağlanır. Bağlantılarını bir proxy üzerinden göndermek için proxy'nin adresini ve bağlantı noktasını yazın.
 Facebook's connections go through the proxy at %1$s.	Facebook'un bağlantıları %1$s proxy'si üzerinden gider.
 # context: switch title on the Downloads page; on, a tap on a download button asks first
@@ -3150,27 +3131,23 @@ Selected %1$s. Emoji changes apply after restarting Facebook.	%1$s seçildi. Emo
 # context: under Emoji font file while the switch is off; %1$s is the file's name
 Selected %1$s. Use the phone's emoji is off. Turn it on and restart Facebook to use this file.	%1$s seçildi. "Telefonun emojilerini kullan" kapalı. Bu dosyayı kullanmak için seçeneği açıp Facebook'u yeniden başlat.
 # context: toast after an emoji font is picked; %1$s is the file's name
-Selected %1$s. Restart Facebook to apply the emoji change.	%1$s seçildi. Emoji değişikliğini uygulamak için Facebook'u yeniden başlat.
+%1$s selected. Restart Facebook.	%1$s seçildi. Yeniden başlat.
 # context: toast after an emoji font is picked while the switch is off; %1$s is the file's name
-Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.	%1$s seçildi. Kullanmak için "Telefonun emojilerini kullan" seçeneğini açıp Facebook'u yeniden başlat.
+Selected. Turn on Use the phone's emoji, then restart.	Seçildi. Şunu aç: Telefonun emojilerini kullan.
 # context: under Emoji font file while the picked file is copied
 Copying the emoji font file	Emoji yazı tipi dosyası kopyalanıyor
 # context: toast when the file picked as an emoji font isn't a font
-That isn't a .ttf or .otf font file. Your emoji didn't change.	Bu bir .ttf veya .otf yazı tipi dosyası değil. Emojilerin değişmedi.
+That isn't a .ttf or .otf font. Nothing was changed.	.ttf ya da .otf yazı tipi değil. Hiçbir şey değişmedi.
 # context: toast when the emoji font is too large; %1$d is a number of megabytes
-That font file is over %1$d MB. Your emoji didn't change.	Bu yazı tipi dosyası %1$d MB'tan büyük. Emojilerin değişmedi.
+That font is over %1$d MB. Nothing was changed.	Yazı tipi %1$d MB'tan büyük. Hiçbir şey değişmedi.
 # context: toast when Android can't load the picked emoji font
-Android couldn't use that font file. Your emoji didn't change.	Android bu yazı tipi dosyasını kullanamadı. Emojilerin değişmedi.
+Android can't use that font. Nothing was changed.	Android bu yazı tipini kullanamaz. Değişiklik yok.
 # context: toast when the font picked as an emoji font is a text font
-That font has no emoji in it. Your emoji didn't change.	Bu yazı tipinde emoji yok. Emojilerin değişmedi.
-# context: toast when the picked emoji font can't be read
-Couldn't open that file. Your emoji didn't change.	Bu dosya açılamadı. Emojilerin değişmedi.
+That font has no emoji. Nothing was changed.	Bu yazı tipinde emoji yok. Hiçbir şey değişmedi.
 # context: toast after Remove emoji font file
-Emoji font file cleared. Restart Facebook to apply the emoji change.	Emoji yazı tipi dosyası kaldırıldı. Değişikliği uygulamak için Facebook'u yeniden başlat.
+Emoji font cleared. Restart Facebook to apply it.	Emoji yazı tipi kaldırıldı. Facebook'u yeniden başlat.
 # context: toast when Remove emoji font file fails
 Couldn't go back to your phone's emoji. Try again.	Telefonunun emojilerine geri dönülemedi. Tekrar dene.
-# context: toast when the app holding the emoji font doesn't answer in time
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your emoji didn't change.	O yazı tipi dosyasını tutan uygulama çok uzun sürüyor, bu yüzden Hushfacebook beklemeyi bıraktı. Emojilerin değişmedi.
 Never	Asla
 Back to Clean mode	Temiz moda dön
 When the comments or a menu close	Yorumlar veya bir menü kapanınca
@@ -3261,9 +3238,9 @@ Something went wrong	Bir şeyler ters gitti
 Mark all notifications as read	Tüm bildirimleri okundu olarak işaretle
 Clears every unread dot in the Notifications tab at once, like Mark all as read in the three-dot menu there, which some accounts don't have.	Bildirimler sekmesindeki tüm okunmamış noktalarını bir kerede temizler. Oradaki üç nokta menüsünde bulunan Tümünü okundu olarak işaretle ile aynıdır ve bazı hesaplarda bu menü yoktur.
 All your notifications are marked as read.	Tüm bildirimlerin okundu olarak işaretlendi.
-Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab once, then try again.	Hiçbir şey işaretlenmedi, çünkü Facebook kimin oturum açtığını bildirmedi. Bildirimler sekmesini bir kez açıp yeniden dene.
+Nothing marked. Visit Notifications and try again.	İşaretlenmedi. Bildirimler'i açıp tekrar dene.
 This build can't mark notifications as read.	Bu derleme bildirimleri okundu olarak işaretleyemez.
-Facebook couldn't mark your notifications as read. Try again in a moment.	Facebook bildirimlerini okundu olarak işaretleyemedi. Birazdan yeniden dene.
+Couldn't mark them as read. Try again in a moment.	Okundu işaretlenemedi. Birazdan tekrar dene.
 # context: Share to Facebook chats, a switch on the Chats page and the share target it adds; the notes are short toasts
 Share to Facebook chats	Facebook sohbetlerinde paylaş
 Adds Facebook chats to Android's share menu. A photo or video you share there is saved to your gallery and text is copied, then your chats open so you can pick one and send it.	Android'in paylaşım menüsüne Facebook sohbetlerini ekler. Oraya paylaştığın fotoğraf veya video galerine kaydedilir ve metin kopyalanır, ardından sohbetlerin açılır, böylece birini seçip gönderebilirsin.
@@ -3468,19 +3445,15 @@ Takes the picture away from behind your Home feed, so Facebook's own background 
 # context: summary under Home feed picture when nothing is picked
 No picture chosen. Choose one to show behind your Home feed.	Resim seçilmedi. Ana Sayfa akışının arkasında göstermek için bir resim seç.
 # context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
-Selected %1$s. It shows behind your Home feed.	%1$s seçildi. Ana Sayfa akışının arkasında görünür.
+%1$s now shows behind your feed.	%1$s artık akışın arkasında.
 # context: toast when the file picked for Home feed picture can't be read as a picture
-That isn't a picture Android can open. The picture behind your feed didn't change.	Bu, Android'in açabildiği bir resim değil. Akışın arkasındaki resim değişmedi.
+That picture won't open. Nothing was changed.	Resim açılmıyor. Hiçbir şey değişmedi.
 # context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
-That picture is over %1$d MB. The picture behind your feed didn't change.	Bu resim %1$d MB'tan büyük. Akışın arkasındaki resim değişmedi.
-# context: toast when the file picked for Home feed picture can't be opened
-Couldn't open that file. The picture behind your feed didn't change.	Bu dosya açılamadı. Akışın arkasındaki resim değişmedi.
+That picture is over %1$d MB. Nothing was changed.	Resim %1$d MB'tan büyük. Hiçbir şey değişmedi.
 # context: toast after Remove the feed picture
 Feed picture removed.	Akış resmi kaldırıldı.
 # context: toast when Remove the feed picture couldn't save
 Couldn't remove the feed picture. Try again.	Akış resmi kaldırılamadı. Tekrar dene.
-# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	O resmi tutan uygulama çok uzun sürüyor, bu yüzden Hushfacebook beklemeyi bıraktı. Akışın arkasındaki resim değişmedi.
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger ve daha sade bir sohbet listesi
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3639,7 +3612,7 @@ Hide the Discover button in Groups	Gruplar'daki Keşfet düğmesini gizle
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Keşfet'i Gruplar sekmesinin üstündeki düğmelerden kaldırır. Sekme Keşfet'te açılıyorsa kalan ilk düğmede açılır.
 # context: toast as Save all photos starts on an album Facebook sent only part of
-Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	%1$d fotoğraf kaydediliyor. Facebook diğer %2$d fotoğrafı gönderiyle birlikte yüklemedi, onları kaydetmek için albümü aç.
+Saving %1$d photos. Open the album for the other %2$d.	%1$d fotoğraf kaydediliyor. Diğer %2$d için albümü aç.
 # context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
 Hold a video story for 2x	Video hikayeyi 2x için basılı tut
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does

@@ -106,7 +106,7 @@ final class MenuTileOrderRow {
     static boolean save(List<String> order) {
         MenuTiles.Hidden saved = MenuTiles.putFirst(order);
         if (saved == MenuTiles.Hidden.NO_ROOM) {
-            Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+            Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
             return false;
         }
         if (saved == MenuTiles.Hidden.NOT_STORED) {

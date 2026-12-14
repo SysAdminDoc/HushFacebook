@@ -691,7 +691,7 @@ public class MediaSaveTest {
         assertFalse("the save never finished", worker.isAlive());
         Shadows.shadowOf(Looper.getMainLooper()).idle();
 
-        assertEquals("The file couldn't be copied into your phone's gallery. Try again in a moment.",
+        assertEquals("Couldn't add it to your gallery. Try again soon.",
                 ShadowToast.getTextOfLatestToast());
         assertTrue("the unlisted row was left in the gallery", gallery.rows.isEmpty());
         assertEquals(0, published.size());
@@ -729,7 +729,7 @@ public class MediaSaveTest {
 
         assertEquals(1, gallery.inserts.size());
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality than on Facebook"));
+        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality"));
         String report = LogBufferManager.buildExportText();
         assertTrue(report, report.contains("below the manifest's video/mp4 avc1.64001f 1080x1920 3000kbps 1080p, "
                 + "the best it offers within the Download quality"));
@@ -777,7 +777,8 @@ public class MediaSaveTest {
         assertEquals("a smaller file than the first that fits was fetched", 0, server.hits("/clip_360p.mp4"));
         assertEquals("a file stating no quality was fetched", 0, server.hits("/clip.mp4"));
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" at 480p, since the bigger file is over 512 MB"));
+        assertTrue(toast, toast.startsWith("Saved at 480p, under 512 MB, to ")
+                || toast.equals("Saved to the gallery at 480p, under 512 MB"));
         String report = LogBufferManager.buildExportText();
         assertTrue(report, report.contains("the mp4 (720p) file is over the cap (TOO_LARGE (the server announced 150000 "
                 + "bytes"));
@@ -786,7 +787,7 @@ public class MediaSaveTest {
                 + "bytes"));
         assertTrue(report, report.contains("saving the smaller mp4 (480p) instead"));
         assertEquals("the quality saved goes ahead of the lower-quality note",
-                "Saved to the gallery at 480p, since the bigger file is over 512 MB",
+                "Saved to the gallery at 480p, under 512 MB",
                 MediaDownload.message(context, Downloader.Status.OK, null, null, true, 480));
     }
 
@@ -840,7 +841,8 @@ public class MediaSaveTest {
         assertEquals(1, gallery.inserts.size());
         assertArrayEquals("the gallery didn't get the 480p file", fits, published.toByteArray());
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" at 480p, since the bigger file is over 512 MB"));
+        assertTrue(toast, toast.startsWith("Saved at 480p, under 512 MB, to ")
+                || toast.equals("Saved to the gallery at 480p, under 512 MB"));
     }
 
     /**
@@ -876,7 +878,8 @@ public class MediaSaveTest {
         assertEquals(1, gallery.inserts.size());
         assertArrayEquals("the gallery didn't get the single file", fits, published.toByteArray());
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" at 360p, since the bigger file is over 512 MB"));
+        assertTrue(toast, toast.startsWith("Saved at 360p, under 512 MB, to ")
+                || toast.equals("Saved to the gallery at 360p, under 512 MB"));
     }
 
     /**
@@ -913,7 +916,7 @@ public class MediaSaveTest {
 
         assertEquals(1, gallery.inserts.size());
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality than on Facebook"));
+        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality"));
         String report = LogBufferManager.buildExportText();
         assertTrue("the report now measures the saved file instead of trusting the address it was fetched from",
                 report.contains("below the manifest's video/mp4 vp09.00.40.08 1080x1920 2000kbps 1080p"));
@@ -952,7 +955,7 @@ public class MediaSaveTest {
 
         assertEquals(1, gallery.inserts.size());
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality than on Facebook"));
+        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality"));
     }
 
     /**

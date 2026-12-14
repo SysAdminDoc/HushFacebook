@@ -645,8 +645,7 @@ final class SettingsNavigation extends BaseAdapter {
         } catch (ActivityNotFoundException | SecurityException missing) {
             // No browser, or none switched on. Uncaught, Android's exception closed Facebook.
             Logger.printInfo(() -> "No app opened the suspension help link");
-            Utils.showToastLong(L10n.f("No app on this phone can open the link. The address is %1$s.",
-                    L10n.isolate(SUSPENDED_HELP_ADDRESS)));
+            HushfacebookPages.noAppOpens(SUSPENDED_HELP_ADDRESS);
         }
     }
 

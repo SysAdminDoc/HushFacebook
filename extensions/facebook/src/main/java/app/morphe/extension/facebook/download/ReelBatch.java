@@ -247,7 +247,7 @@ public final class ReelBatch {
         Logger.printDebug(() -> "Reel batch: started for " + total + " reels");
         if (held.queueForBatch(quality)) run.added++;
         Feedback.show(screen.getApplicationContext(), L10n.f(screen,
-                "Going through %1$d reels for the reel queue. Hold Download again or cancel the queue to stop.", total), true);
+                "Queuing %1$d reels. Hold Download again to stop.", total), true);
         later(run, SETTLE_MS);
         return true;
     }

@@ -375,7 +375,20 @@ public class RecentlyWatchedScreenTest {
             AlertDialog dialog = openList(page(controller));
             listOf(dialog).performItemClick(null, 0, 0);
             assertNull(Shadows.shadowOf(controller.get()).getNextStartedActivity());
-            assertTrue(String.valueOf(ShadowToast.getTextOfLatestToast()).startsWith("No app on this phone can open the link"));
+            assertEquals("This story has no link to open.", ShadowToast.getTextOfLatestToast());
+            assertTrue(dialog.isShowing());
+        }
+    }
+
+    /** A reel nothing takes says so without its address, which alone would take three lines. */
+    @Test
+    public void aReelNothingOpensSaysSoAndStays() {
+        RecentlyWatchedForTests.watched(RecentlyWatched.REEL, "r9", null, null, null, System.currentTimeMillis(), 0);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            AlertDialog dialog = openList(page(controller));
+            Shadows.shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
+            listOf(dialog).performItemClick(null, 0, 0);
+            assertEquals("No app on this phone can open the link.", ShadowToast.getTextOfLatestToast());
             assertTrue(dialog.isShowing());
         }
     }
@@ -446,7 +459,7 @@ public class RecentlyWatchedScreenTest {
             RecentlyWatchedForTests.watched(RecentlyWatched.REEL, "r1", null, null, null, again, 15_000);
 
             undoButton(dialog).performClick();
-            assertEquals("It wasn't put back. It was watched again since, or its time on the list is up.",
+            assertEquals("Couldn't put it back. It was watched again or expired.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals(3, list.getAdapter().getCount());
             assertEquals(again, RecentlyWatched.entries().get(0).watchedAt);

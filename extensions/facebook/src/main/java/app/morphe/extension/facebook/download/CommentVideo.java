@@ -158,7 +158,7 @@ public final class CommentVideo implements Function1<Object, Object> {
             // The video's id and nothing of the commenter, so their name never reaches the file name.
             if (!MediaDownload.saveFeedVideo(application, PostDetails.of(id), hd, sd)) {
                 Feedback.show(application,
-                    L10n.t(application, "Couldn't save this video. Play it for a moment, then try again."), true);
+                    L10n.t(application, "Couldn't save it. Play it a moment and try again."), true);
             }
         } catch (Throwable t) {
             // It runs inside Facebook's click dispatch, on the thread that draws the app.

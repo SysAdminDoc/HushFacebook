@@ -192,7 +192,7 @@ public class ReelBatchTest {
         ShadowLooper.idleMainLooper();
         assertEquals("nothing moves before the reel settles", 0, swipes);
         assertTrue(ShadowToast.showedToast(
-                "Going through 5 reels for the reel queue. Hold Download again or cancel the queue to stop."));
+                "Queuing 5 reels. Hold Download again to stop."));
         turns(6);
 
         assertFalse(ReelBatch.busy());

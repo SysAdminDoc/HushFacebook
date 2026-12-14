@@ -111,6 +111,17 @@ public class WhitehatScreenTest {
         assertEquals("This Facebook build has no Whitehat settings screen.", ShadowToast.getTextOfLatestToast());
     }
 
+    /** With no browser either, the web page's address follows on a toast of its own. */
+    @Test
+    public void noBrowserGivesTheAddressOnItsOwnToast() {
+        WhitehatScreen.availableForTests = false;
+        shadowOf(activity.getApplication()).checkActivities(true);
+        WhitehatScreen.open(activity);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(ShadowToast.showedToast("No app on this phone can open the link."));
+        assertEquals(WhitehatScreen.WEB_PAGE, ShadowToast.getTextOfLatestToast());
+    }
+
     @Test
     public void thePhoneWithNoModuleMetadataGetsTheWebPage() {
         // Robolectric's app has no assets/app_modules.json and no splits: the real check says no.

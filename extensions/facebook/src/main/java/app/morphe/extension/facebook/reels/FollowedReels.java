@@ -523,7 +523,7 @@ public final class FollowedReels {
         FeedFilterCounters.sawKind(SECTIONS_ROUTE, SHOWING_ALL);
         Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
                 () -> "a viewer lost every reel on " + EMPTIED_PAGES_LIMIT + " pages in a row, so it shows every reel now");
-        Utils.showToastLong(L10n.t("Facebook has no more reels your filters would keep, so these reels aren't filtered for now."));
+        Utils.showToastLong(L10n.t("Filters ran out of reels, so these aren't filtered."));
     }
 
     /** Whether [item] is a reel every route keeps: a viewer's first, or one of a viewer showing all. */
