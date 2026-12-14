@@ -360,19 +360,25 @@ public class SettingsThemeTest {
 
     @Test public void resetToDefaultsPutsThePageBackAndUndoReturnsIt() {
         Settings.HIDE_SPONSORED_POSTS.save(false);
-        page.navigation.navigate("News feed");
-        assertEquals("Reset to defaults", String.valueOf(rows().get(position(RESET)).getTitle()));
-        tap(RESET);
-        assertTrue(Settings.HIDE_SPONSORED_POSTS.get());
-        View undoBar = root().findViewWithTag(UNDO_BAR);
-        assertNotNull(undoBar);
-        assertEquals(View.VISIBLE, undoBar.getVisibility());
-        View undo = withText(undoBar, "Undo");
-        assertNotNull(undo);
-        assertTrue(undo.performClick());
-        ShadowLooper.idleMainLooper();
-        assertFalse(Settings.HIDE_SPONSORED_POSTS.get());
-        assertEquals(View.GONE, undoBar.getVisibility());
+        try {
+            page.navigation.navigate("News feed");
+            assertEquals("Reset to defaults", String.valueOf(rows().get(position(RESET)).getTitle()));
+            tap(RESET);
+            assertTrue(Settings.HIDE_SPONSORED_POSTS.get());
+            View undoBar = root().findViewWithTag(UNDO_BAR);
+            assertNotNull(undoBar);
+            assertEquals(View.VISIBLE, undoBar.getVisibility());
+            View undo = withText(undoBar, "Undo");
+            assertNotNull(undo);
+            assertTrue(undo.performClick());
+            ShadowLooper.idleMainLooper();
+            assertFalse(Settings.HIDE_SPONSORED_POSTS.get());
+            assertEquals(View.GONE, undoBar.getVisibility());
+        } finally {
+            // Undo leaves it off, and a setting keeps its value for the whole sandbox: a later
+            // class (SettingsNavigationTest's paused page) read the switch as changed by the pause.
+            Settings.HIDE_SPONSORED_POSTS.resetToDefault();
+        }
     }
 
     /**
