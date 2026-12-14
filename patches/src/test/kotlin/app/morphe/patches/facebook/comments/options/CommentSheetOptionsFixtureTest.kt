@@ -94,12 +94,27 @@ private const val LIKE_PLUGIN = "com.facebook.feedback.comments.plugins.commentu
 private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2, "590.1.0.55.111" to 2)
 
 /**
- * The builds whose reply sender calls a factory taking the Object[] alone, which sets the number
- * itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as 589's 707827143 probe build
- * did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the number over. Both 590
- * phone builds take it alone too (`LX/0KnV;->invoke` calling `LX/0Aix;->A0T`, read 2026-12-13).
+ * The bundles, by file name past "facebook-", whose reply sender calls a factory taking the Object[]
+ * alone, which sets the number itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as
+ * 589's 707827143 probe build did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the
+ * number over. Both 590 phone builds take it alone too (`LX/0KnV;->invoke` calling `LX/0Aix;->A0T`,
+ * read 2026-12-13), where 590's Android 9 build hands it over (`LX/0GhO;->A0H`).
  */
-private val EXPAND_INLINED = setOf("589.0.0.103.55-arm64-v8a-minapi28", "590.1.0.55.111")
+private val EXPAND_INLINED = setOf(
+    "589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm",
+    "590.1.0.55.111-arm64-v8a.apkm",
+    "590.1.0.55.111-armeabi-v7a.apkm",
+)
+
+/** Whether the bundle [name] is one of [EXPAND_INLINED]. */
+private fun expandInlined(name: String) = name.removePrefix("facebook-") in EXPAND_INLINED
+
+/**
+ * The bundles whose reply sender makes the update in the lambda's own register right before it builds
+ * it, so the Hide replies hook goes in front of that new-instance: 590's Android 9 build
+ * (`LX/0GhO;->A0H`, read 2026-12-13).
+ */
+private val LAMBDA_OVERWRITTEN = setOf("facebook-590.1.0.55.111-arm64-v8a-minapi28-storeless.apkm")
 
 /**
  * The builds whose comment draw makes the reply sender with a static factory. None of the declared
@@ -472,7 +487,7 @@ class CommentSheetOptionsFixtureTest {
         val expected = EXPAND_NUMBERS.entries.firstOrNull { name.contains("-${it.key}-") }?.value ?: 1
         assertEquals("$name: the update a tap on View replies sends", expected, expand.number)
         assertEquals("$name: the number is set inside the factory the sender calls",
-            EXPAND_INLINED.any { name.contains("-$it-") }, expand.inlined != null)
+            expandInlined(name), expand.inlined != null)
         val sent = updates.single().implementation!!.instructions.toList()
         assertTrue("$name: the build is in the run that names \"$EXPAND_REPLIES\"",
             sent.subList(expand.at, sent.indexOfFirst { (it.reference() ?: "") == EXPAND_REPLIES }).none {
@@ -585,9 +600,10 @@ class CommentSheetOptionsFixtureTest {
         assertEquals("$name: the queue takes the update and its name", listOf(update, "Ljava/lang/String;"),
             filter.queue.parameterTypes.map { it.toString() })
         // 590's pager hands its value alone to a factory that wraps it (`LX/03bv;->A0M`, read
-        // 2026-12-13), so the filter builds the update with its constructor.
+        // 2026-12-13), so the filter builds the update with its constructor. 590's Android 9 build
+        // still hands the value and the number to one (`LX/04w3;->A0H`), as 589 does.
         val constructed = filter.factory.name == "<init>"
-        assertEquals("$name: the update is built with its constructor", name.contains("-590."), constructed)
+        assertEquals("$name: the update is built with its constructor", name.contains("-590.") && !name.contains("-minapi"), constructed)
         if (constructed) {
             assertEquals("$name: the constructor takes the values and a number", listOf("[Ljava/lang/Object;", "I"),
                 filter.factory.parameterTypes.map { it.toString() })
@@ -1083,7 +1099,7 @@ class CommentSheetOptionsFixtureTest {
 
         // The sender takes expand's arm for the number, then sends the number in place of expand's.
         val senderWhere = "$name: ${sender.method.descriptor()}"
-        val inlined = EXPAND_INLINED.any { name.contains("-$it-") }
+        val inlined = expandInlined(name)
         // 589's Android 9 sender (`LX/0bXx;->invoke`) copies the lambda down first, then keeps what
         // the factory makes in that copy, so past the build the kind is read off the parameter.
         val stockSender = sender.method.implementation!!.instructions.toList()
@@ -1154,7 +1170,13 @@ class CommentSheetOptionsFixtureTest {
         val built = restMethod(sender.method).implementation!!.instructions.toList()
         val sentNumber = (toUpdate[3] as OneRegisterInstruction).registerA
         if (!inlined) {
-            val builds = built.indexOf(toUpdate[3]) + 1
+            val after = built.indexOf(toUpdate[3]) + 1
+            // 590's Android 9 sender makes the update in the lambda's register right before the build,
+            // so the hook sits in front of that new-instance, while the lambda is still there.
+            val overwritten = name in LAMBDA_OVERWRITTEN
+            assertEquals("$senderWhere: the hook sits in front of the lambda's overwrite", overwritten,
+                built[after].opcode == Opcode.NEW_INSTANCE && (built[after] as OneRegisterInstruction).registerA == (toUpdate[0] as TwoRegisterInstruction).registerB)
+            val builds = if (overwritten) after + 1 else after
             assertEquals("$senderWhere: into the register the update is built from", sentNumber, built[builds].namedRegisters().last())
         } else {
             // The factory took the Object[] alone, so the update is made again just past it, the way

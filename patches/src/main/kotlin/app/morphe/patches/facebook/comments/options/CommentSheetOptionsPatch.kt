@@ -1811,11 +1811,18 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
 
     val build = expand.at
     val inlined = expand.inlined
+    val number = code[build].namedRegisters().last()
     // With the number handed over, the hook goes in front of the build and swaps it. 589's arm
     // (arm64 `LX/0IIf;->invoke`) builds from the Object[] alone, so the hook goes past the
     // move-result, and on Hide replies makes the update again over what the factory made.
-    val at = if (inlined == null) build else build + 2
-    val number = code[build].namedRegisters().last()
+    // 590's Android 9 sender (`LX/0GhO;->A0H`, a static (lambda, int) method of four registers, read
+    // 2026-12-13) makes the update in the lambda's own register right before the build, so there the
+    // hook goes in front of that new-instance, where the lambda is still there and the number is set.
+    val sameLambda = { index: Int ->
+        sender.writersReaching(index, self).toSet() == sender.writersReaching(senderKind.readAt, self).toSet()
+    }
+    val overwrite = if (inlined == null && !sameLambda(build)) lambdaOverwrite(sender, build, self, number)?.takeIf(sameLambda) else null
+    val at = overwrite ?: if (inlined == null) build else build + 2
     val made = if (inlined == null) number else code.getOrNull(build + 1)
         ?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.targetRegister() ?: refuse("$where drops the update it builds")
     if (inlined == null && number > 255) refuse("$where builds its update with a number out of a const's reach")
@@ -1839,7 +1846,11 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
     // 588's arm (arm64 `LX/0HFT;->A0I`) has all three locals in use, but the switch's own number is
     // spent by then, so that argument can hold the kind.
     val spent = listOf(on).filter { it !in taken && it !in RegisterLiveness.of(sender).liveInto(at) }
-    val free = (lowRegistersFree(sender, at, taken) + spent).distinct()
+    // In front of the lambda's overwrite nothing reads the lambda after the hook's own read, so its
+    // register, a parameter that lowRegistersFree never offers, can carry the kind: 590's Android 9
+    // sender has both its locals in use there (the Object[] and the number).
+    val reused = listOf(self).filter { overwrite != null && it !in RegisterLiveness.of(sender).liveInto(at) }
+    val free = (lowRegistersFree(sender, at, taken) + spent + reused).distinct()
     val read = free.firstOrNull() ?: refuse("$where has no free low register at instruction $at")
     // With the number inlined, [number] is the Object[] the factory took, and [read] carries Hide
     // replies' number into the update once the kind has been compared.
@@ -1887,6 +1898,20 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
             """,
         ),
     )
+}
+
+/**
+ * Where [sender] writes over the lambda in [self] on the straight way into the update's [build]: the
+ * one write of [self] that reaches the build, with each instruction from there on run into only from
+ * the one before it and [number], the register the build reads the update's number from, already set
+ * there. Null when it isn't so.
+ */
+private fun lambdaOverwrite(sender: Method, build: Int, self: Int, number: Int): Int? {
+    val writer = sender.writersReaching(build, self).singleOrNull()?.takeIf { it in 0 until build } ?: return null
+    val code = sender.code()
+    if ((writer + 1..build).any { !ranIntoOnlyFromBefore(sender, it) }) return null
+    if ((writer until build).any { code[it].writes(number) }) return null
+    return writer
 }
 
 /** Whether [instruction] calls a static factory making a [type] from a context and an arm, as 589's (arm64 `LX/07cI;->A0y`). */
