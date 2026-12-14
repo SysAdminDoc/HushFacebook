@@ -11,6 +11,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.onResources
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -152,7 +153,7 @@ internal class TaskLabel(val method: Method, val at: Int, val label: Int)
  * its arguments too or is read again afterwards, since the swap writes the app's name into it.
  */
 internal fun taskLabels(holder: ClassDef): List<TaskLabel> = holder.methods.flatMap { method ->
-    val code = method.implementation?.instructions?.toList().orEmpty()
+    val code = method.readOnly().implementation?.instructions?.toList().orEmpty()
     code.indices.mapNotNull { at ->
         val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
         if (called.definingClass != TASK_DESCRIPTION || called.name != "<init>" ||

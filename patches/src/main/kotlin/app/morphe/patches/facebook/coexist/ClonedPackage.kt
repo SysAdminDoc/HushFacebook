@@ -16,6 +16,7 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import app.morphe.util.finalizeResources
+import app.morphe.util.readOnly
 import app.morphe.util.readsAfter
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
@@ -188,7 +189,7 @@ internal fun BytecodePatchContext.routeOwnAuthorities(packageName: String, autho
         .distinct()
     return owners.sumOf { type ->
         mutableClassDefBy(type).methods
-            .filter { method -> method.implementation?.instructions?.any { it.loadedString()?.ownAuthority(authorities) != null } == true }
+            .filter { method -> method.readOnly().implementation?.instructions?.any { it.loadedString()?.ownAuthority(authorities) != null } == true }
             .sumOf { it.routeLiterals(AUTHORITY_CALL, "Clone support", "an authority") { literal -> literal.ownAuthority(authorities) != null } }
     }
 }

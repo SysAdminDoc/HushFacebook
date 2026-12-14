@@ -28,6 +28,7 @@ import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.containsLiteralInstruction
 import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -707,7 +708,7 @@ internal fun BytecodePatchContext.sendersOf(toggle: String) = methodsNaming(togg
  * Whether [method] loads [string]. Facebook 585 loads both of [TOGGLE]'s with const-string/jumbo,
  * which indexOfFirstStringInstruction doesn't match, so any string load counts.
  */
-internal fun loadsString(method: Method, string: String) = method.implementation?.instructions?.any {
+internal fun loadsString(method: Method, string: String) = method.readOnly().implementation?.instructions?.any {
     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
 } == true
 

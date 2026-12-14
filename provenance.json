@@ -36,6 +36,14 @@
       "changes": "Hushfeed's release of the resource table ARSCLib's style footer keeps, made internal and called from the resource bodies in PatchBodies.kt rather than from each patch, with the small-heap limit of patcher 2.9.0 in its notes."
     },
     {
+      "paths": ["patches/src/main/kotlin/app/morphe/util/ReadOnlyMethods.kt"],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/hushfeed",
+      "commit": "0fec701a2e4a5505443c725e96f34b530547c3ce",
+      "license": "GPL-3.0-only",
+      "changes": "Hushfeed's read-only view of a mutable method, unchanged but for its notes, which name patchers 2.2.0 to 2.9.0."
+    },
+    {
       "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/shared/MobileConfigReads.kt"],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",

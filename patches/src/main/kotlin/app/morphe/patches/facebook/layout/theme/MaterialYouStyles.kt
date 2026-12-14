@@ -10,6 +10,7 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.shared.PatcherMath
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -332,7 +333,7 @@ internal fun dataReadTokens(
 
     forEachNaming(listOf(RESOLVE_ATTRIBUTE_NAME)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@forEachNaming
-        for (method in classDef.methods) {
+        for (method in classDef.methods.map { it.readOnly() }) {
             val instructions = method.implementation?.instructions ?: continue
             val calls = instructions.count { it.resolvesAttribute() }
             if (calls == 0) continue
@@ -355,7 +356,7 @@ internal fun dataReadTokens(
         val roundNames = round.keys.map { it.substringAfter("->").substringBefore('(') }.toSet()
         forEachNaming(roundNames) { classDef ->
             if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@forEachNaming
-            for (method in classDef.methods) {
+            for (method in classDef.methods.map { it.readOnly() }) {
                 val instructions = method.implementation?.instructions ?: continue
                 var flow: Flow? = null
                 for ((index, instruction) in instructions.withIndex()) {

@@ -23,6 +23,7 @@ import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
 import app.morphe.util.finalizeBytecode
 import app.morphe.util.finalizeResources
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -693,7 +694,7 @@ internal fun BytecodePatchContext.asksDarkCheck(method: Method, darkCheck: Strin
 
 /** Whether [method] loads one of the [LINK_BOX_COLOUR_CONFIGS]. */
 internal fun readsLinkBoxColour(method: Method): Boolean =
-    method.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral in LINK_BOX_COLOUR_CONFIGS } == true
+    method.readOnly().implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral in LINK_BOX_COLOUR_CONFIGS } == true
 
 /**
  * In each method that reads [LINK_BOX_COLOUR_CONFIG], sends its one call to route four's parser to
@@ -919,7 +920,8 @@ internal fun BytecodePatchContext.readSurfaceLiterals(): Int {
         if (classDef.methods.any { it.writesSurface() }) owners += classDef.type
     }
     return owners.sumOf { type ->
-        mutableClassDefByOrNull(type)?.methods?.sumOf { if (handsToBar(it)) 0 else it.readSurfaceFields() } ?: 0
+        // Only a method writing a surface is edited, so only its body gets the patcher's editable copy.
+        mutableClassDefByOrNull(type)?.methods?.filter { it.writesSurface() }?.sumOf { if (handsToBar(it)) 0 else it.readSurfaceFields() } ?: 0
     }
 }
 
@@ -1051,7 +1053,7 @@ private fun Instruction.referenceText(): String? = (this as? ReferenceInstructio
 private fun Instruction.isSurface(): Boolean =
     opcode == Opcode.CONST && this is NarrowLiteralInstruction && narrowLiteral in SURFACE_FIELDS
 
-private fun Method.writesSurface(): Boolean = implementation?.instructions?.any { it.isSurface() } == true
+private fun Method.writesSurface(): Boolean = readOnly().implementation?.instructions?.any { it.isSurface() } == true
 
 /**
  * Replaces each `const vX, <surface>` in this method with a read of the extension field for that

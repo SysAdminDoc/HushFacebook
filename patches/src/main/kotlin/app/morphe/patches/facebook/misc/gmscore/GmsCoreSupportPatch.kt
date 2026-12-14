@@ -26,6 +26,7 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
@@ -398,6 +399,8 @@ internal data class GmsCorePlan(
  *   missing there too, and answering unavailable left androidx with no credential provider at all.
  * - Every const-string outside Hushfacebook's own classes that [gmsCoreText] rewrites, and every static String
  *   field value it rewrites.
+ *
+ * Bodies are read without building the patcher's editable copy ([readOnly]); the plan keeps those read-only views.
  */
 internal fun planGmsCore(classes: Iterable<ClassDef>): GmsCorePlan {
     val availability = mutableListOf<Method>()
@@ -411,7 +414,7 @@ internal fun planGmsCore(classes: Iterable<ClassDef>): GmsCorePlan {
             gmsCoreText(text)?.let { fields += GmsCoreField(owner.type, field.name, it) }
         }
         val holdsCredentialManager = owner.fields.any { it.type == CREDENTIAL_MANAGER && !AccessFlags.STATIC.isSet(it.accessFlags) }
-        for (method in owner.methods) {
+        for (method in owner.methods.map { it.readOnly() }) {
             val body = method.implementation?.instructions?.toList() ?: continue
             val strings = mutableSetOf<String>()
             body.forEachIndexed { index, instruction ->

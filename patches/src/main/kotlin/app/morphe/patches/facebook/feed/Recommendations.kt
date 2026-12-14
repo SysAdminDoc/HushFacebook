@@ -5,6 +5,7 @@
 package app.morphe.patches.facebook.feed
 
 import app.morphe.patches.facebook.shared.FEED_UNIT_EDGE
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -42,7 +43,7 @@ internal fun recommendationContextAccessors(story: ClassDef): List<Method> =
 
 /** Whether [method] loads exactly [string]. */
 internal fun holdsString(method: Method, string: String): Boolean =
-    method.implementation?.instructions?.any {
+    method.readOnly().implementation?.instructions?.any {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
     } == true
 

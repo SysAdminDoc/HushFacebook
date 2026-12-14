@@ -52,6 +52,7 @@ import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import app.morphe.util.finalizeBytecode
 import app.morphe.util.finalizeResources
+import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -106,10 +107,12 @@ private fun readsVersionCode(instruction: Instruction) =
 private fun asksLongVersionCode(instruction: Instruction) =
     instruction.opcode == Opcode.INVOKE_VIRTUAL && (instruction as ReferenceInstruction).reference.toString() == LONG_VERSION_CODE
 
+/** Whether [method] reads a version code the patch swaps, read without building the patcher's editable copy. */
+private fun methodReadsVersionCode(method: Method): Boolean =
+    method.readOnly().implementation?.instructions?.any { readsVersionCode(it) || asksLongVersionCode(it) } == true
+
 /** Whether any method of [classDef] reads a version code the patch swaps. */
-internal fun readsVersionCode(classDef: ClassDef): Boolean = classDef.methods.any { method ->
-    method.implementation?.instructions?.any { readsVersionCode(it) || asksLongVersionCode(it) } == true
-}
+internal fun readsVersionCode(classDef: ClassDef): Boolean = classDef.methods.any(::methodReadsVersionCode)
 
 /**
  * Sends every version code read in this method through the extension, which answers the real one
@@ -168,7 +171,7 @@ val disablePlayStoreUpdatesPatch = patch(
         val readers = mutableListOf<ClassDef>()
         classDefForEach { if (it.type != EXTENSION_CLASS && readsVersionCode(it)) readers += it }
         for (reader in readers) {
-            mutableClassDefBy(reader.type).methods.forEach { it.readRealVersionCode() }
+            mutableClassDefBy(reader.type).methods.filter(::methodReadsVersionCode).forEach { it.readRealVersionCode() }
         }
     }
 }

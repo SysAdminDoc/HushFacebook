@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.facebook.layout.theme
 
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -68,7 +69,7 @@ internal fun integerReadAttributes(
     forEachNaming(listOf(INT_ARRAY, TYPED_ARRAY)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@forEachNaming
         for (method in classDef.methods) {
-            val instructions = method.implementation?.instructions?.toList() ?: continue
+            val instructions = method.readOnly().implementation?.instructions?.toList() ?: continue
             if (method.name == "<clinit>") arrays += staticIntArrays(instructions)
             // Written out only for a method that holds something this scan keeps (#236).
             val key by lazy(LazyThreadSafetyMode.NONE) { method.key() }

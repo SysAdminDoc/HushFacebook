@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.settings.EXTENSION_ROOT
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -41,7 +42,7 @@ internal class TaskIcon(val method: Method, val at: Int, val picture: Int)
  * afterwards, since the swap writes the icon into it.
  */
 internal fun taskIcons(holder: ClassDef): List<TaskIcon> = holder.methods.flatMap { method ->
-    val code = method.implementation?.instructions?.toList().orEmpty()
+    val code = method.readOnly().implementation?.instructions?.toList().orEmpty()
     code.indices.mapNotNull { at ->
         val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
         if (called.definingClass != TASK_DESCRIPTION || called.name != "<init>") return@mapNotNull null

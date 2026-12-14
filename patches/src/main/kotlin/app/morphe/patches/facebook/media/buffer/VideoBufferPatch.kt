@@ -27,6 +27,7 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -192,7 +193,7 @@ internal class AheadHook(
 internal fun sameMethod(a: Method, b: Method) = a.name == b.name && a.returnType == b.returnType &&
     a.parameterTypes.map(CharSequence::toString) == b.parameterTypes.map(CharSequence::toString)
 
-private fun loadsString(method: Method, string: String) = method.implementation?.instructions?.any {
+private fun loadsString(method: Method, string: String) = method.readOnly().implementation?.instructions?.any {
     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
 } == true
 
