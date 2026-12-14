@@ -296,6 +296,15 @@ class IndexTest(Repo):
                                                "(com.facebook.katana).\n\n"))
         self.assertIn("Patch the arm64-v8a bundle of Facebook 581.0.0.45.58, build 475215365. The .mpp", description)
 
+    def test_counts_only_facebook_patches_beside_lite(self):
+        catalog = patch_list(target("581.0.0.45.58", 475215365))
+        lite = [{"name": "Facebook Lite", "packageName": "com.facebook.lite",
+                 "targets": [target("542.0.0.7.103", 517801948)]}]
+        catalog["patches"].append({"name": "Lite only", "compatibility": lite})
+        write(self.root / "patches-list.json", json.dumps(catalog, indent=2))
+        self.assertEqual(release_text.catalog_targets(self.root)[0], 3)
+        self.refused(lambda: self.index(summary="It brings 4 patches."), "name 3 patches")
+
     def test_refuses_a_summary_that_names_another_count_or_build(self):
         self.refused(lambda: self.index(summary="It brings 90 patches."), "name 3 patches and Facebook 581.0.0.45.58 alone")
         self.refused(lambda: self.index(summary="Built for Facebook 580.0.0.51.74 first."), "Facebook 580.0.0.51.74")

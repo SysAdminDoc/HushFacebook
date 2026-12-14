@@ -132,6 +132,12 @@ Assert-True ($target.PackageName -eq 'com.facebook.katana') 'The catalog package
 Assert-True (@($target.PackageVersions).Count -eq 1 -and $target.PackageVersion -eq $target.PackageVersions[0]) `
     "The catalog's declared Facebook builds were not read: $($target.PackageVersions -join ', ')"
 foreach ($patch in @($catalog.patches)) {
+    # Facebook Lite's patches (#92) name Lite alone and declare Lite's own build.
+    $patchApps = @($patch.compatiblePackages.PSObject.Properties.Name)
+    if ($patchApps -cnotcontains 'com.facebook.katana') {
+        Assert-True (($patchApps -join ',') -ceq 'com.facebook.lite') "$($patch.name) names neither Facebook nor Facebook Lite alone."
+        continue
+    }
     Assert-True (((@($patch.compatiblePackages.'com.facebook.katana') | Sort-Object) -join ',') -eq
         ((@($target.PackageVersions) | Sort-Object) -join ',')) `
         "$($patch.name) declares other Facebook builds than the rest of the catalog."
@@ -211,6 +217,8 @@ Assert-True ((Test-DeclaredBuild -Target $three -VersionName '99.1.0.0.1' -Versi
 $metaSigners = @('911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27',
     'e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1')
 foreach ($patch in @($catalog.patches)) {
+    # Facebook Lite's patches declare Lite's own signer (#92).
+    if (@($patch.compatiblePackages.PSObject.Properties.Name) -cnotcontains 'com.facebook.katana') { continue }
     $declaredSigners = @($patch.compatibility | Where-Object { $_.packageName -eq 'com.facebook.katana' } |
         ForEach-Object { @($_.signatures) } | Sort-Object -Unique)
     Assert-True (($declaredSigners -join ',') -eq ($metaSigners -join ',')) `
@@ -2842,7 +2850,7 @@ try {
         $index = $indexText | ConvertFrom-Json
         $indexVersion = "$($index.version)"
         $fixtureCatalog = Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw | ConvertFrom-Json
-        $count = @($fixtureCatalog.patches).Count
+        $count = (Get-PatchTarget -PatchList $fixtureCatalog).PatchCount
         $synced = $indexText
         # Bounded by digits, and by a dot on the left, so a version never rewrites part of a build
         # number: 0.10.1 is inside 583.0.0.10.10.
@@ -2886,7 +2894,7 @@ try {
     function Sync-FixtureReadme {
         $fixtureVersion = ((Get-Content -LiteralPath (Join-Path $factsRoot 'gradle.properties')) `
             -match '^version\s*=' | Select-Object -First 1) -replace '^version\s*=\s*', ''
-        $count = @((Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw | ConvertFrom-Json).patches).Count
+        $count = (Get-PatchTarget -PatchList (Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw | ConvertFrom-Json)).PatchCount
         $readmePath = Join-Path $factsRoot 'README.md'
         $text = Get-Content -LiteralPath $readmePath -Raw
         $publishedCount = [regex]::Match($text, '(?i)latest (?:published )?release is (?:still )?\[v[^\]]*\]\([^)\s]*\), with (\d+) patches')
@@ -5488,7 +5496,7 @@ try {
     $releaseCatalogForIndex = Get-Content -LiteralPath (Join-Path $releaseRepo 'patches-list.json') -Raw |
         ConvertFrom-Json
     $releaseTargetForIndex = Get-PatchTarget -PatchList $releaseCatalogForIndex
-    $releasePatchCountForIndex = @($releaseCatalogForIndex.patches).Count
+    $releasePatchCountForIndex = $releaseTargetForIndex.PatchCount
     $releaseFloor = (Read-CatalogToolchain -Source 'the copied catalog' `
         -Text (Get-Content -LiteralPath (Join-Path $releaseRepo 'gradle/libs.versions.toml') -Raw)).ManagerFloor
     $releaseIndexPath = Join-Path $releaseRepo 'patches-bundle.json'
@@ -7119,7 +7127,7 @@ function Invoke-InBuildQueue {
         }
         function gh {
             $global:LASTEXITCODE = 0
-            "Hushfacebook v${indexVersionHere}: $($releaseNames.Count) patches for Facebook $($releaseTarget.PackageVersion)."
+            "Hushfacebook v${indexVersionHere}: $($releaseTarget.PatchCount) patches for Facebook $($releaseTarget.PackageVersion)."
         }
     }
     function Invoke-IndexPushCheck([hashtable]$Arguments) {

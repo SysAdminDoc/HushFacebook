@@ -11,7 +11,13 @@
 
 function Get-PatchTarget {
     [CmdletBinding()]
-    param([Parameter(Mandatory = $true)][object]$PatchList)
+    param(
+        [Parameter(Mandatory = $true)][object]$PatchList,
+        # The app to read. Left out, a catalog naming one app is read as that app, and one naming
+        # Facebook beside other apps (Lite's patches share it since #92) is read as Facebook, which
+        # every caller patches, verifies and releases unless it names another.
+        [string]$PackageName = ''
+    )
 
     $patches = @($PatchList.patches)
     if ($patches.Count -eq 0) { throw 'patches-list.json contains no patches.' }
@@ -23,6 +29,9 @@ function Get-PatchTarget {
     # declare the same ones: a build only some patches support is one the bundle can't fully patch,
     # and a union of them would hand the release scripts that build as a declared target.
     $declaredBy = @{}
+    # How many patches name each package. Facebook Lite's share the catalog (#92), so a count for
+    # one app is never the catalog's length.
+    $patchCounts = @{}
     foreach ($patch in $patches) {
         if ($null -eq $patch) { throw 'patches-list.json contains a null patch.' }
         $nameProperty = $patch.PSObject.Properties['name']
@@ -40,6 +49,7 @@ function Get-PatchTarget {
             throw "$patchName has no compatible package in patches-list.json."
         }
         foreach ($property in $packages) {
+            $patchCounts[$property.Name] = 1 + [int]$patchCounts[$property.Name]
             $versions = @($property.Value | ForEach-Object { [string]$_ } |
                 Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
             if ($versions.Count -eq 0) {
@@ -75,24 +85,31 @@ function Get-PatchTarget {
         }
     }
 
-    $packages = @($targets.Keys | Sort-Object)
-    if ($packages.Count -ne 1) {
-        throw "Expected one compatible package, found $($packages -join ', ')."
+    $apps = @($targets.Keys | Sort-Object)
+    if ($PackageName) {
+        if (-not $targets.ContainsKey($PackageName)) {
+            throw "No patch in patches-list.json is compatible with $PackageName, only $($apps -join ', ')."
+        }
+    } elseif ($apps.Count -eq 1) {
+        $PackageName = $apps[0]
+    } elseif ($apps -ccontains 'com.facebook.katana') {
+        $PackageName = 'com.facebook.katana'
+    } else {
+        throw "Expected one compatible package, found $($apps -join ', ')."
     }
-    $packageName = $packages[0]
     # Every version the catalog declares, newest first. Facebook moves a release a week, so the
     # bundle declares the build it was last proved on and keeps the one before it; the newest is
     # the one a device build and the README name. Compared part by part as numbers, every part:
     # Facebook's versions have five (580.0.0.51.74) and [version] takes four, so the fifth was
     # dropped, and two builds apart only there sorted as equals in whatever order the shell left
     # them, the older one first in both.
-    $declared = @($targets[$packageName] | Sort-Object -Unique)
+    $declared = @($targets[$PackageName] | Sort-Object -Unique)
     if ($declared.Count -eq 0) {
-        throw "No compatible version for $packageName."
+        throw "No compatible version for $PackageName."
     }
     foreach ($version in $declared) {
         if ($version -notmatch '^\d+(?:\.\d+)*$') {
-            throw "$packageName is declared at $version, which isn't a version of dotted numbers."
+            throw "$PackageName is declared at $version, which isn't a version of dotted numbers."
         }
     }
     $width = ($declared | ForEach-Object { @($_ -split '\.').Count } | Measure-Object -Maximum).Maximum
@@ -105,13 +122,14 @@ function Get-PatchTarget {
     # Every declared version has an entry, empty when the catalog pins it to no code.
     $versionCodes = @{}
     foreach ($version in $versions) {
-        $versionCodes[$version] = [string[]]@($targetCodes[$packageName][$version] | Where-Object { $_ })
+        $versionCodes[$version] = [string[]]@($targetCodes[$PackageName][$version] | Where-Object { $_ })
     }
     return [pscustomobject]@{
-        PackageName = $packageName
+        PackageName = $PackageName
         PackageVersion = $versions[0]
         PackageVersions = [string[]]$versions
         PackageVersionCodes = $versionCodes
+        PatchCount = [int]$patchCounts[$PackageName]
     }
 }
 

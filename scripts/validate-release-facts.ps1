@@ -198,11 +198,15 @@ if (-not $propertyMatch.Success -or $propertyMatch.Groups[1].Value -ne $releaseV
 
 $patches = @($patchList.patches)
 if ($patches.Count -eq 0) { throw 'patches-list.json contains no patches.' }
-$patchCount = $patches.Count
+# Every patch the bundle carries, which the published asset is checked against.
+$bundlePatchCount = $patches.Count
 
 $target = Get-PatchTarget -PatchList $patchList
 $targetPackage = $target.PackageName
 $targetVersion = $target.PackageVersion
+# The README, the index and the release describe Facebook's own patches; Facebook Lite's share the
+# bundle (#92) and are named apart from them.
+$patchCount = $target.PatchCount
 
 $bundleVersion = [string]$bundle.version
 $publishedFacts = Get-DescriptionFacts -Text ([string]$bundle.description) -Source 'The patches-bundle.json description'
@@ -769,9 +773,9 @@ if ($VerifyPublishedAsset) {
                 if ($publishedCount -eq 0) {
                     throw 'Read no patch names out of the published bundle, so its count could not be compared.'
                 }
-                if ($publishedCount -ne $patchCount) {
-                    throw ("The published bundle carries $publishedCount patches but the index " +
-                        "describes $patchCount. Publish the built bundle before the index advertises " +
+                if ($publishedCount -ne $bundlePatchCount) {
+                    throw ("The published bundle carries $publishedCount patches but the catalog " +
+                        "holds $bundlePatchCount. Publish the built bundle before the index advertises " +
                         'what the release does not serve.')
                 }
                 Write-Host "[release] the published bundle carries $publishedCount patches, as described"

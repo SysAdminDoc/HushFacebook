@@ -239,7 +239,8 @@ def check_translations(root: Path) -> str:
 
 
 def catalog_targets(root: Path) -> tuple[int, list[tuple[str, dict]]]:
-    """The patch count and the declared Facebook builds, newest first, with their version codes."""
+    """Facebook's own patch count and its declared builds, newest first, with their version codes.
+    Facebook Lite's patches share the catalog (#92) and aren't counted here."""
     data = json.loads(read(root / "patches-list.json"))
     patches = data["patches"] if isinstance(data, dict) else data
     targets = {}
@@ -253,7 +254,9 @@ def catalog_targets(root: Path) -> tuple[int, list[tuple[str, dict]]]:
     if not targets:
         fail(f"patches-list.json declares no {PACKAGE} build")
     ordered = sorted(targets.items(), key=lambda item: version_key(item[0]), reverse=True)
-    return len(patches), ordered
+    facebooks = [patch for patch in patches
+                 if any(app.get("packageName") == PACKAGE for app in patch.get("compatibility") or [])]
+    return len(facebooks), ordered
 
 
 def manager_floor(root: Path) -> str:

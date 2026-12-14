@@ -548,7 +548,7 @@ try {
             # An unread description would compare equal to its own update and be left as it was.
             if ($LASTEXITCODE -ne 0) { throw "gh couldn't read $Repository's description (exit $LASTEXITCODE)." }
             $catalog = Get-Content -LiteralPath (Join-Path $root 'patches-list.json') -Raw | ConvertFrom-Json
-            $count = @($catalog.patches).Count
+            $count = (Get-PatchTarget -PatchList $catalog).PatchCount
             # The build moves with the catalog too, or a port leaves the description on the old one.
             $build = (Get-PatchTarget -PatchList $catalog).PackageVersion
             $updated = $description.Trim() -replace 'Hushfacebook v\d+\.\d+\.\d+', "Hushfacebook v$Version" -replace '\b\d+ patches\b', "$count patches" `
