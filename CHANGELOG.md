@@ -97,6 +97,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** With Debug logging on, a profile picture's story ring that stays blue logs why, once per person or Page, and watching someone's newest story logs whose watch was kept. Both name the account only by the shape of its id, never the id itself. (#666)
 * **Tooling:** A hook placed in front of an instruction that Facebook's code jumps to can now skip itself and land on that instruction. The skip used to land back on the hook and loop, so a patch had to go around the helper instead. The fix comes from HushPinterest.
 * **Tooling:** Builds with the Morphe patches plugin 2.3.1, which makes its tasks work with Gradle's configuration cache. It brings the same Android Gradle plugin and Kotlin as 2.3.0.
+* **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (65,962 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
 
 ## 0.28.0 (2026-12-12)
 

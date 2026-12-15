@@ -178,6 +178,12 @@ val verifyBouncyCastleTestGraph = tasks.register("verifyBouncyCastleTestGraph") 
 // testDebugUnitTest is the whole of it, but a second unit-test variant would otherwise start a
 // test JVM on a graph nothing had looked at.
 tasks.withType<Test>().configureEach {
+    // The test JVMs leave jar_extract_*_tmp class files in this task's temporary folder (their
+    // java.io.tmpdir) on every run, and nothing removes them. Tens of thousands piled up, and
+    // the Morphe settings plugin walks this tree before every build, which held a build in
+    // configuration for over fifteen minutes. Emptying it first keeps one run's worth at most.
+    val scratch = temporaryDir
+    doFirst { scratch.listFiles()?.forEach { it.deleteRecursively() } }
     dependsOn(verifyBouncyCastleTestGraph)
     // Codec checks read these in their JVM. A different configuration must not reuse a prior
     // pass or skip just because its Java sources haven't changed.
