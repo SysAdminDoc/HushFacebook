@@ -519,8 +519,8 @@ Assert-True ($metaSigner.Count -eq 1) 'patches-list.json declares no Facebook si
 $liteSigner = @((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'patches-list.json') -Raw |
     ConvertFrom-Json).patches | ForEach-Object { $_.compatibility } |
     Where-Object { $_.packageName -eq 'com.facebook.lite' } | ForEach-Object { $_.signatures } |
-    Sort-Object -Unique | Select-Object -First 1)
-Assert-True ($liteSigner.Count -eq 1) 'patches-list.json declares no Facebook Lite signer for the stand-in apksigner.'
+    Sort-Object -Unique)
+Assert-True ($liteSigner.Count -ge 1) 'patches-list.json declares no Facebook Lite signer for the stand-in apksigner.'
 
 function Write-StandIn {
     param([string]$Path, [string]$Text)
@@ -776,16 +776,20 @@ try {
     Assert-True ($liteAlone.ExitCode -ne 0 -and $liteAlone.Text -notmatch $reached -and
         $liteAlone.Text -match "lite-542-storeless\.apk isn't there" -and -not $liteAlone.DexDiffArgs) `
         "Meta's Lite APK with no storeless APK beside it was compared (exit $($liteAlone.ExitCode)).`n$($liteAlone.Text)"
-    # Meta signs Lite with one of Facebook's keys, so the stand-in takes a Facebook key Lite doesn't use.
-    $facebookOnlySigner = @(@((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'patches-list.json') -Raw |
-        ConvertFrom-Json).patches | ForEach-Object { $_.compatibility } |
-        Where-Object { $_.packageName -eq 'com.facebook.katana' } | ForEach-Object { $_.signatures } |
-        Sort-Object -Unique) | Where-Object { $_ -notin $liteSigner })
-    Assert-True ($facebookOnlySigner.Count -ge 1) 'patches-list.json declares no Facebook signer that Lite lacks.'
-    $liteSignedByFacebook = Invoke-VerifierWithStandIns -Name 'lite-facebook-signer' -DexDiffExit 0 -LiteShell 'same' -Signer $facebookOnlySigner[0]
-    Assert-True ($liteSignedByFacebook.ExitCode -ne 0 -and $liteSignedByFacebook.Text -notmatch $reached -and
-        $liteSignedByFacebook.Text -match 'not by Meta; it is not a vendor build' -and -not $liteSignedByFacebook.DexDiffArgs) `
-        "A Lite pair whose stock APK carries no Lite signer was compared (exit $($liteSignedByFacebook.ExitCode)).`n$($liteSignedByFacebook.Text)"
+    # Lite 543's arm64 build rotates from Facebook's older key to Meta's newer one, so Lite declares
+    # both of Facebook's keys and a stock APK carrying either one alone is Meta's.
+    foreach ($declared in $liteSigner) {
+        $liteDeclared = Invoke-VerifierWithStandIns -Name "lite-signer-$($declared.Substring(0, 8))" -DexDiffExit 0 -LiteShell 'same' -Signer $declared
+        Assert-True ($liteDeclared.ExitCode -eq 0 -and $liteDeclared.Text -match $reached -and
+            $liteDeclared.Output -contains '[registers] success.') `
+            "A Lite pair whose stock APK carries the declared Lite signer $declared was refused (exit $($liteDeclared.ExitCode)).`n$($liteDeclared.Text)"
+    }
+    $undeclaredSigner = 'e' * 64
+    Assert-True ($undeclaredSigner -notin $liteSigner) 'The stand-in undeclared signer is one Lite declares.'
+    $liteSignedByOther = Invoke-VerifierWithStandIns -Name 'lite-other-signer' -DexDiffExit 0 -LiteShell 'same' -Signer $undeclaredSigner
+    Assert-True ($liteSignedByOther.ExitCode -ne 0 -and $liteSignedByOther.Text -notmatch $reached -and
+        $liteSignedByOther.Text -match 'not by Meta; it is not a vendor build' -and -not $liteSignedByOther.DexDiffArgs) `
+        "A Lite pair whose stock APK carries no Lite signer was compared (exit $($liteSignedByOther.ExitCode)).`n$($liteSignedByOther.Text)"
     # Facebook's clean side still has to carry Meta's signer itself.
     $facebookUnsigned = Invoke-VerifierWithStandIns -Name 'facebook-other-signer' -DexDiffExit 0 -Signer ('f' * 64)
     Assert-True ($facebookUnsigned.ExitCode -ne 0 -and $facebookUnsigned.Text -notmatch $reached -and

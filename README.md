@@ -175,7 +175,7 @@ SHA-256 of the .apkm files the patches are checked against:
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS.
 
-Facebook Lite (`com.facebook.lite`) has one patch so far, [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), for Lite `542.0.0.7.103`: build `517801948` on 64-bit phones and `517801963` on 32-bit ones, the plain APKs from [APKMirror](https://www.apkmirror.com/apk/facebook-2/lite/). Lite keeps its feed code in the same kind of compressed archive, so run its APK through Hush Unpacker and patch the APK that makes.
+Facebook Lite (`com.facebook.lite`) has one patch so far, [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), for Lite `543.0.0.6.108`: build `517902000` on 64-bit phones and `517902008` on 32-bit ones, the plain APKs from [APKMirror](https://www.apkmirror.com/apk/facebook-2/lite/). Lite keeps its feed code in the same kind of compressed archive, so run its APK through Hush Unpacker and patch the APK that makes.
 
 ## Verify a download
 

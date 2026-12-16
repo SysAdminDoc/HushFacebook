@@ -2663,7 +2663,7 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.facebook.lite": [
-          "542.0.0.7.103"
+          "543.0.0.6.108"
         ]
       },
       "compatibility": [
@@ -2673,15 +2673,16 @@
           "description": null,
           "appIconColor": 550655,
           "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
             {
-              "version": "542.0.0.7.103",
+              "version": "543.0.0.6.108",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 517801948,
-                "ARMEABI_V7A": 517801963
+                "ARM64_V8A": 517902000,
+                "ARMEABI_V7A": 517902008
               }
             }
           ]

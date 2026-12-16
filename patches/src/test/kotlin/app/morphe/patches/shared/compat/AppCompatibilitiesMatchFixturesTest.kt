@@ -105,6 +105,47 @@ class AppCompatibilitiesMatchFixturesTest {
         )
     }
 
+    /**
+     * The same for Facebook Lite, on Meta's APK beside each unpacked one: Hush Unpacker's copy
+     * carries no signature, and Manager holds the APK the user picked to the declared certificates.
+     * From 543 on the arm64 build rotates to Meta's newer key for Android 13 and newer, as Facebook
+     * does, so a set holding only the original key would warn on that phone.
+     */
+    @Test
+    fun `every declared Lite build is signed by a declared certificate and carries its version code`() {
+        val lite = AppCompatibilities.facebookLite().single()
+        val declared = lite.signatures.orEmpty()
+        val folder = Fixtures.liteApks().first().parentFile
+        val floors = mutableListOf<Int>()
+        var checked = 0
+        for (target in lite.targets) {
+            val version = checkNotNull(target.version)
+            val codes = checkNotNull(target.versionCodes) { "the Lite $version target declares no version codes" }
+            for ((abi, code) in codes) {
+                val apk = folder.resolve("facebook-lite-$version-${abiName(abi)}.apk")
+                assertTrue("no Meta APK of Lite $version for ${abiName(abi)} at $apk", apk.isFile)
+                val result = ApkVerifier.Builder(apk).build().verify()
+                assertTrue("${apk.name} does not verify: ${result.errors}", result.isVerified)
+                val signers = (result.signerCertificates +
+                    result.v3SchemeSigners.flatMap { it.certificates } +
+                    result.v31SchemeSigners.flatMap { it.certificates })
+                    .map { sha256(it.encoded) }.toSet()
+                assertTrue("${apk.name} carries no signer", signers.isNotEmpty())
+                assertEquals("${apk.name}: certificates the bundle doesn't declare", emptySet<String>(), signers - declared)
+                val manifest = RandomAccessFile(apk, "r").use { file ->
+                    ApkUtils.getAndroidManifest(DataSources.asDataSource(file))
+                }
+                assertEquals("${apk.name} version code", code, ApkUtils.getVersionCodeFromBinaryAndroidManifest(manifest.duplicate()))
+                floors += ApkUtils.getMinSdkVersionFromBinaryAndroidManifest(manifest.duplicate())
+                checked++
+            }
+            // One target holds one floor, the lowest of its APKs'.
+            assertEquals("the Lite $version floor", floors.min(), target.minSdk)
+            floors.clear()
+        }
+        assertTrue("no Lite APK was checked", checked > 0)
+    }
+
     /** Every APK a fixture holds: itself, or each split inside an .apkm, copied out to a temp file. */
     private fun apksIn(fixture: File, check: (String, File) -> Unit) {
         if (fixture.extension == "apk") return check(fixture.name, fixture)

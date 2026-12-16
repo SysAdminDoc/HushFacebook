@@ -116,21 +116,28 @@ internal object AppCompatibilities {
     const val FACEBOOK_LITE_PACKAGE = "com.facebook.lite"
 
     /**
-     * The Facebook Lite build the Lite patches declare: the newest stable release on 2026-12-13
-     * (543.0.0.5.108 was a beta). Lite ships as one APK per ABI, signed with Facebook's original
-     * key alone and no rotation, and keeps all but its start-up code in a Superpack store that Hush
-     * Unpacker turns into plain dex files before Manager patches it.
+     * The Facebook Lite build the Lite patches declare: the newest stable release on 2026-12-16.
+     * Lite ships as one APK per ABI and keeps all but its start-up code in a Superpack store that
+     * Hush Unpacker turns into plain dex files before Manager patches it. APKMirror carries several
+     * APKs of one release per ABI, each its own build (another store, classes.dex and manifest), so
+     * the highest code of each ABI is the one declared and tested.
      */
-    const val FACEBOOK_LITE_TARGET_VERSION = "542.0.0.7.103"
-
-    /** The arm64-v8a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 8 and newer. */
-    const val FACEBOOK_LITE_TARGET_VERSION_CODE = 517801948
+    const val FACEBOOK_LITE_TARGET_VERSION = "543.0.0.6.108"
 
     /**
-     * The armeabi-v7a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 6 and newer. Its dex is a
-     * separate Redex build: the classes the patch reads have other obfuscated names than arm64's.
+     * The arm64-v8a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 8 and newer. From 543 on it
+     * carries Facebook's APK Signature Scheme v3.1 rotation: the original key for Android 12L and
+     * older, [META_ROTATED_SIGNER_SHA256] for Android 13 and newer. 542's was signed by the
+     * original key alone.
      */
-    const val FACEBOOK_LITE_V7A_TARGET_VERSION_CODE = 517801963
+    const val FACEBOOK_LITE_TARGET_VERSION_CODE = 517902000
+
+    /**
+     * The armeabi-v7a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 6 and newer, signed by the
+     * original key alone. Its dex is a separate Redex build: the classes the patch reads have other
+     * obfuscated names than arm64's.
+     */
+    const val FACEBOOK_LITE_V7A_TARGET_VERSION_CODE = 517902008
 
     /**
      * The lower floor of the two declared Lite APKs, the armeabi-v7a one's Android 6. The arm64 APK
@@ -144,7 +151,7 @@ internal object AppCompatibilities {
             packageName = FACEBOOK_LITE_PACKAGE,
             apkFileType = ApkFileType.APK,
             appIconColor = FACEBOOK_COLOR,
-            signatures = setOf(FACEBOOK_SIGNER_SHA256),
+            signatures = setOf(FACEBOOK_SIGNER_SHA256, META_ROTATED_SIGNER_SHA256),
             targets = listOf(
                 AppTarget(
                     version = FACEBOOK_LITE_TARGET_VERSION,
