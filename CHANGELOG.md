@@ -98,6 +98,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** A hook placed in front of an instruction that Facebook's code jumps to can now skip itself and land on that instruction. The skip used to land back on the hook and loop, so a patch had to go around the helper instead. The fix comes from HushPinterest.
 * **Tooling:** Builds with the Morphe patches plugin 2.3.1, which makes its tasks work with Gradle's configuration cache. It brings the same Android Gradle plugin and Kotlin as 2.3.0.
 * **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (65,962 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
+* **Tooling:** Hush Unpacker's desktop decoder builds again. Gradle 9.9.4 also reads the JUnit BOM's module files, which its verification file didn't list, so the build stopped there. Their checksums, matched against Maven Central's, are in it now.
 
 ## 0.28.0 (2026-12-12)
 
