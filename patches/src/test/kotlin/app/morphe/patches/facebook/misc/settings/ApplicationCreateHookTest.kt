@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.misc.settings
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -30,7 +30,7 @@ class ApplicationCreateHookTest {
             "Lfixture/App;", "onCreate", emptyList(), "V", AccessFlags.PUBLIC.value,
             null, null, ImmutableMethodImplementation(2, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private fun MutableMethod.code(): List<Instruction> = implementation!!.instructions.toList()
 
