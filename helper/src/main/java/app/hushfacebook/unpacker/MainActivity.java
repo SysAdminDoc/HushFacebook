@@ -1,9 +1,11 @@
 package app.hushfacebook.unpacker;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Insets;
@@ -51,6 +53,8 @@ public final class MainActivity extends Activity {
     private static final int PICK = 1;
     private static final int SAVE = 2;
     private static final String KEPT_NAME = "unpackedName";
+    private static final Object CRASH_LOG_LOCK = new Object();
+    private static boolean crashLogInstalled;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Button action;
@@ -193,8 +197,11 @@ public final class MainActivity extends Activity {
                     Unpacker.copy(in, out);
                 }
                 appendLogLater(Unpacker.megabytes(input) + " MB read");
-                // The bundle, its base.apk, the store, the decoded DEX files and the copy, at most.
-                long needed = input.length() * 4 + (64L << 20);
+                // The most it holds at once is while it writes the copy: the bundle, the decoded DEX
+                // files (about twice the bundle, since the store packs them small), the new base.apk
+                // they go into (about two and a half times) and the copy itself (about one and a
+                // half). Facebook 590's Android 9 bundle peaks near 650 MB from about 95 MB in.
+                long needed = input.length() * 7 + (64L << 20);
                 long free = work.getUsableSpace();
                 if (free < needed) throw new Unpacker.Refusal(R.string.no_space, needed >> 20, free >> 20);
                 File output = new File(work, "unpacked" + extension);
@@ -277,7 +284,10 @@ public final class MainActivity extends Activity {
         appendLog("FAILED " + message);
         Log.w(TAG, message);
         // The whole reason is in the dialog and the log; a toast holds two short lines at most.
-        Toast.makeText(this, R.string.failed_title, Toast.LENGTH_LONG).show();
+        Toast.makeText(getApplicationContext(), R.string.failed_title, Toast.LENGTH_LONG).show();
+        // The worker can finish after the screen is closed; a dialog on a closed screen throws
+        // BadTokenException and takes the app down with it. The toast still says it failed.
+        if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.failed_title)
                 .setMessage(message)
@@ -345,7 +355,8 @@ public final class MainActivity extends Activity {
         if (file.exists() && !file.delete()) Log.w(TAG, "couldn't delete " + file);
     }
 
-    /** Android 15 draws apps under the system bars, so the content takes their size as padding. */
+    /** Android 15 draws apps under the system bars, so the content takes their size as padding. Only called from 35 up. */
+    @TargetApi(35)
     private static void fitSystemBars(View root) {
         int left = root.getPaddingLeft();
         int top = root.getPaddingTop();
@@ -358,20 +369,34 @@ public final class MainActivity extends Activity {
         });
     }
 
+    /**
+     * Once per process, holding only the application: a screen made again (a language change, a
+     * font size change) used to wrap the handler around the last one, so one crash wrote one entry
+     * per screen and kept every old screen alive.
+     */
     private void installCrashLog() {
+        synchronized (CRASH_LOG_LOCK) {
+            if (crashLogInstalled) return;
+            crashLogInstalled = true;
+        }
+        Context app = getApplicationContext();
         Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, failure) -> {
-            writeCrashLog(failure);
+            writeCrashLog(app, failure);
             if (previous != null) previous.uncaughtException(thread, failure);
         });
     }
 
-    /** Appends to crash.log in the app's external files folder (Android/data/app.hushfacebook.unpacker/files). */
     private void writeCrashLog(Throwable failure) {
+        writeCrashLog(getApplicationContext(), failure);
+    }
+
+    /** Appends to crash.log in the app's external files folder (Android/data/app.hushfacebook.unpacker/files). */
+    private static void writeCrashLog(Context context, Throwable failure) {
         StringWriter trace = new StringWriter();
         failure.printStackTrace(new PrintWriter(trace));
         Log.e(TAG, "failure", failure);
-        File dir = getExternalFilesDir(null);
+        File dir = context.getExternalFilesDir(null);
         if (dir == null) return;
         String entry = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()) + " " + abi() + "\n" + trace + "\n";
         try {
