@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	Đã lưu vào thư viện, chất lượn
 Saved at %2$s, under 512 MB, to %1$s	Đã lưu %2$s, dưới 512 MB, vào %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	Đã lưu vào thư viện ở %1$s, dưới 512 MB
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	Đã lưu %2$s thay vì %3$s vào %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Đã lưu vào thư viện ở %1$s, thay vì %2$s
 Saved. Restart Facebook to see the change.	Đã lưu. Khởi động lại Facebook để thấy thay đổi.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Lưu các công tắc và lựa chọn tải xuống của bạn vào một tệp, để sao lưu hoặc chép sang điện thoại khác. Không bao gồm Tạm dừng, Ghi nhật ký gỡ lỗi và kiểm tra cập nhật.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.

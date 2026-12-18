@@ -113,6 +113,8 @@ public class ToastLengthTest {
         // A picture size.
         VALUES.put("Saved at %2$s, under 512 MB, to %1$s", Arrays.asList(NAME, "1080p"));
         VALUES.put("Saved to the gallery at %1$s, under 512 MB", Collections.singletonList("1080p"));
+        VALUES.put("Saved at %2$s, not %3$s, to %1$s", Arrays.asList(NAME, "1080p", "1080p"));
+        VALUES.put("Saved to the gallery at %1$s, not %2$s", Arrays.asList("1080p", "1080p"));
         // LogBufferManager names the folder a report went to, a letter longer than the long name.
         VALUES.put("Full report saved to %1$s", Collections.singletonList("Download/Hushfacebook"));
     }

@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	Salvato in galleria a qualità più bassa
 Saved at %2$s, under 512 MB, to %1$s	Salvato a %2$s, sotto 512 MB, in %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	Salvato in galleria a %1$s, sotto 512 MB
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	Salvato a %2$s, non %3$s, in %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Salvato in galleria a %1$s, non %2$s
 Saved. Restart Facebook to see the change.	Salvato. Riavvia Facebook per vedere la modifica.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Salva interruttori e scelte di download in un file, per farne un backup o copiarli su un altro telefono. Pausa, Log di debug e il controllo degli aggiornamenti non sono inclusi.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.

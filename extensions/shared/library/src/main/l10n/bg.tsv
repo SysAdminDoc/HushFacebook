@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	Запазено в галерията с 
 Saved at %2$s, under 512 MB, to %1$s	Запазено в %1$s в %2$s, под 512 МБ
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	Запазено в галерията в %1$s, под 512 МБ
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	Запазено в %1$s в %2$s, не %3$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Запазено в галерията в %1$s, не %2$s
 Saved. Restart Facebook to see the change.	Запазено. Рестартирай Facebook.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Записва превключвателите и изборите ти за изтегляне във файл, за резервно копие или за прехвърляне на друг телефон. „Пауза“, „Подробен дневник“ и проверката за актуализации не се включват.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.

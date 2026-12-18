@@ -282,6 +282,7 @@ public final class MediaDownload {
             String manifest = RenditionPicker.fieldValue(host, manifestField);
             if (manifest != null) return beginDash(context, "the reel", manifest, urls, details);
 
+            noManifest();
             return begin(context, urls, true, details);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel save", t);
@@ -323,6 +324,7 @@ public final class MediaDownload {
                 failure(() -> "nothing to queue: the reel's player held no address on Meta's media servers", null);
                 return null;
             }
+            if (manifest == null) noManifest();
             return new ReelSave(urls, manifest, quality(), details);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel queue", t);
@@ -796,6 +798,45 @@ public final class MediaDownload {
     }
 
     /**
+     * The report line of a reel whose player held no DASH manifest, so only its single files can be
+     * saved, whatever the quality picked (#747): the one place a save never tries the manifest.
+     */
+    private static void noManifest() {
+        info(() -> "the reel's player held no DASH manifest, so it's saved from its single file");
+    }
+
+    /**
+     * [result], a video file saved for [quality], told it's below the quality picked when its
+     * measured picture is far enough under that quality's ceiling ({@link #noticeablyLower}, with a
+     * 16 pixel margin for a rounded or oddly shaped picture), and nothing else has told it lower
+     * already: a single file can be all a reel offers, which saved 360p for a 1080 pick and said
+     * only "Saved to" (#747). The best and the smallest file name no quality to fall short of, and a
+     * smaller file saved under the cap says so itself. [candidates] and [offered] say whether any
+     * larger file was on offer, for the report.
+     */
+    static Downloader.Result belowPicked(Downloader.Result result, DownloadQuality quality, List<String> candidates,
+            List<DashManifest.Track> offered) {
+        if (!result.ok() || result.lower || result.smaller > 0 || result.picture <= 0
+                || quality == DownloadQuality.BEST || quality == DownloadQuality.SMALLEST) {
+            return result;
+        }
+        int saved = result.picture;
+        int picked = quality.ceiling;
+        if (!noticeablyLower(saved, picked) || picked - saved <= 16) return result;
+        boolean larger = false;
+        for (String url : candidates) {
+            if (RenditionPicker.qualityOf(url) > picked) larger = true;
+        }
+        for (DashManifest.Track track : offered) {
+            if (track.shortSide() > picked) larger = true;
+        }
+        boolean anyLarger = larger;
+        info(() -> "the save measures " + saved + "p, below the " + picked + "p picked, and "
+            + (anyLarger ? "every larger file offered is above it" : "no larger file was offered"));
+        return result.lowerThan(picked);
+    }
+
+    /**
      * The quality the save starting now asks for. Read once per save, when it starts, so a save
      * already running keeps the one it began with. Never throws: before the settings are ready,
      * or when they can't be read, it's the best, as every save was before the setting existed.
@@ -975,7 +1016,7 @@ public final class MediaDownload {
             if (result.ok()) result = savedSmaller(result, smaller);
             tried = smaller;
         }
-        return result;
+        return belowPicked(result, quality, candidates, offered);
     }
 
     /**
@@ -1036,6 +1077,8 @@ public final class MediaDownload {
             boolean lower = false;
             boolean refused = false;
             int picture = 0;
+            // The picture the save fell short of, for the toast (#747).
+            int below = 0;
             if (published.ok() && kind == Downloader.Kind.VIDEO) {
                 DashSave.ReadBack holds = DashSave.savedFormat(file);
                 refused = holds.refused;
@@ -1050,6 +1093,7 @@ public final class MediaDownload {
                         info(() -> "the save measures " + savedShortSide + "p, below the manifest's " + shown
                             + ", the best it offers within the Download quality");
                         lower = noticeablyLower(savedShortSide, better.shortSide());
+                        if (lower) below = better.shortSide();
                     }
                     // A file the phone couldn't read back measures 0, never a shortfall. A track
                     // above the ceiling isn't a real alternative for this setting, whatever its
@@ -1061,10 +1105,11 @@ public final class MediaDownload {
                             && writable.quality() <= quality.ceiling
                             && writable.shortSide() - savedShortSide > 16) {
                         lower = true;
+                        below = writable.shortSide();
                     }
                 }
             }
-            Downloader.Result saved = published.ok() && lower ? published.lower() : published;
+            Downloader.Result saved = published.ok() && lower ? published.lowerThan(below) : published;
             return (refused ? saved.refused() : saved).picture(picture);
         } catch (Throwable t) {
             // Only a work file that couldn't be made is known to be the storage's doing.
@@ -1281,7 +1326,8 @@ public final class MediaDownload {
         Downloader.Result result = dashJob(application, video, audio, transcodeVideo, reencodeSound, lengthUs, fallback,
             quality).run(writer, progress);
         boolean lower = better != null && noticeablyLower(picture(video, quality), better.shortSide());
-        return result.ok() && lower ? result.lower() : result;
+        if (!result.ok()) return result;
+        return lower ? result.lowerThan(better.shortSide()) : belowPicked(result, quality, urls, tracks);
     }
 
     /**
@@ -1347,7 +1393,9 @@ public final class MediaDownload {
         return (writer, progress) -> {
             Downloader.Result result = DashSave.save(application, video, audio, transcodeVideo, reencodeSound,
                 lengthUs, writer, policyFor(application), cap(), progress);
-            if (result.ok() || fallback == null || result.status == Downloader.Status.CANCELLED) return result;
+            // The joined file holds [video]'s picture, which the toast can name (#747).
+            if (result.ok()) return result.picture > 0 ? result : result.picture(video.shortSide());
+            if (fallback == null || result.status == Downloader.Status.CANCELLED) return result;
             // A failed gallery publication is terminal. A fallback can repair a fetch or join,
             // but mustn't start another fetch after this save's publication state has failed.
             if (progress instanceof SaveControl.Save
@@ -1355,8 +1403,8 @@ public final class MediaDownload {
 
             DashManifest.Track better = better(java.util.Collections.singletonList(video),
                 RenditionPicker.qualityOf(fallback), quality);
-            failure(() -> "the DASH save ended with " + result + ", saving " + describe(fallback) + belowNote(better),
-                null);
+            failure(() -> "the DASH save ended with " + result + (result.cause == null ? "" : ", cause " + result.cause)
+                + ", saving " + describe(fallback) + belowNote(better), null);
             Downloader.Result saved = saveFile(application, fallback, Downloader.Kind.VIDEO,
                 "the DASH save ended with " + result, java.util.Collections.singletonList(video), video, quality,
                 writer, progress);
@@ -1485,7 +1533,7 @@ public final class MediaDownload {
                         save.failed(result.cause);
                     }
                     String text = message(application, result.status, result.cause, writer.savedLocation(),
-                        result.lower, result.smaller);
+                        result.lower, result.smaller, result.picture, result.below);
                     boolean refused = result.ok() && result.refused && !compatibleSaves();
                     boolean carded = result.ok() && SaveControl.showCompleted(save, writer, refused ? text : null);
                     boolean failed = !result.ok() && !cancelled;
@@ -1553,14 +1601,32 @@ public final class MediaDownload {
      */
     static String message(Context application, Downloader.Status status, Downloader.Cause cause, String location,
             boolean lower, int smaller) {
+        return message(application, status, cause, location, lower, smaller, 0, 0);
+    }
+
+    /**
+     * As above, with [picture] the short side of the saved picture, such as 360, and [below] the
+     * one a [lower] save fell short of, such as 1080, or 0 when either isn't known: a lower save
+     * names both, so a 1080 pick that saved 360p says so (#747).
+     */
+    static String message(Context application, Downloader.Status status, Downloader.Cause cause, String location,
+            boolean lower, int smaller, int picture, int below) {
         switch (status) {
             case OK:
                 if (smaller > 0) {
-                    String picture = smaller + "p";
+                    String quality = smaller + "p";
                     return location == null
-                        ? L10n.f(application, "Saved to the gallery at %1$s, under 512 MB", picture)
+                        ? L10n.f(application, "Saved to the gallery at %1$s, under 512 MB", quality)
                         : L10n.f(application, "Saved at %2$s, under 512 MB, to %1$s",
-                            L10n.isolate(location), picture);
+                            L10n.isolate(location), quality);
+                }
+                if (lower && picture > 0 && below > picture) {
+                    String saved = picture + "p";
+                    String wanted = below + "p";
+                    return location == null
+                        ? L10n.f(application, "Saved to the gallery at %1$s, not %2$s", saved, wanted)
+                        : L10n.f(application, "Saved at %2$s, not %3$s, to %1$s", L10n.isolate(location), saved,
+                            wanted);
                 }
                 if (lower) {
                     return location == null

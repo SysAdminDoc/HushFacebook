@@ -53,6 +53,9 @@ public class SaveTextL10nTest {
                 said.add(MediaDownload.message(context, status, null, "Movies/Facebook", lower));
             }
         }
+        // A lower save that names the quality it saved and the one it fell short of (#747).
+        said.add(MediaDownload.message(context, Downloader.Status.OK, null, null, true, 0, 360, 1080));
+        said.add(MediaDownload.message(context, Downloader.Status.OK, null, "Movies/Facebook", true, 0, 360, 1080));
         // Why a save failed, as its toast and the last save on the Downloads page word it.
         for (Downloader.Cause cause : Downloader.Cause.values()) {
             said.add(MediaDownload.message(context, Downloader.Status.WRITE_ERROR, cause, null, false));

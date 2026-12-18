@@ -1575,6 +1575,10 @@ Saved at %2$s, under 512 MB, to %1$s	حُفظ بـ%2$s دون 512 ميغاباي
 Saved to %1$s in lower quality	حُفظ في %1$s بجودة أقل
 Saved to the gallery	محفوظ إلى المعرض
 Saved to the gallery at %1$s, under 512 MB	حُفظ في المعرض بـ%1$s، دون 512 ميغابايت
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	حُفظ بـ%2$s بدل %3$s في %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	حُفظ في المعرض بـ%1$s بدل %2$s
 Saved to the gallery in lower quality	حُفظ في المعرض بجودة أقل
 Saved videos will be named %1$s.	الفيديوهات المحفوظة ستُسمى %1$s.
 Saved, but WhatsApp and some editors may not accept it	تم الحفظ، لكن WhatsApp وبعض المحررات قد لا تقبله

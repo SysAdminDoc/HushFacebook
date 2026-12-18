@@ -50,6 +50,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -728,8 +729,10 @@ public class MediaSaveTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
 
         assertEquals(1, gallery.inserts.size());
+        // #747: the toast names the quality saved and the one it fell short of, not just "lower quality".
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality"));
+        assertTrue(toast, toast.startsWith("Saved at 360p, not 1080p, to ")
+                || toast.equals("Saved to the gallery at 360p, not 1080p"));
         String report = LogBufferManager.buildExportText();
         assertTrue(report, report.contains("below the manifest's video/mp4 avc1.64001f 1080x1920 3000kbps 1080p, "
                 + "the best it offers within the Download quality"));
@@ -916,7 +919,8 @@ public class MediaSaveTest {
 
         assertEquals(1, gallery.inserts.size());
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality"));
+        assertTrue(toast, toast.startsWith("Saved at 360p, not 1080p, to ")
+                || toast.equals("Saved to the gallery at 360p, not 1080p"));
         String report = LogBufferManager.buildExportText();
         assertTrue("the report now measures the saved file instead of trusting the address it was fetched from",
                 report.contains("below the manifest's video/mp4 vp09.00.40.08 1080x1920 2000kbps 1080p"));
@@ -955,7 +959,56 @@ public class MediaSaveTest {
 
         assertEquals(1, gallery.inserts.size());
         String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
-        assertTrue(toast, toast.startsWith("Saved to ") && toast.endsWith(" in lower quality"));
+        assertTrue(toast, toast.startsWith("Saved at 720p, not 1080p, to ")
+                || toast.equals("Saved to the gallery at 720p, not 1080p"));
+    }
+
+    /**
+     * #747: 1080 picked for a reel whose player held no DASH manifest, so only its single 360p file
+     * was on offer, and the save said only "Saved to". It names the quality saved and the one picked
+     * now, and the report says no larger file was offered. With a larger file above the quality
+     * picked, the toast says the same and the report says why that file was passed over.
+     */
+    @Test
+    public void aSingleFileBelowThePickedQualitySaysSo() throws InterruptedException {
+        byte[] body = mp4(4096);
+        serve("/clip_360p.mp4", "video/mp4", body, body.length);
+        serve("/clip_1440p.mp4", "video/mp4", body, body.length);
+        int port = server.port();
+        MediaUrlPolicy measuring = new MediaUrlPolicy(host -> new InetAddress[] { InetAddress.getByName("10.9.8.7") }) {
+            @Override
+            Refusal refusal(URL url) {
+                if (url.getPath().equals("/clip_360p.mp4")) describeSavedVideoWorkFile(640, 360);
+                if (url.getHost().equals("127.0.0.1") && url.getPort() == port) return null;
+                return super.refusal(url);
+            }
+        };
+        MediaDownload.policyForTests = measuring;
+        Settings.DOWNLOAD_QUALITY.save(DownloadQuality.P1080);
+
+        Thread worker = MediaDownload.start(context, true, MediaDownload.fileJob(context, origin + "/clip_360p.mp4",
+                Collections.singletonList(origin + "/clip_360p.mp4")));
+        worker.join(30_000);
+        assertFalse("the save never finished", worker.isAlive());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        String toast = String.valueOf(ShadowToast.getTextOfLatestToast());
+        assertTrue(toast, toast.startsWith("Saved at 360p, not 1080p, to ")
+                || toast.equals("Saved to the gallery at 360p, not 1080p"));
+        String report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("below the 1080p picked, and no larger file was offered"));
+
+        ShadowToast.reset();
+        Shadows.shadowOf(context.getContentResolver()).registerOutputStream(gallery.videoUri(2),
+                new ByteArrayOutputStream());
+        Thread passedOver = MediaDownload.start(context, true, MediaDownload.fileJob(context, origin + "/clip_360p.mp4",
+                Arrays.asList(origin + "/clip_360p.mp4", origin + "/clip_1440p.mp4")));
+        passedOver.join(30_000);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        toast = String.valueOf(ShadowToast.getTextOfLatestToast());
+        assertTrue(toast, toast.startsWith("Saved at 360p, not 1080p, to ")
+                || toast.equals("Saved to the gallery at 360p, not 1080p"));
+        report = LogBufferManager.buildExportText();
+        assertTrue(report, report.contains("below the 1080p picked, and every larger file offered is above it"));
     }
 
     /**

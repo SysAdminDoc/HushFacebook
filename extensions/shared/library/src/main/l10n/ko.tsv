@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	낮은 화질로 갤러리에 저장됨
 Saved at %2$s, under 512 MB, to %1$s	%1$s에 %2$s 화질로 저장됨(512MB 미만)
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	갤러리에 %1$s 화질로 저장됨(512MB 미만)
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	%1$s에 %3$s 대신 %2$s 화질로 저장됨
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	갤러리에 %2$s 대신 %1$s 화질로 저장됨
 Saved. Restart Facebook to see the change.	저장했어요. Facebook을 다시 시작하세요.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	스위치와 다운로드 설정을 파일로 저장해서 백업하거나 다른 휴대폰으로 옮길 수 있어요. 일시 정지, 디버그 로그, 업데이트 확인은 포함되지 않아요.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.

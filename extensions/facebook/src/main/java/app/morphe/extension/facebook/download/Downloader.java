@@ -304,9 +304,15 @@ final class Downloader {
          * 0 when it isn't a video or the phone couldn't read it.
          */
         final int picture;
+        /**
+         * With [lower], the picture the save fell short of, such as 1080: the manifest's better
+         * track, the track whose DASH save failed, or the quality picked when nothing larger was on
+         * offer (#747). The toast names it beside [picture]. 0 when it isn't known.
+         */
+        final int below;
 
         private Result(Status status, Cause cause, String reason, String mime, boolean lower, boolean refused,
-                int smaller, int picture) {
+                int smaller, int picture, int below) {
             this.status = status;
             this.cause = cause;
             this.reason = reason;
@@ -315,10 +321,11 @@ final class Downloader {
             this.refused = refused;
             this.smaller = smaller;
             this.picture = picture;
+            this.below = below;
         }
 
         static Result ok(String mime) {
-            return new Result(Status.OK, null, null, mime, false, false, 0, 0);
+            return new Result(Status.OK, null, null, mime, false, false, 0, 0, 0);
         }
 
         /** A failure whose status says all the message needs. */
@@ -328,27 +335,32 @@ final class Downloader {
 
         /** A failure that knows more than its status says. */
         static Result fail(Status status, Cause cause, String reason) {
-            return new Result(status, cause, reason, null, false, false, 0, 0);
+            return new Result(status, cause, reason, null, false, false, 0, 0, 0);
         }
 
         /** This result, told that the saved picture is below the manifest's. */
         Result lower() {
-            return new Result(status, cause, reason, mime, true, refused, smaller, picture);
+            return new Result(status, cause, reason, mime, true, refused, smaller, picture, below);
+        }
+
+        /** This result, told that the saved picture is below [wanted], such as 1080 (#747). */
+        Result lowerThan(int wanted) {
+            return new Result(status, cause, reason, mime, true, refused, smaller, picture, wanted);
         }
 
         /** This result, told that the saved file holds a track other apps refuse. */
         Result refused() {
-            return new Result(status, cause, reason, mime, lower, true, smaller, picture);
+            return new Result(status, cause, reason, mime, lower, true, smaller, picture, below);
         }
 
         /** This result, told that it's the smaller file of [quality], saved because the pick was over the cap. */
         Result smaller(int quality) {
-            return new Result(status, cause, reason, mime, lower, refused, quality, picture);
+            return new Result(status, cause, reason, mime, lower, refused, quality, picture, below);
         }
 
         /** This result, told the short side of the picture its saved file measures. */
         Result picture(int shortSide) {
-            return new Result(status, cause, reason, mime, lower, refused, smaller, shortSide);
+            return new Result(status, cause, reason, mime, lower, refused, smaller, shortSide, below);
         }
 
         boolean ok() {
