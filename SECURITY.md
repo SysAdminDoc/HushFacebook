@@ -10,7 +10,7 @@ Leave out passwords, access tokens and cookies, and anything from your Facebook 
 
 ## Supported versions
 
-Fixes go into `main` and the next release. Hushfacebook supports one Facebook version at a time, the one the README names, so update the patches and Facebook before you report.
+Fixes go into `main` and the next release. Hushfacebook supports the Facebook builds the README names. That's the newest stable Facebook, often with the one before it for a while, plus one Facebook Lite build. Update the patches and Facebook before you report.
 
 ## Checking a download
 

@@ -32,6 +32,9 @@ The bundle uses Morphe patcher 2.9.0 and needs Morphe Manager 2.11.0 or newer. T
 | `extensions/facebook/src/main/java/app/morphe/extension/facebook/` | Java code that runs inside Facebook, including the settings screen and the runtime side of enabled features. |
 | `extensions/shared/library/src/main/java/app/morphe/extension/shared/` and `extensions/shared/library/src/main/l10n/` | Shared settings and preference types, translation tables, logging, diagnostics, and resource helpers. |
 | `extensions/facebook/src/main/AndroidManifest.xml` | A minimal extension manifest. Feature patches add any Facebook manifest changes they need. |
+| `patches/src/main/kotlin/app/morphe/patches/facebooklite/` and `extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/` | Facebook Lite's patches and the code they call inside Lite. Lite has its own target build and its own unit tests and lint. |
+| `helper/` | Hush Unpacker, the small Android app that turns Facebook's Android 9+ build, whose code sits in a compressed archive, into one the patcher can read, right on the phone. |
+| `scripts/superpack/` and `scripts/superpack-desktop/` | The decoder Java that Hush Unpacker and `scripts/superpack-unpack.ps1` run, and the PC decoder behind that script's `-Desktop`, which has a Gradle build of its own. |
 | `patches/src/test/kotlin/` | Patch structure tests and fixture tests that inspect real Facebook DEX. |
 | `extensions/facebook/src/test/` | Runtime tests. Android resources are enabled for these tests. |
 | `patches-list.json` | Generated patch catalog consumed by Morphe Manager. Regenerate it from the bundle instead of editing it by hand. |
