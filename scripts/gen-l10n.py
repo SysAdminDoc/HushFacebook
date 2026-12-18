@@ -69,8 +69,10 @@ HEADER = [
 # the new one, so the same table has to be reachable under both.
 ALIASES = {"in": "id", "id": "in", "iw": "he", "he": "iw", "ji": "yi", "yi": "ji"}
 
-# Both spellings a format string can use, numbered and bare.
-PLACEHOLDER = re.compile(r"%(?:\d+\$)?[a-zA-Z]")
+# Every placeholder String.format reads, numbered and bare, with its flags, width and precision
+# (%.1f, %02d, %,d), and the literal %%. The same syntax L10n.PLACEHOLDER keeps whole: the narrower
+# %(\d+\$)?[a-zA-Z] this used to be let a translation drop a %.1f unnoticed.
+PLACEHOLDER = re.compile(r"%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[a-zA-Z%]")
 
 COMMENT = "#"
 
@@ -130,6 +132,13 @@ def add(entries, english, translated, path, number):
     # unnumbered ones keep their order, because String.format fills them positionally.
     wanted = PLACEHOLDER.findall(plural_base(english))
     given = PLACEHOLDER.findall(translated)
+    # A literal %% takes no argument, so it may sit anywhere ("%%%1$d" in Turkish); only how
+    # many there are has to match.
+    if wanted.count("%%") != given.count("%%"):
+        sys.exit("%s:%d: %d literal %%%% became %d in: %s"
+                 % (path, number, wanted.count("%%"), given.count("%%"), english.replace("\n", "\\n")))
+    wanted = [p for p in wanted if p != "%%"]
+    given = [p for p in given if p != "%%"]
     all_numbered = all("$" in p for p in wanted) if wanted else False
     if all_numbered:
         if sorted(wanted) != sorted(given):
