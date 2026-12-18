@@ -38,6 +38,7 @@ import app.morphe.patches.facebook.misc.resignedtrust.fbnsSignersPatch
 import app.morphe.patches.facebook.misc.resignedtrust.ownSignersPatch
 import app.morphe.patches.facebook.notifications.pushDiagnosticsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.superclassChain
@@ -97,6 +98,26 @@ internal fun BytecodePatchContext.declaredInHierarchy(
                 method.parameterTypes.map { it.toString() } == parameters.toList()
         }
     } ?: throw PatchException("No class of $type's hierarchy declares $name(${parameters.joinToString("")})V")
+
+/**
+ * Calls the entry's onApplicationCreate before each return-void of the application's [onCreate],
+ * after Facebook's own startup: the application overrides registerActivityLifecycleCallbacks, and
+ * the override is only safe to call once Facebook has set itself up. Each call goes in at the
+ * return's label, so a branch that jumps straight to a return runs it too (590's one return is
+ * reached by falling through, but a build that jumps to it would otherwise skip the call).
+ */
+internal fun hookApplicationCreateReturns(onCreate: MutableMethod) {
+    val returns = onCreate.implementation!!.instructions.withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_VOID }
+        .map { it.index }
+    if (returns.isEmpty()) throw PatchException("${onCreate.definingClass}.onCreate never returns")
+    returns.asReversed().forEach { index ->
+        onCreate.addInstructionsAtControlFlowLabel(
+            index,
+            "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
+        )
+    }
+}
 
 /**
  * Makes the Hushfacebook screen reachable two ways. Inside Facebook, a long press on the Facebook
@@ -214,20 +235,7 @@ val settingsPatch = patch(
             classes
         }?.let { throw PatchException(it) }
 
-        // Before each return of the application's onCreate, after Facebook's own startup: the
-        // application overrides registerActivityLifecycleCallbacks, and the override is only safe
-        // to call once Facebook has set itself up.
-        val applicationOnCreate = declaredInHierarchy(FACEBOOK_APPLICATION, "onCreate")
-        val returns = applicationOnCreate.implementation!!.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-        if (returns.isEmpty()) throw PatchException("$FACEBOOK_APPLICATION.onCreate never returns")
-        returns.asReversed().forEach { index ->
-            applicationOnCreate.addInstruction(
-                index,
-                "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
-            )
-        }
+        hookApplicationCreateReturns(declaredInHierarchy(FACEBOOK_APPLICATION, "onCreate"))
 
         declaredInHierarchy(MAIN_TAB_ACTIVITY, "onCreate", "Landroid/os/Bundle;").addInstruction(
             0,
