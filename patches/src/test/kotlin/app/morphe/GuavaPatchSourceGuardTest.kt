@@ -13,16 +13,17 @@ import org.junit.Test
 class GuavaPatchSourceGuardTest {
     @Test
     fun patchSourcesDoNotImportGuavaDirectly() {
-        val root = File("patches/src/main")
-        if (!root.exists()) return
-        val violations = root.walk()
-            .filter { it.extension == "kt" || it.extension == "java" }
-            .flatMap { file ->
-                file.readLines()
-                    .filter { it.trimStart().startsWith("import com.google.common") }
-                    .map { "${file.relativeTo(root)}: ${it.trim()}" }
-            }
-            .toList()
+        // From the repository root, not the working directory: :patches:test runs in patches/,
+        // where a relative "patches/src/main" doesn't exist and the test read nothing.
+        val root = File(RepoFiles.root, "patches/src/main")
+        assertTrue("No patch sources at $root", root.isDirectory)
+        val sources = root.walk().filter { it.isFile && (it.extension == "kt" || it.extension == "java") }.toList()
+        assertTrue("No Kotlin or Java patch sources under $root", sources.isNotEmpty())
+        val violations = sources.flatMap { file ->
+            file.readLines()
+                .filter { it.trimStart().startsWith("import com.google.common") }
+                .map { "${file.relativeTo(root)}: ${it.trim()}" }
+        }
         assertTrue(
             "Patch sources import Guava directly. The bundle runs on Manager's Guava, " +
                 "which may be an older version than the compile classpath. Use the standard " +
