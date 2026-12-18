@@ -24,6 +24,8 @@ import app.morphe.patches.facebook.reels.arguments
 import app.morphe.patches.facebook.reels.resolveCalled
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.ControlFlow
+import app.morphe.util.RegisterLiveness
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.containsLiteralInstruction
 import app.morphe.util.executeBytecode
@@ -45,7 +47,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
-import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -143,6 +144,8 @@ val showFullPostTextPatch = patch(
         // Translate posts adds to this method too, and may have run first, so the place is read from it as it is now.
         val cut = textCut(method, wrappedCutOf(builder))
         val fold = findFold(cut.storyField)
+        // Found before anything changes, so a build without it is refused with the post's methods as they were.
+        val caption = findCaptionStart()
         // At the null check's label: 587's second cut reaches it by a goto.
         method.addInstructionsAtControlFlowLabel(
             cut.hookIndex,
@@ -166,7 +169,6 @@ val showFullPostTextPatch = patch(
                 invoke-static { v${fold.props}, v${fold.tapValue} }, $TAP
             """,
         )
-        val caption = findCaptionStart()
         mutableClassDefBy(caption.method.definingClass).findMutableMethodOf(caption.method).addInstructions(
             caption.index + 1,
             """
@@ -553,36 +555,6 @@ internal fun writes(instruction: Instruction, register: Int): Boolean {
         (instruction.opcode.setsWideRegister() && target + 1 == register)
 }
 
-/** Whether [instruction] reads or writes [register]. */
-private fun mentions(instruction: Instruction, register: Int): Boolean = when (instruction) {
-    is RegisterRangeInstruction -> register in instruction.startRegister until instruction.startRegister + instruction.registerCount
-    is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
-        instruction.registerF, instruction.registerG).take(instruction.registerCount).contains(register)
-    else -> (instruction as? OneRegisterInstruction)?.registerA == register ||
-        (instruction as? TwoRegisterInstruction)?.registerB == register ||
-        (instruction as? ThreeRegisterInstruction)?.registerC == register
-}
-
-/** The instructions that read the register they write. */
-private val READ_WRITES = setOf(
-    Opcode.CHECK_CAST,
-    Opcode.ADD_INT_2ADDR, Opcode.SUB_INT_2ADDR, Opcode.MUL_INT_2ADDR, Opcode.DIV_INT_2ADDR, Opcode.REM_INT_2ADDR,
-    Opcode.AND_INT_2ADDR, Opcode.OR_INT_2ADDR, Opcode.XOR_INT_2ADDR, Opcode.SHL_INT_2ADDR, Opcode.SHR_INT_2ADDR,
-    Opcode.USHR_INT_2ADDR, Opcode.ADD_LONG_2ADDR, Opcode.SUB_LONG_2ADDR, Opcode.MUL_LONG_2ADDR, Opcode.DIV_LONG_2ADDR,
-    Opcode.REM_LONG_2ADDR, Opcode.AND_LONG_2ADDR, Opcode.OR_LONG_2ADDR, Opcode.XOR_LONG_2ADDR, Opcode.SHL_LONG_2ADDR,
-    Opcode.SHR_LONG_2ADDR, Opcode.USHR_LONG_2ADDR, Opcode.ADD_FLOAT_2ADDR, Opcode.SUB_FLOAT_2ADDR,
-    Opcode.MUL_FLOAT_2ADDR, Opcode.DIV_FLOAT_2ADDR, Opcode.REM_FLOAT_2ADDR, Opcode.ADD_DOUBLE_2ADDR,
-    Opcode.SUB_DOUBLE_2ADDR, Opcode.MUL_DOUBLE_2ADDR, Opcode.DIV_DOUBLE_2ADDR, Opcode.REM_DOUBLE_2ADDR,
-)
-
-/** Whether [instruction] reads [register]: any mention but a plain write of it. */
-private fun reads(instruction: Instruction, register: Int): Boolean {
-    if (!mentions(instruction, register)) return false
-    if (!writes(instruction, register) || instruction.opcode in READ_WRITES) return true
-    return (instruction as? TwoRegisterInstruction)?.registerB == register ||
-        (instruction as? ThreeRegisterInstruction)?.registerC == register
-}
-
 /** Where control can go in [code]: each instruction's next ones, by index. */
 private class Flow(private val code: List<Instruction>, private val where: String) {
     private val addresses = code.runningFold(0) { address, instruction -> address + instruction.codeUnits }
@@ -626,19 +598,24 @@ private class Flow(private val code: List<Instruction>, private val where: Strin
 }
 
 /**
- * Refuses unless no way on from [index] reads [register] before writing it, so a hook may change it
- * right before [index] (or right after it, where [index] doesn't read it).
+ * Refuses unless no way on from [index] of [method] reads [register] before writing it, so a hook may
+ * change it right before [index] (or right after it, where [index] doesn't read it). The handlers of a
+ * try [index] sits in count as ways on: if it throws after the hook changed the register, the handler
+ * sees the hook's value. RegisterLiveness follows those handlers, which a plain walk of the branches
+ * doesn't.
  */
-private fun requireDeadAfter(code: List<Instruction>, index: Int, register: Int, where: String) {
-    val flow = Flow(code, where)
-    val seen = mutableSetOf<Int>()
-    val pending = ArrayDeque(flow.next(index))
-    while (pending.isNotEmpty()) {
-        val at = pending.removeFirst()
-        if (at >= code.size) refuse("$where runs off its end after its state is set")
-        if (!seen.add(at)) continue
-        if (reads(code[at], register)) refuse("$where uses v$register after its state is set")
-        if (!writes(code[at], register)) pending += flow.next(at)
+private fun requireDeadAfter(method: Method, index: Int, register: Int, where: String) {
+    val flow = try {
+        ControlFlow.of(method)
+    } catch (broken: IllegalArgumentException) {
+        refuse("$where can't be read: ${broken.message}")
+    }
+    val liveness = RegisterLiveness.of(method)
+    if (flow.normal[index].isEmpty() && flow.instructions[index].opcode.canContinue()) {
+        refuse("$where runs off its end after its state is set")
+    }
+    if ((flow.normal[index] + flow.exceptional[index]).any { register in liveness.liveInto(it) }) {
+        refuse("$where uses v$register after its state is set")
     }
 }
 
@@ -837,7 +814,7 @@ internal fun BytecodePatchContext.findFold(storyField: FieldReference): Fold {
     val firstWhere = "${first.definingClass}->${first.name}"
     val firstValue = (firstCode[firstIndex] as TwoRegisterInstruction).registerA
     if (firstIndex in Flow(firstCode, firstWhere).targets) refuse("$firstWhere jumps straight to where its first state is set")
-    requireDeadAfter(firstCode, firstIndex, firstValue, firstWhere)
+    requireDeadAfter(first, firstIndex, firstValue, firstWhere)
 
     val tapCode = tap.implementation!!.instructions.toList()
     val tapWhere = "${tap.definingClass}->${tap.name}"
@@ -851,7 +828,7 @@ internal fun BytecodePatchContext.findFold(storyField: FieldReference): Fold {
     if (written.isNotEmpty()) refuse("$tapWhere writes its post props' v$props again at $written")
     if (props == set.registerA || props == set.registerB) refuse("$tapWhere sets its state from its post props")
     if (tapIndex + 1 in Flow(tapCode, tapWhere).targets) refuse("$tapWhere jumps straight past where its state is set")
-    requireDeadAfter(tapCode, tapIndex, props, tapWhere)
+    requireDeadAfter(tap, tapIndex, props, tapWhere)
     if (props > 15 || set.registerA > 15) refuse("$tapWhere keeps its props v$props or state v${set.registerA} past v15")
     return Fold(first, firstIndex, firstValue, tap, tapIndex, set.registerA, props)
 }
