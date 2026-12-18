@@ -7,10 +7,18 @@ package app.morphe.extension.facebook.feed;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.OvalShape;
 import android.view.View;
 import android.view.ViewParent;
 
@@ -71,7 +79,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * {@link #NO_COUNT} button: the same icon at the same one face's size in a box one face wide, so it
  * isn't larger than the buttons with a count beside it (#541). It never takes its row's faces, which
  * stay where Facebook put them. With Blue Like on posts with no count on, it draws the face the
- * builders noted, the blue Like or the viewer's reaction, instead of the thumb (#541).
+ * builders noted, the blue Like or the viewer's reaction, instead of the thumb (#541). On a post
+ * nobody reacted to that face is Facebook's gray oval for no reaction, so the button draws
+ * Facebook's Like face ({@link #likeFace}), or the {@link BlueLike} drawn here when it has none.
  */
 public final class LikeButtonFaces {
     private LikeButtonFaces() {
@@ -92,6 +102,8 @@ public final class LikeButtonFaces {
     static final int UNKNOWN = 0;
     /** A Like button with no count beside it: a post nobody reacted to, or one whose count is hidden. */
     static final int NO_COUNT = -1;
+    /** The gray of the oval Facebook draws for a reaction it has no picture of (590 `LX/02pU;->A00`). */
+    static final int GRAY_OVAL = 0xFFE8EAEE;
     /** The GraphQL field of a top reaction edge that says how many people used it. */
     static final int REACTION_COUNT_KEY = "reaction_count".hashCode();
     /** The GraphQL field of a top reaction edge that marks it for the facepile, over any share. */
@@ -141,6 +153,23 @@ public final class LikeButtonFaces {
      */
     @Nullable
     public static Drawable glyph(Context context, Object icon) {
+        return null;
+    }
+
+    /** Facebook's Like face, for a button with no count: the patch's stub, or a test's (#541). */
+    interface LikeFace {
+        @Nullable
+        Drawable get();
+    }
+
+    static final LikeFace PATCHED_LIKE = LikeButtonFaces::likeFace;
+
+    /**
+     * Injection point, filled in by the patch: Facebook's face for Like, the one a counted post's
+     * button shows, or the gray oval Facebook hands out when it has no picture of it.
+     */
+    @Nullable
+    public static Drawable likeFace() {
         return null;
     }
 
@@ -346,6 +375,12 @@ public final class LikeButtonFaces {
     /** {@link #facesFor}, with Facebook's thumb drawn through [glyphs]: the patch's helper, or a test's. */
     @Nullable
     static Drawable facesDrawnWith(@Nullable Object icon, @Nullable String text, Glyphs glyphs) {
+        return facesDrawnWithLike(icon, text, glyphs, PATCHED_LIKE);
+    }
+
+    /** {@link #facesDrawnWith}, with Facebook's Like face read through [like]: the patch's stub, or a test's. */
+    @Nullable
+    static Drawable facesDrawnWithLike(@Nullable Object icon, @Nullable String text, Glyphs glyphs, LikeFace like) {
         try {
             if (icon == null || !on()) return null;
             Drawable face;
@@ -357,11 +392,37 @@ public final class LikeButtonFaces {
             boolean counted = hasCount(text);
             // Blue Like on posts with no count (#541): the face it noted goes before Facebook's thumb.
             boolean faceFirst = !counted && Settings.LIKE_FACE_WITHOUT_COUNT.get();
-            return new Faces(face, counted ? countOf(icon) : NO_COUNT, icon, glyphs, faceFirst);
+            Drawable shown = faceFirst ? noCountFace(face, like) : null;
+            return new Faces(face, counted ? countOf(icon) : NO_COUNT, icon, glyphs, faceFirst, shown);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, BUTTON, failure);
             return null;
         }
+    }
+
+    /**
+     * The face a button with no count draws with Blue Like on posts with no count on: the one its
+     * builders noted, unless that's Facebook's gray oval, which is what a post nobody reacted to
+     * notes, since Facebook has no picture for no reaction (#541). Then Facebook's Like face from
+     * [like], and when Facebook has no picture of that either, the {@link BlueLike} drawn here.
+     */
+    @NonNull
+    static Drawable noCountFace(@Nullable Drawable noted, LikeFace like) {
+        if (noted != null && !isGrayOval(noted)) return noted;
+        Drawable face = null;
+        try {
+            face = like.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, BUTTON, failure);
+        }
+        return face != null && !isGrayOval(face) ? face : new BlueLike();
+    }
+
+    /** Whether [face] is Facebook's stand-in for a reaction it has no picture of: a plain oval in {@link #GRAY_OVAL}. */
+    static boolean isGrayOval(Drawable face) {
+        if (!(face instanceof ShapeDrawable)) return false;
+        ShapeDrawable shape = (ShapeDrawable) face;
+        return shape.getShape() instanceof OvalShape && shape.getPaint().getColor() == GRAY_OVAL;
     }
 
     /**
@@ -546,8 +607,18 @@ public final class LikeButtonFaces {
 
         Faces(@Nullable Drawable source, int faces, @Nullable Object icon, @Nullable Glyphs glyphs,
                 boolean faceFirst) {
+            this(source, faces, icon, glyphs, faceFirst, null);
+        }
+
+        /**
+         * A button noting [source], drawing [shown] in its place when that's given: the face a button
+         * with no count shows for a post nobody reacted to (#541). Equality still goes by [source],
+         * so a button drawn again keeps it.
+         */
+        Faces(@Nullable Drawable source, int faces, @Nullable Object icon, @Nullable Glyphs glyphs,
+                boolean faceFirst, @Nullable Drawable shown) {
             this.source = source;
-            this.face = own(source);
+            this.face = own(shown != null ? shown : source);
             this.faces = faces;
             this.icon = icon;
             this.glyphs = glyphs;
@@ -687,6 +758,75 @@ public final class LikeButtonFaces {
         public int hashCode() {
             return ((System.identityHashCode(source) * 31 + faces) * 31 + Objects.hashCode(icon)) * 31
                     + (faceFirst ? 1 : 0);
+        }
+    }
+
+    /**
+     * The blue Like face, drawn here: a blue disc, lighter at the top, with a white thumb up, for a
+     * button with no count when Facebook has no picture of the Like face to give (#541). Its thumb
+     * is drawn on a 24-unit square: a cuff on the left and the hand beside it, thumb raised.
+     */
+    static final class BlueLike extends Drawable {
+        /** The disc's blue at its top and bottom; the bottom is the blue Facebook writes a Like in. */
+        static final int TOP = 0xFF45A6FF;
+        static final int BOTTOM = 0xFF0866FF;
+
+        private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint thumb = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path hand = new Path();
+        private final RectF oval = new RectF();
+
+        BlueLike() {
+            disc.setColor(BOTTOM);
+            thumb.setColor(Color.WHITE);
+        }
+
+        @Override
+        protected void onBoundsChange(@NonNull Rect bounds) {
+            float side = Math.min(bounds.width(), bounds.height());
+            float left = bounds.exactCenterX() - side / 2;
+            float top = bounds.exactCenterY() - side / 2;
+            oval.set(left, top, left + side, top + side);
+            disc.setShader(new LinearGradient(0, top, 0, top + side, TOP, BOTTOM, Shader.TileMode.CLAMP));
+            float u = side / 24;
+            hand.reset();
+            hand.addRoundRect(new RectF(left + 5.5f * u, top + 10.5f * u, left + 8f * u, top + 17.5f * u),
+                    0.6f * u, 0.6f * u, Path.Direction.CW);
+            hand.moveTo(left + 9f * u, top + 10.5f * u);
+            hand.lineTo(left + 11.8f * u, top + 6.6f * u);
+            hand.quadTo(left + 12.5f * u, top + 5.6f * u, left + 13.4f * u, top + 6f * u);
+            hand.quadTo(left + 14.3f * u, top + 6.5f * u, left + 14f * u, top + 7.6f * u);
+            hand.lineTo(left + 13.5f * u, top + 9.6f * u);
+            hand.lineTo(left + 17f * u, top + 9.6f * u);
+            hand.quadTo(left + 18.6f * u, top + 9.7f * u, left + 18.4f * u, top + 11.3f * u);
+            hand.lineTo(left + 17.6f * u, top + 16.4f * u);
+            hand.quadTo(left + 17.4f * u, top + 17.5f * u, left + 16.2f * u, top + 17.5f * u);
+            hand.lineTo(left + 9f * u, top + 17.5f * u);
+            hand.close();
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            if (oval.isEmpty()) return;
+            canvas.drawOval(oval, disc);
+            canvas.drawPath(hand, thumb);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            disc.setAlpha(alpha);
+            thumb.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter filter) {
+            disc.setColorFilter(filter);
+            thumb.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 }

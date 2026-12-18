@@ -9,6 +9,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -142,6 +144,40 @@ internal const val DEPRECATED = "Lkotlin/Deprecated;"
 /** The name Facebook's theme resolver logs a color lookup under, kept in the resolver itself. */
 internal const val THEME_COLOR_LOOKUP = "fds_theme_resolver_get_color"
 private const val LIKE_FACE = "Show reactions on the Like button shows the Like face until a row's faces turn up"
+/** The extension's stub Facebook's Like face comes through, for a button with no count (#541). */
+internal const val FACES_LIKE = "$LIKE_BUTTON_FACES->likeFace()$DRAWABLE"
+/** Like's reaction id, which the reaction type's static Like is built with in every build. */
+internal const val LIKE_REACTION_ID = "1635855486666999"
+private const val BLUE_LIKE = "Blue Like on posts with no count draws its own blue Like when nobody reacted"
+
+/**
+ * The reaction type's static Like: the one static field of [reaction] its initializer sets after
+ * loading [LIKE_REACTION_ID] (590 `LX/02pU;->A0F`, 589 `LX/02w3;->A0F`). The others are no reaction
+ * and an unknown one. Null with why in [why].
+ */
+internal fun likeReaction(reaction: ClassDef, why: (String) -> Unit): FieldReference? {
+    val init = reaction.methods.firstOrNull { it.name == "<clinit>" }?.implementation
+        ?: return null.also { why("${reaction.type} has no static initializer") }
+    var sawLike = false
+    val likes = mutableListOf<FieldReference>()
+    for (instruction in init.instructions) {
+        val ref = (instruction as? ReferenceInstruction)?.reference
+        if (ref is StringReference && ref.string == LIKE_REACTION_ID) sawLike = true
+        if (instruction.opcode == Opcode.SPUT_OBJECT && ref is FieldReference && ref.definingClass == reaction.type &&
+            ref.type == reaction.type
+        ) {
+            if (sawLike) likes += ref
+            sawLike = false
+        }
+    }
+    val like = likes.singleOrNull()
+        ?: return null.also { why("expected one static ${reaction.type} set after \"$LIKE_REACTION_ID\", found ${likes.size}") }
+    val field = reaction.fields.firstOrNull { it.name == like.name && it.type == like.type }
+    if (!isPublic(reaction.accessFlags) || field == null || !isPublic(field.accessFlags)) {
+        return null.also { why("${like.smali()} isn't public") }
+    }
+    return like
+}
 
 /** What the Like button's plugin builds its look from, read off its own code. */
 internal class LikeLook(
@@ -827,6 +863,28 @@ private fun BytecodePatchContext.glyphDrawn(found: LikeLook, renderer: Method) {
 }
 
 /**
+ * The Like face the extension draws on a button with no count for a post nobody reacted to (#541):
+ * its stub asks the reaction type's static Like for its face, with the getter the look builders use.
+ * Without it the extension draws its own blue Like, and why is logged.
+ */
+private fun likeFaceDrawn(found: LikeLook) {
+    val warn = { why: String -> patchLog.warning("$PATCH: $why. $BLUE_LIKE") }
+    val reaction = classDefByOrNull(found.reaction) ?: return warn("${found.reaction} isn't in this build")
+    val like = likeReaction(reaction, warn) ?: return
+    val stub = mutableClassDefBy(LIKE_BUTTON_FACES).methods.singleOrNull { it.smali() == FACES_LIKE }
+        ?: return warn("the extension has no $FACES_LIKE")
+    stub.addInstructions(
+        0,
+        """
+            sget-object v0, ${like.smali()}
+            invoke-virtual { v0 }, ${found.face}
+            move-result-object v0
+            return-object v0
+        """,
+    )
+}
+
+/**
  * Show reactions on the Like button: the helpers and their calls in the plugin and the litho
  * footer, the swap in the button renderer's constructors, and the wider box in its drawing. A
  * build where any step finds something else gets none of it, and the reason is logged; the rest of
@@ -869,4 +927,5 @@ internal fun BytecodePatchContext.reactionsOnLikeButton() {
     widenFaces(box)
     facesCounted(found)
     glyphDrawn(found, renderer)
+    likeFaceDrawn(found)
 }

@@ -14,10 +14,16 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.OvalShape;
 import android.widget.FrameLayout;
 
 import com.facebook.graphql.model.GraphQLFeedback;
@@ -545,6 +551,93 @@ public class LikeButtonFacesTest {
         counted.setCallback(new Row().buttonHost);
         counted.draw(canvas);
         assertEquals("a button with a count lost the thumb it shows until its row's faces turn up", 2, thumb.drawn);
+    }
+
+    /** The blue at the bottom of the blue Like drawn when Facebook has no Like face to give: Facebook's own. */
+    private static final int FACEBOOK_BLUE = 0xFF0866FF;
+    /** Facebook's stand-in for a reaction it has no picture of, the gray of 590's `LX/02pU;->A00`. */
+    private static final int GRAY = 0xFFE8EAEE;
+
+    /** A canvas that keeps the colors of the ovals and paths drawn on it. */
+    private static final class ShapesCanvas extends Canvas {
+        final List<Integer> ovals = new ArrayList<>();
+        final List<Integer> paths = new ArrayList<>();
+
+        ShapesCanvas() {
+            super(Bitmap.createBitmap(60, 60, Bitmap.Config.ARGB_8888));
+        }
+
+        @Override
+        public void drawOval(RectF oval, Paint paint) {
+            ovals.add(paint.getColor());
+        }
+
+        @Override
+        public void drawPath(Path path, Paint paint) {
+            paths.add(paint.getColor());
+        }
+    }
+
+    /** Facebook's face for a reaction it has no picture of, made the way 590 makes it. */
+    private static ShapeDrawable grayOval() {
+        ShapeDrawable gray = new ShapeDrawable(new OvalShape());
+        gray.getPaint().setColor(GRAY);
+        return gray;
+    }
+
+    /**
+     * #541, pass 32 on the S22 (590): with Blue Like on posts with no count on, a post nobody reacted
+     * to drew a flat gray disc (232, 234, 238) on its Like button. The face its builders noted is the
+     * one for no reaction, and Facebook has no picture of that, so it hands back a gray oval. Such a
+     * button draws Facebook's Like face instead, and when Facebook has none to give either, a blue Like
+     * of its own. A post the viewer reacted to keeps that face.
+     */
+    @Test
+    public void blueLikeOnAPostNobodyReactedToDrawsLikeInsteadOfAGrayDisc() {
+        Settings.REACTIONS_ON_LIKE_BUTTON.save(true);
+        Settings.LIKE_FACE_WITHOUT_COUNT.save(true);
+        Glyph icon = new Glyph("nobody");
+        LikeButtonFaces.remember(icon, grayOval());
+        Face thumb = new Face();
+        Face like = new Face();
+        LikeButtonFaces.Glyphs glyphs = (context, drawn) -> thumb;
+        Row row = new Row();
+        Rect box = new Rect(0, 0, Math.round(56 * 0.8f), 56);
+
+        Drawable liked = LikeButtonFaces.facesDrawnWithLike(icon, "Like", glyphs, () -> like);
+        liked.setBounds(box);
+        liked.setCallback(row.buttonHost);
+        ShapesCanvas drawn = new ShapesCanvas();
+        liked.draw(drawn);
+        assertEquals("a post nobody reacted to didn't draw Facebook's Like face", 1, like.drawn);
+        assertEquals("the Like face on a button with no count isn't one face's size", 45, like.getBounds().width());
+        assertFalse("a post nobody reacted to drew Facebook's gray disc", drawn.ovals.contains(GRAY));
+        assertEquals("the same button drawn again isn't equal, so it's swapped on every render", liked,
+                LikeButtonFaces.facesDrawnWithLike(icon, "Like", glyphs, () -> like));
+
+        // Facebook with no picture of Like either: nothing, or its gray oval again. The blue Like then.
+        LikeButtonFaces.LikeFace[] missing = {() -> null, LikeButtonFacesTest::grayOval};
+        for (LikeButtonFaces.LikeFace none : missing) {
+            Drawable blue = LikeButtonFaces.facesDrawnWithLike(icon, "", glyphs, none);
+            blue.setBounds(box);
+            blue.setCallback(row.buttonHost);
+            ShapesCanvas shapes = new ShapesCanvas();
+            blue.draw(shapes);
+            assertEquals("with no Like face to give, the button didn't draw one blue disc",
+                    Arrays.asList(FACEBOOK_BLUE), shapes.ovals);
+            assertEquals("the blue Like has no white thumb", Arrays.asList(Color.WHITE), shapes.paths);
+        }
+        assertEquals("a button with no count drew Facebook's thumb", 0, thumb.drawn);
+
+        Glyph loved = new Glyph("loved");
+        Face love = new Face();
+        LikeButtonFaces.remember(loved, love);
+        Drawable own = LikeButtonFaces.facesDrawnWithLike(loved, "", glyphs, () -> like);
+        own.setBounds(box);
+        own.setCallback(row.buttonHost);
+        own.draw(new ShapesCanvas());
+        assertEquals("the viewer's own reaction gave way to Like", 1, love.drawn);
+        assertEquals("a post the viewer reacted to drew Like too", 1, like.drawn);
     }
 
     @Test
