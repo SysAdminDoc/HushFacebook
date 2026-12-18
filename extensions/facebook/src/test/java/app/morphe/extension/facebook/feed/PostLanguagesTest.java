@@ -223,6 +223,30 @@ public class PostLanguagesTest {
         Utils.awaitBackgroundTasksForTests();
     }
 
+    /**
+     * A post's texts share one wait: two the classifier is stuck on cost the main thread one post's
+     * wait, not one each, even with the window's budget to spare.
+     */
+    @Test
+    public void aPostsTextsShareOneWait() throws Exception {
+        CountDownLatch answer = new CountDownLatch(1);
+        PostLanguages.detectorForTests(text -> {
+            awaitQuietly(answer);
+            return null;
+        }, false);
+        PostLanguages.waitForTests(300, 5000);
+        long began = System.nanoTime();
+        try {
+            assertEquals(PostLanguages.NOT_YET, PostLanguages.judge(Arrays.asList(
+                    "Mañana vamos al mercado con mis amigos", "We're going to the market tomorrow"), "en"));
+        } finally {
+            answer.countDown();
+        }
+        long waitedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - began);
+        assertTrue("one 300 ms wait for the post, two would be 600: " + waitedMillis, waitedMillis < 500);
+        Utils.awaitBackgroundTasksForTests();
+    }
+
     private static void awaitQuietly(CountDownLatch latch) {
         try {
             latch.await(10, TimeUnit.SECONDS);

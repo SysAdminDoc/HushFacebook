@@ -117,14 +117,17 @@ public final class PostLanguages {
         if (samples.isEmpty()) return TOO_SHORT;
 
         boolean mainThread = Utils.isCurrentlyOnMainThread() && !mainThreadWaitsForTests;
-        // Every text a worker has to guess starts now, so the main thread's waits overlap.
+        // Every text a worker has to guess starts now, so the main thread's waits overlap, and they
+        // all share one deadline: a post with three texts waits no longer than a post with one.
+        long deadline = 0;
         if (mainThread) {
             for (String sample : samples) start(sample);
+            deadline = System.nanoTime() + waitNanos;
         }
         boolean other = false;
         boolean waiting = false;
         for (String sample : samples) {
-            String language = mainThread ? awaitBriefly(sample) : guessHere(sample);
+            String language = mainThread ? awaitBriefly(sample, deadline) : guessHere(sample);
             if (language == null) {
                 waiting = true;
             } else if (!language.isEmpty()) {
@@ -216,18 +219,19 @@ public final class PostLanguages {
 
     /**
      * The guess for [sample] on the main thread: remembered, or a worker's when it's ready within
-     * the wait this pass allows, otherwise null and the post stays. Facebook builds each post into
-     * the feed once, so a guess that's ready only afterwards is never used for it.
+     * the wait this pass allows (what's left until the post's [deadline], within the window's
+     * budget), otherwise null and the post stays. Facebook builds each post into the feed once, so a
+     * guess that's ready only afterwards is never used for it.
      */
     @Nullable
-    private static String awaitBriefly(String sample) {
+    private static String awaitBriefly(String sample, long deadline) {
         String known = guesses.get(sample);
         if (known != null) return known;
         Future<String> running = start(sample);
         if (running == null) return guesses.get(sample);
         long began = System.nanoTime();
         try {
-            return running.get(allowedWaitNanos(), TimeUnit.NANOSECONDS);
+            return running.get(allowedWaitNanos(deadline - began), TimeUnit.NANOSECONDS);
         } catch (TimeoutException late) {
             return null;
         } catch (InterruptedException interrupted) {
@@ -240,14 +244,17 @@ public final class PostLanguages {
         }
     }
 
-    /** How long the main thread may wait now: one wait's cap, less what this window already spent. */
-    private static synchronized long allowedWaitNanos() {
+    /**
+     * How long the main thread may wait now: what's [left] of the post's wait, and no more than
+     * this window's budget has left.
+     */
+    private static synchronized long allowedWaitNanos(long left) {
         long now = System.nanoTime();
         if (now - windowStartNanos >= WINDOW_NANOS) {
             windowStartNanos = now;
             waitedNanos = 0;
         }
-        return Math.max(0, Math.min(waitNanos, windowBudgetNanos - waitedNanos));
+        return Math.max(0, Math.min(left, windowBudgetNanos - waitedNanos));
     }
 
     private static synchronized void waited(long nanos) {
@@ -311,8 +318,13 @@ public final class PostLanguages {
      * a quick guess doesn't depend on how fast a loaded machine starts a worker.
      */
     static void waitForTests(long millis) {
-        waitNanos = TimeUnit.MILLISECONDS.toNanos(millis);
-        windowBudgetNanos = waitNanos;
+        waitForTests(millis, millis);
+    }
+
+    /** For tests: how long the main thread may wait for one post, and over each window. */
+    static void waitForTests(long postMillis, long windowMillis) {
+        waitNanos = TimeUnit.MILLISECONDS.toNanos(postMillis);
+        windowBudgetNanos = TimeUnit.MILLISECONDS.toNanos(windowMillis);
     }
 
     /** For tests: forgets every guess and the main thread's waits so far, and restores the waits. */
