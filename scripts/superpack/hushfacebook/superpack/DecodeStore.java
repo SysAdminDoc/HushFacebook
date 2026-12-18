@@ -37,9 +37,25 @@ import java.util.function.Consumer;
  * <p>The Hush Unpacker app (helper/) calls {@link #decode} in its own process instead, and the
  * desktop decoder (scripts/superpack-desktop) hands {@link #decode(Natives, File, File, File,
  * Consumer)} the same library running under an ARM emulator, so every route makes the same checks.
+ *
+ * <p>The store's file name ends in the extension metadata.txt's {@code .superpack_extension} names
+ * (store.dex.spo for every build so far), and the library is told that extension: callers keep
+ * the store under the name its metadata gives it rather than assuming spo.
  */
 public final class DecodeStore {
+    private static final java.util.regex.Pattern EXTENSION = java.util.regex.Pattern.compile("[a-z0-9]{1,8}");
+
     private DecodeStore() {
+    }
+
+    /** The Superpack extension the store's file name ends in, which the library reads it as. */
+    static String storeExtension(File store) {
+        String name = store.getName();
+        String extension = name.substring(name.lastIndexOf('.') + 1);
+        if (name.lastIndexOf('.') < 0 || !EXTENSION.matcher(extension).matches()) {
+            refuse(name + " doesn't end in a Superpack extension");
+        }
+        return extension;
     }
 
     public static void main(String[] args) {
@@ -70,6 +86,7 @@ public final class DecodeStore {
 
     /** The same decode and checks, with the library's natives reached through {@code natives}. */
     public static boolean decode(Natives natives, File store, File metadata, File out, Consumer<String> log) throws Exception {
+        String extension = storeExtension(store);
         Map<String, String> want = readMetadata(metadata);
         if (want.isEmpty()) refuse("metadata lists no dex files");
         if (!out.mkdirs() && !out.isDirectory()) refuse("can't make " + out);
@@ -80,7 +97,7 @@ public final class DecodeStore {
         int bad = 0;
         byte[] chunk = new byte[1 << 20];
         try (InputStream in = new BufferedInputStream(new FileInputStream(store), 1 << 20)) {
-            long archive = natives.readArchive(in, "spo", 0L);
+            long archive = natives.readArchive(in, extension, 0L);
             if (archive == 0) refuse("the library didn't open the store");
             try {
                 while (!natives.isEmpty(archive)) {
@@ -155,7 +172,12 @@ public final class DecodeStore {
     private static boolean isDex(File file) throws Exception {
         byte[] head = new byte[4];
         try (InputStream in = new FileInputStream(file)) {
-            if (in.read(head) != 4) return false;
+            // read() may hand back fewer bytes than asked for without being at the end.
+            for (int at = 0; at < head.length; ) {
+                int count = in.read(head, at, head.length - at);
+                if (count < 0) return false;
+                at += count;
+            }
         }
         return head[0] == 'd' && head[1] == 'e' && head[2] == 'x' && head[3] == '\n';
     }

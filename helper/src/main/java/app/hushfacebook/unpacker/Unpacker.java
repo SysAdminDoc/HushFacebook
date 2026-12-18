@@ -74,6 +74,7 @@ final class Unpacker {
     String unpack(File input, File output) throws Exception {
         File apk = apkWithMetadata(input);
         File metadata = new File(work, "metadata.txt");
+        File store;
         try (ZipFile zip = new ZipFile(apk)) {
             copy(zip, zip.getEntry(METADATA), metadata);
             String text = new String(Files.readAllBytes(metadata.toPath()), StandardCharsets.UTF_8);
@@ -82,7 +83,8 @@ final class Unpacker {
             if (!extension.find()) throw new Refusal(R.string.no_store);
             ZipEntry storeEntry = zip.getEntry(DIR + "store-0.dex." + extension.group(1));
             if (storeEntry == null) throw new Refusal(R.string.no_store);
-            File store = new File(work, "store.dex.spo");
+            // Named with the metadata's extension, which DecodeStore hands the library.
+            store = new File(work, "store.dex." + extension.group(1));
             copy(zip, storeEntry, store);
             log.line("store-0.dex." + extension.group(1) + ", " + megabytes(store) + " MB");
         }
@@ -95,13 +97,13 @@ final class Unpacker {
         boolean verified;
         Files.write(marker.toPath(), abi.getBytes(StandardCharsets.UTF_8));
         try {
-            verified = DecodeStore.decode(library, new File(work, "store.dex.spo"), metadata, decoded, log::line);
+            verified = DecodeStore.decode(library, store, metadata, decoded, log::line);
         } finally {
             Files.deleteIfExists(marker.toPath());
         }
         if (!verified) throw new Refusal(R.string.not_verified);
         if (!apk.equals(input)) Files.deleteIfExists(apk.toPath());
-        Files.deleteIfExists(new File(work, "store.dex.spo").toPath());
+        Files.deleteIfExists(store.toPath());
 
         stage.now(R.string.status_writing);
         String summary = StorelessApk.convert(input, decoded, output);

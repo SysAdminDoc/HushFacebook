@@ -216,7 +216,8 @@ try {
     $metadataText = [IO.File]::ReadAllText($metadata)
     if ($metadataText -match '(?m)^\.root_relative\s*$') { throw "$InputPath already keeps its DEX files in the APK root; patch it as it is." }
     if ($metadataText -notmatch '(?m)^\.superpack_extension\s+([a-z0-9]{1,8})\s*$') { throw "$InputPath's metadata.txt names no Superpack store." }
-    $store = Join-Path $work 'store.dex.spo'
+    $storeName = "store.dex.$($Matches[1])"
+    $store = Join-Path $work $storeName
     Read-ZipEntry -Path $apk -Name "assets/secondary-program-dex-jars/store-0.dex.$($Matches[1])" -Target $store
 
     $library = Find-Library -Path $(if ($LibraryFrom) { $LibraryFrom } else { $InputPath }) -Abi $abi -WorkDir $work
@@ -243,11 +244,11 @@ try {
         Invoke-Adb shell "rm -rf $remote && mkdir -p $remote/out" | Out-Null
         Invoke-Adb push $decoder "$remote/decoder.jar" | Out-Null
         Invoke-Adb push $library "$remote/libsuperpack-jni.so" | Out-Null
-        Invoke-Adb push $store "$remote/store.dex.spo" | Out-Null
+        Invoke-Adb push $store "$remote/$storeName" | Out-Null
         Invoke-Adb push $metadata "$remote/metadata.txt" | Out-Null
         Invoke-Adb shell "chmod 0444 $remote/decoder.jar" | Out-Null
         # adb shell's own exit code is lost on some devices, so the command prints it.
-        $lines = @(& $Adb -s $Serial shell "app_process -cp $remote/decoder.jar /system/bin hushfacebook.superpack.DecodeStore $remote/libsuperpack-jni.so $remote/store.dex.spo $remote/metadata.txt $remote/out; echo EXIT=`$?" 2>&1 |
+        $lines = @(& $Adb -s $Serial shell "app_process -cp $remote/decoder.jar /system/bin hushfacebook.superpack.DecodeStore $remote/libsuperpack-jni.so $remote/$storeName $remote/metadata.txt $remote/out; echo EXIT=`$?" 2>&1 |
             ForEach-Object { "$_".TrimEnd() } | Where-Object { $_ })
         $exit = $lines | Where-Object { $_ -match '^EXIT=\d+$' } | Select-Object -Last 1
         $where = 'The device'
