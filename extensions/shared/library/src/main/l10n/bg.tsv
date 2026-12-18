@@ -2099,6 +2099,10 @@ Comments will open at half height.	Коментарите ще се отваря
 Comments will open where Facebook stops them.	Коментарите ще се отварят докъдето ги спира Facebook.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	Скриване на лентата на състоянието
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Reels да остават под камерата
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	При включено Скриване на лентата на състоянието разделът Reels спира под камерата на телефона, вместо да се качва зад нея.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Премахва лентата на състоянието на телефона, с часа и батерията, от главния екран на Facebook, така че приложението заема целия екран. Плъзни надолу от горния край, за да я видиш за момент.
 Center the feed on big screens	Центриране на новините на големи екрани

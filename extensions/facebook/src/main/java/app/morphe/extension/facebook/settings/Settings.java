@@ -4243,6 +4243,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_status_bar", FALSE);
 
     /**
+     * With the status bar hidden, the Reels tab stops below the phone's camera cutout, the notch or
+     * the punch hole, instead of running up under it (#745). Off by default, which keeps the reel
+     * at the top edge as before (#466). Asked each time Facebook pads the main screen for the
+     * status bar, which a change of tab asks for, so a change shows on the next visit to the tab.
+     */
+    public static final BooleanSetting REELS_BELOW_CAMERA =
+            new BooleanSetting("hushfacebook_reels_below_camera", FALSE, Setting.parent(HIDE_STATUS_BAR));
+
+    /**
      * On a tablet or an unfolded phone, the feed and the other lists on the main screen and the
      * page screen (Menu, profiles, groups, Pages) keep to a column down the middle instead of
      * stretching edge to edge (#531, {@link app.morphe.extension.facebook.navigation.CenteredFeed}).

@@ -2101,6 +2101,10 @@ Comments will open at half height.	留言將以半螢幕高度開啟。
 Comments will open where Facebook stops them.	留言將在 Facebook 預設的位置開啟。
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	隱藏狀態列
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Reels 保持在相機鏡頭下方
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	開啟隱藏狀態列後，Reels 分頁會停在手機相機鏡頭下方，不再延伸到鏡頭後面。
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	從 Facebook 主畫面移除顯示時間與電量的手機狀態列，讓應用程式使用整個螢幕。從頂端邊緣向下滑動可暫時顯示。
 Center the feed on big screens	在大螢幕將動態消息置中

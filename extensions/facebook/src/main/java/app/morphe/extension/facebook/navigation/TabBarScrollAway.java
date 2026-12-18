@@ -903,6 +903,8 @@ public final class TabBarScrollAway {
         if (ReelsStatusBar.wanted()) bits |= 1 << 7;
         if (Settings.ROUNDED_TAB_BAR.get()) bits |= 1 << 8;
         if (Settings.HIDE_REELS_TAB_BAR.get()) bits |= 1 << 9;
+        // The Reels list stops below the camera with the status bar hidden (#745), so it's shorter.
+        if (ReelsStatusBar.cameraKept()) bits |= 1 << 11;
         return bits;
     }
 

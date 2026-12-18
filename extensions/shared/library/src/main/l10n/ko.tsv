@@ -2099,6 +2099,10 @@ Comments will open at half height.	댓글이 절반 높이로 열려요.
 Comments will open where Facebook stops them.	댓글이 Facebook 기본 높이로 열려요.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	상태 표시줄 숨기기
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	릴스를 카메라 아래에 두기
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	상태 표시줄 숨기기가 켜져 있으면 릴스 탭이 휴대폰 카메라 뒤까지 올라가지 않고 카메라 아래에서 멈춥니다.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Facebook 기본 화면에서 시간과 배터리가 표시되는 휴대폰 상태 표시줄을 없애서 앱이 화면 전체를 써요. 잠시 보려면 화면 위쪽 끝에서 아래로 스와이프하세요.
 Center the feed on big screens	큰 화면에서 피드 가운데 정렬

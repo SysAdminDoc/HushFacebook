@@ -141,6 +141,15 @@ final class GlassSketches {
         p.feed(top + TOP_BAR + TAB_BAR + 2, HEIGHT);
     }
 
+    /** With the status bar hidden, a reel up under the camera, then stopping below it. */
+    static void reelsBelowCamera(Phone p, boolean on) {
+        float top = on ? STATUS : 0;
+        p.rect(0, 0, WIDTH, HEIGHT, 0, 0xFF000000);
+        p.rect(0, top, WIDTH, HEIGHT, 0, p.accent);
+        // The camera's punch hole.
+        p.rect(WIDTH / 2f - 4, STATUS / 2f - 4, WIDTH / 2f + 4, STATUS / 2f + 4, 4, 0xFF3A3B3C);
+    }
+
     /** The Reels tab's bars dark in light mode, then light like the other tabs. */
     static void lightReelsBars(Phone p, boolean on) {
         int bars = on ? 0xFFF0F2F5 : 0xFF18191A;

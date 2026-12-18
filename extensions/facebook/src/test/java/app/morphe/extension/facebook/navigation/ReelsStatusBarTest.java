@@ -35,6 +35,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.PatchFamily;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.ShimmerTitleTest;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -249,6 +250,60 @@ public class ReelsStatusBarTest {
         checks.check();
         assertEquals("a bar asked away", 0, HiddenStatusBar.topInset(content, BAR));
         assertFalse("its header needn't make room", ReelsStatusBar.closed());
+    }
+
+    /**
+     * #745: with the status bar hidden, the reel ran up under the camera's punch hole. Keep reels
+     * below the camera pads the Reels tab by the cutout's height instead, the other tabs keep the
+     * top edge, the switch off keeps #466's reel at the edge, and each tab change asks for the
+     * insets again so Facebook pads the main screen anew, see-through bars off included.
+     */
+    @Test
+    public void keepReelsBelowTheCameraPadsTheReelsTabByTheCutout() {
+        Settings.TRANSLUCENT_BARS.save(false);
+        ReelsStatusBar.cutoutForTests = 88;
+        Settings.HIDE_STATUS_BAR.save(true);
+        Settings.REELS_BELOW_CAMERA.save(true);
+        try {
+            HiddenStatusBar.Checks checks = HiddenStatusBar.attach(main.getWindow());
+            checks.check();
+            ReelsTabBarHidden.tabShown(tabBar, new FeedTab());
+            int askedOnHome = tabBar.asked;
+            assertEquals("Home keeps the top edge", 0, HiddenStatusBar.topInset(content, BAR));
+
+            ReelsTabBarHidden.tabShown(tabBar, new WatchTab());
+            assertEquals("the Reels tab asks for the insets again", askedOnHome + 1, tabBar.asked);
+            assertEquals("the reel stops below the camera", 88, HiddenStatusBar.topInset(content, BAR));
+            assertFalse("the header has nothing more to clear", ReelsStatusBar.closed());
+            String line = statusLine();
+            assertTrue(String.valueOf(line), line != null && line.contains(ReelsStatusBar.BELOW_CAMERA));
+
+            ReelsTabBarHidden.tabShown(tabBar, new FeedTab());
+            assertEquals("leaving the tab asks again", askedOnHome + 2, tabBar.asked);
+            assertEquals(0, HiddenStatusBar.topInset(content, BAR));
+
+            ReelsTabBarHidden.tabShown(tabBar, new WatchTab());
+            Settings.REELS_BELOW_CAMERA.save(false);
+            assertEquals("off, the reel runs up under the camera as before", 0, HiddenStatusBar.topInset(content, BAR));
+            Settings.REELS_BELOW_CAMERA.save(true);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertEquals("paused, Facebook's own inset", BAR, HiddenStatusBar.topInset(content, BAR));
+            PauseForTests.resume();
+            ReelsStatusBar.cutoutForTests = 0;
+            assertEquals("no cutout in the window, nothing to keep", 0, HiddenStatusBar.topInset(content, BAR));
+        } finally {
+            Settings.REELS_BELOW_CAMERA.resetToDefault();
+        }
+    }
+
+    @Test
+    public void keepReelsBelowTheCameraStartsOffUnderHideTheStatusBar() {
+        assertFalse(Settings.REELS_BELOW_CAMERA.get());
+        assertFalse("a change shows on the next visit to the tab", Settings.REELS_BELOW_CAMERA.rebootApp);
+        assertTrue(PatchFamily.BOTTOM_TAB_BAR.switches.contains(Settings.REELS_BELOW_CAMERA));
+        assertFalse("greyed out with the status bar shown", Settings.REELS_BELOW_CAMERA.isAvailable());
+        Settings.HIDE_STATUS_BAR.save(true);
+        assertTrue(Settings.REELS_BELOW_CAMERA.isAvailable());
     }
 
     @Test

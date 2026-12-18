@@ -2099,6 +2099,10 @@ Comments will open at half height.	Les commentaires s'ouvriront à mi-hauteur.
 Comments will open where Facebook stops them.	Les commentaires s'ouvriront là où Facebook les arrête.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	Masquer la barre d'état
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Garder les reels sous la caméra
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	Avec Masquer la barre d'état activé, l'onglet Reels s'arrête sous la caméra du téléphone au lieu de remonter derrière elle.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Retire la barre d'état du téléphone, avec l'heure et la batterie, de l'écran principal de Facebook, pour que l'appli ait tout l'écran. Balayez vers le bas depuis le bord supérieur pour la voir un instant.
 Center the feed on big screens	Centrer le fil sur grand écran

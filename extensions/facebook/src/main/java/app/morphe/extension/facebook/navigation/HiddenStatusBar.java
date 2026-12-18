@@ -103,9 +103,11 @@ public final class HiddenStatusBar {
      * moves up to the edge. A window opened over the main screen with a bar of its own, the comment
      * sheet over a reel, makes the main screen's insets report the bar again, and the answer stays
      * 0 while this asked the main screen's bar away: the sheet's window pads for its own bar, and
-     * the reel under it keeps its place. With the bar showing, the Reels tab can still close the
-     * strip so the reel runs up behind the bar ({@link ReelsStatusBar}, #466). Anything else keeps
-     * Facebook's inset, and so does a failure.
+     * the reel under it keeps its place. With the bar gone and Keep reels below the camera on, the
+     * Reels tab's answer is the camera cutout's height instead of 0, so the reel stops below the
+     * notch or punch hole ({@link ReelsStatusBar#belowCamera}, #745). With the bar showing, the
+     * Reels tab can still close the strip so the reel runs up behind the bar ({@link
+     * ReelsStatusBar}, #466). Anything else keeps Facebook's inset, and so does a failure.
      */
     public static int topInset(View content, int top) {
         int answer = inset(content, top);
@@ -133,7 +135,8 @@ public final class HiddenStatusBar {
                 }
                 if (topInset(top, screen, showing, askedAway(content, screen)) == 0) {
                     ReelsStatusBar.notClosed();
-                    return 0;
+                    // Keep reels below the camera: the Reels tab keeps the cutout's height (#745).
+                    return ReelsStatusBar.belowCamera(content);
                 }
             }
             return ReelsStatusBar.topInset(top, screen, content);

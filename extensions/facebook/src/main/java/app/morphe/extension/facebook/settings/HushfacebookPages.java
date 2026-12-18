@@ -334,6 +334,10 @@ final class HushfacebookPages {
             appearance.addPreference(toggle(context, Settings.HIDE_STATUS_BAR,
                     L10n.t("Takes the phone's status bar, with the time and battery, off Facebook's main screen, so "
                             + "the app gets the whole screen. Swipe down from the top edge to see it for a moment.")));
+            // Asked as Facebook pads the main screen for the status bar, which each tab change asks for (#745).
+            appearance.addPreference(toggle(context, Settings.REELS_BELOW_CAMERA,
+                    L10n.t("With Hide the status bar on, the Reels tab stops below the phone's camera instead of "
+                            + "running up under it.")));
             // Asked as the main screen lays itself out and gets its focus back, so a change shows
             // when these settings close (#531).
             appearance.addPreference(toggle(context, Settings.CENTER_FEED_ON_BIG_SCREENS,

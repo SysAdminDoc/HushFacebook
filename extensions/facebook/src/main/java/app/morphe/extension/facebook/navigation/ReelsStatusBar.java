@@ -7,6 +7,7 @@ package app.morphe.extension.facebook.navigation;
 import android.app.Activity;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
+import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -66,6 +67,10 @@ public final class ReelsStatusBar {
     private static volatile boolean seenScreen;
     /** The status bar's height, in place of the window's, for tests; -1 reads the window. */
     static volatile int statusBarForTests = -1;
+    /** The camera cutout's height, in place of the window's, for tests; -1 reads the window. */
+    static volatile int cutoutForTests = -1;
+    /** Counted each time the Reels tab keeps the camera cutout's height with the status bar hidden (#745). */
+    static final String BELOW_CAMERA = "Reels kept below the camera";
     /** The main screen's content view Facebook last padded for the status bar, and the top it was answered. */
     private static volatile WeakReference<View> padded = new WeakReference<>(null);
     private static volatile int lastAnswer = -1;
@@ -88,6 +93,42 @@ public final class ReelsStatusBar {
     static boolean wanted() {
         return Utils.settingsReady() && !Setting.isPaused() && Settings.TRANSLUCENT_BARS.get()
                 && Settings.BOTTOM_TAB_BAR.get();
+    }
+
+    /**
+     * Whether the switches keep the Reels tab below the camera cutout with the status bar hidden:
+     * Hide the status bar and Keep reels below the camera on, nothing paused (#745).
+     */
+    static boolean cameraKept() {
+        return Utils.settingsReady() && !Setting.isPaused() && Settings.HIDE_STATUS_BAR.get()
+                && Settings.REELS_BELOW_CAMERA.get();
+    }
+
+    /**
+     * The main screen's top inset once Hide the status bar has closed the strip, for [content]: the
+     * camera cutout's height while the Reels tab shows and Keep reels below the camera is on, so the
+     * reel stops below the notch or punch hole instead of running up under it (#745, from Reddit);
+     * otherwise 0, the reel at the top edge as #466 asked. Also 0 where the window doesn't reach the
+     * cutout, since Android keeps it below the camera there already. Each change of tab asks for
+     * the insets again ({@link #refresh}), so Facebook pads the main screen for the tab it shows.
+     */
+    static int belowCamera(View content) {
+        if (!reels || !cameraKept()) return 0;
+        int cutout = cutout(content);
+        if (cutout <= 0) return 0;
+        HookStatus.invoked(FAMILY);
+        HookStatus.bound(FAMILY, HOOK);
+        HookStatus.counted(FAMILY, BELOW_CAMERA);
+        return cutout;
+    }
+
+    /** How far the camera cutout reaches down into [view]'s window, in pixels, or 0 when it doesn't or Android can't say. */
+    static int cutout(View view) {
+        if (cutoutForTests >= 0) return cutoutForTests;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return 0;
+        WindowInsets insets = view.getRootWindowInsets();
+        DisplayCutout cutout = insets == null ? null : insets.getDisplayCutout();
+        return cutout == null ? 0 : Math.max(0, cutout.getSafeInsetTop());
     }
 
     /** Whether the strip behind the status bar is closed over the Reels tab now. */
@@ -153,7 +194,8 @@ public final class ReelsStatusBar {
      * the padding isn't hooked never asks every frame.
      */
     static void refresh(@Nullable View window) {
-        boolean now = reels && wanted();
+        // Keep reels below the camera pads the Reels tab apart from the others too (#745).
+        boolean now = reels && (wanted() || cameraKept());
         if (now == asked || window == null) return;
         asked = now;
         answered = false;
@@ -359,6 +401,7 @@ public final class ReelsStatusBar {
         screenRead = new WeakReference<>(null);
         seenScreen = false;
         statusBarForTests = -1;
+        cutoutForTests = -1;
         padded = new WeakReference<>(null);
         lastAnswer = -1;
         answered = true;

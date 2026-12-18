@@ -634,6 +634,7 @@ public final class SettingsBackup {
             Settings.ROUNDED_TAB_BAR,
             Settings.GLASS_TAB_BAR,
             Settings.HIDE_STATUS_BAR,
+            Settings.REELS_BELOW_CAMERA,
             Settings.CENTER_FEED_ON_BIG_SCREENS,
             Settings.LIGHT_REELS_TAB_BARS,
             Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
