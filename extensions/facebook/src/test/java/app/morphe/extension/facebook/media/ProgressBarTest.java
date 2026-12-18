@@ -1426,6 +1426,50 @@ public class ProgressBarTest {
         idle(ProgressBar.BAR_RELEASE_MS);
     }
 
+    /**
+     * #575: a press stops the bar's update, and the one run after the release can come while the seek
+     * is still landing or the scrubber is still marked as scrolling. It draws nothing, the update stops
+     * for good, and the time sat at 0:00 with the bar still. A release on a scrubber seen loading with a
+     * time label is watched like a load until its update draws, the stuck scroll ended from the second run.
+     */
+    @Test
+    public void aReleaseWhoseUpdateDrawsNothingRunsItAgainUntilItDraws() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        Object scrubber = new Object();
+        List<Object> runs = new ArrayList<>();
+        List<Object> ended = new ArrayList<>();
+        boolean[] draws = {true};
+        ProgressBar.updateAgainForTests = ran -> {
+            runs.add(ran);
+            if (draws[0]) ProgressBar.refreshesTime(label, bar);
+        };
+        ProgressBar.endScrollForTests = ran -> {
+            ended.add(ran);
+            return false;
+        };
+        ProgressBar.loads(label, scrubber, "a");
+        idle(ProgressBar.UPDATE_CHECK_MS + 10);
+        assertEquals("the load's update didn't draw at its first run", 1, runs.size());
+
+        draws[0] = false;
+        ProgressBar.barReleased(scrubber, bar);
+        idle(ProgressBar.BAR_RELEASE_MS + 10);
+        assertEquals(2, runs.size());
+        idle(2 * ProgressBar.UPDATE_CHECK_MS + 10);
+        assertEquals("an update that drew nothing after the release didn't run again", 4, runs.size());
+        assertEquals("the scroll wasn't ended for the release's second run", Collections.singletonList(scrubber), ended);
+
+        draws[0] = true;
+        idle(ProgressBar.UPDATE_CHECK_MS + 10);
+        int drew = runs.size();
+        idle(10 * ProgressBar.UPDATE_CHECK_MS);
+        assertEquals("the update ran on after it drew", drew, runs.size());
+        for (Object ran : runs) assertSame(scrubber, ran);
+    }
+
     private static SeekBar barAt(int progress) {
         SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
         bar.setMax(1000);

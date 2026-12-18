@@ -443,6 +443,8 @@ public final class ProgressBar {
         boolean loaded;
         /** Started by a load of the reel the scrubber's last load took, which nothing drew since (#632). */
         boolean reloaded;
+        /** Started as the bar was let go, by {@link #updateAfterRelease}, not by a reel taken (#575). */
+        boolean released;
 
         Watch(Object scrubber, @Nullable String reel) {
             this.scrubber = new WeakReference<>(scrubber);
@@ -1333,7 +1335,9 @@ public final class ProgressBar {
                 }
                 HookStatus.counted(FAMILY, UPDATE_AGAIN);
                 if (watch.runs == 1) {
-                    Logger.printDebug(() -> "Reel bar: nothing drew " + reelName(watch.reel) + " since Facebook handed over the bar, so its update runs again");
+                    Logger.printDebug(() -> watch.released
+                            ? "Reel bar: nothing drew since the bar was let go, so its update runs again"
+                            : "Reel bar: nothing drew " + reelName(watch.reel) + " since Facebook handed over the bar, so its update runs again");
                 }
                 // A list that never reported its scroll ended leaves the scrubber marked as hidden for
                 // it, and the update returns at once until that list scrolls again (#426).
@@ -1341,7 +1345,7 @@ public final class ProgressBar {
                     EndScroll ending = endScrollForTests;
                     if (ending != null ? ending.run(scrubber) : endScroll(scrubber)) {
                         HookStatus.counted(FAMILY, SCROLL_ENDED);
-                        Logger.printDebug(() -> "Reel bar: " + reelName(watch.reel) + " was still marked as scrolling, so the scroll is ended for it");
+                        Logger.printDebug(() -> "Reel bar: " + watched(watch) + " was still marked as scrolling, so the scroll is ended for it");
                     }
                 }
                 UpdateAgain forced = updateAgainForTests;
@@ -1357,6 +1361,11 @@ public final class ProgressBar {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel bar update again", failure);
         }
+    }
+
+    /** The reel a watch is for, as the debug lines name it; a watch from a release knows no reel. */
+    private static String watched(Watch watch) {
+        return watch.released && watch.reel == null ? "the reel" : reelName(watch.reel);
     }
 
     /**
@@ -1403,11 +1412,23 @@ public final class ProgressBar {
         }
     }
 
-    /** The run {@link #barReleased} leaves for later, unless a new press took over and its own release is still to come. */
+    /**
+     * The run {@link #barReleased} leaves for later, unless a new press took over and its own release
+     * is still to come. A run that draws nothing stops the update for good, as after a mount, so the
+     * bar and time sat at 0:00 while the video played on (#575). For a scrubber seen loading or
+     * mounting with its time label, the label is watched from here until the update draws, as
+     * {@link #mounts} watches it.
+     */
     private static void updateAfterRelease(Object scrubber, View bar) {
         try {
             if (bar.isPressed()) return;
             HookStatus.counted(FAMILY, BAR_RELEASE);
+            View label = labelOf(scrubber);
+            Watch running = label == null ? null : watches.get(label);
+            if (label != null && (running == null || running.scrubber.get() != scrubber)) {
+                Watch watch = watch(label, scrubber, null);
+                if (watch != null) watch.released = true;
+            }
             UpdateAgain forced = updateAgainForTests;
             if (forced != null) {
                 forced.run(scrubber);
@@ -1417,6 +1438,15 @@ public final class ProgressBar {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel bar release", failure);
         }
+    }
+
+    /** The time label [scrubber] last loaded or mounted with, or null for a scrubber not seen with one. */
+    @Nullable
+    private static View labelOf(Object scrubber) {
+        for (Map.Entry<View, WeakReference<Object>> entry : scrubbers.entrySet()) {
+            if (entry.getValue().get() == scrubber) return entry.getKey();
+        }
+        return null;
     }
 
     /**
@@ -1791,7 +1821,7 @@ public final class ProgressBar {
             // Facebook found the reel's position and length and moved the bar: the update draws.
             Watch watch = watches.remove(label);
             if (watch != null && watch.runs > 0) {
-                Logger.printDebug(() -> "Reel bar: " + reelName(watch.reel) + " drew after its update ran again " + watch.runs + " time(s)");
+                Logger.printDebug(() -> "Reel bar: " + watched(watch) + " drew after its update ran again " + watch.runs + " time(s)");
             }
             if (bar != null) {
                 sheetBars.put(bar, new WeakReference<>(label));
