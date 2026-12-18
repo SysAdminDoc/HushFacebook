@@ -160,6 +160,85 @@ public class ReelBarFollowTest {
         assertEquals((float) PAGE_HEIGHT - 1200, host.getTranslationY(), 0f);
     }
 
+    /**
+     * #738: a reel opened from the feed, its bar dragged, then a swipe to the next reel. Facebook never
+     * handed the scrubber the reel on screen, so the bar stood still over it and a press previewed the
+     * reel swiped away from. With no hand-over, load or mount a moment after a reel settles, the bar
+     * and its time are hidden, and the bar is back with the reel it holds.
+     */
+    @Test
+    public void aReelSettledWithNoHandOverHidesTheBarLeftOnTheLastOne() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(1400);
+        assertEquals("hidden before a late hand-over had its time", View.VISIBLE, line.getVisibility());
+        idle(200);
+        assertEquals("the bar of the reel swiped away from still shows", View.INVISIBLE, line.getVisibility());
+        assertEquals(View.INVISIBLE, label.getVisibility());
+        assertTrue(HookStatus.report().toString().contains("Reel bar hidden while it holds a reel swiped away from 1"));
+
+        drag(PAGE_HEIGHT);
+        assertEquals("the bar stayed hidden on its own reel", View.VISIBLE, line.getVisibility());
+    }
+
+    @Test
+    public void aHandOverAMomentAfterTheReelSettlesKeepsTheBarAndMakesThatReelItsOwn() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(400);
+        ReelBarFollow.handedOver(label, false);
+        idle(3000);
+        frame();
+        assertEquals(View.VISIBLE, line.getVisibility());
+
+        drag(PAGE_HEIGHT);
+        idle(1600);
+        assertEquals("the reel handed over isn't the bar's", View.INVISIBLE, line.getVisibility());
+    }
+
+    @Test
+    public void aHandOverDuringTheSwipeKeepsTheBar() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-1200);
+        ReelBarFollow.handedOver(label, false);
+        frame();
+        drag(-(PAGE_HEIGHT - 1200));
+        idle(3000);
+        frame();
+        assertEquals(View.VISIBLE, line.getVisibility());
+        assertFalse(HookStatus.report().toString().contains("swiped away from"));
+    }
+
+    @Test
+    public void aLoadAfterTheBarWasHiddenShowsItAgain() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(1600);
+        assertEquals(View.INVISIBLE, line.getVisibility());
+
+        ProgressBar.loads(label, new Object(), "b");
+        assertEquals(View.VISIBLE, line.getVisibility());
+        idle(1600);
+        frame();
+        assertEquals("the reel the load took isn't the bar's", View.VISIBLE, line.getVisibility());
+        ProgressBar.forgetWatchesForTests();
+    }
+
+    @Test
+    public void withTheSwitchOffNoBarIsHiddenForAReelSwipedTo() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-PAGE_HEIGHT);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        idle(3000);
+        assertEquals(View.VISIBLE, line.getVisibility());
+        assertEquals(View.VISIBLE, label.getVisibility());
+    }
+
     @Test
     public void facebooksOwnTranslationOfTheHostStays() {
         host.setTranslationY(-50);
@@ -604,6 +683,10 @@ public class ReelBarFollowTest {
 
     private void frame() {
         pager.getViewTreeObserver().dispatchOnPreDraw();
+    }
+
+    private static void idle(long ms) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));
     }
 
     private static void place(ViewGroup parent, View child, int left, int top, int right, int bottom) {

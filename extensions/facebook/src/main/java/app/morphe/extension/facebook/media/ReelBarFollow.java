@@ -66,6 +66,13 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * keeps over the scrubber, so the kept bar and its time drew over the ad's caption and its Ad chip.
  * While the bar is kept and Facebook handed the scrubber a reel it gave no bar, that reel's footer
  * is lifted clear of the time and the bar each frame ({@link ReelDetailsLift#room}).
+ *
+ * <p>Facebook can also leave the scrubber alone through a whole swipe: on a reel opened from the feed,
+ * after a drag of its bar, the next reel settled with no hand-over, and the bar stood still over it
+ * while a press previewed the reel swiped away from (#738). So each reel that settles in place gets
+ * {@link #STRANDED_MS} for Facebook's registry, a load or a mount of the scrubber, and with none the
+ * bar and its time are hidden ({@link ProgressBar#strandedOn}) until one comes or the bar's own reel
+ * is back in place.
  */
 final class ReelBarFollow {
     private static final String FAMILY = FamilyNames.PROGRESS_BAR;
@@ -84,6 +91,12 @@ final class ReelBarFollow {
     private static final int LEVELS_UP = 4;
     /** The list is one level inside the host's sibling on 585. */
     private static final int LEVELS_DOWN = 3;
+    /**
+     * How long after a reel settles on screen Facebook has to give the scrubber something before the
+     * bar is taken for one left on the reel swiped away from (#738). A hand-over that waits for the
+     * reel's player came within a second on the S22.
+     */
+    static final long STRANDED_MS = 1500;
 
     /** The labels being followed, the follows holding nothing but weak references. */
     private static final Map<View, Follow> follows = new WeakHashMap<>();
@@ -103,6 +116,20 @@ final class ReelBarFollow {
         if (label == null) return;
         noReels.remove(label);
         updated(label);
+        taken(label);
+    }
+
+    /**
+     * Facebook did something with the scrubber for the reel on screen: its registry picked it, or it
+     * loaded, took or mounted a reel. The reel settled on screen is then the bar's own (#738).
+     */
+    static void taken(@Nullable View label) {
+        try {
+            Follow follow = label == null ? null : follows.get(label);
+            if (follow != null) follow.taken();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
     }
 
     /** From each drawing update of the scrubber, many times a second, so anything already looked at ends here. */
@@ -128,7 +155,9 @@ final class ReelBarFollow {
             noBar.remove(label);
         }
         Follow follow = follows.get(label);
-        if (follow != null) follow.handed = true;
+        if (follow == null) return;
+        follow.handed = true;
+        follow.taken();
     }
 
     static void resetForTests() {
@@ -324,6 +353,16 @@ final class ReelBarFollow {
         private boolean told;
         /** The footer of a reel Facebook gave no bar, lifted clear of the kept bar. */
         private final ReelDetailsLift footer = ReelDetailsLift.footerRoom();
+        /** The page whose reel the scrubber holds, as far as the takes seen tell, and the page last settled on screen (#738). */
+        @Nullable
+        private WeakReference<View> ownPage;
+        @Nullable
+        private WeakReference<View> settledPage;
+        /** How many times Facebook did something with the scrubber, and how many of those the own page has seen. */
+        private int takes;
+        private int takesSeen;
+        /** Whether this follow had the bar hidden for holding a reel swiped away from. */
+        private boolean stranded;
 
         Follow(View label, View mover, ViewGroup pager) {
             heldLabel = new WeakReference<>(label);
@@ -463,6 +502,7 @@ final class ReelBarFollow {
                 if (child.getTop() == 0) {
                     heldPage = new WeakReference<>(child);
                     handed = false;
+                    settledOn(child);
                     return 0;
                 }
                 if (child == followed) {
@@ -481,6 +521,69 @@ final class ReelBarFollow {
                 }
             }
             return followed == null ? 0 : followed.getTop();
+        }
+
+        /**
+         * [page] sits in place this frame. A reel newly settled there with no take since the last one
+         * settled gets {@link #STRANDED_MS} for one before {@link #strandCheck}. The own page back in
+         * place brings a bar hidden for that back. A take during the swipe makes the page its own.
+         */
+        private void settledOn(View page) {
+            View before = settledPage == null ? null : settledPage.get();
+            if (page == before) return;
+            settledPage = new WeakReference<>(page);
+            View own = ownPage == null ? null : ownPage.get();
+            if (own == null || takes != takesSeen) {
+                own(page);
+                return;
+            }
+            if (page == own) {
+                View label = heldLabel.get();
+                if (stranded && label != null) ProgressBar.backOnItsReel(label);
+                stranded = false;
+                return;
+            }
+            WeakReference<View> settled = new WeakReference<>(page);
+            Utils.runOnMainThreadDelayed(() -> strandCheck(settled), STRANDED_MS);
+        }
+
+        private void own(View page) {
+            ownPage = new WeakReference<>(page);
+            takesSeen = takes;
+            stranded = false;
+        }
+
+        /** Facebook did something with the scrubber: a page settled in place right now is its own. */
+        void taken() {
+            takes++;
+            View settled = settledPage == null ? null : settledPage.get();
+            ViewGroup pager = heldPager.get();
+            if (settled != null && pager != null && settled.getParent() == pager && settled.getTop() == 0) own(settled);
+        }
+
+        /**
+         * {@link #STRANDED_MS} after [held] settled in place: still there, with nothing taken since,
+         * and not the own page, the scrubber still holds the reel swiped away from, so its bar and
+         * time are hidden ({@link ProgressBar#strandedOn}).
+         */
+        private void strandCheck(WeakReference<View> held) {
+            try {
+                View page = held.get();
+                View label = heldLabel.get();
+                ViewGroup pager = heldPager.get();
+                if (stopped || page == null || label == null || pager == null || follows.get(label) != this || !keeps()) return;
+                View settled = settledPage == null ? null : settledPage.get();
+                if (settled != page || page.getParent() != pager || page.getTop() != 0) return;
+                if (takes != takesSeen) {
+                    own(page);
+                    return;
+                }
+                View own = ownPage == null ? null : ownPage.get();
+                if (page == own || stranded) return;
+                stranded = ProgressBar.strandedOn(label, barBeside(label));
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, HOOK, failure);
+            }
         }
 
         /** Gives up on a viewer that's gone, so the label's next update looks again. */
