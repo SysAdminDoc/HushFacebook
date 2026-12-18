@@ -8,6 +8,7 @@ import static android.os.Looper.getMainLooper;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -169,10 +170,17 @@ public class FeedReelsRowTest {
      */
     static final class RowRecyclerView extends ViewGroup {
         final List<List<Integer>> touches = new ArrayList<>();
+        /** Every tile and the end card in row order, laid out or not. */
+        final List<View> all = new ArrayList<>();
         final int tiles;
         final int gap;
         final int endCard;
         int offset;
+        /**
+         * Lays out only the children that show from the next scroll on, the way a RecyclerView fills: one
+         * past the row's edge comes in as a scroll reaches it, and one scrolled off goes (#599).
+         */
+        boolean recycles;
 
         RowRecyclerView(Context context, int tiles, int gap, int endCard) {
             super(context);
@@ -200,6 +208,7 @@ public class FeedReelsRowTest {
             List<Integer> got = new ArrayList<>();
             touches.add(got);
             tile.setOnTouchListener((view, event) -> got.add(event.getActionMasked()));
+            all.add(tile);
             addView(tile);
         }
 
@@ -219,7 +228,7 @@ public class FeedReelsRowTest {
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             for (int i = 0; i < getChildCount(); i++) {
-                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(widthOf(i), MeasureSpec.EXACTLY),
+                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(widthOf(all.indexOf(getChildAt(i))), MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(TILE_H, MeasureSpec.EXACTLY));
             }
             setMeasuredDimension(getDefaultSize(0, widthSpec), getDefaultSize(0, heightSpec));
@@ -228,8 +237,26 @@ public class FeedReelsRowTest {
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             for (int i = 0; i < getChildCount(); i++) {
+                int index = all.indexOf(getChildAt(i));
+                int left = leftOf(index) - offset;
+                getChildAt(i).layout(left, 0, left + widthOf(index), TILE_H);
+            }
+        }
+
+        /** With [recycles], lays out the children that show and lets go of the rest. */
+        private void fill() {
+            for (int i = 0; i < all.size(); i++) {
+                View child = all.get(i);
                 int left = leftOf(i) - offset;
-                getChildAt(i).layout(left, 0, left + widthOf(i), TILE_H);
+                boolean shows = left < getWidth() && left + widthOf(i) > 0;
+                if (shows && child.getParent() != this) {
+                    addView(child);
+                    child.measure(MeasureSpec.makeMeasureSpec(widthOf(i), MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec(TILE_H, MeasureSpec.EXACTLY));
+                    child.layout(left, 0, left + widthOf(i), TILE_H);
+                } else if (!shows && child.getParent() == this) {
+                    removeView(child);
+                }
             }
         }
 
@@ -243,6 +270,7 @@ public class FeedReelsRowTest {
             int dx = Math.max(-offset, Math.min(x, contentWidth() - getWidth() - offset));
             offset += dx;
             for (int i = 0; i < getChildCount(); i++) getChildAt(i).offsetLeftAndRight(-dx);
+            if (recycles) fill();
         }
 
         private int slideBy;
@@ -633,6 +661,43 @@ public class FeedReelsRowTest {
         assertTrue("the row doesn't scroll on, nothing to check", feed.row.canScrollHorizontally(1));
         press(2);
         lastReelGoesOnToFacebook();
+    }
+
+    /**
+     * A RecyclerView lays out only what shows, so with the last reel's tile flush with the row's right
+     * edge the end card after it wasn't laid out: the row still scrolled on, the chain took the last
+     * reel for one with more after it, and a swipe up there closed the viewer onto the feed (#599 on
+     * 0.28.0, the reporter's recording). The press looks past the row's edge, and the row stays put.
+     */
+    @Test
+    public void anEndCardNotLaidOutYetStillEndsTheRow() {
+        openFeed(3, false, 0, TILE_W * 2 / 3);
+        feed.row.recycles = true;
+        int flush = 3 * TILE_W - feed.row.getWidth();
+        feed.row.scrollBy(flush, 0);
+        View last = feed.row.all.get(2);
+        assertEquals("the last reel's tile isn't flush with the row's edge", feed.row.getWidth(), last.getRight());
+        assertNotSame("the end card is laid out already", feed.row, feed.row.all.get(3).getParent());
+        assertTrue("the row doesn't scroll on, nothing to check", feed.row.canScrollHorizontally(1));
+        press(last, TILE_W / 2f);
+        assertEquals("the press left the row moved", flush, feed.row.offset);
+        assertNotSame("the press left the end card laid out", feed.row, feed.row.all.get(3).getParent());
+        lastReelGoesOnToFacebook();
+    }
+
+    /** The same row with a reel past the edge in place of the end card: the reel before it still goes on to that one. */
+    @Test
+    public void aReelNotLaidOutYetPastTheEdgeStillComesNext() {
+        openFeed(4);
+        feed.row.recycles = true;
+        int flush = 3 * TILE_W - feed.row.getWidth();
+        feed.row.scrollBy(flush, 0);
+        assertNotSame("the fourth tile is laid out already", feed.row, feed.row.all.get(3).getParent());
+        press(feed.row.all.get(2), TILE_W / 2f);
+        assertEquals("the press left the row moved", flush, feed.row.offset);
+        SavedChainTest.ReelsViewer viewer = playing(FEED, new Object());
+        swipeUp(viewer);
+        assertTrue("a swipe up on a reel with one after it stayed", viewer.isFinishing());
     }
 
     /** A swipe up on the reel the row's last tile opened, left to Facebook's viewer, which plays a suggested reel. */

@@ -264,6 +264,11 @@ public final class SavedChain {
         final WeakReference<View> before;
         @Nullable final String afterLabel;
         @Nullable final String beforeLabel;
+        /**
+         * In a row going sideways, whether the row's end card sat just past the row's edge as the card
+         * was pressed, with no tile laid out after the card ({@link #endCardPastEdge}, #599).
+         */
+        final boolean endPastEdge;
 
         Card(Activity page, ViewGroup list, View card, long at) {
             this.page = new WeakReference<>(page);
@@ -277,12 +282,20 @@ public final class SavedChain {
             row = inRow(list, card);
             View next = null;
             View previous = null;
+            boolean end = false;
             if (row) {
                 List<View> tiles = tiles(list, this);
                 int index = tiles.indexOf(card);
+                if (index >= 0 && index + 1 == tiles.size() && list.canScrollHorizontally(1) && !endCardAfter(list, this)) {
+                    end = endCardPastEdge(list, card, this);
+                    // The look past the edge laid the row out again.
+                    tiles = tiles(list, this);
+                    index = tiles.indexOf(card);
+                }
                 if (index >= 0 && index + 1 < tiles.size()) next = tiles.get(index + 1);
                 if (index > 0) previous = tiles.get(index - 1);
             }
+            endPastEdge = end;
             after = new WeakReference<>(next);
             before = new WeakReference<>(previous);
             afterLabel = labelOf(next);
@@ -714,16 +727,17 @@ public final class SavedChain {
 
     /**
      * Whether the feed's Reels row may hold a tile after the chain's: one is laid out past it, or the
-     * row still scrolls on to the right with no end card laid out past it (#599). The row's end card
-     * is no reel, so a tile with only that after it is the row's last. Saved always may, since only
-     * Saved back in front can tell what sits below the fold, and so may a row that's gone.
+     * row still scrolls on to the right with no end card laid out past it, nor found just past the
+     * row's edge as the tile was pressed (#599). The row's end card is no reel, so a tile with only
+     * that after it is the row's last. Saved always may, since only Saved back in front can tell what
+     * sits below the fold, and so may a row that's gone.
      */
     static boolean hasNext(Chain current) {
         Card card = current.card;
         if (!current.feed || !card.row) return true;
         ViewGroup list = card.list.get();
         if (list == null || nextTile(list, card) != null) return true;
-        return list.canScrollHorizontally(1) && !endCardAfter(list, card);
+        return list.canScrollHorizontally(1) && !endCardAfter(list, card) && !card.endPastEdge;
     }
 
     /**
@@ -1851,6 +1865,40 @@ public final class SavedChain {
             if (rowEnd(child, card)) return true;
         }
         return false;
+    }
+
+    /**
+     * Whether the child just past the edge of [list], a Reels row whose last tile laid out is [tile],
+     * is the row's end card ({@link #rowEnd}) rather than a reel (#599). A RecyclerView lays out only
+     * what shows, so with the last reel's tile flush with the row's edge the end card after it wasn't
+     * there to read: the row still scrolled on, the chain took the last reel for one with more after
+     * it, and a swipe up there closed the viewer onto the feed (0.28.0, the reporter's recording).
+     * This scrolls the row just far enough for the next child to be laid out (a RecyclerView fills
+     * inside scrollBy), reads it, and scrolls back by as far as the row moved, before anything draws.
+     * False when nothing comes into view.
+     */
+    static boolean endCardPastEdge(ViewGroup list, View tile, Card card) {
+        int edge = list.getWidth() - list.getPaddingRight();
+        int by = Math.max(1, tile.getRight() - edge + 1);
+        int before = tile.getLeft();
+        list.scrollBy(by, 0);
+        int moved = tile.getParent() == list ? before - tile.getLeft() : by;
+        try {
+            View next = null;
+            for (int i = 0; i < list.getChildCount(); i++) {
+                View child = list.getChildAt(i);
+                if (child == null || child == tile || child.getVisibility() != View.VISIBLE) continue;
+                if (Math.abs(child.getHeight() - card.height) > SAME_PX || child.getLeft() < tile.getRight() - SAME_PX) continue;
+                if (next == null || child.getLeft() < next.getLeft()) next = child;
+            }
+            boolean end = next != null && rowEnd(next, card);
+            boolean found = next != null;
+            Logger.printDebug(() -> ROW_HOOK + ": looked past the row's edge after the tile pressed, "
+                    + (end ? "the row's end card" : found ? "a reel" : "nothing") + " comes next");
+            return end;
+        } finally {
+            if (moved != 0) list.scrollBy(-moved, 0);
+        }
     }
 
     /**
