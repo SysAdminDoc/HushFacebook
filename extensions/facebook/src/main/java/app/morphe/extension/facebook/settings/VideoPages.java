@@ -661,7 +661,9 @@ final class VideoPages {
                 if (build.contains(PatchFamily.REEL_HOLD)) {
                     playback.addPreference(toggle(context, Settings.FEED_VIDEO_SPEED_BUTTON,
                             L10n.t("Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. "
-                                    + "Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.")));
+                                    + "Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.")
+                                    + " " + L10n.t("Facebook's full screen player gets it too, at its top right. "
+                                    + "With Keep the video speed on, the speed you pick stays for the next videos.")));
                 }
                 playback.addPreference(toggle(context, Settings.FEED_VIDEO_SEEK_BAR,
                         L10n.t("Shows a bar along the bottom of a feed video. Drag it and let go to jump to that point. Live videos and ads keep their own controls. "

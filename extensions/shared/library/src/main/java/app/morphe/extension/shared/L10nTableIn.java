@@ -18,7 +18,7 @@ final class L10nTableIn {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(5058);
+        Map<String, String> table = new HashMap<>(5060);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -1404,6 +1404,8 @@ final class L10nTableIn {
                 "Pilihan Facebook");
         table.put("Facebook's connections go through the proxy at %1$s.",
                 "Koneksi Facebook lewat proxy %1$s.");
+        table.put("Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.",
+                "Pemutar layar penuh Facebook juga mendapatkannya, di kanan atas. Jika \u201cPertahankan kecepatan video\u201d aktif, kecepatan yang kamu pilih tetap dipakai untuk video berikutnya.");
         table.put("Facebook's height",
                 "Tinggi Facebook");
         table.put("Facebook's logo stays at the top of Home. Type your own words to show them there.",
@@ -1414,11 +1416,11 @@ final class L10nTableIn {
                 "Milik Facebook sendiri");
         table.put("Facebook's own screen for security testing. It can make Facebook trust security certificates you installed, or send its data through a proxy (a go-between server). Hushfacebook doesn't change anything there.",
                 "Layar milik Facebook untuk pengujian keamanan. Layar ini bisa membuat Facebook memercayai sertifikat keamanan yang kamu pasang, atau mengirim datanya lewat proksi (server perantara). Hushfacebook tidak mengubah apa pun di sana.");
-        table.put("Facebook's own setting blocks it. Open Settings, Tab bar, Customize the bar and choose Hide next to Reels, which some accounts call Video. If neither is listed, choose the %1$s patch in Morphe Manager and patch again.",
-                "Pengaturan Facebook sendiri yang memblokirnya. Buka Pengaturan, Bilah tab, Sesuaikan bilah, lalu pilih Sembunyikan di samping Reels, yang di beberapa akun disebut Video. Jika keduanya tidak tercantum, pilih tambalan %1$s di Morphe Manager lalu tambal ulang.");
     }
 
     private static void fill11(Map<String, String> table) {
+        table.put("Facebook's own setting blocks it. Open Settings, Tab bar, Customize the bar and choose Hide next to Reels, which some accounts call Video. If neither is listed, choose the %1$s patch in Morphe Manager and patch again.",
+                "Pengaturan Facebook sendiri yang memblokirnya. Buka Pengaturan, Bilah tab, Sesuaikan bilah, lalu pilih Sembunyikan di samping Reels, yang di beberapa akun disebut Video. Jika keduanya tidak tercantum, pilih tambalan %1$s di Morphe Manager lalu tambal ulang.");
         table.put("Facebook's page asking you to allow Location Services, the one with Skip and Continue, doesn't show. Location you turn on yourself still works.",
                 "Layar Facebook yang memintamu mengizinkan Layanan Lokasi, yang ada Lewati dan Lanjutkan, tidak muncul. Lokasi yang kamu nyalakan sendiri tetap berfungsi.");
         table.put("Facebook's real number shows. Type digits to show your own.",
@@ -1537,11 +1539,11 @@ final class L10nTableIn {
                 "Teman");
         table.put("Friends no longer on your list",
                 "Teman yang tidak lagi ada di daftar Anda");
-        table.put("Friends shown",
-                "Teman yang ditampilkan");
     }
 
     private static void fill12(Map<String, String> table) {
+        table.put("Friends shown",
+                "Teman yang ditampilkan");
         table.put("From",
                 "Dari");
         table.put("From day",
@@ -1660,11 +1662,11 @@ final class L10nTableIn {
                 "Sembunyikan tombol GIF dan stiker");
         table.put("Hide Help and support",
                 "Sembunyikan \u201cBantuan & dukungan\u201d");
-        table.put("Hide Like on comments",
-                "Sembunyikan Suka di komentar");
     }
 
     private static void fill13(Map<String, String> table) {
+        table.put("Hide Like on comments",
+                "Sembunyikan Suka di komentar");
         table.put("Hide Like on reels",
                 "Sembunyikan Suka di reel");
         table.put("Hide Like under posts",
@@ -1783,11 +1785,11 @@ final class L10nTableIn {
                 "Sembunyikan tombol grup saat berbagi");
         table.put("Hide group shares from Pages you don't follow",
                 "Sembunyikan bagikan di grup dari Halaman yang tidak kamu ikuti");
-        table.put("Hide hashtags in reel captions",
-                "Sembunyikan tagar di keterangan reel");
     }
 
     private static void fill14(Map<String, String> table) {
+        table.put("Hide hashtags in reel captions",
+                "Sembunyikan tagar di keterangan reel");
         table.put("Hide link posts",
                 "Sembunyikan postingan tautan");
         table.put("Hide listings that only ship",
@@ -1906,11 +1908,11 @@ final class L10nTableIn {
                 "Sembunyikan ide cerita");
         table.put("Hide suggested groups",
                 "Sembunyikan grup yang disarankan");
-        table.put("Hide suggested groups in Discover",
-                "Sembunyikan grup yang disarankan di Temukan");
     }
 
     private static void fill15(Map<String, String> table) {
+        table.put("Hide suggested groups in Discover",
+                "Sembunyikan grup yang disarankan di Temukan");
         table.put("Hide suggested reels in search",
                 "Sembunyikan Reels yang disarankan di pencarian");
         table.put("Hide suggested stories",
@@ -2029,11 +2031,11 @@ final class L10nTableIn {
                 "Sembunyikan X di kiriman");
         table.put("Hide the app icon count",
                 "Sembunyikan angka di ikon aplikasi");
-        table.put("Hide the audio line on reels",
-                "Sembunyikan baris audio di reel");
     }
 
     private static void fill16(Map<String, String> table) {
+        table.put("Hide the audio line on reels",
+                "Sembunyikan baris audio di reel");
         table.put("Hide the circles behind video buttons",
                 "Sembunyikan lingkaran di balik tombol video");
         table.put("Hide the comment box",
@@ -2152,11 +2154,11 @@ final class L10nTableIn {
                 "Menyembunyikan postingan yang menampilkan karakter AI Meta, chatbot yang dibuat orang dengan Meta AI Studio. Mati secara bawaan, karena belum dicoba di feed sungguhan.");
         table.put("Hides posts from groups you haven't joined, like a friend's post in a public group, and a group post a friend commented on or shared. Posts from your groups stay.",
                 "Menyembunyikan postingan dari grup yang belum kamu ikuti, seperti postingan teman di grup publik, dan postingan grup yang dikomentari atau dibagikan teman. Postingan dari grup kamu tetap ada.");
-        table.put("Hides posts older than %1$s, going by when each one was posted. Ads stay.",
-                "Menyembunyikan postingan yang lebih lama dari %1$s, berdasarkan kapan masing-masing diposting. Iklan tetap tampil.");
     }
 
     private static void fill17(Map<String, String> table) {
+        table.put("Hides posts older than %1$s, going by when each one was posted. Ads stay.",
+                "Menyembunyikan postingan yang lebih lama dari %1$s, berdasarkan kapan masing-masing diposting. Iklan tetap tampil.");
         table.put("Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.",
                 "Menyembunyikan postingan yang oleh deteksi Facebook ditandai sebagai buatan AI. Postingan yang hanya ditandai pembuatnya tetap ada. Mati secara bawaan, karena belum dicoba di feed sungguhan.");
         table.put("Hides posts that share a link to a website, with its preview card. On profiles, Pages, groups and the Reels tab, a post or reel whose words name a website goes too.",
@@ -2275,11 +2277,11 @@ final class L10nTableIn {
                 "Tahan tab Beranda untuk Pengaturan Hushfacebook");
         table.put("Hold the Home tab to pick a post age",
                 "Tahan tab Beranda untuk memilih usia postingan");
-        table.put("Hold the profile tab for Activity log",
-                "Tahan tab profil untuk Log aktivitas");
     }
 
     private static void fill18(Map<String, String> table) {
+        table.put("Hold the profile tab for Activity log",
+                "Tahan tab profil untuk Log aktivitas");
         table.put("Holding a comment no longer offers Copy.",
                 "Menahan komentar tidak lagi menawarkan Salin.");
         table.put("Holding a comment no longer offers Hide comment. A held comment left with nothing to offer does nothing at all.",
@@ -2398,11 +2400,11 @@ final class L10nTableIn {
                 "Hushfacebook putih di atas hitam");
         table.put("Icons look soft on this screen",
                 "Ikon terlihat buram di layar ini");
-        table.put("Icons look soft. Repatch with the 120-480dpi bundle.",
-                "Ikon buram. Patch ulang dengan bundel 120-480dpi.");
     }
 
     private static void fill19(Map<String, String> table) {
+        table.put("Icons look soft. Repatch with the 120-480dpi bundle.",
+                "Ikon buram. Patch ulang dengan bundel 120-480dpi.");
         table.put("If your account gets suspended",
                 "Jika akun Anda ditangguhkan");
         table.put("If your patched Facebook includes Accent color, Facebook's blue will be %1$s.",
@@ -2521,11 +2523,11 @@ final class L10nTableIn {
                 "Jaga reels di bawah kamera");
         table.put("Keep reels playing under their menu",
                 "Reel tetap diputar di bawah menunya");
-        table.put("Keep seen posts hidden for",
-                "Sembunyikan kiriman yang dilihat selama");
     }
 
     private static void fill20(Map<String, String> table) {
+        table.put("Keep seen posts hidden for",
+                "Sembunyikan kiriman yang dilihat selama");
         table.put("Keep the keyboard closed when comments open",
                 "Biarkan keyboard tertutup saat komentar dibuka");
         table.put("Keep the name and buttons while seeking",
@@ -2644,11 +2646,11 @@ final class L10nTableIn {
                 "Tautan");
         table.put("Links and sharing",
                 "Tautan dan berbagi");
-        table.put("Links go to %1$s. When it isn't installed, Android asks which app.",
-                "Tautan dikirim ke %1$s. Jika tidak terpasang, Android menanyakan aplikasinya.");
     }
 
     private static void fill21(Map<String, String> table) {
+        table.put("Links go to %1$s. When it isn't installed, Android asks which app.",
+                "Tautan dikirim ke %1$s. Jika tidak terpasang, Android menanyakan aplikasinya.");
         table.put("Links that open in Facebook's own browser aren't recorded for your link history or sent to Facebook as pages you visited. Applies to the next link you open.",
                 "Tautan yang terbuka di browser bawaan Facebook tidak dicatat di riwayat tautan Anda dan tidak dikirim ke Facebook sebagai halaman yang Anda kunjungi. Berlaku untuk tautan berikutnya yang Anda buka.");
         table.put("Links will go to %1$s.",
@@ -2767,11 +2769,11 @@ final class L10nTableIn {
                 "Pesan, permintaan pertemanan, komentar, sebutan, panggilan, peringatan masuk, dan jenis apa pun yang tidak tercantum di atas selalu masuk. Pengaturan notifikasi Android untuk Facebook bisa memblokir lebih banyak.");
         table.put("Messenger",
                 "Messenger");
-        table.put("Messenger and a cleaner Chats list",
-                "Messenger dan daftar chat yang lebih rapi");
     }
 
     private static void fill22(Map<String, String> table) {
+        table.put("Messenger and a cleaner Chats list",
+                "Messenger dan daftar chat yang lebih rapi");
         table.put("Messenger can claim facebook.com and m.me links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.",
                 "Messenger bisa mengambil alih tautan facebook.com dan m.me, sehingga sakelar tautan aplikasi ini mati lagi. Ketuk, matikan Buka tautan yang didukung di sana (di Android yang lebih baru, pilih Di browser Anda), lalu periksa lagi Tautan yang didukung di atas.");
         table.put("Messenger, Facebook Lite, Business Suite and Workplace can install next to this Facebook. Their shared permissions no longer clash.",
@@ -2890,11 +2892,11 @@ final class L10nTableIn {
                 "Tidak ada lagi pengingat bahwa seorang teman sedang berulang tahun.");
         table.put("No number on Facebook's app icon. Notifications still arrive. Some launchers add their own count, which this can't remove.",
                 "Tanpa angka di ikon Facebook. Notifikasi tetap masuk. Beberapa peluncur menambahkan hitungannya sendiri, dan itu tidak bisa dihapus di sini.");
-        table.put("No picture chosen. Choose one to show at the top of Home instead of Facebook's logo.",
-                "Belum ada gambar yang dipilih. Pilih satu untuk ditampilkan di bagian atas Beranda sebagai ganti logo Facebook.");
     }
 
     private static void fill23(Map<String, String> table) {
+        table.put("No picture chosen. Choose one to show at the top of Home instead of Facebook's logo.",
+                "Belum ada gambar yang dipilih. Pilih satu untuk ditampilkan di bagian atas Beranda sebagai ganti logo Facebook.");
         table.put("No picture chosen. Choose one to show behind your Home feed.",
                 "Belum ada gambar yang dipilih. Pilih satu untuk ditampilkan di belakang Kabar Beranda.");
         table.put("No switches are on yet.",
@@ -3013,11 +3015,11 @@ final class L10nTableIn {
                 "Setelah Pelindung burn-in meredupkan tombol, ketukan pada video memunculkannya kembali tanpa menjeda video. Ketukan berikutnya menjeda seperti biasa.");
         table.put("Once Burn-in guard fades the buttons, they stay faded on Reels whatever you tap or swipe, the next reel too. They still work. Leaving Reels brings them back.",
                 "Setelah Pelindung burn-in meredupkan tombol, tombol tetap redup di Reels apa pun yang kamu ketuk atau geser, termasuk di reel berikutnya. Tombol tetap berfungsi. Keluar dari Reels mengembalikannya.");
-        table.put("Once a day, when Facebook starts, checks GitHub for a newer Hushfacebook and tells you at the top of this page. Nothing downloads on its own.",
-                "Sekali sehari, saat Facebook dibuka, memeriksa GitHub untuk Hushfacebook yang lebih baru dan memberi tahu kamu di bagian atas halaman ini. Tidak ada yang diunduh sendiri.");
     }
 
     private static void fill24(Map<String, String> table) {
+        table.put("Once a day, when Facebook starts, checks GitHub for a newer Hushfacebook and tells you at the top of this page. Nothing downloads on its own.",
+                "Sekali sehari, saat Facebook dibuka, memeriksa GitHub untuk Hushfacebook yang lebih baru dan memberi tahu kamu di bagian atas halaman ini. Tidak ada yang diunduh sendiri.");
         table.put("Once dimmed, the buttons, caption and bars show at %1$s percent.",
                 "Saat redup, tombol, keterangan, dan bilah terlihat %1$s persen.");
         table.put("Once dimmed, the buttons, caption and bars show at %1$s percent. Type a number to change it.",
@@ -3136,11 +3138,11 @@ final class L10nTableIn {
                 "Sebagian pemblokiran iklan di Reels");
         table.put("Patched Meta apps work with this one",
                 "Aplikasi Meta yang sudah dipatch bisa bekerja dengan aplikasi ini");
-        table.put("Pause",
-                "Jeda");
     }
 
     private static void fill25(Map<String, String> table) {
+        table.put("Pause",
+                "Jeda");
         table.put("Pause Hushfacebook",
                 "Jeda Hushfacebook");
         table.put("Pause feed video",
@@ -3259,11 +3261,11 @@ final class L10nTableIn {
                 "Putar reel sekali saja");
         table.put("Play saved videos in a row",
                 "Putar video tersimpan berurutan");
-        table.put("Play story",
-                "Putar cerita");
     }
 
     private static void fill26(Map<String, String> table) {
+        table.put("Play story",
+                "Putar cerita");
         table.put("Play the feed's Reels row in order",
                 "Putar baris Reels di feed berurutan");
         table.put("Play videos, reels and stories at the quality below. A quality picked in a video's own menu still wins.",
@@ -3382,11 +3384,11 @@ final class L10nTableIn {
                 "Pengaturan kualitas");
         table.put("Quality, format and file names",
                 "Kualitas, format, dan nama file");
-        table.put("Queue reel saves",
-                "Antrekan penyimpanan reel");
     }
 
     private static void fill27(Map<String, String> table) {
+        table.put("Queue reel saves",
+                "Antrekan penyimpanan reel");
         table.put("Queuing %1$d reels. Hold Download again to stop.",
                 "Mengantrekan %1$d reel. Tahan Unduh untuk berhenti.");
         table.put("Quiet hours",
@@ -3505,11 +3507,11 @@ final class L10nTableIn {
                 "Reel, video, dan cerita disimpan di ponsel ini.");
         table.put("Reels, videos and stories stay on the list until you clear it.",
                 "Reel, video, dan cerita tetap di daftar sampai kamu menghapusnya.");
-        table.put("Reels, videos and stories you watched, newest first. Tap one to open it again.",
-                "Reel, video, dan cerita yang kamu tonton, yang terbaru di atas. Ketuk salah satunya untuk membukanya lagi.");
     }
 
     private static void fill28(Map<String, String> table) {
+        table.put("Reels, videos and stories you watched, newest first. Tap one to open it again.",
+                "Reel, video, dan cerita yang kamu tonton, yang terbaru di atas. Ketuk salah satunya untuk membukanya lagi.");
         table.put("Refresh rate",
                 "Kecepatan refresh");
         table.put("Regular",
@@ -3628,11 +3630,11 @@ final class L10nTableIn {
                 "Simpan GIF");
         table.put("Save all photos",
                 "Simpan semua foto");
-        table.put("Save all videos",
-                "Simpan semua video");
     }
 
     private static void fill29(Map<String, String> table) {
+        table.put("Save all videos",
+                "Simpan semua video");
         table.put("Save any photo",
                 "Simpan foto apa pun");
         table.put("Save any story",
@@ -3751,11 +3753,11 @@ final class L10nTableIn {
                 "Gulir melewati bilah geser");
         table.put("Scroll to next reel automatically",
                 "Gulir ke reel berikutnya secara otomatis");
-        table.put("Search",
-                "Pencarian");
     }
 
     private static void fill30(Map<String, String> table) {
+        table.put("Search",
+                "Pencarian");
         table.put("Search box not found. Type the search again.",
                 "Kotak pencarian tak ada. Ketik lagi pencariannya.");
         table.put("Search comments",
@@ -3874,11 +3876,11 @@ final class L10nTableIn {
                 "Tak terbuka. Coba Info aplikasinya.");
         table.put("Settings exported, but the file couldn't be checked.",
                 "Diekspor, tapi file tak bisa diperiksa.");
-        table.put("Settings exported.",
-                "Pengaturan diekspor.");
     }
 
     private static void fill31(Map<String, String> table) {
+        table.put("Settings exported.",
+                "Pengaturan diekspor.");
         table.put("Settings imported.",
                 "Pengaturan diimpor.");
         table.put("Settings imported. %1$d switch changed.",
@@ -3997,11 +3999,11 @@ final class L10nTableIn {
                 "Menampilkan bilah di bagian bawah video feed. Geser lalu lepaskan untuk melompat ke titik itu. Video live dan iklan tetap memakai kontrolnya sendiri. Jika \u201cKetuk untuk memutar\u201d aktif, \u201cKontrol video di beranda\u201d juga harus aktif.");
         table.put("Shows a bar along the bottom of a video story that you drag to move through it. The story waits while you drag. Progress bar at the bottom makes way for it on video stories.",
                 "Menampilkan bilah di bagian bawah cerita video yang bisa kamu geser untuk berpindah di dalamnya. Cerita menunggu selama kamu menggeser. \u201cBilah progres di bawah\u201d memberi tempat untuknya di cerita video.");
-        table.put("Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.",
-                "Menampilkan durasi penuh video feed di ujung kanan bilah gesernya, sebagai ganti sisa waktunya. Perlu \u201cWaktu di bilah geser\u201d aktif.");
     }
 
     private static void fill32(Map<String, String> table) {
+        table.put("Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.",
+                "Menampilkan durasi penuh video feed di ujung kanan bilah gesernya, sebagai ganti sisa waktunya. Perlu \u201cWaktu di bilah geser\u201d aktif.");
         table.put("Shows a feed video's seek bar as a thin line right on its bottom edge, like Instagram's, with no dot until you drag it. Live videos get it too while they can be rewound. Let go at the far right end to go back to live. Facebook's speaker and tagged people buttons move up to sit above it. Needs Seek bar on feed videos on.",
                 "Menampilkan bilah geser video feed sebagai garis tipis tepat di tepi bawahnya, seperti di Instagram, tanpa titik sampai Anda menyeretnya. Video live juga mendapatkannya selama bisa dimundurkan. Lepaskan di ujung kanan untuk kembali ke siaran langsung. Tombol speaker dan orang yang ditandai milik Facebook naik ke atasnya. Perlu \u201cBilah geser di video feed\u201d aktif.");
         table.put("Shows a small button at the left edge of a reel or video that has the window ready. Tap it to open the window right away. Works with Picture-in-picture on.",
@@ -4120,11 +4122,11 @@ final class L10nTableIn {
                 "Hentikan");
         table.put("Stop Story auto-advance",
                 "Hentikan perpindahan otomatis Cerita");
-        table.put("Stop link history in Facebook's browser",
-                "Hentikan riwayat tautan di browser Facebook");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Stop link history in Facebook's browser",
+                "Hentikan riwayat tautan di browser Facebook");
         table.put("Stop update prompts",
                 "Hentikan permintaan pembaruan");
         table.put("Stopped going through reels",
@@ -4243,11 +4245,11 @@ final class L10nTableIn {
                 "Menghapus \u201cKirim ke grup\u201d saat Anda memilih dua orang atau lebih, beserta cara membuat grup baru saat berbagi, agar tidak ada yang Anda bagikan membuat obrolan grup tanpa sengaja. \u201cKirim terpisah\u201d tetap ada.");
         table.put("Takes away the friend's picture with a reaction on it that Facebook puts on a photo or video when a friend reacted. A change shows on the posts drawn after it.",
                 "Menghapus foto teman beserta reaksinya yang ditaruh Facebook di atas foto atau video saat teman bereaksi. Perubahan terlihat pada kiriman yang dimuat sesudahnya.");
-        table.put("Takes away the line that says someone is typing a comment. Your own typing is a separate switch under Privacy.",
-                "Menghapus baris yang menunjukkan seseorang sedang mengetik komentar. Saat Anda sendiri mengetik punya sakelar terpisah di Privasi.");
     }
 
     private static void fill34(Map<String, String> table) {
+        table.put("Takes away the line that says someone is typing a comment. Your own typing is a separate switch under Privacy.",
+                "Menghapus baris yang menunjukkan seseorang sedang mengetik komentar. Saat Anda sendiri mengetik punya sakelar terpisah di Privasi.");
         table.put("Takes away the line under a post that names who reacted, like \"Name and others reacted\". A change shows on the posts drawn after it.",
                 "Menghapus baris di bawah kiriman yang menyebut siapa yang bereaksi, seperti \"Nama dan lainnya bereaksi\". Perubahan terlihat pada kiriman yang dimuat sesudahnya.");
         table.put("Takes out the cards between stories that ask you to make one, including the full screen card that asks you to continue the story with photos from your gallery. Applies the next time you open stories.",
@@ -4366,11 +4368,11 @@ final class L10nTableIn {
                 "Ketuk untuk memutar");
         table.put("Tap to see which.",
                 "Ketuk untuk melihat yang mana.");
-        table.put("Tap to turn it back on.",
-                "Ketuk untuk mengaktifkan Hushfacebook lagi.");
     }
 
     private static void fill35(Map<String, String> table) {
+        table.put("Tap to turn it back on.",
+                "Ketuk untuk mengaktifkan Hushfacebook lagi.");
         table.put("Tapping Download on a reel or video will send its link to an app.",
                 "Mengetuk Unduh pada reel atau video akan mengirim tautannya ke aplikasi.");
         table.put("Tapping a feed video shows a pause button in its middle and the video keeps playing, so a tap doesn't open it in Reels. Tap the button to pause or play. Tap the video again while the button shows to open it. Ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.",
@@ -4489,11 +4491,11 @@ final class L10nTableIn {
                 "Bagian \u201cUpgrade\u201d dan penawarannya hilang dari Menu Facebook. Pengaturan, Bantuan & dukungan, dan bagian Menu lainnya tetap ada.");
         table.put("The Write a comment box under a post's comments goes away. You can still read every comment.",
                 "Kotak Tulis komentar di bawah komentar postingan hilang. Kamu tetap bisa membaca semua komentar.");
-        table.put("The Your shortcuts row leaves Facebook's Menu, with the groups and Pages Facebook keeps putting back in it. The Menu tiles under it stay.",
-                "Baris \u201cPintasan Anda\u201d hilang dari Menu Facebook, beserta grup dan Halaman yang terus dimasukkan kembali oleh Facebook. Ubin Menu di bawahnya tetap ada.");
     }
 
     private static void fill36(Map<String, String> table) {
+        table.put("The Your shortcuts row leaves Facebook's Menu, with the groups and Pages Facebook keeps putting back in it. The Menu tiles under it stay.",
+                "Baris \u201cPintasan Anda\u201d hilang dari Menu Facebook, beserta grup dan Halaman yang terus dimasukkan kembali oleh Facebook. Ubin Menu di bawahnya tetap ada.");
         table.put("The address and port of an HTTP proxy for Facebook's connections, like %1$s. The local proxy port of a VLESS or V2Ray app such as v2rayNG works here. Leave it blank to connect the way your phone does.",
                 "Alamat dan port proxy HTTP untuk koneksi Facebook, misalnya %1$s. Port proxy lokal dari aplikasi VLESS atau V2Ray seperti v2rayNG bisa dipakai di sini. Kosongkan untuk terhubung seperti biasa di ponselmu.");
         table.put("The addresses %1$s held open here now.",
@@ -4612,11 +4614,11 @@ final class L10nTableIn {
                 "Kotak pencarian tak terbuka. Ketik lagi pencariannya.");
         table.put("The search button at the top of a profile or Page searches only that profile or Page, so you can find its older posts without scrolling.",
                 "Tombol pencarian di bagian atas profil atau Halaman hanya mencari di profil atau Halaman itu, jadi kamu bisa menemukan postingan lamanya tanpa menggulir.");
-        table.put("The see-through bars blur the feed behind them %1$s percent of the usual amount.",
-                "Bilah tembus pandang membuat feed di belakangnya buram %1$s persen dari biasanya.");
     }
 
     private static void fill37(Map<String, String> table) {
+        table.put("The see-through bars blur the feed behind them %1$s percent of the usual amount.",
+                "Bilah tembus pandang membuat feed di belakangnya buram %1$s persen dari biasanya.");
         table.put("The see-through bars blur the feed behind them the usual amount. Type a number to change it.",
                 "Bilah tembus pandang membuat feed di belakangnya buram seperti biasa. Ketik angka untuk mengubahnya.");
         table.put("The see-through bars keep %1$s percent of their color.",
@@ -4735,11 +4737,11 @@ final class L10nTableIn {
                 "Warna kedua bilah atas");
         table.put("Transcript",
                 "Transkrip");
-        table.put("Translate",
-                "Terjemahkan");
     }
 
     private static void fill38(Map<String, String> table) {
+        table.put("Translate",
+                "Terjemahkan");
         table.put("Translate every comment",
                 "Terjemahkan setiap komentar");
         table.put("Translate posts by themselves",
@@ -4858,11 +4860,11 @@ final class L10nTableIn {
                 "Nomor versi dan lisensi");
         table.put("Video",
                 "Video");
-        table.put("Video and audio",
-                "Video dan audio");
     }
 
     private static void fill39(Map<String, String> table) {
+        table.put("Video and audio",
+                "Video dan audio");
         table.put("Video buffer",
                 "Buffer video");
         table.put("Video buffer will be set to %1$s.",
@@ -4981,11 +4983,11 @@ final class L10nTableIn {
                 "Yang selalu dilakukan patch pilihan Anda");
         table.put("What to do and how to appeal",
                 "Apa yang harus dilakukan dan cara mengajukan banding");
-        table.put("What you search for, and the pages and profiles you open from a search, aren't added to your Facebook search history. Searches already there stay until you delete them.",
-                "Apa yang kamu cari, serta halaman dan profil yang kamu buka dari pencarian, tidak ditambahkan ke riwayat pencarian Facebook kamu. Pencarian yang sudah ada tetap di sana sampai kamu menghapusnya.");
     }
 
     private static void fill40(Map<String, String> table) {
+        table.put("What you search for, and the pages and profiles you open from a search, aren't added to your Facebook search history. Searches already there stay until you delete them.",
+                "Apa yang kamu cari, serta halaman dan profil yang kamu buka dari pencarian, tidak ditambahkan ke riwayat pencarian Facebook kamu. Pencarian yang sudah ada tetap di sana sampai kamu menghapusnya.");
         table.put("WhatsApp and some editors may not accept this video",
                 "WhatsApp dan beberapa editor mungkin tidak menerima video ini");
         table.put("When Facebook also sends an HDR video in SDR at the same size, play that version instead. The screen doesn't brighten and the picture stays as sharp. Works with the switch above on or off.",
@@ -5104,11 +5106,11 @@ final class L10nTableIn {
                 "Kata yang mempertahankan postingan");
         table.put("Words to hide",
                 "Kata untuk disembunyikan");
-        table.put("Wow",
-                "Wow");
     }
 
     private static void fill41(Map<String, String> table) {
+        table.put("Wow",
+                "Wow");
         table.put("Writing",
                 "Menulis");
         table.put("You can also type \"word\", -word or in:place straight into the search box.",
@@ -5227,11 +5229,11 @@ final class L10nTableIn {
                 "dijawab");
         table.put("facebook.com and m.me links open here now.",
                 "Tautan facebook.com dan m.me kini terbuka di sini.");
-        table.put("facebook.com links open here now.",
-                "Tautan facebook.com kini terbuka di sini.");
     }
 
     private static void fill42(Map<String, String> table) {
+        table.put("facebook.com links open here now.",
+                "Tautan facebook.com kini terbuka di sini.");
         table.put("failed (%1$s)",
                 "gagal (%1$s)");
         table.put("no answer",

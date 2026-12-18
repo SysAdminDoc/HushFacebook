@@ -66,7 +66,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * offer ({@link #speedChoices}) and to the gear menu's speed sheet ({@link #gearValues},
  * {@link #gearSpeeds} and {@link #gearLabels}). Faster speeds adds 2.5x and 3x after the fastest
  * speed the same pickers and sheet offer (#430). Playback speed in the post menu sets a speed from a
- * feed or Watch video's 3-dot menu through the same setter ({@link PostMenuSpeed}, #429).
+ * feed or Watch video's 3-dot menu through the same setter ({@link PostMenuSpeed}, #429), and a pick
+ * with Speed button on feed videos comes through {@link #buttonPicked} (#749); both are kept like a
+ * gear menu pick.
  */
 public final class ReelSpeed {
     static final float NORMAL = 1f;
@@ -332,6 +334,16 @@ public final class ReelSpeed {
     }
 
     /**
+     * A speed picked with Speed button on feed videos, just set on [player]: kept like a gear menu
+     * pick, so with Keep the video speed on the next feed and Watch videos start at it, and 1x goes
+     * back to Facebook's speed (#749). The button hands over its own player, since no toast or sheet
+     * follows its pick.
+     */
+    public static void buttonPicked(Object player, float speed) {
+        pickOn(player, speed, true, "speed button picked", "with the speed button");
+    }
+
+    /**
      * The hook where the gear menu's speed sheet couldn't find its player and takes [speed], normal
      * speed, as the one to check. It can't find a reel's player on some accounts, so a kept speed
      * showed as Normal, and the checked row can't be picked, which left no way to pick normal speed
@@ -540,6 +552,14 @@ public final class ReelSpeed {
     }
 
     private static void pick(float speed, boolean gear, String where) {
+        pickOn(null, speed, gear, where, "in the gear menu");
+    }
+
+    /**
+     * Keeps [speed] as {@link #pick} describes, for [known], the player it was set on, or with none
+     * the player the last speed set names. [how] says where it was picked, for the log.
+     */
+    private static void pickOn(@Nullable Object known, float speed, boolean gear, String where, String how) {
         try {
             HookStatus.invoked(FAMILY);
             boolean reels = reelsOn();
@@ -547,27 +567,27 @@ public final class ReelSpeed {
             boolean videos = gear && videosOn();
             if (!reels && !videos) return;
             HookStatus.bound(FAMILY, where);
-            Object player = pickedPlayer(speed, SystemClock.uptimeMillis());
+            Object player = known != null ? known : pickedPlayer(speed, SystemClock.uptimeMillis());
             if (gear) {
                 if (player == null) {
-                    Logger.printDebug(() -> "Reel speed: " + speed + "x picked in the gear menu, but no player found that was just set to it, so it isn't kept");
+                    Logger.printDebug(() -> "Reel speed: " + speed + "x picked " + how + ", but no player found that was just set to it, so it isn't kept");
                     return;
                 }
                 Object video = access.params(player);
                 if (video == null) {
-                    Logger.printDebug(() -> "Reel speed: " + speed + "x picked in the gear menu, but its player's video couldn't be read, so it isn't kept");
+                    Logger.printDebug(() -> "Reel speed: " + speed + "x picked " + how + ", but its player's video couldn't be read, so it isn't kept");
                     return;
                 }
                 if (!access.reel(video)) {
                     if (videos) {
-                        keepForVideos(player, video, speed);
+                        keepForVideos(player, video, speed, how);
                     } else {
-                        Logger.printDebug(() -> "Reel speed: " + speed + "x picked in the gear menu on a video that isn't a reel, it stays with that video");
+                        Logger.printDebug(() -> "Reel speed: " + speed + "x picked " + how + " on a video that isn't a reel, it stays with that video");
                     }
                     return;
                 }
                 if (!reels) {
-                    Logger.printDebug(() -> "Reel speed: " + speed + "x picked in the gear menu on a reel, Keep the reel speed is off, so it stays with that reel");
+                    Logger.printDebug(() -> "Reel speed: " + speed + "x picked " + how + " on a reel, Keep the reel speed is off, so it stays with that reel");
                     return;
                 }
             }
@@ -618,16 +638,16 @@ public final class ReelSpeed {
     }
 
     /**
-     * Keeps [speed], picked in the gear menu on [player]'s [params], a video that isn't a reel, for
-     * the next feed and Watch videos. Normal speed forgets it. A pick on an ad, a live video or in a
-     * viewer the speed doesn't go to stays with that video.
+     * Keeps [speed], picked [how] on [player]'s [params], a video that isn't a reel, for the next
+     * feed and Watch videos. Normal speed forgets it. A pick on an ad, a live video or in a viewer
+     * the speed doesn't go to stays with that video.
      */
-    private static void keepForVideos(Object player, Object params, float speed) {
+    private static void keepForVideos(Object player, Object params, float speed, String how) {
         String origin = originName(player);
         String skip = access.ad(params) ? "an ad" : access.live(params) ? "live"
                 : !videoViewer(origin) ? "not a feed or Watch video" : null;
         if (skip != null) {
-            Logger.printDebug(() -> "Video speed: " + speed + "x picked in the gear menu on a video in " + origin
+            Logger.printDebug(() -> "Video speed: " + speed + "x picked " + how + " on a video in " + origin
                     + ", it's " + skip + ", so it stays with that video");
             return;
         }

@@ -2689,7 +2689,8 @@ public class Settings extends BaseSettings {
     /**
      * A button on a feed video that shows its speed and steps it on a tap: 1x, 1.25x, 1.5x, 2x,
      * then 0.5x (#239). Needs Hold a reel for 2x in the build, whose patch reaches the player's
-     * speed. Live videos don't get it. Starts off.
+     * speed. Facebook's full screen player gets it too, and with Keep the video speed on a pick
+     * carries to the next videos (#749). Live videos don't get it. Starts off.
      */
     public static final BooleanSetting FEED_VIDEO_SPEED_BUTTON =
             new BooleanSetting("hushfacebook_feed_video_speed_button", FALSE) {

@@ -151,4 +151,77 @@ public final class ReelSpeedForTests {
     public static void forgetPostMenuRows() {
         PostMenuSpeed.forgetRowsForTests();
     }
+
+    /** The speeds the stand-in from {@link #feedVideosIn} set on a player, in order. */
+    private static final List<Float> SET = new ArrayList<>();
+
+    /**
+     * Stands in for the patch's reads of a player until {@link #forget}: every player plays a feed
+     * video in [origin] that isn't a reel, an ad or live, with params of its own, and a speed set on
+     * one is noted for {@link #nextVideoStartedAt}. Forgets every kept speed first.
+     */
+    public static void feedVideosIn(String origin) {
+        ReelSpeed.forget();
+        SET.clear();
+        Map<Object, Object> params = new IdentityHashMap<>();
+        ReelSpeed.access = new ReelSpeed.Player() {
+            @Override
+            public void setSpeed(Object player, float speed) {
+                SET.add(speed);
+            }
+
+            @Override
+            public Object origin(Object player) {
+                return origin;
+            }
+
+            @Override
+            public Object params(Object player) {
+                return params.computeIfAbsent(player, p -> new Object());
+            }
+
+            @Override
+            public boolean reel(Object videoParams) {
+                return false;
+            }
+
+            @Override
+            public boolean ad(Object videoParams) {
+                return false;
+            }
+
+            @Override
+            public boolean live(Object videoParams) {
+                return false;
+            }
+
+            @Override
+            public String videoId(Object videoParams) {
+                return null;
+            }
+
+            @Override
+            public float currentSpeed(Object player) {
+                return ReelSpeed.NORMAL;
+            }
+        };
+    }
+
+    /** The speed kept for feed and Watch videos, 1 when none is. */
+    public static float videoSpeedKept() {
+        return ReelSpeed.videoKept();
+    }
+
+    /** Starts a new feed video and answers the speed it was set to, or 1 when it kept Facebook's. */
+    public static float nextVideoStartedAt() {
+        int before = SET.size();
+        ReelSpeed.started(new Object());
+        return SET.size() > before ? SET.get(SET.size() - 1) : ReelSpeed.NORMAL;
+    }
+
+    /** Forgets every kept speed and puts the patch's reads back. */
+    public static void forget() {
+        SET.clear();
+        ReelSpeed.forget();
+    }
 }

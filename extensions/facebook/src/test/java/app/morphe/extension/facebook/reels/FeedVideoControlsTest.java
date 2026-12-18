@@ -47,6 +47,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.morphe.extension.facebook.media.ReelSpeedForTests;
 import app.morphe.extension.facebook.media.ResumePlaybackForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -177,6 +178,8 @@ public class FeedVideoControlsTest {
         Settings.FEED_VIDEO_FULL_PLAYER_CORNER.resetToDefault();
         Settings.FEED_VIDEO_SKIP_BUTTONS.resetToDefault();
         Settings.FEED_VIDEO_SPEED_BUTTON.resetToDefault();
+        Settings.KEEP_VIDEO_SPEED.resetToDefault();
+        ReelSpeedForTests.forget();
         Settings.FEED_VIDEO_SEEK_BAR_TIMES.resetToDefault();
         Settings.FEED_VIDEO_SEEK_BAR_LENGTH.resetToDefault();
         Settings.TAP_TO_PLAY.resetToDefault();
@@ -1077,7 +1080,7 @@ public class FeedVideoControlsTest {
         attach(player);
     }
 
-    @Test public void theFullPlayerGetsTheCastButtonAloneInItsTopRightCorner() {
+    @Test public void theFullPlayerGetsTheCastAndSpeedButtonsInItsTopRightCorner() {
         castOn();
         openOn();
         skipOn();
@@ -1090,13 +1093,39 @@ public class FeedVideoControlsTest {
         assertNull(open());
         assertNull(back());
         assertNull(ahead());
-        assertNull(speed());
         assertNull("and its own seek bar", bar());
         // 1080 px wide at mdpi: a 40 px button 4 px in from the right, 56 px below the player's top.
         assertEquals(1080 - 4 - 40, at(cast()).leftMargin);
         assertEquals(56, at(cast()).topMargin);
         cast().performClick();
         assertEquals(java.util.Arrays.asList("video"), casts);
+        // The speed button sits next to cast, one button in (#749).
+        assertNotNull("a video in the full screen player gets the speed button", speed());
+        assertTrue(speed().getRootView() == player.view.getRootView());
+        assertEquals(1080 - 4 - 40 - 44, at(speed()).leftMargin);
+        assertEquals(56, at(speed()).topMargin);
+        speed().performClick();
+        assertEquals(java.util.Arrays.asList(1.25f), speeds);
+        assertEquals("1.25x", speed().speed);
+    }
+
+    @Test public void theFullPlayersSpeedButtonTakesTheCornerWithoutCastAndSkipsLiveVideos() {
+        openFullPlayer();
+        assertNull("off until its switch is on", speed());
+        speedOn();
+        assertNotNull(speed());
+        assertNull(cast());
+        assertEquals("alone, it takes cast's corner", 1080 - 4 - 40, at(speed()).leftMargin);
+        assertEquals(56, at(speed()).topMargin);
+        player.params.live = true;
+        FeedVideoControls.changed(player);
+        drain();
+        assertNull("a live video plays at its own pace", speed());
+        player.params.live = false;
+        FeedVideoControls.speedInBuildForTests = false;
+        FeedVideoControls.changed(player);
+        drain();
+        assertNull("its patch is what sets the speed", speed());
     }
 
     @Test public void theFullPlayersCastButtonNeedsItsSwitchAndAVideoThatIsntLive() {
@@ -1471,6 +1500,31 @@ public class FeedVideoControlsTest {
         speed().performClick();
         assertEquals("one off the list goes back to 1x", 1f, player.speed, 0f);
         assertTrue("playback is left alone", commands.isEmpty() && seeks.isEmpty());
+    }
+
+    /**
+     * With Keep the video speed on, a speed picked with the button stays for the next feed videos, as a
+     * pick in the gear menu does, and 1x goes back to Facebook's speed. Off, it stays with that video (#749).
+     */
+    @Test public void aSpeedPickedWithTheButtonIsKeptWithKeepTheVideoSpeedOn() {
+        ReelSpeedForTests.feedVideosIn("newsfeed");
+        speedOn();
+        speed().performClick();
+        assertEquals("with Keep the video speed off, the pick stays with its video", 1f,
+                ReelSpeedForTests.videoSpeedKept(), 0f);
+        assertEquals(1f, ReelSpeedForTests.nextVideoStartedAt(), 0f);
+        Settings.KEEP_VIDEO_SPEED.save(true);
+        speed().performClick();
+        assertEquals(1.5f, player.speed, 0f);
+        assertEquals("the button's pick wasn't kept", 1.5f, ReelSpeedForTests.videoSpeedKept(), 0f);
+        assertEquals("the next feed video started at Facebook's speed", 1.5f, ReelSpeedForTests.nextVideoStartedAt(), 0f);
+        speed().performClick();
+        assertEquals(2f, ReelSpeedForTests.videoSpeedKept(), 0f);
+        speed().performClick();
+        speed().performClick();
+        assertEquals(1f, player.speed, 0f);
+        assertEquals("1x didn't go back to Facebook's speed", 1f, ReelSpeedForTests.videoSpeedKept(), 0f);
+        assertEquals(1f, ReelSpeedForTests.nextVideoStartedAt(), 0f);
     }
 
     @Test public void speedButtonNeedsHoldAReelFor2xInTheBuildAndLiveVideosGetNoSkipOrSpeed() {

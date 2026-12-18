@@ -329,6 +329,41 @@ public class ReelSpeedTest {
         assertEquals(List.of(REELS + " 1.5", REELS + " 1.5", REELS + " 1.0"), players.set);
     }
 
+    /**
+     * Speed button on feed videos hands over its player with the pick, since no toast or sheet
+     * follows it, and the pick is kept like one in the gear menu: for feed videos with Keep the
+     * video speed on, for a reel's viewer with Keep the reel speed on, and nowhere with them off (#749).
+     */
+    @Test
+    public void aPickWithTheFeedVideoSpeedButtonIsKeptLikeAGearPick() {
+        Settings.KEEP_VIDEO_SPEED.save(true);
+        Object video = players.player(FEED, NOT_A_REEL);
+        play(video);
+        ReelSpeed.buttonPicked(video, 1.25f);
+        assertEquals(1.25f, ReelSpeed.videoKept(), 0f);
+        resume(video);
+        play(players.player(FEED, NOT_A_REEL));
+        assertEquals("the video picked on was set again, or the next one wasn't", List.of(FEED + " 1.25"), players.set);
+
+        Object reel = players.player(IN_FEED);
+        play(reel);
+        ReelSpeed.buttonPicked(reel, 2f);
+        assertEquals(2f, ReelSpeed.kept(IN_FEED), 0f);
+        assertEquals("a reel's pick changed the videos' speed", 1.25f, ReelSpeed.videoKept(), 0f);
+
+        Settings.KEEP_VIDEO_SPEED.save(false);
+        Settings.KEEP_REEL_SPEED.save(false);
+        ReelSpeed.buttonPicked(video, 0.5f);
+        ReelSpeed.buttonPicked(reel, 0.5f);
+        Settings.KEEP_VIDEO_SPEED.save(true);
+        Settings.KEEP_REEL_SPEED.save(true);
+        assertEquals("a pick with both switches off was kept", 1.25f, ReelSpeed.videoKept(), 0f);
+        assertEquals(2f, ReelSpeed.kept(IN_FEED), 0f);
+
+        ReelSpeed.buttonPicked(video, 1f);
+        assertEquals("1x didn't go back to Facebook's speed", 1f, ReelSpeed.videoKept(), 0f);
+    }
+
     /** A Watch video's gear menu has the same sheet; a speed picked there stays with that video. */
     @Test
     public void aGearPickOnAVideoThatIsntAReelIsntKept() {

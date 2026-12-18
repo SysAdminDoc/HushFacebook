@@ -2370,6 +2370,7 @@ Ahead 10 seconds	10초 앞으로
 Playback speed	재생 속도
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Facebook 자체 플레이어처럼 10초 뒤로 또는 앞으로 이동하는 버튼을 피드 동영상에 추가해요. 라이브 방송과 광고는 자체 컨트롤을 유지해요. "탭하여 재생"이 켜져 있으면 "피드 동영상 재생 컨트롤"도 켜야 해요.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	피드 동영상에 현재 속도를 보여 주는 버튼을 추가해요. 탭할 때마다 1x, 1.25x, 1.5x, 2x, 0.5x 순서로 바뀌어요. 라이브 방송과 광고는 자체 컨트롤을 유지해요. "탭하여 재생"이 켜져 있으면 "피드 동영상 재생 컨트롤"도 켜야 해요.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Facebook 전체 화면 플레이어에도 오른쪽 위에 나와요. "동영상 속도 유지"가 켜져 있으면 고른 속도가 다음 동영상에도 그대로 적용돼요.
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	피드 동영상 탐색 막대의 왼쪽 끝에 재생된 시간을, 오른쪽 끝에 남은 시간을 표시해요. "피드 동영상 탐색 막대"를 켜야 해요.
 Full length on the seek bar	탐색 막대에 전체 길이 표시
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	피드 동영상 탐색 막대의 오른쪽 끝에 남은 시간 대신 전체 길이를 표시해요. "탐색 막대에 시간 표시"를 켜야 해요.

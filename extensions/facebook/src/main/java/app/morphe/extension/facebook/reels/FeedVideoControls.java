@@ -46,6 +46,7 @@ import app.morphe.extension.facebook.comments.OpenSheets;
 import app.morphe.extension.facebook.download.OpenInAnotherApp;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.media.ProgressBar;
+import app.morphe.extension.facebook.media.ReelSpeed;
 import app.morphe.extension.facebook.media.ResumePlayback;
 import app.morphe.extension.facebook.media.TapToPlay;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -436,7 +437,8 @@ public final class FeedVideoControls {
             ViewGroup container = control.expected.get();
             boolean story = player != null && storyPlayer(control, player);
             control.story = story;
-            // Facebook's full screen player has its own controls, so a video there gets only the cast button (#182).
+            // Facebook's full screen player has its own controls, so a video there gets only the cast button (#182)
+            // and the speed button, which saves a trip to the player's gear menu (#749).
             boolean full = !story && container != null && inFullPlayer(container);
             control.full = full;
             boolean play = !story && !full && playOn();
@@ -444,7 +446,7 @@ public final class FeedVideoControls {
             boolean seek = story ? storySeekOn() : !full && seekOn();
             boolean open = !story && !full && openOn();
             boolean skip = !story && !full && skipOn();
-            boolean speed = !story && !full && speedOn();
+            boolean speed = !story && speedOn();
             // A video paused from the middle button that plays again some other way gives it the usual time
             // left. The player can take a moment to say it paused, so the tap's own pause isn't read as that.
             long now = SystemClock.uptimeMillis();
@@ -471,7 +473,7 @@ public final class FeedVideoControls {
                 control.remove(false);
                 return;
             }
-            Target target = story ? storyTarget(control) : full ? fullTarget(control)
+            Target target = story ? storyTarget(control) : full ? fullTarget(control, cast && speed)
                     : target(control, play, open, cast, skip, speed);
             if (target == null) {
                 control.remove(false);
@@ -853,12 +855,13 @@ public final class FeedVideoControls {
 
     /**
      * Where the cast button goes on a video in Facebook's full screen player, or null when it can't
-     * go there (#182). That player has its own play, seek and speed controls, so it gets the cast
-     * button alone, in the player's top right corner below Facebook's top row. A live video has no
-     * file to hand over.
+     * go there (#182). That player has its own play and seek controls, so it gets the cast button, in
+     * the player's top right corner below Facebook's top row, and the speed button, which the
+     * player only has in its gear menu (#749): next to cast when [both] show, or in its corner
+     * alone. A live video has no file to hand over and plays at its own pace.
      */
     @Nullable
-    private static Target fullTarget(Control control) {
+    private static Target fullTarget(Control control, boolean both) {
         Object player = control.player.get();
         ViewGroup container = control.expected.get();
         if (player == null || container == null || control.released || access.view(player) != container
@@ -894,7 +897,9 @@ public final class FeedVideoControls {
         at[1] += content.getPaddingTop();
         control.missed = null;
         int right = visible.right - at[0] - margin - size;
-        return new Target(params, id, surface, (FrameLayout) content, size, right, 0, right,
+        // The speed button takes the first spot, one button in from cast's when both show.
+        int left = both ? right - size - margin : right;
+        return new Target(params, id, surface, (FrameLayout) content, size, left, 0, right,
                 visible.top - at[1] + down, null, false, null, false);
     }
 
@@ -1228,7 +1233,9 @@ public final class FeedVideoControls {
                 float next = nextSpeed(access.speed(player));
                 access.speed(player, next);
                 button.rate(next);
-                HookStatus.counted(FAMILY, "inline speed");
+                // Keep the video speed carries it to the next videos, as it does a gear menu pick (#749).
+                ReelSpeed.buttonPicked(player, next);
+                HookStatus.counted(FAMILY, control.full ? "full player speed" : "inline speed");
                 return;
             }
             if (kind == CAST) {
@@ -1345,7 +1352,7 @@ public final class FeedVideoControls {
     /** Whether [view], made for [videoId]'s [params] on [surface], still sits on that video. */
     private static boolean stillOver(Control control, View view, WeakReference<Object> params, String videoId,
             WeakReference<View> surface) {
-        Target current = control.story ? storyTarget(control) : control.full ? fullTarget(control)
+        Target current = control.story ? storyTarget(control) : control.full ? fullTarget(control, false)
                 : target(control, false, false, false, false, false);
         return current != null && current.params == params.get() && videoId.equals(current.videoId)
                 && current.surface == surface.get() && view.getParent() == current.content;
@@ -1440,7 +1447,7 @@ public final class FeedVideoControls {
         volatile boolean released;
         /** A story's player, which gets only the story seek bar. */
         volatile boolean story;
-        /** A player in Facebook's full screen player, which gets only the cast button (#182). */
+        /** A player in Facebook's full screen player, which gets only the cast and speed buttons (#182, #749). */
         volatile boolean full;
         /** The last reason the debug log gave for no button, or null since one showed. */
         @Nullable String missed;
