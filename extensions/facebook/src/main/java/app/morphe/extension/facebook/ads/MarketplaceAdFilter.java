@@ -172,6 +172,14 @@ public final class MarketplaceAdFilter {
     static final String HOME_QUERY = "MarketplaceHomeQuery";
 
     /**
+     * What the Local tab's queries are named for, after {@link #MARKETPLACE}: the tab drew its
+     * listings under "Suggested near you" from MarketplaceLocalFeedAdsThemedQuery with every home
+     * answer emptied (#643, S22, 590, 2026-12-15). Its answer is read like the home's own, which
+     * finds listings wherever they sit, since no capture holds its shape.
+     */
+    static final String LOCAL_FEED = "LocalFeed";
+
+    /**
      * What the queries of the highlights over the home's feed are named for, after {@link
      * #MARKETPLACE}: MarketplaceSurfaceHighlightsSurfaceQuery when the home opens and
      * MarketplaceSurfaceHighlightsRefetchQuery, the only one a pull to refresh sent (S22, 588,
@@ -707,8 +715,8 @@ public final class MarketplaceAdFilter {
     /**
      * The query's name when [trackingName] is one of Marketplace's home queries whose answers carry
      * listings: the home feed's ({@link #homeFeedQuery}), the home's own and the pull-to-refresh
-     * one that asks for it again, {@link #HOME_QUERY}, the highlights' ({@link #HIGHLIGHTS}) and
-     * the client cache check ({@link #CACHE_CHECK}). Else null.
+     * one that asks for it again, {@link #HOME_QUERY}, the highlights' ({@link #HIGHLIGHTS}), the
+     * client cache check ({@link #CACHE_CHECK}) and the Local tab's ({@link #LOCAL_FEED}). Else null.
      */
     @Nullable
     static String homeQuery(@Nullable String trackingName) {
@@ -717,6 +725,7 @@ public final class MarketplaceAdFilter {
         String query = marketplaceQuery(trackingName);
         if (query == null || query.endsWith(MUTATION)) return null;
         return query.startsWith(MARKETPLACE + HOME_APP) || query.startsWith(MARKETPLACE + HIGHLIGHTS)
+                || query.startsWith(MARKETPLACE + LOCAL_FEED)
                 || query.equals(HOME_QUERY) || query.equals(CACHE_CHECK) ? query : null;
     }
 

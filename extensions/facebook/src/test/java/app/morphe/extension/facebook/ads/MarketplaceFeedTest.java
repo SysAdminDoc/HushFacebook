@@ -71,6 +71,7 @@ public class MarketplaceFeedTest {
         PauseForTests.resume();
         Settings.HIDE_MARKETPLACE_FEED.resetToDefault();
         Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS.resetToDefault();
+        Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         FeedFilterCounters.clear();
         HookStatus.clear();
@@ -237,6 +238,44 @@ public class MarketplaceFeedTest {
         assertEquals(home(false), MarketplaceAdFilterForTests.responseWhole(HOME, whole));
         String counters = counterLine();
         assertTrue(counters, counters.contains(MarketplaceSearchAds.FEED_REMOVED + " 5"));
+    }
+
+    /** The Local tab's query (S22, 590, 2026-12-15), and a stand-in for its next page, whose name no capture holds. */
+    private static final String LOCAL = "MarketplaceLocalFeedAdsThemedQuery";
+    private static final String LOCAL_NEXT = "MarketplaceLocalFeedAdsThemedPaginationQuery";
+
+    /**
+     * #643, pass 32 on the S22 (590): with the switch on, For you came empty, but the Local tab still
+     * drew its tiles under "Suggested near you", and its query, MarketplaceLocalFeedAdsThemedQuery,
+     * went out and came back as the server wrote it. The Local tab's answers lose their listings the
+     * way the home's own do, and keep everything that isn't one. Off, they stay as they came, and
+     * search, the Sell tab's listings and a listing's own page are never read for it.
+     */
+    @Test
+    public void theLocalTabLosesItsListingsWithTheSwitchOn() {
+        String whole = home(true, heading(), MarketplaceSearchAdsTest.listing(1), bareItem(2), general(3));
+        assertSame("off, the Local tab came changed", whole, MarketplaceAdFilterForTests.responseWhole(LOCAL, whole));
+        Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS.save(true);
+        assertEquals("only shipped listings hidden, the Local tab lost a local listing", whole,
+                MarketplaceAdFilterForTests.responseWhole(LOCAL, whole));
+        Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS.resetToDefault();
+
+        Settings.HIDE_MARKETPLACE_FEED.save(true);
+        assertEquals(home(false, heading()), MarketplaceAdFilterForTests.responseWhole(LOCAL, whole));
+        String counters = counterLine();
+        assertTrue(counters, counters.contains(MarketplaceSearchAds.FEED_REMOVED + " 3"));
+
+        // In pieces too, and its next page alike.
+        Object request = new Object();
+        String piece = home(true, MarketplaceSearchAdsTest.listing(4)) + "\r\n";
+        String out = MarketplaceAdFilterForTests.responsePiece(LOCAL_NEXT, piece, request);
+        String rest = MarketplaceAdFilter.responseEnd(request);
+        assertEquals(home(false) + "\r\n", rest == null ? out : out + rest);
+
+        String search = MarketplaceSearchAdsTest.answer(MarketplaceSearchAdsTest.listing(1));
+        assertSame(search, MarketplaceAdFilterForTests.responseWhole(SEARCH, search));
+        String selling = home(true, MarketplaceSearchAdsTest.listing(5));
+        assertSame(selling, MarketplaceAdFilterForTests.responseWhole("MarketplaceYourListingsQuery", selling));
     }
 
     /** A result that isn't a listing stays in the feed's list, and a list that lost nothing keeps its next page. */
