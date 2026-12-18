@@ -82,12 +82,19 @@ class ObfuscatedIdentityTest {
     private fun scan(): Set<String> {
         val repo = if (File("src/main/kotlin").isDirectory) File("..") else File(".")
         val patches = File(repo, "patches/src/main/kotlin")
-        val extension = File(repo, "extensions/facebook/src/main/java")
-        assertTrue("could not find the sources from ${File(".").absolutePath}", patches.isDirectory && extension.isDirectory)
+        // Every extension that ships: Facebook's, Facebook Lite's and the library they share.
+        val extensions = listOf("extensions/facebook", "extensions/facebooklite", "extensions/shared/library")
+            .map { File(repo, "$it/src/main/java") }
+        assertTrue("could not find the sources from ${File(".").absolutePath}",
+            patches.isDirectory && extensions.all { it.isDirectory })
 
         val found = sortedSetOf<String>()
-        for ((root, extensionTree) in listOf(patches to false, extension to true)) {
-            root.walkTopDown().filter { it.extension == "kt" || it.extension == "java" }.forEach { file ->
+        for ((root, extensionTree) in listOf(patches to false) + extensions.map { it to true }) {
+            root.walkTopDown().filter { it.extension == "kt" || it.extension == "java" }
+                // gen-l10n.py writes the translation tables from the TSVs. They hold words people
+                // read ("App", "Aus", "Bis"), never names Facebook's code answers to.
+                .filterNot { it.name.startsWith("L10nTable") }
+                .forEach { file ->
                 val path = file.relativeTo(repo).invariantSeparatorsPath
                 file.readLines().forEach { raw ->
                     val line = raw.trim()
@@ -138,8 +145,8 @@ class ObfuscatedIdentityTest {
          * Names that match a shape above and are nobody's invention: the patch category, the Feeds
          * filter's label, framework and Guava members compared by name (ImmutableMap's `of`,
          * java.lang.Math's `abs` and `max`, which Audio delay finds the clock clamp by), kept push
-         * routes, and file extensions.
+         * routes, Android's ANR as the exit reasons name it, and file extensions.
          */
-        val REAL_NAMES = setOf("Add", "Ads", "All", "FCM", "abs", "add", "get", "max", "put", "set", "run", "id", "of", "raw", "mp3", "mp4", "m4a", "m4v")
+        val REAL_NAMES = setOf("ANR", "Add", "Ads", "All", "FCM", "abs", "add", "get", "max", "put", "set", "run", "id", "of", "raw", "mp3", "mp4", "m4a", "m4v")
     }
 }
