@@ -634,19 +634,22 @@ val materialYouThemePatch = patch(
  * LinkBoxFallbacks.kt. Facebook renumbers MobileConfig ids between builds: 582 had it at
  * `0x103074c000203a8`, 583 at `0x1030747000203a7` and 584 at `0x1030741000203a6` (584's
  * `LX/5BP;->A00` and renders read it through `MobileConfigUnsafeContext.A0H`, the String reader,
- * which 583 had as `A0C`). 585 has it at the id below on both ABIs, read 2026-10-30 by nine methods
+ * which 583 had as `A0C`). 585 had it at `0x1030736000203aa` on both ABIs, read 2026-10-30 by nine methods
  * that each parse its string: eight renders (arm64 `LX/08d5;->render`, `LX/0Iqd;->render`,
  * `LX/0N8x;->A17` and five more) and the attachment footer's `LX/05X5;->A0B(FbUserSession, LX/01PR, Z)I`.
  * 586 had it at `0x1030731000203a8`, read 2026-11-08 by the same nine methods (arm64
  * `LX/099J;->render`, `LX/0OCK;->render`, `LX/0TJY;->A1E` and five more renders, and the footer's
  * `LX/09Ce;->A00`), each reading it through `MobileConfigUnsafeContext.A0H`. 587 had it at
- * `0x1030725000203a4`, read by nine methods again. 588 moved it to the id below, the same on both
- * ABIs, read 2026-11-18 by eight renders (arm64 `LX/08oV;->render`, `LX/0R9e;->render`,
- * `LX/0RKt;->A1B` and five more) and the footer's `LX/082r;->A00` (v7's is `LX/082u;->A00`), each
- * through a static helper (`LX/01BP;->A0z`) that casts the config and asks it. It's the one config
- * whose string seven `Color.parseColor` calls parse.
+ * `0x1030725000203a4`, read by nine methods again. 588 had it at `0x103071f000203a2` on both ABIs,
+ * read 2026-11-18 by eight renders (arm64 `LX/08oV;->render`, `LX/0R9e;->render`, `LX/0RKt;->A1B`
+ * and five more) and the footer's `LX/082r;->A00` (v7's is `LX/082u;->A00`), each through a static
+ * helper (`LX/01BP;->A0z`) that casts the config and asks it. It's the one config whose string seven
+ * `Color.parseColor` calls parse. 590, the declared target, has it at the id below, the same on both
+ * ABIs, read 2026-12-12 by nine methods that each parse its string: eight renders (arm64
+ * `LX/08qL;->render`, `LX/0LpM;->render`, `LX/0Lt3;->A16` and five more) and the footer's
+ * `LX/08Sn;->A00(FbUserSession, LX/01dS, Z)I`.
  */
-internal const val LINK_BOX_COLOUR_CONFIG = 0x103071f000203a2L
+internal const val LINK_BOX_COLOUR_CONFIG = 0x1030706000203a1L
 
 /**
  * 589's id for [LINK_BOX_COLOUR_CONFIG], read 2026-12-02 by nine methods again on arm64: eight
@@ -656,18 +659,12 @@ internal const val LINK_BOX_COLOUR_CONFIG = 0x103071f000203a2L
 internal const val LINK_BOX_COLOUR_CONFIG_589 = 0x10307130002039dL
 
 /**
- * 590's id for [LINK_BOX_COLOUR_CONFIG], the same on both ABIs, read 2026-12-12 by nine methods
- * that each parse its string: eight renders (arm64 `LX/08qL;->render`, `LX/0LpM;->render`,
- * `LX/0Lt3;->A16` and five more) and the footer's `LX/08Sn;->A00(FbUserSession, LX/01dS, Z)I`.
- */
-internal const val LINK_BOX_COLOUR_CONFIG_590 = 0x1030706000203a1L
-
-/**
  * Every id the declared builds give the link box's colour config. Only declared builds' ids belong
- * here: a newer build can hand a dropped build's id to another config.
+ * here: a newer build can hand a dropped build's id to another config. A retarget that drops a
+ * build drops its id here too (588's stayed behind after 590 came in).
  */
 internal val LINK_BOX_COLOUR_CONFIGS: Set<Long> =
-    setOf(LINK_BOX_COLOUR_CONFIG, LINK_BOX_COLOUR_CONFIG_589, LINK_BOX_COLOUR_CONFIG_590)
+    setOf(LINK_BOX_COLOUR_CONFIG, LINK_BOX_COLOUR_CONFIG_589)
 
 /** Where the parse of [LINK_BOX_COLOUR_CONFIG]'s string goes instead of route four's parser. */
 internal const val PARSE_LINK_BOX = "$MATERIAL_YOU->parseLinkBox(Ljava/lang/String;)I"
