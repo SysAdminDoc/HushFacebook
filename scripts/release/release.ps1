@@ -252,14 +252,14 @@ try {
             Invoke-ReleaseText 'The notes draft' @('github-notes', '--version', $Version, '--out', (Join-Path $assets 'notes-draft.md'))
 
             # One Gradle run: the patch tests without the fixture partition and its selection check,
-            # the extension tests a release's text depends on, and both lints. The pre-push gate's
-            # quick pass is the same patch partition, so this is what fails first there too.
-            Step 'quick patch tests, translation and release-check tests, both lints'
+            # the extension tests a release's text depends on, Lite's tests and every module's lint.
+            # The pre-push gate's quick pass is the same patch partition, so this fails first there too.
+            Step 'quick patch tests, translation, release-check and Lite tests, every lint'
             Invoke-Gradle @(
                 ':patches:test', '-x', ':patches:fixtureTest', '-x', ':patches:verifyPatchTestSelection',
                 ':extensions:facebook:testDebugUnitTest', '--tests', '*L10nTest', '--tests', '*L10nCatalogTest',
-                '--tests', '*ReleaseCheckTest',
-                ':extensions:shared:library:lint', ':extensions:facebook:lint')
+                '--tests', '*ReleaseCheckTest', ':extensions:facebooklite:testDebugUnitTest', ':helper:lint',
+                ':extensions:shared:library:lint', ':extensions:facebook:lint', ':extensions:facebooklite:lint')
 
             Step 'release facts, with the index still on the previous release'
             $global:LASTEXITCODE = 0

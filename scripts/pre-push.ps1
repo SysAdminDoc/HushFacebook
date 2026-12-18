@@ -814,9 +814,12 @@ try {
         # nothing before a push ran them: they only ran on the way to generatePatchesList.
         $tasks = @(
             ':extensions:facebook:test',
+            ':extensions:facebooklite:test',
             ':patches:test',
             ':extensions:shared:library:lint',
-            ':extensions:facebook:lint'
+            ':extensions:facebook:lint',
+            ':extensions:facebooklite:lint',
+            ':helper:lint'
         )
         # Dependency overrides need the actual settings and UTP classpaths before the smoke
         # check. Ordinary payload edits retain the smaller test/lint gate.
