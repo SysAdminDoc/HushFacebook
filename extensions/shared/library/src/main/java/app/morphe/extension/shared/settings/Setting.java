@@ -16,13 +16,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.StringRef;
@@ -124,13 +125,16 @@ public abstract class Setting<T> {
     /**
      * All settings that were instantiated.
      * When a new setting is created, it is automatically added to this list.
+     * Settings classes can initialize on different threads (an early hook on a worker, the
+     * settings screen on the main thread), so the registry takes concurrent adds and lets
+     * readers iterate while another class is still adding its settings.
      */
-    private static final List<Setting<?>> SETTINGS = new ArrayList<>();
+    private static final List<Setting<?>> SETTINGS = new CopyOnWriteArrayList<>();
 
     /**
      * Map of setting path to setting object.
      */
-    private static final Map<String, Setting<?>> PATH_TO_SETTINGS = new HashMap<>();
+    private static final Map<String, Setting<?>> PATH_TO_SETTINGS = new ConcurrentHashMap<>();
 
     /**
      * The preferences file every setting is saved to. A constant, so code that runs before
@@ -145,7 +149,7 @@ public abstract class Setting<T> {
 
     @Nullable
     public static Setting<?> getSettingFromPath(String str) {
-        return PATH_TO_SETTINGS.get(str);
+        return str == null ? null : PATH_TO_SETTINGS.get(str);
     }
 
     /**
