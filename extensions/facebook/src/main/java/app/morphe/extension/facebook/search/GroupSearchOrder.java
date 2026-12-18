@@ -45,7 +45,18 @@ public final class GroupSearchOrder {
     static final String GROUPS = "Group results read";
     static final String NO_COUNT = "Group results with no member count";
 
+    /** Counted for each group result read off the native template the server drew it as (#683, 590's Groups tab). */
+    static final String TEMPLATES = "Group results read from templates";
+    /** Counted for each such group whose template view held no text to read. */
+    static final String NO_TEMPLATE = "Group results with no template text";
+
+    /** The result role of a search module holding one group, as the Groups tab's modules have it. */
+    static final String GROUP_ROLE = "ENTITY_GROUPS";
+
     static final Reader PATCHED = GroupSearchOrder::groupLine;
+
+    /** Whether a template group with no member count was logged yet, so the log says it once per run. */
+    private static volatile boolean loggedNoCount;
 
     private GroupSearchOrder() {
     }
@@ -116,5 +127,45 @@ public final class GroupSearchOrder {
      */
     public static CharSequence groupLine(Object module) {
         return null;
+    }
+
+    /**
+     * Injection point, called by the patch's {@link #groupLine} for a search module none of its other
+     * reads took, with the module's result [role] and its list of native template [views]. 590's
+     * Groups tab draws every group that way, one module each (#683, device pass 32): the server
+     * sends the row as a native template, and its words, member count included, are only in the
+     * template's text ({@link GroupTemplates}). Answers the strings that text shows, one per line,
+     * for a module whose role is a group's ({@link #GROUP_ROLE}, or one ending in it) holding exactly
+     * one view; null for any other module, so nothing else is read as a group. Never throws.
+     */
+    @Nullable
+    public static CharSequence templateLine(@Nullable Object role, @Nullable Object views) {
+        try {
+            if (!isGroupRole(role) || !(views instanceof List) || ((List<?>) views).size() != 1) return null;
+            GroupTemplates.Read read = GroupTemplates.read(((List<?>) views).get(0));
+            if (read == null) {
+                HookStatus.counted(FAMILY, NO_TEMPLATE);
+                return null;
+            }
+            HookStatus.counted(FAMILY, TEMPLATES);
+            if (!loggedNoCount && GroupMembers.count(read.lines) == GroupMembers.NONE) {
+                loggedNoCount = true;
+                final int strings = read.strings;
+                final String from = read.fromDebugText ? "its debug text" : "its template";
+                Logger.printDebug(() -> "Group search order: a group result drawn from a template shows no member count in "
+                        + strings + " strings read from " + from);
+            }
+            return read.lines;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "group result template", failure);
+            return null;
+        }
+    }
+
+    /** Whether [role], a search module's role constant, is a single group's. */
+    static boolean isGroupRole(@Nullable Object role) {
+        if (!(role instanceof Enum)) return false;
+        String name = ((Enum<?>) role).name();
+        return name.equals(GROUP_ROLE) || name.endsWith("_" + GROUP_ROLE);
     }
 }

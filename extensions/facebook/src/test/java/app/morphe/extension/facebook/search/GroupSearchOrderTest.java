@@ -17,7 +17,10 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import com.facebook.graphservice.tree.TreeJNI;
+
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import app.morphe.extension.facebook.settings.Settings;
@@ -131,5 +134,99 @@ public class GroupSearchOrderTest {
         assertNull(GroupSearchOrder.sortedBy(page, module -> {
             throw new IllegalStateException("moved");
         }));
+    }
+
+    /** Search module roles, as Facebook's role enum names them. */
+    private enum Role { ENTITY_GROUPS, GROUPS_MAIN_TAB_ENTITY_GROUPS, EXPLORE_GROUPS_VLIST, ENTITY_USER }
+
+    private static final String BACKSLASH = String.valueOf((char) 92);
+    /** The middle dot as the template's JSON writes it, escaped. */
+    private static final String ESCAPED_DOT = BACKSLASH + "u00b7";
+
+    /**
+     * A group row's template tree as a bundle carries it, in the shape the S22's search screen
+     * templates had (585): one-letter keys, the row's words as string values with their non-ASCII
+     * letters escaped, and logging data holding JSON of its own.
+     */
+    private static String groupTemplate(String name, String members) {
+        String line = "Public " + ESCAPED_DOT + " " + members + " " + ESCAPED_DOT + " 90+ posts a day";
+        return "{\"" + BACKSLASH + "\"\":\"x\",\" \":[{\"p\":[{\"&\":\"" + name + "\",\"*\":\"title\"},{\"&\":\""
+                + line + "\",\"8\":\"BODY4\"}],\"logging\":\"{" + BACKSLASH + "\"position_in_module" + BACKSLASH
+                + "\":0}\",\"+\":\"FF080809\"}]}";
+    }
+
+    /** A module's one template view, its bundle holding [template]. */
+    private static List<TreeJNI> views(String template) {
+        TreeJNI bundle = new TreeJNI().with("nt_bundle_tree", template);
+        return Collections.singletonList(new TreeJNI().with("native_template_bundles", Collections.singletonList(bundle)));
+    }
+
+    /** A search module whose group the server drew as a native template, as 590's Groups tab draws each one. */
+    private static final class TemplateModule {
+        final Object role;
+        final List<TreeJNI> views;
+
+        TemplateModule(Object role, List<TreeJNI> views) {
+            this.role = role;
+            this.views = views;
+        }
+    }
+
+    /** The patch's stub for a template module: its role and views handed to templateLine, as the stub's end does. */
+    private static final GroupSearchOrder.Reader TEMPLATE_READER = module -> module instanceof TemplateModule
+            ? GroupSearchOrder.templateLine(((TemplateModule) module).role, ((TemplateModule) module).views) : null;
+
+    private static String report() {
+        return String.join("\n", HookStatus.report());
+    }
+
+    @Test
+    public void aGroupDrawnFromATemplateIsReadFromItsTemplatesText() {
+        // #683, device pass 32 (590): every Groups tab row is a template module, and none was read.
+        CharSequence lines = GroupSearchOrder.templateLine(Role.ENTITY_GROUPS, views(groupTemplate("Home Gardening", "667K members")));
+        assertEquals(667_000L, GroupMembers.count(lines));
+        assertEquals("a group's role ending in its kind counts too", 2_600_000L, GroupMembers.count(GroupSearchOrder.templateLine(
+                Role.GROUPS_MAIN_TAB_ENTITY_GROUPS, views(groupTemplate("Addicted To Gardening", "2.6M members")))));
+        assertTrue(report(), report().contains(GroupSearchOrder.TEMPLATES + " 2"));
+    }
+
+    @Test
+    public void onlyAModuleHoldingOneGroupIsReadFromItsTemplate() {
+        List<TreeJNI> views = views(groupTemplate("Florida Gardening", "24K members"));
+        assertNull("a person", GroupSearchOrder.templateLine(Role.ENTITY_USER, views));
+        assertNull("a list of groups keeps its place", GroupSearchOrder.templateLine(Role.EXPLORE_GROUPS_VLIST, views));
+        assertNull("no role", GroupSearchOrder.templateLine(null, views));
+        assertNull("not a role constant", GroupSearchOrder.templateLine("ENTITY_GROUPS", views));
+        List<TreeJNI> two = Arrays.asList(views.get(0), views(groupTemplate("Orlando Gardener", "41K members")).get(0));
+        assertNull("two views", GroupSearchOrder.templateLine(Role.ENTITY_GROUPS, two));
+        assertNull("no views", GroupSearchOrder.templateLine(Role.ENTITY_GROUPS, Collections.emptyList()));
+        assertNull("no list", GroupSearchOrder.templateLine(Role.ENTITY_GROUPS, null));
+        assertFalse(report(), report().contains(GroupSearchOrder.TEMPLATES));
+    }
+
+    @Test
+    public void aViewWithNoBundleTextIsReadThroughItsDebugText() {
+        String inner = "{\"&\":\"Gardening in SW Florida\",\"p\":\"Private " + ESCAPED_DOT + " 58K members\"}";
+        String spelled = "SearchNativeTemplateView {native_template_bundles: [{nt_bundle_tree: \""
+                + inner.replace(BACKSLASH, BACKSLASH + BACKSLASH).replace("\"", BACKSLASH + "\"") + "\"}]}";
+        TreeJNI view = new TreeJNI().debugString(spelled);
+        assertEquals(58_000L, GroupMembers.count(GroupSearchOrder.templateLine(Role.ENTITY_GROUPS, Collections.singletonList(view))));
+        // A view that's gone, or that holds nothing at all, reads as no group and says so.
+        assertNull(GroupSearchOrder.templateLine(Role.ENTITY_GROUPS, Collections.singletonList(new TreeJNI().releasedTree())));
+        assertNull(GroupSearchOrder.templateLine(Role.ENTITY_GROUPS, Collections.singletonList(new Object())));
+        assertTrue(report(), report().contains(GroupSearchOrder.NO_TEMPLATE + " 2"));
+    }
+
+    @Test
+    public void theGroupsTabsTemplateRowsGoBiggestFirst() {
+        // The first rows pass 32 saw on the Groups tab, in Facebook's order.
+        TemplateModule heat = new TemplateModule(Role.ENTITY_GROUPS, views(groupTemplate("Gardening in the heat", "404K members")));
+        TemplateModule florida = new TemplateModule(Role.ENTITY_GROUPS, views(groupTemplate("Florida Gardening", "24K members")));
+        TemplateModule addicted = new TemplateModule(Role.ENTITY_GROUPS, views(groupTemplate("Addicted To Gardening", "2.6M members")));
+        TemplateModule home = new TemplateModule(Role.ENTITY_GROUPS, views(groupTemplate("Home Gardening", "667K members")));
+        TemplateModule person = new TemplateModule(Role.ENTITY_USER, views(groupTemplate("Someone", "12 members")));
+        List<Object> page = Arrays.asList(heat, florida, person, addicted, home);
+        assertEquals(Arrays.asList(addicted, home, person, heat, florida), GroupSearchOrder.sortedBy(page, TEMPLATE_READER));
+        assertTrue(report(), report().contains(GroupSearchOrder.GROUPS + " 4"));
     }
 }

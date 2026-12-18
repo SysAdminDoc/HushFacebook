@@ -25,8 +25,11 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -46,6 +49,9 @@ import org.junit.Test
  * however many search patches ask for it.
  */
 class SortGroupSearchResultsFixtureTest {
+    /** The GraphQL key of a native template view's bundles, as GroupTemplates reads it: its name's hash. */
+    private val templateBundles = "native_template_bundles".hashCode()
+
     /** GroupSearchOrder as the extension ships it: groupLine answering null. */
     private fun groupSearchOrder(): ClassDef = ImmutableClassDef(
         GROUP_SEARCH_ORDER_CLASS, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
@@ -146,8 +152,67 @@ class SortGroupSearchResultsFixtureTest {
         }
     }
 
+    /**
+     * #683, device pass 32 (S22, 590 arm64): the Groups tab draws each group as a search module
+     * holding one native template view (LX/0E03's A07, drawn by the template card LX/0Dxw), which
+     * neither the converter's way nor the entity card's reads. Pass 32 saw nine ENTITY_GROUPS modules
+     * kept there and no group read, so the page kept Facebook's order. The stub has to end by handing
+     * each module it didn't read to GroupSearchOrder's templateLine with the module's role and the
+     * list the template card's builders take their view from, and answer what that answers. Returns
+     * the two fields it reads, role first.
+     */
+    private fun assertStubReadsTemplateRows(
+        name: String,
+        module: ClassDef,
+        roleType: String,
+        context: BytecodePatchContext,
+        templateLists: Set<String>,
+        bundleReaders: Set<String>,
+    ): List<String> {
+        assertTrue("$name: a class drawn as the template card's view reads its template bundles " +
+            "(\"native_template_bundles\", the hash GroupTemplates reads)", bundleReaders.isNotEmpty())
+        assertTrue("$name: the template card's builders take their view from a list of the module", templateLists.isNotEmpty())
+        val order = with(context) { mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS) }
+        val line = order.methods.single { it.name == GROUP_LINE_STUB }
+        val code = line.implementation!!.instructions.toList()
+        val asks = code.indices.filter { at ->
+            ((code[at] as? ReferenceInstruction)?.reference as? MethodReference)
+                ?.let { it.definingClass == GROUP_SEARCH_ORDER_CLASS && it.name == TEMPLATE_LINE } == true
+        }
+        assertEquals("$name: the stub never hands a module to the template reader, the way 590's Groups tab draws " +
+            "every group, so no group there was read", 1, asks.size)
+        val at = asks.single()
+        val call = (code[at] as ReferenceInstruction).reference as MethodReference
+        assertEquals("$name: the template reader takes two objects and answers the lines",
+            listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/CharSequence;"),
+            call.parameterTypes.map { it.toString() } + call.returnType)
+        val handed = (code[at] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) }
+        val reads = listOf(code[at - 2], code[at - 1])
+        val parameter = line.implementation!!.registerCount - 1
+        for ((index, read) in reads.withIndex()) {
+            assertEquals("$name: the template reader's argument $index is read off the module", Opcode.IGET_OBJECT, read.opcode)
+            assertEquals("$name: into the register handed over", handed[index], (read as TwoRegisterInstruction).registerA)
+            assertEquals("$name: from the stub's parameter", parameter, read.registerB)
+        }
+        val fields = reads.map { (it as ReferenceInstruction).reference as FieldReference }
+        assertEquals("$name: the role handed over is the module's own result role", listOf(module.type, roleType),
+            listOf(fields[0].definingClass, fields[0].type))
+        assertTrue("$name: the list handed over, ${smali(fields[1])}, is the one the template card's builders read " +
+            "its view from, $templateLists", smali(fields[1]) in templateLists)
+        for (field in fields) {
+            val declared = module.fields.single { it.name == field.name && it.type == field.type }
+            assertTrue("$name: the extension can read ${smali(field)}",
+                AccessFlags.PUBLIC.isSet(declared.accessFlags) && !AccessFlags.STATIC.isSet(declared.accessFlags))
+        }
+        assertEquals("$name: the stub answers what the template reader answers",
+            listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), listOf(code[at + 1].opcode, code[at + 2].opcode))
+        assertEquals("$name: the answer is the one returned", (code[at + 1] as OneRegisterInstruction).registerA,
+            (code[at + 2] as OneRegisterInstruction).registerA)
+        return fields.map(::smali)
+    }
+
     /** The stub for 590's way: a module's tree, each step in order, a group only, every line, null otherwise. */
-    private fun assertEntityStub(name: String, module: ClassDef, rows: EntityGroupRows, context: BytecodePatchContext) {
+    private fun assertEntityStub(name: String, module: ClassDef, rows: EntityGroupRows, context: BytecodePatchContext, tail: List<String>) {
         val order = context.mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS)
         val line = order.methods.single { it.name == GROUP_LINE_STUB }
         assertEquals("$name: the stub's registers", GROUP_LINE_REGISTERS, line.implementation!!.registerCount)
@@ -155,7 +220,7 @@ class SortGroupSearchResultsFixtureTest {
         assertEquals("$name: the stub starts by asking whether it was handed a search module",
             listOf(Opcode.INSTANCE_OF, module.type),
             listOf(code[0].opcode, ((code[0] as ReferenceInstruction).reference as TypeReference).type))
-        assertEquals("$name: the stub reads the module's tree only", listOf(smali(rows.tree)),
+        assertEquals("$name: the stub reads the module's tree, then its role and template views", listOf(smali(rows.tree)) + tail,
             code.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.map(::smali))
         val route = (listOf(rows.view) + rows.entity + listOf(rows.kind, rows.typeName) + rows.lines.flatMap { it.toList() }).map(::smali)
         assertEquals("$name: the stub takes the card's steps in order", route, calls(line).map(::smali).filter { it in route })
@@ -252,10 +317,34 @@ class SortGroupSearchResultsFixtureTest {
                 // module's tree and what builds those, and what each names, two steps out.
                 val cards = FixtureDex.classesHolding(bundle, SEARCH_CARD_KEY)
                 val cardTypes = cards.map { it.type }.toSet()
+                // The cards drawing a result from a native template, built from the module and its view,
+                // the lists of the module their builders read, and the view's classes reading its bundles.
+                val templateCards = FixtureDex.classesHolding(bundle, TEMPLATE_CARD_KEY)
+                val templateTypes = templateCards.map { it.type }.toSet()
+                val viewTypes = templateCards.flatMap { it.methods }
+                    .filter { it.name == "<init>" && module.type in it.parameterTypes.map { type -> type.toString() } }
+                    .flatMap { it.parameterTypes.map { type -> type.toString() } }
+                    .filter { it != module.type && it.startsWith("L") }.toSet()
+                val templateLists = mutableSetOf<String>()
+                val bundleReaders = mutableSetOf<String>()
                 val makers = mutableListOf<ClassDef>()
                 FixtureDex.forEach(bundle) { dex ->
                     for (classDef in dex.classes) {
                         if (classDef.methods.any { builds(it, cardTypes) }) makers += ImmutableClassDef.of(classDef)
+                        for (method in classDef.methods.filter { builds(it, templateTypes) }) {
+                            templateLists += method.implementation!!.instructions
+                                .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                                .filter { it.definingClass == module.type && it.type == IMMUTABLE_LIST }.map(::smali)
+                        }
+                        val drawnAs = classDef.interfaces + listOfNotNull(classDef.superclass, classDef.type)
+                        if (drawnAs.any { it in viewTypes } && classDef.methods.any { method ->
+                                method.implementation?.instructions?.any {
+                                    (it as? NarrowLiteralInstruction)?.narrowLiteral == templateBundles
+                                } == true
+                            }
+                        ) {
+                            bundleReaders += classDef.type
+                        }
                     }
                 }
                 val makerTypes = makers.map { it.type }.toSet()
@@ -273,7 +362,8 @@ class SortGroupSearchResultsFixtureTest {
                     entities.values.flatMap { it.methods }.map { it.returnType }.toSet() - drawn.keys - answered.keys - entities.keys)
 
                 val pool = (listOf(groupSearchOrder()) + reached.values + listOf(role, module) + builderClasses + support.values +
-                    converters + cards + makers + makersOfMakers + drawn.values + answered.values + entities.values + further.values)
+                    converters + cards + makers + makersOfMakers + drawn.values + answered.values + entities.values + further.values +
+                    templateCards)
                     .distinctBy { it.type }
                 val context = PatchContexts.of(pool)
                 val found = with(context) { groupLines() }
@@ -317,6 +407,7 @@ class SortGroupSearchResultsFixtureTest {
                         (rows.lineList.constants + rows.lineTree.constants).filterIsInstance<Int>().all { it in subtitleConstants })
 
                     with(context) { sortGroupRows(rows) }
+                    val tail = assertStubReadsTemplateRows(name, module, role.type, context, templateLists, bundleReaders)
                     val order = with(context) { mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS) }
                     val line = order.methods.single { it.name == GROUP_LINE_STUB }
                     assertEquals("$name: the stub's registers", GROUP_LINE_REGISTERS, line.implementation!!.registerCount)
@@ -325,8 +416,8 @@ class SortGroupSearchResultsFixtureTest {
                         listOf(Opcode.INSTANCE_OF, module.type),
                         listOf(code[0].opcode, ((code[0] as ReferenceInstruction).reference as TypeReference).type))
                     val read = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }.map(::smali)
-                    assertEquals("$name: the stub reads the module's edge and the reader",
-                        listOf(smali(rows.edge), smali(rows.reader)), read)
+                    assertEquals("$name: the stub reads the module's edge and the reader, then its role and template views",
+                        listOf(smali(rows.edge), smali(rows.reader)) + tail, read)
                     val stubCalls = calls(line).map(::smali)
                     val route = listOf(
                         rows.node, rows.results, rows.items, rows.entity, rows.typeName, rows.parent, rows.child, rows.lines,
@@ -339,9 +430,12 @@ class SortGroupSearchResultsFixtureTest {
                     assertEquals("$name: the stub ends answering null for anything else",
                         listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), code.takeLast(2).map { it.opcode })
                 }
-                if (found is EntityGroupRows) with(context) { sortGroupRows(found) }
-                if (found is EntityGroupRows) assertEntityStub(name, module, found, context)
-                if (found is EntityGroupRows) assertStubReadsResultsWithButtons(name, found, context, makers, cards)
+                if (found is EntityGroupRows) {
+                    with(context) { sortGroupRows(found) }
+                    val tail = assertStubReadsTemplateRows(name, module, role.type, context, templateLists, bundleReaders)
+                    assertEntityStub(name, module, found, context, tail)
+                    assertStubReadsResultsWithButtons(name, found, context, makers, cards)
+                }
 
                 val pageClass = with(context) { mutableClassDefBy(page) }
                 val constructor = pageConstructorOf(pageClass.methods, pageClass.superclass, PATCH)

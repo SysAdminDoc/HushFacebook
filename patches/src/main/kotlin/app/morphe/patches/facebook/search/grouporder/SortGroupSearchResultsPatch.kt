@@ -171,6 +171,9 @@ internal class GroupRows(
  * ([EntityGroupRows]), so there the stub takes that way to the same lines. 590's Groups tab draws
  * each group as a result with buttons around that same entity result (its Join), which the stub
  * reads too ([WrappedResults]); pass 31 saw that tab keep Facebook's order with no group read.
+ * Pass 32 then showed the tab's groups come as modules holding one native template view instead,
+ * the member count only in the template's text, so every stub ends by handing a module nothing
+ * else read to the extension's template reader ([TemplateRows]).
  */
 @Suppress("unused")
 val sortGroupSearchResultsPatch = patch(
@@ -631,9 +634,10 @@ private fun constantsInto(call: ConstantCall, registers: List<String>): String =
 /**
  * The body of GroupSearchOrder's groupLine for [rows]: for a search module holding exactly one
  * result whose entity's type name is [GROUP_TYPE_NAME], the row's lines the way Facebook reads
- * them, joined by newlines; null for any other module. Uses v0 to v7 and the parameter.
+ * them, joined by newlines; otherwise whatever [tail] ([templateTailSmali]) answers from `:none`.
+ * Uses v0 to v7 and the parameter.
  */
-internal fun groupLineSmali(rows: GroupRows): String {
+internal fun groupLineSmali(rows: GroupRows, tail: String): String {
     val module = rows.pages.module
     val holder = rows.parent.definingClass
     val line = rows.lineTree.call.parameterTypes.first().toString()
@@ -718,21 +722,19 @@ internal fun groupLineSmali(rows: GroupRows): String {
         appendLine("goto :next")
         appendLine(":done")
         appendLine("return-object v5")
-        appendLine(":none")
-        appendLine("const/4 v0, 0x0")
-        appendLine("return-object v0")
+        append(tail)
     }
 }
 
 /**
  * The body of GroupSearchOrder's groupLine for 590's [rows]: for a search module whose tree is a
  * result answering an entity whose kind's type name is [GROUP_TYPE_NAME], the entity's lines, each
- * one's words, joined by newlines; null for any other module. A tree answering no plain result is
- * read through each result with buttons in turn ([EntityGroupRows.wrapped]), when that lists exactly
- * one item, as each group on the Groups tab does (#683); one listing several keeps its place. Uses
- * v0 to v3 and the parameter.
+ * one's words, joined by newlines; otherwise whatever [tail] ([templateTailSmali]) answers from
+ * `:none`. A tree answering no plain result is read through each result with buttons in turn
+ * ([EntityGroupRows.wrapped]), when that lists exactly one item; one listing several keeps its
+ * place. Uses v0 to v3 and the parameter.
  */
-internal fun entityGroupLineSmali(rows: EntityGroupRows): String {
+internal fun entityGroupLineSmali(rows: EntityGroupRows, tail: String): String {
     val module = rows.pages.module
     val view = rows.view.definingClass
     return buildString {
@@ -804,18 +806,18 @@ internal fun entityGroupLineSmali(rows: EntityGroupRows): String {
             appendLine(":skip_$index")
         }
         appendLine("return-object v2")
-        appendLine(":none")
-        appendLine("const/4 v0, 0x0")
-        appendLine("return-object v0")
+        append(tail)
     }
 }
 
 /**
- * Rebuilds GroupSearchOrder's groupLine with [groupLineSmali], or [entityGroupLineSmali] on 590.
- * D8 builds the stub's `return null` in two registers, so it's replaced by one with
- * [GROUP_LINE_REGISTERS].
+ * Rebuilds GroupSearchOrder's groupLine with [groupLineSmali], or [entityGroupLineSmali] on 590,
+ * each ending in [templateTailSmali] for a group the server draws as a native template, as 590's
+ * Groups tab draws every one (#683). D8 builds the stub's `return null` in two registers, so it's
+ * replaced by one with [GROUP_LINE_REGISTERS].
  */
 internal fun BytecodePatchContext.fillGroupLine(rows: GroupLines) {
+    val tail = templateTailSmali(rows.pages, templateRows(rows.pages))
     val order = mutableClassDefBy(GROUP_SEARCH_ORDER_CLASS)
     val stubbed = order.methods.singleOrNull {
         it.name == GROUP_LINE_STUB && it.returnType == CHAR_SEQUENCE && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -830,8 +832,8 @@ internal fun BytecodePatchContext.fillGroupLine(rows: GroupLines) {
     line.addInstructionsWithLabels(
         0,
         when (rows) {
-            is GroupRows -> groupLineSmali(rows)
-            is EntityGroupRows -> entityGroupLineSmali(rows)
+            is GroupRows -> groupLineSmali(rows, tail)
+            is EntityGroupRows -> entityGroupLineSmali(rows, tail)
         },
     )
 }
