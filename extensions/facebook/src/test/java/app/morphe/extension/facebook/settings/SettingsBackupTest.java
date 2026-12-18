@@ -4728,6 +4728,60 @@ public class SettingsBackupTest {
         }
     }
 
+    /**
+     * A Root Mount install keeps Meta's own manifest, so the screen the settings patch declares for
+     * the picker isn't there and Android refuses to open it (#743). The rows then open the picker
+     * from the settings page and take its answer there: an export is written and an import is
+     * previewed, with no "Couldn't open the file picker" toast.
+     */
+    @Test
+    public void withNoSettingsFileScreenThePageOpensThePickerItself() throws Exception {
+        org.robolectric.shadows.ShadowApplication application = shadowOf(RuntimeEnvironment.getApplication());
+        Context context = RuntimeEnvironment.getApplication();
+        // A picker that answers both rows, and no settings file screen in the manifest.
+        for (int action : new int[]{SettingsBackupPreference.EXPORT, SettingsBackupPreference.IMPORT}) {
+            android.content.pm.ResolveInfo picker = new android.content.pm.ResolveInfo();
+            picker.activityInfo = new android.content.pm.ActivityInfo();
+            picker.activityInfo.packageName = "com.android.documentsui";
+            picker.activityInfo.name = "com.android.documentsui.picker.PickActivity";
+            shadowOf(context.getPackageManager()).addResolveInfoForIntent(SettingsBackupPreference.picker(action), picker);
+        }
+        shadowOf(context.getPackageManager()).removeActivity(
+                new android.content.ComponentName(context, SettingsFileActivity.class));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushfacebookPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            application.checkActivities(true);
+
+            ShadowToast.reset();
+            click(page.findPreference(EXPORT_ROW));
+            ShadowActivity.IntentForResult saving = shadowOf(activity).getNextStartedActivityForResult();
+            assertNotNull("Export opened no picker without its screen", saving);
+            assertEquals(Intent.ACTION_CREATE_DOCUMENT, saving.intent.getAction());
+            assertEquals(SettingsBackupPreference.EXPORT, saving.requestCode);
+            ShadowLooper.idleMainLooper();
+            assertNull("Export said the picker didn't open", ShadowToast.getTextOfLatestToast());
+            Uri uri = SettingsFileProvider.put(AUTHORITY, "root-mount.json", new byte[0]);
+            shadowOf(activity).receiveResult(saving.intent, Activity.RESULT_OK, new Intent().setData(uri));
+            settle();
+            assertEquals(SettingsBackup.savedNow().file(), new String(SettingsFileProvider.get(uri), StandardCharsets.UTF_8));
+            assertEquals("Settings exported.", ShadowToast.getTextOfLatestToast());
+
+            click(page.findPreference(IMPORT_ROW));
+            ShadowActivity.IntentForResult opening = shadowOf(activity).getNextStartedActivityForResult();
+            assertNotNull("Import opened no picker without its screen", opening);
+            assertEquals(Intent.ACTION_OPEN_DOCUMENT, opening.intent.getAction());
+            assertEquals(SettingsBackupPreference.IMPORT, opening.requestCode);
+            String file = fileWith(Settings.HIDE_SPONSORED_POSTS, !Settings.HIDE_SPONSORED_POSTS.savedValue());
+            Uri picked = SettingsFileProvider.put(AUTHORITY, "root-mount-import.json", file.getBytes(StandardCharsets.UTF_8));
+            shadowOf(activity).receiveResult(opening.intent, Activity.RESULT_OK, new Intent().setData(picked));
+            settle();
+            assertEquals("Import settings", String.valueOf(shadowOf(shownPreview()).getTitle()));
+        } finally {
+            application.checkActivities(false);
+        }
+    }
+
     @Test
     public void importShowsHowManySwitchesChangeAndWritesThemOnImport() throws Exception {
         JSONObject file = new JSONObject(fileWith(Settings.HIDE_SPONSORED_POSTS, false,

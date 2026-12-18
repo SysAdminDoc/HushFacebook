@@ -544,7 +544,8 @@ public class SettingsL10nTest {
             org.robolectric.Robolectric.buildActivity(SettingsFileActivity.class, opened).create();
             ShadowLooper.idleMainLooper();
             addToast(shown);
-            // A settings page whose screen can't be found says the picker didn't open.
+            // A settings page whose screen can't be found opens the picker itself (#743), and with
+            // nothing to answer that either says so too.
             org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager())
                     .removeActivity(new android.content.ComponentName(RuntimeEnvironment.getApplication(),
                             SettingsFileActivity.class));

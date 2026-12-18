@@ -11,6 +11,7 @@ package app.morphe.extension.facebook.settings;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -238,16 +239,50 @@ public class SettingsBackupPreference extends Preference {
         return "hushfacebook-settings-" + LogBufferManager.fileTimestamp() + ".json";
     }
 
-    /** Opens the screen that holds the picker for [action]. */
+    /**
+     * Opens the screen that holds the picker for [action]. A Root Mount install keeps Meta's own
+     * manifest, which never declares that screen, so Android refuses to open it (#743). The page
+     * then opens the picker itself and takes the answer in its onActivityResult, as it did before
+     * #623: Android ending Facebook with the picker up loses that answer, but the rows work.
+     */
     private static void pickFile(HushfacebookPreferenceFragment page, int action) {
         Activity activity = page.getActivity();
         if (activity == null) return;
         try {
             activity.startActivity(SettingsFileActivity.open(activity, action));
+            return;
+        } catch (ActivityNotFoundException undeclared) {
+            Logger.printInfo(() -> "The settings file screen isn't in this install's manifest, so the page opens the picker");
         } catch (RuntimeException error) {
             Logger.printInfo(() -> "Could not open the settings file screen: " + error.getClass().getSimpleName());
             pickerFailed();
+            return;
         }
+        Intent picker = picker(action);
+        if (picker == null) return;
+        try {
+            page.startActivityForResult(picker, action);
+        } catch (ActivityNotFoundException missing) {
+            Logger.printInfo(() -> "No file picker for the settings file");
+            noPicker();
+        } catch (RuntimeException error) {
+            Logger.printInfo(() -> "Could not open the file picker: " + error.getClass().getSimpleName());
+            pickerFailed();
+        }
+    }
+
+    /**
+     * A picker's answer that came to the settings page, which opened the picker itself because the
+     * screen that holds it isn't installed (#743).
+     *
+     * @return whether the request was one of these rows'.
+     */
+    static boolean onPageResult(HushfacebookPreferenceFragment page, int request, int result, @Nullable Intent data) {
+        if (request != EXPORT && request != IMPORT) return false;
+        Activity activity = page.getActivity();
+        Context context = activity != null ? activity.getApplicationContext() : Utils.getContext();
+        if (context != null) picked(context, request, result, data);
+        return true;
     }
 
     /** The picker intent for [action], or null for a row that has none. */
