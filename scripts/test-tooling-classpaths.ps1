@@ -67,12 +67,24 @@ function Invoke-ToolingJava([string]$Executable, [string[]]$Arguments) {
     } finally { $process.Dispose() }
 }
 
+# The Android modules are the projects the report has a debug compile classpath for: the Facebook
+# and Facebook Lite extensions, the shared library and its parent, and Hush Unpacker. Counted from
+# the report, so a module added or dropped doesn't stop this check until someone edits a number.
+function Get-ToolingProject([string]$Id) { ($Id -split '/configuration/', 2)[0] }
+$androidProjects = @($tooling.Scopes | Where-Object { $_.id.EndsWith('/configuration/debugCompileClasspath') } |
+    ForEach-Object { Get-ToolingProject $_.id } | Sort-Object -Unique)
+if (-not $androidProjects.Count) { throw 'The tooling report names no Android module.' }
+function Assert-OnePerAndroidModule([object[]]$Scopes, [string]$What) {
+    $projects = @($Scopes | ForEach-Object { Get-ToolingProject $_.id } | Sort-Object)
+    if (($projects -join ',') -cne ($androidProjects -join ',') -or @($Scopes | Where-Object { $_.status -cne 'resolved' }).Count) {
+        throw "The compatibility check requires one resolved $What for each Android module ($($androidProjects -join ', ')); the report has $(if ($projects.Count) { $projects -join ', ' } else { 'none' })."
+    }
+}
+
 # AGP 9.5's test platform resolves one work-action graph per Android module. It carries no network
 # transport; one that comes back (gRPC, Netty, HttpClient) needs its own compatibility check first.
 $utp = @($tooling.Scopes | Where-Object { $_.id.EndsWith('/configuration/unified-test-platform-gradle-work-action') })
-if ($utp.Count -ne 4 -or @($utp | Where-Object { $_.status -cne 'resolved' }).Count) {
-    throw 'The compatibility check requires all four resolved unified test platform work-action graphs.'
-}
+Assert-OnePerAndroidModule $utp 'unified test platform work-action graph'
 foreach ($scope in $utp) {
     $transport = @($tooling.Components | Where-Object {
         $_.group -cin @('io.grpc', 'io.netty', 'org.apache.httpcomponents') -and $_.scopes -ccontains $scope.id
@@ -95,9 +107,7 @@ try {
     Invoke-ToolingJava $Java @('-cp', ($work + $separator + (Get-ToolingClasspath 'settings/buildscript/classpath')), 'ToolingClasspathSmoke')
     # Lint's tool graph asks for HttpClient 4.5.6; the root build rewrites it and HttpMime to the fixed release.
     $lint = @($tooling.Scopes | Where-Object { $_.id.EndsWith('/configuration/androidLintTool') })
-    if ($lint.Count -ne 4 -or @($lint | Where-Object { $_.status -cne 'resolved' }).Count) {
-        throw 'The compatibility check requires all four resolved lint tool graphs.'
-    }
+    Assert-OnePerAndroidModule $lint 'lint tool graph'
     $httpGroups = @('org.apache.httpcomponents', 'commons-logging', 'commons-codec')
     $httpClasspath = $null
     foreach ($scope in $lint) {

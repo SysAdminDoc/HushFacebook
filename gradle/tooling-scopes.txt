@@ -4,10 +4,12 @@ required settings/buildscript/classpath
 required :/buildscript/classpath
 required :extensions/buildscript/classpath
 required :extensions:facebook/buildscript/classpath
+required :extensions:facebooklite/buildscript/classpath
 required :extensions:shared/buildscript/classpath
 required :extensions:shared:library/buildscript/classpath
 required :patches/buildscript/classpath
 required :patches:stub/buildscript/classpath
+required :helper/buildscript/classpath
 required :patches/configuration/compileClasspath
 required :patches/configuration/runtimeClasspath
 required :patches/configuration/testCompileClasspath
@@ -26,6 +28,14 @@ required :extensions:facebook/configuration/debugUnitTestCompileClasspath
 required :extensions:facebook/configuration/debugUnitTestRuntimeClasspath
 required :extensions:facebook/configuration/debugAndroidTestCompileClasspath
 required :extensions:facebook/configuration/debugAndroidTestRuntimeClasspath
+required :extensions:facebooklite/configuration/debugCompileClasspath
+required :extensions:facebooklite/configuration/debugRuntimeClasspath
+required :extensions:facebooklite/configuration/releaseCompileClasspath
+required :extensions:facebooklite/configuration/releaseRuntimeClasspath
+required :extensions:facebooklite/configuration/debugUnitTestCompileClasspath
+required :extensions:facebooklite/configuration/debugUnitTestRuntimeClasspath
+required :extensions:facebooklite/configuration/debugAndroidTestCompileClasspath
+required :extensions:facebooklite/configuration/debugAndroidTestRuntimeClasspath
 required :extensions:shared/configuration/debugCompileClasspath
 required :extensions:shared/configuration/debugRuntimeClasspath
 required :extensions:shared/configuration/releaseCompileClasspath
@@ -42,6 +52,14 @@ required :extensions:shared:library/configuration/debugUnitTestCompileClasspath
 required :extensions:shared:library/configuration/debugUnitTestRuntimeClasspath
 required :extensions:shared:library/configuration/debugAndroidTestCompileClasspath
 required :extensions:shared:library/configuration/debugAndroidTestRuntimeClasspath
+required :helper/configuration/debugCompileClasspath
+required :helper/configuration/debugRuntimeClasspath
+required :helper/configuration/releaseCompileClasspath
+required :helper/configuration/releaseRuntimeClasspath
+required :helper/configuration/debugUnitTestCompileClasspath
+required :helper/configuration/debugUnitTestRuntimeClasspath
+required :helper/configuration/debugAndroidTestCompileClasspath
+required :helper/configuration/debugAndroidTestRuntimeClasspath
 conditional :extensions:facebook/configuration/releaseUnitTestCompileClasspath testReleaseUnitTest
 conditional :extensions:facebook/configuration/releaseUnitTestRuntimeClasspath testReleaseUnitTest
 conditional :extensions:shared/configuration/releaseUnitTestCompileClasspath testReleaseUnitTest
