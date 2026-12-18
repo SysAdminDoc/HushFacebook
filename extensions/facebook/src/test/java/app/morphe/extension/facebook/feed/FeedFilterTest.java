@@ -25,6 +25,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
 
+import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -230,6 +231,40 @@ public class FeedFilterTest {
             cache.set(null, null);
             LogBufferManager.clearLogBuffer();
         }
+    }
+
+    /**
+     * A rule that throws past its own guard is reported against its family alone: the suggested
+     * rules failing say nothing about the sponsored rule, which ran fine before them. The broken
+     * class list stands in for any rule that throws; the first edge reports the classes, so the
+     * second reaches the rules without reading the list again.
+     */
+    @Test
+    public void aRuleThatThrowsMarksOnlyItsOwnFamily() throws Exception {
+        Field cache = FeedFilter.class.getDeclaredField("suggestedClasses");
+        cache.setAccessible(true);
+        Settings.HIDE_SUGGESTED_POSTS.save(true);
+        LogBufferManager.clearLogBuffer();
+        try {
+            assertFalse(FeedFilter.hideEdge(Category.ORGANIC, new Object(), true, true));
+            cache.set(null, new Class<?>[] {null});
+
+            assertFalse("a rule that throws keeps the edge", FeedFilter.hideEdge(Category.ORGANIC, new Object(), true, true));
+
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, statusLine(FamilyNames.SUGGESTED_POSTS).contains("feed guard"));
+            assertFalse(report, statusLine(FamilyNames.SPONSORED_POSTS).contains("feed guard"));
+        } finally {
+            cache.set(null, null);
+            LogBufferManager.clearLogBuffer();
+        }
+    }
+
+    private static String statusLine(String family) {
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(family + ":")) return line;
+        }
+        throw new AssertionError("no status line for " + family + " in " + HookStatus.report());
     }
 
     /**

@@ -482,6 +482,9 @@ public final class FeedFilter {
             @Nullable AiCharacterPosts.Finder styleFinder, @Nullable PostTypes.Readers typeReaders,
             @Nullable GroupPosts.Readers groupReaders) {
         boolean trayPatched = storiesTrayInBuild();
+        // The family whose rules run now, so a throw is reported against that one family. Null
+        // outside the rule groups, where a throw is reported against every family in the build.
+        String judging = null;
         try {
             if (sponsoredPatched) HookStatus.invoked(FamilyNames.SPONSORED_POSTS);
             if (trayPatched) HookStatus.invoked(FamilyNames.STORIES_TRAY);
@@ -528,6 +531,7 @@ public final class FeedFilter {
             // What a hidden edge counts under on the settings tally. Each group of rules below sets
             // it while nothing has hidden the edge yet, so it ends on the group that did.
             HiddenTally.Kind kind = HiddenTally.Kind.ADS;
+            judging = sponsoredPatched ? FamilyNames.SPONSORED_POSTS : null;
             if (sponsoredPatched && hiddenCategory(category)) {
                 reason = categoryName;
             } else if (sponsoredPatched && withFriendsOnly(Settings.HIDE_SPONSORED_POSTS)
@@ -535,10 +539,12 @@ public final class FeedFilter {
                 reason = MULTI_ADS_TYPE;
             }
             if (reason == null) kind = HiddenTally.Kind.REELS;
+            judging = reelsPatched ? FamilyNames.FEED_REELS : null;
             if (reason == null && reelsPatched && withFriendsOnly(Settings.HIDE_FEED_REELS)) {
                 reason = isReelsCategory(categoryName) ? categoryName : showcaseReason(feedUnit, showcaseAccessor);
             }
             if (reason == null) kind = HiddenTally.Kind.SUGGESTED;
+            judging = suggestedPatched ? FamilyNames.SUGGESTED_POSTS : null;
             if (reason == null && suggestedPatched) {
                 boolean suggestedPosts = withFriendsOnly(Settings.HIDE_SUGGESTED_POSTS);
                 boolean suggestedGroups = withFriendsOnly(Settings.HIDE_SUGGESTED_GROUPS);
@@ -575,10 +581,12 @@ public final class FeedFilter {
                 }
             }
             if (reason == null) kind = HiddenTally.Kind.STORIES;
+            judging = trayPatched ? FamilyNames.STORIES_TRAY : null;
             if (reason == null && trayPatched && Settings.HIDE_STORIES_BETWEEN_POSTS.get()) {
                 reason = storiesRowReason(typeName(feedUnit));
             }
             if (reason == null) kind = HiddenTally.Kind.AI;
+            judging = aiPatched ? FamilyNames.AI_DETECTED_POSTS : null;
             boolean metaAi = aiPatched && Settings.HIDE_META_AI_FEED_UNITS.get();
             if (reason == null && metaAi) {
                 String type = typeName(feedUnit);
@@ -600,6 +608,7 @@ public final class FeedFilter {
                 reason = sharedAiReason(feedUnit, attachedAccessor, aiAccessor, aiLabelled ? aiLabelAccessor : null);
             }
             if (reason == null) kind = HiddenTally.Kind.YOUR_FILTERS;
+            judging = wordsPatched ? FamilyNames.POST_WORDS : null;
             if (reason == null && wordsPatched && Settings.HIDE_POSTS_WITH_WORDS.get()
                     && Settings.POST_WORDS_ON_FEED.get()) {
                 reason = wordsReason(feedUnit, messageAccessor, attachedAccessor, PostSources.ATTACHMENTS,
@@ -631,6 +640,7 @@ public final class FeedFilter {
             }
             // Last of the filters: a type picked by name, which also writes the type down for its list.
             if (reason == null && wordsPatched) reason = FeedTypeNames.reason(typeName(feedUnit));
+            judging = null;
             // A post the person hid that a pull to refresh brought back as a new edge (#444).
             if (reason == null) reason = HiddenPosts.hideReason(feedUnit);
             // The seen rule goes last so a post another rule would hide is counted under that rule.
@@ -665,12 +675,16 @@ public final class FeedFilter {
             Logger.printDebug(() -> "Feed filter: hid a " + hidden + " post");
             return true;
         } catch (Throwable failure) {
-            if (sponsoredPatched) HookStatus.threw(FamilyNames.SPONSORED_POSTS, "feed guard", failure);
-            if (trayPatched) HookStatus.threw(FamilyNames.STORIES_TRAY, "feed guard", failure);
-            if (reelsPatched) HookStatus.threw(FamilyNames.FEED_REELS, "feed guard", failure);
-            if (suggestedPatched) HookStatus.threw(FamilyNames.SUGGESTED_POSTS, "feed guard", failure);
-            if (aiPatched) HookStatus.threw(FamilyNames.AI_DETECTED_POSTS, "feed guard", failure);
-            if (wordsPatched) HookStatus.threw(FamilyNames.POST_WORDS, "feed guard", failure);
+            if (judging != null) {
+                HookStatus.threw(judging, "feed guard", failure);
+            } else {
+                if (sponsoredPatched) HookStatus.threw(FamilyNames.SPONSORED_POSTS, "feed guard", failure);
+                if (trayPatched) HookStatus.threw(FamilyNames.STORIES_TRAY, "feed guard", failure);
+                if (reelsPatched) HookStatus.threw(FamilyNames.FEED_REELS, "feed guard", failure);
+                if (suggestedPatched) HookStatus.threw(FamilyNames.SUGGESTED_POSTS, "feed guard", failure);
+                if (aiPatched) HookStatus.threw(FamilyNames.AI_DETECTED_POSTS, "feed guard", failure);
+                if (wordsPatched) HookStatus.threw(FamilyNames.POST_WORDS, "feed guard", failure);
+            }
             Logger.printException(() -> "Feed filter: could not judge an edge", failure);
             return false;
         }
