@@ -4,7 +4,10 @@
  */
 package app.morphe.extension.facebook.comments;
 
+import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.TextureView;
@@ -191,6 +194,14 @@ public final class FullHeightComments {
 
     /** Plays or pauses the reel under a sheet, true when there was one. The tests hand in their own. */
     static volatile BooleanSupplier reelTap = PauseUnderComments::tapReel;
+
+    /** The part-height sheets {@link #tapThrough} let taps through, while they last (#731). */
+    private static final Map<Dialog, Boolean> THROUGH = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Whether the touch going on started on the reel above such a sheet, and where. Main thread. */
+    private static boolean aboveSheet;
+    private static float aboveX;
+    private static float aboveY;
 
     private FullHeightComments() {
     }
@@ -390,12 +401,117 @@ public final class FullHeightComments {
             if (window == null) return false;
             dialog.setCanceledOnTouchOutside(false);
             window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+            THROUGH.put(dialog, Boolean.TRUE);
             HookStatus.counted(FAMILY, TAPS_THROUGH);
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, TAP_THROUGH, failure);
             return false;
         }
+    }
+
+    /**
+     * Handed every touch on a Facebook screen, first thing, by the screen's touch hook ({@link
+     * app.morphe.extension.facebook.media.TapClock#touch}), which this patch puts in too. While Tap a reel above its comments is on
+     * and a part-height sheet {@link #tapThrough} set up is open over [activity], a touch the screen
+     * gets is outside the sheet, on the reel above it. On 590 such a tap reached the reel and neither
+     * played nor paused it (#731), so a tap there plays or pauses the reel through the player bridge,
+     * as a tap on the Reels tab sheet's header does, and Facebook gets a cancel in place of the lift.
+     * A drag, a second finger, a tap on a button (a view taking taps that covers less than half the
+     * screen either way) and a tap with no reel found stay Facebook's.
+     */
+    public static void touchAboveSheet(@Nullable Activity activity, @Nullable MotionEvent event) {
+        try {
+            if (activity == null || event == null) return;
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    aboveSheet = !THROUGH.isEmpty() && Utils.settingsReady() && Settings.TAP_REELS_ABOVE_COMMENTS.get()
+                            && sheetOver(activity) && !onButton(activity, event.getX(), event.getY());
+                    aboveX = event.getX();
+                    aboveY = event.getY();
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (aboveSheet && movedFrom(activity, event)) aboveSheet = false;
+                    break;
+                case MotionEvent.ACTION_UP:
+                    boolean tap = aboveSheet && !movedFrom(activity, event);
+                    aboveSheet = false;
+                    if (tap && reelTap.getAsBoolean()) {
+                        HookStatus.counted(FAMILY, REEL_TAPPED);
+                        event.setAction(MotionEvent.ACTION_CANCEL);
+                        Logger.printDebug(() -> "Tap a reel above its comments: a tap above a part-height sheet went to the reel");
+                    }
+                    break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                case MotionEvent.ACTION_CANCEL:
+                    aboveSheet = false;
+                    break;
+                default:
+                    break;
+            }
+        } catch (Throwable failure) {
+            aboveSheet = false;
+            HookStatus.threw(FAMILY, TAP_THROUGH, failure);
+        }
+    }
+
+    /** Whether a sheet {@link #tapThrough} let taps through is open over [activity]. */
+    private static boolean sheetOver(Activity activity) {
+        synchronized (THROUGH) {
+            for (Dialog dialog : THROUGH.keySet()) {
+                if (dialog != null && dialog.isShowing() && activityOf(dialog.getContext()) == activity) return true;
+            }
+        }
+        return false;
+    }
+
+    @Nullable
+    private static Activity activityOf(@Nullable Context context) {
+        for (int depth = 0; context != null && depth < 10; depth++) {
+            if (context instanceof Activity) return (Activity) context;
+            if (!(context instanceof ContextWrapper)) return null;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    /** Whether [event] went further than the touch slop from where the touch began. */
+    private static boolean movedFrom(Activity activity, MotionEvent event) {
+        int slop = ViewConfiguration.get(activity).getScaledTouchSlop();
+        return Math.abs(event.getX() - aboveX) > slop || Math.abs(event.getY() - aboveY) > slop;
+    }
+
+    /**
+     * Whether [x],[y] in [activity]'s window lands on a button rather than the reel: the topmost view
+     * there that takes taps covers less than half the window either way. With nothing laid out to
+     * tell, it counts as a button.
+     */
+    private static boolean onButton(Activity activity, float x, float y) {
+        Window window = activity.getWindow();
+        View root = window == null ? null : window.getDecorView();
+        if (root == null || root.getWidth() == 0 || root.getHeight() == 0) return true;
+        View hit = clickableAt(root, x, y);
+        return hit != null && (hit.getWidth() * 2 < root.getWidth() || hit.getHeight() * 2 < root.getHeight());
+    }
+
+    /** The topmost shown view under [x],[y], in [view]'s own coordinates, that takes taps, or null. */
+    @Nullable
+    static View clickableAt(View view, float x, float y) {
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            float inX = x + group.getScrollX();
+            float inY = y + group.getScrollY();
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View child = group.getChildAt(i);
+                if (child == null || child.getVisibility() != View.VISIBLE) continue;
+                float childX = inX - child.getLeft() - child.getTranslationX();
+                float childY = inY - child.getTop() - child.getTranslationY();
+                if (childX < 0 || childY < 0 || childX >= child.getWidth() || childY >= child.getHeight()) continue;
+                View found = clickableAt(child, childX, childY);
+                if (found != null) return found;
+            }
+        }
+        return view.isClickable() || view.isLongClickable() ? view : null;
     }
 
     /** Whether Open comments at is set to full height. */

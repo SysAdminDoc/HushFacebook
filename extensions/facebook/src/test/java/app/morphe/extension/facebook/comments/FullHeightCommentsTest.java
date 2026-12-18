@@ -38,6 +38,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.function.BooleanSupplier;
 
+import app.morphe.extension.facebook.media.TapClock;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -662,6 +663,95 @@ public class FullHeightCommentsTest {
         tapReel(paused);
         assertEquals("paused, the tap went to the reel", 3, closed);
         assertEquals(0, reelTaps);
+    }
+
+    /** The reel's screen, its page taking taps, under a part-height sheet [tapThrough] let taps through, as on 590 (#731). */
+    private Activity reelUnderSheet() {
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout page = new FrameLayout(screen);
+        page.setClickable(true);
+        buttonAbove = new View(screen);
+        buttonAbove.setClickable(true);
+        page.addView(buttonAbove, new FrameLayout.LayoutParams(60, 60, Gravity.TOP | Gravity.LEFT));
+        screen.setContentView(page, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        shadowOf(Looper.getMainLooper()).idle();
+        sheetOver = new Dialog(screen);
+        sheetOver.setCanceledOnTouchOutside(true);
+        sheetOver.show();
+        assertTrue(FullHeightComments.tapThrough(sheetOver, 24));
+        return screen;
+    }
+
+    private Dialog sheetOver;
+    /** A small button on the reel's page, like the Reels top bar's. */
+    private View buttonAbove;
+
+    /**
+     * A finger down and up on [screen] at [x],[y], [moved] pixels lower on the way up, through Tap to
+     * play's hook at the start of every Facebook screen's touch dispatch, the way the window behind a
+     * tap-through sheet gets a tap outside it. Answers the lift as Facebook goes on to see it.
+     */
+    private static int tapOn(Activity screen, float x, float y, float moved) {
+        long down = SystemClock.uptimeMillis();
+        MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0);
+        TapClock.touch(screen, press);
+        press.recycle();
+        if (moved != 0) {
+            MotionEvent move = MotionEvent.obtain(down, down + 30, MotionEvent.ACTION_MOVE, x, y + moved, 0);
+            TapClock.touch(screen, move);
+            move.recycle();
+        }
+        MotionEvent lift = MotionEvent.obtain(down, down + 60, MotionEvent.ACTION_UP, x, y + moved, 0);
+        TapClock.touch(screen, lift);
+        int action = lift.getActionMasked();
+        lift.recycle();
+        return action;
+    }
+
+    /**
+     * #731 on 590: a sheet from surface 24 let taps through, yet a tap on the reel above it neither
+     * played nor paused the reel. Facebook's own tap on the reel did nothing while the sheet was up,
+     * so the tap goes to the reel through the player bridge, and Facebook gets a cancel in its place.
+     */
+    @Test
+    public void aTapOnTheReelAboveASheetThatLetsTapsThroughPlaysOrPausesIt() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        assertEquals("Facebook still got the lift", MotionEvent.ACTION_CANCEL, tapOn(screen, 200, 150, 0));
+        assertEquals(1, reelTaps);
+        assertEquals("Facebook still got the lift", MotionEvent.ACTION_CANCEL, tapOn(screen, 200, 150, 0));
+        assertEquals(2, reelTaps);
+        assertTrue(statusLine(), statusLine().contains(FullHeightComments.REEL_TAPPED + " 2"));
+        sheetOver.dismiss();
+    }
+
+    @Test
+    public void aDragOrAButtonAboveTheSheetStaysFacebooks() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        assertEquals(MotionEvent.ACTION_UP, tapOn(screen, 200, 150, 200));
+        int[] at = new int[2];
+        buttonAbove.getLocationInWindow(at);
+        assertEquals("a button above the sheet lost its tap", MotionEvent.ACTION_UP, tapOn(screen, at[0] + 30, at[1] + 30, 0));
+        assertEquals(0, reelTaps);
+        sheetOver.dismiss();
+    }
+
+    @Test
+    public void withNoSheetUpTheSwitchOffOrNoReelTheTapStaysFacebooks() {
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        Activity screen = reelUnderSheet();
+        reelFound = false;
+        assertEquals("with no reel found the tap was lost", MotionEvent.ACTION_UP, tapOn(screen, 200, 150, 0));
+        reelFound = true;
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(false);
+        assertEquals(MotionEvent.ACTION_UP, tapOn(screen, 200, 150, 0));
+        Settings.TAP_REELS_ABOVE_COMMENTS.save(true);
+        sheetOver.dismiss();
+        assertEquals("a closed sheet still took the tap", MotionEvent.ACTION_UP, tapOn(screen, 200, 150, 0));
+        assertEquals(MotionEvent.ACTION_UP, tapOn(Robolectric.buildActivity(Activity.class).setup().get(), 200, 150, 0));
+        assertFalse(statusLine(), statusLine().contains(FullHeightComments.REEL_TAPPED));
     }
 
     @Test

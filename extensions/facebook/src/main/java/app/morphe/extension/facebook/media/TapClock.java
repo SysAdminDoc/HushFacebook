@@ -9,6 +9,7 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
+import app.morphe.extension.facebook.comments.FullHeightComments;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
@@ -22,8 +23,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * up is kept, on the clock {@link MotionEvent#getEventTime()} uses. A later non-tap gesture
  * invalidates that tap, so swiping to another video can't borrow it.
  *
- * <p>It only reads the event. It never changes, consumes or recycles one, and the hook returns
- * nothing, so Facebook gets every event exactly as it was.
+ * <p>The clock only reads the event, never consumes or recycles one, and the hook returns nothing.
+ * It hands each touch on to {@link FullHeightComments#touchAboveSheet}, which may turn the
+ * lift of a tap on the reel above a part-height comment sheet into a cancel once it has played or
+ * paused that reel (#731); every other event reaches Facebook exactly as it was.
  */
 public final class TapClock {
     static final long NO_TAP = Long.MIN_VALUE;
@@ -47,6 +50,7 @@ public final class TapClock {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) HookStatus.bound(FamilyNames.TAP_TO_PLAY, "tap clock");
             record(action, event.getX(), event.getY(), event.getEventTime(), slop(activity));
+            FullHeightComments.touchAboveSheet(activity, event);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.TAP_TO_PLAY, "tap clock", failure);
         }

@@ -25,6 +25,7 @@ import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.storyModelAccessors
 import app.morphe.patches.facebook.feed.tableStringAt
+import app.morphe.patches.facebook.media.taptoplay.hookTouches
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -279,6 +280,10 @@ val fullHeightCommentsPatch = patch(
         val adGates = sponsoredGates(methodsNaming(SPLIT_SCREEN_GATE, ::isStoryGate), sponsored)
         val hostSites = adGates.flatMap { gate -> splitHostSites(gate.method) { classDefByOrNull(it) } }
 
+        // A tap on the reel above a part-height sheet is played or paused from the screen's touch
+        // hook, which Tap to play and Keep playing in the background put in too (#731). It checks
+        // the screen before it adds anything.
+        hookTouches(PATCH, doubleTap = false)
         mutableClassDefBy(POPOVER_PARAMS).methods.single { it.descriptor() == sheet.descriptor() }
             .raiseSheet(height)
         for (launcher in launchers) {
