@@ -18,7 +18,7 @@ body:
     attributes:
       label: Hushfacebook and Facebook versions
       description: Long-press Facebook's icon and tap Hushfacebook. Copy the version below its status. If you have the new category pages, open More settings, then About, and copy the Version line. Patched Facebook Lite? Lite has no Hushfacebook settings, so give the Hushfacebook version Morphe Manager shows and Lite's version from its App info.
-      placeholder: Version 0.28.0 for Facebook 590.1.0.55.111
+      placeholder: Version 0.28.0 for Facebook 589.0.0.103.55
     validations:
       required: true
   - type: input

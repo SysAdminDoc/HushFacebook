@@ -116,6 +116,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * **Tooling:** The settings patch calls its startup hook from each return of Facebook's `onCreate` at the return's own label, so a branch that jumps straight to a return runs it too. Facebook 590's `onCreate` reaches its one return without a jump, so nothing changes there today.
 * **Tooling:** `Show full post text` checks that a register is unused after its change with the shared liveness reader, which follows exception handlers, and finds the caption before it changes anything, so a build it refuses is left as it was.
 * **Tooling:** `Material You theme` names the link box color config after Facebook 590 and drops 588's, which no supported build has.
+* **Tooling:** While a new Facebook build waits for its release, the README's install steps and the bug form send people to the build the latest release patches, not the one main declares. The release check expects the form to name the published build, and the release driver's `index` step takes the README's waiting note out once the new build ships. (#751)
 
 ## 0.28.0 (2026-12-12)
 

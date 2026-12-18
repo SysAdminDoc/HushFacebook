@@ -2874,15 +2874,18 @@ try {
         Set-FactsFile 'patches-bundle.json' { param($text) $synced }
     }
 
-    # The bug form names the published version, which the synced index above now names too.
+    # The bug form names the published version and the build it patches, which the synced index
+    # above now names too.
     function Sync-FixtureBugForm {
         $fixtureVersion = ((Get-Content -LiteralPath (Join-Path $factsRoot 'gradle.properties')) `
             -match '^version\s*=' | Select-Object -First 1) -replace '^version\s*=\s*', ''
-        $publishedHere = "$((Get-Content -LiteralPath (Join-Path $Root 'patches-bundle.json') -Raw | ConvertFrom-Json).version)"
-        if ($publishedHere -eq $fixtureVersion) { return }
-        Set-FactsFile $bugFormRelative {
-            param($text) $text -replace ('Version ' + [regex]::Escape($publishedHere) + ' for Facebook'), "Version $fixtureVersion for Facebook"
-        }
+        $fixtureBuild = (Get-PatchTarget -PatchList (Get-Content -LiteralPath (Join-Path $factsRoot 'patches-list.json') -Raw |
+            ConvertFrom-Json)).PackageVersion
+        $formPath = Join-Path $factsRoot $bugFormRelative
+        $formText = Get-Content -LiteralPath $formPath -Raw
+        $synced = $formText -replace '(placeholder:\s*)Version \S+ for Facebook \S+', "`${1}Version $fixtureVersion for Facebook $fixtureBuild"
+        if ($synced -ceq $formText) { return }
+        Set-FactsFile $bugFormRelative { param($unused) $synced }
     }
 
     # And the README's version badge and the sentence naming the latest release, which a release
@@ -3101,8 +3104,8 @@ try {
         }
         Set-FactsFile 'patches-list.json' { param($text) $text.Replace($newestBuild, $movedBuild) }
         Set-FactsFile 'README.md' { param($text) $text.Replace($newestBuild, $movedBuild) }
-        # What the maintainer's tree holds: the published index and form as they were, the form's
-        # build moved with the catalog.
+        # What the maintainer's tree holds: the published index and form as they were, the form still
+        # naming the build that index patches (#751).
         Copy-Item -LiteralPath (Join-Path $Root 'patches-bundle.json') -Destination (Join-Path $factsRoot 'patches-bundle.json') -Force
         Copy-Item -LiteralPath (Join-Path $Root $bugFormRelative) -Destination (Join-Path $factsRoot $bugFormRelative) -Force
         # And its README sentence naming that published release, which the sync above moved to the
@@ -3111,9 +3114,6 @@ try {
         Set-FactsFile 'README.md' {
             param($text) $text -replace '(latest (?:published )?release is (?:still )?\[?v)\d+(?:\.\d+)+', "`${1}$publishedHere" `
                 -replace '(latest release is \[v[^\]]*\]\([^)\s]*/tag/v)\d+(?:\.\d+)+', "`${1}$publishedHere"
-        }
-        Set-FactsFile $bugFormRelative {
-            param($text) $text -replace ('(placeholder:\s*Version \S+ for Facebook )' + [regex]::Escape($newestBuild)), "`${1}$movedBuild"
         }
         $global:LASTEXITCODE = 0
         & $factsScript -Root $factsRoot -SkipDescriptionTestCount -AllowPublishedIndexLag -SkipUrlCheck 6> $null

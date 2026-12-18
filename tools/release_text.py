@@ -538,6 +538,9 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
                 f"{count} patches. It includes all changes since v{previous}, among them {readme_summary.rstrip('.')}, "
                 "as the [changelog](CHANGELOG.md) describes.")
     readme = swap(read(readme_path), r"^The latest release is \[v\d+\.\d+\.\d+\]\(.*$", sentence, "README.md")
+    # While a retarget waited for this release, a note opening the install section sent readers to
+    # the build the old bundle patched (#751). This release patches the declared one, so it goes.
+    readme = re.sub(r"(?m)^Until the next release, download Facebook .*\n\n", "", readme)
     form_path = root / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml"
     form, swapped = re.subn(r"(?m)^([ \t]*placeholder:[ \t]*)Version \S+ for Facebook \S+[ \t]*$",
                             lambda m: f"{m.group(1)}Version {version} for Facebook {newest}", read(form_path))

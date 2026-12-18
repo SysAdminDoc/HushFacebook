@@ -31,6 +31,8 @@ The latest release is [v0.28.0](https://github.com/SysAdminDoc/Hushfacebook/rele
 
 ## Install
 
+Until the next release, download Facebook 589.0.0.103.55 in step 3, build 707827137 or on a 32-bit phone 707827136. v0.28.0 patches 589 only, and Facebook 590.1.0.55.111 needs the next release.
+
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.11.0 or newer.
 2. Add Hushfacebook as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook
 3. Download Facebook 590.1.0.55.111 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (320-640dpi) (Android 11+), build 708024990, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708024989. Both are .apkm files. If you're still on 589.0.0.103.55, its builds 707827137 and 707827136 work too. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft.

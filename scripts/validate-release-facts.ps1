@@ -237,6 +237,14 @@ if ($indexLagsSource) {
     }
 }
 $publishedVersion = if ($indexLagsSource) { $bundleVersion } else { $releaseVersion }
+# The Facebook build the published bundle patches. After a retarget lands and before its release,
+# the source declares a build the published bundle refuses (#751: the README and the bug form both
+# sent people to 590 while 0.28.0 patched 589), so what a reader downloads follows the index.
+$publishedTarget = if ($indexLagsSource -and $publishedFacts.TargetVersion) {
+    [string]$publishedFacts.TargetVersion
+} else {
+    $targetVersion
+}
 Require-Match -Text ([string]$bundle.download_url) -Pattern "/v$([regex]::Escape($publishedVersion))/patches-$([regex]::Escape($publishedVersion))\.mpp$" -Description 'patches-bundle.json download URL'
 
 # Matching the pattern only proves the index spells the version right. Reaching the address is
@@ -882,7 +890,7 @@ if (-not (Test-Path -LiteralPath $bugFormPath -PathType Leaf)) {
     throw "The bug report form is missing: $bugFormPath"
 }
 $bugForm = Get-Content -LiteralPath $bugFormPath -Raw
-$bugFormVersions = "Version $publishedVersion for Facebook $targetVersion"
+$bugFormVersions = "Version $publishedVersion for Facebook $publishedTarget"
 Require-Match -Text $bugForm -Pattern "(?m)^\s*placeholder:\s*$([regex]::Escape($bugFormVersions))\s*$" `
     -Description 'bug report form version placeholder'
 Require-Match -Text $bugForm -Pattern "(?m)^\s*placeholder:\s*Morphe Manager $([regex]::Escape($managerFloor))\s*$" `
