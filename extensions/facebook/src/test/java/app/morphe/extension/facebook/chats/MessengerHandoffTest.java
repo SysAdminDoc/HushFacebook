@@ -691,6 +691,46 @@ public class MessengerHandoffTest {
     }
 
     /**
+     * #614, from PR #732: a profile has no chat list to fall back on. A Messenger with no handler for
+     * either chat link used to open at its home screen, its chat list, and the button still answered
+     * true, so the tap ended on the inbox, not the person. It answers false now, starts nothing, and
+     * Facebook's own route opens the chat.
+     */
+    @Test
+    public void aProfilesMessageButtonKeepsFacebooksChatWhenMessengerCantOpenTheChatLink() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        assertFalse("a Messenger with no chat link opened at its chat list",
+                MessengerHandoff.openProfileChat(running(MessengerIcon.FACEBOOK), Long.valueOf(4)));
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+        assertFalse(statusLine(), statusLine().contains(MessengerHandoff.PROFILE_CHAT));
+    }
+
+    /**
+     * #614, from PR #732: a Messenger that has no handler for the user-thread link but takes the
+     * user link, the one PR #732's author saw open the right conversation, gets that one.
+     */
+    @Test
+    public void aProfilesMessageButtonFallsBackToTheUserLink() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        ShadowPackageManager packages = Shadows.shadowOf(RuntimeEnvironment.getApplication().getPackageManager());
+        ComponentName links = new ComponentName(MessengerCard.MESSENGER, "com.facebook.messenger.intents.IntentHandlerActivity");
+        packages.addActivityIfNotPresent(links);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        filter.addDataScheme("fb-messenger");
+        filter.addDataAuthority("user", null);
+        packages.addIntentFilterForActivity(links, filter);
+        assertTrue("the profile's Message button kept Facebook's chat screen",
+                MessengerHandoff.openProfileChat(running(MessengerIcon.FACEBOOK), Long.valueOf(4)));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerCard.MESSENGER, started.getPackage());
+        assertEquals("fb-messenger://user/4", String.valueOf(started.getData()));
+        assertTrue(statusLine(), statusLine().contains(MessengerHandoff.PROFILE_CHAT + " 1"));
+    }
+
+    /**
      * The button keeps its own routes, and nothing starts, with the switch off, without Messenger,
      * while paused, with no context, and with an id that isn't a positive number.
      */

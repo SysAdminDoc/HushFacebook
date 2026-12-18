@@ -82,6 +82,13 @@ contributed translations are preserved. Rows whose English changed after
 the pull request were brought up to the current wording, and rows for
 strings added since were translated to match.
 
+The profile Message button's handling of Open chats in Messenger follows
+Majed-allababedi's pull request 732, from commit
+e7befe7f58cba67217f370733e02982ee32bd3f6 of the repository above: the tap
+goes back to Facebook when Messenger can't open the chat's link, and
+Messenger's fb-messenger://user/ link is tried as well. It was written anew,
+with the user-thread link still tried first.
+
 The tablet layout of Center the feed on big screens follows Arnab11's pull
 request 680, from commit 6ffe3057a0a929c1a15647bddda2a6e979bcbef3 of the
 repository above: the wider column, story tiles sized for the column, the

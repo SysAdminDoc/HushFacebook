@@ -1,6 +1,9 @@
 /*
  * Copyright 2026 Hushfacebook contributors
  * https://github.com/SysAdminDoc/Hushfacebook
+ *
+ * The profile Message button leaving the tap to Facebook when Messenger can't open the chat, and
+ * its second try at fb-messenger://user/, follow Majed-allababedi's pull request 732 (#614, #732).
  */
 package app.morphe.extension.facebook.chats;
 
@@ -121,6 +124,13 @@ public final class MessengerHandoff {
 
     /** Messenger's link to the chat with one person or Page, which it opens from other apps. */
     static final String CHAT_WITH = "fb-messenger://user-thread/";
+
+    /**
+     * Messenger's other link to the same chat, which Messenger 590 builds itself
+     * ({@code fb-messenger://user/%s}) and which opened the right conversation for PR #732's author.
+     * A profile's Message button tries it when Messenger has no handler for {@link #CHAT_WITH} (#614).
+     */
+    static final String CHAT_WITH_USER = "fb-messenger://user/";
 
     /** The scheme and host of Messenger's sign-in handoff, which the Get Messenger screen starts (#614). */
     static final String SIGN_IN_SCHEME = "fb-messenger-secure";
@@ -408,6 +418,17 @@ public final class MessengerHandoff {
      * didn't vouch for. False leaves Facebook's own launch, on any failure too. Never throws.
      */
     public static boolean openInCopy(@Nullable Context context, @Nullable Intent intent, @Nullable String link) {
+        return openChatIn(context, intent, false, link);
+    }
+
+    /**
+     * As above, trying each of [links] in turn after the intent's own. With [requireChat], a
+     * Messenger that has a handler for none of them isn't opened at its home screen: false leaves
+     * the tap to Facebook, as a profile's Message button has no chat list to land on (#614, from
+     * PR #732's requireChat).
+     */
+    private static boolean openChatIn(@Nullable Context context, @Nullable Intent intent, boolean requireChat,
+                                      @Nullable String... links) {
         try {
             HookStatus.invoked(FamilyNames.MESSENGER_ICON);
             if (context == null || !Utils.settingsReady() || HushfacebookPause.isPaused()
@@ -434,7 +455,17 @@ public final class MessengerHandoff {
             if (homeScreen == null) return false;
             String messenger = homeScreen.getPackageName();
             Intent open = linkIn(packages, messenger, intent == null ? null : intent.getData());
-            if (open == null && link != null && !link.isEmpty()) open = linkIn(packages, messenger, Uri.parse(link));
+            if (links != null) {
+                for (String link : links) {
+                    if (open != null) break;
+                    if (link != null && !link.isEmpty()) open = linkIn(packages, messenger, Uri.parse(link));
+                }
+            }
+            if (open == null && requireChat) {
+                Logger.printDebug(() -> "Messenger launch (" + route + ") left to Facebook: " + messenger
+                        + " has no handler for the chat's link");
+                return false;
+            }
             String opened = open != null ? "its chat link" : "its home screen";
             if (open == null) open = home;
             if (!(context instanceof Activity)) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -453,10 +484,12 @@ public final class MessengerHandoff {
      * chat's id and before it picks a route (#614). On 589 and 590 the button opens Facebook's own
      * chat screen whenever Facebook's chats question says no, and {@link #chatsInMessenger} makes it
      * say no while the switch is on, so the chat stayed in Facebook. True when the chat opened in
-     * Messenger here, at {@link #CHAT_WITH} and the id, through {@link #openInCopy}: Meta's Messenger
-     * or a copy under another package name, whichever that picks. The button then opens nothing.
-     * False leaves the button's own routes: off, paused, before the settings are ready, no context,
-     * no id, no Messenger, or on any failure. Never throws.
+     * Messenger here, at {@link #CHAT_WITH} and the id, or {@link #CHAT_WITH_USER} when Messenger has
+     * no handler for that, through {@link #openInCopy}: Meta's Messenger or a copy under another
+     * package name, whichever that picks. The button then opens nothing. False leaves the button's
+     * own routes: off, paused, before the settings are ready, no context, no id, no Messenger, a
+     * Messenger with a handler for neither link (it would only open at its chat list, PR #732), or on
+     * any failure. Never throws.
      */
     public static boolean openProfileChat(@Nullable Context context, @Nullable Object target) {
         try {
@@ -464,7 +497,7 @@ public final class MessengerHandoff {
             if (context == null || !(target instanceof Number) || !Utils.settingsReady() || HushfacebookPause.isPaused()
                     || !Settings.OPEN_CHATS_IN_MESSENGER.get()) return false;
             long id = ((Number) target).longValue();
-            if (id <= 0 || !openInCopy(context, null, CHAT_WITH + id)) return false;
+            if (id <= 0 || !openChatIn(context, null, true, CHAT_WITH + id, CHAT_WITH_USER + id)) return false;
             HookStatus.counted(FamilyNames.MESSENGER_ICON, PROFILE_CHAT);
             Logger.printDebug(() -> "Profile Message button opened the chat in Messenger");
             return true;
