@@ -429,8 +429,13 @@ public final class StorySeen {
             String owner = access.ownerId(bucket);
             Logger.printDebug(() -> owner == null ? "Story views: watched a bucket's newest story here, but the bucket has no owner id"
                     : "Story views: watched the newest story of the id of " + idShape(owner) + " here");
-            SeenBuckets owners = owner == null ? null : ownerStore();
-            if (owners != null) owners.watched(owner, story, now);
+            // The bucket's id goes in beside its owner's: a search result's ring knows only the
+            // bucket a tap opens (#666).
+            SeenBuckets owners = ownerStore();
+            if (owners != null) {
+                if (owner != null) owners.watched(owner, story, now);
+                owners.watched(bucketId, story, now);
+            }
             SeenBuckets seen = store();
             if (seen == null) return;
             seen.watched(bucketId, story, now);
@@ -496,21 +501,26 @@ public final class StorySeen {
     }
 
     /**
-     * Forgets that [bucket]'s owner's stories were all watched here once Facebook builds it with a
-     * newest card that wasn't watched here: they posted a newer story, so their ring goes back to
-     * Facebook's (#666). A bucket with fewer cards, such as a Page's opened from its picture, whose
-     * newest was watched, changes nothing.
+     * Forgets that [bucket]'s owner's stories were all watched here, by the owner's id and the
+     * bucket's own, once Facebook builds it with a newest card that wasn't watched here: they posted
+     * a newer story, so their ring goes back to Facebook's (#666). A bucket with fewer cards, such as
+     * a Page's opened from its picture, whose newest was watched, changes nothing.
      */
     private static void forgetOwnerOfNewer(Object bucket, @Nullable SeenBuckets cards, long now) {
         SeenBuckets owners = ownerStore();
         if (owners == null || owners.isEmpty(now)) return;
         Stories access = stories;
         String owner = access.ownerId(bucket);
-        if (owner == null || owners.newestWatched(owner, now) == null) return;
+        String bucketId = access.bucketId(bucket);
+        boolean byOwner = owner != null && owners.newestWatched(owner, now) != null;
+        boolean byBucket = bucketId != null && owners.newestWatched(bucketId, now) != null;
+        if (!byOwner && !byBucket) return;
         String newest = newestStory(bucket, access);
         if (newest == null || (cards != null && cards.newestWatched(newest, now) != null)) return;
-        owners.forget(owner, now);
-        Logger.printDebug(() -> "Story views: a newer story from the id of " + idShape(owner) + ", so its ring is Facebook's again");
+        if (byOwner) owners.forget(owner, now);
+        if (byBucket) owners.forget(bucketId, now);
+        String whose = owner != null ? owner : bucketId;
+        Logger.printDebug(() -> "Story views: a newer story from the id of " + idShape(whose) + ", so its ring is Facebook's again");
     }
 
     /**

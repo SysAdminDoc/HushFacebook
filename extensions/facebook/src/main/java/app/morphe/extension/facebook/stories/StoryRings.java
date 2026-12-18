@@ -29,7 +29,9 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * to the end (#666). With Gray out watched stories on too, an unwatched ring on the picture of
  * someone whose stories were all watched here draws as watched, until they post a newer one. Each
  * render tells {@link #ringOwner} whose picture it draws first thing, since the ring hooks come
- * later in the same render.
+ * later in the same render. A search result's render keeps an id of its own that isn't always the
+ * owner a watch records, so it also tells {@link #ringState} the story bucket a tap on it opens,
+ * which a watch here records as well.
  *
  * <p>Off, paused, settings that aren't ready yet or a failure in here, and Facebook draws its own.
  */
@@ -55,6 +57,9 @@ public final class StoryRings {
     /** Whose picture the render on this thread draws, as it told {@link #ringOwner}. */
     private static final ThreadLocal<String> OWNER = new ThreadLocal<>();
 
+    /** The story bucket a tap on the picture the render on this thread draws opens, as it told {@link #ringState}. */
+    private static final ThreadLocal<String> BUCKET = new ThreadLocal<>();
+
     /** How many pictures' unwatched rings get a debug line, each once (#666). */
     static final int NOTED_OWNERS = 32;
 
@@ -67,6 +72,17 @@ public final class StoryRings {
     /** Injection point, first thing in each render that tests for a profile ring: the id of whose picture it draws. */
     public static void ringOwner(@Nullable String owner) {
         OWNER.set(owner);
+        BUCKET.remove();
+    }
+
+    /**
+     * Injection point, in a search result's render right before it reads its ring kind off its ring
+     * state: the id of the story bucket a tap on the picture opens (#666). The id the render keeps
+     * of its own isn't always the owner a watch here records, so the ring goes by this one too. A
+     * render that never says one goes by its owner alone, since {@link #ringOwner} forgets the last.
+     */
+    public static void ringState(@Nullable String bucket) {
+        BUCKET.set(bucket);
     }
 
     /**
@@ -116,9 +132,10 @@ public final class StoryRings {
                 return null;
             }
             String owner = OWNER.get();
-            Object watched = watchedRing(ring, owner);
+            String bucket = BUCKET.get();
+            Object watched = watchedRing(ring, owner, bucket);
             if (watched != ring) HookStatus.counted(FamilyNames.STORY_RINGS, PROFILE_RING_WATCHED);
-            else noteUnwatched(ring, owner);
+            else noteUnwatched(ring, owner, bucket);
             return watched;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_RINGS, "profile ring", failure);
@@ -128,11 +145,14 @@ public final class StoryRings {
 
     /**
      * The watched ring of [ring]'s kind when [ring] is an unwatched one, a close friend's included,
-     * and [owner]'s stories were all watched here with Gray out watched stories on. [ring] otherwise.
+     * and [owner]'s stories, or those of the story [bucket] a tap opens, were all watched here with
+     * Gray out watched stories on. [ring] otherwise.
      */
-    private static Object watchedRing(Object ring, @Nullable String owner) {
-        if (owner == null || !(ring instanceof Enum) || !((Enum<?>) ring).name().startsWith(UNSEEN_RING)) return ring;
-        if (!SuggestedStories.grayWatched() || !StorySeen.ownerWatched(owner)) return ring;
+    private static Object watchedRing(Object ring, @Nullable String owner, @Nullable String bucket) {
+        if (owner == null && bucket == null || !(ring instanceof Enum) || !((Enum<?>) ring).name().startsWith(UNSEEN_RING)) {
+            return ring;
+        }
+        if (!SuggestedStories.grayWatched() || !StorySeen.ownerWatched(owner) && !StorySeen.ownerWatched(bucket)) return ring;
         for (Object kind : ((Enum<?>) ring).getDeclaringClass().getEnumConstants()) {
             if (SEEN_RING.equals(((Enum<?>) kind).name())) return kind;
         }
@@ -143,23 +163,25 @@ public final class StoryRings {
      * With Debug logging on, says once per picture owner why an unwatched profile ring stays
      * Facebook's (#666): the render told no owner, a switch is off, or that owner's stories weren't
      * recorded as all watched here. The owner shows only as the shape of their id, which the line
-     * {@link StorySeen} writes for a watch can be matched against. Up to {@link #NOTED_OWNERS}.
+     * {@link StorySeen} writes for a watch can be matched against, and so does the story bucket a
+     * search result says a tap opens. Up to {@link #NOTED_OWNERS}.
      */
-    private static void noteUnwatched(Object ring, @Nullable String owner) {
+    private static void noteUnwatched(Object ring, @Nullable String owner, @Nullable String bucket) {
         if (!(ring instanceof Enum) || !((Enum<?>) ring).name().startsWith(UNSEEN_RING) || !BaseSettings.DEBUG.get()) return;
         synchronized (NOTED) {
             if (NOTED.size() >= NOTED_OWNERS || !NOTED.add(owner == null ? "" : owner)) return;
         }
-        if (owner == null) {
+        if (owner == null && bucket == null) {
             Logger.printDebug(() -> "Story rings: an unwatched profile ring whose render didn't say whose picture it is");
             return;
         }
         String why = !SuggestedStories.grayWatched() ? "Gray out watched stories is off"
                 : !StorySeen.holdsViewsBack() ? "View stories anonymously is off or paused"
-                : StorySeen.ownerWatched(owner) ? "its ring kinds have no watched one"
+                : StorySeen.ownerWatched(owner) || StorySeen.ownerWatched(bucket) ? "its ring kinds have no watched one"
                 : "their stories weren't all watched here";
-        Logger.printDebug(() -> "Story rings: an unwatched profile ring for the id of " + StorySeen.idShape(owner)
-                + " stays Facebook's, " + why);
+        String whose = owner == null ? "no id of its own" : "the id of " + StorySeen.idShape(owner);
+        String opens = bucket == null ? "" : " opening the story bucket of the id of " + StorySeen.idShape(bucket);
+        Logger.printDebug(() -> "Story rings: an unwatched profile ring for " + whose + opens + " stays Facebook's, " + why);
     }
 
     /** Lets every owner's unwatched ring have its debug line again. */

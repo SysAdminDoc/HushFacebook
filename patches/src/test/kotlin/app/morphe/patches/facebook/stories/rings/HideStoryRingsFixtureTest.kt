@@ -106,6 +106,9 @@ class HideStoryRingsFixtureTest {
     private companion object {
         /** What #666 puts first in each profile ring render, by opcode. */
         val OWNER_HOOK = listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC)
+
+        /** What #666 puts before a search result's read of its ring kind off its ring state, by opcode. */
+        val STATE_HOOK = listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC_RANGE)
     }
 
     @Test
@@ -135,7 +138,12 @@ class HideStoryRingsFixtureTest {
                 val photoArguments = photo.methods.single { it.name == "<init>" }.parameterTypes.map { it.toString() }
                     .filter { it.startsWith("L") }.toSet()
                 val renders = holding(bundle, PROFILE_RING_TAGS.last())
-                val loaded = FixtureDex.classes(bundle, statics + ringStates + photoArguments + pluginCalls.map { it.definingClass }).values
+                // The classes a render reads a photo argument off, a search result's ring state among them (#666).
+                val readOff = renders.flatMap { it.methods }.filter { method -> PROFILE_RING_TAGS.all { holdsString(method, it) } }
+                    .flatMap { it.code() }.filter { it.opcode == Opcode.IGET_OBJECT }
+                    .map { (it as ReferenceInstruction).reference as FieldReference }
+                    .filter { it.type in photoArguments }.map { it.definingClass }.toSet()
+                val loaded = FixtureDex.classes(bundle, statics + ringStates + photoArguments + readOff + pluginCalls.map { it.definingClass }).values
                 val all = (decorators + components + commentHolder + loaded + photo + renders).distinctBy { it.type }
 
                 val context = PatchContexts.of(all + ExtensionDex.classDef(SETTINGS_STATUS))
@@ -168,6 +176,20 @@ class HideStoryRingsFixtureTest {
                 assertTrue("$name: an argument before the ring kind is wide", parameters.take(parameters.indexOf(ring)).none { it == "J" || it == "D" })
                 val originals = profileRenders.associate { (classDef, render) -> classDef.type to render.code() }
                 val helperBefore = helper.code()
+                // #666: the ring kind one render reads off a ring state of another class, whose one String
+                // is the story bucket a tap opens: the search result's render. The profile header's doesn't.
+                val stateReads = profileRenders.associate { (classDef, render) ->
+                    classDef.type to render.code().withIndex().filter { (_, it) ->
+                        it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).let { field ->
+                            field.type == ring && field.definingClass != classDef.type
+                        }
+                    }
+                }
+                assertEquals("$name: renders reading the ring kind off a ring state", 1, stateReads.values.count { it.isNotEmpty() })
+                val stateRead = stateReads.values.single { it.isNotEmpty() }.single()
+                val stateClass = all.single { it.type == (stateRead.value.reference().substringBefore("->")) }
+                val bucketField = stateClass.instanceFields.single { it.type == "Ljava/lang/String;" }
+                val searchRender = stateReads.entries.single { it.value.isNotEmpty() }.key
 
                 context.hideStoryRings()
                 context.enableStatus("storyRings")
@@ -209,9 +231,26 @@ class HideStoryRingsFixtureTest {
                     val sites = code.indices.filter { code[it].opcode == Opcode.INVOKE_DIRECT_RANGE && code[it].reference() == photoSignature }
                     assertEquals("$name: ${classDef.type} lost or gained a profile photo",
                         before.count { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.reference() == photoSignature }, sites.size)
+                    val stateHook = if (classDef.type == searchRender) STATE_HOOK.size else 0
                     assertEquals("$name: ${classDef.type} grew by more than the hooks",
-                        before.count { it.opcode != Opcode.NOP } + 3 * sites.size + OWNER_HOOK.size, code.count { it.opcode != Opcode.NOP })
+                        before.count { it.opcode != Opcode.NOP } + 3 * sites.size + OWNER_HOOK.size + stateHook,
+                        code.count { it.opcode != Opcode.NOP })
                     assertHandsOwnerFirst(name, classDef, render, before, patched)
+                    if (classDef.type == searchRender) {
+                        // Right before the ring kind's read, the ring state's bucket goes to the extension
+                        // through the register the read is about to fill.
+                        val read = stateRead.value as TwoRegisterInstruction
+                        val at = code.indices.single { code[it].opcode == Opcode.IGET_OBJECT && code[it].reference() == stateRead.value.reference() }
+                        assertEquals("$name: ${classDef.type} doesn't hand its ring state's bucket over before reading its ring",
+                            STATE_HOOK, code.subList(at - 2, at).map { it.opcode })
+                        val bucket = code[at - 2] as TwoRegisterInstruction
+                        assertEquals("$name: the bucket read", "${stateClass.type}->${bucketField.name}:${bucketField.type}", code[at - 2].reference())
+                        assertEquals("$name: the bucket is read off the ring state into the ring kind's register",
+                            listOf(read.registerB, read.registerA), listOf(bucket.registerB, bucket.registerA))
+                        assertEquals("$name: the state hook", RING_STATE, code[at - 1].reference())
+                        assertEquals("$name: the state hook hands over the bucket", read.registerA,
+                            (code[at - 1] as RegisterRangeInstruction).startRegister)
+                    }
                     for (at in sites) {
                         val ringRegister = (code[at] as RegisterRangeInstruction).startRegister + offset
                         assertEquals("$name: ${classDef.type} builds a photo without asking about its ring",

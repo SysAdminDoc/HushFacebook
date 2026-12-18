@@ -234,6 +234,42 @@ public class StoryRingsTest {
         assertTrue(line, line.contains("Counted: " + StoryRings.PROFILE_RING_WATCHED + " 3"));
     }
 
+    /** The ring a search result's render drawing [owner]'s picture ends up with, its ring state naming [bucket]. */
+    private static Object searchRing(String owner, String bucket, Object ring) {
+        StoryRings.ringOwner(owner);
+        StoryRings.ringState(bucket);
+        return StoryRings.profileRing(ring);
+    }
+
+    /**
+     * #666, pass 32 on the S22 (590): a Page's ring in search results stayed blue after its story
+     * was watched to the end here. A search result's render keeps an id of its own that isn't the
+     * owner a watch records, but its ring state holds the id of the story bucket a tap opens, and
+     * that grays the ring too, until the bucket gets a newer story. The next render on the thread
+     * doesn't keep the last one's bucket.
+     */
+    @Test
+    public void aSearchResultsRingGraysByTheBucketItOpens() {
+        grayWatchedAnonymously();
+        watch(new Played("page", "c1", "c2"), "c1", "c2");
+
+        assertSame("a search result opening the watched bucket", Ring.STORY_SEEN,
+                searchRing("result", "bucket-page", Ring.STORY_UNSEEN));
+        assertSame("a search result opening someone else's bucket", Ring.STORY_UNSEEN,
+                searchRing("result", "bucket-friend", Ring.STORY_UNSEEN));
+        assertSame("a search result with no bucket", Ring.STORY_UNSEEN, searchRing("result", null, Ring.STORY_UNSEEN));
+        searchRing("result", "bucket-page", Ring.STORY_UNSEEN);
+        assertSame("a later render took the last search result's bucket", Ring.STORY_UNSEEN,
+                ringOf("result", Ring.STORY_UNSEEN));
+
+        StorySeen.useForTests(PLAYED);
+        assertSame("after a restart", Ring.STORY_SEEN, searchRing("result", "bucket-page", Ring.STORY_UNSEEN));
+        StorySeen.bucketMade(new Played("page", "c1", "c2", "c3"));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertSame("a newer story", Ring.STORY_UNSEEN, searchRing("result", "bucket-page", Ring.STORY_UNSEEN));
+        assertSame("a newer story, by its owner", Ring.STORY_UNSEEN, ringOf("page", Ring.STORY_UNSEEN));
+    }
+
     @Test
     public void aStoryWatchedPartwayKeepsItsRing() {
         grayWatchedAnonymously();

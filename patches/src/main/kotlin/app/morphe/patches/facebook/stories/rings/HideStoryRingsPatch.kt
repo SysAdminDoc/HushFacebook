@@ -10,12 +10,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
@@ -33,6 +35,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -71,6 +74,11 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   register later in the render, so the render's first instructions read that field off `this`
  *   and hand it to the extension, which keeps it for the ring kind hook further down. A story
  *   watched to the end with views held back then draws the owner's ring as watched.
+ * - #666, pass 32 on the S22 (590, 2026-12-15): a search result's id isn't always the owner a
+ *   watch records, so its ring stayed blue. Its render reads the ring kind off a ring state of its
+ *   own (LX/0aPA;->A00, 589 LX/0fAO;->A00), whose one String is the story bucket a tap opens (its
+ *   launch hands it to the story viewer, LX/0X85;->A07). Right before that read the bucket goes to
+ *   the extension through the register the read fills, and a watch records the bucket's id too.
  */
 
 internal const val STORY_RINGS_PATCH = "Hide story rings"
@@ -80,6 +88,7 @@ internal const val FEED_RING = "$STORY_RINGS->feedRing(I)Z"
 internal const val HIDE_COMMENT_RING = "$STORY_RINGS->hideCommentRing()Z"
 internal const val PROFILE_RING = "$STORY_RINGS->profileRing(Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val RING_OWNER = "$STORY_RINGS->ringOwner(Ljava/lang/String;)V"
+internal const val RING_STATE = "$STORY_RINGS->ringState(Ljava/lang/String;)V"
 
 internal const val GRAPHQL_ACTOR = "Lcom/facebook/graphql/model/GraphQLActor;"
 
@@ -298,6 +307,42 @@ internal fun ringOwnerField(classDef: ClassDef, render: Method): FieldReference 
     return key
 }
 
+/** Where a profile ring render reads its ring kind off a ring state, and the state's id field (#666). */
+internal class RingStateRead(
+    /** The index of the read. */
+    val at: Int,
+    /** The register the ring kind is read into, free right before the read. */
+    val into: Int,
+    /** The register holding the ring state. */
+    val state: Int,
+    /** The ring state's one String, the id of the story bucket a tap on the picture opens. */
+    val bucket: String,
+)
+
+/**
+ * The read of the ring kind off the ring state a search result's render keeps, a class of its own
+ * with one String field: the id of the story bucket a tap on the picture opens, which its launch
+ * hands the story viewer (#666; 590 `LX/0X85;` reads `LX/0aPA;->A00`, 589 `LX/0XPZ;` reads
+ * `LX/0fAO;->A00`). The profile header's render keeps its ring elsewhere and gets none, so null.
+ * [classOf] loads a type, null when it isn't in the build.
+ */
+/** [type]'s class in the build being patched, or null when it isn't there. */
+private fun loadedClass(type: String): ClassDef? = classDefByOrNull(type)
+
+internal fun ringStateRead(render: Method, ring: String, classOf: (String) -> ClassDef?): RingStateRead? {
+    val reads = render.code().withIndex().mapNotNull { (at, instruction) ->
+        if (instruction.opcode != Opcode.IGET_OBJECT) return@mapNotNull null
+        val field = (instruction as ReferenceInstruction).reference as FieldReference
+        if (field.type != ring || field.definingClass == render.definingClass) return@mapNotNull null
+        val ids = classOf(field.definingClass)?.instanceFields?.filter { it.type == "Ljava/lang/String;" }.orEmpty()
+        val id = ids.singleOrNull() ?: return@mapNotNull null
+        val registers = instruction as TwoRegisterInstruction
+        if (registers.registerA == registers.registerB) return@mapNotNull null
+        RingStateRead(at, registers.registerA, registers.registerB, "${field.definingClass}->${id.name}:${id.type}")
+    }
+    return reads.singleOrNull()
+}
+
 /** Finds everything first, so a build without one of the parts refuses before any code changes. */
 internal fun BytecodePatchContext.hideStoryRings() {
     val feedChecks = feedRingChecks()
@@ -320,6 +365,11 @@ internal fun BytecodePatchContext.hideStoryRings() {
         Triple(classDef, render, at)
     }
     val owners = renders.map { (classDef, render) -> ringOwnerField(classDef, render) }
+    val stateReads = renders.map { (_, render) -> ringStateRead(render, ring, ::loadedClass) }
+    if (stateReads.all { it == null }) {
+        patchLog.warning("$STORY_RINGS_PATCH: no profile ring render reads its ring kind off a ring state, so a search " +
+            "result's ring grays only by the id it keeps of its own")
+    }
 
     for (check in feedChecks) {
         val method = mutableClassDefBy(check.definingClass).methods.singleOrNull {
@@ -347,20 +397,38 @@ internal fun BytecodePatchContext.hideStoryRings() {
         ExternalLabel("facebooks_ring", mutableHelper.getInstruction(0)),
     )
 
-    for ((site, owner) in sites.zip(owners)) {
+    for ((which, site) in sites.withIndex()) {
         val (classDef, render, at) = site
+        val owner = owners[which]
+        val read = stateReads[which]
         val method = mutableClassDefBy(classDef.type).findMutableMethodOf(render)
-        for (index in at.asReversed()) {
-            val register = method.getInstruction<RegisterRangeInstruction>(index).startRegister + ringOffset
-            method.addInstructionsAtControlFlowLabel(
-                index,
-                """
-                    invoke-static/range { v$register .. v$register }, $PROFILE_RING
-                    move-result-object v$register
-                    check-cast v$register, $ring
-                """,
-            )
-        }
+        val hooks = at.map { index ->
+            index to {
+                val register = method.getInstruction<RegisterRangeInstruction>(index).startRegister + ringOffset
+                method.addInstructionsAtControlFlowLabel(
+                    index,
+                    """
+                        invoke-static/range { v$register .. v$register }, $PROFILE_RING
+                        move-result-object v$register
+                        check-cast v$register, $ring
+                    """,
+                )
+            }
+        } + listOfNotNull(read?.let { state ->
+            // The bucket goes to the extension through the register the ring kind's read is about
+            // to fill, so nothing live is touched (#666).
+            state.at to {
+                method.addInstructionsAtControlFlowLabel(
+                    state.at,
+                    """
+                        iget-object v${state.into}, v${state.state}, ${state.bucket}
+                        invoke-static/range { v${state.into} .. v${state.into} }, $RING_STATE
+                    """,
+                )
+            }
+        })
+        // From the last to the first, so each index still points at its own instruction.
+        for ((_, hook) in hooks.sortedByDescending { it.first }) hook()
         // Whose picture it draws, read off `this` before Redex reuses its register (#666). Nothing
         // holds v0 at the entry, and the code put first stays outside every try block.
         method.requireLocals(STORY_RINGS_PATCH, 1)
