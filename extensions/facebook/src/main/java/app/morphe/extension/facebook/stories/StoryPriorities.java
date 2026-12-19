@@ -33,7 +33,7 @@ public final class StoryPriorities {
 
     // The same parser also gets partial pages and single-story feed units. Remember only ids and
     // arrival order, so a short answer never removes the places of the other visible tiles (#715).
-    private static final Map<String, Integer> arrivals = new LinkedHashMap<>();
+    private static final Map<String, Integer> arrivals = new LinkedHashMap<>(64, 0.75f, true);
     private static String trayViewer;
     private static int sequence;
 
@@ -54,10 +54,13 @@ public final class StoryPriorities {
             if (place == null) {
                 place = sequence++;
                 arrivals.put(owner, place);
-                if (arrivals.size() > 2048) arrivals.remove(arrivals.keySet().iterator().next());
             }
             result.add(place);
         }
+        // Trim after touching every current owner, so a large prepend cannot evict
+        // the first visible people while we're still looking up their positions.
+        int limit = Math.max(2048, owners.size());
+        while (arrivals.size() > limit) arrivals.remove(arrivals.keySet().iterator().next());
         return result;
     }
 
@@ -113,7 +116,9 @@ public final class StoryPriorities {
                 HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "story priority", failure);
             }
         }
-        if (slots.isEmpty()) return null;
+        // A single story between posts shares this parser. It is not the Home tray
+        // and must not decide who goes first after a manual refresh.
+        if (slots.size() < 2) return null;
         Comparator<Integer> order = Comparator.comparingInt(ranks::get);
         if (stable) order = order.thenComparingInt(positions(viewer, owners)::get);
         int at = 1;

@@ -912,6 +912,19 @@ public class SuggestedStoriesTest {
     private enum FeedCause { PULL_TO_REFRESH, AUTO_REFRESH, SCROLLING, PREFETCH, INITIALIZATION }
 
     @Test
+    public void keepStoryOrderStartsWithTheTrayAndNotASingleFeedStory() {
+        Settings.SEEN_STORIES_LAST.save(false);
+        keepStoryOrder();
+        Bucket a = Bucket.of(Type.STORY).postedBy("201");
+        Bucket b = Bucket.of(Type.STORY).postedBy("202");
+        SuggestedStories.feedRequested(FeedCause.PULL_TO_REFRESH);
+        SuggestedStoriesForTests.keptBuckets(Collections.singletonList(b));
+        List<Bucket> ab = Arrays.asList(a, b);
+        assertSame(ab, SuggestedStoriesForTests.keptBuckets(ab));
+        assertEquals(ab, SuggestedStoriesForTests.keptBuckets(Arrays.asList(b, a)));
+    }
+
+    @Test
     public void keepStoryOrderStartsOverOnManualRefreshAndColdOpenOnly() {
         Settings.SEEN_STORIES_LAST.save(false);
         keepStoryOrder();
