@@ -242,6 +242,35 @@ public class TapToSeekTest {
     }
 
     @Test
+    public void aLateTapCallbackCannotGrantAnExactSeekToAnOverlappingDrag() {
+        SeekBar bar = playerBar();
+        Object tapRequest = new Object();
+        Object dragRequest = new Object();
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar view, int progress, boolean user) {}
+            @Override public void onStartTrackingTouch(SeekBar view) {}
+            @Override public void onStopTrackingTouch(SeekBar view) {
+                ProgressBar.scrubberSeek(tapRequest, view.getProgress());
+            }
+        });
+        int target = tap(bar, 540);
+        ProgressBar.scrubberSeek(dragRequest, target);
+        ProgressBar.liveSeekRefused(0, tapRequest, new Object());
+        ProgressBar.liveSeekRefused(0, dragRequest, new Object());
+        assertFalse(ProgressBar.exactSeek("seek_controller", target, false));
+    }
+
+    @Test
+    public void anIndependentDragDoesNotEraseAWaitingTapAtAnotherPosition() {
+        int target = tap(playerBar(), 540);
+        Object drag = new Object();
+        ProgressBar.scrubberSeek(drag, target + 50);
+        ProgressBar.liveSeekRefused(0, drag, new Object());
+        assertFalse(ProgressBar.exactSeek("seek_controller", target + 50, false));
+        assertTrue(ProgressBar.exactSeek("seek_controller", target, false));
+    }
+
+    @Test
     public void aLiveStreamWithAnOffsetKeepsItsOwnSeekPolicy() {
         SeekBar bar = playerBar();
         ProgressBar.liveStreamForTests = new ProgressBar.LiveStream() {

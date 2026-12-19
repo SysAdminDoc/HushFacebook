@@ -21,13 +21,13 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 import app.morphe.extension.facebook.comments.OpenSheets;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
@@ -485,12 +485,13 @@ public final class ProgressBar {
     private static final Map<Object, BarSeek> seeks = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** The player can dispatch a seek on another thread. Never retain a request, view or player there. */
-    private static final AtomicReference<BarSeek> pendingTap = new AtomicReference<>();
+    private static final Map<Long, BarSeek> pendingTaps = new HashMap<>();
 
     private static final class BarSeek {
         final boolean atEnd = releasedAtEnd;
         final long releasedAt = SystemClock.uptimeMillis();
         final int tapMs;
+        boolean ready;
 
         BarSeek(int targetMs) {
             tapMs = TapToSeek.playingLift() ? targetMs : -1;
@@ -545,7 +546,7 @@ public final class ProgressBar {
     /** Forgets the seek requests the bar's release made, for tests, which share one process. */
     static void forgetLiveSeeksForTests() {
         seeks.clear();
-        pendingTap.set(null);
+        synchronized (pendingTaps) { pendingTaps.clear(); }
         releasedAtEnd = false;
         endReleaseAt = NO_END_RELEASE;
         handedOn.remove();
@@ -1495,8 +1496,14 @@ public final class ProgressBar {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "reel bar seek request");
-            pendingTap.set(null);
-            if (request != null) seeks.put(request, new BarSeek(targetMs));
+            BarSeek seek = new BarSeek(targetMs);
+            synchronized (pendingTaps) {
+                // Reserve at release. A delayed handler must never rearm a tap after a drag.
+                pendingTaps.values().removeIf(old -> seek.releasedAt - old.releasedAt > 1000);
+                if (request != null && seek.tapMs >= 0) pendingTaps.put((long) targetMs, seek);
+                else pendingTaps.remove((long) targetMs);
+            }
+            if (request != null) seeks.put(request, seek);
             boolean end = releasedAtEnd;
             Logger.printDebug(() -> "Reel bar: seek request noted" + (end ? " at the bar's end" : ""));
         } catch (Throwable failure) {
@@ -1574,7 +1581,10 @@ public final class ProgressBar {
             Logger.printDebug(() -> "Seek handler: live offset " + offset);
             if (offset == 0) {
                 if (seek.tapMs >= 0) {
-                    pendingTap.set(seek);
+                    synchronized (pendingTaps) {
+                        if (pendingTaps.get((long) seek.tapMs) != seek) return;
+                        seek.ready = true;
+                    }
                     HookStatus.counted(FAMILY, "Seek bar tap sent to player");
                 }
                 return;
@@ -1603,13 +1613,13 @@ public final class ProgressBar {
      */
     public static boolean exactSeek(@Nullable String trigger, long targetMs, boolean exact) {
         try {
-            BarSeek tap = pendingTap.get();
-            if (tap == null || !"seek_controller".equals(trigger)) return exact;
-            if (SystemClock.uptimeMillis() - tap.releasedAt > 1000) {
-                pendingTap.compareAndSet(tap, null);
-                return exact;
+            if (!"seek_controller".equals(trigger)) return exact;
+            synchronized (pendingTaps) {
+                BarSeek tap = pendingTaps.get(targetMs);
+                if (tap == null || !tap.ready) return exact;
+                pendingTaps.remove(targetMs);
+                if (SystemClock.uptimeMillis() - tap.releasedAt > 1000) return exact;
             }
-            if (tap.tapMs != targetMs || !pendingTap.compareAndSet(tap, null)) return exact;
             if (!Utils.settingsReady() || HushfacebookPause.isPaused() || !Settings.TAP_TO_SEEK.get()) return exact;
             HookStatus.counted(FAMILY, "Seek bar tap requested an exact frame");
             return true;
