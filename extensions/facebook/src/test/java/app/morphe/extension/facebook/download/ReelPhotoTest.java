@@ -15,6 +15,7 @@ import android.app.Activity;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -45,6 +46,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import app.morphe.extension.facebook.media.ResumePlaybackForTests;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.Utils;
@@ -117,6 +119,9 @@ public class ReelPhotoTest {
         HookStatus.clear();
         PauseForTests.resume();
         Settings.DOWNLOAD_REELS.resetToDefault();
+        Settings.DOWNLOAD_VIDEOS.resetToDefault();
+        Settings.COPY_TEXT_LENS.resetToDefault();
+        ResumePlaybackForTests.forgetScreen();
         Utils.setActivity(null);
         LogBufferManager.clearLogBuffer();
     }
@@ -146,6 +151,77 @@ public class ReelPhotoTest {
 
     private static void idle() {
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test
+    public void copyTextHandsOnlyTheSelectedFrameToTheChooserAndNeverAStaleOrSecureSurface() throws Exception {
+        Settings.COPY_TEXT_LENS.save(true);
+        Bitmap source = picture();
+        ShownTexture texture = new ShownTexture(activity, source);
+        show(texture, 720, 960);
+        ResumePlaybackForTests.Player player = ResumePlaybackForTests.playingOn(VIDEO_ID, texture, false);
+        assertNull(PhotoSearch.forReel(activity, "not-playing"));
+        PhotoSearch row = PhotoSearch.forReel(activity, VIDEO_ID);
+        assertNotNull(row);
+        assertTrue(workers.isEmpty());
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        player.params.id = "next";
+        row.run();
+        idle();
+        assertTrue("a stale row copied another reel", workers.isEmpty());
+        player.params.id = VIDEO_ID;
+        activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        assertNull(PhotoSearch.forReel(activity, VIDEO_ID));
+        row.run();
+        idle();
+        assertTrue(workers.isEmpty());
+        activity.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        Settings.COPY_TEXT_LENS.save(false);
+        row.run();
+        idle();
+        assertTrue("switch off while the menu was open", workers.isEmpty());
+        Settings.COPY_TEXT_LENS.save(true);
+        row.run();
+        idle();
+        assertEquals(1, workers.size());
+        workers.get(0).join(10_000);
+        idle();
+        Intent chooser = shadowOf(activity).getNextStartedActivity();
+        assertNotNull(chooser);
+        assertEquals(Intent.ACTION_CHOOSER, chooser.getAction());
+        Intent send = chooser.getParcelableExtra(Intent.EXTRA_INTENT);
+        assertEquals(Intent.ACTION_SEND, send.getAction());
+        assertNull(send.getPackage());
+        assertNull(send.getComponent());
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, send.getFlags());
+        assertEquals(1, send.getClipData().getItemCount());
+        Uri uri = send.getClipData().getItemAt(0).getUri();
+        File file = PhotoSearchFiles.photoOf(context, uri);
+        assertNotNull(file);
+        Bitmap copy = BitmapFactory.decodeFile(file.getPath());
+        assertEquals("only the texture was read", 72, copy.getWidth());
+        assertEquals(128, copy.getHeight());
+    }
+
+    @Test
+    public void theFeedMenuOffersOnlyTheLiveVideoThatIsPlaying() {
+        Settings.COPY_TEXT_LENS.save(true);
+        Settings.DOWNLOAD_VIDEOS.save(false);
+        ShownTexture texture = new ShownTexture(activity, picture());
+        show(texture, 720, 960);
+        ResumePlaybackForTests.Player player = ResumePlaybackForTests.playingOn("1234567890123456", texture, true);
+        assertEquals(3, liveMenuSize());
+        player.params.id = "another";
+        assertEquals(2, liveMenuSize());
+        assertTrue(workers.isEmpty());
+    }
+
+    private int liveMenuSize() {
+        android.view.Menu menu = VideoMenuItemForTests.facebooksMenu(activity);
+        VideoMenuItem.add(menu, new View(activity), VideoMenuItemForTests.videoPost(), 0,
+                VideoMenuItemForTests.ATTACHMENTS, VideoMenuItemForTests.MEDIA,
+                VideoMenuItemForTests.ATTACHED_STORY, PhotoMenuItemForTests.SUBATTACHMENTS);
+        return menu.size();
     }
 
     @Test

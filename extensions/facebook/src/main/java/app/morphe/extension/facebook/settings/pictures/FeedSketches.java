@@ -808,6 +808,17 @@ final class FeedSketches {
         p.rect(4, top + 88, 80, top + 95, 3, p.bar);
     }
 
+    static void copyText(Phone p, boolean on) {
+        photoBackground(p, true);
+        p.rect(6, 104, WIDTH - 6, 149, 4, p.bar);
+        p.text(12, 112, 38, p.line);
+        p.text(12, 124, 28, p.line);
+        if (on) {
+            p.rect(10, 131, WIDTH - 10, 143, 3, p.accent);
+            p.text(14, 137, 40, p.screen);
+        }
+    }
+
     static void photoBackground(Phone p, boolean on) {
         p.rect(0, 0, WIDTH, HEIGHT, 0, on ? 0xff000000 : p.accent);
         p.statusBar(true);

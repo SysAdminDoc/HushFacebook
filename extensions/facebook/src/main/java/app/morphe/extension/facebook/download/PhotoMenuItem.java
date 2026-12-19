@@ -91,12 +91,18 @@ public final class PhotoMenuItem {
         final String id;
         final String url;
         final PostDetails details;
+        final boolean eligible;
 
         Photo(String url, PostDetails details) {
             this(null, url, details);
         }
 
         Photo(String id, String url, PostDetails details) {
+            this(id, url, details, false);
+        }
+
+        private Photo(String id, String url, PostDetails details, boolean eligible) {
+            this.eligible = eligible;
             this.id = id;
             this.url = url;
             this.details = details;
@@ -131,7 +137,7 @@ public final class PhotoMenuItem {
         try {
             boolean save = enabled();
             boolean search = PhotoSearch.enabled();
-            if (!(save || search) || menu == null) return;
+            if (!(save || search || PhotoSearch.lensEnabled()) || menu == null) return;
             HookStatus.invoked(FamilyNames.PHOTO_DOWNLOAD);
 
             List<Photo> photos = photosOf(item, attachmentsGetter, mediaGetter, attachedStoryGetter, subattachmentsGetter);
@@ -155,6 +161,10 @@ public final class PhotoMenuItem {
                 }
             }
             if (searchable && !searchFirst) addSearch(menu, context, photos.get(0).url);
+            if (photos.size() == 1 && photos.get(0).eligible && photos instanceof Album
+                    && ((Album) photos).notSent == 0 && ((Album) photos).countKnown) {
+                PhotoSearch.addPhoto(menu, context, photos.get(0).url);
+            }
             HookStatus.bound(FamilyNames.PHOTO_DOWNLOAD, "post menu photo item");
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.PHOTO_DOWNLOAD, "post menu photo item", t);
@@ -369,7 +379,8 @@ public final class PhotoMenuItem {
         if (url == null) return null;
         if (!details) return new Photo(url, null);
         String id = PostDetails.string(media, PostDetails.ID);
-        return new Photo(id, url, PostDetails.read(id, media, story));
+        return new Photo(id, url, PostDetails.read(id, media, story),
+            PhotoSearch.lensEnabled() && !PhotoSearch.restricted(story) && PhotoSearch.permitted(media));
     }
 
     /** The post [item] is, followed through the posts it shares, or null when it's no post. */

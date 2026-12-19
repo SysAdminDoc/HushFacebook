@@ -444,6 +444,7 @@ final class SwitchLabels {
         if (setting == Settings.DOWNLOAD_PHOTOS) return L10n.t("Save any photo");
         if (setting == Settings.POST_MENU_PHOTO_SAVE) return L10n.t("Save photo in post menus");
         if (setting == Settings.POST_MENU_PHOTO_SEARCH) return L10n.t("Search photo in post menus");
+        if (setting == Settings.COPY_TEXT_LENS) return L10n.t("Copy text with Google Lens");
         if (setting == Settings.MARKETPLACE_PHOTO_SAVE) return L10n.t("Long press to save Marketplace photos");
         if (setting == Settings.COPY_FEED_PHOTOS) return L10n.t("Long press to copy feed photos");
         if (setting == Settings.SAVE_FILES_TO_DOWNLOADS) return L10n.t("Save files to Downloads");

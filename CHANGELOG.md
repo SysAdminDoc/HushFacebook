@@ -7,6 +7,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Added
 
 * Under Reels and Watch, `Reel buttons in a row` moves the side buttons above the caption. `Reel buttons in the accent color` colors the icons and counts in either layout. Both start off. (#735)
+* Turn on Copy text with Google Lens in Downloads to read text in a photo or the current frame of a video, including Reels, live videos and Stories. Open the three-dot menu and pick Lens or another app. (#713)
 * If you got a ready-made APK, the account card reminds you to patch Facebook yourself. It skips the reminder when Android lists Morphe Manager as the installer. (#661)
 
 * In Appearance, turn on Black background for photos to replace the blur around a full-screen photo with plain black. (#721)

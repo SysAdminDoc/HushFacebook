@@ -624,6 +624,13 @@ val downloadReelPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so reels get no Copy caption row in their More sheet.")
         }
+        if (classDefByOrNull(LENS_HANDLER) != null) {
+            try {
+                addLensRow(PATCH, moreSheet(PATCH))
+            } catch (exception: PatchException) {
+                patchLog.warning("${exception.message}, so reels get no Copy text row in their More sheet.")
+            }
+        }
         // Save photo goes in between, so it lands under Download and above Copy caption (#715).
         try {
             addReelPhotoRow(PATCH, moreSheet(PATCH))

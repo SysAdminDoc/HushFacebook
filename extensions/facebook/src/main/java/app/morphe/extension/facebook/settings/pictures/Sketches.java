@@ -371,6 +371,7 @@ public final class Sketches {
         toggle("hushfacebook_hide_blocked_list_pictures", FeedSketches::blockedListPictures);
         toggle("hushfacebook_blocked_list_count", FeedSketches::blockedListCount);
         toggle("hushfacebook_black_around_photos", FeedSketches::photoBackground);
+        toggle("hushfacebook_copy_text_lens", FeedSketches::copyText);
     }
 
     private Sketches() {

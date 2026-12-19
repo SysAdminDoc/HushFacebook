@@ -33,6 +33,10 @@ internal const val PHOTO_ROW_HELPER = "hushfacebookReelPhotoRow"
  */
 internal const val PHOTO_ICON = "PHOTO_DOWNLOAD"
 
+internal const val LENS_HANDLER = "Lapp/morphe/extension/facebook/download/PhotoSearch;"
+internal fun BytecodePatchContext.addLensRow(patch: String, sheet: MoreSheet) =
+    addPhotoAction(patch, sheet, LENS_HANDLER, "hushfacebookLensRow", "hushfacebook_copy_text_lens", "COPY")
+
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
 private const val LIST = "Ljava/util/List;"
@@ -49,9 +53,14 @@ private const val OBJECT = "Ljava/lang/Object;"
  * Added after Copy caption's helper call and before Download's, so it runs between them and lands
  * between them: Download, Save photo, Copy caption.
  */
-internal fun BytecodePatchContext.addReelPhotoRow(patch: String, sheet: MoreSheet) {
+internal fun BytecodePatchContext.addReelPhotoRow(patch: String, sheet: MoreSheet) =
+    addPhotoAction(patch, sheet, PHOTO_ROW_HANDLER, PHOTO_ROW_HELPER, PHOTO_ROW_ID, PHOTO_ICON)
+
+private fun BytecodePatchContext.addPhotoAction(
+    patch: String, sheet: MoreSheet, handler: String, helperName: String, rowId: String, iconName: String,
+) {
     // Checked before anything changes, so a class set without the extension leaves the sheet as it was.
-    if (classDefByOrNull(PHOTO_ROW_HANDLER) == null) throw PatchException("$patch: no $PHOTO_ROW_HANDLER to answer the Save photo row")
+    if (classDefByOrNull(handler) == null) throw PatchException("$patch: no $handler to answer $rowId")
     val builder = sheet.builder
     val parameters = builder.parameterTypes.map(CharSequence::toString)
     val context = sheetContext(sheet)
@@ -61,12 +70,12 @@ internal fun BytecodePatchContext.addReelPhotoRow(patch: String, sheet: MoreShee
         .singleOrPatchException("$patch: the one row list parameter of ${builder.definingClass}->${builder.name}")
     val wrap = sheet.iconWrap
     val icon = classDefByOrNull(wrap.parameterTypes.single().toString())
-        ?.let { runCatching { enumConstant(it, PHOTO_ICON) }.getOrNull() }
+        ?.let { runCatching { enumConstant(it, iconName) }.getOrNull() }
         ?: sheet.downloadIcon
 
     // The three values go to v0 to v2 first thing in the builder, proved free there before anything changes.
     builder.requireFreeAt(patch, 0, listOf(0, 1, 2))
-    implementClick(sheet, PHOTO_ROW_HANDLER)
+    implementClick(sheet, handler)
 
     // The helper, with fresh registers: v0 to v7 for the handler, v8 up for the row.
     val rowParameters = sheet.row.parameterTypes.map(CharSequence::toString)
@@ -74,7 +83,7 @@ internal fun BytecodePatchContext.addReelPhotoRow(patch: String, sheet: MoreShee
     val locals = maxOf(16, 9 + rowParameters.size)
     val helper = ImmutableMethod(
         builder.definingClass,
-        PHOTO_ROW_HELPER,
+        helperName,
         helperParameters.map { ImmutableMethodParameter(it, null, null) },
         "V",
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
@@ -89,17 +98,17 @@ internal fun BytecodePatchContext.addReelPhotoRow(patch: String, sheet: MoreShee
                 if-eqz v0, :done
                 iget-object v1, v0, ${context.field}
                 move-object/from16 v2, p1
-                invoke-static { v1, v2 }, $PHOTO_ROW_HANDLER->forReel($CONTEXT$STRING)$PHOTO_ROW_HANDLER
+                invoke-static { v1, v2 }, $handler->forReel($CONTEXT$STRING)$handler
                 move-result-object v7
                 if-eqz v7, :done
                 check-cast v7, ${sheet.click}
                 sget-object v6, ${icon.definingClass}->${icon.name}:${icon.type}
                 invoke-static { v6 }, ${wrap.definingClass}->${wrap.name}(${wrap.parameterTypes.single()})${wrap.returnType}
                 move-result-object v6
-                invoke-static { }, $PHOTO_ROW_HANDLER->label()$STRING
+                invoke-static { }, $handler->label()$STRING
                 move-result-object v5
                 new-instance v8, ${sheet.row.definingClass}
-${rowArguments(rowParameters, sheet.click, wrap.returnType, PHOTO_ROW_ID)}
+${rowArguments(rowParameters, sheet.click, wrap.returnType, rowId)}
                 invoke-direct/range { v8 .. v${8 + rowParameters.size} }, ${sheet.row.definingClass}-><init>(${rowParameters.joinToString("")})V
                 move-object/from16 v0, p2
                 invoke-interface { v0, v8 }, $LIST->add($OBJECT)Z
@@ -117,7 +126,7 @@ ${rowArguments(rowParameters, sheet.click, wrap.returnType, PHOTO_ROW_ID)}
             move-object/from16 v0, ${builder.parameterRegister(context.parameter)}
             move-object/from16 v1, ${builder.parameterRegister(id)}
             move-object/from16 v2, ${builder.parameterRegister(list)}
-            invoke-static/range { v0 .. v2 }, ${builder.definingClass}->$PHOTO_ROW_HELPER(${helperParameters.joinToString("")})V
+            invoke-static/range { v0 .. v2 }, ${builder.definingClass}->$helperName(${helperParameters.joinToString("")})V
         """,
     )
 }

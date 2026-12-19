@@ -8,6 +8,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.View;
 
 import androidx.annotation.Nullable;
 
@@ -201,6 +202,21 @@ public final class ResumePlayback {
     @Nullable
     static volatile ResumePoints pointsForTests;
 
+    private static volatile WeakReference<Object> lensPlayer = new WeakReference<>(null);
+
+    /** The surface must belong to the same player and video the user opened the menu for. */
+    @Nullable
+    public static View lensSurface(@Nullable String id) {
+        Object player = lensPlayer.get();
+        if (player == null || id == null) return null;
+        Facts facts = facts(player);
+        if (facts == null || facts.ad || facts.gif || facts.audioOnly || !id.equals(facts.videoId)) return null;
+        View container = PictureInPicture.videoViews.of(player);
+        if (container == null) container = TapToPlay.views.of(player);
+        if (container == null) container = PictureInPicture.views.of(player);
+        return container == null || container == container.getRootView() ? null : WatchedThumbs.largestSurface(container);
+    }
+
     static final Players PLAYERS = new Players();
     private static final Object POINTS_LOCK = new Object();
     @Nullable
@@ -257,6 +273,7 @@ public final class ResumePlayback {
             boolean resumeInstalled = access != PATCHED || SettingsStatus.resumeLongVideos();
             if (access != PATCHED || SettingsStatus.audioDelay()) AudioDelay.started(player);
             RecentlyWatched.started(player, resumeInstalled);
+            if (Utils.settingsReady() && Settings.COPY_TEXT_LENS.get()) lensPlayer = new WeakReference<>(player);
             if (!resumeInstalled) return;
             SkipSilence.started(player, trigger);
             if (player != null && BreakTimer.switchedOn()) reelStarted(player);
@@ -309,6 +326,8 @@ public final class ResumePlayback {
                     remember(player, System.currentTimeMillis());
                 }
             } finally {
+                WeakReference<Object> last = lensPlayer;
+                if (last.get() == player) last.clear();
                 PLAYERS.forget(player);
             }
         } catch (Throwable failure) {
@@ -865,6 +884,7 @@ public final class ResumePlayback {
 
     /** Forgets every player, cached field and trigger, and puts the app's player and looper back. */
     static void forget() {
+        lensPlayer.clear();
         PLAYERS.clear();
         synchronized (FIELDS) {
             FIELDS.clear();

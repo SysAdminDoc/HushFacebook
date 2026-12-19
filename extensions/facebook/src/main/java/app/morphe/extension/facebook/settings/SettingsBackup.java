@@ -562,6 +562,7 @@ public final class SettingsBackup {
             Settings.DOWNLOAD_PHOTOS,
             Settings.POST_MENU_PHOTO_SAVE,
             Settings.POST_MENU_PHOTO_SEARCH,
+            Settings.COPY_TEXT_LENS,
             Settings.MARKETPLACE_PHOTO_SAVE,
             Settings.COPY_FEED_PHOTOS,
             Settings.SAVE_FILES_TO_DOWNLOADS,

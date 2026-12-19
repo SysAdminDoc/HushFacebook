@@ -37,13 +37,21 @@ public final class ViewerVideoItem {
      */
     public static void add(Menu menu, Object fragment, Object story, Object media, int icon) {
         try {
-            if (!Utils.settingsReady() || !Settings.DOWNLOAD_VIDEOS.get() || menu == null) return;
-            HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
-            if (!PostDetails.isLiveTree(media)) return;
-            if (!VideoMenuItem.VIDEO_TYPE.equals(VideoMenuItem.typeName(media))) return;
-
-            VideoMenuItem.Video video = VideoMenuItem.Video.ofTree(media, story);
+            if (!Utils.settingsReady() || menu == null) return;
+            boolean lens = PhotoSearch.lensEnabled();
+            if ((!lens && !Settings.DOWNLOAD_VIDEOS.get()) || !PostDetails.isLiveTree(media)) return;
             Context context = contextOf(fragment);
+            String type = VideoMenuItem.typeName(media);
+            if (lens && !PhotoSearch.restricted(story) && !PhotoSearch.restricted(media)) {
+                if (PhotoMenuItem.PHOTO_TYPE.equals(type) && PhotoSearch.permitted(media)) {
+                    PhotoSearch.addPhoto(menu, context, PhotoSave.largest(media));
+                } else if (VideoMenuItem.VIDEO_TYPE.equals(type)) {
+                    PhotoSearch.addVideo(menu, context, PostDetails.string(media, PostDetails.ID));
+                }
+            }
+            if (!Settings.DOWNLOAD_VIDEOS.get() || !VideoMenuItem.VIDEO_TYPE.equals(type)) return;
+            HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
+            VideoMenuItem.Video video = VideoMenuItem.Video.ofTree(media, story);
             String title = SendLink.sending() ? L10n.t("Send to app") : L10n.t("Download to phone");
             MenuItem entry = MenuTop.add(menu, title);
             if (entry == null) return;

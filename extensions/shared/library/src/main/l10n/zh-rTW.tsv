@@ -1394,6 +1394,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	以圖搜尋
 Search photo with	以圖搜尋方式
 Search photo in post menus	在貼文選單中以圖搜尋
+Copy text with Google Lens	使用 Google 智慧鏡頭複製文字
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	從三點選單中選取應用程式，讀取一張相片或目前影片畫面中的文字。請先關閉「允許螢幕截圖」。
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	開啟「儲存任何相片」後，只有一張相片的貼文會在三點選單中顯示「以圖搜尋」。相片會交給你選擇的應用程式（例如 Google 智慧鏡頭），用來查詢圖中內容或複製其中的文字。
 No app on this phone can search with a photo	這支手機上沒有可以用相片搜尋的應用程式
 Couldn't get this photo. Try again in a moment.	無法取得這張相片。請稍後再試。

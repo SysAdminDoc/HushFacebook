@@ -226,6 +226,7 @@ public final class MediaDownload {
      * from ({@link StoryPhoto}); Save saves the story's media as above.
      */
     public static boolean saveStory(Context context, Object host, Object tapped) {
+        if (StoryPhoto.lensTapped(context, host, tapped)) return true;
         if (StoryPhoto.isOffered(tapped)) return StoryPhoto.save(context, host);
         return saveStory(context, host);
     }
@@ -1495,7 +1496,7 @@ public final class MediaDownload {
     /** Tests can fail a real Thread.start without changing the ordinary worker's setup. */
     static volatile java.util.function.BiFunction<Runnable, String, Thread> threadsForTests;
 
-    private static Thread thread(Runnable work, String name) {
+    static Thread thread(Runnable work, String name) {
         java.util.function.BiFunction<Runnable, String, Thread> factory = threadsForTests;
         return factory == null ? new Thread(work, name) : factory.apply(work, name);
     }

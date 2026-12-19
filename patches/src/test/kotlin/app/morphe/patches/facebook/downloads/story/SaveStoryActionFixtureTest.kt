@@ -149,7 +149,12 @@ class SaveStoryActionFixtureTest {
                         .reference as FieldReference).definingClass)
                 addSavePhotoItem(patchedBuilder, action, action.fields.single { it.type == STORY_CARD }.name)
                 val patched = patchedBuilder.implementation!!.instructions.toList()
+                assertEquals("$name: two independently optional items after Save", 17, patched.size - site.addIndex - 1)
+                val lensTitle = (patched[site.addIndex + 10] as ReferenceInstruction).reference as MethodReference
+                assertEquals("lensTitle", lensTitle.name)
                 assertEquals("$name: what follows Save's add", listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC,
+                    Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT_RANGE,
+                    Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC,
                     Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT_RANGE,
                     Opcode.INVOKE_STATIC, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID),
                     patched.drop(site.addIndex + 1).map { it.opcode })
@@ -158,7 +163,9 @@ class SaveStoryActionFixtureTest {
                     listOf(asked.registerCount, asked.registerC))
                 assertEquals("$name: StoryPhoto.menuTitle", "menuTitle", ((asked as ReferenceInstruction).reference as MethodReference).name)
                 val skip = patched[site.addIndex + 4] as BuilderOffsetInstruction
-                assertEquals("$name: with no title the branch lands on the return", patched.size - 1, skip.target.location.index)
+                assertEquals("$name: no save photo still checks the text row", site.addIndex + 9, skip.target.location.index)
+                val lensSkip = patched[site.addIndex + 12] as BuilderOffsetInstruction
+                assertEquals("$name: no text row returns", patched.size - 1, lensSkip.target.location.index)
                 val copy = patched[site.addIndex + 6] as RegisterRangeInstruction
                 assertEquals("$name: the copy is built like Save", listOf(site.init.toString(),
                     site.itemRegister, site.lastRegister - site.itemRegister + 1),

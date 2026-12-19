@@ -1390,6 +1390,8 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	ค้นหารูปภาพ
 Search photo with	ค้นหารูปภาพด้วย
 Search photo in post menus	ค้นหารูปภาพในเมนูโพสต์
+Copy text with Google Lens	คัดลอกข้อความด้วย Google Lens
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	เลือกแอปจากเมนูสามจุดเพื่ออ่านข้อความในรูปภาพหนึ่งรูปหรือเฟรมวิดีโอปัจจุบัน ปิดอนุญาตให้จับภาพหน้าจอก่อน
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	เมื่อเปิด "บันทึกรูปภาพใดก็ได้" โพสต์ที่มีรูปภาพเดียวจะมี "ค้นหารูปภาพ" ในเมนูสามจุด ซึ่งจะส่งรูปภาพไปยังแอปที่คุณเลือก เช่น Google Lens เพื่อค้นหาสิ่งที่อยู่ในภาพหรือคัดลอกข้อความ
 No app on this phone can search with a photo	ไม่มีแอปบนโทรศัพท์เครื่องนี้ที่สามารถค้นหาด้วยรูปภาพได้
 Couldn't get this photo. Try again in a moment.	ไม่สามารถรับรูปภาพนี้ได้ โปรดลองอีกครั้งในอีกสักครู่

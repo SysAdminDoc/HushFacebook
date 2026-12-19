@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.download;
 
+import android.app.Activity;
 import android.content.Context;
 
 import java.lang.ref.WeakReference;
@@ -62,6 +63,68 @@ public final class StoryPhoto {
      * by identity, so an item class whose equals compares fields can't pass Save for Save photo.
      */
     private static final List<WeakReference<Object>> OFFERED = new ArrayList<>();
+
+    private static final List<WeakReference<Object>> LENS = new ArrayList<>();
+
+    /** Read the card's cached media only. A video cover or the author's avatar is never a frame. */
+    static Object lensMedia(Object card) {
+        Object selected = null;
+        for (Object tree : PostDetails.treesIn(card)) {
+            if (!PostDetails.isLiveTree(tree)) continue;
+            if (PhotoSearch.restricted(tree)) return null;
+            if (!PhotoSearch.permitted(tree)) continue;
+            boolean video = PostDetails.string(tree, VideoMenuItem.PLAYABLE_URL) != null;
+            if (video ? PostDetails.string(tree, PostDetails.ID) == null : lensUrl(tree) == null) continue;
+            if (selected != null && selected != tree) return null;
+            selected = tree;
+        }
+        return selected;
+    }
+
+    private static String lensUrl(Object media) {
+        return PostDetails.string(PostDetails.tree(media, STORIES_PHOTO_URI), URI);
+    }
+
+    public static String lensTitle(Object card) {
+        try {
+            if (!PhotoSearch.lensEnabled()) return null;
+            Activity screen = Utils.getActivity();
+            if (!PhotoSearch.safe(screen)) return null;
+            media(card);
+            Object media = lensMedia(card);
+            if (media == null) return null;
+            if (PostDetails.string(media, VideoMenuItem.PLAYABLE_URL) != null
+                && PhotoSearch.forReel(screen, PostDetails.string(media, PostDetails.ID)) == null) return null;
+            return PhotoSearch.label();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story text row", failure);
+            return null;
+        }
+    }
+
+    public static void lensOffered(Object item) {
+        remember(LENS, item);
+    }
+
+    static boolean lensTapped(Context context, Object card, Object item) {
+        if (!contains(LENS, item)) return false;
+        try {
+            Activity screen = QualityChooser.activityOf(context);
+            if (!PhotoSearch.safe(screen)) return true;
+            Object media = lensMedia(card);
+            if (media == null) return true;
+            if (PostDetails.string(media, VideoMenuItem.PLAYABLE_URL) == null) {
+                PhotoSearch.lensPhoto(screen, lensUrl(media));
+            } else {
+                PhotoSearch row = PhotoSearch.forReel(screen, PostDetails.string(media, PostDetails.ID));
+                if (row != null) row.run();
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story text tap", failure);
+        }
+        // A stale or protected item still belongs to us. Never dispatch Facebook's Save instead.
+        return true;
+    }
 
     private StoryPhoto() {
     }
@@ -157,12 +220,16 @@ public final class StoryPhoto {
 
     /** Remembers [item] as a Save photo item the menu's builder just made. Never throws. */
     public static void offered(Object item) {
+        remember(OFFERED, item);
+    }
+
+    private static void remember(List<WeakReference<Object>> rows, Object item) {
         if (item == null) return;
-        synchronized (OFFERED) {
-            for (Iterator<WeakReference<Object>> each = OFFERED.iterator(); each.hasNext(); ) {
+        synchronized (rows) {
+            for (Iterator<WeakReference<Object>> each = rows.iterator(); each.hasNext(); ) {
                 if (each.next().get() == null) each.remove();
             }
-            OFFERED.add(new WeakReference<>(item));
+            rows.add(new WeakReference<>(item));
         }
     }
 
@@ -171,9 +238,13 @@ public final class StoryPhoto {
      * so a story's menu never loses it with Facebook's Save (#475).
      */
     public static boolean isOffered(Object item) {
+        return contains(OFFERED, item) || contains(LENS, item);
+    }
+
+    private static boolean contains(List<WeakReference<Object>> rows, Object item) {
         if (item == null) return false;
-        synchronized (OFFERED) {
-            for (WeakReference<Object> offered : OFFERED) {
+        synchronized (rows) {
+            for (WeakReference<Object> offered : rows) {
                 if (offered.get() == item) return true;
             }
         }

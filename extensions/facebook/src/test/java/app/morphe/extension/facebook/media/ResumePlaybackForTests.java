@@ -113,6 +113,21 @@ public final class ResumePlaybackForTests {
         RecentlyWatched.timer = (delayMs, task) -> false;
     }
 
+    /** A player whose current container holds the video surface offered to the menu. */
+    public static Player playingOn(String id, android.view.View container, boolean live) {
+        install();
+        Player player = new Player(new Params(id, 45_000));
+        player.params.live = live;
+        TapToPlay.views = candidate -> candidate == player ? container : null;
+        ResumePlayback.started(player, Trigger.BY_USER);
+        return player;
+    }
+
+    public static void forgetScreen() {
+        TapToPlay.views = app.morphe.extension.facebook.reels.FeedVideoControls::playerView;
+        forget();
+    }
+
     /** Runs every resume posted so far. */
     public static void runLater() {
         Runnable task;

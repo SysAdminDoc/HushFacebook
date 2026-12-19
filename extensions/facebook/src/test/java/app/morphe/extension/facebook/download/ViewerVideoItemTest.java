@@ -99,6 +99,8 @@ public class ViewerVideoItemTest {
         Settings.ASK_BEFORE_DOWNLOAD.resetToDefault();
         Settings.DOWNLOAD_ACTION.resetToDefault();
         Settings.DOWNLOAD_VIDEOS.resetToDefault();
+        Settings.COPY_TEXT_LENS.resetToDefault();
+        Settings.ALLOW_SCREENSHOTS.resetToDefault();
         LogBufferManager.clearLogBuffer();
     }
 
@@ -165,6 +167,30 @@ public class ViewerVideoItemTest {
         waitForSaves();
         idle();
         assertEquals(List.of(VIDEO_ID), savedVideos());
+    }
+
+    @Test
+    public void theTextActionFollowsThePhotoEvenWithVideoDownloadsOff() {
+        Settings.DOWNLOAD_VIDEOS.save(false);
+        Settings.COPY_TEXT_LENS.save(true);
+        TreeJNI photo = PhotoMenuItemForTests.photo(1).holding("can_viewer_download", true);
+        Menu menu = viewerMenu();
+        add(menu, photo);
+        assertEquals("Report and the text action", 2, menu.size());
+        assertNull(Shadows.shadowOf(screen).getNextStartedActivity());
+
+        photo.holding("is_private", true);
+        Menu hidden = viewerMenu();
+        add(hidden, photo);
+        assertEquals(1, hidden.size());
+        photo.holding("is_private", false).holding("is_public", false);
+        Menu friendsOnly = viewerMenu();
+        add(friendsOnly, photo);
+        assertEquals(1, friendsOnly.size());
+        Settings.ALLOW_SCREENSHOTS.save(true);
+        Menu insecure = viewerMenu();
+        add(insecure, photo.holding("is_public", true));
+        assertEquals(1, insecure.size());
     }
 
     @Test

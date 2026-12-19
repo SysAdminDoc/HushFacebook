@@ -62,6 +62,22 @@ public class StoryPhotoTest {
     }
 
     @Test
+    public void theTextRowUsesOnlyTheCurrentCardsEligibleMedia() {
+        TreeJNI photo = new TreeJNI().with("stories_photo_uri", image(PHOTO));
+        Card card = new Card(story(), photo);
+        assertNull(StoryPhoto.lensMedia(card));
+        photo.holding("can_viewer_download", true);
+        assertEquals(photo, StoryPhoto.lensMedia(card));
+        photo.holding("should_show_profile_picture_guard", true);
+        assertNull(StoryPhoto.lensMedia(card));
+        TreeJNI film = new TreeJNI().holding("is_public", true).with("id", "567").with("playable_url", VIDEO);
+        assertEquals(film, StoryPhoto.lensMedia(new Card(story(), film)));
+        film.releasedTree();
+        assertNull(StoryPhoto.lensMedia(new Card(story(), film)));
+        assertFalse(film.readAfterRelease);
+    }
+
+    @Test
     public void aPhotoStoryWithMusicGivesTheOriginalPhoto() {
         TreeJNI media = new TreeJNI().with("playable_url", VIDEO).with("stories_photo_uri", image(PHOTO));
         assertEquals(PHOTO, StoryPhoto.originalOf(new Card(story(), media)));

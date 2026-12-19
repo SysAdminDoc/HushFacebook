@@ -73,6 +73,7 @@ class ReelPhotoRowFixtureTest {
                 FixtureDex.classesHolding(bundle, OWN_DOWNLOAD_ROW).forEach { classes.putIfAbsent(it.type, it) }
                 classes[holder.type] = holder
                 classes[PHOTO_ROW_HANDLER] = ExtensionDex.classDef(PHOTO_ROW_HANDLER)
+                classes[LENS_HANDLER] = ExtensionDex.classDef(LENS_HANDLER)
                 classes[CAPTION_HANDLER] = ExtensionDex.classDef(CAPTION_HANDLER)
 
                 val sheetOnly = PatchContexts.of(classes.values)
@@ -124,6 +125,11 @@ class ReelPhotoRowFixtureTest {
                 assertEquals("$name: the handler takes the row's click", listOf(sheet.click), handler.interfaces.toList())
                 assertTrue("$name: the handler answers the click's one method",
                     handler.methods.any { it.name == sheet.clickMethod && it.parameterTypes.isEmpty() && it.returnType == "V" })
+                context.addLensRow("the fixture", sheet)
+                val lens = patchedClass.methods.singleOrNull { it.name == "hushfacebookLensRow" }
+                assertTrue("$name: no Copy text row", lens != null)
+                assertTrue("$LENS_HANDLER->forReel(Landroid/content/Context;$string)$LENS_HANDLER" in lens!!.calls())
+                assertTrue(sheet.click in context.mutableClassDefBy(LENS_HANDLER).interfaces)
                 checked += version
             }
         }

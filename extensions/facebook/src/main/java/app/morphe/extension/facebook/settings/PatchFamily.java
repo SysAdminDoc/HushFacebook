@@ -313,6 +313,7 @@ public enum PatchFamily {
             Settings.OPEN_IN_ANOTHER_APP),
     PHOTO_DOWNLOAD(FamilyNames.PHOTO_DOWNLOAD, "photoDownload", null,
             Settings.DOWNLOAD_PHOTOS, Settings.POST_MENU_PHOTO_SAVE, Settings.POST_MENU_PHOTO_SEARCH,
+            Settings.COPY_TEXT_LENS,
             Settings.MARKETPLACE_PHOTO_SAVE, Settings.COPY_FEED_PHOTOS),
     // Not a media download: it only picks the folder Facebook's own file download goes to, so it
     // reads none of DOWNLOAD_SWITCHES and stays out of DOWNLOADS.

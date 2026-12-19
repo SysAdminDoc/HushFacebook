@@ -877,6 +877,8 @@ final class VideoPages {
                         L10n.t("With Save any photo on, a post with photos gets Save photo in its three-dot menu too. A post with several saves each one, one after another.")));
                 downloads.addPreference(toggle(context, Settings.POST_MENU_PHOTO_SEARCH,
                         L10n.t("With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.")));
+                downloads.addPreference(toggle(context, Settings.COPY_TEXT_LENS,
+                        L10n.t("From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.")));
                 downloads.addPreference(toggle(context, Settings.MARKETPLACE_PHOTO_SAVE,
                         L10n.t("With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.")));
                 downloads.addPreference(toggle(context, Settings.COPY_FEED_PHOTOS,

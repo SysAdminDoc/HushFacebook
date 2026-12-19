@@ -51,6 +51,9 @@ private const val PHOTO_TITLE = "Lapp/morphe/extension/facebook/download/StoryPh
 /** The extension call that remembers a Save photo item, so a tap on it saves the photo. */
 private const val PHOTO_OFFERED = "Lapp/morphe/extension/facebook/download/StoryPhoto;->offered(Ljava/lang/Object;)V"
 
+private const val LENS_TITLE = "Lapp/morphe/extension/facebook/download/StoryPhoto;->lensTitle(Ljava/lang/Object;)Ljava/lang/String;"
+private const val LENS_OFFERED = "Lapp/morphe/extension/facebook/download/StoryPhoto;->lensOffered(Ljava/lang/Object;)V"
+
 private const val SAVE_TITLE = "Lapp/morphe/extension/facebook/download/StoryPhoto;->" +
     "saveTitle(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;"
 private const val SAVE_TITLE_HELPER = "hushfacebookStorySaveTitle"
@@ -340,20 +343,25 @@ internal fun addSavePhotoItem(builder: MutableMethod, action: ClassDef, storyCar
     val title = "v${site.titleRegister}"
     val item = "v${site.itemRegister}"
 
-    builder.addInstructionsWithLabels(
-        site.addIndex + 1,
-        """
-            iget-object $title, v${site.actionRegister}, ${action.type}->$storyCardField:$STORY_CARD
-            invoke-static { $title }, $PHOTO_TITLE
-            move-result-object $title
-            if-eqz $title, :menu_done
-            new-instance $item, ${site.init.definingClass}
-            invoke-direct/range { $item .. v${site.lastRegister} }, ${site.init}
-            invoke-static { $item }, $PHOTO_OFFERED
-            invoke-virtual { v${site.listRegister}, $item }, $LIST_BUILDER->add(Ljava/lang/Object;)$LIST_BUILDER
-        """,
-        ExternalLabel("menu_done", builder.getInstruction(site.addIndex + 1)),
-    )
+    fun itemRow(ask: String, remember: String) {
+        builder.addInstructionsWithLabels(
+            site.addIndex + 1,
+            """
+                iget-object $title, v${site.actionRegister}, ${action.type}->$storyCardField:$STORY_CARD
+                invoke-static { $title }, $ask
+                move-result-object $title
+                if-eqz $title, :menu_done
+                new-instance $item, ${site.init.definingClass}
+                invoke-direct/range { $item .. v${site.lastRegister} }, ${site.init}
+                invoke-static { $item }, $remember
+                invoke-virtual { v${site.listRegister}, $item }, $LIST_BUILDER->add(Ljava/lang/Object;)$LIST_BUILDER
+            """,
+            ExternalLabel("menu_done", builder.getInstruction(site.addIndex + 1)),
+        )
+    }
+    // Inserting at the same index puts Save photo first. Either row can be missing independently.
+    itemRow(LENS_TITLE, LENS_OFFERED)
+    itemRow(PHOTO_TITLE, PHOTO_OFFERED)
 }
 
 /** Overrides only the primary item's optional title, before its original constructor reads it. */

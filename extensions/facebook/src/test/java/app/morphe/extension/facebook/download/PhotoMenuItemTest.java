@@ -88,6 +88,7 @@ public class PhotoMenuItemTest {
         Settings.DOWNLOAD_PHOTOS.resetToDefault();
         Settings.POST_MENU_PHOTO_SAVE.resetToDefault();
         Settings.POST_MENU_PHOTO_SEARCH.resetToDefault();
+        Settings.COPY_TEXT_LENS.resetToDefault();
         Settings.POST_MENU_DOWNLOAD_FIRST.resetToDefault();
         HookStatus.clear();
     }
@@ -101,6 +102,28 @@ public class PhotoMenuItemTest {
         PhotoMenuItem.add(menu, new View(context), item, VideoMenuItemForTests.ICON,
                 ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
         return menu;
+    }
+
+    @Test
+    public void copyTextOnlyOffersAnEligiblePhotoAndNeverASecureWindow() {
+        android.app.Activity screen = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        context = screen;
+        Settings.POST_MENU_PHOTO_SAVE.save(false);
+        GraphQLMedia photo = PhotoMenuItemForTests.photo(1);
+        GraphQLStoryAttachment post = new GraphQLStoryAttachment(photo);
+        assertEquals(2, filled(post).size());
+        Settings.COPY_TEXT_LENS.save(true);
+        assertEquals("no explicit permission", 2, filled(post).size());
+        photo.holding("can_viewer_download", true);
+        assertEquals(3, filled(post).size());
+        assertNull("opening a menu shouldn't send anything", Shadows.shadowOf(screen).getNextStartedActivity());
+        photo.holding("is_view_once", true);
+        assertEquals("view once", 2, filled(post).size());
+        photo.holding("is_view_once", false).holding("should_show_profile_picture_guard", true);
+        assertEquals("guarded profile photo", 2, filled(post).size());
+        photo.holding("should_show_profile_picture_guard", false);
+        screen.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        assertEquals(2, filled(post).size());
     }
 
     private static String added(Menu menu) {

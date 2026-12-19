@@ -589,7 +589,7 @@ public final class FeedPhotoCopy {
 
     /** The picture on screen as a JPEG in Search photo's folder, for a photo with no address in reach. */
     @Nullable
-    private static PhotoSearch.Fetched writeJpeg(Context application, Bitmap bitmap) {
+    static PhotoSearch.Fetched writeJpeg(Context application, Bitmap bitmap) {
         try {
             File folder = PhotoSearch.folder(application);
             if (folder == null) return null;

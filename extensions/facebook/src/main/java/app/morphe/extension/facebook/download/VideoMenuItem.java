@@ -119,7 +119,8 @@ public final class VideoMenuItem {
             boolean saving = download || handOff;
             boolean silence = SkipSilence.offersRow();
             boolean speed = PostMenuSpeed.offersRow();
-            if (!saving && !silence && !speed) return;
+            boolean lens = PhotoSearch.lensEnabled();
+            if (!saving && !silence && !speed && !lens) return;
             if (menu == null) return;
             if (saving) HookStatus.invoked(FamilyNames.VIDEO_DOWNLOAD);
 
@@ -130,6 +131,11 @@ public final class VideoMenuItem {
             Video video = videos.get(0);
             boolean several = videos.size() > 1;
             Context context = anchor == null ? null : anchor.getContext();
+            if (lens) {
+                for (Video candidate : videos) {
+                    if (candidate.eligible && PhotoSearch.addVideo(menu, context, candidate.id)) break;
+                }
+            }
             if (download) {
                 String title = SendLink.sending() ? L10n.t("Send to app")
                     : several ? L10n.t("Save all videos") : L10n.t("Download to phone");
@@ -371,8 +377,14 @@ public final class VideoMenuItem {
         final String sd;
         final boolean typed;
         final PostDetails details;
+        final boolean eligible;
 
         Video(String id, String hd, String sd, boolean typed, PostDetails details) {
+            this(id, hd, sd, typed, details, false);
+        }
+
+        private Video(String id, String hd, String sd, boolean typed, PostDetails details, boolean eligible) {
+            this.eligible = eligible;
             this.id = id;
             this.hd = hd;
             this.sd = sd;
@@ -388,7 +400,8 @@ public final class VideoMenuItem {
         static Video of(Object media, Object story) {
             String id = cachedString(media, ID);
             return new Video(id, cachedString(media, HD_PLAYABLE_URL), cachedString(media, PLAYABLE_URL),
-                VIDEO_TYPE.equals(typeName(media)), PostDetails.read(id, media, story));
+                VIDEO_TYPE.equals(typeName(media)), PostDetails.read(id, media, story),
+                PhotoSearch.lensEnabled() && !PhotoSearch.restricted(story) && !PhotoSearch.restricted(media));
         }
 
         /**

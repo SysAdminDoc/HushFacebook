@@ -3873,6 +3873,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting POST_MENU_PHOTO_SEARCH =
             new BooleanSetting("hushfacebook_post_menu_photo_search", FALSE);
 
+    /** Ask Android which app should read one photo or a frame from the playing video (#713). */
+    public static final BooleanSetting COPY_TEXT_LENS =
+            new BooleanSetting("hushfacebook_copy_text_lens", FALSE);
+
     /**
      * Download any photo's fourth switch (#515): a long press on a photo opened full screen from a
      * Marketplace listing saves it, the biggest size the listing sends, through the same save as
