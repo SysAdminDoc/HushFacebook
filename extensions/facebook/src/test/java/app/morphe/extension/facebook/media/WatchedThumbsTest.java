@@ -285,6 +285,27 @@ public class WatchedThumbsTest {
     }
 
     @Test
+    public void aVideoLeavingTheScreenCannotStandInForTheCurrentStoryPhoto() {
+        Activity activity = viewer();
+        ImageView photo = storyPhoto(activity);
+        Playing old = new Playing(activity);
+        old.color = Color.BLUE;
+        activity.addContentView(old, new FrameLayout.LayoutParams(WatchedThumbs.SMALLEST_SURFACE_PX, -1));
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        try {
+            Settings.RECENTLY_WATCHED.save(true);
+            assertTrue(photo.getWidth() > old.getWidth());
+            StorySeenForTests.activeCard("photo");
+            RecentlyWatched.storyViewed("photo", "bucket", null);
+            Bitmap image = WatchedThumbs.load(context, entry(RecentlyWatched.STORY, "photo"));
+            assertNotNull(image);
+            assertTrue("stored the outgoing video", Color.red(center(image)) > 200);
+        } finally {
+            WatchedThumbs.activityPaused(activity);
+        }
+    }
+
+    @Test
     public void aReusedPlayerAndTextureCannotSupplyTheNextReelsFrame() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         Playing video = new Playing(activity);

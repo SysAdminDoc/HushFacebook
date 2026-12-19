@@ -243,7 +243,15 @@ public final class WatchedThumbs {
         }
         View root = window.peekDecorView();
         View video = largestSurface(root);
-        return video == null && story ? largest(root, true) : video;
+        if (!story) return video;
+        View photo = largest(root, true);
+        return visibleArea(photo) > visibleArea(video) ? photo : video;
+    }
+
+    private static long visibleArea(@Nullable View view) {
+        if (view == null) return 0;
+        Rect bounds = new Rect();
+        return view.getGlobalVisibleRect(bounds) ? (long) bounds.width() * bounds.height() : 0;
     }
 
     /** Read while the watch is current. Do not write a picture until the history entry has been kept. */
@@ -308,8 +316,7 @@ public final class WatchedThumbs {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View found = largest(group.getChildAt(i), photo);
-                if (found != null && (best == null
-                        || (long) found.getWidth() * found.getHeight() > (long) best.getWidth() * best.getHeight())) {
+                if (found != null && (best == null || visibleArea(found) > visibleArea(best))) {
                     best = found;
                 }
             }
