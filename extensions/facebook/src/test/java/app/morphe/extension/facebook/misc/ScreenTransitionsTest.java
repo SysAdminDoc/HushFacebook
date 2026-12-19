@@ -61,6 +61,7 @@ public class ScreenTransitionsTest {
     public void restore() {
         ScreenTransitions.inBuildForTests = null;
         PauseForTests.resume();
+        Settings.BLACK_AROUND_PHOTOS.resetToDefault();
         Settings.TURN_OFF_SCREEN_TRANSITIONS.resetToDefault();
         HookStatus.clear();
     }
@@ -296,6 +297,34 @@ public class ScreenTransitionsTest {
         assertEquals("the switch didn't come back after the pause", 0, ScreenTransitions.photoViewerLength(250));
         ScreenTransitions.inBuildForTests = false;
         assertEquals("without the patch, the photo viewer lost its slide", 250, ScreenTransitions.photoViewerLength(250));
+    }
+
+    @Test
+    public void thePhotoBackgroundCanBeBlackWithoutChangingZoomOrSwipes() {
+        final int tint = 0xff343454;
+        assertFalse(Settings.BLACK_AROUND_PHOTOS.defaultValue);
+        assertTrue(ScreenTransitions.blurAroundPhoto(true));
+        assertFalse(ScreenTransitions.blurAroundPhoto(false));
+        assertEquals(tint, ScreenTransitions.photoBackground(tint));
+
+        Settings.TURN_OFF_SCREEN_TRANSITIONS.save(false);
+        Settings.BLACK_AROUND_PHOTOS.save(true);
+        assertFalse(ScreenTransitions.blurAroundPhoto(true));
+        assertFalse(ScreenTransitions.blurAroundPhoto(false));
+        assertEquals(android.graphics.Color.BLACK, ScreenTransitions.photoBackground(tint));
+        assertEquals(android.graphics.Color.BLACK, ScreenTransitions.photoBackground(0));
+        assertTrue(ScreenTransitions.photoZooms());
+        assertEquals(250, ScreenTransitions.photoViewerLength(250));
+
+        for (HushfacebookPause.Reason reason : PAUSES) {
+            PauseForTests.pause(reason);
+            assertTrue(ScreenTransitions.blurAroundPhoto(true));
+            assertEquals(tint, ScreenTransitions.photoBackground(tint));
+            PauseForTests.resume();
+        }
+        ScreenTransitions.inBuildForTests = false;
+        assertTrue(ScreenTransitions.blurAroundPhoto(true));
+        assertEquals(tint, ScreenTransitions.photoBackground(tint));
     }
 
     @Test

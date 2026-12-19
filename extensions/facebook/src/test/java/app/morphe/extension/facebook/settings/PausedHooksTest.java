@@ -1512,7 +1512,8 @@ public class PausedHooksTest {
                 PausedHooksTest::startsTheNextReelOver, PausedHooksTest::givesAThinBarTheKeptLook,
                 PausedHooksTest::letsALiveSeekThrough, ProgressBarForTests::rewindsForTheBarsSeek));
         // A tab asked for shows without its slide.
-        probes.put(PatchFamily.SCREEN_TRANSITIONS, Collections.singletonList(() -> !ScreenTransitionsForTests.slides()));
+        probes.put(PatchFamily.SCREEN_TRANSITIONS, Arrays.asList(
+                () -> !ScreenTransitionsForTests.slides(), ScreenTransitionsForTests::blackPhotoBackground));
         // Facebook's task picture in recent apps becomes the home screen icon.
         probes.put(PatchFamily.APP_ICON, Collections.singletonList(
                 app.morphe.extension.facebook.misc.AppIconRecentsTest::aTaskTakesTheHomeScreenIcon));

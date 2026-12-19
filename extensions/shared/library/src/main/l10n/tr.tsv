@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	Devam et'e dokunun, ardından Facebook'u yeni
 Turn off haptics	Dokunsal titreşimi kapat
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Facebook'un dokunma veya kaydırma sırasında yaptığı küçük titreşimleri durdurur. Klavyenizin ve telefonunuzun titreşimleri etkilenmez.
 Turn off screen transitions	Ekran geçişlerini kapat
+Black background for photos	Fotoğraflar için siyah arka plan
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Tam ekran fotoğrafların çevresinde fotoğrafın bulanık bir kopyası yerine düz siyah arka plan gösterir.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Sekmeler, Menü, fotoğraflar ve Facebook'un üzerinde açılan ekranlar kayarak ya da yakınlaşarak gelmek yerine hemen görünür. Sekmeler arasında kaydırma yine çalışır.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Pencere içinde pencere

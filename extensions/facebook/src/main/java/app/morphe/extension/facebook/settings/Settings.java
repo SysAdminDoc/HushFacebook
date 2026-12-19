@@ -1727,6 +1727,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting TURN_OFF_SCREEN_TRANSITIONS =
             new BooleanSetting("hushfacebook_turn_off_screen_transitions", FALSE);
 
+    /** Leave a plain black background around full-screen photos (#721). */
+    public static final BooleanSetting BLACK_AROUND_PHOTOS =
+            new BooleanSetting("hushfacebook_black_around_photos", FALSE);
+
     /**
      * Facebook's screenshot and screen recording detection
      * ({@link app.morphe.extension.facebook.misc.ScreenshotDetection}). Starts off.

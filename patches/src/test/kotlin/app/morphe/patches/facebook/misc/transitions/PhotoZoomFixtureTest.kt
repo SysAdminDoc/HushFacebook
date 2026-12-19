@@ -17,6 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -70,6 +71,49 @@ class PhotoZoomFixtureTest {
         val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
+    }
+
+    @Test
+    fun `the photo gallery uses one blur choice for layout and loading and both viewers ask about the background color`() {
+        val checked = mutableSetOf<String>()
+        for ((version, bundles) in declaredBundles()) for (bundle in bundles) {
+            val classes = FixtureDex.classes(bundle, setOf(PHOTO_VIEWER, PHOTO_PAGE))
+            val context = PatchContexts.of(classes.values.toList())
+            with(context) { photoBackgrounds() }
+            for (type in listOf(PHOTO_VIEWER, PHOTO_PAGE)) {
+                val hooks = mutableListOf<String>()
+                val colors = mutableListOf<String>()
+                for (method in context.mutableClassDefBy(type).methods) {
+                    val code = method.code()
+                    for ((i, op) in code.withIndex()) {
+                        val name = op.call?.key()
+                        if (name != PHOTO_BLUR && name != PHOTO_COLOR) continue
+                        val input = (op as FiveRegisterInstruction).registerC
+                        assertEquals(1, op.registerCount)
+                        assertEquals(Opcode.MOVE_RESULT, code[i + 1].opcode)
+                        assertEquals(input, (code[i + 1] as OneRegisterInstruction).registerA)
+                        if (name == PHOTO_BLUR) {
+                            hooks.add(method.name)
+                            assertEquals(Opcode.MOVE_RESULT, code[i - 1].opcode)
+                            assertEquals(input, (code[i - 1] as OneRegisterInstruction).registerA)
+                            assertEquals(Opcode.IF_EQZ, code[i + 2].opcode)
+                            assertEquals(input, (code[i + 2] as OneRegisterInstruction).registerA)
+                        } else {
+                            colors.add(method.name)
+                            assertEquals(Opcode.IGET, code[i - 1].opcode)
+                            assertEquals(input, (code[i - 1] as TwoRegisterInstruction).registerA)
+                        }
+                    }
+                }
+                assertEquals(bundle.name, listOf("onViewCreated"), colors)
+                if (type == PHOTO_VIEWER) {
+                    assertEquals(bundle.name, 4, hooks.size)
+                    assertTrue(hooks.containsAll(listOf("onCreate", "onCreateView", "onViewCreated")))
+                } else assertTrue(hooks.isEmpty())
+            }
+            checked += version
+        }
+        assertEquals("a declared build has no fixture", declaredBundles().keys, checked)
     }
 
     @Test

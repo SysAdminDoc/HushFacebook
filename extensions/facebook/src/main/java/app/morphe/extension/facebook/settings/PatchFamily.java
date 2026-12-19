@@ -289,7 +289,7 @@ public enum PatchFamily {
     CARRIER_BANNERS(FamilyNames.CARRIER_BANNERS, "carrierBanners", null,
             Settings.HIDE_DATA_MODE_BANNER, Settings.HIDE_FREE_MODE_BANNER),
     SCREEN_TRANSITIONS(FamilyNames.SCREEN_TRANSITIONS, "turnOffScreenTransitions", null,
-            Settings.TURN_OFF_SCREEN_TRANSITIONS),
+            Settings.TURN_OFF_SCREEN_TRANSITIONS, Settings.BLACK_AROUND_PHOTOS),
     // No switch: the typed text is the choice, and Pause makes it read blank, Facebook's wordmark.
     HEADER_TEXT(FamilyNames.HEADER_TEXT, "headerText", Settings.HEADER_TEXT),
     // A pause leaves the home screen icon as it was picked, like the one Morphe drew; App icon in

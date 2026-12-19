@@ -9,6 +9,15 @@ public final class ScreenTransitionsForTests {
     private ScreenTransitionsForTests() {
     }
 
+    public static boolean blackPhotoBackground() {
+        ScreenTransitions.inBuildForTests = true;
+        try {
+            return !ScreenTransitions.blurAroundPhoto(true) && ScreenTransitions.photoBackground(0) == android.graphics.Color.BLACK;
+        } finally {
+            ScreenTransitions.inBuildForTests = null;
+        }
+    }
+
     /**
      * Whether a tab, a panel, a tab strip's page, an inner screen, a post's photo page and the photo
      * viewer asked for with their slide or zoom still slide in.

@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	แตะดำเนินการต่อ
 Turn off haptics	ปิดการตอบสนองแบบสัมผัส
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	หยุดการสั่นเตือนเล็กๆ ที่ Facebook สร้างขึ้นเมื่อคุณแตะหรือปัด การสั่นของแป้นพิมพ์และโทรศัพท์จะไม่ได้รับผลกระทบ
 Turn off screen transitions	ปิดเอฟเฟกต์การเปลี่ยนหน้าจอ
+Black background for photos	พื้นหลังสีดำสำหรับรูปภาพ
+Show plain black around full-screen photos instead of a blurred copy of the photo.	แสดงพื้นหลังสีดำรอบรูปภาพแบบเต็มหน้าจอแทนสำเนาภาพเบลอ
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	แท็บ เมนู รูปภาพ และหน้าจอที่เปิดขึ้นมาบน Facebook จะปรากฏขึ้นทันทีแทนที่จะเลื่อนหรือซูมเข้ามา การปัดสลับระหว่างแท็บจะยังคงใช้งานได้
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	การแสดงภาพซ้อนภาพ

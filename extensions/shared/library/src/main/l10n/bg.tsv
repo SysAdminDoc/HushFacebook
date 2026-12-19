@@ -1277,6 +1277,8 @@ Tap Resume, then restart Facebook.	Докосни „Възобновяване�
 Turn off haptics	Изключване на вибрациите при докосване
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Спира леките вибрации, които Facebook прави при докосване или плъзгане. Вибрациите на клавиатурата и телефона ти не се засягат.
 Turn off screen transitions	Изключване на анимациите при смяна на екрани
+Black background for photos	Черен фон за снимките
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Черен фон около снимките на цял екран вместо размазано копие на снимката.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Разделите, „Меню“, снимките и екраните, които се отварят върху Facebook, се появяват веднага, вместо да се плъзгат или увеличават. Плъзгането между разделите пак работи.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Картина в картината

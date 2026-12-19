@@ -402,6 +402,7 @@ public final class SettingsBackup {
             Settings.HIDE_DATA_MODE_BANNER,
             Settings.HIDE_FREE_MODE_BANNER,
             Settings.TURN_OFF_SCREEN_TRANSITIONS,
+            Settings.BLACK_AROUND_PHOTOS,
             Settings.BLOCK_SCREENSHOT_DETECTION,
             Settings.SKIP_LOCATION_PROMPTS,
             Settings.HIDE_CHAT_TYPING,

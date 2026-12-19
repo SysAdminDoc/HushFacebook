@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.facebook.misc.transitions
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -16,8 +17,11 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.MethodUtil
 
 /*
@@ -51,6 +55,8 @@ import com.android.tools.smali.dexlib2.util.MethodUtil
 
 internal const val PHOTO_VIEWER = "Lcom/facebook/photos/dialog/SutroPhotoAnimationDialogFragment;"
 internal const val PHOTO_ZOOMS = "$SCREEN_TRANSITIONS->photoZooms()Z"
+internal const val PHOTO_BLUR = "$SCREEN_TRANSITIONS->blurAroundPhoto(Z)Z"
+internal const val PHOTO_COLOR = "$SCREEN_TRANSITIONS->photoBackground(I)I"
 internal const val PHOTO_VIEWER_LENGTH = "$SCREEN_TRANSITIONS->photoViewerLength(J)J"
 
 /** The year class the photo viewer compares the phone's with, 2015, before it picks the spring. */
@@ -71,6 +77,64 @@ private fun MethodReference.smali() = "$definingClass->$name${parameterTypes.joi
 private fun FieldReference.smali() = "$definingClass->$name:$type"
 
 private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+
+private fun Instruction.text() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+
+/** The viewer uses the same flag to load a blur, pick a layout, bind the background and observe updates.
+ * Find it by the load in onCreate, then check all four before touching any. The other flag next to it
+ * chooses between two ways to draw a blur. Changing that one would still leave the second renderer.
+ */
+internal fun BytecodePatchContext.photoBackgrounds() {
+    val viewer = mutableClassDefByOrNull(PHOTO_VIEWER) ?: throw PatchException("$PATCH: no $PHOTO_VIEWER")
+    val page = mutableClassDefByOrNull(PHOTO_PAGE) ?: throw PatchException("$PATCH: no $PHOTO_PAGE")
+    val create = viewer.methods.singleOrNull { it.name == "onCreate" }?.code().orEmpty()
+    val config = create.indexOfFirst { it.text() == "blurredBackgroundConfig" }
+    val flag = (maxOf(0, config - 24) until config).singleOrNull { create[it].opcode == Opcode.CONST_WIDE }
+        ?.let { (create[it] as WideLiteralInstruction).wideLiteral }
+        ?: throw PatchException("$PATCH: no unique flag for the photo blur")
+
+    val reads = viewer.methods.mapNotNull { method ->
+        val code = method.code()
+        val at = code.indexOfFirst { it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == flag }
+        if (at < 0) return@mapNotNull null
+        val call = code.getOrNull(at + 1)?.called
+        if (call == null || call.shape() != listOf("Ljava/lang/Object;", "J") || call.returnType != "Z" ||
+            code.getOrNull(at + 2)?.opcode != Opcode.MOVE_RESULT || code.getOrNull(at + 3)?.opcode != Opcode.IF_EQZ) {
+            throw PatchException("$PATCH: unexpected photo blur check in ${method.name}")
+        }
+        val result = (code[at + 2] as OneRegisterInstruction).registerA
+        if (result > 15 || (code[at + 3] as OneRegisterInstruction).registerA != result) {
+            throw PatchException("$PATCH: unexpected photo blur register in ${method.name}")
+        }
+        Triple(method, at + 3, result)
+    }
+    if (reads.size != 4 || !reads.map { it.first.name }.containsAll(listOf("onCreate", "onCreateView", "onViewCreated"))) {
+        throw PatchException("$PATCH: expected four photo blur checks, found ${reads.size}")
+    }
+
+    // The plain layout stores the background View, then reads its own color for the drawable.
+    // A multi-photo post uses a second viewer with the same pair and a "background" string between.
+    val colors = listOf(viewer, page).map { owner ->
+        val bind = owner.methods.singleOrNull { it.name == "onViewCreated" }
+            ?: throw PatchException("$PATCH: no photo binding in ${owner.type}")
+        val code = bind.code()
+        val color = code.indices.singleOrNull { at ->
+            val view = at - if (code.getOrNull(at - 1)?.text() == "background") 2 else 1
+            code[at].opcode == Opcode.IGET && code[at].field?.type == "I" &&
+                code.getOrNull(view)?.opcode == Opcode.IPUT_OBJECT && code[view].field?.type == "Landroid/view/View;" &&
+                (code.getOrNull(at + 1)?.called?.shape() == listOf("Landroid/view/View;", "I") ||
+                    code.getOrNull(at + 2)?.called?.definingClass == "Landroid/graphics/drawable/ColorDrawable;")
+        } ?: throw PatchException("$PATCH: no plain background color in ${owner.type}")
+        Triple(bind, color + 1, (code[color] as TwoRegisterInstruction).registerA)
+    }
+    // Both inserts in the viewer's onViewCreated use the original indices, last one first.
+    for ((method, index, register) in colors) {
+        method.addInstructions(index, "invoke-static { v$register }, $PHOTO_COLOR\nmove-result v$register")
+    }
+    for ((method, index, register) in reads) {
+        method.addInstructions(index, "invoke-static { v$register }, $PHOTO_BLUR\nmove-result v$register")
+    }
+}
 
 /** A call that sets the zoom going: (Drawable, listener, from, to)V, the two places of one type. */
 private fun MethodReference.startsAZoom(): Boolean {

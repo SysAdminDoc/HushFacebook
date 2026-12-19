@@ -370,6 +370,7 @@ public final class Sketches {
         toggle("hushfacebook_remove_listing_gap", FeedSketches::listingGap);
         toggle("hushfacebook_hide_blocked_list_pictures", FeedSketches::blockedListPictures);
         toggle("hushfacebook_blocked_list_count", FeedSketches::blockedListCount);
+        toggle("hushfacebook_black_around_photos", FeedSketches::photoBackground);
     }
 
     private Sketches() {

@@ -262,6 +262,28 @@ public final class ScreenTransitions {
         }
     }
 
+    /** Keep Facebook's plain layout and skip its blur work for the same photo. */
+    public static boolean blurAroundPhoto(boolean blur) {
+        return blur && !blackAroundPhotos();
+    }
+
+    /** The plain viewer and the page opened from a group of photos both read their own color. */
+    public static int photoBackground(int color) {
+        return blackAroundPhotos() ? android.graphics.Color.BLACK : color;
+    }
+
+    private static boolean blackAroundPhotos() {
+        try {
+            if (!inBuild() || !Utils.settingsReady() || !Settings.BLACK_AROUND_PHOTOS.get()) return false;
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, "photo background");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "photo background", failure);
+            return false;
+        }
+    }
+
     private static boolean on() {
         if (!inBuild()) return false;
         HookStatus.invoked(FAMILY);

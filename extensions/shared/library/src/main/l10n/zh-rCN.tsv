@@ -1273,6 +1273,8 @@ Tap Resume, then restart Facebook.	点按“恢复”，然后重启 Facebook。
 Turn off haptics	关闭触感反馈
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	停止 Facebook 在你点按或滑动时产生的轻微震动。你的键盘和手机震动不受影响。
 Turn off screen transitions	关闭屏幕转场
+Black background for photos	照片使用黑色背景
+Show plain black around full-screen photos instead of a blurred copy of the photo.	全屏查看照片时，照片周围显示纯黑色背景，不再显示模糊的照片副本。
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	标签页、菜单、照片和在 Facebook 上方打开的页面会立即出现，而不是滑入或放大。在标签页之间滑动仍然有效。
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	画中画

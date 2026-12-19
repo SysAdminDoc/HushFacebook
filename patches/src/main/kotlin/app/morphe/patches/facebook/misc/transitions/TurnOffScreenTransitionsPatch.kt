@@ -90,6 +90,11 @@ val turnOffScreenTransitionsPatch = patch(
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on without the slides of screens inside the app.")
         }
+        try {
+            photoBackgrounds()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. The patch goes on without changing photo backgrounds.")
+        }
         enableStatus("turnOffScreenTransitions")
     }
 }

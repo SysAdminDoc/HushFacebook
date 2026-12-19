@@ -808,6 +808,14 @@ final class FeedSketches {
         p.rect(4, top + 88, 80, top + 95, 3, p.bar);
     }
 
+    static void photoBackground(Phone p, boolean on) {
+        p.rect(0, 0, WIDTH, HEIGHT, 0, on ? 0xff000000 : p.accent);
+        p.statusBar(true);
+        p.rect(0, 54, WIDTH, 114, 0, p.block);
+        p.circle(62, 70, 8, p.line);
+        p.rect(0, 94, WIDTH, 114, 0, p.bar);
+    }
+
     static void blockedListCount(Phone p, boolean on) {
         blockedListPictures(p, false);
         if (on) {
