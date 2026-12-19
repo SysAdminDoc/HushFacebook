@@ -162,6 +162,7 @@ public final class BlockedListPictures {
         private final Map<Long, Label> seen = new HashMap<>();
         private final Set<Label> mounted = new HashSet<>();
         private int total;
+        private long draw;
         private int unlabelled;
         private boolean above;
         private boolean below;
@@ -194,6 +195,7 @@ public final class BlockedListPictures {
             if (!count && (badge != null || !seen.isEmpty())) removeBadge();
             if (!hide && !count) return 0;
             mounted.clear();
+            draw++;
             unlabelled = 0;
             above = below = false;
             int minPx = Math.round(MIN_DP * root.getResources().getDisplayMetrics().density);
@@ -219,6 +221,7 @@ public final class BlockedListPictures {
             final ArrayList<View> rows = new ArrayList<>();
             final Map<View, Integer> positions = new WeakHashMap<>();
             int start, end;
+            long lastDraw;
 
             // Number namesakes in list order relative to a row that stayed on screen.
             // A new view replacing an old one in the same place isn't a new account.
@@ -236,6 +239,8 @@ public final class BlockedListPictures {
                         break;
                     }
                 }
+                // Only a view present on consecutive draws can anchor the same recipient.
+                positions.clear();
                 for (int i = 0; i < rows.size(); i++) positions.put(rows.get(i), first + i);
                 start = Math.min(start, first);
                 end = Math.max(end, first + rows.size());
@@ -252,7 +257,10 @@ public final class BlockedListPictures {
                 return;
             }
             Label label = seen.computeIfAbsent(key, ignored -> new Label());
-            mounted.add(label);
+            if (mounted.add(label)) {
+                if (label.lastDraw != draw - 1) label.positions.clear();
+                label.lastDraw = draw;
+            }
             label.rows.add(picture);
         }
 

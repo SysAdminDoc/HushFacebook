@@ -151,6 +151,26 @@ public class BlockedListPicturesTest {
     }
 
     @Test
+    public void aSlotRecycledOnTheOtherSideOfANamesakeLosesItsOldPosition() {
+        Settings.BLOCKED_LIST_COUNT.save(true);
+        Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
+        page.below = true;
+        BlockedListPictures.resumed(page.activity);
+        TextView badge = page.activity.getWindow().getDecorView().findViewWithTag("hushfacebook_blocked_count");
+        View second = (View) page.second.getParent();
+        page.list.removeView(second);
+        page.row(560);
+        layOut(page.activity);
+        assertEquals("2+", badge.getText().toString());
+        page.list.removeView((View) page.first.getParent());
+        FrameLayout.LayoutParams slot = (FrameLayout.LayoutParams) second.getLayoutParams();
+        slot.topMargin = 440;
+        page.list.addView(second, 1, slot);
+        layOut(page.activity);
+        assertEquals("2+", badge.getText().toString());
+    }
+
+    @Test
     public void aReturningNamesakeDoesNotCountAgainInARecycledSlot() {
         Settings.BLOCKED_LIST_COUNT.save(true);
         Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
