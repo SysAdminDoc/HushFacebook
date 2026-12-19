@@ -19,17 +19,21 @@ import app.morphe.patches.facebook.downloads.video.graphQlGetter
 import app.morphe.patches.facebook.downloads.video.postMenu
 import app.morphe.patches.facebook.downloads.video.postMenuHelper
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.media.buffer.sameMethod
 import app.morphe.patches.facebook.media.resume.videoStartsPatch
+import app.morphe.patches.facebook.media.silence.SILENCE_CHANGED
 import app.morphe.patches.facebook.media.silence.addVideoSettingRow
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.executeBytecode
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -38,12 +42,17 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val PATCH = "Audio delay"
 internal const val AUDIO_DELAY = "$EXTENSION_PACKAGE/media/AudioDelay;"
-internal const val SHIFT = "$AUDIO_DELAY->shift(J)J"
+internal const val SHIFT = "$AUDIO_DELAY->shift(Ljava/lang/String;J)J"
+private const val HERO = "Lcom/facebook/video/heroplayer/service/heroexoplayer2/HeroExoPlayer2EventListener;"
+private const val INIT = "Lcom/facebook/video/heroplayer/service/heroexoplayer2/HeroExoPlayer2InitHelper;"
+private const val NO_VIDEO = "request.mVideoSource.mVideoId is null"
 
 internal fun BytecodePatchContext.addDelayRow(sheet: MoreSheet) =
     addVideoSettingRow(PATCH, sheet, AUDIO_DELAY, "hushfacebookAudioDelayRow", "hushfacebook_audio_delay")
@@ -116,9 +125,11 @@ val audioDelayPatch = patch(
             reads += clockReads(classDef, asks)
         }
         reads.forEach(::checkRead)
+        val paths = reads.map { it.method.definingClass }.distinct().associateWith { videoPath(it) }
         // Last first within a method, so an earlier read's index still holds.
         for (read in reads.sortedByDescending { it.at }) {
-            mutableClassDefBy(read.method.definingClass).methods.single { sameMethod(it, read.method) }.moveClock(read)
+            val type = read.method.definingClass
+            mutableClassDefBy(type).methods.single { sameMethod(it, read.method) }.moveClock(read, paths[type])
         }
         enableStatus("audioDelay")
     }
@@ -194,16 +205,80 @@ internal fun checkRead(read: ClockRead) {
     }
 }
 
-/** Hands [read]'s position to the extension right after it's moved out, and keeps the answer. */
-internal fun MutableMethod.moveClock(read: ClockRead) {
+/**
+ * Each audio renderer has an event dispatcher. Its listener, when it is Hero's, holds the playback
+ * request even during onStopped. Find the audio callback among Hero's interfaces and the source
+ * and video id by the two reads at the start of the factory that checks for a missing id.
+ */
+private fun BytecodePatchContext.videoPath(renderer: String): List<FieldReference>? {
+    val hero = classDefByOrNull(HERO) ?: return null
+    val request = hero.fields.singleOrNull { it.name == "mVideoPlayRequest" } ?: return null
+    val callback = hero.interfaces.singleOrNull { face ->
+        classDefByOrNull(face)?.methods?.any { it.name == SILENCE_CHANGED } == true
+    } ?: return null
+    val (dispatcher, listener) = classDefBy(renderer).fields.mapNotNull { field ->
+        if (!field.type.startsWith("L")) return@mapNotNull null
+        val owner = classDefByOrNull(field.type) ?: return@mapNotNull null
+        val listener = owner.fields.singleOrNull { it.type == callback } ?: return@mapNotNull null
+        field to listener
+    }.singleOrNull() ?: return null
+    val factory = classDefByOrNull(INIT)?.methods?.singleOrNull { holdsString(it, NO_VIDEO) } ?: return null
+    val reads = factory.implementation?.instructions?.take(2) ?: return null
+    if (reads.size != 2 || reads.any { it.opcode != Opcode.IGET_OBJECT }
+        || (reads[0] as TwoRegisterInstruction).registerA != (reads[1] as TwoRegisterInstruction).registerB) return null
+    val (source, id) = reads.map { (it as ReferenceInstruction).reference as FieldReference }
+    if (source.definingClass != request.type || id.definingClass != source.type || id.type != "Ljava/lang/String;") return null
+    val path = listOf(dispatcher, listener, request, source, id)
+    for (reference in path) {
+        val owner = classDefByOrNull(reference.definingClass) ?: return null
+        val field = owner.fields.singleOrNull { it.name == reference.name && it.type == reference.type } ?: return null
+        if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(field.accessFlags)
+            || AccessFlags.STATIC.isSet(field.accessFlags)) return null
+    }
+    return path
+}
+
+/** The following Long.MIN_VALUE write replaces both temporary registers before Facebook reads them. */
+private fun MutableMethod.moveClock(read: ClockRead, path: List<FieldReference>?) {
     checkRead(read.copyFor(this))
-    addInstructions(
-        read.at + 1,
-        """
-            invoke-static/range { v${read.position} .. v${read.position + 1} }, $SHIFT
-            move-result-wide v${read.position}
-        """,
-    )
+    val body = implementation!!
+    val temporary = (body.instructions.elementAt(read.at + 1) as OneRegisterInstruction).registerA
+    val renderer = body.registerCount - 1
+    val position = read.position
+    val receiver = body.instructions.elementAt(read.at - 3) as FiveRegisterInstruction
+    val ended = body.instructions.elementAt(read.at - 2) as OneRegisterInstruction
+    if (path == null || AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.isNotEmpty()
+        || renderer != receiver.registerC || renderer == ended.registerA || renderer > 15
+        || renderer in position..position + 1 || renderer in temporary..temporary + 1
+        || temporary > 14 || position > 14 || temporary in position - 1..position + 1) {
+        patchLog.warning("$PATCH: no video identity for $definingClass->$name, using the saved delay.")
+        addInstructions(read.at + 1, """
+            invoke-static/range { v$position .. v${position + 1} }, $AUDIO_DELAY->shift(J)J
+            move-result-wide v$position
+        """)
+        return
+    }
+    val id = "v$temporary"
+    val known = "v${temporary + 1}"
+    addInstructions(read.at + 1, """
+        iget-object $id, p0, ${path[0]}
+        if-eqz $id, :unknown
+        iget-object $id, $id, ${path[1]}
+        instance-of $known, $id, $HERO
+        if-eqz $known, :unknown
+        check-cast $id, $HERO
+        iget-object $id, $id, ${path[2]}
+        if-eqz $id, :unknown
+        iget-object $id, $id, ${path[3]}
+        if-eqz $id, :unknown
+        iget-object $id, $id, ${path[4]}
+        goto :shift
+        :unknown
+        const/4 $id, 0x0
+        :shift
+        invoke-static { $id, v$position, v${position + 1} }, $SHIFT
+        move-result-wide v$position
+    """)
 }
 
 private fun ClockRead.copyFor(method: MutableMethod) = ClockRead(method, at, position)

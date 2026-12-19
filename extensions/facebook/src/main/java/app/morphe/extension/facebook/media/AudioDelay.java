@@ -119,7 +119,7 @@ public final class AudioDelay {
             input.setId(android.R.id.edit);
             input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
             input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(MAX_CHARS)});
-            input.setText(String.valueOf(delayUs() / 1000));
+            input.setText(String.valueOf(delayUs(id) / 1000));
             input.setSelectAllOnFocus(true);
             AlertDialog dialog = builder.setTitle(title())
                     .setMessage(L10n.f("How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in "
@@ -137,14 +137,16 @@ public final class AudioDelay {
         }
     }
 
-    /**
-     * Injection point, each audio renderer's read of how far its sound has played, [positionUs].
-     * Answers the position the renderer goes on with.
-     */
+    /** A renderer with no known owner still gets the saved delay. */
     public static long shift(long positionUs) {
+        return shift(null, positionUs);
+    }
+
+    /** The renderer supplies its own request's id, including a final read as another video starts. */
+    public static long shift(@Nullable String videoId, long positionUs) {
         if (positionUs == Long.MIN_VALUE) return positionUs;
         try {
-            long delayUs = delayUs();
+            long delayUs = delayUs(videoId);
             if (delayUs == 0) return positionUs;
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "audio clock");
@@ -161,10 +163,10 @@ public final class AudioDelay {
     }
 
     /** The delay to apply now, in microseconds: 0 with the switch off, paused or before the settings are ready. */
-    static long delayUs() {
+    private static long delayUs(@Nullable String videoId) {
         if (!Utils.settingsReady() || !Settings.AUDIO_DELAY.get()) return 0;
         AudioDelay current = playing;
-        Integer local = current == null ? null : current.overrideMs;
+        Integer local = current != null && current.id.equals(videoId) ? current.overrideMs : null;
         if (local != null) return local * 1000L;
         String text = Settings.AUDIO_DELAY_MS.get();
         Parsed last = parsed;

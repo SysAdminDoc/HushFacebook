@@ -22,7 +22,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -108,30 +110,58 @@ class AudioDelayFixtureTest {
         }
     }
 
+    /** Include the real listener, dispatcher, request and source the renderer follows. */
+    private fun playbackClasses(bundle: File): Collection<ClassDef> {
+        val prefix = "Lcom/facebook/video/heroplayer/service/heroexoplayer2/"
+        val hero = prefix + "HeroExoPlayer2EventListener;"
+        val init = prefix + "HeroExoPlayer2InitHelper;"
+        val classes = renderers(bundle).associateBy { it.type }.toMutableMap()
+        classes += FixtureDex.classes(bundle, setOf(hero, init))
+        val listener = classes.getValue(hero)
+        val request = listener.fields.single { it.name == "mVideoPlayRequest" }.type
+        classes += FixtureDex.classes(bundle, renderers(bundle).flatMap { renderer ->
+            renderer.fields.map { it.type }
+        }.toSet() + listener.interfaces + request)
+        classes += FixtureDex.classes(bundle, classes.getValue(request).fields.map { it.type }.toSet())
+        return classes.values
+    }
+
     @Test
     fun `each clock read hands its position to the extension and keeps the answer`() = bundles { bundle ->
-        val context = PatchContexts.of(renderers(bundle) + ExtensionDex.classDef(SETTINGS_STATUS))
+        val context = PatchContexts.of(playbackClasses(bundle) + ExtensionDex.classDef(SETTINGS_STATUS))
         val reads = renderers(bundle).flatMap { readsOf(bundle, it) }
         audioDelayPatch.execute(context)
         for (read in reads) {
             val where = "${bundle.name}: ${read.method.definingClass}->${read.method.name}"
             val code = read.method.implementation!!.instructions.toList()
             val body = context.mutable(read.method).implementation!!.instructions.toList()
-            assertEquals("$where: instructions added", code.size + 2, body.size)
+            val extra = body.size - code.size
             for (index in code.indices) {
-                val shifted = if (index <= read.at) index else index + 2
+                val shifted = if (index <= read.at) index else index + extra
                 assertEquals("$where: instruction $index", code[index].opcode, body[shifted].opcode)
             }
-            val ask = body[read.at + 1]
-            assertEquals("$where: the ask's form", Opcode.INVOKE_STATIC_RANGE, ask.opcode)
-            assertEquals("$where: the ask", SHIFT, calls(ask).toString())
-            val range = ask as RegisterRangeInstruction
-            assertEquals("$where: the ask's registers", listOf(read.position, 2),
-                listOf(range.startRegister, range.registerCount))
-            val answer = body[read.at + 2]
+            val hook = body.subList(read.at + 1, read.at + 1 + extra)
+            val ask = hook[hook.size - 2]
+            assertEquals("$where: id and position", "$AUDIO_DELAY->shift(Ljava/lang/String;J)J", calls(ask).toString())
+            val unused = (code[read.at + 1] as OneRegisterInstruction).registerA
+            val registers = ask as FiveRegisterInstruction
+            assertEquals("$where: the ask's registers", listOf(3, unused, read.position, read.position + 1),
+                listOf(registers.registerCount, registers.registerC, registers.registerD, registers.registerE))
+            val fields = hook.filter { it.opcode == Opcode.IGET_OBJECT }
+            assertEquals("$where: dispatcher, listener, request, source, video id", 5, fields.size)
+            assertEquals("$where: starts at this renderer", read.method.implementation!!.registerCount - 1,
+                (fields.first() as TwoRegisterInstruction).registerB)
+            val path = fields.map { (it as ReferenceInstruction).reference as FieldReference }
+            assertEquals(read.method.definingClass, path.first().definingClass)
+            assertEquals("mVideoPlayRequest", path[2].name)
+            assertEquals(path[2].type, path[3].definingClass)
+            assertEquals(path[3].type, path[4].definingClass)
+            assertEquals("Ljava/lang/String;", path.last().type)
+            assertTrue("$where: an absent listener has a fallback", hook.any { it.opcode == Opcode.CONST_4 })
+            val answer = hook.last()
             assertEquals("$where: the answer's form", Opcode.MOVE_RESULT_WIDE, answer.opcode)
             assertEquals("$where: the answer's register", read.position, (answer as OneRegisterInstruction).registerA)
-            val compare = body[read.at + 4] as ThreeRegisterInstruction
+            val compare = body[read.at + extra + 2] as ThreeRegisterInstruction
             assertEquals("$where: the compare reads the answer", read.position, compare.registerB)
         }
         val asks = reads.groupBy { it.method.definingClass }
@@ -145,6 +175,16 @@ class AudioDelayFixtureTest {
             .implementation!!.instructions.toList()
         assertEquals("${bundle.name}: the status answers yes", 1, (status[0] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals(Opcode.RETURN, status[1].opcode)
+    }
+
+    @Test
+    fun `an unrecognized renderer still gets the saved delay`() = bundles { bundle ->
+        val context = PatchContexts.of(renderers(bundle) + ExtensionDex.classDef(SETTINGS_STATUS))
+        audioDelayPatch.execute(context)
+        for (read in renderers(bundle).flatMap { readsOf(bundle, it) }) {
+            val ask = context.mutable(read.method).implementation!!.instructions.elementAt(read.at + 1)
+            assertEquals("$AUDIO_DELAY->shift(J)J", calls(ask).toString())
+        }
     }
 
     @Test

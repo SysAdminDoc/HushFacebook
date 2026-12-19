@@ -339,11 +339,11 @@ public class VideoMenuItemTest {
         field.setText("65");
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertEquals(165_000L, AudioDelay.shift(100_000L));
+        assertEquals(165_000L, AudioDelay.shift(player.params.id, 100_000L));
         assertEquals("-20", Settings.AUDIO_DELAY_MS.get());
         player.params.id = null;
         ResumePlayback.started(player, ResumePlaybackForTests.Trigger.BY_AUTOPLAY);
-        assertEquals("an unidentified video inherited another's delay", 80_000L, AudioDelay.shift(100_000L));
+        assertEquals("an unidentified video inherited another's delay", 80_000L, AudioDelay.shift(player.params.id, 100_000L));
         assertEquals(2, delayMenu(VideoMenuItemForTests.videoPost(), screen).size());
     }
 

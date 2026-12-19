@@ -13,7 +13,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 * In Appearance, turn on Black background for photos to replace the blur around a full-screen photo with plain black. (#721)
 * `Fewest views` and `Fewest comments` under Reels and Watch let you set separate minimums for the Reels tab. Leave either blank to turn it off. A missing count won't hide a reel. (#693)
-* With Audio delay on, open a playing video or reel’s menu and choose Sound delay to adjust just that video. The next one uses your saved delay. (#696)
+* With Audio delay on, open a playing video or reel’s menu and choose Sound delay to adjust just that video. Other videos keep your saved delay, even when one starts before another stops. (#696)
 * Turn on `Count blocked accounts` under Privacy to see how many people the Blocking page has loaded. A plus sign means you can scroll farther. (#748)
 * Recently watched shows a small picture beside new entries when a frame is available. The time sits a little farther to the right. Clear removes the pictures along with the list. (#742)
 * If you dismissed the account card, tap `Show About your account` below `Switches Meta can see` to bring it back. (#691)
