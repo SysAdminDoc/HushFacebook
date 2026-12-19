@@ -288,6 +288,11 @@ val cleanUpReelsPatch = patch(
         // #403: Watch again at the end of a feed video, which opens the video in Reels, and #404: a video
         // tapped in Saved, which opens in the Reels viewer through the same ask.
         hookWatchAgainAsk().forEach { patchLog.warning(it) }
+        try {
+            keepNativeSavedVideosInPlayer()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so native Saved videos keep Facebook's viewer.")
+        }
         // #222: the "This is taking a while" message a stalled video posts.
         hideSlowConnectionMessage()
         // #394: the Fullscreen pill under a wide video in the Reels viewer.

@@ -202,6 +202,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `Open saved videos in the video player` on, the native Saved page now sends the video you tap to Facebook's video player. (#404)
 * The elapsed time stays clear of the caption even when either one slides sideways during a seek. (#706)
 * Reel buttons follow the caption as it moves. When the row won't fit, the buttons keep your accent color on the side. (#735)
 * Restart in Hushfacebook settings no longer hangs on "isn't responding" or drops you on your home screen. Facebook's crash reporter caught the kill a restart ends with and wrote a crash report first. While it did, Facebook started opening again inside the copy that was closing, and the kill took that with it. The restart now ends Facebook from a small helper process the reporter can't catch, before Facebook opens again. (#612)

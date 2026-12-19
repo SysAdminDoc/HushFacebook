@@ -11,18 +11,25 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.feed.confirm.methodsHolding
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 /*
  * A video opened from Saved (#404). Read from 585 (arm64 and armv7) and its Android 9 build,
@@ -45,6 +52,131 @@ internal const val STAYS_IN_PLAYER = "$SAVED_VIDEOS->staysInPlayer(Ljava/lang/St
 internal const val SAVED_CHANNEL = "vod_watchfeed_saved"
 
 private const val PATCH = "Clean up Reels"
+
+private const val WATCH_PAYLOAD = "Lcom/facebook/video/watch/entrypoint/params/parcel/WatchEntryPointParamsParcelablePayload;"
+private const val DASHBOARD = "Lcom/facebook/saved2/react/SaveDashboardModule;"
+private const val VIDEO_STORY = "Lcom/facebook/graphql/model/GraphQLStory;"
+
+/**
+ * Native Saved skips the channel check. After the viewer's double-tap guard, its context, session
+ * and payload are still together. Only suppress the viewer if the dashboard took this very video.
+ */
+internal fun BytecodePatchContext.keepNativeSavedVideosInPlayer() {
+    fun missing(what: String): Nothing = throw PatchException("$PATCH: couldn't identify $what for native Saved")
+    fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
+    fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+    fun Method.code() = implementation?.instructions?.toList().orEmpty()
+    val string = "Ljava/lang/String;"
+    val context = "Landroid/content/Context;"
+    val viewer = methodsHolding("UNIFIED_PLAYER_VDD_IN_WARION").singleOrNull {
+        it.returnType == "V" && it.parameterTypes.map { t -> t.toString() } == listOf(string)
+    } ?: missing("the viewer")
+    val code = viewer.code()
+    val guard = code.indexOfFirst { it.call()?.toString() == "Ljava/util/concurrent/atomic/AtomicLong;->set(J)V" }
+    if (guard < 3) missing("the viewer's double-tap check")
+    fun register(type: String) = code.take(3).singleOrNull {
+        it.opcode == Opcode.IGET_OBJECT && it.field()?.type == type
+    }?.let { (it as OneRegisterInstruction).registerA } ?: missing("the viewer's $type")
+    val screen = register(context)
+    val session = register(FB_USER_SESSION)
+    val payload = register(WATCH_PAYLOAD)
+    val result = viewer.freeLocalsAt(PATCH, guard + 1, 1).single()
+    if (setOf(screen, session, payload, result).size != 4) missing("separate viewer registers")
+    val params = classDefByOrNull(WATCH_PAYLOAD) ?: missing("the viewer parameters")
+    val origin = params.fields.singleOrNull { it.type == PLAYER_ORIGIN && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+        AccessFlags.PUBLIC.isSet(it.accessFlags) } ?: missing("the player origin")
+
+    // The payload's position lookup compares its argument to the selected video id. With no id it
+    // asks the first story's first attachment. 589 inlines that lookup, 590 uses one helper.
+    val match = params.methods.singleOrNull { it.returnType == "Ljava/lang/Integer;" &&
+        it.parameterTypes.map { t -> t.toString() } == listOf(string) }?.code() ?: missing("the selected video")
+    val fields = match.mapNotNull { it.field() }.dropWhile { it.type != string }
+    if (fields.size != 3 || fields[0].definingClass != WATCH_PAYLOAD || fields[1].definingClass != WATCH_PAYLOAD ||
+        fields[2].definingClass != fields[1].type || fields[2].type != "Ljava/util/List;") missing("the video id and stories")
+    val reads = match.filter { it.call()?.let { call -> call.definingClass != string } == true }
+    if (reads.firstOrNull()?.call()?.parameterTypes?.singleOrNull()?.toString() != fields[2].type ||
+        reads.getOrNull(1)?.call()?.parameterTypes?.singleOrNull()?.toString() != VIDEO_STORY ||
+        reads.last().call()?.returnType != string) missing("the story's media id")
+    val fallback = buildString {
+        reads.forEachIndexed { index, read ->
+            val call = read.call()!!
+            val invoke = when {
+                read.opcode == Opcode.INVOKE_STATIC && call.parameterTypes.size == 1 -> "invoke-static"
+                read.opcode == Opcode.INVOKE_VIRTUAL && call.parameterTypes.isEmpty() -> "invoke-virtual"
+                else -> missing("the story's media getter")
+            }
+            appendLine("if-eqz v0, :none")
+            if (index == 1) appendLine("check-cast v0, $VIDEO_STORY")
+            appendLine("$invoke { v0 }, $call")
+            appendLine("move-result-object v0")
+        }
+    }
+
+    // launchVideoWithTag passes the video id and then a nullable creation story id. Null takes
+    // the normal player branch, building GraphQLMedia("Video") and setting its id (0xd1b).
+    val launch = classDefByOrNull(DASHBOARD)?.methods?.singleOrNull { it.name == "launchVideoWithTag" }
+        ?.code()?.filter { it.opcode == Opcode.INVOKE_STATIC }?.mapNotNull { it.call() }?.singleOrNull {
+            it.returnType == "V" && it.parameterTypes.map { t -> t.toString() } ==
+                listOf(context, FB_USER_SESSION, it.definingClass, string, string)
+        } ?: missing("the Saved dashboard launch")
+    val owner = classDefByOrNull(launch.definingClass) ?: missing("the Saved dashboard player")
+    val branch = owner.methods.singleOrNull { described(it) == described(launch) } ?: missing("the player branch")
+    if (!AccessFlags.PUBLIC.isSet(owner.accessFlags) || !AccessFlags.PUBLIC.isSet(branch.accessFlags) ||
+        owner.methods.none { it.name == "<init>" && it.parameterTypes.singleOrNull()?.toString() == context &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) } || !holdsString(branch, "Video") ||
+        branch.code().none { (it as? NarrowLiteralInstruction)?.narrowLiteral == 0xd1b } ||
+        branch.code().none { it.call()?.parameterTypes?.map { t -> t.toString() } ==
+            listOf(context, FB_USER_SESSION, "Lcom/facebook/graphql/model/GraphQLMedia;", PLAYER_ORIGIN) }
+    ) missing("the dashboard's video player")
+
+    val extension = mutableClassDefBy(SAVED_VIDEOS)
+    fun stub(name: String, registers: Int, instructions: String): Pair<MutableMethod, MutableMethod> {
+        val original = extension.methods.singleOrNull { it.name == name } ?: missing(name)
+        val filled = ImmutableMethod(SAVED_VIDEOS, name, original.parameters, original.returnType, original.accessFlags,
+            null, null, MutableMethodImplementation(registers)).toMutable()
+        filled.addInstructionsWithLabels(0, instructions)
+        return original to filled
+    }
+    val reader = stub("savedId", 2, """
+        check-cast p0, $WATCH_PAYLOAD
+        iget-object v0, p0, ${fields[0]}
+        if-nez v0, :done
+        iget-object v0, p0, ${fields[1]}
+        if-eqz v0, :none
+        iget-object v0, v0, ${fields[2]}
+        $fallback
+        :done
+        return-object v0
+        :none
+        const/4 v0, 0x0
+        return-object v0
+    """)
+    val player = stub("startPlayer", 5, """
+        instance-of v0, p0, Landroidx/fragment/app/FragmentActivity;
+        if-eqz v0, :done
+        check-cast p1, $FB_USER_SESSION
+        new-instance v1, ${owner.type}
+        invoke-direct { v1, p0 }, ${owner.type}-><init>($context)V
+        const/4 v0, 0x0
+        invoke-static { p0, p1, v1, p2, v0 }, $launch
+        const/4 v0, 0x1
+        :done
+        return v0
+    """)
+    val method = mutableClassDefBy(viewer.definingClass).findMutableMethodOf(viewer)
+    val target = "$SAVED_VIDEOS->openSaved(${context}Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
+    method.addInstructionsWithLabels(guard + 1, """
+        iget-object v$result, v$payload, $origin
+        invoke-static { v$screen, v$session, v$result, v$payload }, $target
+        move-result v$result
+        if-eqz v$result, :stock
+        return-void
+    """, ExternalLabel("stock", method.getInstruction(guard + 1)))
+    for ((original, filled) in listOf(reader, player)) {
+        extension.methods.remove(original)
+        extension.methods.add(filled)
+    }
+}
 
 internal const val COLLECTION_SHEET = "SocialCollectionsBottomSheetComponent"
 internal const val COLLECTION_ROW = "SocialCollectionsBottomSheetCollectionRowComponent"

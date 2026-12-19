@@ -4,11 +4,15 @@
  */
 package app.morphe.extension.facebook.reels;
 
+import android.app.Activity;
+import android.content.Context;
+
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
+import app.morphe.extension.facebook.misc.WindowsAbove;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Utils;
@@ -18,9 +22,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * A video opened from Saved (#404).
  *
  * <p>Tapping a video in Saved opens it in the Reels viewer, and swiping up from there brings a
- * suggested reel, not the next video you saved. Before Facebook decides where the video opens, the
- * patch hands {@link #staysInPlayer} the channel it named, and a yes for Saved's channel plays the
- * video in Facebook's video player instead. Every other channel, the feed's included, isn't touched.
+ * suggested reel, not the next video you saved. The dashboard asks {@link #staysInPlayer} about
+ * its channel first. The native Saved page goes straight to the viewer, where {@link #openSaved}
+ * can hand the selected video to the dashboard's player instead.
  *
  * <p>Off, paused, settings that aren't ready yet or a failure in here, and Facebook opens it where
  * it would have.
@@ -36,6 +40,43 @@ public final class SavedVideos {
     static final String HOOK = "Saved videos";
 
     private SavedVideos() {
+    }
+
+    interface Launcher {
+        boolean play(Activity activity, Object session, String videoId);
+    }
+
+    /** Patched to read the selected video id or the first story's media id, as the viewer does. */
+    public static String savedId(Object payload) {
+        return null;
+    }
+
+    /** Patched to use the same activity, session and video player as the Saved dashboard. */
+    public static boolean startPlayer(Activity activity, Object session, String id) {
+        return false;
+    }
+
+    public static boolean openSaved(Context context, Object session, Object origin, Object payload) {
+        return openSaved(context, session, origin, payload, SavedVideos::savedId, SavedVideos::startPlayer);
+    }
+
+    static boolean openSaved(Context context, Object session, Object origin, Object payload,
+                             Function<Object, String> id, Launcher launcher) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            HookStatus.bound(FamilyNames.REEL_DECLUTTER, HOOK);
+            if (!Utils.settingsReady() || !Settings.SAVED_VIDEOS_IN_PLAYER.get() || origin == null
+                    || !SavedChain.fromSaved(origin.toString()) || session == null || payload == null) return false;
+            Activity screen = WindowsAbove.activityOf(context);
+            if (screen == null || screen.isFinishing() || screen.isDestroyed()) return false;
+            String video = id.apply(payload);
+            if (video == null || video.trim().isEmpty() || !launcher.play(screen, session, video)) return false;
+            HookStatus.counted(FamilyNames.REEL_DECLUTTER, KEPT);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, HOOK, failure);
+            return false;
+        }
     }
 
     /** Patched to call the getter the native collection row uses for its title. */
