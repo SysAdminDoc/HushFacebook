@@ -111,6 +111,12 @@ public final class StorySeenForTests {
         }
     }
 
+    /** The viewer has moved to this card, which is its own id here. */
+    public static void activeCard(String id) {
+        StorySeenButton.cardIds = card -> (String) card;
+        StorySeenButton.onActive(id);
+    }
+
     /** Forgets every mark, the card on screen and the button. */
     public static void reset() {
         StorySeen.MARKS.clear();

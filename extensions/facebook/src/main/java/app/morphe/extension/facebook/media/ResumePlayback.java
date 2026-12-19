@@ -285,6 +285,7 @@ public final class ResumePlayback {
     public static void stopped(Object player, Object trigger) {
         try {
             HookStatus.invoked(FAMILY);
+            RecentlyWatched.playerLeft(player);
             if (!on() || player == null) return;
             HookStatus.bound(FAMILY, "player stop");
             // The resume's own seek pauses the player on its way, where it still is at the start.
@@ -299,6 +300,7 @@ public final class ResumePlayback {
     public static void released(Object player, Object trigger) {
         try {
             HookStatus.invoked(FAMILY);
+            RecentlyWatched.playerLeft(player);
             if (player == null) return;
             try {
                 if (on()) {
@@ -320,6 +322,7 @@ public final class ResumePlayback {
     public static void rebound(Object player) {
         try {
             HookStatus.invoked(FAMILY);
+            RecentlyWatched.playerLeft(player);
             if (!on() || player == null) return;
             HookStatus.bound(FAMILY, "player bind");
             remember(player, System.currentTimeMillis());

@@ -18,6 +18,7 @@ import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ImageView;
 
@@ -32,6 +33,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -215,31 +217,68 @@ public final class WatchedThumbs {
         }
     }
 
-    /** Accept a frame only on the screen that counted the watch, and only while that watch is still current. */
-    static void takeFrame(RecentlyWatched.Entry entry, BooleanSupplier current) {
+    /** A pause invalidates this watch's screen even if the same activity resumes again. */
+    static BooleanSupplier sameScreen() {
+        WeakReference<Activity> resumed = front;
+        Activity activity = resumed.get();
+        if (activity == null || !copyable(activity.getWindow())) return () -> false;
+        return () -> front == resumed && resumed.get() != null;
+    }
+
+    private static boolean copyable(@Nullable Window window) {
+        return window != null && (window.getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) == 0;
+    }
+
+    /** Recheck the window and the card or player on the main thread, including after PixelCopy. */
+    @Nullable
+    private static View sourceOf(Activity activity, Window window, RecentlyWatched.Entry entry,
+                                 BooleanSupplier source, BooleanSupplier current) {
+        if (activity != front.get() || activity.isFinishing() || activity.isDestroyed() ||
+                window != activity.getWindow() || !copyable(window) || !source.getAsBoolean() || !current.getAsBoolean()) {
+            return null;
+        }
+        boolean story = RecentlyWatched.STORY.equals(entry.kind);
+        if (story != StorySeenButton.isViewer(activity) || (story && !StorySeenButton.showing(activity, entry.id))) {
+            return null;
+        }
+        View root = window.peekDecorView();
+        View video = largestSurface(root);
+        return video == null && story ? largest(root, true) : video;
+    }
+
+    /** Read while the watch is current. Do not write a picture until the history entry has been kept. */
+    static void takeFrame(RecentlyWatched.Entry entry, BooleanSupplier source, BooleanSupplier current,
+                          CompletableFuture<Boolean> listed) {
         Activity activity = front.get();
         if (activity == null) return;
+        Window window = activity.getWindow();
+        if (!copyable(window)) return;
         Context application = activity.getApplicationContext();
         Utils.runOnMainThreadNowOrLater(() -> {
             try {
-                if (front.get() != activity || activity.isFinishing() || activity.getWindow() == null || !current.getAsBoolean()) return;
-                if ((activity.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0) return;
-                boolean story = RecentlyWatched.STORY.equals(entry.kind);
-                if (story != StorySeenButton.isViewer(activity)) return;
-                View root = activity.getWindow().peekDecorView();
-                View surface = largestSurface(root);
-                if (surface == null && story) surface = largest(root, true);
+                View surface = sourceOf(activity, window, entry, source, current);
                 if (surface == null) return;
-                frameOf(surface, frame -> RecentlyWatched.writer.execute(() -> {
+                frameOf(surface, frame -> {
                     try {
-                        synchronized (WatchedThumbs.class) {
-                            // A delayed PixelCopy must not restore a picture after Clear.
-                            if (current.getAsBoolean()) keep(application, entry.kind, entry.id, frame);
+                        if (sourceOf(activity, window, entry, source, current) != surface) {
+                            frame.recycle();
+                            return;
                         }
-                    } finally {
+                        listed.thenAcceptAsync(saved -> {
+                            try {
+                                synchronized (WatchedThumbs.class) {
+                                    // A delayed PixelCopy must not restore a picture after Clear.
+                                    if (saved && current.getAsBoolean()) keep(application, entry.kind, entry.id, frame);
+                                }
+                            } finally {
+                                frame.recycle();
+                            }
+                        }, RecentlyWatched.writer);
+                    } catch (Throwable failure) {
                         frame.recycle();
+                        HookStatus.threw(FAMILY, HOOK, failure);
                     }
-                }));
+                });
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, HOOK, failure);
             }
@@ -279,7 +318,7 @@ public final class WatchedThumbs {
     }
 
     /** Hands [then] a frame of [surface], scaled down already where that's free, or nothing when it can't be read. */
-    static void frameOf(View surface, Consumer<Bitmap> then) {
+    private static void frameOf(View surface, Consumer<Bitmap> then) {
         float scale = Math.min(1f, LONG_SIDE_PX / (float) Math.max(surface.getWidth(), surface.getHeight()));
         int width = Math.max(1, Math.round(surface.getWidth() * scale));
         int height = Math.max(1, Math.round(surface.getHeight() * scale));

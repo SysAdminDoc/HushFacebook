@@ -317,6 +317,12 @@ public final class StorySeenButton {
         return current != null && current.viewer == viewer ? current.card : null;
     }
 
+    /** Only the current card of this resumed viewer can provide its history picture. Main thread. */
+    public static boolean showing(Activity activity, String card) {
+        Object token = viewers.get(activity);
+        return token != null && viewer.get() == activity && token == newest && card.equals(activeIn(token));
+    }
+
     private static void remember(String id, String account) {
         synchronized (known) {
             known.put(id, account);

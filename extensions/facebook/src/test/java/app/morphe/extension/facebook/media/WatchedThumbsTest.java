@@ -19,7 +19,9 @@ import android.graphics.Color;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -33,6 +35,11 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
+import java.util.ArrayDeque;
+
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.stories.StorySeenButton;
+import app.morphe.extension.facebook.stories.StorySeenForTests;
 
 import app.morphe.extension.shared.SettingsContextRule;
 
@@ -59,6 +66,9 @@ public class WatchedThumbsTest {
     @After
     public void restore() {
         WatchedThumbsForTests.deleteAll(context);
+        Settings.RECENTLY_WATCHED.resetToDefault();
+        ResumePlaybackForTests.forget();
+        StorySeenForTests.reset();
         RecentlyWatchedForTests.forget();
     }
 
@@ -152,7 +162,10 @@ public class WatchedThumbsTest {
         try {
             assertSame(photo, WatchedThumbs.largest(screen, true));
             RecentlyWatched.Entry story = entry(RecentlyWatched.STORY, "s");
-            WatchedThumbs.takeFrame(story, () -> true);
+            Settings.RECENTLY_WATCHED.save(true);
+            StorySeenButton.activityResumed(activity);
+            StorySeenForTests.activeCard(story.id);
+            RecentlyWatched.storyViewed(story.id, "bucket", null);
             assertNotNull(WatchedThumbs.of(context, story));
             photo.setImageAlpha(0);
             assertNull("the picture is transparent", WatchedThumbs.largest(screen, true));
@@ -164,8 +177,166 @@ public class WatchedThumbsTest {
             assertSame(photo, WatchedThumbs.largest(screen, true));
             WatchedThumbsForTests.deleteAll(context);
             activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
-            WatchedThumbs.takeFrame(story, () -> true);
+            RecentlyWatched.storyViewed(story.id, "bucket", null);
             assertNull(WatchedThumbs.of(context, story));
+        } finally {
+            WatchedThumbs.activityPaused(activity);
+        }
+    }
+
+    /** The viewer can letterbox a photo when its aspect ratio differs from the display. */
+    private static int center(Bitmap image) {
+        return image.getPixel(image.getWidth() / 2, image.getHeight() / 2);
+    }
+
+    private static ImageView storyPhoto(Activity activity) {
+        ImageView photo = new ImageView(activity);
+        photo.setImageBitmap(frame(360, 640, Color.RED));
+        activity.setContentView(photo);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        WatchedThumbs.activityResumed(activity);
+        StorySeenButton.activityResumed(activity);
+        return photo;
+    }
+
+    private static Activity viewer() {
+        return Robolectric.buildActivity(com.facebook.stories.viewer.activity.StoryViewerActivity.class)
+                .setup().get();
+    }
+
+    private static ArrayDeque<Runnable> delayWrites() {
+        Settings.RECENTLY_WATCHED.save(true);
+        ArrayDeque<Runnable> work = new ArrayDeque<>();
+        RecentlyWatched.writer = work::add;
+        return work;
+    }
+
+    private static void finish(ArrayDeque<Runnable> work) {
+        while (!work.isEmpty()) work.remove().run();
+    }
+
+    @Test
+    public void swipingInTheSameViewerNeverSavesTheNextStoryUnderThePreviousOne() {
+        Activity activity = viewer();
+        ImageView photo = storyPhoto(activity);
+        try {
+            ArrayDeque<Runnable> work = delayWrites();
+            StorySeenForTests.activeCard("first");
+            RecentlyWatched.storyViewed("first", "bucket", null);
+            photo.setImageBitmap(frame(360, 640, Color.BLUE));
+            StorySeenForTests.activeCard("second");
+            RecentlyWatched.storyViewed("second", "bucket", null);
+            finish(work);
+
+            assertEquals(2, RecentlyWatched.entries().size());
+            Bitmap first = WatchedThumbs.load(context, entry(RecentlyWatched.STORY, "first"));
+            assertTrue("first story got the next story's blue image", first == null || Color.red(center(first)) > 200);
+            Bitmap second = WatchedThumbs.load(context, entry(RecentlyWatched.STORY, "second"));
+            assertNotNull(second);
+            assertTrue(Color.blue(center(second)) > 200);
+        } finally {
+            WatchedThumbs.activityPaused(activity);
+        }
+    }
+
+    @Test
+    public void aLateWatchNotificationCannotUseTheCardNowOnScreen() {
+        Activity activity = viewer();
+        storyPhoto(activity);
+        try {
+            Settings.RECENTLY_WATCHED.save(true);
+            StorySeenForTests.activeCard("second");
+            RecentlyWatched.storyViewed("first", "bucket", null);
+            assertEquals(1, RecentlyWatched.entries().size());
+            assertNull(WatchedThumbs.of(context, entry(RecentlyWatched.STORY, "first")));
+        } finally {
+            WatchedThumbs.activityPaused(activity);
+        }
+    }
+
+    @Test
+    public void aSecureStoryCannotBorrowTheNextWindowEvenForTheSameCard() {
+        Activity secure = viewer();
+        storyPhoto(secure);
+        secure.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        ArrayDeque<Runnable> work = delayWrites();
+        StorySeenForTests.activeCard("one");
+        RecentlyWatched.storyViewed("one", "bucket", null);
+        WatchedThumbs.activityPaused(secure);
+        Activity next = viewer();
+        storyPhoto(next);
+        try {
+            StorySeenForTests.activeCard("one");
+            finish(work);
+            assertEquals(1, RecentlyWatched.entries().size());
+            assertNull(WatchedThumbs.of(context, entry(RecentlyWatched.STORY, "one")));
+        } finally {
+            WatchedThumbs.activityPaused(next);
+        }
+    }
+
+    private static final class Playing extends TextureView {
+        int color = Color.RED;
+        Playing(Activity activity) { super(activity); }
+        @Override public boolean isAvailable() { return true; }
+        @Override public Bitmap getBitmap(int width, int height) { return frame(width, height, color); }
+    }
+
+    @Test
+    public void aReusedPlayerAndTextureCannotSupplyTheNextReelsFrame() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Playing video = new Playing(activity);
+        activity.setContentView(video);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        WatchedThumbs.activityResumed(activity);
+        try {
+            ResumePlaybackForTests.install();
+            ArrayDeque<Runnable> work = delayWrites();
+            ResumePlaybackForTests.Params params = new ResumePlaybackForTests.Params("123", 30_000);
+            params.reel = true;
+            ResumePlaybackForTests.Player player = new ResumePlaybackForTests.Player(params);
+            RecentlyWatched.started(player);
+            player.position = 3_000;
+            RecentlyWatchedForTests.runChecks();
+            params.id = "456";
+            video.color = Color.BLUE;
+            finish(work);
+
+            Bitmap first = WatchedThumbs.load(context, entry(RecentlyWatched.REEL, "123"));
+            assertTrue("the first reel got a blue frame", first == null || Color.red(center(first)) > 200);
+            RecentlyWatched.started(player);
+            player.position = 6_000;
+            RecentlyWatchedForTests.runChecks();
+            finish(work);
+            Bitmap second = WatchedThumbs.load(context, entry(RecentlyWatched.REEL, "456"));
+            assertNotNull(second);
+            assertTrue(Color.blue(center(second)) > 200);
+        } finally {
+            WatchedThumbs.activityPaused(activity);
+        }
+    }
+
+    @Test
+    public void anotherPlayerStartingBeforeTheWatchCheckTakesOverTheScreen() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        Playing video = new Playing(activity);
+        activity.setContentView(video);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        WatchedThumbs.activityResumed(activity);
+        try {
+            ResumePlaybackForTests.install();
+            Settings.RECENTLY_WATCHED.save(true);
+            ResumePlaybackForTests.Player first = new ResumePlaybackForTests.Player(
+                    new ResumePlaybackForTests.Params("123", 30_000));
+            RecentlyWatched.started(first);
+            first.position = 3_000;
+            ResumePlaybackForTests.Player next = new ResumePlaybackForTests.Player(
+                    new ResumePlaybackForTests.Params("456", 30_000));
+            RecentlyWatched.started(next);
+            video.color = Color.BLUE;
+            RecentlyWatchedForTests.runChecks();
+            assertEquals(1, RecentlyWatched.entries().size());
+            assertNull(WatchedThumbs.of(context, entry(RecentlyWatched.VIDEO, "123")));
         } finally {
             WatchedThumbs.activityPaused(activity);
         }

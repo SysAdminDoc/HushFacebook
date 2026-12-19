@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
@@ -187,6 +188,8 @@ public final class RecentlyWatched {
     private static final Object LIST_LOCK = new Object();
     /** Clear and recording changes retire every event captured before them. Guarded by LIST_LOCK. */
     private static long generation;
+    /** The latest start owns the visible frame. Earlier starts can still count as watches. */
+    private static volatile WeakReference<Object> latest = new WeakReference<>(null);
     @Nullable
     private static WatchedList list;
     /** Set once the first start in this run has had the list aged. */
@@ -299,16 +302,18 @@ public final class RecentlyWatched {
                 observedGeneration = historyInstalled && keeping() ? generation : -1;
             }
             if (observedGeneration < 0 && seenGeneration < 0) return;
+            WeakReference<Object> held = new WeakReference<>(player);
+            if (observedGeneration >= 0) latest = held;
             ResumePlayback.Facts facts = ResumePlayback.facts(player);
             if (facts == null || facts.ad || facts.gif || facts.audioOnly) return;
             String kind = facts.reel ? REEL : VIDEO;
             String videoId = facts.videoId;
             int length = facts.durationMs;
             int startedAt = ResumePlayback.access.position(player);
-            WeakReference<Object> held = new WeakReference<>(player);
+            BooleanSupplier screen = observedGeneration < 0 ? () -> false : WatchedThumbs.sameScreen();
             long seen = facts.live ? -1 : seenGeneration;
             timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt,
-                    observedGeneration, seen));
+                    observedGeneration, seen, screen));
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAYER_HOOK, failure);
         }
@@ -320,17 +325,29 @@ public final class RecentlyWatched {
      * can't read counts as played on. Never throws.
      */
     static void stillPlaying(WeakReference<Object> held, String kind, String videoId, int length, int startedAt,
-                             long observedGeneration, long seenGeneration) {
+                             long observedGeneration, long seenGeneration, BooleanSupplier screen) {
         try {
             if (!playedOn(held, videoId, startedAt)) return;
             if (seenGeneration >= 0) SeenPosts.watched(videoId, seenGeneration);
             synchronized (LIST_LOCK) {
                 if (generation != observedGeneration || !keeping()) return;
             }
-            keep(new Entry(kind, videoId, null, null, null, clock.getAsLong(), Math.max(0, length)), observedGeneration);
+            keep(new Entry(kind, videoId, null, null, null, clock.getAsLong(), Math.max(0, length)),
+                    observedGeneration, () -> {
+                        Object player = held.get();
+                        if (player == null || latest != held || !screen.getAsBoolean()) return false;
+                        ResumePlayback.Facts facts = ResumePlayback.facts(player);
+                        return facts != null && videoId.equals(facts.videoId) && !facts.ad && !facts.gif && !facts.audioOnly;
+                    });
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAYER_HOOK, failure);
         }
+    }
+
+    /** A stop, release or bind retires the preview without cancelling a watch or a feed seen check. */
+    static void playerLeft(@Nullable Object player) {
+        WeakReference<Object> last = latest;
+        if (player != null && last.get() == player && latest == last) latest = new WeakReference<>(null);
     }
 
     /**
@@ -370,7 +387,9 @@ public final class RecentlyWatched {
                 if (!keeping()) return;
                 observedGeneration = generation;
             }
-            keep(new Entry(STORY, storyId, posterOf(card), null, bucketId, clock.getAsLong(), 0), observedGeneration);
+            BooleanSupplier screen = WatchedThumbs.sameScreen();
+            keep(new Entry(STORY, storyId, posterOf(card), null, bucketId, clock.getAsLong(), 0),
+                    observedGeneration, screen);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, STORY_HOOK, failure);
         }
@@ -388,8 +407,16 @@ public final class RecentlyWatched {
         }
     }
 
-    private static void keep(Entry entry, long observedGeneration) {
+    private static void keep(Entry entry, long observedGeneration, BooleanSupplier source) {
+        // Ask for this frame at watch time. A busy history writer can be several cards behind.
+        CompletableFuture<Boolean> listed = new CompletableFuture<>();
+        WatchedThumbs.takeFrame(entry, source, () -> {
+            synchronized (LIST_LOCK) {
+                return generation == observedGeneration && keeping();
+            }
+        }, listed);
         writer.execute(() -> {
+            boolean saved = false;
             try {
                 final boolean added;
                 synchronized (LIST_LOCK) {
@@ -398,15 +425,13 @@ public final class RecentlyWatched {
                     if (kept == null) return;
                     added = kept.add(entry);
                 }
-                WatchedThumbs.takeFrame(entry, () -> {
-                    synchronized (LIST_LOCK) {
-                        return generation == observedGeneration && keeping();
-                    }
-                });
+                saved = true;
                 HookStatus.counted(FAMILY, KEPT);
                 Logger.printDebug(() -> "Recently watched: " + (added ? "added a " : "moved up a ") + entry.kind);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, STORY.equals(entry.kind) ? STORY_HOOK : PLAYER_HOOK, failure);
+            } finally {
+                listed.complete(saved);
             }
         });
     }
@@ -479,6 +504,7 @@ public final class RecentlyWatched {
             generation++;
             list = null;
         }
+        latest = new WeakReference<>(null);
         listForTests = null;
         timer = ON_THIS_LOOPER;
         writer = IN_THE_BACKGROUND;
