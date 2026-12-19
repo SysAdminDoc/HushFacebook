@@ -12,6 +12,7 @@ import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -49,6 +50,26 @@ class TapToSeekFixtureTest {
         parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
 
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()
+
+    @Test
+    fun `each player takes the tap decision only in its exact seek flag`() = bundles { bundle ->
+        val holders = FixtureDex.classesHolding(bundle, PLAYER_SEEK)
+        val seek = playerSeek(holders)
+        val original = seek.code()
+        val context = PatchContexts.of(holders)
+        val method = context.mutableClassDefBy(seek.definingClass).methods.single { it.sameAs(seek) }
+        method.requestsExactTap()
+        val code = method.code()
+        val base = method.implementation!!.registerCount - 9
+        assertEquals(Opcode.INVOKE_STATIC, code[0].opcode)
+        assertEquals(EXACT_SEEK, code[0].reference())
+        val call = code[0] as FiveRegisterInstruction
+        assertEquals(listOf(4, base + 1, base + 2, base + 3, base + 7),
+            listOf(call.registerCount, call.registerC, call.registerD, call.registerE, call.registerF))
+        assertEquals(Opcode.MOVE_RESULT, code[1].opcode)
+        assertEquals(base + 7, (code[1] as OneRegisterInstruction).registerA)
+        assertEquals(original.map { it.opcode }, code.drop(2).map { it.opcode })
+    }
 
     @Test
     fun `each declared build asks the extension first in the bar's touch handler`() = bundles { bundle ->

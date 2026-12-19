@@ -35,6 +35,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -66,6 +67,9 @@ public class TapToSeekTest {
     @After
     public void restore() {
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TapToSeek.LIFT_DELAY_MS));
+        ProgressBar.liveStreamForTests = null;
+        ProgressBar.liveRewoundForTests = null;
+        ProgressBar.forgetLiveSeeksForTests();
         PauseForTests.resume();
         Settings.TAP_TO_SEEK.resetToDefault();
         HookStatus.clear();
@@ -172,6 +176,82 @@ public class TapToSeekTest {
         Settings.TAP_TO_SEEK.save(true);
         SeekBar bar = bar(10_000, 0, 1080, 6, 232, 116);
         assertTapsLandUnderTheFinger(bar, 6, 864, 540, 200, 1000, 60);
+    }
+
+    /** The 590 scrubber hands its millisecond request to the seek handler on release. */
+    private SeekBar playerBar() {
+        Settings.TAP_TO_SEEK.save(true);
+        SeekBar bar = bar(15_900, 2_000, 1080, 34, 40, 20);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean user) {}
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {
+                Object request = new Object();
+                ProgressBar.scrubberSeek(request, bar.getProgress());
+                assertFalse(ProgressBar.liveSeekRefused(0, request, new Object()));
+            }
+        });
+        return bar;
+    }
+
+    private int tap(SeekBar bar, int x) {
+        assertTrue(touch(bar, MotionEvent.ACTION_DOWN, x, Y));
+        assertTrue(touch(bar, MotionEvent.ACTION_UP, x, Y));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TapToSeek.LIFT_DELAY_MS));
+        return bar.getProgress();
+    }
+
+    /** 590 on a 1080 px phone. Model the player's previous-sync branch after the thumb moved correctly. */
+    @Test
+    public void playbackFollowsTheTapEvenBetweenKeyframes() {
+        SeekBar bar = playerBar();
+        for (int x : new int[]{540, 844, 200}) {
+            int target = tap(bar, x);
+            int previous = target >= 10_950 ? 10_950 : target >= 5_950 ? 5_950 : 0;
+            int played = ProgressBar.exactSeek("seek_controller", target, false) ? target : previous;
+            assertNear("playback at x=" + x, Math.round((x - 34) * 15_900f / 1012), played);
+        }
+    }
+
+    @Test
+    public void onlyTheMatchingTapChangesThePlayerPolicyOnce() {
+        SeekBar bar = playerBar();
+        int target = tap(bar, 540);
+        assertFalse(ProgressBar.exactSeek("resume", target, false));
+        assertTrue(ProgressBar.exactSeek("resume", target, true));
+        assertFalse(ProgressBar.exactSeek("seek_controller", target + 1, false));
+        assertTrue(ProgressBar.exactSeek("seek_controller", target, false));
+        assertFalse(ProgressBar.exactSeek("seek_controller", target, false));
+
+        target = tap(bar, 200);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertFalse(ProgressBar.exactSeek("seek_controller", target, false));
+        assertTrue(touch(bar, MotionEvent.ACTION_DOWN, 540, Y));
+        assertFalse(touch(bar, MotionEvent.ACTION_MOVE, 780, Y));
+        assertFalse(touch(bar, MotionEvent.ACTION_UP, 780, Y));
+        assertFalse(ProgressBar.exactSeek("seek_controller", bar.getProgress(), false));
+
+        target = tap(bar, 540);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(ProgressBar.exactSeek("seek_controller", target, false));
+        PauseForTests.resume();
+
+        target = tap(bar, 200);
+        Settings.TAP_TO_SEEK.save(false);
+        assertFalse(ProgressBar.exactSeek("seek_controller", target, false));
+    }
+
+    @Test
+    public void aLiveStreamWithAnOffsetKeepsItsOwnSeekPolicy() {
+        SeekBar bar = playerBar();
+        ProgressBar.liveStreamForTests = new ProgressBar.LiveStream() {
+            @Override public long offset(Object player) { return 5000; }
+            @Override public AtomicBoolean shift(Object player) { return null; }
+        };
+        ProgressBar.liveRewoundForTests = (player, rewound) -> {};
+        int target = tap(bar, 540);
+        assertFalse(ProgressBar.exactSeek("seek_controller", target, false));
+        assertFalse(ProgressBar.exactSeek("seek_controller", target + 5000, false));
     }
 
     /** A thumb drawn left of the spot the bar measures it at, by its padding: the drag makes up the gap the bar keeps. */

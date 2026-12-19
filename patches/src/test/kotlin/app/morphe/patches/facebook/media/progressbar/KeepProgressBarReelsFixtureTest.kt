@@ -1730,12 +1730,14 @@ class KeepProgressBarReelsFixtureTest {
         method.reportsScrubberSeek(request)
         val patched = method.code().drop(4)
         assertEquals("$where: the hook follows the request's constructor", request.init, patched[at].reference())
-        assertEquals("$where: the hook's code", Opcode.INVOKE_STATIC_RANGE, patched[at + 1].opcode)
+        assertEquals("$where: the hook's code", Opcode.INVOKE_STATIC, patched[at + 1].opcode)
         assertEquals("$where: the extension hears of the request", SCRUBBER_SEEK, patched[at + 1].reference())
-        val call = patched[at + 1] as RegisterRangeInstruction
-        assertEquals("$where: on the request just built", listOf(1, register), listOf(call.registerCount, call.startRegister))
+        val call = patched[at + 1] as FiveRegisterInstruction
+        assertEquals("$where: on the request and its target in milliseconds", listOf(2, register, init.registerE),
+            listOf(call.registerCount, call.registerC, call.registerD))
         assertEquals("$where: Facebook's code stays", original.kinds(), patched.filterIndexed { index, _ -> index != at + 1 }.kinds())
         extensionHas(where, SCRUBBER_SEEK)
+        extensionHas(where, EXACT_SEEK)
     }
 
     /**

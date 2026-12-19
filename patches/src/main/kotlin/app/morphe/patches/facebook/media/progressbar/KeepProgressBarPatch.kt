@@ -220,6 +220,8 @@ internal const val REEL_VIDEO_HELPER = "hushfacebookReelVideo"
 /** The helper the patch adds to the scrubber's render class, which keys a bar drawn on another player's video apart. */
 internal const val REEL_KEY_HELPER = "hushfacebookKeyReel"
 private const val MAP_ENTRY = "Ljava/util/Map\$Entry;"
+internal const val PLAYER_SEEK = "HeroServicePlayer.seekToInternal"
+internal const val EXACT_SEEK = "$PROGRESS_BAR->exactSeek(Ljava/lang/String;JZ)Z"
 internal const val TAKES_TOUCH =
     "Lapp/morphe/extension/facebook/media/TapToSeek;->takesTouch(${SEEK_BAR}Landroid/view/MotionEvent;)Z"
 internal const val VIEW_GROUP = "Landroid/view/ViewGroup;"
@@ -557,6 +559,9 @@ val keepProgressBarPatch = patch(
         if (!extendsType(barType, SEEK_BAR) { classDefByOrNull(it)?.superclass }) refuse("$barType, the scrubber's bar, isn't a SeekBar")
         val touch = barTouch(classDefByOrNull(barType) ?: refuse("$barType, the scrubber's SeekBar, isn't in this APK"))
         val release = barRelease(barListeners, progress.base.type)
+        val seek = playerSeek(
+            classDefByStrings(PLAYER_SEEK, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
+        )
         // The bar's seek on a live video, which Facebook skips unless the player was marked rewound (#482).
         val seekRequest = seekRequest(
             classDefByStrings(SEEK_REQUEST_FORMAT, StringComparisonType.EQUALS)
@@ -663,6 +668,7 @@ val keepProgressBarPatch = patch(
         mutableClassDefBy(fade.type).methods.single { it.sameAs(fadeRun) }.noTimerWhileKept()
         mutableClassDefBy(hider.type).methods.single { it.sameAs(hiderRun) }.noTimerWhileKept()
         mutableClassDefBy(barType).methods.single { it.sameAs(touch) }.takesTapsToSeek()
+        mutableClassDefBy(seek.definingClass).methods.single { it.sameAs(seek) }.requestsExactTap()
         mutableClassDefBy(release.method.definingClass).methods.single { it.sameAs(release.method) }.apply {
             reportsBarRelease(release)
             reportsScrubberSeek(seekRequest)
@@ -4429,6 +4435,40 @@ internal fun MutableMethod.reportsBarRelease(release: BarRelease) {
             iget-object v$scrubber, v$scrubber, ${release.scrubber}
             move-object/from16 v$bar, p1
             invoke-static { v$scrubber, v$bar }, $BAR_RELEASED
+        """,
+    )
+}
+
+/**
+ * The player's final seek dispatcher (590 LX/06dW;->A1j). Its first long is the destination
+ * in ms, the second a sequence number. The middle flag switches between exact and keyframe
+ * seeks. Verify both the branch on that flag and its use alongside the target in the player.
+ */
+internal fun playerSeek(holders: List<ClassDef>): Method {
+    val seek = holders.flatMap { methodsHolding(it, PLAYER_SEEK) }.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+            it.parameterTypes.map(CharSequence::toString) ==
+            listOf(it.definingClass, "Ljava/lang/String;", "J", "J", "Z", "Z", "Z")
+    } ?: refuse("expected a single $PLAYER_SEEK dispatcher")
+    val target = seek.localRegisterCount() + 2
+    val exact = target + 5
+    val code = seek.code()
+    if (exact > 15 || code.none { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA == exact } ||
+        code.none {
+            it.opcode == Opcode.INVOKE_VIRTUAL && it.reference()?.endsWith("(JZ)V") == true &&
+                it is FiveRegisterInstruction && it.registerD == target && it.registerE == target + 1 && it.registerF == exact
+        }
+    ) refuse("$PLAYER_SEEK doesn't apply its exact flag to the target")
+    return seek
+}
+
+/** Keep the trigger, position, sequence number and the other two flags as the player sent them. */
+internal fun MutableMethod.requestsExactTap() {
+    addInstructions(
+        0,
+        """
+            invoke-static { p1, p2, p3, p7 }, $EXACT_SEEK
+            move-result p7
         """,
     )
 }

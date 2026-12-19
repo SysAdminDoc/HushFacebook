@@ -62,7 +62,7 @@ public final class TapToSeek {
     /** Set once the held press moved up or down: it isn't a seek, so the rest is swallowed. */
     private static boolean leftAlone;
     /** Set while a touch made here runs through the bar's handler, so the hook stands aside. */
-    private static boolean playing;
+    private static int playingAction = -1;
     /** The lift of the last played drag, until it's played. */
     @Nullable private static Lift lift;
 
@@ -75,13 +75,18 @@ public final class TapToSeek {
     private TapToSeek() {
     }
 
+    /** The release listener runs synchronously inside play() only for a tap's synthetic lift. */
+    static boolean playingLift() {
+        return playingAction == MotionEvent.ACTION_UP;
+    }
+
     /**
      * The hook at the top of the bar's touch handler. True means the touch was handled here and
      * the handler answers true without running. False runs Facebook's code on it.
      */
     public static boolean takesTouch(@Nullable SeekBar bar, @Nullable MotionEvent event) {
         try {
-            if (bar == null || event == null || playing) return false;
+            if (bar == null || event == null || playingAction != -1) return false;
             HookStatus.invoked(FAMILY);
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) return holdsPress(bar, event);
@@ -244,11 +249,11 @@ public final class TapToSeek {
     private static void play(SeekBar bar, int action, float x, long eventTime) {
         MotionEvent touch = MotionEvent.obtain(downTime, eventTime, action, x + rawOffsetX, downY + rawOffsetY, 0);
         touch.offsetLocation(-rawOffsetX, -rawOffsetY);
-        playing = true;
+        playingAction = action;
         try {
             bar.onTouchEvent(touch);
         } finally {
-            playing = false;
+            playingAction = -1;
             touch.recycle();
         }
     }

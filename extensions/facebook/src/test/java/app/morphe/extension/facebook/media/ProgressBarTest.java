@@ -1481,7 +1481,7 @@ public class ProgressBarTest {
     private static Object releasedAt(int progress) {
         ProgressBar.barReleased(new Object(), barAt(progress));
         Object request = new Object();
-        ProgressBar.scrubberSeek(request);
+        ProgressBar.scrubberSeek(request, progress);
         return request;
     }
 
@@ -1524,7 +1524,7 @@ public class ProgressBarTest {
         List<String> calls = recordLiveRewinds();
         releasedAt(1000);
         Object next = new Object();
-        ProgressBar.scrubberSeek(next);
+        ProgressBar.scrubberSeek(next, 100);
         assertFalse(ProgressBar.liveSeekRefused(1, next, "player"));
         assertEquals(Collections.singletonList("player true"), calls);
     }

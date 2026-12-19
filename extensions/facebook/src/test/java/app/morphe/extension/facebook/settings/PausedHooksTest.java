@@ -1650,7 +1650,7 @@ public class PausedHooksTest {
     /** A live video's seek request from the reel bar's release, which Facebook skips. */
     private static boolean letsALiveSeekThrough() {
         Object request = new Object();
-        ProgressBar.scrubberSeek(request);
+        ProgressBar.scrubberSeek(request, 100);
         return !ProgressBar.liveSeekRefused(1, request, new Object());
     }
 

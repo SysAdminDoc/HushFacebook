@@ -44,7 +44,7 @@ internal const val LIVE_LATENCY_LOG = "Unable to grootPlayer.setLiveLatencyMode"
 /** The name the params' debug dump gives the live flag, a kept literal. */
 internal const val LIVE_NOW_REPORTED = "isLiveNow"
 
-internal const val SCRUBBER_SEEK = "$PROGRESS_BAR->scrubberSeek(Ljava/lang/Object;)V"
+internal const val SCRUBBER_SEEK = "$PROGRESS_BAR->scrubberSeek(Ljava/lang/Object;I)V"
 internal const val LIVE_SEEK_REFUSED = "$PROGRESS_BAR->liveSeekRefused(ILjava/lang/Object;Ljava/lang/Object;)Z"
 
 /** The extension's stub the patch fills with a call of the player's live latency setter. */
@@ -114,7 +114,14 @@ internal fun MutableMethod.reportsScrubberSeek(request: SeekRequest) {
     val (at, register) = scrubberSeekSite(this, request)
     val next = implementation!!.instructions[at + 1] as BuilderInstruction
     if (next.location.labels.isNotEmpty()) refuseLiveSeek("$definingClass->$name has a jump to just after its seek request")
-    addInstructions(at + 1, "invoke-static/range { v$register .. v$register }, $SCRUBBER_SEEK")
+    // The release converts the bar's scaled progress to milliseconds before building the request.
+    val position = when (val init = implementation!!.instructions[at]) {
+        is RegisterRangeInstruction -> init.startRegister + 2
+        is FiveRegisterInstruction -> init.registerE
+        else -> refuseLiveSeek("$definingClass->$name has no seek position")
+    }
+    if (register > 15 || position > 15) refuseLiveSeek("$definingClass->$name has high seek registers")
+    addInstructions(at + 1, "invoke-static { v$register, v$position }, $SCRUBBER_SEEK")
 }
 
 /**
