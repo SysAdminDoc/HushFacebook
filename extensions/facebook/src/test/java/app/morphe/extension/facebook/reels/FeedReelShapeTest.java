@@ -151,6 +151,23 @@ public class FeedReelShapeTest {
         assertEquals("turning the switch off kept reshaping", FOUR_BY_FIVE, FeedReelShape.videoShape(FOUR_BY_FIVE, REEL), 0d);
     }
 
+    /** #581's slow motion clip shows a square cover before the 9:16 player replaces it. */
+    @Test
+    public void thePreviewAndPlayerReserveTheSameHeightBeforePlayback() {
+        assertEquals(1f, FeedReelShape.previewShape(1f, REEL), 0f);
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        int preview = Math.round(720f / FeedReelShape.previewShape(1f, REEL));
+        assertEquals(1280, preview);
+        assertEquals(FeedReelShape.frameHeight(899, 1280), preview);
+        assertEquals(preview, Math.round(720d / FeedReelShape.videoShape(FOUR_BY_FIVE, REEL)));
+        assertEquals("a tall clip that won't fit", FeedReelShape.videoShape(FOUR_BY_FIVE, 0.25),
+                FeedReelShape.previewShape(1f, 0.25), 1e-6d);
+        assertEquals("unknown media", 1f, FeedReelShape.previewShape(1f, 0d), 0f);
+        assertEquals("landscape", 1f, FeedReelShape.previewShape(1f, 1.7), 0f);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals(1f, FeedReelShape.previewShape(1f, REEL), 0f);
+    }
+
     /**
      * The debug lines give each shape to four places (#581): the exported report blanks a long run
      * of digits as an id, so a reporter's first layout read "video 0.[id omitted]" and its shape was

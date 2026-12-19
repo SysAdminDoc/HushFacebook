@@ -164,6 +164,11 @@ public final class FeedReelShape {
         return Math.min(facebooks, Math.max(video, width / room));
     }
 
+    /** The feed can draw the cover and return before the player's shape clamp runs (#581). */
+    public static float previewShape(float facebooks, double media) {
+        return (float) shownVideoShape(facebooks, media, "Feed video preview");
+    }
+
     /**
      * Injection point, right after the rich video component's shape clamp answers (#581): the shape,
      * width over height, the clamp answered, and the video's own shape read from its media (0 when
@@ -173,6 +178,10 @@ public final class FeedReelShape {
      * render takes are asked about (#688). Answers the shape to use. Never throws.
      */
     public static double videoShape(double facebooks, double media) {
+        return shownVideoShape(facebooks, media, "Feed video");
+    }
+
+    private static double shownVideoShape(double facebooks, double media, String label) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             HookStatus.bound(FamilyNames.REEL_DECLUTTER, VIDEO_HOOK);
@@ -181,7 +190,7 @@ public final class FeedReelShape {
             double shown = taller(facebooks, media, screen.widthPixels, room(screen));
             if (shown != facebooks) {
                 HookStatus.counted(FamilyNames.REEL_DECLUTTER, VIDEO_KEPT);
-                Logger.printDebug(() -> "Feed video: Facebook " + ReelFill.shape(facebooks) + ", video "
+                Logger.printDebug(() -> label + ": Facebook " + ReelFill.shape(facebooks) + ", video "
                         + ReelFill.shape(media) + ", shown " + ReelFill.shape(shown));
             }
             return shown;

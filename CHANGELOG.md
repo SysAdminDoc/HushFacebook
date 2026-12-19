@@ -67,6 +67,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Fixed
 * `Default playback quality` recognizes tracks like `720p60` when a video or live stream lists its frame rate. (#722)
 
+* With `Show feed reels uncropped` on, the preview of a tall feed video uses the player's shape. A square preview could push the next post down as the video started. (#581)
 * Hiding story credits also hides the music line that can appear between the name and the time. (#726)
 * If a video story is waiting for you to press play, tapping the profile photo again can now open the photo menu. (#651)
 * Reels that open while settings are loading pick up your text size once it's ready. The dark box behind a reel's name no longer stretches to the edge of the row beside a profile picture. (#706)
