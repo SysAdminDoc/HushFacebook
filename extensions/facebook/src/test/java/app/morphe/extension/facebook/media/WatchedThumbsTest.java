@@ -154,9 +154,14 @@ public class WatchedThumbsTest {
             RecentlyWatched.Entry story = entry(RecentlyWatched.STORY, "s");
             WatchedThumbs.takeFrame(story, () -> true);
             assertNotNull(WatchedThumbs.of(context, story));
-            photo.setAlpha(0);
-            assertNull(WatchedThumbs.largest(screen, true));
-            photo.setAlpha(1);
+            photo.setImageAlpha(0);
+            assertNull("the picture is transparent", WatchedThumbs.largest(screen, true));
+            photo.setImageAlpha(255);
+            assertSame(photo, WatchedThumbs.largest(screen, true));
+            photo.setAlpha(0f);
+            assertNull("the whole view is transparent", WatchedThumbs.largest(screen, true));
+            photo.setAlpha(1f);
+            assertSame(photo, WatchedThumbs.largest(screen, true));
             WatchedThumbsForTests.deleteAll(context);
             activity.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
             WatchedThumbs.takeFrame(story, () -> true);

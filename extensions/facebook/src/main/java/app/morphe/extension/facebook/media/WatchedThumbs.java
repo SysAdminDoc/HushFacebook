@@ -256,7 +256,8 @@ public final class WatchedThumbs {
     static View largest(@Nullable View view, boolean photo) {
         if (view == null || view.getVisibility() != View.VISIBLE || view.getAlpha() == 0 || !view.isShown()) return null;
         View best = null;
-        if (photo ? view instanceof ImageView && ((ImageView) view).getDrawable() != null
+        if (photo ? view instanceof ImageView && ((ImageView) view).getImageAlpha() != 0
+                && ((ImageView) view).getDrawable() != null && ((ImageView) view).getDrawable().getAlpha() != 0
                 : view instanceof TextureView || view instanceof SurfaceView) {
             Rect visible = new Rect();
             if (view.getGlobalVisibleRect(visible) && visible.width() >= SMALLEST_SURFACE_PX
