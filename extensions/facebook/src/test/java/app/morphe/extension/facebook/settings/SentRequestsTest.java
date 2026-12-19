@@ -300,6 +300,28 @@ public class SentRequestsTest {
         assertTrue(taps.isEmpty());
     }
 
+    @Test public void theLastReviewedCancelStillRunsWhenTheFirstButtonDisablesItself() {
+        screen("Sent friend requests");
+        row("Alpha", "Cancel");
+        row("Beta", "Cancel");
+        startAll();
+        waitMs(BulkDelete.PACE_MS);
+        assertEquals(Arrays.asList("Alpha"), taps);
+        waitMs(BulkDelete.PACE_MS);
+        assertEquals(Arrays.asList("Alpha", "Beta"), taps);
+    }
+
+    @Test public void aDescriptionAloneCannotEstablishAStableRecipient() {
+        screen("Sent requests");
+        Button button = row("Alpha", "Cancel request");
+        LinearLayout parent = (LinearLayout) button.getParent();
+        parent.removeViewAt(0);
+        View picture = new View(activity);
+        picture.setContentDescription("Alpha");
+        parent.addView(picture, 0, new LinearLayout.LayoutParams(72, 32));
+        assertNull(show());
+    }
+
     @Test public void aSearchPanelsCancelButtonIsNotASentRequest() {
         screen("Sent requests");
         row("Search", "Cancel");

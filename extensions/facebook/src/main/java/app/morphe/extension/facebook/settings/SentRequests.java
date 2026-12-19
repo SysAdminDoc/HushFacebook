@@ -316,16 +316,16 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
         }
         if (headers != 1) return Collections.emptyList();
         // A lone "Cancel" can dismiss an inline dialog or search. Require a repeated
-        // list of matching request rows directly under the outgoing page's heading.
+        // list of matching request rows directly under the outgoing page's heading at review.
+        // An earlier cancellation may leave just one of those exact reviewed views enabled.
         for (Request row : rows) {
             if (!row.command.equals("cancel")) continue;
             for (Request other : rows) {
                 if (!other.command.equals(row.command) || other.action.getClass() != row.action.getClass()
                         || other.label.getClass() != row.label.getClass()) return Collections.emptyList();
             }
-            if (rows.size() < 2 || row.action.getParent() != row.label.getParent()
+            if ((selected.isEmpty() && rows.size() < 2) || row.action.getParent() != row.label.getParent()
                     || row.label.getParent().getParent() != header.getParent()
-                    || row.label instanceof android.widget.EditText
                     || row.name.equalsIgnoreCase("Search")) return Collections.emptyList();
         }
         return rows;
@@ -351,7 +351,8 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
     }
 
     private Request request(View button, String command, boolean reviewing) {
-        if (!button.isClickable() || !button.hasOnClickListeners()) return null;
+        if (!(button instanceof TextView) || button instanceof android.widget.EditText
+                || !button.isClickable() || !button.hasOnClickListeners()) return null;
         // The nearest group with text besides the action must give one unambiguous recipient.
         for (View parent = button; parent.getParent() instanceof ViewGroup; ) {
             parent = (ViewGroup) parent.getParent();
@@ -361,6 +362,8 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
             if (parts.size() == 1) continue;
             if (parts.size() != 2) return null;
             View label = parts.get(0) == button ? parts.get(1) : parts.get(0);
+            // Only text changes can be watched across review and dispatch.
+            if (!(label instanceof TextView) || label instanceof android.widget.EditText) return null;
             String name = text(label);
             if (!visible(label) || (reviewing && covered(label)) || name.equalsIgnoreCase("Sent requests") || name.equalsIgnoreCase("Sent friend requests")
                     || name.toLowerCase(Locale.ROOT).startsWith("cancel")) return null;
