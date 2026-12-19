@@ -549,6 +549,85 @@ internal fun BytecodePatchContext.hideSongPill() {
         it.name == render.name && it.returnType == render.returnType &&
             it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString)
     }.answerWhen(HIDE_SONG_PILL, "const/4 v0, 0x0")
+    hideInlineStoryCredits()
+}
+
+/**
+ * The native subtitle also puts a song beside the name, before the time (#726). It builds the
+ * spoken song label and the matching attribution span independently of the pill. For a song,
+ * take the builder's own path for a missing attribution. The final formatter can still add a
+ * credit directly from the first link, so give it no link for the same types the chip row drops.
+ */
+private fun BytecodePatchContext.hideInlineStoryCredits() {
+    val holder = classDefByStrings("StoryViewerSubtitleBuilder", StringComparisonType.EQUALS)
+        .singleOrNull { candidate -> candidate.methods.any { holdsString(it, "Playing ") } }
+        ?: refuse("expected the story subtitle builder that names the playing song")
+    val builder = mutableClassDefBy(holder.type)
+    val song = builder.methods.singleOrNull { holdsString(it, "Playing ") && holdsString(it, " by ") }
+        ?: refuse("expected one spoken song credit in the story subtitle")
+    val address = addressed(song)
+    val code = address.values.toList()
+    val offsets = address.keys.toList()
+    fun target(at: Int) = offsets.indexOf(offsets[at] + (code[at] as OffsetInstruction).codeOffset)
+    val playing = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Playing " }
+    val guard = (2 until playing).lastOrNull { i ->
+        val call = (code[i - 2] as? ReferenceInstruction)?.reference as? MethodReference
+        call?.returnType == "Z" && call.parameterTypes.map(CharSequence::toString) == listOf(STORY_CARD) &&
+            code[i - 1].opcode == Opcode.MOVE_RESULT && code[i].opcode == Opcode.IF_EQZ &&
+            (code[i - 1] as OneRegisterInstruction).registerA == (code[i] as OneRegisterInstruction).registerA &&
+            target(i) > playing
+    } ?: refuse("expected the song check before the spoken credit")
+    val span = target(guard)
+    val read = (code.getOrNull(span + 1) as? ReferenceInstruction)?.reference as? MethodReference
+    if (code[span].opcode != Opcode.IF_NEZ || read?.definingClass != STORY_CARD ||
+        code.getOrNull(span + 2)?.opcode != Opcode.MOVE_RESULT_OBJECT || code.getOrNull(span + 3)?.opcode != Opcode.IF_EQZ
+    ) refuse("expected the optional attribution after the spoken credit")
+    val empty = target(span + 3)
+    val keep = target(span)
+    if (empty <= span || keep <= empty) refuse("expected the story's empty attribution path")
+    val present = (code[span] as OneRegisterInstruction).registerA
+    val scratch = song.freeLocalsAt(STORY_VIEWER_CLEANUP_PATCH, guard + 1, 1, listOf(span, empty)).single()
+    song.addInstructionsWithLabels(
+        guard + 1,
+        """
+            invoke-static {}, $HIDE_CREDITS
+            move-result v$scratch
+            if-eqz v$scratch, :music
+            if-nez v$present, :keep
+            goto/16 :empty
+        """.trimIndent(),
+        ExternalLabel("music", song.getInstruction(guard + 1)),
+        ExternalLabel("keep", song.getInstruction(keep)),
+        ExternalLabel("empty", song.getInstruction(empty)),
+    )
+
+    val inline = builder.methods.singleOrNull {
+        it.returnType == "Landroid/text/SpannableStringBuilder;" &&
+            it.parameterTypes.take(3).map(CharSequence::toString) ==
+            listOf(STORY_CARD, "Ljava/lang/CharSequence;", "Ljava/lang/String;")
+    } ?: refuse("expected one inline story credit formatter")
+    val fields = inline.implementation!!.instructions.toList()
+    val at = (1 until fields.size - 1).firstOrNull { i ->
+        val type = (fields[i] as? ReferenceInstruction)?.reference as? MethodReference
+        fields[i - 1].opcode == Opcode.IF_EQZ && fields[i].opcode == Opcode.INVOKE_INTERFACE &&
+            type?.parameterTypes?.isEmpty() == true && type.returnType.startsWith("L") &&
+            fields[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            (fields[i - 1] as OneRegisterInstruction).registerA == (fields[i] as FiveRegisterInstruction).registerC
+    } ?: refuse("expected the inline credit's type")
+    val link = (fields[at] as FiveRegisterInstruction).registerC
+    val type = (fields[at + 1] as OneRegisterInstruction).registerA
+    if (type > 15 || type == link) refuse("the inline story credit and type need separate low registers")
+    val drop = inline.freeLocalsAt(STORY_VIEWER_CLEANUP_PATCH, at + 2, 1).single()
+    inline.addInstructionsWithLabels(
+        at + 2,
+        """
+            invoke-static { v$type }, $DROP_CREDIT
+            move-result v$drop
+            if-eqz v$drop, :format
+            const/4 v$link, 0x0
+        """.trimIndent(),
+        ExternalLabel("format", inline.getInstruction(at + 2)),
+    )
 }
 
 /** Whether [classDef] is a component with the Subscribe pill's three instance fields and a render. */

@@ -363,8 +363,35 @@ class StoryViewerCleanupFixtureTest {
                 assertEquals("$name: the song pill isn't the chip row's kind of component",
                     component(bundle, CHIP_GROUP).superclass, pill.superclass)
 
-                val context = PatchContexts.of(holders)
+                val builder = FixtureDex.classesHolding(bundle, "StoryViewerSubtitleBuilder").single {
+                    it.methods.any { m -> holdsString(m, "Playing ") }
+                }
+                val context = PatchContexts.of((holders + builder).distinctBy { it.type })
                 context.hideSongPill()
+                val patched = context.mutableClassDefBy(builder.type)
+                val song = patched.methods.single { holdsString(it, "Playing ") }.code()
+                val songQuestion = song.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == HIDE_CREDITS }
+                assertTrue("$name: the inline song still reaches the subtitle", songQuestion > 0)
+                assertEquals(Opcode.IF_EQZ, song[songQuestion - 1].opcode)
+                assertEquals(Opcode.MOVE_RESULT, song[songQuestion + 1].opcode)
+                assertEquals(Opcode.IF_EQZ, song[songQuestion + 2].opcode)
+                val inline = patched.methods.single { m ->
+                    m.returnType == "Landroid/text/SpannableStringBuilder;" &&
+                        m.parameterTypes.firstOrNull()?.toString() == "Lcom/facebook/stories/model/StoryCard;" &&
+                        m.code().any { it.opcode == Opcode.INVOKE_STATIC && it.reference() == DROP_CREDIT }
+                }
+                val credit = inline.code()
+                val filter = credit.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == DROP_CREDIT }
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, credit[filter - 1].opcode)
+                assertEquals((credit[filter - 1] as OneRegisterInstruction).registerA,
+                    (credit[filter] as FiveRegisterInstruction).registerC)
+                assertEquals(Opcode.IF_EQZ, credit[filter + 2].opcode)
+                assertEquals("a hidden link must take Facebook's empty path", Opcode.CONST_4, credit[filter + 3].opcode)
+                val formatter = builder.methods.single {
+                    it.name == inline.name && it.parameterTypes == inline.parameterTypes
+                }
+                assertEquals("$name: keep the name and time assembly intact", formatter.code().unpadded(),
+                    credit.filterIndexed { index, _ -> index !in filter..filter + 3 }.unpadded())
                 val code = context.mutableClassDefBy(pill.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1
                 }.code()
