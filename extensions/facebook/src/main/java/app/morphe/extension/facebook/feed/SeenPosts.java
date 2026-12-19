@@ -284,8 +284,11 @@ public final class SeenPosts {
     private static String dwellKey(Object unit, @Nullable String video) {
         if (video != null) {
             String post = PostDetails.string(unit, "id".hashCode());
-            if (post == null || post.isEmpty()) return video;
-            return hash("post:" + post);
+            if (post != null && !post.isEmpty()) return hash("post:" + post);
+            // A wrapper can have a distinct cache id even when its story id is missing. The
+            // optional second-look rule groups copies of a bare reel for its two impressions.
+            if (Settings.SEEN_POSTS_COME_BACK_ONCE.get()) return hash("copies:" + video);
+            return idOf(unit);
         }
         return idOf(unit);
     }

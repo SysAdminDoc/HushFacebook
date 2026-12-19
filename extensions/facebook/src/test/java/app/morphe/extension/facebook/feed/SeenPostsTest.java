@@ -185,6 +185,13 @@ public class SeenPostsTest {
     }
 
     @Test
+    public void aCacheIdAlsoDistinguishesUnplayedVideosWithoutAStoryId() {
+        SeenPosts.seen(video("first", "123456789"));
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(video("first", "123456789")));
+        assertNull(SeenPosts.hideReason(video("second", "123456789")));
+    }
+
+    @Test
     public void aSeenVideoCanComeBackOnceAcrossDifferentCopiesOfItsPost() {
         Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
         SeenPosts.seen(video("first", "123456789"));
