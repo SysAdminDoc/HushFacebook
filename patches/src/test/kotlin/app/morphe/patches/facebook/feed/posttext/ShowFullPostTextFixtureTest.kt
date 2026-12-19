@@ -304,9 +304,53 @@ class ShowFullPostTextFixtureTest {
                 assertEquals("$name: the size goes onto the text right after it's boxed", listOf("Ljava/lang/Float;"),
                     setter.parameterTypes.map(CharSequence::toString))
                 assertEquals(boxedSize, passed(sizerOriginal[sizeSet]).getOrNull(1))
+                // A short text post in the immersive look (discussion #639, 2026-12-18): its component (589
+                // `LX/0VF1;`, 590 arm64 `LX/0HZm;`) sizes a post under 164 characters by a headline style and
+                // a longer one by BODY_3, each loaded right before the call that sizes by it. Read here off
+                // the stock code, the style enum's names from its initializer.
+                val textPosts = FixtureDex.classesHolding(bundle, IMMERSIVE_TEXT_POST)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
+                assertEquals("$name: the immersive text post's component", 1, textPosts.size)
+                val textPost = textPosts.single()
+                val selfTypedLoads = textPost.methods.associateWith { method ->
+                    val code = method.implementation?.instructions?.toList().orEmpty()
+                    code.indices.filter { at ->
+                        val call = code.getOrNull(at + 1) as? ReferenceInstruction
+                        code[at].opcode == Opcode.SGET_OBJECT &&
+                            ((code[at] as ReferenceInstruction).reference as FieldReference).let { it.type == it.definingClass } &&
+                            (call?.reference as? MethodReference)?.returnType == "F" &&
+                            (code[at] as OneRegisterInstruction).registerA in passed(code[at + 1])
+                    }
+                }.filterValues { it.isNotEmpty() }
+                fun loadedType(method: Method, at: Int) = ((method.code()[at] as ReferenceInstruction).reference as FieldReference).type
+                val loadedTypes = selfTypedLoads.flatMap { (method, loads) -> loads.map { loadedType(method, it) } }.toSet()
+                // 590 loads its size tokens into their own sizer the same way; only the enum naming BODY_3 is the style set.
+                val styleSets = FixtureDex.classes(bundle, loadedTypes).values.filter { set ->
+                    AccessFlags.ENUM.isSet(set.accessFlags) && set.methods.any { it.name == "<clinit>" && loadsString(it, BODY_STYLE) }
+                }
+                assertEquals("$name: the text post's style sets among $loadedTypes", 1, styleSets.size)
+                val styleEnum = styleSets.single()
+                val styleLoads = selfTypedLoads.mapValues { (method, loads) -> loads.filter { loadedType(method, it) == styleEnum.type } }
+                    .filterValues { it.isNotEmpty() }
+                // Each constant's name, from the string its initializer loads before it stores the constant.
+                val styleNames = mutableMapOf<String, String>()
+                var lastName: String? = null
+                for (instruction in styleEnum.methods.single { it.name == "<clinit>" }.code()) {
+                    val reference = (instruction as? ReferenceInstruction)?.reference
+                    if (reference is StringReference) lastName = reference.string
+                    if (instruction.opcode == Opcode.SPUT_OBJECT && reference is FieldReference && reference.type == styleEnum.type) {
+                        lastName?.let { styleNames[reference.name] = it }
+                    }
+                }
+                val loadedStyles = styleLoads.flatMap { (method, loads) ->
+                    loads.map { styleNames[((method.code()[it] as ReferenceInstruction).reference as FieldReference).name] }
+                }
+                assertTrue("$name: the short text post's headline style isn't loaded into a sizer: $loadedStyles",
+                    loadedStyles.any { it?.startsWith("HEADLINE") == true })
+                assertTrue("$name: the long text post's body style isn't loaded into a sizer: $loadedStyles", "BODY_3" in loadedStyles)
                 val classes = FixtureDex.classes(bundle, foldTypes(found) + cut.method.definingClass + captionTypes(bundle, found) +
                     askers.map { it.definingClass } + listOfNotNull(wrapper?.definingClass) + styled.single().definingClass +
-                    immersiveText.definingClass + backgroundSizer.definingClass)
+                    immersiveText.definingClass + backgroundSizer.definingClass + textPost.type + styleEnum.type)
 
                 // Negative control: without the state class that flips it, no caption state is taken.
                 val stateless = PatchContexts.of(classes.filterKeys { it !in states }.values.toList())
@@ -370,6 +414,28 @@ class ShowFullPostTextFixtureTest {
                 assertEquals("$name: jumps onto the colored background size's hook", jumpsInto(sizerOriginal, sizeSet),
                     jumpsInto(sizerPatched, sizeSet))
                 assertEquals("$name: jumps past the colored background size's hook", 0, jumpsInto(sizerPatched, sizeSet + 2))
+
+                // Each style the text post loads into a sizer goes through the extension before it's sized.
+                for ((method, loads) in styleLoads) {
+                    val stock = method.code()
+                    val patched = context.mutableClassDefBy(textPost.type).methods.single {
+                        it.name == method.name && it.parameterTypes == method.parameterTypes
+                    }.code()
+                    assertEquals("$name: ${method.name}: three instructions per style", stock.size + 3 * loads.size, patched.size)
+                    loads.forEachIndexed { done, load ->
+                        val at = load + 3 * done
+                        val register = (stock[load] as OneRegisterInstruction).registerA
+                        assertEquals("$name: ${method.name}: the style is loaded", stock[load].opcode, patched[at].opcode)
+                        assertTrue("$name: ${method.name}: a short text post's style isn't made plain, so it keeps its big text",
+                            patched[at + 1].names(PLAIN_TEXT_POST_STYLE))
+                        assertEquals(listOf(register), passed(patched[at + 1]))
+                        assertEquals(Opcode.MOVE_RESULT_OBJECT to register,
+                            patched[at + 2].opcode to (patched[at + 2] as OneRegisterInstruction).registerA)
+                        assertEquals(Opcode.CHECK_CAST to styleEnum.type,
+                            patched[at + 3].opcode to (patched[at + 3] as ReferenceInstruction).reference.toString())
+                        assertEquals("$name: ${method.name}: the style is sized right after", kind(stock[load + 1]), kind(patched[at + 4]))
+                    }
+                }
 
                 // A reel caption's first "expanded" goes through the extension right after the prop is read.
                 val captionPatched = context.mutableClassDefBy(caption.method.definingClass).methods.single {

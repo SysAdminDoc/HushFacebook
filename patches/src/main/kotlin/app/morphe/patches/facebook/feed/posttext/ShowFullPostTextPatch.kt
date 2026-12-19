@@ -9,6 +9,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.ads.sponsoredsearch.enumConstantFields
@@ -317,6 +319,7 @@ val showFullPostTextPatch = patch(
         addPlainText(builder)
         addPlainSize()
         addPlainBackgroundSize()
+        addPlainTextPostStyle()
         enableStatus("fullPostText")
     }
 }
@@ -503,6 +506,97 @@ internal fun BytecodePatchContext.addPlainBackgroundSize() {
             move-result-object v${size.register}
         """,
     )
+}
+
+/** The name Facebook's component for a text post in its immersive look gives itself. */
+internal const val IMMERSIVE_TEXT_POST = "FDSImmersivePostTextPost"
+internal const val PLAIN_TEXT_POST_STYLE = "$FULL_POST_TEXT->plainTextPostStyle(Ljava/lang/Object;)Ljava/lang/Object;"
+/** Facebook's body text style, by the name its style set keeps. */
+internal const val BODY_STYLE = "BODY_3"
+
+/** Where a text post's style is loaded into the call that sizes the text by it: [index] loads it into [register], of [type]. */
+internal class TextPostStyle(val index: Int, val register: Int, val type: String)
+
+/** The registers [instruction] passes to its call, in order. */
+internal fun passedRegisters(instruction: Instruction): List<Int> = when (instruction) {
+    is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+        instruction.registerF, instruction.registerG).take(instruction.registerCount)
+    is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
+    else -> emptyList()
+}
+
+/**
+ * Where [method] loads a text style straight into the call that sizes a text by it: a static field
+ * of a style set of its own type ([isEnum]) read with sget-object, and right after it a call returning a
+ * float that takes that type and is handed the register. Facebook's immersive text post (589
+ * `LX/0VF1;`, 590 arm64 `LX/0HZm;`) loads its headline style there for a post under 164 characters
+ * and its body style for a longer one (590 hands both to its own static `A07`, 589 sizes the
+ * headline inline with `LX/02Lk;->A05` and the body in its static `A07`).
+ */
+internal fun textPostStyles(method: Method, isEnum: (String) -> Boolean): List<TextPostStyle> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.mapNotNull { at ->
+        if (code[at].opcode != Opcode.SGET_OBJECT) return@mapNotNull null
+        val field = (code[at] as ReferenceInstruction).reference as FieldReference
+        if (field.definingClass != field.type || !isEnum(field.type)) return@mapNotNull null
+        val register = (code[at] as OneRegisterInstruction).registerA
+        val call = code.getOrNull(at + 1) ?: return@mapNotNull null
+        val sizer = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        if (sizer.returnType != "F" || sizer.parameterTypes.none { it.toString() == field.type }) return@mapNotNull null
+        if (register !in passedRegisters(call)) return@mapNotNull null
+        TextPostStyle(at, register, field.type)
+    }
+}
+
+/**
+ * Plain post text's style for a short text post in Facebook's immersive look (discussion #639,
+ * 2026-12-18): the immersive post draws its text part with the component naming itself
+ * [IMMERSIVE_TEXT_POST], which sizes a post under 164 characters by a headline style, big and bold.
+ * Each style it loads goes through the extension right before it's sized, and the extension answers
+ * the body style for a headline one, the style the same component gives a longer post.
+ */
+internal fun BytecodePatchContext.addPlainTextPostStyle() {
+    val components = mutableListOf<ClassDef>()
+    classDefForEachReferencing(strings = listOf(IMMERSIVE_TEXT_POST)) { classDef ->
+        if (!classDef.type.startsWith(EXTENSION_CLASSES)) components += classDef
+    }
+    val component = components.distinctBy { it.type }.singleOrNull()
+    if (component == null) {
+        patchLog.warning("$PATCH: found ${components.size} components naming \"$IMMERSIVE_TEXT_POST\", " +
+            "so Plain post text leaves a short text post in its big text")
+        return
+    }
+    val found = component.methods.associateWith { textPostStyles(it, ::isTextStyleSet) }.filterValues { it.isNotEmpty() }
+    if (found.isEmpty()) {
+        patchLog.warning("$PATCH: ${component.type} loads no text style into a sizer, so Plain post text leaves a short " +
+            "text post in its big text")
+        return
+    }
+    plainTextPostStyles(component.type, found)
+}
+
+/** Whether [type] is Facebook's text style set, an enum naming BODY_3, and not the size tokens loaded the same way. */
+private fun isTextStyleSet(type: String) = classDefByOrNull(type)?.let { styles ->
+    AccessFlags.ENUM.isSet(styles.accessFlags) && styles.methods.any { it.name == "<clinit>" && loadsString(it, BODY_STYLE) }
+} == true
+
+/** Sends each style [found] in [component]'s methods through the extension right after it's loaded. */
+private fun plainTextPostStyles(component: String, found: Map<Method, List<TextPostStyle>>) {
+    val mutable = mutableClassDefBy(component)
+    for ((method, styles) in found) {
+        val patched = mutable.findMutableMethodOf(method)
+        // From the last to the first, so each index still points at its own load.
+        for (style in styles.sortedByDescending { it.index }) {
+            patched.addInstructions(
+                style.index + 1,
+                """
+                    invoke-static/range { v${style.register} .. v${style.register} }, $PLAIN_TEXT_POST_STYLE
+                    move-result-object v${style.register}
+                    check-cast v${style.register}, ${style.type}
+                """,
+            )
+        }
+    }
 }
 
 /**

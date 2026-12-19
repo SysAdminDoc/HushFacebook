@@ -83,6 +83,12 @@ public final class FullPostText {
      * post text's size, and its count.
      */
     static final String PLAIN_BACKGROUND_SIZE = "colored background post size made plain";
+    /** Counted each time a short text post's headline style is swapped for the body style (discussion #639). */
+    static final String PLAIN_TEXT_POST = "text post style made plain";
+    /** The start of the names of Facebook's headline text styles, the big one a short text post gets. */
+    static final String HEADLINE_STYLES = "HEADLINE";
+    /** Facebook's text style for the same post when its text is long, kept by name in its style set. */
+    static final String BODY_STYLE = "BODY_3";
 
     /** The key a story's id is cached under on its GraphQL model (Facebook's own truncation map reads it, 585). */
     static final int STORY_ID = 0xe6297af8;
@@ -112,6 +118,7 @@ public final class FullPostText {
     private static volatile boolean plainSizeLogged;
 
     private static volatile boolean plainBackgroundLogged;
+    private static volatile boolean plainTextPostLogged;
 
     private FullPostText() {
     }
@@ -303,6 +310,40 @@ public final class FullPostText {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAIN_BACKGROUND_SIZE, failure);
             return size;
+        }
+    }
+
+    /**
+     * The hook on the text style a text post drawn by Facebook's immersive component is sized by,
+     * right after it's loaded (discussion #639, 589 and 590). Facebook gives a post under 164
+     * characters a headline style, big and bold, and a longer one {@link #BODY_STYLE}. With Plain post
+     * text on, a headline style answers the body style of the same set, so a short post reads at the
+     * size every other post has. Off, for any other style, or a set without the body style, the style
+     * itself comes back.
+     */
+    @Nullable
+    public static Object plainTextPostStyle(@Nullable Object style) {
+        try {
+            HookStatus.bound(FAMILY, PLAIN_TEXT_POST);
+            if (!(style instanceof Enum) || !((Enum<?>) style).name().startsWith(HEADLINE_STYLES)
+                    || !Utils.settingsReady() || !Settings.PLAIN_POST_TEXT.get()) {
+                return style;
+            }
+            for (Object kind : ((Enum<?>) style).getDeclaringClass().getEnumConstants()) {
+                if (!BODY_STYLE.equals(((Enum<?>) kind).name())) continue;
+                HookStatus.invoked(FAMILY);
+                HookStatus.counted(FAMILY, PLAIN_TEXT_POST);
+                if (!plainTextPostLogged) {
+                    plainTextPostLogged = true;
+                    Logger.printDebug(() -> "Full post text: a short text post shows in the body style, not "
+                            + ((Enum<?>) style).name());
+                }
+                return kind;
+            }
+            return style;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAIN_TEXT_POST, failure);
+            return style;
         }
     }
 
