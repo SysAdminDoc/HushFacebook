@@ -1022,6 +1022,8 @@ public final class TranslucentBars {
         private final Rect stripBox = new Rect();
         /** How much of its own alpha the strip keeps over the feed this frame, of 255, or -1 while the feed doesn't run behind it. */
         private int stripKept = -1;
+        /** A fixed header never slides over the feed. Only follow one we've seen move away. */
+        private boolean headerSlides;
         /** The main screen these bars are on, which says the tab it shows, or none known. */
         WeakReference<Activity> screen = new WeakReference<>(null);
         /** Whether the main screen showed Home at the last read, and when to read it again. */
@@ -1208,6 +1210,7 @@ public final class TranslucentBars {
                 reach.retreat();
                 releaseStrip();
                 stripKept = -1;
+                headerSlides = false;
                 // A feed Facebook put back is tried again after its rest, still Home or not.
                 if (strip != null && now < reach.restsUntil) retryAfter(reach.restsUntil - now);
                 return;
@@ -1221,6 +1224,21 @@ public final class TranslucentBars {
             stripBox.set(rowTop[0], rowTop[1], rowTop[0] + strip.getWidth(), rowTop[1] + strip.getHeight());
             float under = list instanceof ViewGroup ? rowsUnder((ViewGroup) list, stripBox, rowTop) : -1f;
             int kept = Math.round(base + (255 - base) * (1f - Math.max(0f, under)));
+            // The posts can still be under the clock when the opaque header slides back in.
+            // Match the part of that header in view without moving the list or changing glass bars.
+            if (!on()) {
+                if (bar == null) {
+                    headerSlides = true;
+                } else {
+                    bar.getLocationInWindow(rowTop);
+                    int hidden = Math.max(0, reach.panelTop - rowTop[1]);
+                    if (hidden > 0) headerSlides = true;
+                    if (headerSlides) {
+                        float shown = Math.max(0f, 1f - (float) hidden / bar.getHeight());
+                        kept = Math.max(kept, Math.round(255 * shown * bar.getAlpha()));
+                    }
+                }
+            }
             stripKept = kept;
             Drawable background = strip.getBackground();
             if (frosted) {
@@ -1759,6 +1777,7 @@ public final class TranslucentBars {
             reach.retreat();
             releaseStrip();
             stripKept = -1;
+            headerSlides = false;
         }
 
         /** Every fill gets Facebook's alpha back and the frost goes. Stretched pages stay stretched. */

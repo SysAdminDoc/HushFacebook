@@ -443,6 +443,29 @@ public class FeedReachTest {
     }
 
     @Test
+    public void returningOpaqueHeaderCoversTheClockEvenWithPostsBehindIt() {
+        Settings.FEED_BEHIND_STATUS_BAR.save(true);
+        TranslucentBars.Bars bars = bars();
+        bars.update();
+        layout();
+        row.offsetTopAndBottom(-(STATUS + TOP + STATUS));
+        topHolder.setTranslationY(-TOP);
+        bars.update();
+        assertEquals(0, alpha(strip));
+
+        topHolder.setTranslationY(-TOP / 2f);
+        bars.update();
+        assertEquals(128, alpha(strip), 1);
+        topHolder.setTranslationY(0);
+        bars.update();
+        assertEquals("the header is back but the feed still shows behind the clock", 255, alpha(strip));
+        assertEquals("the feed stays put", -STATUS, margin(wrap));
+        topHolder.setTranslationY(-TOP);
+        bars.update();
+        assertEquals(0, alpha(strip));
+    }
+
+    @Test
     public void withSeeThroughBarsTheStripIsFrostedFromThePostsBehindIt() {
         Settings.FEED_BEHIND_STATUS_BAR.save(true);
         Settings.TRANSLUCENT_BARS.save(true);
