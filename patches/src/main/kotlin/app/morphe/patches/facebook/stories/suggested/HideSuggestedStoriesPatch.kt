@@ -12,12 +12,14 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.followinghome.FEED_QUERY_INNER
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.resignedtrust.FB_USER_SESSION
 import app.morphe.patches.facebook.misc.resignedtrust.sessionLookup
@@ -128,9 +130,44 @@ val hideSuggestedStoriesPatch = patch(
         pageShortTrays(trayPagingAnchors())
         endRowsWithoutStuckPlaceholders()
         hookPromptCardSkips()
+        watchFeedRefresh()
         hideCreateStoryTile()
         enableStatus("suggestedStories")
     }
+}
+
+/**
+ * The existing feed query hook sees the request before Home receives its new Stories tray (#715).
+ * 589 through 591 pass FetchFeedParams first. Its fetch cause is the one enum below, also used
+ * for prefetch and scrolling. Keep the tray filter usable on a build with a different query.
+ */
+private fun BytecodePatchContext.watchFeedRefresh() {
+    val params = "Lcom/facebook/api/feed/model/FetchFeedParams;"
+    val causes = listOf("PULL_TO_REFRESH", "AUTO_REFRESH", "PREFETCH")
+    val cause = classDefByOrNull(params)?.instanceFields?.singleOrNull { field ->
+        field.type.startsWith("L") && classDefByOrNull(field.type)?.let { isEnumNaming(it, causes) } == true
+    } ?: return
+    val query = classDefByStrings(FEED_QUERY_INNER, StringComparisonType.EQUALS)
+        .flatMap { it.methods }
+        .singleOrNull { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.firstOrNull()?.toString() == params &&
+                holdsString(method, FEED_QUERY_INNER) && method.localRegisterCount() > 0
+        } ?: return
+    val parameters = query.parameterTypes.map { it.toString() }
+    val method = mutableClassDefBy(query.definingClass).methods.single {
+        it.name == query.name && it.returnType == query.returnType && it.parameterTypes.map { p -> p.toString() } == parameters
+    }
+    method.addInstructions(
+        0,
+        """
+            move-object/from16 v0, p1
+            if-eqz v0, :feed_query
+            iget-object v0, v0, $params->${cause.name}:${cause.type}
+            invoke-static { v0 }, $SUGGESTED_STORIES->feedRequested(Ljava/lang/Object;)V
+            :feed_query
+            nop
+        """,
+    )
 }
 
 /**

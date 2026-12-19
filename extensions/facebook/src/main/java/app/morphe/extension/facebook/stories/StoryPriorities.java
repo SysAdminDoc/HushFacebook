@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
@@ -29,6 +30,36 @@ public final class StoryPriorities {
     private static final int UNRANKED = 11;
     private static final Map<String, String> recent = new LinkedHashMap<>();
     private static String account;
+
+    // The same parser also gets partial pages and single-story feed units. Remember only ids and
+    // arrival order, so a short answer never removes the places of the other visible tiles (#715).
+    private static final Map<String, Integer> arrivals = new LinkedHashMap<>();
+    private static String trayViewer;
+    private static int sequence;
+
+    static synchronized void forgetOrder() {
+        arrivals.clear();
+        trayViewer = null;
+        sequence = 0;
+    }
+
+    private static synchronized List<Integer> positions(String viewer, List<String> owners) {
+        if (!viewer.equals(trayViewer)) {
+            forgetOrder();
+            trayViewer = viewer;
+        }
+        List<Integer> result = new ArrayList<>(owners.size());
+        for (String owner : owners) {
+            Integer place = arrivals.get(owner);
+            if (place == null) {
+                place = sequence++;
+                arrivals.put(owner, place);
+                if (arrivals.size() > 2048) arrivals.remove(arrivals.keySet().iterator().next());
+            }
+            result.add(place);
+        }
+        return result;
+    }
 
     private final String viewer;
     private final SharedPreferences prefs;
@@ -49,12 +80,14 @@ public final class StoryPriorities {
         return n >= 1 && n <= 9 ? n : UNRANKED;
     }
 
-    /** Sort only the slots occupied by other people's stories. Keep ties in Facebook's order. */
+    /** Sort only other people's slots. An explicit priority always wins over arrival order. */
     @Nullable
     ArrayList<Object> order(List<?> tray, SuggestedStories.Buckets access) {
         List<Integer> slots = new ArrayList<>();
         List<Integer> ranks = new ArrayList<>();
-        boolean ordered = true;
+        boolean stable = Settings.KEEP_STORY_ORDER.get();
+        if (!stable) forgetOrder();
+        List<String> owners = new ArrayList<>();
         for (int i = 0; i < tray.size(); i++) {
             Object bucket = tray.get(i);
             try {
@@ -72,19 +105,23 @@ public final class StoryPriorities {
                 if (name instanceof String && !((String) name).trim().isEmpty()) {
                     remember((String) id, (String) name);
                 }
-                if (saved.isEmpty()) continue;
-                int rank = rank(saved.get(id));
-                if (!ranks.isEmpty() && rank < ranks.get(ranks.size() - 1)) ordered = false;
+                if (!stable && saved.isEmpty()) continue;
                 slots.add(i);
-                ranks.add(rank);
+                ranks.add(rank(saved.get(id)));
+                if (stable) owners.add((String) id);
             } catch (RuntimeException failure) {
                 HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "story priority", failure);
             }
         }
-        if (ordered) return null;
+        if (slots.isEmpty()) return null;
+        Comparator<Integer> order = Comparator.comparingInt(ranks::get);
+        if (stable) order = order.thenComparingInt(positions(viewer, owners)::get);
+        int at = 1;
+        while (at < slots.size() && order.compare(at - 1, at) <= 0) at++;
+        if (at >= slots.size()) return null;
         List<Integer> picks = new ArrayList<>();
         for (int i = 0; i < slots.size(); i++) picks.add(i);
-        picks.sort(Comparator.comparingInt(ranks::get));
+        picks.sort(order);
         ArrayList<Object> result = new ArrayList<>(tray);
         for (int i = 0; i < slots.size(); i++) {
             result.set(slots.get(i), tray.get(slots.get(picks.get(i))));

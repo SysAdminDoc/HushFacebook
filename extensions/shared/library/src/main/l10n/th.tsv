@@ -3842,3 +3842,5 @@ On Sent Requests, pick the friend requests to cancel. Facebook gets one cancella
 Cancel selected	ยกเลิกรายการที่เลือก
 Daily cancellation limit reached.	ยกเลิกครบจำนวนที่กำหนดต่อวันแล้ว
 The list changed. Review sent requests again.	รายการเปลี่ยนไป โปรดตรวจสอบคำขอที่ส่งแล้วอีกครั้ง
+Keep story order	คงลำดับสตอรี่
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	สตอรี่ใหม่จะอยู่ท้ายแถวจนกว่าคุณจะดึงหน้าหลักลงเพื่อรีเฟรชหรือเปิด Facebook ใหม่ ลำดับความสำคัญของสตอรี่ที่ตั้งไว้ยังคงใช้ได้

@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.stories;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -33,6 +34,8 @@ import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BaseSettings;
+import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
@@ -68,6 +71,9 @@ public class SuggestedStoriesTest {
         Settings.HIDE_SEEN_STORIES.resetToDefault();
         Settings.SHOW_ONLY_WATCHED_STORIES.resetToDefault();
         Settings.SEEN_STORIES_LAST.resetToDefault();
+        BooleanSetting stable = (BooleanSetting) Setting.getSettingFromPath("hushfacebook_keep_story_order");
+        if (stable != null) stable.resetToDefault();
+        StoryPriorities.forgetOrder();
         SuggestedStoriesForTests.peopleYouMayKnowInBuild(null);
         SuggestedStoriesForTests.viewer = SuggestedStoriesForTests.VIEWER;
         FeedFilterCounters.clear();
@@ -824,6 +830,107 @@ public class SuggestedStoriesTest {
         assertEquals(Arrays.asList(create, self, fresh, card), SuggestedStoriesForTests.keptBuckets(tray));
         assertTrue(counterLine(), counterLine().contains("Last reason: " + SuggestedStories.SEEN + "."));
         assertTrue(counterLine(), counterLine().contains("Removed: " + SuggestedStories.SEEN + " 2."));
+    }
+
+    private static BooleanSetting keepStoryOrder() {
+        BooleanSetting stable = (BooleanSetting) Setting.getSettingFromPath("hushfacebook_keep_story_order");
+        assertNotNull("Keep story order is missing", stable);
+        assertFalse(stable.get());
+        stable.save(true);
+        return stable;
+    }
+
+    /** #715. A background load prepends 100 people with the two visible stories still in the answer. */
+    @Test
+    public void keepStoryOrderAppendsNewcomersUsingOnlyTheLatestBuckets() {
+        Settings.SEEN_STORIES_LAST.save(false);
+        Bucket first = Bucket.of(Type.STORY).postedBy("201");
+        Bucket next = Bucket.of(Type.PAGE_STORY).postedBy("202");
+        Bucket gone = Bucket.of(Type.STORY).postedBy("203");
+        keepStoryOrder();
+        List<Bucket> initial = Arrays.asList(first, gone, next);
+        assertSame(initial, SuggestedStoriesForTests.keptBuckets(initial));
+        List<Bucket> newcomers = new ArrayList<>();
+        for (int i = 0; i < 100; i++) newcomers.add(Bucket.of(Type.STORY).postedBy("55" + i));
+        Bucket fresh = first.named("New name");
+        List<Bucket> background = new ArrayList<>(newcomers);
+        background.add(next);
+        background.add(fresh);
+        List<Bucket> expected = new ArrayList<>(Arrays.asList(fresh, next));
+        expected.addAll(newcomers);
+        assertEquals(expected, SuggestedStoriesForTests.keptBuckets(background));
+        assertSame(expected, SuggestedStoriesForTests.keptBuckets(expected));
+        assertEquals(102, background.size());
+        assertSame(newcomers.get(0), background.get(0));
+    }
+
+    @Test
+    public void keepStoryOrderHonorsPrioritiesReservedSlotsAndWatchedGroups() {
+        Settings.SEEN_STORIES_LAST.save(true);
+        keepStoryOrder();
+        Bucket mine = Bucket.of(Type.STORY).postedBy(SuggestedStoriesForTests.VIEWER);
+        Bucket card = Bucket.of(Type.ADD_TO_STORY).postedBy("201");
+        Bucket a = Bucket.of(Type.STORY).postedBy("201");
+        Bucket b = Bucket.of(Type.STORY).postedBy("202");
+        Bucket c = Bucket.of(Type.PAGE_STORY).postedBy("203");
+        Bucket d = Bucket.of(Type.STORY).postedBy("204").watched();
+        Bucket e = Bucket.of(Type.STORY).postedBy("205").watched();
+        android.content.SharedPreferences ranks = org.robolectric.RuntimeEnvironment.getApplication()
+                .getSharedPreferences("hushfacebook_story_priorities_" + SuggestedStoriesForTests.VIEWER, 0);
+        try {
+            SuggestedStoriesForTests.keptBuckets(Arrays.asList(mine, a, card, b, d, e));
+            ranks.edit().putString("203", "1\nPage").apply();
+            List<Bucket> background = Arrays.asList(mine, e, b, card, a, c, d);
+            assertEquals(Arrays.asList(mine, c, card, a, b, d, e), SuggestedStoriesForTests.keptBuckets(background));
+            Settings.HIDE_SEEN_STORIES.save(true);
+            assertEquals(Arrays.asList(mine, c, card, a, b), SuggestedStoriesForTests.keptBuckets(background));
+        } finally {
+            ranks.edit().clear().apply();
+        }
+    }
+
+    @Test
+    public void keepStoryOrderStartsFreshAcrossAccountsAndAfterOptingOut() {
+        Settings.SEEN_STORIES_LAST.save(false);
+        BooleanSetting stable = keepStoryOrder();
+        Bucket a = Bucket.of(Type.STORY).postedBy("201");
+        Bucket b = Bucket.of(Type.STORY).postedBy("202");
+        List<Bucket> ab = Arrays.asList(a, b);
+        List<Bucket> ba = Arrays.asList(b, a);
+        SuggestedStoriesForTests.keptBuckets(ab);
+        SuggestedStoriesForTests.viewer = "100009";
+        assertSame(ba, SuggestedStoriesForTests.keptBuckets(ba));
+        assertEquals(ba, SuggestedStoriesForTests.keptBuckets(ab));
+        stable.save(false);
+        assertSame(ab, SuggestedStoriesForTests.keptBuckets(ab));
+        stable.save(true);
+        assertSame(ab, SuggestedStoriesForTests.keptBuckets(ab));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(ba, SuggestedStoriesForTests.keptBuckets(ba));
+    }
+
+    private enum FeedCause { PULL_TO_REFRESH, AUTO_REFRESH, SCROLLING, PREFETCH, INITIALIZATION }
+
+    @Test
+    public void keepStoryOrderStartsOverOnManualRefreshAndColdOpenOnly() {
+        Settings.SEEN_STORIES_LAST.save(false);
+        keepStoryOrder();
+        Bucket a = Bucket.of(Type.STORY).postedBy("201");
+        Bucket b = Bucket.of(Type.STORY).postedBy("202");
+        List<Bucket> ab = Arrays.asList(a, b);
+        List<Bucket> ba = Arrays.asList(b, a);
+        SuggestedStoriesForTests.keptBuckets(ab);
+        // The same parser also sees single-story feed units and the next page.
+        SuggestedStoriesForTests.keptBuckets(Collections.singletonList(b));
+        for (FeedCause cause : Arrays.asList(FeedCause.AUTO_REFRESH, FeedCause.SCROLLING, FeedCause.PREFETCH)) {
+            SuggestedStories.feedRequested(cause);
+            assertEquals(ab, SuggestedStoriesForTests.keptBuckets(ba));
+        }
+        SuggestedStories.feedRequested(FeedCause.PULL_TO_REFRESH);
+        assertSame(ba, SuggestedStoriesForTests.keptBuckets(ba));
+        assertEquals(ba, SuggestedStoriesForTests.keptBuckets(ab));
+        SuggestedStories.feedRequested(FeedCause.INITIALIZATION);
+        assertSame(ab, SuggestedStoriesForTests.keptBuckets(ab));
     }
 
     /** #736: sort other people's story slots, never the viewer's own tile or a card in the row. */

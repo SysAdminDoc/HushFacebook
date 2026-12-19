@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* Turn on Keep story order under Stories to stop new arrivals from pushing the stories you were about to open off to the right. Pull to refresh Home for a fresh order. (#715)
 * Under Reels and Watch, `Reel buttons in a row` moves the side buttons above the caption. `Reel buttons in the accent color` colors the icons and counts in either layout. Both start off. (#735)
 * Turn on Copy text with Google Lens in Downloads to read text in a photo or the current frame of a video, including Reels, live videos and Stories. Open the three-dot menu and pick Lens or another app. (#713)
 * Turn on Review sent requests under Privacy, then open Sent Requests to pick which friend requests to cancel. You can select all the visible ones and stop at any time. (#746)

@@ -533,6 +533,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SEEN_STORIES_LAST =
             new BooleanSetting("hushfacebook_seen_stories_last", FALSE);
 
+    /** Keep visible stories in order as background pages arrive (#715). */
+    public static final BooleanSetting KEEP_STORY_ORDER =
+            new BooleanSetting("hushfacebook_keep_story_order", FALSE);
+
     /**
      * The other way round from {@link #HIDE_SEEN_STORIES} (#340): the Stories tray keeps only the
      * buckets you've watched, and Hide seen stories waits while this is on. Off until you turn it on.

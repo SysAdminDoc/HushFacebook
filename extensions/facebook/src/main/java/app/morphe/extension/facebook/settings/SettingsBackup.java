@@ -257,6 +257,7 @@ public final class SettingsBackup {
             Settings.HIDE_PEOPLE_STORIES,
             Settings.HIDE_SEEN_STORIES,
             Settings.SEEN_STORIES_LAST,
+            Settings.KEEP_STORY_ORDER,
             Settings.SHOW_ONLY_WATCHED_STORIES,
             Settings.HIDE_PASSED_STORIES,
             Settings.GRAY_WATCHED_STORIES,

@@ -1068,6 +1068,8 @@ final class FeedPages {
                         L10n.t("Stories you've already watched leave the Stories tray until there's a new one. Applies when "
                                 + "Facebook next loads the tray.")));
                 stories.addPreference(storyPrioritiesRow(page, context));
+                stories.addPreference(toggle(context, Settings.KEEP_STORY_ORDER,
+                        L10n.t("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.")));
                 // Kept, but after the ones you haven't watched (#489).
                 stories.addPreference(toggle(context, Settings.SEEN_STORIES_LAST,
                         L10n.t("Stories you've already watched move to the end of the Stories tray, after the ones you "

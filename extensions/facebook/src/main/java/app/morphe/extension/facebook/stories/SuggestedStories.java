@@ -585,7 +585,11 @@ public final class SuggestedStories {
                     } catch (RuntimeException failure) {
                         HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "reading story priorities", failure);
                     }
+                } else {
+                    StoryPriorities.forgetOrder();
                 }
+            } else {
+                StoryPriorities.forgetOrder();
             }
 
             int moved = 0;
@@ -872,6 +876,20 @@ public final class SuggestedStories {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "story viewer closed", failure);
+        }
+    }
+
+    /** Facebook's own fetch cause distinguishes a deliberate Home refresh from background loads. */
+    public static void feedRequested(@Nullable Object cause) {
+        if (!(cause instanceof Enum)) return;
+        switch (((Enum<?>) cause).name()) {
+            case "PULL_TO_REFRESH":
+            case "TAB_CLICK":
+            case "BADGED_TAB_CLICK":
+            case "BACK_BUTTON_MANUAL":
+            case "INITIALIZATION":
+                StoryPriorities.forgetOrder();
+                break;
         }
     }
 
