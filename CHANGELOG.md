@@ -67,8 +67,12 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * The About your account card and the Search settings box lost their outline too. The search box shows a colored ring only while you're typing in it, like HushGram's.
 
 ### Fixed
-* `Default playback quality` recognizes tracks like `720p60` when a video or live stream lists its frame rate. (#722)
 
+* `Default playback quality` recognizes tracks like `720p60` when a video or live stream lists its frame rate. (#722)
+* With `Open saved videos in the video player` on, the native Saved page now sends the video you tap to Facebook's video player. (#404)
+* With `Tap the bar to seek` on, a tap asks for the exact frame. On some reels playback jumped a couple of seconds behind the spot you tapped.
+* The elapsed time stays clear of the caption even when either one slides sideways during a seek. (#706)
+* Reel buttons follow the caption as it moves. When the row won't fit, the buttons keep your accent color on the side. (#735)
 * With `Show feed reels uncropped` on, the preview of a tall feed video uses the player's shape. A square preview could push the next post down as the video started. (#581)
 * Hiding story credits also hides the music line that can appear between the name and the time. (#726)
 * If a video story is waiting for you to press play, tapping the profile photo again can now open the photo menu. (#651)
@@ -202,10 +206,6 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
-* With `Open saved videos in the video player` on, the native Saved page now sends the video you tap to Facebook's video player. (#404)
-* With `Tap the bar to seek` on, a tap asks for the exact frame. On some reels playback jumped a couple of seconds behind the spot you tapped.
-* The elapsed time stays clear of the caption even when either one slides sideways during a seek. (#706)
-* Reel buttons follow the caption as it moves. When the row won't fit, the buttons keep your accent color on the side. (#735)
 * Restart in Hushfacebook settings no longer hangs on "isn't responding" or drops you on your home screen. Facebook's crash reporter caught the kill a restart ends with and wrote a crash report first. While it did, Facebook started opening again inside the copy that was closing, and the kill took that with it. The restart now ends Facebook from a small helper process the reporter can't catch, before Facebook opens again. (#612)
 * Typing in the Hushfacebook settings search keeps up better, most of all in a language with accents or another alphabet. Each letter got every row's text ready for searching all over again. Now each text is done once. (#612)
 * With `Frosted post menu` on, the feed behind the menu is blurred now, not pixelated. The blur only reached the top half of the screen, so the part behind the menu showed as big square pixels. A low `Blur strength` looked the same way, and now it blurs the menu a little instead. With the blur at 0 the feed shows through sharp. (#641)
