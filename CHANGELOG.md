@@ -53,6 +53,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* With `Picture-in-picture` on, a reel that Facebook's Reels viewer opens without its usual details, as a reel shared in a group can be, floats in the window when you leave Facebook too. Facebook turned the window off for those, so they just stopped. (#715)
 * `Export settings` and `Import settings` open the file picker on a Root Mount install. That kind of install keeps Facebook's own app manifest, which doesn't have the screen the two rows opened the picker from, so they only said they couldn't open the file picker. (#743)
 * A video saved below the quality you picked says so when it's done, with both qualities, like "Saved at 360p, not 1080p". Before, a reel whose player had no better copy to offer saved its 360p file and said only "Saved to", and other saves that fell short just said "in lower quality". The diagnostic report also notes when a reel had nothing but its single file to save, and why a save that tried the better tracks fell back. (#747)
 * `Hide the Marketplace feed` now empties the Local tab too. Its listings under "Suggested near you" kept showing after For you came up empty. Search, the Sell tab and a listing you open stay as they were. (#643)

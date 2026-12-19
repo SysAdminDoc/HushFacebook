@@ -55,6 +55,11 @@ import app.morphe.extension.shared.settings.Setting;
  * window's aspect ratio and turns on Android's auto-enter, so a playing reel shrinks into a window
  * when you leave Facebook.
  *
+ * <p>The Reels viewer arms the window from the data it keeps for the reel on screen, found by the
+ * reel's video id, and turned the window off when it had none, as a reel shared in a group can
+ * open, so those never floated (#715). With the switch on, such a reel is armed by its video id instead
+ * ({@link #armingVideo}).
+ *
  * <p>Facebook arms the window once as the Reels viewer opens, for that one player: it keeps that
  * player going in the window and turns auto-enter off and on as it pauses and plays. A swipe starts
  * the next reel's player without arming again, so the window would open on a frozen reel, or not at
@@ -130,6 +135,9 @@ public final class PictureInPicture {
 
     /** Counted each time Facebook's own change of auto-enter is set aside. */
     static final String SET_ASIDE = "facebook change set aside";
+
+    /** Counted each time the Reels viewer arms the window for a reel it has no data for, by its video id (#715). */
+    static final String NO_REEL_DATA = "reel with no data armed by its video id";
 
     /** Counted each time the window is armed again for the reel a swipe started. */
     static final String REARMED = "armed again for the next reel";
@@ -474,6 +482,46 @@ public final class PictureInPicture {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reels viewer gate", failure);
             return false;
+        }
+    }
+
+    /** The video the Reels viewer's arming step was asked to arm for, on the thread running it. */
+    private static final ThreadLocal<String> askedVideo = new ThreadLocal<>();
+
+    /**
+     * The hook, first thing in the Reels viewer's arming step, with the video id of the reel on
+     * screen that it looks the reel's data up by. Kept for {@link #armingVideo} (#715).
+     */
+    public static void armingFor(@Nullable String video) {
+        try {
+            askedVideo.set(video);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "arming video", failure);
+        }
+    }
+
+    /**
+     * The hook right after the arming step reads the video id out of the reel's data, with that id,
+     * or null when the step found no data for the reel. Facebook keeps the data of the reels its
+     * viewer loads by their video ids, and a reel shared in a group can open there with none, so the
+     * step turned the window off for it and nothing armed it (#715). With the switch on, a reel with
+     * no data is armed with the id the step was asked for, which is what Facebook looks the player up
+     * by, and the step's own code takes a reel with no data as 9:16 and not an ad. Anything else
+     * answers what Facebook read.
+     */
+    @Nullable
+    public static String armingVideo(@Nullable String read) {
+        String asked = askedVideo.get();
+        try {
+            askedVideo.remove();
+            if (read != null || asked == null || asked.isEmpty() || !on()) return read;
+            HookStatus.bound(FAMILY, "arming video");
+            HookStatus.counted(FAMILY, NO_REEL_DATA);
+            Logger.printDebug(() -> "Picture-in-picture: no data for the reel on screen, armed by its video id");
+            return asked;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "arming video", failure);
+            return read;
         }
     }
 

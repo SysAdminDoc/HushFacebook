@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.media;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -110,6 +111,41 @@ public class PictureInPictureTest {
         }
         String line = statusLine();
         assertTrue("the refusal wasn't counted: " + line, line != null && line.contains(PictureInPicture.REFUSED + " 1"));
+    }
+
+    /** #715: a reel the Reels viewer has no data for, like one shared in a group, is armed by the video id its step was asked for. */
+    @Test
+    public void aReelWithNoDataIsArmedByTheVideoIdTheStepWasAskedFor() {
+        assertEquals("a reel with no data wasn't armed by its id", "2041", PictureInPictureForTests.armingVideo("2041", null));
+        assertEquals("Facebook's own read changed", "1960", PictureInPictureForTests.armingVideo("2041", "1960"));
+        assertNull("no id asked for armed something", PictureInPictureForTests.armingVideo(null, null));
+        assertNull("an empty id armed something", PictureInPictureForTests.armingVideo("", null));
+        int was = PictureInPicture.apiLevel;
+        PictureInPicture.apiLevel = Build.VERSION_CODES.S;
+        try {
+            PictureInPicture.armingFor("2041");
+            assertEquals("2041", PictureInPicture.armingVideo(null));
+            assertNull("the id asked for was used twice", PictureInPicture.armingVideo(null));
+        } finally {
+            PictureInPicture.apiLevel = was;
+        }
+        String line = statusLine();
+        assertTrue("the arming wasn't counted twice: " + line, line != null && line.contains(PictureInPicture.NO_REEL_DATA + " 2"));
+    }
+
+    @Test
+    public void offPausedOrBeforeAndroid12AReelWithNoDataStaysFacebooks() {
+        assertNull("Android 11 armed a reel with no data", PictureInPictureForTests.armingVideo(Build.VERSION_CODES.R, "2041", null));
+        Settings.PICTURE_IN_PICTURE.save(false);
+        assertNull("the switch off armed a reel with no data", PictureInPictureForTests.armingVideo("2041", null));
+        Settings.PICTURE_IN_PICTURE.save(true);
+        for (HushfacebookPause.Reason reason : new HushfacebookPause.Reason[] {
+                HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP}) {
+            PauseForTests.pause(reason);
+            assertNull("a Hushfacebook paused by " + reason + " armed a reel with no data",
+                    PictureInPictureForTests.armingVideo("2041", null));
+            PauseForTests.resume();
+        }
     }
 
     @Test

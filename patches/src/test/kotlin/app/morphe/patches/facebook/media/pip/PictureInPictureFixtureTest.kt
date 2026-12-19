@@ -16,6 +16,7 @@ import app.morphe.patches.facebook.media.taptoplay.grootPlays
 import app.morphe.patches.facebook.media.taptoplay.innerPause
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
+import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.reels.VIDEO_COMPLETE_ANCHOR
 import app.morphe.patches.facebook.reels.playerRead
 import app.morphe.patches.facebook.reels.videoCompletes
@@ -408,6 +409,19 @@ class PictureInPictureFixtureTest {
                 for (disarm in disarms) {
                     assertEquals("$name: ${disarm.name}'s first call", DISARMED, patchedOf(disarm).code()[0].call.toString())
                 }
+                // #715: the step hands over the video id it was asked for, and its read of the id from the reel's
+                // data, whose null disarms, goes through the extension before Facebook's null test.
+                val idRead = videoIdRead(arming, disarms)
+                assertNotNull("$name: ${arming.definingClass}->${arming.name} reads no video id on its way to a disarm", idRead)
+                val stepped = patchedOf(arming).code()
+                assertEquals("$name: the step's first call", ARMING_FOR, stepped[0].call.toString())
+                assertEquals("$name: the step hands over its video id", listOf(arming.parameterRegisterNumber(idRead!!.parameter), 1),
+                    listOf((stepped[0] as RegisterRangeInstruction).startRegister, (stepped[0] as RegisterRangeInstruction).registerCount))
+                assertEquals("$name: Facebook's read, one down", armingCode[idRead.at].call.toString(), stepped[idRead.at + 1].call.toString())
+                assertEquals("$name: the read goes through the extension", ARMING_VIDEO, stepped[idRead.at + 3].call.toString())
+                assertEquals("$name: into the read's own register", idRead.register, (stepped[idRead.at + 4] as OneRegisterInstruction).registerA)
+                assertEquals("$name: Facebook's null test after it", Opcode.IF_EQZ, stepped[idRead.at + 5].opcode)
+                assertEquals("$name: the rest of the step", armingCode.size + 3, stepped.size)
                 val paused = patchedOf(pause!!).code()[0]
                 assertEquals("$name: the pause's first call", PLAYER_PAUSED, paused.call.toString())
                 assertEquals("$name: the pause hands over this", pause.localRegisterCount(), (paused as RegisterRangeInstruction).startRegister)

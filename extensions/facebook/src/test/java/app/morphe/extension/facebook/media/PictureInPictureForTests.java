@@ -146,6 +146,27 @@ public final class PictureInPictureForTests {
         }
     }
 
+    /** What the Reels viewer's arming step reads as the reel's video id, [read], becomes when it was asked to arm for [asked], on Android 12. */
+    public static String armingVideo(String asked, String read) {
+        return armingVideo(Build.VERSION_CODES.S, asked, read);
+    }
+
+    /** Whether a reel the Reels viewer has no data for is armed by the video id its step was asked for, on Android 12 (#715). */
+    public static boolean armsAReelWithNoData() {
+        return "2041".equals(armingVideo("2041", null));
+    }
+
+    static String armingVideo(int apiLevel, String asked, String read) {
+        int was = PictureInPicture.apiLevel;
+        PictureInPicture.apiLevel = apiLevel;
+        try {
+            PictureInPicture.armingFor(asked);
+            return PictureInPicture.armingVideo(read);
+        } finally {
+            PictureInPicture.apiLevel = was;
+        }
+    }
+
     static boolean surfaceAllows(int apiLevel) {
         int was = PictureInPicture.apiLevel;
         PictureInPicture.apiLevel = apiLevel;

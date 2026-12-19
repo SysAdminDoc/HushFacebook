@@ -1469,12 +1469,13 @@ public class PausedHooksTest {
                     }
                 }, android.view.HapticFeedbackConstants.LONG_PRESS)));
         // ReelsPipUtil's check and the Reels viewer's gate say yes on Android 12 with the phone's feature,
-        // and so do the Watch viewer's flag and the Video tab's copy of the gate and its flag.
+        // and so do the Watch viewer's flag and the Video tab's copy of the gate and its flag. A reel the
+        // viewer has no data for is armed by its video id.
         probes.put(PatchFamily.PICTURE_IN_PICTURE, Arrays.asList(
                 PictureInPictureForTests::allowsWithTheFeature, PictureInPictureForTests::surfaceAllows,
                 PictureInPictureForTests::immersiveAllows, PictureInPictureForTests::homeGateAllows,
                 PictureInPictureForTests::homeFlagAllows, PictureInPictureForTests::offersTheMenuRow,
-                PictureInPictureForTests::offersTheButton));
+                PictureInPictureForTests::offersTheButton, PictureInPictureForTests::armsAReelWithNoData));
         // A video you started keeps going when its manager asks about the pause as you leave.
         probes.put(PatchFamily.BACKGROUND_PLAY, Collections.singletonList(BackgroundPlayForTests::continuesAVideoYouStarted));
         // An HDR window comes out in the default colour mode, a headroom as none, the screen

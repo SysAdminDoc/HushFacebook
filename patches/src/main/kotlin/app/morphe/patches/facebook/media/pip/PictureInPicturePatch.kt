@@ -30,6 +30,7 @@ import app.morphe.patches.facebook.media.taptoplay.innerPause
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
+import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
@@ -46,6 +47,7 @@ import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -82,6 +84,12 @@ internal const val ALLOWED = "$PICTURE_IN_PICTURE->allowed($ACTIVITY)Z"
 internal const val REFUSED = "$PICTURE_IN_PICTURE->refused()Z"
 
 internal const val SURFACE_ALLOWED = "$PICTURE_IN_PICTURE->surfaceAllowed()Z"
+
+/** The extension's hook first in the Reels viewer's arming step, handed the video id it arms for (#715). */
+internal const val ARMING_FOR = "$PICTURE_IN_PICTURE->armingFor(Ljava/lang/String;)V"
+
+/** The extension's answer for the video id the arming step read from the reel's data, null with none (#715). */
+internal const val ARMING_VIDEO = "$PICTURE_IN_PICTURE->armingVideo(Ljava/lang/String;)Ljava/lang/String;"
 
 internal const val WIDE_FITS = "$PICTURE_IN_PICTURE->wideFits(I)Z"
 
@@ -166,6 +174,15 @@ internal const val SHOWN_AGAIN = "$PICTURE_IN_PICTURE->shownAgain(${VIEW}I)V"
  * in already declare picture-in-picture in Facebook's manifest. With the switch off the check says
  * no: Facebook turns the window on by itself for some accounts, from a server flag or a switch in
  * its own Media settings, and every arming asks the check first (#252, #256).
+ *
+ * The arming step (590 arm64 `LX/06sy;->A02`, its only caller the Reels viewer's fragment) is handed
+ * the video id of the reel on screen, looks that reel's data up by it in the viewer's map of the
+ * data it loaded (`LX/06Rd;->A00`), and reads the video id back out of the data (`LX/04CJ;->A08`).
+ * With no data that read is null and the step disarms, so a reel the viewer has no data for, as a
+ * reel shared in a group can open, never floated (#715). The rest of the step already takes a reel
+ * with no data: its ad checks answer no and its shape is 9:16. The extension is handed the id first
+ * thing in the step and answers the read after it, the step's own id where the read is null
+ * ([videoIdRead]), so the player for that id is armed.
  *
  * Facebook arms the window once as the viewer opens, and turns auto-enter off and on as that one
  * player pauses and plays, through a runnable ReelsPipUtil posts (581 `LX/Ciq;`). A swipe pauses
@@ -284,6 +301,12 @@ val pictureInPicturePatch = patch(
         val home = findHome(check, gate, disarms)
         applyPipCheck(check)
         applySurfaceGate(gate)
+        // A reel the viewer has no data for, like one shared in a group, arms by its video id (#715).
+        try {
+            applyArmingVideo(step, videoIdRead(step, disarms) ?: refuse("${step.definingClass}->${step.name} reads no video id on its way to a disarm"))
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a reel the Reels viewer has no data for, like one shared in a group, opens no window.")
+        }
         // Landscape reels in a square window (#418); without both hooks they open none, as Facebook
         // has them, since a wide window brings Facebook's video modal up over it.
         try {
@@ -473,6 +496,67 @@ internal fun BytecodePatchContext.applySurfaceGate(gate: Method) {
         """,
         ExternalLabel("facebook", method.getInstruction(0)),
     )
+}
+
+/**
+ * The arming step's read of the reel's video id from the reel's data (590 arm64 `LX/04CJ;->A08`,
+ * index 47), whose null turns the window off: [at] is the static call taking one object and
+ * answering a String, its move-result-object right after puts it in [register], and an if-eqz of
+ * that register right after jumps, past constant loads, to a call of one of [disarms].
+ * [parameter] is the step's one String parameter, the video id it looked the data up by.
+ */
+internal class VideoIdRead(val at: Int, val register: Int, val parameter: Int)
+
+/** The arming step's [VideoIdRead], or null when the step has no such read or no one String parameter. Changes nothing. */
+internal fun videoIdRead(step: Method, disarms: List<Method>): VideoIdRead? {
+    val parameter = step.parameterTypes.map(CharSequence::toString).withIndex()
+        .filter { it.value == "Ljava/lang/String;" }.singleOrNull()?.index ?: return null
+    val code = step.implementation?.instructions?.toList().orEmpty()
+    fun disarmsAt(index: Int): Boolean {
+        val landing = (index until code.size).firstOrNull { code[it].opcode !in CONSTANT_LOADS } ?: return false
+        val call = (code[landing] as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+        return disarms.any { it.definingClass == call.definingClass && it.name == call.name && it.shape() == call.parameterList() }
+    }
+    val reads = code.indices.filter { index ->
+        val call = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+        call != null && code[index].opcode in STATIC_CALLS && call.returnType == "Ljava/lang/String;" &&
+            call.parameterList().size == 1 && call.parameterList()[0].startsWith("L") &&
+            index + 2 < code.size && code[index + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            code[index + 2].opcode == Opcode.IF_EQZ &&
+            (code[index + 2] as OneRegisterInstruction).registerA == (code[index + 1] as OneRegisterInstruction).registerA &&
+            branchTarget(code, index + 2)?.let(::disarmsAt) == true
+    }
+    val at = reads.singleOrNull() ?: return null
+    return VideoIdRead(at, (code[at + 1] as OneRegisterInstruction).registerA, parameter)
+}
+
+private val CONSTANT_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+
+/**
+ * The step hands the extension its video id first thing, and its read of the id from the reel's
+ * data goes through the extension, whose answer goes back into the same register before Facebook's
+ * null test (#715). The id is read at the step's start, before anything can reuse its register.
+ * Refuses when a jump lands on the step's start or on the null test, where the hooks go in.
+ */
+internal fun BytecodePatchContext.applyArmingVideo(step: Method, read: VideoIdRead) {
+    val method = mutableClassDefBy(step.definingClass).findMutableMethodOf(step)
+    val test = method.implementation!!.instructions[read.at + 2] as BuilderInstruction
+    if (test.location.labels.isNotEmpty()) refuse("${step.definingClass}->${step.name} jumps onto its video id's null test")
+    if ((method.implementation!!.instructions[0] as BuilderInstruction).location.labels.isNotEmpty()) {
+        refuse("${step.definingClass}->${step.name} has a jump back to its start")
+    }
+    val answer = if (read.register < 16) "invoke-static { v${read.register} }, $ARMING_VIDEO"
+    else "invoke-static/range { v${read.register} .. v${read.register} }, $ARMING_VIDEO"
+    method.addInstructions(
+        read.at + 2,
+        """
+            $answer
+            move-result-object v${read.register}
+        """,
+    )
+    val id = step.parameterRegister(read.parameter)
+    method.addInstructions(0, "invoke-static/range { $id .. $id }, $ARMING_FOR")
 }
 
 /** Whether [method] is ReelsPipUtil's shape check: static (int) -> boolean, dividing by 1000f. */
