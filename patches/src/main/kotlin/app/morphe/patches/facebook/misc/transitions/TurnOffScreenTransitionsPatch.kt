@@ -101,7 +101,7 @@ internal fun BytecodePatchContext.patchAvailableBackgrounds() {
     try {
         photoBackgrounds()
     } catch (moved: PatchException) {
-        mutableClassDefBy(SCREEN_TRANSITIONS).methods.single { it.name == "hasPhotoBackgrounds" }.returnEarly(false)
+        mutableClassDefByOrNull(SCREEN_TRANSITIONS)?.methods?.single { it.name == "hasPhotoBackgrounds" }?.returnEarly(false)
         patchLog.warning("${moved.message}. The patch goes on without changing photo backgrounds.")
     }
 }
