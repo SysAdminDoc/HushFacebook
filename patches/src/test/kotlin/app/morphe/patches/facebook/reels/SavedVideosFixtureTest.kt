@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -109,6 +110,44 @@ class SavedVideosFixtureTest {
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    @Test
+    fun `the native save sheet sorts the collection models before Facebook adds its own rows`() {
+        val checked = mutableSetOf<String>()
+        for (version in Fixtures.versions()) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val sheet = FixtureDex.classesHolding(bundle, COLLECTION_SHEET).single()
+                val rows = FixtureDex.classesHolding(bundle, COLLECTION_ROW)
+                val row = rows.single { owner -> owner.methods.any { it.name == "render" } }
+                val models = FixtureDex.classes(bundle, row.fields.map { it.type }.toSet())
+                val context = PatchContexts.of(rows + sheet + models.values + ExtensionDex.classDef(SAVED_VIDEOS))
+                val before = sheet.methods.single { it.name == "render" }.body()
+                context.sortSavedCollections()
+                val body = context.mutableClassDefBy(sheet.type).methods.single { it.name == "render" }.body()
+                assertEquals(bundle.name, before.size + 2, body.size)
+                val at = body.indexOfFirst { it.called()?.toString() == "$SAVED_VIDEOS->collections(Ljava/util/List;)Ljava/util/List;" }
+                assertTrue("missing the picker action in ${bundle.name}", at > 0)
+                val call = body[at] as RegisterRangeInstruction
+                assertEquals(1, call.registerCount)
+                assertEquals(Opcode.IGET_OBJECT, body[at - 1].opcode)
+                assertEquals((body[at - 1] as OneRegisterInstruction).registerA, call.startRegister)
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, body[at + 1].opcode)
+                assertEquals(call.startRegister, (body[at + 1] as OneRegisterInstruction).registerA)
+                val key = body.drop(at + 2).first { it.opcode == Opcode.FILLED_NEW_ARRAY } as FiveRegisterInstruction
+                assertEquals("the models flow into the sheet's own key and recommendation sort", call.startRegister, key.registerC)
+                assertEquals("no edits to any other row", before.map { it.opcode },
+                    body.filterIndexed { i, _ -> i !in at..at + 1 }.map { it.opcode })
+                val getter = context.mutableClassDefBy(SAVED_VIDEOS).methods.single { it.name == "collectionName" }
+                    .body().single { it.opcode == Opcode.INVOKE_INTERFACE }.called()!!
+                assertEquals("Ljava/lang/String;", getter.returnType)
+                assertNotEquals("getId", getter.name)
+                assertTrue("use the same label as the native row",
+                    row.methods.single { it.name == "render" }.body().count { it.called()?.toString() == getter.toString() } >= 2)
+                checked += version
+            }
+        }
+        assertEquals(Fixtures.versions(), checked)
     }
 
     @Test

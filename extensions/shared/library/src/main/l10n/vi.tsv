@@ -2121,6 +2121,8 @@ Replay feed videos in place	Phát lại video trong bảng tin ngay tại chỗ
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	"Xem lại" ở cuối video trong bảng tin sẽ phát lại video ngay tại đó, thay vì mở nó trong Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Mở video đã lưu trong trình phát video
+Sort saved collections A to Z	Sắp xếp bộ sưu tập đã lưu từ A đến Z
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Khi bạn lưu bài viết hoặc thước phim, các bộ sưu tập sẽ hiện theo thứ tự bảng chữ cái. Facebook vẫn có thể gợi ý một bộ sưu tập ở đầu danh sách.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Video bạn nhấn trong mục Đã lưu sẽ phát trong trình phát video thay vì Reels, nơi lần vuốt tiếp theo là một thước phim được đề xuất.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels

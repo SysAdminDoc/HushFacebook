@@ -2121,6 +2121,8 @@ Replay feed videos in place	피드 동영상 제자리에서 다시 재생
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	피드 동영상이 끝날 때 "다시 보기"를 누르면 릴스에서 열리지 않고 그 자리에서 다시 재생돼요.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	저장한 동영상을 동영상 플레이어에서 열기
+Sort saved collections A to Z	저장한 컬렉션을 이름순으로 정렬
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	게시물이나 릴스를 저장할 때 컬렉션을 이름순으로 표시합니다. Facebook이 맨 위에 컬렉션 하나를 추천할 수 있습니다.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	저장됨에서 탭한 동영상이 다음에 넘기면 추천 릴스가 나오는 릴스 대신 동영상 플레이어에서 재생돼요.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels

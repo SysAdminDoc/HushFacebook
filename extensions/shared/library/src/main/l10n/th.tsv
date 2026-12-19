@@ -2121,6 +2121,8 @@ Replay feed videos in place	เล่นวิดีโอในฟีดซ้�
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	ปุ่ม "ดูอีกครั้ง" ที่ส่วนท้ายของวิดีโอในฟีดจะเล่นวิดีโอซ้ำตรงนั้นทันที แทนที่จะเปิดใน Reels
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	เปิดวิดีโอที่บันทึกไว้ในโปรแกรมเล่นวิดีโอ
+Sort saved collections A to Z	เรียงคอลเลกชันที่บันทึกไว้ตามตัวอักษร
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	เมื่อบันทึกโพสต์หรือคลิป Reels คอลเลกชันจะแสดงตามลำดับตัวอักษร Facebook ยังแนะนำคอลเลกชันหนึ่งไว้ด้านบนได้
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	วิดีโอที่คุณแตะใน "รายการที่บันทึกไว้" จะเล่นในโปรแกรมเล่นวิดีโอแทน Reels ซึ่งการปัดครั้งถัดไปจะเป็น Reel แนะนำ
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels

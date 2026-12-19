@@ -2121,6 +2121,8 @@ Replay feed videos in place	Riguarda i video del feed sul posto
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	Guarda di nuovo alla fine di un video del feed lo riproduce di nuovo lì, invece di aprirlo in Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Apri i video salvati nel player video
+Sort saved collections A to Z	Ordina le raccolte salvate dalla A alla Z
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Quando salvi un post o un reel, le raccolte appaiono in ordine alfabetico. Facebook può ancora suggerirne una in cima.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Un video che tocchi in Salvati viene riprodotto nel player video invece che in Reels, dove lo scorrimento successivo porta a un reel suggerito.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels

@@ -1579,6 +1579,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SAVED_VIDEOS_IN_PLAYER =
             new BooleanSetting("hushfacebook_saved_videos_in_player", FALSE);
 
+    /** Show collections alphabetically in the sheet for saving a post or reel (#715). */
+    public static final BooleanSetting SAVED_COLLECTIONS_AZ =
+            new BooleanSetting("hushfacebook_saved_collections_az", FALSE);
+
     /**
      * A reel opened from Saved goes on to the next one in Saved when it ends or is swiped up, and back
      * to the one before when swiped down, instead of a suggested reel ({@link

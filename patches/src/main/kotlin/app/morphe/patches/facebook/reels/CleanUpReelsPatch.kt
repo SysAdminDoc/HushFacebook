@@ -333,6 +333,11 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Side buttons on long videos leaves long videos as Facebook draws them.")
         }
+        try {
+            sortSavedCollections()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so collections keep Facebook's order.")
+        }
         // #404: the card a press lands on, for a reel that opens from Saved and goes on to the next one.
         try {
             observeSavedTouches()

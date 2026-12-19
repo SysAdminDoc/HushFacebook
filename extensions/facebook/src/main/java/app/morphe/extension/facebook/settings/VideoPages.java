@@ -377,6 +377,8 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.SAVED_VIDEOS_IN_PLAYER,
                     L10n.t("A video you tap in Saved plays in the video player instead of Reels, where the next "
                             + "swipe is a suggested reel.")));
+            reels.addPreference(toggle(context, Settings.SAVED_COLLECTIONS_AZ,
+                    L10n.t("When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.")));
             // Asked as a reel opened from Saved ends or is swiped (#404).
             reels.addPreference(toggle(context, Settings.SAVED_VIDEOS_IN_ORDER,
                     L10n.t("A video you open from Saved goes on to the next one in Saved when it ends or when you "

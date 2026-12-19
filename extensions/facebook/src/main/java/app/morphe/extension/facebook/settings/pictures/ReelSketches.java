@@ -422,6 +422,20 @@ final class ReelSketches {
         p.outline(2, OVER - 30, 66, OVER + 3, 2, 0.8f, p.accent);
     }
 
+    /** The collection picker keeps its create button above the same three rows in either order. */
+    static void collections(Phone p, boolean on) {
+        reel(p, new Reel(p));
+        p.rect(0, 70, WIDTH, HEIGHT, 5, p.screen);
+        p.rect(6, 78, WIDTH - 6, 89, 3, p.accent);
+        int[] order = on ? new int[]{0, 1, 2} : new int[]{2, 0, 1};
+        for (int row = 0; row < order.length; row++) {
+            int item = order[row];
+            int y = 102 + row * 18;
+            p.rect(6, y - 6, 18, y + 6, 2, item == 0 ? p.accent : item == 1 ? p.block : p.line);
+            p.text(24, y, 18 + 11 * item, p.line);
+        }
+    }
+
     /** A profile's reels in Facebook's order, then with Latest, Most popular and Oldest over them. */
     static void profileSortButtons(Phone p, boolean on) {
         FeedSketches.profile(p, 0, 0, p.line, p.line, 0, 0);

@@ -318,6 +318,7 @@ public final class Sketches {
         toggle("hushfacebook_soft_text_boxes", ReelSketches::softBoxes);
         choice("hushfacebook_text_box_darkness", ReelSketches::boxDarkness, () -> percent(25), () -> percent(80));
         toggle("hushfacebook_profile_reels_sort_buttons", ReelSketches::profileSortButtons);
+        toggle("hushfacebook_saved_collections_az", ReelSketches::collections);
         toggle("hushfacebook_keep_progress_bar", ReelSketches::keepProgressBar);
         toggle("hushfacebook_keep_progress_bar_time", ReelSketches::keepProgressBarTime);
         toggle("hushfacebook_keep_reel_overlay", ReelSketches::keepOverlay);

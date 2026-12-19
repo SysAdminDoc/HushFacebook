@@ -322,6 +322,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_SHARED_REEL_FRIEND_SHEET) return L10n.t("Hide the Add friend pop-up on shared reels");
         if (setting == Settings.WATCH_AGAIN_IN_PLACE) return L10n.t("Replay feed videos in place");
         if (setting == Settings.SAVED_VIDEOS_IN_PLAYER) return L10n.t("Open saved videos in the video player");
+        if (setting == Settings.SAVED_COLLECTIONS_AZ) return L10n.t("Sort saved collections A to Z");
         if (setting == Settings.SAVED_VIDEOS_IN_ORDER) return L10n.t("Play saved videos in a row");
         if (setting == Settings.SAVED_VIDEOS_STAY_ON_END) return L10n.t("Stay on a saved video when it ends");
         if (setting == Settings.SAVED_POSTS_IN_ROW) return L10n.t("Show saved posts in the row");

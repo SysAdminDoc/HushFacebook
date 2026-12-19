@@ -4,6 +4,8 @@
  */
 package app.morphe.patches.facebook.reels
 
+import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -12,10 +14,14 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
+import app.morphe.util.findMutableMethodOf
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
@@ -39,6 +45,70 @@ internal const val STAYS_IN_PLAYER = "$SAVED_VIDEOS->staysInPlayer(Ljava/lang/St
 internal const val SAVED_CHANNEL = "vod_watchfeed_saved"
 
 private const val PATCH = "Clean up Reels"
+
+internal const val COLLECTION_SHEET = "SocialCollectionsBottomSheetComponent"
+internal const val COLLECTION_ROW = "SocialCollectionsBottomSheetCollectionRowComponent"
+
+/**
+ * Both posts and reels use the native add-to-collection sheet. Its render reads the models into
+ * the key for a remembered list, then Facebook can move a suggested collection to the top. Sort
+ * before that step. The create button, suggestion and saved-content rows are built separately.
+ */
+internal fun BytecodePatchContext.sortSavedCollections() {
+    fun missing(what: String): Nothing = throw PatchException("$PATCH: couldn't identify $what in the collection picker")
+    fun render(marker: String) = classDefByStrings(marker, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+        .flatMap { it.methods.filter { method -> method.name == "render" && method.implementation != null } }
+        .singleOrNull() ?: missing(marker)
+
+    // The same model getter labels the row and supplies the first letter beside its picture.
+    val row = render(COLLECTION_ROW)
+    val fields = classDefBy(row.definingClass).fields.map { it.type }.toSet()
+    val label = row.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_INTERFACE }
+        .map { (it as ReferenceInstruction).reference as MethodReference }
+        .filter { it.definingClass in fields && it.name != "getId" && it.parameterTypes.isEmpty()
+            && it.returnType == "Ljava/lang/String;" }
+        .groupBy { described(it) }.values.singleOrNull { it.size >= 2 }?.first() ?: missing("the collection name")
+    val model = classDefByOrNull(label.definingClass) ?: missing("the collection model")
+    if (!AccessFlags.PUBLIC.isSet(model.accessFlags) || !AccessFlags.INTERFACE.isSet(model.accessFlags)
+        || model.methods.none { it.name == "getId" && it.returnType == "Ljava/lang/String;" }) missing("a collection id")
+
+    val sheet = render(COLLECTION_SHEET)
+    val code = sheet.implementation!!.instructions.toList()
+    val list = "Ljava/util/List;"
+    // Exclude the size check and the separate saved-content list. The picker uses this list
+    // as the first key to a remembered function whose result is also a list.
+    val read = code.indices.singleOrNull { at ->
+        val get = code[at]
+        if (get.opcode != Opcode.IGET_OBJECT || ((get as ReferenceInstruction).reference as FieldReference).type != list) {
+            return@singleOrNull false
+        }
+        val slot = (get as OneRegisterInstruction).registerA
+        val key = (at + 1..minOf(at + 8, code.lastIndex)).firstOrNull { code[it].opcode == Opcode.FILLED_NEW_ARRAY }
+            ?: return@singleOrNull false
+        if ((code[key] as FiveRegisterInstruction).registerC != slot) return@singleOrNull false
+        (key + 1..minOf(key + 10, code.lastIndex - 2)).any { call ->
+            val remember = (code[call] as? ReferenceInstruction)?.reference as? MethodReference
+            remember?.parameterTypes?.any { it.toString() == "Lkotlin/jvm/functions/Function0;" } == true &&
+                code[call + 1].opcode == Opcode.MOVE_RESULT_OBJECT && code[call + 2].opcode == Opcode.CHECK_CAST &&
+                (code[call + 2] as ReferenceInstruction).reference.toString() == list
+        }
+    } ?: missing("the collection list")
+    val slot = (code[read] as OneRegisterInstruction).registerA
+    val getter = mutableClassDefBy(SAVED_VIDEOS).methods.singleOrNull { it.name == "collectionName" }
+        ?: missing("the label reader")
+    val picker = mutableClassDefBy(sheet.definingClass).findMutableMethodOf(sheet)
+    getter.addInstructions(0, """
+        check-cast p0, ${label.definingClass}
+        invoke-interface { p0 }, ${described(label)}
+        move-result-object p0
+        return-object p0
+    """)
+    picker.addInstructions(read + 1, """
+        invoke-static/range { v$slot .. v$slot }, $SAVED_VIDEOS->collections($list)$list
+        move-result-object v$slot
+    """)
+}
 
 /** Where the ask names its channel: the call, and the register its move-result-object takes. */
 internal data class ChannelCall(val call: Int, val register: Int)

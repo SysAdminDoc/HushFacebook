@@ -2121,6 +2121,8 @@ Replay feed videos in place	Rejouer les vidéos du fil sur place
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	Revoir à la fin d'une vidéo du fil la relance sur place, au lieu de l'ouvrir dans Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Ouvrir les vidéos enregistrées dans le lecteur vidéo
+Sort saved collections A to Z	Trier les collections enregistrées de A à Z
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Quand vous enregistrez une publication ou un reel, vos collections apparaissent par ordre alphabétique. Facebook peut toujours en suggérer une en haut de la liste.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Une vidéo touchée dans Enregistrements est lue dans le lecteur vidéo au lieu de Reels, où le balayage suivant mène à un reel suggéré.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
