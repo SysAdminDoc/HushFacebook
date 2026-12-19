@@ -295,6 +295,24 @@ public class FollowedReelsTest {
         assertTrue(FollowedReelsForTests.followedOnly(page(FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE))).isEmpty());
     }
 
+    /** A slow player can get its first section after the tap expired, then a fresh item for that reel (#565). */
+    @Test
+    public void theFirstReelOfALateViewerSurvivesRewrapping() {
+        Settings.FOLLOWED_REELS_ONLY.save(true);
+        long[] clock = {1_000L};
+        FollowedReels.clockForTests = () -> clock[0];
+        FeedVideoAlone.feedVideoTapped();
+        clock[0] += FollowedReels.OPENING_WINDOW_MS + 1;
+        Model tapped = new Model(FollowStatus.CAN_SUBSCRIBE);
+        Section first = new Section(new ArrayList<>(page(new Item(tapped))));
+        assertEquals(Collections.singletonList(first), viewerPage(new Object(), first));
+
+        Item wrapped = new Item(new Holder(tapped));
+        List<Object> next = page(wrapped, FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE));
+        assertEquals(Collections.singletonList(wrapped), new ArrayList<>(FollowedReelsForTests.followedOnly(next)));
+        assertTrue(FollowedReels.isOpenedReel(wrapped, FollowedReelsForTests.MODEL));
+    }
+
     /**
      * Only a page soon after a player opens brings the reel it opened on, so a page long after is
      * filtered as usual, and a page of cards alone leaves the opening waiting for its reel.

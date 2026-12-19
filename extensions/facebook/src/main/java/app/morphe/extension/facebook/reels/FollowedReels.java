@@ -211,6 +211,14 @@ public final class FollowedReels {
         if (first == null) return;
         long opened = OPENED_AT.get();
         if (opened == NONE || now() - opened > OPENING_WINDOW_MS || !OPENED_AT.compareAndSet(opened, NONE)) return;
+        String by = keepIdentity(first, modelClassName);
+        FeedFilterCounters.sawKind(route, OPENING_REEL);
+        Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
+                () -> "kept the reel a player opened on, known by " + by);
+    }
+
+    /** A section and the later item insert can carry the same video in different wrappers (#565). */
+    private static String keepIdentity(Object first, String modelClassName) {
         Object model = modelOf(first, modelClassName);
         String id = idOf(model);
         synchronized (VIEWERS) {
@@ -222,10 +230,7 @@ public final class FollowedReels {
                 while (OPENED_IDS.size() > OPENED_REELS_KNOWN) OPENED_IDS.removeFirst();
             }
         }
-        FeedFilterCounters.sawKind(route, OPENING_REEL);
-        final String by = id != null ? "its id" : model != null ? "its model" : "its item alone";
-        Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
-                () -> "kept the reel a player opened on, known by " + by);
+        return id != null ? "its id" : model != null ? "its model" : "its item alone";
     }
 
     /** Whether [item] holds a reel a player lately opened on, whatever item it came in. Never throws. */
@@ -498,8 +503,8 @@ public final class FollowedReels {
         synchronized (VIEWERS) {
             if (viewer.hadFirstReel) return;
             viewer.hadFirstReel = true;
-            KEPT.add(first);
         }
+        keepIdentity(first, modelClassName);
         FeedFilterCounters.sawKind(SECTIONS_ROUTE, FIRST_REEL);
         Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE, () -> "kept a new viewer's first reel");
     }
