@@ -80,14 +80,53 @@ public class WindowNextReelTest {
         boolean likeRecyclerView;
         private int offset;
         private int pageHeight;
+        /**
+         * The height of the last page, Facebook's loading page after the last reel it loaded, once
+         * measured, and the scroll stops at its bottom as RecyclerView's does (#750); 0 for pages
+         * going on for good.
+         */
+        private int footer;
+        /** Whether the loading page keeps a whole page's height until the pager is measured (S22, 590). */
+        private boolean footerStale;
+        private boolean measured;
 
         Pager(Context context) {
             super(context, true);
         }
 
+        /** Ends the pages with a loading page [height] high, a page high till the pager is measured when [stale]. */
+        void endsWith(int height, boolean stale) {
+            footer = height;
+            footerStale = stale;
+            measured = false;
+        }
+
+        int offset() {
+            return offset;
+        }
+
+        private int heightOf(int index, int pager) {
+            if (footer > 0 && index == getChildCount() - 1 && (measured || !footerStale)) return footer;
+            return pageHeight > 0 ? pageHeight : pager;
+        }
+
+        /** How far the pages scroll at most, the last one's bottom on the pager's. */
+        private int most(int pager) {
+            int total = 0;
+            for (int i = 0; i < getChildCount(); i++) total += heightOf(i, pager);
+            return Math.max(0, total - pager);
+        }
+
+        @Override
+        public boolean canScrollVertically(int direction) {
+            if (footer <= 0) return super.canScrollVertically(direction);
+            return direction > 0 ? offset < most(getHeight()) : offset > 0;
+        }
+
         @Override
         protected void onMeasure(int widthSpec, int heightSpec) {
             super.onMeasure(widthSpec, heightSpec);
+            measured = true;
             if (!likeRecyclerView) return;
             int height = pageHeight > 0 ? pageHeight : getMeasuredHeight();
             for (int i = 0; i < getChildCount(); i++) {
@@ -104,19 +143,24 @@ public class WindowNextReelTest {
 
         @Override
         protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-            int height = pageHeight > 0 ? pageHeight : bottom - top;
+            int pager = bottom - top;
+            // A loading page laid out shorter leaves no gap under it: the pages come down to close it.
+            if (footer > 0) offset = Math.max(0, Math.min(offset, most(pager)));
+            int pageTop = -offset;
             for (int i = 0; i < getChildCount(); i++) {
-                int pageTop = i * height - offset;
+                int height = heightOf(i, pager);
                 getChildAt(i).layout(0, pageTop, right - left, pageTop + height);
+                pageTop += height;
             }
         }
 
         @Override
         public void scrollBy(int x, int y) {
             scrolls.add(y);
-            offset += y;
+            int moved = footer > 0 ? Math.max(-offset, Math.min(y, most(getHeight()) - offset)) : y;
+            offset += moved;
             if (likeRecyclerView) {
-                for (int i = 0; i < getChildCount(); i++) getChildAt(i).offsetTopAndBottom(-y);
+                for (int i = 0; i < getChildCount(); i++) getChildAt(i).offsetTopAndBottom(-moved);
             } else {
                 onLayout(true, getLeft(), getTop(), getRight(), getBottom());
             }
@@ -982,6 +1026,134 @@ public class WindowNextReelTest {
         assertEquals("the viewer didn't go back to the reel in the window", -page,
                 (int) pager.scrolls.get(pager.scrolls.size() - 1));
         assertEquals(1, shown.runs);
+    }
+
+    /**
+     * The reel in the window on the viewer's second page, the last reel Facebook loaded, with a reel
+     * before it on the first page and Facebook's loading page [footer] high after it, a page high till
+     * the pager is measured when [stale]. True is kept in [passed] each time the reel before comes up
+     * on top.
+     */
+    private void onTheLastReelLoaded(int footer, boolean stale, boolean[] passed) {
+        View video = videos.get(first);
+        pages.get(0).removeView(video);
+        pages.get(1).addView(video);
+        homes.put(video, pages.get(1));
+        player("before", 0);
+        pager.endsWith(footer, stale);
+        pager.scrollBy(0, page);
+        pager.scrolls.clear();
+        assertEquals(0, pages.get(1).getTop());
+        viewerOpensAround(first);
+        pager.bindsOnScroll = () -> {
+            if (Math.abs(pages.get(0).getTop()) < page / 2) passed[0] = true;
+        };
+    }
+
+    /**
+     * #750, S22 590 2026-12-18 (Reels tab): the second reel in the window was the last one Facebook
+     * had loaded. The move on went a whole page while the loading page after it still had a page's
+     * height, the layout by hand left that page 436 high and the viewer came down to close the gap,
+     * the reel's page 436 up, and the way back went a whole page from there: the reel before came up
+     * on top, 436 up, with the window's reel's top under it. Every end after went back and on through
+     * the reel before, the window went black, and back in the app the viewer stood half a page off.
+     * The way back puts the window's reel's page where it was, and at the end of what's loaded the
+     * viewer doesn't go back a page and on again.
+     */
+    @Test
+    public void theViewerGoesBackToTheWindowsReelWhenItWasTheLastOneLoaded() {
+        int footer = page / 5;
+        boolean[] passed = {false};
+        onTheLastReelLoaded(footer, true, passed);
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        idle(WindowNextReel.WAIT_MS);
+        assertTrue(statusLine(), counted(WindowNextReel.NONE_BOUND));
+        assertEquals("the way back didn't put the window's reel's page on top again", 0, pages.get(1).getTop());
+        assertFalse("the reel before the window's came up on top", passed[0]);
+
+        // The reel plays again in the window and ends again, at the end of what's loaded now.
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        assertEquals("the viewer didn't go down to the loading page", -footer, pages.get(1).getTop());
+        idle(WindowNextReel.WAIT_MS);
+        assertEquals("the way back didn't put the window's reel's page on top again", 0, pages.get(1).getTop());
+        assertFalse("the reel before the window's came up on top", passed[0]);
+        idle(WindowNextReel.REPLAY_MS);
+        assertTrue(facebook.calls.toString(), facebook.calls.contains("replay first"));
+    }
+
+    /**
+     * #750: with the window's reel the last one loaded and the loading page after it shorter than a
+     * page, the reels Facebook loads after the ask fill pages under the window's reel's, a page less
+     * the loading page down, never on top, so the reel bound there was left as one on another page and
+     * the window's reel played again. The viewer goes on to the page after the window's reel once there
+     * is one, and its reel is taken.
+     */
+    @Test
+    public void aReelLoadedAfterTheLastOneIsMovedOnToAndTaken() {
+        int footer = page / 5;
+        boolean[] passed = {false};
+        onTheLastReelLoaded(footer, false, passed);
+        Object next = player("next", -1);
+        FrameLayout loaded = new FrameLayout(screen);
+        boolean[] bound = {false};
+        NextReelTest.ShownHandler shown = new NextReelTest.ShownHandler();
+        shown.loads = () -> new Handler(getMainLooper()).postDelayed(() -> {
+            // The reels come over the network: the next one's page goes in before the loading page.
+            pager.addView(loaded, 2, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            View video = new View(screen);
+            loaded.addView(video, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
+            videos.put(next, video);
+            homes.put(video, loaded);
+        }, WindowNextReel.WAIT_MS);
+        // The page binds its reel as the viewer is scrolled with it laid out.
+        pager.bindsOnScroll = () -> {
+            if (Math.abs(pages.get(0).getTop()) < page / 2) passed[0] = true;
+            if (loaded.getParent() == pager && loaded.getHeight() > 0 && !bound[0]) {
+                bound[0] = true;
+                NextReel.bound(next, REELS, null);
+            }
+        };
+        NextReel.loadingPage(shown);
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        assertEquals("the viewer didn't go down to the loading page", -footer, pages.get(1).getTop());
+        idle(WindowNextReel.NUDGE_MS);
+        assertEquals("Facebook wasn't asked for more reels", 1, shown.runs);
+        idle(WindowNextReel.WAIT_MS + 2 * WindowNextReel.NUDGE_MS);
+        assertTrue("the loaded reel's page was never laid out and bound", bound[0]);
+        assertEquals("the reel Facebook loaded wasn't taken", List.of("arm next", "hand next", "close", "open", "play next"),
+                facebook.calls);
+        assertEquals("the loaded reel's page isn't on top", 0, loaded.getTop());
+        idle(WindowNextReel.MORE_WAIT_MS);
+        assertFalse(statusLine(), counted(WindowNextReel.NONE_BOUND));
+        assertEquals("the viewer moved off the loaded reel", 0, loaded.getTop());
+        assertFalse("the reel before the window's came up on top", passed[0]);
+    }
+
+    /**
+     * #750: back in the app while the window still waited for the next reel, the viewer stood where
+     * the move on left it, the window's reel's page 436 up over the loading page. It goes back to the
+     * window's reel's page, and the wait is over.
+     */
+    @Test
+    public void theWindowClosingWhileItWaitsPutsTheViewerBackOnItsReel() {
+        int footer = page / 5;
+        boolean[] passed = {false};
+        onTheLastReelLoaded(footer, false, passed);
+        PictureInPicture.playerEnded(first);
+        idle(0);
+        assertEquals(-footer, pages.get(1).getTop());
+        screen.inWindow = false;
+        PictureInPicture.shownAgain((View) pager.getParent(), View.VISIBLE);
+        idle(0);
+        assertEquals("the viewer stayed where the move on left it", 0, pages.get(1).getTop());
+        int moves = pager.scrolls.size();
+        idle(WindowNextReel.MORE_WAIT_MS);
+        assertEquals("the viewer moved after the window closed: " + pager.scrolls, moves, pager.scrolls.size());
+        assertFalse(statusLine(), counted(WindowNextReel.NONE_BOUND));
+        assertFalse("the reel before the window's came up on top", passed[0]);
     }
 
     @Test
