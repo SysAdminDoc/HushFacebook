@@ -188,9 +188,12 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
             if (wanted.action != row.action || wanted.label != row.label || !wanted.name.equals(row.name)
                     || !wanted.command.equals(row.command)) continue;
             selected.remove();
+            // Space the starts of consecutive actions. Facebook's click handler can take
+            // time, and a slow click must not shorten the interval after the next one.
+            long nextAt = android.os.SystemClock.uptimeMillis() + BulkDelete.PACE_MS;
             boolean clicked = row.action.performClick();
             if (clicked) tally.add(System.currentTimeMillis());
-            if (clicked && !selected.isEmpty()) timer.postDelayed(next, BulkDelete.PACE_MS);
+            if (clicked && !selected.isEmpty()) timer.postAtTime(next, nextAt);
             else stop();
             return;
         }
