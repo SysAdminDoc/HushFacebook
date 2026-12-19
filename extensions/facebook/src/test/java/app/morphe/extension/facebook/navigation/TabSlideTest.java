@@ -154,6 +154,42 @@ public class TabSlideTest {
     }
 
     @Test
+    public void slidingInsideTheSameGlassTabSchedulesAnotherFrame() {
+        GlassLook glass = new GlassLook();
+        View row = (View) tabs.get(0).getParent();
+        float[] first = middle(0);
+        float[] next = middle(1);
+        touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, next[0] - 24, first[1]);
+        assertTrue(glass.bubble(tabs.get(1), new android.graphics.Rect(4, 7, 96, 93)));
+        shadowOf(row).clearWasInvalidated();
+        touch(MotionEvent.ACTION_MOVE, next[0] + 19, first[1]);
+        assertTrue(shadowOf(row).wasInvalidated());
+        shadowOf(row).clearWasInvalidated();
+        touch(MotionEvent.ACTION_UP, next[0] + 19, first[1]);
+        assertTrue(shadowOf(row).wasInvalidated());
+        glass.remove();
+    }
+
+    @Test
+    public void slidingAlongAScaledBarUsesTheDisplayedTabWidths() {
+        GlassLook glass = new GlassLook();
+        View row = (View) tabs.get(0).getParent();
+        View bar = (View) row.getParent();
+        bar.setPivotX(0f);
+        bar.setScaleX(0.8f);
+        int[] at = new int[2];
+        row.getLocationOnScreen(at);
+        touch(MotionEvent.ACTION_DOWN, at[0] + 40, at[1] + 50);
+        touch(MotionEvent.ACTION_MOVE, at[0] + 90, at[1] + 50);
+        assertEquals(Collections.singletonList(1), clicked);
+        assertTrue(glass.bubble(tabs.get(1), new android.graphics.Rect(4, 7, 96, 93)));
+        assertEquals(112.5f, glass.bubble.drawn.centerX(), 1f);
+        touch(MotionEvent.ACTION_UP, at[0] + 90, at[1] + 50);
+        glass.remove();
+    }
+
+    @Test
     public void aSlideFollowsTheNewTabViewsIfOpeningATabRebuildsTheRow() {
         float[] first = middle(0);
         float[] third = middle(2);

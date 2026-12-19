@@ -158,7 +158,17 @@ public final class TabSlide {
     private static Rect onScreen(View view) {
         int[] at = new int[2];
         view.getLocationOnScreen(at);
-        return new Rect(at[0], at[1], at[0] + view.getWidth(), at[1] + view.getHeight());
+        return new Rect(at[0], at[1], at[0] + Math.round(view.getWidth() * scale(view, true)),
+                at[1] + Math.round(view.getHeight() * scale(view, false)));
+    }
+
+    // getLocationOnScreen includes the bar's transform, but getWidth and getHeight don't.
+    private static float scale(View view, boolean horizontal) {
+        float scale = 1f;
+        for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            scale *= horizontal ? v.getScaleX() : v.getScaleY();
+        }
+        return scale;
     }
 
     private static boolean contains(View view, int x, int y) {
@@ -332,18 +342,24 @@ public final class TabSlide {
             }
             RoundedTabBar.Spot spot = highlights.get(row);
             int half = Math.max(1, Math.min(tab.getWidth(), row.getWidth()) / 2);
-            int center = Math.max(half, Math.min(row.getWidth() - half, Math.round(x) - onScreen(row).left));
+            float scale = scale(row, true);
+            if (scale <= 0) return;
+            int local = Math.round((x - onScreen(row).left) / scale);
+            int center = Math.max(half, Math.min(row.getWidth() - half, local));
             int inset = Math.max(1, tab.getHeight() / 12);
             spot.setBounds(0, 0, row.getWidth(), row.getHeight());
             spot.area.set(center - half + inset, tab.getTop() + inset,
                     center + half - inset, tab.getBottom() - inset);
             spot.invalidateSelf();
+            // GlassLook removes the spot and draws its own bubble on the next frame.
+            row.invalidate();
         }
 
         private void unmark() {
             if (marked == null) return;
             RoundedTabBar.Spot spot = highlights.remove(marked);
             if (spot != null) marked.getOverlay().remove(spot);
+            marked.invalidate();
             marked = null;
         }
 
