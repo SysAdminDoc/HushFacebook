@@ -141,6 +141,32 @@ public class SeekPreviewRoomTest {
     }
 
     @Test
+    public void aCaptionCanSlideUnderTheTimeWithoutALayoutOrAVerticalMove() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        place(label, new TextView(activity), 0, 0, 133, 60);
+        place(label, new TextView(activity), 145, 0, 285, 60);
+        overlay.setTranslationY(13); // Caption bottom and time top are both 2003.
+        overlay.setTranslationX(300);
+        layOut();
+        ProgressBar.refreshesTime(label, frame.getChildAt(1));
+        frame();
+        assertEquals("caption starts beside the digits", 0f, label.getTranslationY(), 0f);
+        float gap = 8 * activity.getResources().getDisplayMetrics().density;
+        overlay.setTranslationX(0);
+        frame();
+        assertEquals("caption slid under the digits", gap, label.getTranslationY(), 0f);
+        label.setTranslationX(960);
+        frame();
+        assertEquals("time moved past the caption", 0f, label.getTranslationY(), 0f);
+        label.setTranslationX(0);
+        frame();
+        assertEquals("time returned", gap, label.getTranslationY(), 0f);
+        overlay.setTranslationX(300);
+        frame();
+        assertEquals("caption slid away", 0f, label.getTranslationY(), 0f);
+    }
+
+    @Test
     public void theTimeNeverMovesOntoTheThumbAndGivesBackFacebooksTranslation() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         View bar = frame.getChildAt(1);

@@ -14,6 +14,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -115,19 +116,14 @@ public final class SeekPreviewRoom {
     }
 
     /** How far the preview holding [box] has to rise for the box to clear the footer of [label]'s page. */
-    static int liftFor(View label, View box) {
+    private static int liftFor(View label, View box, Room state) {
         View preview = (View) box.getParent();
-        View page = CaptionRoom.pageOf(label);
-        if (page == null) return 0;
-        float density = page.getResources().getDisplayMetrics().density;
-        int gap = Math.round(GAP_DP * density);
-        int[] at = new int[2];
+        int gap = Math.round(GAP_DP * label.getResources().getDisplayMetrics().density);
+        int[] at = state.at;
         box.getLocationInWindow(at);
-        int boxBottom = at[1] + box.getHeight();
-        int[] band = {at[1], boxBottom + gap};
+        int top = at[1];
         preview.getLocationInWindow(at);
-        int[] span = {at[0], at[0] + preview.getWidth()};
-        int lift = overlap(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band, false, at, null);
+        int lift = state.overlap(label, at[0], at[0] + preview.getWidth(), top, top + box.getHeight() + gap, false);
         // The preview's parent clips it, so it rises no further than that parent's top.
         int room = Math.round(preview.getTop() + preview.getTranslationY());
         return Math.max(0, Math.min(lift, room));
@@ -143,43 +139,16 @@ public final class SeekPreviewRoom {
         View first = label.getChildAt(0);
         View last = label.getChildAt(label.getChildCount() - 1);
         if (!(first instanceof TextView) || !(last instanceof TextView)) return 0;
-        View page = CaptionRoom.pageOf(label);
-        if (page == null) return 0;
-        float density = page.getResources().getDisplayMetrics().density;
-        int gap = Math.round(GAP_DP * density);
-        int[] at = new int[2];
+        int gap = Math.round(GAP_DP * label.getResources().getDisplayMetrics().density);
+        int[] at = roomState.at;
         label.getLocationInWindow(at);
         int top = at[1] - previous + Math.min(first.getTop(), last.getTop());
         int bottom = at[1] - previous + Math.max(first.getBottom(), last.getBottom());
-        int[] span = {at[0], at[0] + label.getWidth()};
+        int left = at[0];
         bar.getLocationInWindow(at);
         int room = at[1] + bar.getHeight() / 2 - gap - bottom;
         if (room <= 0 || bottom <= top) return 0;
-        int[] band = {top - gap, bottom};
-        return Math.min(room, overlap(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band, true, at, roomState));
-    }
-
-    /** Distance to clear the footer in the given band, below it for the time and above it for previews. */
-    private static int overlap(View view, int depth, int most, int[] span, int[] band, boolean below, int[] at, @Nullable Room room) {
-        if (!(view instanceof ViewGroup) || depth > CaptionRoom.MAX_DEPTH) return 0;
-        ViewGroup row = (ViewGroup) view;
-        int best = 0;
-        for (int i = 0; i < row.getChildCount(); i++) {
-            View column = row.getChildAt(i);
-            View block = CaptionRoom.hangingBlock(row, column, most);
-            if (block != null && block.isShown()) {
-                block.getLocationInWindow(at);
-                boolean across = at[0] < span[1] && span[0] < at[0] + block.getWidth();
-                if (room != null && across) room.footer = new WeakReference<>(block);
-                boolean under = at[1] < band[1] && band[0] < at[1] + block.getHeight();
-                if (across && under) {
-                    int distance = below ? at[1] + block.getHeight() - band[0] : band[1] - at[1];
-                    best = Math.max(best, distance);
-                }
-            }
-            best = Math.max(best, overlap(column, depth + 1, most, span, band, below, at, room));
-        }
-        return best;
+        return Math.min(room, roomState.overlap(label, left, left + label.getWidth(), top - gap, bottom, true));
     }
 
     /** Forgets every watched label and press, for tests. */
@@ -195,16 +164,10 @@ public final class SeekPreviewRoom {
         @Nullable private WeakReference<View> heldBar;
         private int timeShift;
         private float shiftedTo;
-        private boolean measuredTime;
-        private WeakReference<View> footer = new WeakReference<>(null);
         private final int[] at = new int[2];
-        private int barY, footerY, labelY;
+        private final ArrayList<WeakReference<View>> footers = new ArrayList<>();
+        private boolean scanned;
 
-        private int top(@Nullable View view) {
-            if (view == null) return Integer.MIN_VALUE;
-            view.getLocationInWindow(at);
-            return at[1];
-        }
         @Nullable
         private WeakReference<View> heldPreview;
         /** How far this raised the preview, and the translation that left it at. */
@@ -222,13 +185,47 @@ public final class SeekPreviewRoom {
         void bar(@Nullable View bar) {
             if (bar != null && (heldBar == null || bar != heldBar.get())) {
                 heldBar = new WeakReference<>(bar);
-                measuredTime = false;
             }
         }
 
         @Override
         public void onGlobalLayout() {
-            measuredTime = false;
+            scanned = false;
+        }
+
+        /** A neighboring reel's footer can slide under the time between layouts (#706). */
+        private void findFooters(View view, int depth, int most) {
+            if (!(view instanceof ViewGroup) || depth > CaptionRoom.MAX_DEPTH) return;
+            ViewGroup row = (ViewGroup) view;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View column = row.getChildAt(i);
+                View block = CaptionRoom.hangingBlock(row, column, most);
+                if (block != null) footers.add(new WeakReference<>(block));
+                findFooters(column, depth + 1, most);
+            }
+        }
+
+        /** Scan once per layout. On each draw check only the current positions of those blocks. */
+        private int overlap(View label, int left, int right, int top, int bottom, boolean below) {
+            if (!scanned) {
+                View page = CaptionRoom.pageOf(label);
+                if (page == null) return 0;
+                footers.clear();
+                float density = page.getResources().getDisplayMetrics().density;
+                findFooters(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density));
+                scanned = true;
+            }
+            int best = 0;
+            for (int i = 0; i < footers.size(); i++) {
+                View block = footers.get(i).get();
+                if (block == null || !block.isShown()) continue;
+                block.getLocationInWindow(at);
+                if (at[0] >= right || at[0] + block.getWidth() <= left
+                        || at[1] >= bottom || at[1] + block.getHeight() <= top) continue;
+                int distance = below ? at[1] + block.getHeight() - top : bottom - at[1];
+                best = Math.max(best, distance);
+            }
+            return best;
         }
 
         /** Translations can move the footer or thumb between layouts without moving the label. */
@@ -236,24 +233,12 @@ public final class SeekPreviewRoom {
             View bar = heldBar == null ? null : heldBar.get();
             boolean show = visible && bar != null && label instanceof ViewGroup && label.isShown()
                     && Settings.KEEP_PROGRESS_BAR.get();
-            if (!show && timeShift == 0) {
-                measuredTime = false;
-                return;
-            }
+            if (!show && timeShift == 0) return;
             float current = label.getTranslationY();
-            if (show && measuredTime && current == shiftedTo && top(bar) == barY
-                    && top(footer.get()) == footerY && top(label) == labelY) return;
             int previous = current == shiftedTo ? timeShift : 0;
-            footer.clear();
             timeShift = show ? roomForTime((ViewGroup) label, bar, previous, this) : 0;
             shiftedTo = current - previous + timeShift;
             if (current != shiftedTo) label.setTranslationY(shiftedTo);
-            if (show) {
-                barY = top(bar);
-                footerY = top(footer.get());
-                labelY = top(label);
-            }
-            measuredTime = show;
         }
 
         @Override
@@ -288,7 +273,7 @@ public final class SeekPreviewRoom {
             long at = pressedAt;
             if (at == 0 || SystemClock.uptimeMillis() - at > PRESS_MS) return;
             measured = true;
-            lift = liftFor(label, box);
+            lift = liftFor(label, box, this);
             if (lift <= 0) return;
             heldPreview = new WeakReference<>(preview);
             raise(preview);
