@@ -564,7 +564,7 @@ public final class FollowedReels {
     /**
      * One page's run of the rules switched on: this followed-only rule, Hide posts in other
      * languages ({@link ReelLanguages}), and Hide posts with words you choose and Hide link posts
-     * ({@link ReelWords}), and Hide reels with few likes ({@link ReelLikes}), and Hide photo posts in
+     * ({@link ReelWords}), and the minimum counts ({@link ReelLikes}), and Hide photo posts in
      * Reels ({@link ReelPhotos}), with how many items each took off.
      */
     private static final class Pass {
@@ -572,10 +572,8 @@ public final class FollowedReels {
         private final boolean languages;
         private final boolean words;
         private final boolean links;
-        private final boolean fewLikes;
+        @Nullable private final ReelLikes minimums;
         private final boolean photos;
-        /** The fewest likes a reel keeps, read once per page. */
-        private final int floor;
         private final String modelClassName;
         private final Statuses statuses;
         private final ReelWords.Readers readers;
@@ -585,19 +583,17 @@ public final class FollowedReels {
         private int otherLanguage;
         private int withWords;
         private int withLinks;
-        private int withFewLikes;
         private int photoPosts;
 
-        private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, boolean fewLikes,
-                boolean photos, int floor, String modelClassName, Statuses statuses, ReelWords.Readers readers,
+        private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, @Nullable ReelLikes minimums,
+                boolean photos, String modelClassName, Statuses statuses, ReelWords.Readers readers,
                 boolean countItems) {
             this.followedOnly = followedOnly;
             this.languages = languages;
             this.words = words;
             this.links = links;
-            this.fewLikes = fewLikes;
+            this.minimums = minimums;
             this.photos = photos;
-            this.floor = floor;
             this.modelClassName = modelClassName;
             this.statuses = statuses;
             this.readers = readers;
@@ -611,11 +607,10 @@ public final class FollowedReels {
             boolean languages = ReelLanguages.switchedOn();
             boolean words = ReelWords.WORDS.switchedOn();
             boolean links = ReelWords.LINKS.switchedOn();
-            boolean fewLikes = ReelLikes.switchedOn();
+            ReelLikes minimums = ReelLikes.start();
             boolean photos = ReelPhotos.switchedOn();
-            if (!followedOnly && !languages && !words && !links && !fewLikes && !photos) return null;
-            int floor = fewLikes ? ReelLikes.floor() : ReelLikes.DEFAULT_FLOOR;
-            return new Pass(followedOnly, languages, words, links, fewLikes, photos, floor, modelClassName, statuses,
+            if (!followedOnly && !languages && !words && !links && minimums == null && !photos) return null;
+            return new Pass(followedOnly, languages, words, links, minimums, photos, modelClassName, statuses,
                     readers, countItems);
         }
 
@@ -651,13 +646,8 @@ public final class FollowedReels {
                 withLinks++;
                 return true;
             }
-            // Last, so a reel a caption rule takes is never read for its likes.
-            if (fewLikes && (countItems ? ReelLikes.drops(item, modelClassName, readers.likes, floor)
-                    : ReelLikes.hides(ReelLikes.kindOf(item, modelClassName, readers.likes, floor)))) {
-                withFewLikes++;
-                return true;
-            }
-            return false;
+            // Last, so a reel a caption rule takes is never read for its counts.
+            return minimums != null && minimums.drops(item, modelClassName, readers.likes, countItems);
         }
 
         /** Whether [rule] takes [item] off, counted on its route unless this is the listener walk's copy. */
@@ -667,7 +657,8 @@ public final class FollowedReels {
         }
 
         int dropped() {
-            return notFollowed + otherLanguage + withWords + withLinks + withFewLikes + photoPosts;
+            return notFollowed + otherLanguage + withWords + withLinks + photoPosts
+                    + (minimums == null ? 0 : minimums.dropped());
         }
 
         /** What came off the page, on [route] under each rule's reason. */
@@ -676,7 +667,7 @@ public final class FollowedReels {
             if (otherLanguage > 0) FeedFilterCounters.removed(route, otherLanguage, PostLanguages.REASON);
             if (withWords > 0) FeedFilterCounters.removed(route, withWords, WORDS_REASON);
             if (withLinks > 0) FeedFilterCounters.removed(route, withLinks, LINKS_REASON);
-            if (withFewLikes > 0) FeedFilterCounters.removed(route, withFewLikes, FEW_LIKES_REASON);
+            if (minimums != null) minimums.countOn(route);
             if (photoPosts > 0) FeedFilterCounters.removed(route, photoPosts, PHOTO_REASON);
         }
     }

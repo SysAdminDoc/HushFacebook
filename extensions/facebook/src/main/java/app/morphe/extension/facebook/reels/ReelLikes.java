@@ -22,13 +22,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
- * Hide reels with few likes on the Reels tab (#693): a reel whose story says it has fewer likes than
- * the Fewest likes row comes off its page and its section, in Clean up Reels' page and section
- * filters ({@link FollowedReels}). The count is the one Facebook's own reel buttons show, the story's
- * {@code feedback.unified_reactors.count}, read the way Sort loaded reels reads it ({@link
- * NewestReels#likes}). Views aren't offered: the Reels tab's stories don't carry a play count (none of
- * 111 did on a phone). A reel with no story, or one whose story doesn't carry the count, stays,
- * counted on {@link #ROUTE} under what the read found.
+ * Minimum counts on the Reels tab (#693), checked as each page or section arrives. A missing
+ * count can't disqualify a reel. The other minimums still apply. A blank likes row uses 100 when
+ * the likes switch is on. A blank view or comment row disables that filter.
  */
 public final class ReelLikes {
     /** The route each reel read is counted on, while the switch is on. */
@@ -60,8 +56,6 @@ public final class ReelLikes {
 
     /**
      * A story's comment and play counts, each a negative number when the story doesn't carry it.
-     * Read only for the Debug log's probe (#693), which tells whether Fewest comments and Fewest
-     * views could join Fewest likes.
      */
     interface Counts {
         long comments(Object story);
@@ -69,20 +63,24 @@ public final class ReelLikes {
         long plays(Object story);
     }
 
+    private static final int TOTAL_COUNT = "total_count".hashCode();
     private static final int TOP_LEVEL_COMMENTS = "top_level_comments".hashCode();
     private static final int ATTACHMENTS = "attachments".hashCode();
     private static final int MEDIA = "media".hashCode();
     private static final int PLAY_COUNT = "play_count".hashCode();
 
     /**
-     * The story's {@code feedback.top_level_comments.count}, and the {@code play_count} of its first
+     * The story's comment total and the {@code play_count} of its first
      * attachment's media, the field Facebook 589's own reel play count reader takes from a story.
      */
     static final Counts PROBED = new Counts() {
         @Override
         public long comments(Object story) {
-            return PostDetails.cachedCount(PostDetails.cachedTree(
-                    PostDetails.cachedTree(story, FEEDBACK), TOP_LEVEL_COMMENTS), COUNT);
+            // Facebook 589 through 591 read total_count from GraphQLFeedback's top_level_comments.
+            // A connection can omit count even when it carries the total.
+            Object comments = PostDetails.cachedTree(PostDetails.cachedTree(story, FEEDBACK), TOP_LEVEL_COMMENTS);
+            long total = PostDetails.cachedCount(comments, TOTAL_COUNT);
+            return total >= 0 ? total : PostDetails.cachedCount(comments, COUNT);
         }
 
         @Override
@@ -100,7 +98,17 @@ public final class ReelLikes {
     private static final Set<Object> PROBED_STORIES =
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
-    private ReelLikes() {
+    private final int likes;
+    private final int views;
+    private final int comments;
+    private int fewLikes;
+    private int fewViews;
+    private int fewComments;
+
+    private ReelLikes(int likes, int views, int comments) {
+        this.likes = likes;
+        this.views = views;
+        this.comments = comments;
     }
 
     /**
@@ -129,70 +137,110 @@ public final class ReelLikes {
         PROBED_STORIES.clear();
     }
 
-    /** The switch. Off, unreadable, or asked before the settings are ready, reels stay. */
-    static boolean switchedOn() {
+    /** The enabled minimums for this page, or null when all three are off. */
+    @Nullable
+    static ReelLikes start() {
         try {
-            return Utils.settingsReady() && Settings.HIDE_FEW_LIKE_REELS.get();
+            if (!Utils.settingsReady()) return null;
+            int likes = Settings.HIDE_FEW_LIKE_REELS.get() ? floor(Settings.REEL_LIKE_FLOOR.get()) : 0;
+            int views = optionalFloor(Settings.REEL_VIEW_FLOOR.get());
+            int comments = optionalFloor(Settings.REEL_COMMENT_FLOOR.get());
+            return likes == 0 && views == 0 && comments == 0 ? null : new ReelLikes(likes, views, comments);
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "few likes switch read", failure);
-            return false;
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel minimums", failure);
+            return null;
         }
     }
 
-    /**
-     * The fewest likes a reel keeps, from the Fewest likes row's digits: {@link #DEFAULT_FLOOR} for
-     * a blank row or anything that isn't a number from 1 to {@link #MAX_FLOOR}.
-     */
+    /** The likes switch has its own default for a blank or malformed number. */
     public static int floor(@Nullable String saved) {
-        if (saved == null) return DEFAULT_FLOOR;
+        int minimum = optionalFloor(saved);
+        return minimum > 0 ? minimum : DEFAULT_FLOOR;
+    }
+
+    /** A blank row or anything outside 1 to {@link #MAX_FLOOR} leaves the filter off. */
+    public static int optionalFloor(@Nullable String saved) {
+        if (saved == null) return 0;
         String digits = saved.trim();
-        if (digits.isEmpty() || digits.length() > 6) return DEFAULT_FLOOR;
+        if (digits.isEmpty() || digits.length() > 6) return 0;
         for (int at = 0; at < digits.length(); at++) {
-            if (digits.charAt(at) < '0' || digits.charAt(at) > '9') return DEFAULT_FLOOR;
+            if (digits.charAt(at) < '0' || digits.charAt(at) > '9') return 0;
         }
-        int floor = Integer.parseInt(digits);
-        return floor < 1 ? DEFAULT_FLOOR : floor;
+        return Integer.parseInt(digits);
     }
 
-    /** The floor saved now. */
-    static int floor() {
-        return floor(Settings.REEL_LIKE_FLOOR.get());
-    }
-
-    /** Whether [kind] takes the reel off. */
-    static boolean hides(String kind) {
-        return FEW.equals(kind);
-    }
-
-    /** Whether the item comes off its page, counted on {@link #ROUTE} under what the read found. */
-    static boolean drops(@Nullable Object item, String modelClassName, Likes likes, int floor) {
-        String kind = kindOf(item, modelClassName, likes, floor);
-        FeedFilterCounters.sawList(ROUTE, 1);
-        FeedFilterCounters.sawKind(ROUTE, kind);
-        if (!hides(kind)) return false;
-        FeedFilterCounters.removed(ROUTE, 1, kind);
-        return true;
-    }
-
-    /** What one item counts as, by its story's like count against [floor]. Never throws. */
-    static String kindOf(@Nullable Object item, String modelClassName, Likes likes, int floor) {
-        Object story;
+    /** Read the story once. Each removal belongs to the first minimum it missed. */
+    boolean drops(@Nullable Object item, String modelClassName, Likes reader, boolean countItems) {
+        Object story = null;
+        String unavailable = ReelLanguages.NO_STORY;
         try {
             story = GenAiReelFilter.reelStory(item, modelClassName);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel story reader", failure);
-            return ReelLanguages.READ_FAILED;
+            unavailable = ReelLanguages.READ_FAILED;
         }
-        if (story == null) return ReelLanguages.NO_STORY;
-        long count;
-        try {
-            count = likes.of(story);
-        } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel like count", failure);
-            return ReelLanguages.READ_FAILED;
+        if (likes > 0 && Metric.LIKES.drops(story, unavailable, reader, likes, countItems)) {
+            fewLikes++;
+            return true;
         }
-        probe(story, count);
-        if (count < 0) return NO_COUNT;
-        return count < floor ? FEW : ENOUGH;
+        if (views > 0 && Metric.VIEWS.drops(story, unavailable, reader, views, countItems)) {
+            fewViews++;
+            return true;
+        }
+        if (comments > 0 && Metric.COMMENTS.drops(story, unavailable, reader, comments, countItems)) {
+            fewComments++;
+            return true;
+        }
+        return false;
+    }
+
+    int dropped() {
+        return fewLikes + fewViews + fewComments;
+    }
+
+    void countOn(String route) {
+        if (fewLikes > 0) FeedFilterCounters.removed(route, fewLikes, FollowedReels.FEW_LIKES_REASON);
+        if (fewViews > 0) FeedFilterCounters.removed(route, fewViews, "few views");
+        if (fewComments > 0) FeedFilterCounters.removed(route, fewComments, "few comments");
+    }
+
+    private enum Metric {
+        LIKES(ROUTE, FEW, ENOUGH, NO_COUNT),
+        VIEWS("Fewest views", "fewer views than set", "enough views", "no view count"),
+        COMMENTS("Fewest comments", "fewer comments than set", "enough comments", "no comment count");
+
+        final String route;
+        final String few;
+        final String enough;
+        final String missing;
+
+        Metric(String route, String few, String enough, String missing) {
+            this.route = route;
+            this.few = few;
+            this.enough = enough;
+            this.missing = missing;
+        }
+
+        boolean drops(@Nullable Object story, String unavailable, Likes reader, int floor, boolean countItems) {
+            String kind = unavailable;
+            if (story != null) {
+                try {
+                    long value = this == LIKES ? reader.of(story)
+                            : this == VIEWS ? counts.plays(story) : counts.comments(story);
+                    if (this == LIKES) probe(story, value);
+                    kind = value < 0 ? missing : value < floor ? few : enough;
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.REEL_DECLUTTER, route, failure);
+                    kind = ReelLanguages.READ_FAILED;
+                }
+            }
+            boolean drop = few.equals(kind);
+            if (countItems) {
+                FeedFilterCounters.sawList(route, 1);
+                FeedFilterCounters.sawKind(route, kind);
+                if (drop) FeedFilterCounters.removed(route, 1, kind);
+            }
+            return drop;
+        }
     }
 }

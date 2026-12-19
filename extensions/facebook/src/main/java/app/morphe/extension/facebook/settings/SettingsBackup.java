@@ -1091,6 +1091,8 @@ public final class SettingsBackup {
      */
     static final StringSetting TRAY_SIZE = Settings.STORIES_TRAY_SIZE;
     static final StringSetting LIKE_FLOOR = Settings.REEL_LIKE_FLOOR;
+    static final StringSetting VIEW_FLOOR = Settings.REEL_VIEW_FLOOR;
+    static final StringSetting COMMENT_FLOOR = Settings.REEL_COMMENT_FLOOR;
     static final StringSetting DIM_TO = Settings.BURN_IN_LEVEL;
     /** Menu tiles before See more (#721), a count of tiles and not a size. */
     static final StringSetting TILES_SHOWN = Settings.MENU_TILES_SHOWN;
@@ -1107,19 +1109,20 @@ public final class SettingsBackup {
 
     /** Those number rows, in the order Settings declares them. */
     static final List<StringSetting> NUMBERS = Collections.unmodifiableList(
-            Arrays.asList(TRAY_SIZE, LIKE_FLOOR, DIM_TO, TILES_SHOWN, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
+            Arrays.asList(TRAY_SIZE, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, DIM_TO, TILES_SHOWN, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
                     COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS, SOUND_DELAY));
 
     /** The most digits a number row's field takes. */
     static final int MAX_NUMBER_DIGITS = 3;
 
-    /** The most digits Fewest likes takes, a count of likes and not a size (#693). */
+    /** The most digits a reel minimum takes (#693). */
     static final int LIKE_FLOOR_DIGITS = 6;
 
     /** The most characters [number]'s row takes, Sound delay's minus sign included. */
     static int digitsOf(StringSetting number) {
         if (number == SOUND_DELAY) return AudioDelay.MAX_CHARS;
-        return number == LIKE_FLOOR ? LIKE_FLOOR_DIGITS : MAX_NUMBER_DIGITS;
+        return number == LIKE_FLOOR || number == VIEW_FLOOR || number == COMMENT_FLOOR
+                ? LIKE_FLOOR_DIGITS : MAX_NUMBER_DIGITS;
     }
 
     /** [text] as [number]'s row would store it: Sound delay keeps a minus sign, every other row digits only. */
@@ -1154,7 +1157,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, VIEW_FLOOR, COMMENT_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, TILE_ORDER, TILES_SHOWN, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));

@@ -10,6 +10,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import com.facebook.graphservice.tree.TreeJNI;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -66,6 +68,8 @@ public class ReelLikesTest {
         PauseForTests.resume();
         Settings.HIDE_FEW_LIKE_REELS.resetToDefault();
         Settings.REEL_LIKE_FLOOR.resetToDefault();
+        Settings.REEL_VIEW_FLOOR.resetToDefault();
+        Settings.REEL_COMMENT_FLOOR.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         ReelLikes.counts = ReelLikes.PROBED;
         ReelLikes.forgetProbed();
@@ -125,6 +129,66 @@ public class ReelLikesTest {
         String pages = line(FollowedReels.PAGES_ROUTE);
         assertNotNull(FeedFilterCounters.report().toString(), pages);
         assertTrue(pages, pages.contains(FollowedReels.FEW_LIKES_REASON + " 2"));
+    }
+
+    private Reel counts(int plays, int comments) {
+        Reel item = reel(200);
+        if (plays >= 0) item.story.with("attachments", List.of(
+                new TreeJNI().with("media", new TreeJNI("Video").number("play_count", plays))));
+        if (comments >= 0) item.story.with("feedback", new TreeJNI().with("top_level_comments",
+                new TreeJNI().number("count", comments)));
+        return item;
+    }
+
+    @Test
+    public void viewMinimumUsesActualPlaysAndKeepsMissingCountsAndTheOpenedReel() {
+        Reel tapped = counts(0, -1);
+        Reel under = counts(49_999, 8);
+        Reel at = counts(50_000, 0);
+        Reel unknown = counts(-1, 0);
+        Object card = new Object();
+        List<Object> page = Arrays.asList(tapped, under, at, unknown, card);
+        assertSame(page, filter(page));
+        Settings.REEL_VIEW_FLOOR.save("1000000");
+        assertSame(page, filter(page));
+        Settings.REEL_VIEW_FLOOR.save("50000");
+        FeedVideoAlone.feedVideoTapped();
+        assertEquals(Arrays.asList(tapped, at, unknown, card), new ArrayList<>(filter(page)));
+        assertTrue(line(FollowedReels.PAGES_ROUTE).contains("few views 1"));
+        FollowedReels.forgetViewers();
+        assertEquals(Arrays.asList(at, unknown, card), new ArrayList<>(filter(page)));
+        Settings.REEL_VIEW_FLOOR.save("");
+        assertSame(page, filter(page));
+    }
+
+    @Test
+    public void commentTotalIncludesRepliesEvenWhenTheTopLevelCountIsMissingOrLower() {
+        Reel totalOnly = reel(200);
+        totalOnly.story.with("feedback", new TreeJNI().with("top_level_comments",
+                new TreeJNI().number("total_count", 4)));
+        Reel replies = reel(200);
+        replies.story.with("feedback", new TreeJNI().with("top_level_comments",
+                new TreeJNI().number("total_count", 5).number("count", 1)));
+        assertEquals(4, ReelLikes.PROBED.comments(totalOnly.story));
+        assertEquals(5, ReelLikes.PROBED.comments(replies.story));
+        Settings.REEL_COMMENT_FLOOR.save("5");
+        assertEquals(List.of(replies), new ArrayList<>(filter(Arrays.asList(totalOnly, replies))));
+    }
+
+    @Test
+    public void aMissingCommentCountIsNotZeroAndTheOtherMinimumStillApplies() {
+        Reel quiet = counts(2000, 0);
+        Reel at = counts(1000, 5);
+        Reel under = counts(999, -1);
+        Reel noViews = counts(-1, 4);
+        Reel unknown = counts(-1, -1);
+        List<Object> page = Arrays.asList(quiet, at, under, noViews, unknown);
+        Settings.REEL_COMMENT_FLOOR.save("5");
+        assertEquals(Arrays.asList(at, under, unknown), new ArrayList<>(filter(page)));
+        Settings.REEL_VIEW_FLOOR.save("1000");
+        assertEquals(Arrays.asList(at, unknown), new ArrayList<>(filter(page)));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(page, filter(page));
     }
 
     /** The Fewest likes row sets the floor. */

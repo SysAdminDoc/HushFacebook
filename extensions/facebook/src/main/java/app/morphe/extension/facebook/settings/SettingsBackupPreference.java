@@ -989,6 +989,8 @@ public class SettingsBackupPreference extends Preference {
     static String numberTitle(StringSetting row) {
         if (row == SettingsBackup.TRAY_SIZE) return L10n.t("Round picture size");
         if (row == SettingsBackup.LIKE_FLOOR) return L10n.t("Fewest likes");
+        if (row == SettingsBackup.VIEW_FLOOR) return L10n.t("Fewest views");
+        if (row == SettingsBackup.COMMENT_FLOOR) return L10n.t("Fewest comments");
         if (row == SettingsBackup.DIM_TO) return L10n.t("Dim to");
         if (row == SettingsBackup.TILES_SHOWN) return L10n.t("Menu tiles before See more");
         if (row == SettingsBackup.OPACITY) return L10n.t("Bar opacity");

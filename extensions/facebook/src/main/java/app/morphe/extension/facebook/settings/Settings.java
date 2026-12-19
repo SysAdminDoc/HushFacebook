@@ -1132,6 +1132,12 @@ public class Settings extends BaseSettings {
     public static final StringSetting REEL_LIKE_FLOOR =
             new StringSetting("hushfacebook_reel_like_floor", "");
 
+    /** Independent minimums on the Reels tab (#693). A blank row leaves that count alone. */
+    public static final StringSetting REEL_VIEW_FLOOR =
+            new StringSetting("hushfacebook_reel_view_floor", "");
+    public static final StringSetting REEL_COMMENT_FLOOR =
+            new StringSetting("hushfacebook_reel_comment_floor", "");
+
     /**
      * Reels and the videos that open in the same viewer start in Facebook's own Clean mode, the
      * state its three-dot menu's Clean mode item puts one reel in, with the buttons down the side

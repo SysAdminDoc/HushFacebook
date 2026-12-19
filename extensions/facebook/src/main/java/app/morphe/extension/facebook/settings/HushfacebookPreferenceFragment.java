@@ -3329,6 +3329,24 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return row;
     }
 
+    /** Each minimum is independent. Leaving a row blank disables it (#693). */
+    static ValueRows.PercentRow reelMinimumRow(Context context, StringSetting setting) {
+        boolean views = setting == Settings.REEL_VIEW_FLOOR;
+        ValueRows.PercentRow row = percentRow(context, setting,
+                views ? L10n.t("Fewest views") : L10n.t("Fewest comments"),
+                L10n.f("Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn "
+                        + "this filter off. A missing count won't hide a reel.", ReelLikes.MAX_FLOOR),
+                0, text -> {
+                    int minimum = ReelLikes.optionalFloor(text);
+                    if (minimum == 0) return L10n.t("Off");
+                    return views ? L10n.f("Minimum view count of %1$s.", minimum)
+                            : L10n.f("Minimum comment count of %1$s.", minimum);
+                });
+        row.getEditText().setHint(L10n.t("Off"));
+        row.getEditText().setFilters(new InputFilter[] {new InputFilter.LengthFilter(SettingsBackup.LIKE_FLOOR_DIGITS)});
+        return row;
+    }
+
     /** Delete your posts in bulk's Deletes a day row (#635): the day's limit, three digits, blank for 50. */
     static ValueRows.PercentRow deletesADayRow(Context context) {
         return percentRow(context, Settings.DELETE_POSTS_A_DAY, L10n.t("Deletes a day"),
