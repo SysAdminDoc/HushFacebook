@@ -23,6 +23,7 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -155,10 +156,13 @@ public final class BlockedListPictures {
     static final class Page implements ViewTreeObserver.OnPreDrawListener {
         final View root;
         private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
-        // React can unmount earlier rows as we scroll. Remember only positions in the list,
-        // independent of scroll offset, never the names or pictures of the people (#748).
-        private final Set<Integer> positions = new HashSet<>();
-        private final Set<Integer> mounted = new HashSet<>();
+        // React can rebind a row in place or move it without rebinding (#748). Keep only
+        // page-local fingerprints, never the labels themselves, and forget them with the page.
+        private final Map<Long, Label> seen = new HashMap<>();
+        private final Map<View, Label> bindings = new WeakHashMap<>();
+        private final Set<Label> mounted = new HashSet<>();
+        private int total;
+        private int unlabelled;
         private boolean above;
         private boolean below;
         @Nullable private TextView badge;
@@ -187,29 +191,99 @@ public final class BlockedListPictures {
                 }
                 hidden.clear();
             }
-            if (!count && badge != null) removeBadge();
+            if (!count && (badge != null || !seen.isEmpty())) removeBadge();
             if (!hide && !count) return 0;
             mounted.clear();
+            unlabelled = 0;
             above = below = false;
             int minPx = Math.round(MIN_DP * root.getResources().getDisplayMetrics().density);
-            int changed = inspect(root, minPx, 0, hide, count);
+            int changed = inspect(root, minPx, hide, count);
             if (changed > 0) Logger.printDebug(() -> "Hide pictures on the Blocked list: hid " + changed);
             if (count) {
-                // A new layout at the start replaces any old positions, including unblocked rows.
-                if (!above) positions.clear();
-                positions.addAll(mounted);
-                if (positions.isEmpty()) removeBadge();
+                // When everything fits, reconcile removals too. At the top of a long
+                // list the previously loaded rows below us can still be unmounted.
+                if (!above && !below) {
+                    seen.values().retainAll(mounted);
+                    total = 0;
+                }
+                for (Label label : mounted) {
+                    if (!above && !below) label.count = 0;
+                    int next = Math.max(label.count, label.visible);
+                    // Two accounts may share a name. A new one mounted beside a known
+                    // namesake is a separate account, even after an earlier one scrolled out.
+                    if (label.retained > 0 && label.count > 0) {
+                        next = label.count + label.visible - label.retained;
+                    }
+                    total += next - label.count;
+                    label.count = next;
+                    label.visible = label.retained = 0;
+                }
+                if (total + unlabelled == 0) removeBadge();
                 else showCount();
             }
             return changed;
         }
 
-        private int inspect(View view, int minPx, int top, boolean hide, boolean count) {
+        private static final class Label {
+            int count;
+            int visible;
+            int retained;
+        }
+
+        private void countRow(View picture) {
+            long key = rowKey(picture);
+            if (key == 0) {
+                // A picture may mount before the label. Count it only while it is present.
+                unlabelled++;
+                return;
+            }
+            Label label = seen.computeIfAbsent(key, ignored -> new Label());
+            mounted.add(label);
+            label.visible++;
+            if (bindings.put(picture, label) == label) label.retained++;
+        }
+
+        private static long rowKey(View picture) {
+            View row = picture;
+            while (row.getParent() instanceof ViewGroup) {
+                ViewGroup parent = (ViewGroup) row.getParent();
+                if (parent.getHeight() > 2 * picture.getHeight()) {
+                    // A flattened React list puts pictures and names side by side in the list
+                    // itself. Use their overlap to find the label, never as the account key.
+                    long value = fingerprint(row, 0);
+                    for (int i = 0; i < parent.getChildCount(); i++) {
+                        View sibling = parent.getChildAt(i);
+                        if (sibling != row && sibling.getTop() < row.getBottom() && sibling.getBottom() > row.getTop()) {
+                            value = fingerprint(sibling, value);
+                        }
+                    }
+                    return value;
+                }
+                row = parent;
+                // Skip the picture's own wrapper and stop at its row.
+                if (row.getWidth() > 2 * picture.getWidth()) break;
+            }
+            return fingerprint(row, 0);
+        }
+
+        private static long fingerprint(View view, long value) {
+            CharSequence text = view instanceof TextView ? ((TextView) view).getText() : view.getContentDescription();
+            if (text != null && text.length() > 0) {
+                value = value * 1000003 + text.length();
+                for (int i = 0; i < text.length(); i++) value = value * 1000003 + text.charAt(i);
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) value = fingerprint(group.getChildAt(i), value);
+            }
+            return value;
+        }
+
+        private int inspect(View view, int minPx, boolean hide, boolean count) {
             if (view == badge || (view.getVisibility() != View.VISIBLE && !hidden.contains(view))) return 0;
-            top += view.getTop();
             if (view instanceof ImageView) {
                 if (!picture(view, minPx)) return 0;
-                if (count) mounted.add(top);
+                if (count) countRow(view);
                 if (!hide || view.getVisibility() == View.INVISIBLE) return 0;
                 view.setVisibility(View.INVISIBLE);
                 hidden.add(view);
@@ -217,14 +291,13 @@ public final class BlockedListPictures {
             }
             if (!(view instanceof ViewGroup)) return 0;
             ViewGroup group = (ViewGroup) view;
-            if (count && (view.canScrollVertically(-1) || view.canScrollVertically(1))) {
+            if (count) {
                 above |= view.canScrollVertically(-1);
                 below |= view.canScrollVertically(1);
-                top = 0;
             }
             int changed = 0;
             for (int i = 0; i < group.getChildCount(); i++) {
-                changed += inspect(group.getChildAt(i), minPx, top, hide, count);
+                changed += inspect(group.getChildAt(i), minPx, hide, count);
             }
             return changed;
         }
@@ -234,7 +307,10 @@ public final class BlockedListPictures {
                 ((ViewGroup) badge.getParent()).removeView(badge);
             }
             badge = null;
-            positions.clear();
+            total = 0;
+            seen.clear();
+            bindings.clear();
+            mounted.clear();
         }
 
         /** Put a noninteractive count at the end of the title bar, outside React's own tree. */
@@ -262,7 +338,7 @@ public final class BlockedListPictures {
                 place.topMargin = x + Math.max(0, inset - location[1]);
                 ((FrameLayout) content).addView(badge, place);
             }
-            String text = Integer.toString(positions.size()) + (below ? "+" : "");
+            String text = Integer.toString(total + unlabelled) + (below ? "+" : "");
             if (text.contentEquals(badge.getText())) return;
             badge.setText(text);
             badge.setContentDescription(L10n.t("Blocked accounts") + " " + text);

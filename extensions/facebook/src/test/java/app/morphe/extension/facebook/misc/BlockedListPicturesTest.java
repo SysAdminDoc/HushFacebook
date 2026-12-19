@@ -116,6 +116,81 @@ public class BlockedListPicturesTest {
     }
 
     @Test
+    public void movingTheSameRowsDuringAScrollDoesNotCountThemTwice() {
+        Settings.BLOCKED_LIST_COUNT.save(true);
+        Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
+        page.below = true;
+        BlockedListPictures.resumed(page.activity);
+        View root = page.activity.getWindow().getDecorView();
+        TextView badge = root.findViewWithTag("hushfacebook_blocked_count");
+        assertEquals("2+", badge.getText().toString());
+
+        // Yoga can change positions without replacing a row or asking Android for another layout.
+        page.above = true;
+        page.below = false;
+        ((View) page.first.getParent()).offsetTopAndBottom(6);
+        ((View) page.second.getParent()).offsetTopAndBottom(8);
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("both accounts have the same display name", "2", badge.getText().toString());
+    }
+
+    @Test
+    public void recycledRowsCountNewAccountsAndRecognizeTheOldOnesOnScrollBack() {
+        Settings.BLOCKED_LIST_COUNT.save(true);
+        Settings.HIDE_BLOCKED_LIST_PICTURES.save(true);
+        Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
+        TextView first = (TextView) ((ViewGroup) page.first.getParent()).getChildAt(1);
+        TextView second = page.name;
+        first.setText("One");
+        second.setText("Two");
+        page.below = true;
+        BlockedListPictures.resumed(page.activity);
+        View root = page.activity.getWindow().getDecorView();
+        TextView badge = root.findViewWithTag("hushfacebook_blocked_count");
+        assertEquals("2+", badge.getText().toString());
+
+        page.above = true;
+        page.below = false;
+        first.setText("Three");
+        second.setText("Four");
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("same slots, different people", "4", badge.getText().toString());
+        assertEquals(View.INVISIBLE, page.first.getVisibility());
+        first.setText("Two");
+        second.setText("Three");
+        page.below = true;
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("4+", badge.getText().toString());
+    }
+
+    @Test
+    public void flattenedReactRowsCanMountTextAfterTheirPictures() {
+        Settings.BLOCKED_LIST_COUNT.save(true);
+        Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
+        page.list.removeAllViews();
+        ImageView picture = new ImageView(page.activity);
+        place(page.list, picture, 42, 444, 155, 557);
+        page.below = true;
+        layOut(page.activity);
+        BlockedListPictures.resumed(page.activity);
+        View root = page.activity.getWindow().getDecorView();
+        TextView badge = root.findViewWithTag("hushfacebook_blocked_count");
+        assertEquals("1+", badge.getText().toString());
+
+        TextView text = new TextView(page.activity);
+        text.setText("First");
+        place(page.list, text, 190, 470, 800, 530);
+        layOut(page.activity);
+        assertEquals("the late label didn't add another account", "1+", badge.getText().toString());
+
+        page.above = true;
+        page.below = false;
+        text.setText("Second");
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("2", badge.getText().toString());
+    }
+
+    @Test
     public void theCountLeavesOtherReactScreensAlone() {
         Settings.BLOCKED_LIST_COUNT.save(true);
         Page page = new Page(blocking("route_name", "FriendsCenterRoute"));
