@@ -674,10 +674,22 @@ private fun BytecodePatchContext.addBoxHelper(host: String, name: String, builde
  * made from [ask]'s drawable on top, or as it was when [ask] answers null. A missing style becomes
  * [BoxStyle.emptyStyle] under the background.
  */
-private fun BytecodePatchContext.addStyleHelper(host: String, name: String, style: BoxStyle, ask: String) {
+private fun BytecodePatchContext.addStyleHelper(
+    host: String, name: String, style: BoxStyle, ask: String, flex: String? = null,
+) {
     val owner = mutableClassDefBy(host)
     if (owner.methods.any { it.name == name }) return
     val styleType = style.background.substringAfterLast(')')
+    // Only a boxed name stops growing. A null basis, shrink and flex leave those values untouched.
+    val fit = flex?.let {
+        """
+            const/4 v0, 0x0
+            invoke-static { v0 }, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
+            move-result-object v1
+            invoke-static { p0, v0, v1, v0, v0 }, $it
+            move-result-object p0
+        """
+    }.orEmpty()
     owner.methods.add(
         ImmutableMethod(
             host,
@@ -700,6 +712,7 @@ private fun BytecodePatchContext.addStyleHelper(host: String, name: String, styl
                     :styled
                     invoke-static { v0, p0 }, ${style.background}
                     move-result-object p0
+                    $fit
                     :facebook
                     return-object p0
                 """,
@@ -880,6 +893,26 @@ internal fun BytecodePatchContext.addFeedNameBoxes(text: FieldReference, feed: F
 }
 
 /**
+ * The flex style the reel header gives its name column (#706). On 589 to 591 the same float
+ * goes to grow and shrink, with basis and flex null. A short boxed name beside a picture grew
+ * across the rest of the row, past its badges. Reuse only the header's own matching style call.
+ */
+private fun NameBlock.columnFlex(styleType: String): String? {
+    val code = list.method.implementation?.instructions?.take(list.index) ?: return null
+    return code.mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+        val call = (instruction as ReferenceInstruction).reference as MethodReference
+        val types = call.parameterTypes
+        if (call.returnType != styleType || types.size != 5 || types[0].toString() != styleType ||
+            !types[1].startsWith("L") || types.drop(2).any { it.toString() != "Ljava/lang/Float;" } ||
+            argument(instruction, 2) != argument(instruction, 3) ||
+            argument(instruction, 1) != argument(instruction, 4) ||
+            argument(instruction, 1) == argument(instruction, 2)) return@mapNotNull null
+        call.toString()
+    }.distinct().singleOrNull()
+}
+
+/**
  * Boxes a post header's name and the line under it as one (#490), for [blocks] from [findNameBlocks]:
  * right after the header makes the list for the column holding them, the extension hears a column has
  * started, so the name built next leaves its box to it, and right before the column is made a helper on
@@ -893,9 +926,10 @@ internal fun BytecodePatchContext.addNameBlockBoxes(text: FieldReference, blocks
     listOf("nameBlock", "forNameBlock").forEach { name ->
         if (name !in extension) refuse("the extension has no $CAPTION_BACKDROP->$name()")
     }
-    blocks.map { it.column.method.definingClass }.toSet().forEach { host ->
+    blocks.distinctBy { it.column.method.definingClass }.forEach { block ->
+        val host = block.column.method.definingClass
         requireReachable(style, host)
-        addStyleHelper(host, NAME_BLOCK_HELPER, style, FOR_NAME_BLOCK)
+        addStyleHelper(host, NAME_BLOCK_HELPER, style, FOR_NAME_BLOCK, block.columnFlex(styleType))
     }
     blocks.forEach { block ->
         val host = block.column.method.definingClass

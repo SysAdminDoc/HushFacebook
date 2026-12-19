@@ -522,6 +522,23 @@ class NameBoxesFixtureTest {
                     val host = block.column.method.definingClass
                     val where = "$name: $block"
                     context.checkStyleHelper(where, host, NAME_BLOCK_HELPER, FOR_NAME_BLOCK, style)
+                    if (host == header) {
+                        // #706: the name and date column receives both flexGrow and flexShrink.
+                        // A boxed column can still shrink, but its background mustn't fill the row.
+                        val flex = raw.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                            .filter { call -> call.returnType == styleType && call.parameterTypes.size == 5 &&
+                                call.parameterTypes.takeLast(3).all { it.toString() == "Ljava/lang/Float;" } }
+                            .map { it.toString() }.distinct().single()
+                        val helper = context.mutableClassDefBy(host).methods.single { it.name == NAME_BLOCK_HELPER }.code()
+                        val after = helper.indexOfFirst { it.names(flex) }
+                        assertTrue("$where: a boxed name still grows to the row's width", after > 6)
+                        val grow = argument(helper[after], 2)
+                        assertEquals("$where: grow is boxed zero", Opcode.MOVE_RESULT_OBJECT, helper[after - 1].opcode)
+                        assertEquals(grow, (helper[after - 1] as OneRegisterInstruction).registerA)
+                        assertTrue(helper[after - 2].names("Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"))
+                        assertEquals(0, (helper[after - 3] as NarrowLiteralInstruction).narrowLiteral)
+                        assertEquals("shrink stays as Facebook set it", argument(helper[after], 1), argument(helper[after], 3))
+                    }
                     val original = unpadded(raw)
                     val patched = unpadded(context.method(block.column.method).code())
                     assertEquals("$where: one instruction after the list, two before the column", original.size + 3, patched.size)

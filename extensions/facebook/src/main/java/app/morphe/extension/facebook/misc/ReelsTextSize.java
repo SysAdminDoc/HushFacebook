@@ -91,11 +91,6 @@ public final class ReelsTextSize {
     private ReelsTextSize() {
     }
 
-    /** The choice in force: Same as Text size until the settings are ready and while Hushfacebook is paused. */
-    private static Size chosen() {
-        return Utils.settingsReady() ? Settings.REELS_TEXT_SIZE.get() : Size.SAME;
-    }
-
     /** The phone's own font scale: the system resources follow its font size setting. */
     private static float phoneScale() {
         float scale = Resources.getSystem().getConfiguration().fontScale;
@@ -111,6 +106,8 @@ public final class ReelsTextSize {
         try {
             Own own = last;
             if (own == null || own.facebook != facebook || own.context.get() != context) {
+                // A context first used during startup must not cache the fallback size (#706).
+                if (!Utils.settingsReady()) return facebook;
                 own = find(context, facebook);
                 last = own;
             }
@@ -126,7 +123,7 @@ public final class ReelsTextSize {
         synchronized (all) {
             Own own = all.get(context);
             if (own != null && own.facebook == facebook) return own;
-            Size size = own != null ? own.size : chosen();
+            Size size = own != null ? own.size : Settings.REELS_TEXT_SIZE.get();
             own = new Own(context, facebook, size);
             all.put(context, own);
             return own;

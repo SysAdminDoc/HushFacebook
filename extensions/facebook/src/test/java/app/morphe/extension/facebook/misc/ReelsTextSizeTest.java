@@ -134,6 +134,18 @@ public class ReelsTextSizeTest {
     }
 
     @Test
+    public void aContextFirstAskedBeforeSettingsLoadUsesTheSameScaleAsLaterReels() {
+        Settings.REELS_TEXT_SIZE.save(ReelsTextSize.Size.P130);
+        Activity activity = activity();
+        Resources facebook = activity.getResources();
+        PatchedReelsContext early = new PatchedReelsContext(activity);
+        SettingsContextRule.withoutContext(() -> assertSame(facebook, early.getResources()));
+        Resources late = new PatchedReelsContext(activity).getResources();
+        assertTrue(sp(late, 14f) > sp(facebook, 14f));
+        assertEquals(sp(late, 14f), sp(early.getResources(), 14f), 0.001f);
+    }
+
+    @Test
     public void aChosenSizeScalesTheReelsTabsSpSizesAndLeavesFacebooksAlone() {
         Settings.REELS_TEXT_SIZE.save(ReelsTextSize.Size.P130);
         Activity activity = activity();
