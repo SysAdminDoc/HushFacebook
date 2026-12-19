@@ -144,6 +144,17 @@ public class FeedStoriesTest {
     }
 
     @Test
+    public void dwellingOnARowDoesNotCountOffscreenStoriesAsPassed() {
+        Settings.HIDE_PASSED_STORIES.save(true);
+        TreeJNI first = bucket("left", 2, false);
+        TreeJNI offscreen = bucket("right", 1, false);
+        SeenPosts.seen(unit(ROW, first, offscreen));
+        nextVisit();
+        assertFalse(hidden(unit(VIEWER, offscreen)));
+        assertFalse(PassedStories.listed("right", (Long) FeedStories.TREES.expires(offscreen)));
+    }
+
+    @Test
     public void aStoryBetweenPostsYouScrolledPastLeavesFromTheNextVisit() {
         Settings.HIDE_PASSED_STORIES.save(true);
         TreeJNI friend = bucket("b1", 3, false);

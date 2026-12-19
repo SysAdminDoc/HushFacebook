@@ -30,8 +30,8 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * bucket you watched leaves with Hide seen stories, unless Show only watched stories is on, and one
  * whose tile came into view on an earlier visit leaves with Hide stories you scrolled past. A unit
  * leaves only when every bucket it holds does, since the feed guard takes whole units. A unit that
- * came into view in the feed counts as scrolled past for its buckets, in the tray too, from your
- * next visit. A unit whose buckets can't all be read stays. Never throws.
+ * with one bucket counts as scrolled past from your next visit. A row with several people leaves
+ * individual visibility to the tray. A unit whose buckets can't all be read stays. Never throws.
  */
 public final class FeedStories {
     /** What the diagnostic report counts the units read here under. */
@@ -153,18 +153,18 @@ public final class FeedStories {
     }
 
     /**
-     * From the feed's seen check: a unit of Stories between posts was on screen long enough to count
-     * as seen, so each of its buckets is kept as scrolled past, with the expiration_time the unit
-     * carries, while Hide stories you scrolled past is on. Never throws.
+     * A feed dwell proves visibility only for a standalone story. In a horizontal row, the tray's
+     * visibility callback knows which tiles actually passed through the viewport.
      */
     public static void cameIntoView(@Nullable Object unit) {
         try {
             if (unit == null || !inBuild() || !PassedStories.on()) return;
-            for (Object bucket : buckets(unit)) {
-                Object id = TREES.id(bucket);
-                Object expires = TREES.expires(bucket);
-                if (id instanceof String && expires instanceof Long) PassedStories.shownInFeed((String) id, (Long) expires);
-            }
+            List<Object> people = buckets(unit);
+            if (people.size() != 1) return;
+            Object bucket = people.get(0);
+            Object id = TREES.id(bucket);
+            Object expires = TREES.expires(bucket);
+            if (id instanceof String && expires instanceof Long) PassedStories.shownInFeed((String) id, (Long) expires);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "stories between posts in view", failure);
         }
