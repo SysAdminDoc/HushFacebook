@@ -78,12 +78,20 @@ public enum PlaybackQuality {
         return fitsA ? a > b : a < b;
     }
 
-    /** The number in a label such as {@code 720p}, or 0 for anything else. DashManifest reads a track's label the same way. */
+    /** Resolution in a label like {@code 720p} or {@code 720p60}. Keep the original label for the player. */
     static int qualityOf(@Nullable String label) {
         if (label == null) return 0;
         String text = label.trim().toLowerCase(Locale.US);
-        int digits = text.length() - 1;
-        if (digits < 3 || digits > 4 || text.charAt(digits) != 'p') return 0;
+        int digits = text.indexOf('p');
+        if (digits < 3 || digits > 4) return 0;
+        int suffix = text.length() - digits - 1;
+        if (suffix != 0) {
+            if (suffix < 2 || suffix > 3 || text.charAt(digits + 1) == '0') return 0;
+            for (int i = digits + 1; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c < '0' || c > '9') return 0;
+            }
+        }
         int quality = 0;
         for (int i = 0; i < digits; i++) {
             char c = text.charAt(i);

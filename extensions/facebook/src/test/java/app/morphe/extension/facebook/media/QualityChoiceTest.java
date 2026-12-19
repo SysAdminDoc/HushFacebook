@@ -203,6 +203,21 @@ public class QualityChoiceTest {
                 + QualityChoice.APPLIED + " 5", statusLine());
     }
 
+    @Test
+    public void aBroadcastCanOfferFrameRatesOnItsHigherQualityTracks() {
+        String[] labels = {"360p", "720p60", "1080p30", "Audio", "2160p60fps", "1440p0"};
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        Evaluator live = new Evaluator(labels);
+        live.origin = "live";
+        assertEquals("1080p30", firstChoice(live));
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.P720);
+        assertEquals("720p60", firstChoice(new Evaluator(labels)));
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.DATA_SAVER);
+        assertEquals("360p", firstChoice(new Evaluator(labels)));
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.AUTO);
+        assertNull(firstChoice(new Evaluator(labels)));
+    }
+
     /** A video built under [origin] and [subOrigin], as its configuration names its player. */
     private static Evaluator playing(String origin, String subOrigin) {
         Evaluator evaluator = new Evaluator(REEL);

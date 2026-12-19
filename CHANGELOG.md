@@ -65,6 +65,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * The About your account card and the Search settings box lost their outline too. The search box shows a colored ring only while you're typing in it, like HushGram's.
 
 ### Fixed
+* `Default playback quality` recognizes tracks like `720p60` when a video or live stream lists its frame rate. (#722)
 
 * Hiding story credits also hides the music line that can appear between the name and the time. (#726)
 * If a video story is waiting for you to press play, tapping the profile photo again can now open the photo menu. (#651)
