@@ -59,6 +59,8 @@ public class WatchedThumbsTest {
 
     @Before
     public void start() {
+        // The playback fixture turns off history checks until the history timer is installed.
+        ResumePlaybackForTests.install();
         RecentlyWatchedForTests.install();
         WatchedThumbsForTests.deleteAll(context);
     }
@@ -290,7 +292,6 @@ public class WatchedThumbsTest {
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
         WatchedThumbs.activityResumed(activity);
         try {
-            ResumePlaybackForTests.install();
             ArrayDeque<Runnable> work = delayWrites();
             ResumePlaybackForTests.Params params = new ResumePlaybackForTests.Params("123", 30_000);
             params.reel = true;
@@ -324,7 +325,6 @@ public class WatchedThumbsTest {
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
         WatchedThumbs.activityResumed(activity);
         try {
-            ResumePlaybackForTests.install();
             Settings.RECENTLY_WATCHED.save(true);
             ResumePlaybackForTests.Player first = new ResumePlaybackForTests.Player(
                     new ResumePlaybackForTests.Params("123", 30_000));
