@@ -172,6 +172,19 @@ public class SeenPostsTest {
     }
 
     @Test
+    public void dwellingOnAPostDoesNotMarkItsVideoPlayedInOtherPosts() {
+        Story original = video("original", "123456789");
+        original.with("id", "post-a");
+        Story repost = video("shared", "123456789");
+        repost.with("id", "post-b");
+        SeenPosts.seen(original);
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(original));
+        assertNull("the repost was never on screen", SeenPosts.hideReason(repost));
+        SeenPosts.watched("123456789", SeenPosts.videoGeneration());
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(repost));
+    }
+
+    @Test
     public void aSeenVideoCanComeBackOnceAcrossDifferentCopiesOfItsPost() {
         Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
         SeenPosts.seen(video("first", "123456789"));
