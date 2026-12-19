@@ -1500,8 +1500,12 @@ public final class ProgressBar {
             synchronized (pendingTaps) {
                 // Reserve at release. A delayed handler must never rearm a tap after a drag.
                 pendingTaps.values().removeIf(old -> seek.releasedAt - old.releasedAt > 1000);
-                if (request != null && seek.tapMs >= 0) pendingTaps.put((long) targetMs, seek);
-                else pendingTaps.remove((long) targetMs);
+                // The last callback carries a target but no request identity. If a drag and
+                // a tap overlap at that target in either order, leave both to the player.
+                BarSeek previous = pendingTaps.get((long) targetMs);
+                if (request == null) pendingTaps.remove((long) targetMs);
+                else if (seek.tapMs < 0 || previous == null || previous.tapMs >= 0)
+                    pendingTaps.put((long) targetMs, seek);
             }
             if (request != null) seeks.put(request, seek);
             boolean end = releasedAtEnd;

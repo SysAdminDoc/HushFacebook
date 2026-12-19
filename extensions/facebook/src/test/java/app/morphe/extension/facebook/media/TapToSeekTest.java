@@ -242,6 +242,19 @@ public class TapToSeekTest {
     }
 
     @Test
+    public void anEarlierDragStillInFlightKeepsTheNativePolicyForAnAmbiguousTarget() {
+        Object drag = new Object();
+        ProgressBar.scrubberSeek(drag, 7950);
+        int target = tap(playerBar(), 540);
+        assertEquals(7950, target);
+        ProgressBar.liveSeekRefused(0, drag, new Object());
+        assertFalse(ProgressBar.exactSeek("seek_controller", target, false));
+        assertFalse(ProgressBar.exactSeek("seek_controller", target, false));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertTrue(ProgressBar.exactSeek("seek_controller", tap(playerBar(), 540), false));
+    }
+
+    @Test
     public void aLateTapCallbackCannotGrantAnExactSeekToAnOverlappingDrag() {
         SeekBar bar = playerBar();
         Object tapRequest = new Object();
