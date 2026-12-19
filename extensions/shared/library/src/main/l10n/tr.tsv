@@ -3833,3 +3833,7 @@ Fewest comments	En az yorum
 Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Reels sekmesinde bu sayının altındaki videoları gizle. 1 ile %1$s arasında bir sayı gir veya filtreyi kapatmak için boş bırak. Sayı bilinmiyorsa video görünür kalır.
 Minimum view count of %1$s.	En az %1$s görüntüleme.
 Minimum comment count of %1$s.	En az %1$s yorum.
+Reel buttons in a row	Reels düğmelerini yan yana diz
+Reel buttons in the accent color	Reels düğmelerinde vurgu rengi
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Yandaki düğmeleri açıklamanın üstüne yan yana taşır. Yer yoksa düğmeler yanda kalır.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Hem yan yana hem de yanda duran Reels düğmeleri ve sayaçları için vurgu rengini kullanır.

@@ -3833,3 +3833,7 @@ Fewest comments	Số bình luận tối thiểu
 Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Ẩn các thước phim có số lượng dưới mức này trong tab Reels. Nhập số từ 1 đến %1$s hoặc để trống để tắt bộ lọc. Thước phim không có số liệu vẫn hiển thị.
 Minimum view count of %1$s.	Ít nhất %1$s lượt xem.
 Minimum comment count of %1$s.	Ít nhất %1$s bình luận.
+Reel buttons in a row	Xếp các nút Reels thành một hàng
+Reel buttons in the accent color	Dùng màu nhấn cho nút Reels
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Chuyển các nút bên cạnh thước phim thành một hàng phía trên chú thích. Nếu không đủ chỗ, các nút vẫn ở bên cạnh.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Dùng màu nhấn cho các nút và số đếm trên thước phim, dù xếp thành hàng hay ở bên cạnh.

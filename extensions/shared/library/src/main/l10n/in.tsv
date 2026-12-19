@@ -3833,3 +3833,7 @@ Fewest comments	Jumlah komentar minimum
 Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Sembunyikan reel di bawah angka ini di tab Reels. Isi dengan angka dari 1 sampai %1$s atau kosongkan untuk mematikan filter. Jika jumlahnya tidak diketahui, reel tetap terlihat.
 Minimum view count of %1$s.	Minimal %1$s tayangan.
 Minimum comment count of %1$s.	Minimal %1$s komentar.
+Reel buttons in a row	Tombol reel berjajar
+Reel buttons in the accent color	Tombol reel dengan warna aksen
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Memindahkan tombol di samping reel ke satu baris di atas keterangan. Jika tidak muat, tombol tetap di samping.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Memakai warna aksen untuk tombol dan angka pada reel, baik berjajar maupun di samping.

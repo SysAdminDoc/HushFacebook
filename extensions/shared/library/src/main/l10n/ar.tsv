@@ -2925,3 +2925,7 @@ Fewest comments	أقل عدد من التعليقات
 Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	إخفاء مقاطع ريلز التي يقل العدد فيها عن هذا الحد في علامة تبويب ريلز. أدخل رقمًا من 1 إلى %1$s أو اتركه فارغًا لإيقاف التصفية. إذا لم يتوفر العدد، يظل المقطع ظاهرًا.
 Minimum view count of %1$s.	الحد الأدنى للمشاهدات %1$s.
 Minimum comment count of %1$s.	الحد الأدنى للتعليقات %1$s.
+Reel buttons in a row	أزرار ريلز في صف
+Reel buttons in the accent color	أزرار ريلز بلون التمييز
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	ينقل الأزرار من جانب المقطع إلى صف فوق الوصف. إذا لم تتسع المساحة، تبقى على الجانب.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	يستخدم لون التمييز للأزرار وأعدادها في مقاطع ريلز، سواء في صف أو على الجانب.

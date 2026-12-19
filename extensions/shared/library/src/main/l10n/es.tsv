@@ -3833,3 +3833,7 @@ Fewest comments	Mínimo de comentarios
 Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Oculta en la pestaña Reels los reels que no lleguen a esta cifra. Escribe un número del 1 al %1$s o deja el campo vacío para desactivar el filtro. Si falta el dato, el reel seguirá visible.
 Minimum view count of %1$s.	Al menos %1$s reproducciones.
 Minimum comment count of %1$s.	Al menos %1$s comentarios.
+Reel buttons in a row	Botones de reels en fila
+Reel buttons in the accent color	Botones de reels con el color de acento
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Coloca los botones en una fila encima de la descripción. Si no caben, se quedan en el lateral.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Usa el color de acento para los botones y los contadores de los reels, tanto en fila como en el lateral.
