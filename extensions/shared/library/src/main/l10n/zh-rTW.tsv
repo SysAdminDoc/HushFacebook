@@ -411,7 +411,7 @@ With %1$s on, Facebook will open on %2$s.	啟用 %1$s 時，Facebook 將開啟 %
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	在首頁顯示追蹤中的動態
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	首頁顯示朋友、社團與已追蹤粉絲專頁的最新貼文，如同「動態消息」分頁的「全部」，或使用你在下方選擇的篩選條件。「動態消息」分頁的篩選條件不受影響。
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	首頁顯示朋友、社團與已追蹤粉絲專頁的最新貼文，如同「動態消息」分頁的「全部」，或使用你在下方選擇的篩選條件。「動態消息」分頁的篩選條件不受影響。 Facebook 可能不會在此動態消息中顯示 Reels 列。
 Jump to a section	跳至設定區段
 Go straight to one group of settings. Back returns to where you were.	直接前往一組設定。返回時會回到原本的位置。
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept

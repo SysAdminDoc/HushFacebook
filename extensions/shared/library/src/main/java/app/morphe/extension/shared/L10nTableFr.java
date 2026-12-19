@@ -2358,8 +2358,8 @@ final class L10nTableFr {
                 "Texte de l'en-t\u00eate de l'Accueil");
         table.put("Home shows",
                 "L'Accueil affiche");
-        table.put("Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.",
-                "L'Accueil affiche les publications les plus r\u00e9centes des amis, groupes et Pages que vous suivez, comme Tout dans l'onglet Fils, ou le filtre que vous choisissez ci-dessous. Les filtres de l'onglet Fils ne changent pas.");
+        table.put("Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.",
+                "L'Accueil affiche les publications les plus r\u00e9centes des amis, groupes et Pages que vous suivez, comme Tout dans l'onglet Fils, ou le filtre que vous choisissez ci-dessous. Les filtres de l'onglet Fils ne changent pas. Facebook peut omettre la rang\u00e9e de reels dans ce fil.");
         table.put("Home shows the same posts as All in the Feeds tab.",
                 "L'Accueil affiche les m\u00eames publications que Tout dans l'onglet Fils.");
         table.put("Home, Feeds, Video and Reels open again in %1$d minute.",

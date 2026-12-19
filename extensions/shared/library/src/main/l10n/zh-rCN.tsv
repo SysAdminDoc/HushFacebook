@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	开启“%1$s”后，Facebook 将打�
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	主页显示关注动态
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	主页显示你关注的好友、小组和公共主页的最新帖子，就像“动态”标签页中的“全部”，或你在下方选择的筛选条件。“动态”标签页的筛选条件不会改变。
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	主页显示你关注的好友、小组和公共主页的最新帖子，就像“动态”标签页中的“全部”，或你在下方选择的筛选条件。“动态”标签页的筛选条件不会改变。 Facebook 可能不会在此动态中显示 Reels 栏。
 Jump to a section	跳转到某个部分
 Go straight to one group of settings. Back returns to where you were.	直接前往某一组设置。点按“返回”可回到原来的位置。
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept

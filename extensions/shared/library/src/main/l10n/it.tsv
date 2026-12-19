@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	Con %1$s attivo, Facebook si aprirà s
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Feed Seguiti nella Home
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	La Home mostra i post più recenti di amici, gruppi e Pagine che segui, come Tutti nella scheda Feed, o il filtro che scegli qui sotto. I filtri della scheda Feed non cambiano.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	La Home mostra i post più recenti di amici, gruppi e Pagine che segui, come Tutti nella scheda Feed, o il filtro che scegli qui sotto. I filtri della scheda Feed non cambiano. Facebook potrebbe non mostrare la riga dei reel in questo feed.
 Jump to a section	Vai a una sezione
 Go straight to one group of settings. Back returns to where you were.	Vai direttamente a un gruppo di impostazioni. Indietro ti riporta dov'eri.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept

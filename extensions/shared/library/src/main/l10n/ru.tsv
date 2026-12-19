@@ -413,7 +413,7 @@ With %1$s on, Facebook will open on %2$s.	Если включена настро
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Лента «Подписки» на Главной
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	На вкладке «Главная» показываются новые публикации друзей, групп и Страниц, на которые вы подписаны, как в разделе «Все» на вкладке «Ленты», либо выбранный ниже фильтр. Фильтры вкладки «Ленты» не меняются.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	На вкладке «Главная» показываются новые публикации друзей, групп и Страниц, на которые вы подписаны, как в разделе «Все» на вкладке «Ленты», либо выбранный ниже фильтр. Фильтры вкладки «Ленты» не меняются. В этой ленте Facebook может не показывать ряд с Reels.
 Jump to a section	Перейти к разделу
 Go straight to one group of settings. Back returns to where you were.	Открывает сразу нужную группу настроек. Кнопка «Назад» возвращает на прежнюю страницу.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept

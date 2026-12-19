@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	เมื่อเปิด %1$s แ�
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	ฟีดกำลังติดตามบนหน้าหลัก
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	หน้าหลักจะแสดงโพสต์ใหม่ล่าสุดจากเพื่อน กลุ่ม และเพจที่คุณติดตาม เช่นเดียวกับแท็บ "ทั้งหมด" ในฟีด หรือตัวกรองที่คุณเลือกด้านล่างนี้ ทั้งนี้ตัวกรองในแท็บฟีดจะไม่มีการเปลี่ยนแปลง
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	หน้าหลักจะแสดงโพสต์ใหม่ล่าสุดจากเพื่อน กลุ่ม และเพจที่คุณติดตาม เช่นเดียวกับแท็บ "ทั้งหมด" ในฟีด หรือตัวกรองที่คุณเลือกด้านล่างนี้ ทั้งนี้ตัวกรองในแท็บฟีดจะไม่มีการเปลี่ยนแปลง Facebook อาจไม่แสดงแถว Reels ในฟีดนี้
 Jump to a section	ข้ามไปยังส่วนต่างๆ
 Go straight to one group of settings. Back returns to where you were.	ไปยังกลุ่มการตั้งค่าที่ต้องการได้โดยตรง ปุ่มย้อนกลับจะนำคุณกลับไปยังตำแหน่งเดิม
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept

@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	Khi %1$s bật, Facebook sẽ mở ở
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Bảng feed Đang theo dõi trên Trang chủ
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	Trang chủ hiện bài viết mới nhất từ bạn bè, nhóm và Trang bạn theo dõi, giống Tất cả trong tab Bảng feed, hoặc bộ lọc bạn chọn bên dưới. Các bộ lọc của tab Bảng feed không đổi.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	Trang chủ hiện bài viết mới nhất từ bạn bè, nhóm và Trang bạn theo dõi, giống Tất cả trong tab Bảng feed, hoặc bộ lọc bạn chọn bên dưới. Các bộ lọc của tab Bảng feed không đổi. Facebook có thể không hiển thị hàng Reels trong bảng feed này.
 Jump to a section	Chuyển đến một mục
 Go straight to one group of settings. Back returns to where you were.	Đi thẳng đến một nhóm cài đặt. Nút Quay lại đưa bạn về chỗ cũ.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept

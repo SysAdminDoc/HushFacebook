@@ -407,7 +407,7 @@ With %1$s on, Facebook will open on %2$s.	При включено „%1$s“ Fac
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Лентата „Следвани“ в „Начало“
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	„Начало“ показва най-новите публикации от приятели, групи и страници, които следваш, като „Всички“ в раздела „Емисии“, или филтъра, който избереш по-долу. Филтрите в раздела „Емисии“ не се променят.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	„Начало“ показва най-новите публикации от приятели, групи и страници, които следваш, като „Всички“ в раздела „Емисии“, или филтъра, който избереш по-долу. Филтрите в раздела „Емисии“ не се променят. Facebook може да не показва реда с reels в този канал.
 Jump to a section	Преминаване към раздел
 Go straight to one group of settings. Back returns to where you were.	Отиди направо на група настройки. „Назад“ те връща там, където беше.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept

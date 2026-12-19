@@ -1001,7 +1001,7 @@ Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothi
 Home header picture	صورة ترويسة الرئيسية
 Home header text	نص ترويسة الرئيسية
 Home shows	الرئيسية تعرض
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	تعرض الرئيسية أحدث المنشورات من الأصدقاء والمجموعات والصفحات التي تتابعها، مثل الكل في تبويب الخلاصات، أو الفلتر الذي تختاره أدناه. فلاتر تبويب الخلاصات لا تتغير.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	تعرض الرئيسية أحدث المنشورات من الأصدقاء والمجموعات والصفحات التي تتابعها، مثل الكل في تبويب الخلاصات، أو الفلتر الذي تختاره أدناه. فلاتر تبويب الخلاصات لا تتغير. قد لا يعرض فيسبوك صف الريلز في هذا الموجز.
 Home shows the same posts as All in the Feeds tab.	تعرض الرئيسية المنشورات نفسها مثل الكل في تبويب الخلاصات.
 Home, Feeds, Video and Reels open again in %1$d minute.	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقيقة.
 Home, Feeds, Video and Reels open again in %1$d minutes.	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقائق.

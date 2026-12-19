@@ -170,7 +170,8 @@ final class FeedPages {
             // Home asks for its feed each time it loads one, so no restart is needed.
             SwitchPreference following = toggle(context, Settings.FOLLOWING_FEED_HOME,
                     L10n.t("Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, "
-                            + "or the filter you pick below. The Feeds tab's filters don't change."));
+                            + "or the filter you pick below. The Feeds tab's filters don't change. "
+                            + "Facebook may leave the Reels row out of this feed."));
             // The feed choice follows the switch and is greyed out until it's on, as the seen posts time is.
             Preference homeFeed = homeFeedRow(context);
             homeFeed.setEnabled(Settings.FOLLOWING_FEED_HOME.savedValue());
