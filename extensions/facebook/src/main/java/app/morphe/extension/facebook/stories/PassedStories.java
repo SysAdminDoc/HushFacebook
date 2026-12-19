@@ -104,11 +104,7 @@ final class PassedStories {
             if (expiresSeconds <= 0) return false;
             List<String> stories = topicStories(bucketId);
             synchronized (PassedStories.class) {
-                expiresById.remove(bucketId);
-                expiresById.put(bucketId, expiresSeconds);
-                while (expiresById.size() > TRAY_BUCKETS) {
-                    expiresById.remove(expiresById.keySet().iterator().next());
-                }
+                noteExpires(bucketId, expiresSeconds);
                 if (stories == null ? thisVisit.contains(bucketId) : anyThisVisit(stories)) return false;
             }
             SeenBuckets kept = store();
@@ -123,6 +119,28 @@ final class PassedStories {
             HookStatus.threw(FamilyNames.SUGGESTED_STORIES, "scrolled past story", failure);
             return false;
         }
+    }
+
+    /** Keeps [bucketId]'s expiration_time as the newest, dropping the oldest past {@link #TRAY_BUCKETS}. Holds the class lock. */
+    private static void noteExpires(String bucketId, long expiresSeconds) {
+        expiresById.remove(bucketId);
+        expiresById.put(bucketId, expiresSeconds);
+        while (expiresById.size() > TRAY_BUCKETS) {
+            expiresById.remove(expiresById.keySet().iterator().next());
+        }
+    }
+
+    /**
+     * From {@link FeedStories#cameIntoView}: a unit of Stories between posts holding the bucket
+     * [bucketId] was on screen in the feed (#737). It's kept as if its tray tile came into view, with
+     * the expiration_time the unit carries. Only asked with the switch on. Never throws.
+     */
+    static void shownInFeed(String bucketId, long expiresSeconds) {
+        if (expiresSeconds <= 0) return;
+        synchronized (PassedStories.class) {
+            noteExpires(bucketId, expiresSeconds);
+        }
+        shown(bucketId);
     }
 
     /**

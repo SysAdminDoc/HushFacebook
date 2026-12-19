@@ -15,6 +15,7 @@ import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsStatus;
+import app.morphe.extension.facebook.stories.FeedStories;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -584,6 +585,11 @@ public final class FeedFilter {
             judging = trayPatched ? FamilyNames.STORIES_TRAY : null;
             if (reason == null && trayPatched && Settings.HIDE_STORIES_BETWEEN_POSTS.get()) {
                 reason = storiesRowReason(typeName(feedUnit));
+            }
+            if (reason == null) {
+                // Hide seen stories and Hide stories you scrolled past, for the Stories between posts (#737).
+                String type = typeName(feedUnit);
+                if (storiesRowReason(type) != null) reason = FeedStories.hideReason(feedUnit, type);
             }
             if (reason == null) kind = HiddenTally.Kind.AI;
             judging = aiPatched ? FamilyNames.AI_DETECTED_POSTS : null;

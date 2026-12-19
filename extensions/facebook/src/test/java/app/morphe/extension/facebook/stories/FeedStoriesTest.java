@@ -1,0 +1,168 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.stories;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+
+import com.facebook.graphservice.tree.TreeJNI;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import app.morphe.extension.facebook.feed.FeedFilter;
+import app.morphe.extension.facebook.feed.SeenPosts;
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
+import app.morphe.extension.shared.diagnostics.HookStatus;
+
+/**
+ * Hide seen stories and Hide stories you scrolled past reach the Stories between posts in the feed
+ * (#737), which come as feed units of their own. A unit holds its people as the edges of its
+ * story_buckets, as Facebook 590 sends one person's Stories in a viewer between posts, and leaves only
+ * when every person in it would leave the tray. A unit on screen counts as scrolled past from your
+ * next visit. Switches off, Show only watched stories on, a bucket that can't be read and a post keep
+ * every unit.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30)
+public class FeedStoriesTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    private static final String VIEWER = "StoriesSingleBucketInlineViewerFeedUnit";
+    private static final String ROW = "DiscoverFeedUnit";
+    private static final long HOUR_MS = 60L * 60 * 1000;
+
+    /** Stands in for GraphQLFeedStoryCategory: only the constant names matter to the guard. */
+    enum Category { ORGANIC }
+
+    /** One of Facebook's screens. */
+    public static final class Screen extends Activity {
+    }
+
+    private Screen home;
+
+    @Before
+    public void start() {
+        RuntimeEnvironment.getApplication().getSharedPreferences(PassedStories.FILE, Context.MODE_PRIVATE).edit().clear().commit();
+        PassedStories.resetForTests();
+        StoriesTrayPaging.reset();
+        SuggestedStories.resetViewersForTests();
+        FeedStories.inBuildForTests = true;
+        FeedFilterCounters.clear();
+        HookStatus.clear();
+        home = Robolectric.buildActivity(Screen.class).get();
+        SuggestedStories.activityStarted(home);
+    }
+
+    @After
+    public void restore() {
+        FeedStories.inBuildForTests = null;
+        PassedStories.resetForTests();
+        StoriesTrayPaging.reset();
+        SuggestedStories.resetViewersForTests();
+        Settings.HIDE_SEEN_STORIES.resetToDefault();
+        Settings.SHOW_ONLY_WATCHED_STORIES.resetToDefault();
+        Settings.HIDE_PASSED_STORIES.resetToDefault();
+        FeedFilterCounters.clear();
+        HookStatus.clear();
+    }
+
+    /** A person's bucket whose newest story was posted [hoursAgo] hours ago, so it expires a day after that. */
+    private static TreeJNI bucket(String id, double hoursAgo, boolean watched) {
+        long posted = System.currentTimeMillis() - (long) (hoursAgo * HOUR_MS);
+        return new TreeJNI("StoryBucket").with("id", id)
+                .with("expiration_time", (posted + StorySeen.STORY_LIFE_MS) / 1000)
+                .holding("is_bucket_seen_by_viewer", watched);
+    }
+
+    /** A unit between posts of [type] holding [buckets] as the edges of its story_buckets. */
+    private static TreeJNI unit(String type, TreeJNI... buckets) {
+        List<TreeJNI> edges = new ArrayList<>();
+        for (TreeJNI bucket : buckets) edges.add(new TreeJNI("StoryBucketsEdge").with("node", bucket));
+        return new TreeJNI(type).with("story_buckets", new TreeJNI("StoryBucketsConnection").with("edges", edges));
+    }
+
+    private static boolean hidden(Object unit) {
+        return FeedFilter.hideEdge(Category.ORGANIC, unit);
+    }
+
+    /** You leave Facebook from its last screen and open it again later. */
+    private void nextVisit() {
+        SuggestedStories.activityStopped(home);
+        SuggestedStories.activityStarted(home);
+    }
+
+    @Test
+    public void aStoryBetweenPostsYouWatchedLeavesWithHideSeenStories() {
+        TreeJNI watched = unit(VIEWER, bucket("b1", 3, true));
+        TreeJNI unwatched = unit(VIEWER, bucket("b2", 3, false));
+        assertFalse("the switch is off", hidden(watched));
+
+        Settings.HIDE_SEEN_STORIES.save(true);
+        assertTrue("a story you watched stays between posts", hidden(watched));
+        assertFalse(hidden(unwatched));
+        assertTrue("a row of people you all watched stays",
+                hidden(unit(ROW, bucket("b3", 2, true), bucket("b4", 5, true))));
+        assertFalse("one person you haven't watched keeps the row",
+                hidden(unit(ROW, bucket("b3", 2, true), bucket("b5", 5, false))));
+        TreeJNI unreadable = new TreeJNI(ROW).with("story_buckets", new TreeJNI("StoryBucketsConnection")
+                .with("edges", Arrays.asList(new TreeJNI("StoryBucketsEdge").with("node", bucket("b3", 2, true)),
+                        new TreeJNI("StoryBucketsEdge"))));
+        assertFalse("a person who can't be read keeps the row", hidden(unreadable));
+        assertTrue("one bucket on its own", hidden(new TreeJNI(VIEWER).with("story_bucket", bucket("b6", 1, true))));
+        TreeJNI post = new TreeJNI("Story").with("story_buckets", new TreeJNI("StoryBucketsConnection")
+                .with("edges", Arrays.asList(new TreeJNI("StoryBucketsEdge").with("node", bucket("b7", 1, true)))));
+        assertFalse("a post isn't Stories between posts", hidden(post));
+
+        String report = String.join("\n", FeedFilterCounters.report());
+        assertTrue(report, report.contains(FeedStories.ROUTE + ": 6 lists"));
+        assertTrue(report, report.contains(VIEWER + ":" + SuggestedStories.SEEN));
+
+        Settings.SHOW_ONLY_WATCHED_STORIES.save(true);
+        assertFalse("Hide seen stories waits while Show only watched stories is on", hidden(watched));
+        Settings.SHOW_ONLY_WATCHED_STORIES.save(false);
+        FeedStories.inBuildForTests = false;
+        assertFalse("without the patch in the build", hidden(watched));
+    }
+
+    @Test
+    public void aStoryBetweenPostsYouScrolledPastLeavesFromTheNextVisit() {
+        Settings.HIDE_PASSED_STORIES.save(true);
+        TreeJNI friend = bucket("b1", 3, false);
+        TreeJNI viewer = unit(VIEWER, friend);
+        assertFalse("nothing came into view yet", hidden(viewer));
+
+        SeenPosts.seen(viewer);
+        assertFalse("it stays in the feed you're scrolling", hidden(viewer));
+        nextVisit();
+        assertTrue("scrolled past, it leaves on your next visit", hidden(viewer));
+        assertTrue("and its tray tile leaves with it",
+                PassedStories.listed("b1", (Long) FeedStories.TREES.expires(friend)));
+
+        assertFalse("a new story brings the person back", hidden(unit(VIEWER, bucket("b1", 0.25, false))));
+        assertFalse("someone you didn't scroll past stays", hidden(unit(VIEWER, bucket("b2", 3, false))));
+
+        Settings.HIDE_PASSED_STORIES.save(false);
+        assertFalse("the switch is off", hidden(viewer));
+        String report = String.join("\n", FeedFilterCounters.report());
+        assertTrue(report, report.contains(VIEWER + ":" + PassedStories.PASSED));
+    }
+}

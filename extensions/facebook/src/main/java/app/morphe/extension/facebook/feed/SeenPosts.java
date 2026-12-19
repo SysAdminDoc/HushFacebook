@@ -34,6 +34,7 @@ import java.util.function.LongSupplier;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsStatus;
+import app.morphe.extension.facebook.stories.FeedStories;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -209,6 +210,8 @@ public final class SeenPosts {
             // The row by the short id the feed guard's own line gives it, so a log can tell a row
             // this run's request brought from one Facebook drew without the guard seeing it.
             Logger.printDebug(() -> "Feed row seen: " + FeedFilter.typeName(unit) + " id=" + shortId(unit));
+            // Stories between posts you scrolled past leave from your next visit (#737), whatever this switch says.
+            if (FeedFilter.storiesRowReason(FeedFilter.typeName(unit)) != null) FeedStories.cameIntoView(unit);
             if (!Settings.HIDE_SEEN_POSTS.savedValue()) {
                 forgetWhileOff();
                 return;
