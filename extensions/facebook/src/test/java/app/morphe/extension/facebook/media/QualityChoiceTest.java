@@ -204,6 +204,12 @@ public class QualityChoiceTest {
     }
 
     @Test
+    public void aLowFrameRateStillNamesAnAvailableResolution() {
+        Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);
+        assertEquals("720p5", firstChoice(new Evaluator(new String[]{"360p", "720p5", "1080p0", "1440p05"})));
+    }
+
+    @Test
     public void aBroadcastCanOfferFrameRatesOnItsHigherQualityTracks() {
         String[] labels = {"360p", "720p60", "1080p30", "Audio", "2160p60fps", "1440p0"};
         Settings.PLAYBACK_QUALITY.save(PlaybackQuality.HIGHEST);

@@ -86,7 +86,7 @@ public enum PlaybackQuality {
         if (digits < 3 || digits > 4) return 0;
         int suffix = text.length() - digits - 1;
         if (suffix != 0) {
-            if (suffix < 2 || suffix > 3 || text.charAt(digits + 1) == '0') return 0;
+            if (suffix > 3 || text.charAt(digits + 1) == '0') return 0;
             for (int i = digits + 1; i < text.length(); i++) {
                 char c = text.charAt(i);
                 if (c < '0' || c > '9') return 0;
