@@ -262,6 +262,11 @@ public final class ScreenTransitions {
         }
     }
 
+    /** The patch turns this off if either gallery is missing its background hooks. */
+    public static boolean hasPhotoBackgrounds() {
+        return true;
+    }
+
     /** Keep Facebook's plain layout and skip its blur work for the same photo. */
     public static boolean blurAroundPhoto(boolean blur) {
         return blur && !blackAroundPhotos();

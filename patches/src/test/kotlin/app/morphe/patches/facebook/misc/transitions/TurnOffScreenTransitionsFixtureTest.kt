@@ -26,6 +26,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.junit.After
@@ -179,6 +181,20 @@ class TurnOffScreenTransitionsFixtureTest {
             assertEquals("$hook in the extension", 1, hooks.size)
             assertTrue("$hook is static", AccessFlags.STATIC.isSet(hooks.single().accessFlags))
         }
+    }
+
+    @Test
+    fun `a build with no recognized gallery hides just the background switch`() {
+        val code = listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 1), ImmutableInstruction11x(Opcode.RETURN, 0))
+        val method = ImmutableMethod(SCREEN_TRANSITIONS, "hasPhotoBackgrounds", null, "Z",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+            ImmutableMethodImplementation(1, code, null, null))
+        val context = PatchContexts.of(listOf(ImmutableClassDef(SCREEN_TRANSITIONS, AccessFlags.PUBLIC.value,
+            "Ljava/lang/Object;", null, null, null, null, listOf(method))))
+        context.patchAvailableBackgrounds()
+        val result = context.mutableClassDefBy(SCREEN_TRANSITIONS).methods.single().code()
+        assertEquals(0, (result.first() as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.RETURN, result[1].opcode)
     }
 
     @Test

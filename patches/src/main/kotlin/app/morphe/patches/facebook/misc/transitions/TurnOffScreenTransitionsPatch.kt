@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.facebook.misc.transitions
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -12,6 +13,7 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.executeBytecode
+import app.morphe.util.returnEarly
 
 /**
  * Shows Facebook's tabs, its Menu and the screens that open over it without the slide between
@@ -90,11 +92,16 @@ val turnOffScreenTransitionsPatch = patch(
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on without the slides of screens inside the app.")
         }
-        try {
-            photoBackgrounds()
-        } catch (moved: PatchException) {
-            patchLog.warning("${moved.message}. The patch goes on without changing photo backgrounds.")
-        }
+        patchAvailableBackgrounds()
         enableStatus("turnOffScreenTransitions")
+    }
+}
+
+internal fun BytecodePatchContext.patchAvailableBackgrounds() {
+    try {
+        photoBackgrounds()
+    } catch (moved: PatchException) {
+        mutableClassDefBy(SCREEN_TRANSITIONS).methods.single { it.name == "hasPhotoBackgrounds" }.returnEarly(false)
+        patchLog.warning("${moved.message}. The patch goes on without changing photo backgrounds.")
     }
 }

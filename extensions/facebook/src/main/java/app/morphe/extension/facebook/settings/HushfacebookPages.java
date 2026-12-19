@@ -376,8 +376,10 @@ final class HushfacebookPages {
             appearance.addPreference(toggle(context, Settings.TURN_OFF_SCREEN_TRANSITIONS,
                     L10n.t("Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or "
                             + "zooming in. Swiping between tabs still works.")));
-            appearance.addPreference(toggle(context, Settings.BLACK_AROUND_PHOTOS,
-                    L10n.t("Show plain black around full-screen photos instead of a blurred copy of the photo.")));
+            if (app.morphe.extension.facebook.misc.ScreenTransitions.hasPhotoBackgrounds()) {
+                appearance.addPreference(toggle(context, Settings.BLACK_AROUND_PHOTOS,
+                        L10n.t("Show plain black around full-screen photos instead of a blurred copy of the photo.")));
+            }
         }
         subheading(appearance, L10n.t("App icon and header"));
         if (build.contains(PatchFamily.APP_ICON)) {
