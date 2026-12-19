@@ -9,6 +9,8 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.media.backgroundplay.backgroundPlayPatch
+import app.morphe.patches.facebook.media.pip.pictureInPicturePatch
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.media.progressbar.LIVE_LATENCY_LOG
@@ -16,6 +18,7 @@ import app.morphe.patches.facebook.media.reelspeed.PLAYER_ORIGIN
 import app.morphe.patches.facebook.media.resume.GROOT_RELEASE
 import app.morphe.patches.facebook.media.resume.GROOT_SAFE_SEEK
 import app.morphe.patches.facebook.media.resume.VIDEO_PLAYER_PARAMS
+import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.reels.hold.ATTACH_VIEW_LOG
 import app.morphe.patches.facebook.reels.hold.VIEW_GROUP
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -442,7 +445,11 @@ class TapToPlayShapesTest {
     @Test
     fun `inline controls call public native play and outer pause and read each media exclusion`() {
         val context = build()
-        tapToPlayPatch.execute(context)
+        // #750: the small window must be able to start the next player before Tap to play
+        // or Keep playing in the background contributes anything of its own.
+        pictureInPicturePatch.dependencies.filter {
+            it in tapToPlayPatch.dependencies && it in backgroundPlayPatch.dependencies && it !== settingsPatch
+        }.forEach { it.execute(context) }
         val bridge = context.mutableClassDefBy(FEED_CONTROLS)
         val command = bridge.methods.single { it.name == "commandPlayer" }.implementation!!.instructions.toList()
         assertEquals(listOf("play", "pause"), command.mapNotNull { it.call }.filter { it.definingClass == player }.map { it.name })

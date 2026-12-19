@@ -20,10 +20,12 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.TRIGGER_NAMES
 import app.morphe.patches.facebook.media.taptoplay.grootPauses
+import app.morphe.patches.facebook.media.taptoplay.grootPlay
 import app.morphe.patches.facebook.media.taptoplay.grootPlays
 import app.morphe.patches.facebook.media.taptoplay.hookTouches
 import app.morphe.patches.facebook.media.taptoplay.innerPause
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
+import app.morphe.patches.facebook.media.taptoplay.playerControlsPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
@@ -41,8 +43,27 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val PATCH = "Keep playing in the background"
+
+/**
+ * Both players wait for the next reel behind the window or in the background. With autoplay
+ * off the player can bind without a start, so each patch needs the binder and the loading page
+ * even when the other patch is left out (#750).
+ */
+internal val nextReelBindingPatch = patch {
+    dependsOn(settingsPatch)
+    executeBytecode {
+        hookReelBinding()
+        try {
+            hookLoadingPage()
+            hookSurfacePause()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so Next reel stops at the reels Facebook had loaded")
+        }
+    }
+}
 
 /**
  * A video you started keeps its sound after you leave Facebook, through Facebook's own background
@@ -60,7 +81,7 @@ val backgroundPlayPatch = patch(
         "in it. All start off. Turn them on in Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, nextReelBindingPatch, playerControlsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
@@ -69,13 +90,7 @@ val backgroundPlayPatch = patch(
         fillStubs(player, handler.classDef.type)
         hookPlayer(player)
         hookHandler(handler)
-        hookNextReel(player, handler)
-        try {
-            hookLoadingPage()
-            hookSurfacePause()
-        } catch (missing: PatchException) {
-            patchLog.warning("${missing.message}, so Next reel in the background stops at the reels Facebook had loaded")
-        }
+        fillRelease(player, handler)
         hookWindowButtons()
         hookTouches(PATCH, doubleTap = false)
         enableStatus("backgroundPlay")
@@ -145,7 +160,7 @@ private fun BytecodePatchContext.findPlayer(): Player {
     return Player(owner, play, pause, triggerPause, trigger, accessor, current)
 }
 
-private fun BytecodePatchContext.findHandler(trigger: String): Handler {
+private fun BytecodePatchContext.handlerQuestion(): MethodReference {
     val manager = classDefByOrNull(MANAGER)
     if (manager == null || !isBackgroundManager(manager)) {
         throw PatchException(
@@ -154,9 +169,13 @@ private fun BytecodePatchContext.findHandler(trigger: String): Handler {
         )
     }
     val questions = handlerQuestions(managerStops(manager)!!)
-    val question = questions.singleOrNull() ?: throw PatchException(
+    return questions.singleOrNull() ?: throw PatchException(
         "$PATCH: expected the manager's stop to ask its handlers one (session, record) question, found ${questions.size}",
     )
+}
+
+private fun BytecodePatchContext.findHandler(trigger: String): Handler {
+    val question = handlerQuestion()
     val record = question.parameterTypes[1].toString()
     val handlers = classDefByStrings(FULLSCREEN_HANDLER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
@@ -304,21 +323,24 @@ internal fun hookCheck(check: MutableMethod, handler: Handler) {
     )
 }
 
-/**
- * Next reel in the background: the player's binder tells the extension each reel bound with its
- * rich params, which a record needs for Facebook's handler to build a background player, and the
- * extension gets the name of the release the handler's return lets go of its player with.
- */
-private fun BytecodePatchContext.hookNextReel(player: Player, handler: Handler) {
-    val record = classDefByOrNull(handler.record) ?: throw PatchException("$PATCH: the record ${handler.record} isn't in this build")
+private fun BytecodePatchContext.hookReelBinding() {
+    val play = grootPlay()
+    val owner = classDefBy(play.definingClass)
+    val trigger = play.parameterTypes.single().toString()
+    val recordType = handlerQuestion().parameterTypes[1].toString()
+    val record = classDefByOrNull(recordType) ?: throw PatchException("$PATCH: the record ${recordType} isn't in this build")
     val params = recordParams(record)
-        ?: throw PatchException("$PATCH: ${handler.record} has no one constructor taking rich params after its PlayerOrigin")
-    val found = binders(player.owner, player.trigger, params)
+        ?: throw PatchException("$PATCH: ${recordType} has no one constructor taking rich params after its PlayerOrigin")
+    val found = binders(owner, trigger, params)
     val binder = found.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one static binder in ${player.owner.type} taking the player, an origin, the trigger and $params, " +
+        "$PATCH: expected one static binder in ${owner.type} taking the player, an origin, the trigger and $params, " +
             "found ${found.size}",
     )
-    hookBinder(mutableClassDefBy(player.owner.type).findMutableMethodOf(binder), player.owner.type, params)
+    hookBinder(mutableClassDefBy(owner.type).findMutableMethodOf(binder), owner.type, params)
+}
+
+/** The release Facebook uses to let go of the background player on return. */
+private fun BytecodePatchContext.fillRelease(player: Player, handler: Handler) {
     val release = returnRelease(handler.back, player.owner.type, player.trigger) ?: throw PatchException(
         "$PATCH: ${handler.classDef.type}->${handler.back.name} doesn't pause and then release its player with the trigger",
     )

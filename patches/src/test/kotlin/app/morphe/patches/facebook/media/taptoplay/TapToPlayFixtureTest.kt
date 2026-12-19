@@ -183,6 +183,7 @@ class TapToPlayFixtureTest {
                         ExtensionDex.classDef(SETTINGS_STATUS)) + components + playbackClasses.values +
                         grootInterfaces.values.filter { it.type != groot.type },
                 )
+                playerControlsPatch.execute(context)
                 tapToPlayPatch.execute(context)
                 fun patched(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single {
                     it.name == method.name && it.returnType == method.returnType &&

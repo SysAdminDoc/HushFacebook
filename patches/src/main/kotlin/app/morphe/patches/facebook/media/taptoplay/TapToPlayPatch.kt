@@ -41,6 +41,14 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 internal const val PATCH = "Tap to play"
 
+/** The window and background player need native play and seek even without Tap to play (#750). */
+internal val playerControlsPatch = patch {
+    dependsOn(settingsPatch)
+    executeBytecode {
+        installFeedVideoControls(grootPlay())
+    }
+}
+
 /**
  * Every start of Facebook's media players asks the extension first, and a start that no tap asked
  * for is held. Facebook's own Autoplay setting reads Off while the switch is on, so the surfaces
@@ -58,12 +66,11 @@ val tapToPlayPatch = patch(
 ) {
     category("Playback")
     // A tapped feed video's player can start well after the tap; these hooks say one is opening (#393).
-    dependsOn(settingsPatch, feedVideoOpeningPatch)
+    dependsOn(settingsPatch, feedVideoOpeningPatch, playerControlsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
         val play = hookGrootPlayer()
-        installFeedVideoControls(play)
         hookLegacyPlayer(play.parameterTypes.single().toString())
         // A build where the params moved keeps the rest of the patch.
         try {
@@ -106,13 +113,17 @@ val tapToPlayPatch = patch(
     }
 }
 
-/** FbGrootPlayer's play, its inner pause and its bind. Answers the play, which takes the trigger. */
-private fun BytecodePatchContext.hookGrootPlayer(): Method {
+internal fun BytecodePatchContext.grootPlay(): Method {
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::grootPlays)
-    val play = plays.singleOrNull()
+    return plays.singleOrNull()
         ?: throw PatchException("$PATCH: expected one player play holding \"$GROOT_PLAY\", found ${plays.size}")
+}
+
+/** FbGrootPlayer's play, its inner pause and its bind. Answers the play, which takes the trigger. */
+private fun BytecodePatchContext.hookGrootPlayer(): Method {
+    val play = grootPlay()
     val trigger = play.parameterTypes.single().toString()
     requireTriggerEnum(trigger)
     val owner = classDefBy(play.definingClass)

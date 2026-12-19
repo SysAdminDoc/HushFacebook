@@ -18,6 +18,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.downloads.reel.moreSheet
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.media.backgroundplay.nextReelBindingPatch
 import app.morphe.patches.facebook.media.framestep.VIEW
 import app.morphe.patches.facebook.media.framestep.VIEW_GROUP
 import app.morphe.patches.facebook.media.framestep.grootAttaches
@@ -27,6 +28,7 @@ import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.grootPauses
 import app.morphe.patches.facebook.media.taptoplay.grootPlays
 import app.morphe.patches.facebook.media.taptoplay.innerPause
+import app.morphe.patches.facebook.media.taptoplay.playerControlsPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -282,7 +284,7 @@ val pictureInPicturePatch = patch(
         "Starts off. Turn it on in Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, nextReelBindingPatch, playerControlsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
