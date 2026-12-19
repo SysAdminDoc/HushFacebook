@@ -352,6 +352,8 @@ public final class SettingsBackup {
             Settings.GRAY_REELS,
             Settings.REELS_MINUTES,
             Settings.HIDE_REEL_COUNTS,
+            Settings.REEL_BUTTON_ROW,
+            Settings.REEL_BUTTON_ACCENT,
             Settings.HIDE_REEL_SAVE_BUTTON,
             Settings.HIDE_REEL_WHATSAPP_BUTTON,
             Settings.HIDE_REEL_LIKE_BUTTON,

@@ -94,7 +94,9 @@ final class CleanExitSpot {
      */
     static void sawPage(@Nullable View page) {
         try {
-            if (page == null || !faintOn() || !(page.getParent() instanceof ViewGroup)) return;
+            if (page == null || !(page.getParent() instanceof ViewGroup)) return;
+            if (page instanceof ViewGroup && ReelButtonRow.enabled()) ReelButtonRow.watch((ViewGroup) page);
+            if (!faintOn()) return;
             watch((ViewGroup) page.getParent());
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
@@ -109,7 +111,7 @@ final class CleanExitSpot {
      */
     static void sawReel(@Nullable View surface) {
         try {
-            if (surface == null || !faintOn()) return;
+            if (surface == null || !(faintOn() || ReelButtonRow.enabled())) return;
             View nearest = null;
             for (ViewParent up = surface.getParent(); up instanceof View; up = up.getParent()) {
                 View view = (View) up;
@@ -143,6 +145,7 @@ final class CleanExitSpot {
                 Logger.printDebug(() -> "Reel Clean mode: the tapped view isn't the sidebar button");
                 return;
             }
+            ReelButtonRow.mapSpot(button, page, spot);
             spots.put(sizeOf(page), spot);
             Logger.printDebug(() -> "Reel Clean mode: the sidebar button sat at " + spot[0] + "," + spot[1]
                     + " of a " + page.getWidth() + "x" + page.getHeight() + " page");

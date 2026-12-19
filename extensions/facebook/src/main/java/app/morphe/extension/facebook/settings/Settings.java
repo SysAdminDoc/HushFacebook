@@ -1312,6 +1312,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_REEL_COUNTS =
             new BooleanSetting("hushfacebook_hide_reel_counts", FALSE);
 
+    /** Rearrange or tint Facebook's own reel actions and their counts (#735). */
+    public static final BooleanSetting REEL_BUTTON_ROW =
+            new BooleanSetting("hushfacebook_reel_button_row", FALSE);
+    public static final BooleanSetting REEL_BUTTON_ACCENT =
+            new BooleanSetting("hushfacebook_reel_button_accent", FALSE);
+
     /**
      * The Save button down a reel's right side isn't built, and the buttons above it move down
      * ({@link app.morphe.extension.facebook.reels.ReelDeclutter#hideSidebarButton}, #190). Off by

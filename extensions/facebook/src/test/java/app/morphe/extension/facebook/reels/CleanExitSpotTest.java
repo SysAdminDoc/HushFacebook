@@ -13,6 +13,7 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
@@ -59,6 +60,7 @@ public class CleanExitSpotTest {
     private LithoView page;
     private ComponentHost top;
     private ComponentHost sidebar;
+    private ComponentHost column;
     private ComponentHost button;
     /** Facebook's Clean mode store, held here: ReelCleanMode keeps it weakly, and a GC lost a bare one. */
     private final Object store = new Object();
@@ -84,7 +86,7 @@ public class CleanExitSpotTest {
         place(top, sidebar, 0, 651, 1080, 2041);
         ComponentHost row = new ComponentHost(activity);
         place(sidebar, row, 0, 0, 1080, 1263);
-        ComponentHost column = new ComponentHost(activity);
+        column = new ComponentHost(activity);
         place(row, column, 945, 0, 1080, 1229);
         ComponentHost buttons = new ComponentHost(activity);
         place(column, buttons, 0, 0, 135, 1229);
@@ -103,11 +105,107 @@ public class CleanExitSpotTest {
         BurnInGuard.resetForTests();
         PauseForTests.resume();
         Settings.REEL_CLEAN_BUTTON.resetToDefault();
+        setButtons(false, false);
         Settings.REEL_CLEAN_EXIT_FAINT.resetToDefault();
         Settings.BURN_IN_GUARD.resetToDefault();
         ReelCleanMode.store = null;
         CleanExitSpot.reset();
         HookStatus.clear();
+    }
+
+    private void setButtons(boolean row, boolean color) {
+        Settings.REEL_BUTTON_ROW.save(row);
+        Settings.REEL_BUTTON_ACCENT.save(color);
+    }
+
+    private float[] center(View child) {
+        float[] point = {child.getWidth() / 2f, child.getHeight() / 2f};
+        for (View part = child; part != page; part = (View) part.getParent()) {
+            part.getMatrix().mapPoints(point);
+            point[0] += part.getLeft();
+            point[1] += part.getTop();
+        }
+        return point;
+    }
+
+    /** #735: the existing controls and counts move above the caption as a row, still tappable. */
+    @Test
+    public void reelButtonsInARowKeepTheirActionsAndStayClearOfTheCaption() {
+        ComponentHost row = (ComponentHost) column.getParent();
+        place(row, new ComponentHost(activity), 0, 920, 945, 1229);
+        ViewGroup actions = (ViewGroup) column.getChildAt(0);
+        View first = actions.getChildAt(0);
+        int[] taps = {0};
+        button.setOnClickListener(view -> taps[0]++);
+        layOut();
+        setButtons(true, false);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        float[] at = center(button);
+        assertTrue("the native controls are in order", center(first)[0] + 400 < at[0]);
+        assertEquals("one horizontal row", center(first)[1], at[1], 2f);
+        assertTrue("just above the caption", at[1] > 1300 && at[1] + 86 <= 651 + 920);
+        assertEquals(View.LAYER_TYPE_NONE, column.getLayerType());
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent tap = MotionEvent.obtain(100, 100 + action, action, at[0], at[1], 0);
+            try {
+                assertTrue(page.dispatchTouchEvent(tap));
+            } finally {
+                tap.recycle();
+            }
+        }
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the same nested button got the tap", 1, taps[0]);
+        setButtons(false, false);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(1012.5f, center(button)[0], 1f);
+        assertEquals(1605f, center(button)[1], 1f);
+    }
+
+    @Test
+    public void theAccentWorksAloneAndPauseRestoresTheOriginalColumn() {
+        setButtons(false, true);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(View.LAYER_TYPE_HARDWARE, column.getLayerType());
+        assertEquals(1012.5f, center(button)[0], 1f);
+        setButtons(true, true);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue(center(button)[0] < 960);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(View.LAYER_TYPE_NONE, column.getLayerType());
+        assertEquals(1012.5f, center(button)[0], 1f);
+        assertEquals(1605f, center(button)[1], 1f);
+    }
+
+    @Test
+    public void theWayOutLandsOnTheCleanButtonInTheRow() {
+        setButtons(true, false);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        float[] at = center(button);
+        ReelCleanMode.enterClean(button);
+        View exit = goClean(page, top);
+        assertEquals(at[0], center(exit)[0], 1f);
+        assertEquals(at[1], center(exit)[1], 1f);
+    }
+
+    @Test
+    public void recyclingAnActionIntoAnUnknownLayoutLeavesTheNativeSidebar() {
+        setButtons(true, true);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(-90f, column.getRotation(), 0f);
+        ViewGroup actions = (ViewGroup) column.getChildAt(0);
+        View removed = actions.getChildAt(0);
+        actions.removeView(removed);
+        actions.getChildAt(0).setClickable(false);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(0f, removed.getRotation(), 0f);
+        assertEquals(0f, column.getRotation(), 0f);
+        assertEquals(View.LAYER_TYPE_NONE, column.getLayerType());
+        assertEquals(1012.5f, center(button)[0], 1f);
     }
 
     @Test

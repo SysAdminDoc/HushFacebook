@@ -266,6 +266,10 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.HIDE_REEL_COUNTS,
                     L10n.t("Takes the numbers away from under a reel's Like, Comment and Share icons. "
                             + "The icons stay where they are. A change shows from the next reel.")));
+            reels.addPreference(toggle(context, Settings.REEL_BUTTON_ROW,
+                    L10n.t("Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.")));
+            reels.addPreference(toggle(context, Settings.REEL_BUTTON_ACCENT,
+                    L10n.t("Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.")));
             reels.addPreference(toggle(context, Settings.HIDE_REEL_SAVE_BUTTON,
                     L10n.t("Takes the Save button off the side of reels. The buttons above it move down. "
                             + "A change shows from the next reel.")));

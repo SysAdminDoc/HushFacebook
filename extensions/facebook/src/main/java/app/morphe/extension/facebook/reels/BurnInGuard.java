@@ -379,14 +379,14 @@ public final class BurnInGuard {
             Window window = activity.getWindow();
             View decor = window == null ? null : window.peekDecorView();
             BurnInMode mode = mode();
-            // Faint Clean mode button (#519) looks for the Reels screen this way too, whatever the guard's choice.
-            boolean faint = CleanExitSpot.faintOn();
-            watchLayouts(mode != BurnInMode.OFF || faint);
+            // The exit button and the action row need the reel page even with the guard off.
+            boolean buttons = CleanExitSpot.faintOn() || ReelButtonRow.enabled();
+            watchLayouts(mode != BurnInMode.OFF || buttons);
             long now = SystemClock.uptimeMillis();
-            List<View> surfaces = (mode == BurnInMode.OFF && !faint) || decor == null || camera(activity)
+            List<View> surfaces = (mode == BurnInMode.OFF && !buttons) || decor == null || camera(activity)
                     ? Collections.<View>emptyList() : playing(decor);
             View reel = decor == null ? null : reelOf(decor, surfaces);
-            if (faint && reel != null && !frontStory) CleanExitSpot.sawReel(reel);
+            if (buttons && reel != null && !frontStory) CleanExitSpot.sawReel(reel);
             boolean on = mode != BurnInMode.OFF && reel != null;
             if (!on && guarding && mode != BurnInMode.OFF && decor != null) {
                 // Mid-swipe, or a moment without focus: what's dimmed stays so, and a second look decides.
