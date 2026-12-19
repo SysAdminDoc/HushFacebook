@@ -751,6 +751,12 @@ public class ReelDeclutterTest {
         assertFalse("asked as each side column is built, so no restart", Settings.LONG_VIDEO_BUTTONS.rebootApp);
         java.util.List<ButtonKind> dots = java.util.Collections.singletonList(ButtonKind.DOTS_3_HORIZONTAL);
         assertSame("off, the preset was set aside", dots, ReelDeclutter.presetButtons(dots));
+        assertTrue("off, the report doesn't say the three dots came alone: " + HookStatus.report(),
+                HookStatus.report().toString().contains(ReelDeclutter.PRESET_KEPT + " 1"));
+        java.util.List<ButtonKind> full = java.util.Arrays.asList(ButtonKind.LIKE, ButtonKind.DOTS_3_HORIZONTAL);
+        assertSame(full, ReelDeclutter.presetButtons(full));
+        assertTrue("a preset with its buttons was counted as three dots alone: " + HookStatus.report(),
+                HookStatus.report().toString().contains(ReelDeclutter.PRESET_KEPT + " 1"));
 
         Settings.LONG_VIDEO_BUTTONS.save(true);
         assertNull(ReelDeclutter.presetButtons(dots));
