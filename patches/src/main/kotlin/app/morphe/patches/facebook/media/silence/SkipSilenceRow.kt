@@ -39,7 +39,11 @@ private const val OBJECT = "Ljava/lang/Object;"
  * it does only while the switch is on and a video has started. The handler class is made to
  * implement the row's click interface, with the interface's one method calling its `run()`.
  */
-internal fun BytecodePatchContext.addSkipSilenceRow(patch: String, sheet: MoreSheet) {
+internal fun BytecodePatchContext.addSkipSilenceRow(patch: String, sheet: MoreSheet) =
+    addVideoSettingRow(patch, sheet, SKIP_ROW_HANDLER, SKIP_ROW_HELPER, SKIP_ROW_ID)
+
+/** Both per-video sound controls receive the sheet's video id and supply their own title and tap. */
+internal fun BytecodePatchContext.addVideoSettingRow(patch: String, sheet: MoreSheet, handler: String, helperName: String, rowId: String) {
     val builder = sheet.builder
     val parameters = builder.parameterTypes.map(CharSequence::toString)
     fun parameter(type: String, what: String) = parameters.indices.filter { parameters[it] == type }
@@ -49,7 +53,7 @@ internal fun BytecodePatchContext.addSkipSilenceRow(patch: String, sheet: MoreSh
 
     // The two values go to v0 and v1 first thing in the builder, proved free there before anything changes.
     builder.requireFreeAt(patch, 0, listOf(0, 1))
-    implementClick(sheet, SKIP_ROW_HANDLER)
+    implementClick(sheet, handler)
 
     // The helper, with fresh registers: v0 to v7 for the handler, v8 up for the row. The title is
     // read off the handler before it's cast to the click interface.
@@ -60,7 +64,7 @@ internal fun BytecodePatchContext.addSkipSilenceRow(patch: String, sheet: MoreSh
     val wrap = sheet.iconWrap
     val helper = ImmutableMethod(
         builder.definingClass,
-        SKIP_ROW_HELPER,
+        helperName,
         helperParameters.map { ImmutableMethodParameter(it, null, null) },
         "V",
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
@@ -72,17 +76,17 @@ internal fun BytecodePatchContext.addSkipSilenceRow(patch: String, sheet: MoreSh
             0,
             """
                 move-object/from16 v0, p0
-                invoke-static { v0 }, $SKIP_ROW_HANDLER->forReel($STRING)$SKIP_ROW_HANDLER
+                invoke-static { v0 }, $handler->forReel($STRING)$handler
                 move-result-object v7
                 if-eqz v7, :done
-                invoke-virtual { v7 }, $SKIP_ROW_HANDLER->title()$STRING
+                invoke-virtual { v7 }, $handler->title()$STRING
                 move-result-object v5
                 check-cast v7, ${sheet.click}
                 sget-object v6, ${icon.definingClass}->${icon.name}:${icon.type}
                 invoke-static { v6 }, ${wrap.definingClass}->${wrap.name}(${wrap.parameterTypes.single()})${wrap.returnType}
                 move-result-object v6
                 new-instance v8, ${sheet.row.definingClass}
-${rowArguments(rowParameters, sheet.click, wrap.returnType, SKIP_ROW_ID)}
+${rowArguments(rowParameters, sheet.click, wrap.returnType, rowId)}
                 invoke-direct/range { v8 .. v${8 + rowParameters.size} }, ${sheet.row.definingClass}-><init>(${rowParameters.joinToString("")})V
                 move-object/from16 v0, p1
                 invoke-interface { v0, v8 }, $LIST->add($OBJECT)Z
@@ -99,7 +103,7 @@ ${rowArguments(rowParameters, sheet.click, wrap.returnType, SKIP_ROW_ID)}
         """
             move-object/from16 v0, ${builder.parameterRegister(id)}
             move-object/from16 v1, ${builder.parameterRegister(list)}
-            invoke-static { v0, v1 }, ${builder.definingClass}->$SKIP_ROW_HELPER(${helperParameters.joinToString("")})V
+            invoke-static { v0, v1 }, ${builder.definingClass}->$helperName(${helperParameters.joinToString("")})V
         """,
     )
 }

@@ -16,10 +16,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.morphe.extension.facebook.media.AudioDelay;
 import app.morphe.extension.facebook.media.PostMenuSpeed;
 import app.morphe.extension.facebook.media.SkipSilence;
 import app.morphe.extension.facebook.misc.MenuOrder;
 import app.morphe.extension.facebook.misc.PostMenuItems;
+import app.morphe.extension.facebook.misc.WindowsAbove;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.L10n;
@@ -74,6 +76,29 @@ public final class VideoMenuItem {
 
     /** The most videos one tap saves, as a tap saves at most {@link PhotoMenuItem#MAX_PHOTOS} photos. */
     static final int MAX_VIDEOS = 50;
+
+    /** Audio delay has its own call so this row works even without Download any video patched. */
+    public static void addAudioDelay(Menu menu, View anchor, Object item, int icon, String attachmentsGetter,
+                                     String mediaGetter, String attachedStoryGetter, String subattachmentsGetter) {
+        try {
+            if (menu == null || anchor == null || AudioDelay.forReel(null) == null) return;
+            for (Object media : videoMedia(item, attachmentsGetter, mediaGetter, attachedStoryGetter,
+                    subattachmentsGetter, MAX_VIDEOS)) {
+                String id = cachedString(media, ID);
+                if (id == null || id.isEmpty()) continue;
+                AudioDelay delay = AudioDelay.forReel(id);
+                if (delay == null) continue;
+                MenuItem row = menu.add(delay.title());
+                if (row != null) row.setOnMenuItemClickListener(tapped -> {
+                    delay.open(WindowsAbove.activityOf(anchor.getContext()));
+                    return true;
+                });
+                return;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.AUDIO_DELAY, "post menu", failure);
+        }
+    }
 
     /**
      * Adds the item to [menu] when the post Facebook filled it for holds a video.

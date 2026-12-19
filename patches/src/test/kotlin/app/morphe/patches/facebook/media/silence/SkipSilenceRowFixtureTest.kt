@@ -13,6 +13,8 @@ import app.morphe.patches.facebook.downloads.reel.moreSheet
 import app.morphe.patches.facebook.downloads.reel.sheetFixture
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.media.audiodelay.AUDIO_DELAY
+import app.morphe.patches.facebook.media.audiodelay.addDelayRow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -72,6 +74,7 @@ class SkipSilenceRowFixtureTest {
                 FixtureDex.classesHolding(bundle, OWN_DOWNLOAD_ROW).forEach { classes.putIfAbsent(it.type, it) }
                 classes[holder.type] = holder
                 classes[SKIP_ROW_HANDLER] = ExtensionDex.classDef(SKIP_ROW_HANDLER)
+                classes[AUDIO_DELAY] = ExtensionDex.classDef(AUDIO_DELAY)
 
                 val context = PatchContexts.of(classes.values)
                 val sheet = context.moreSheet("the fixture")
@@ -116,6 +119,16 @@ class SkipSilenceRowFixtureTest {
                 assertEquals("$name: the handler takes the row's click", listOf(sheet.click), handler.interfaces.toList())
                 assertTrue("$name: the handler answers the click's one method",
                     handler.methods.any { it.name == sheet.clickMethod && it.parameterTypes.isEmpty() && it.returnType == "V" })
+                // Both patches can add their own item to the same More sheet.
+                context.addDelayRow(sheet)
+                val delay = patchedClass.methods.singleOrNull { it.name == "hushfacebookAudioDelayRow" }
+                assertTrue("$name: no Audio delay helper", delay != null)
+                val added = delay!!.calls()
+                assertTrue("$name: the delay row gets its own video id", "$AUDIO_DELAY->forReel($string)$AUDIO_DELAY" in added)
+                assertTrue("$name: delay entry added", "$list->add(Ljava/lang/Object;)Z" in added)
+                val click = context.mutableClassDefBy(AUDIO_DELAY)
+                assertTrue(sheet.click in click.interfaces)
+                assertTrue(click.methods.any { it.name == sheet.clickMethod && "$AUDIO_DELAY->run()V" in it.calls() })
                 checked += version
             }
         }

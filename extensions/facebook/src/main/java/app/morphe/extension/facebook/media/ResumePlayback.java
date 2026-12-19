@@ -246,15 +246,16 @@ public final class ResumePlayback {
     // ------------------------------------------------------------------ hooks
 
     /**
-     * The hook, first thing in FbGrootPlayer's maybeTrackVideoStart. Recently watched, Skip silent
-     * parts' menu row and Take breaks' reel count share it.
+     * The hook, first thing in FbGrootPlayer's maybeTrackVideoStart. Recently watched, the
+     * per-video sound controls and Take breaks' reel count share it.
      */
     public static void started(Object player, Object trigger) {
         try {
             HookStatus.invoked(FAMILY);
-            // Hide seen posts can install the start hook by itself. Ignore settings left by
+            // Other patches can install the start hook by itself. Ignore settings left by
             // an earlier build that included the resume hooks. Tests supply their own player.
             boolean resumeInstalled = access != PATCHED || SettingsStatus.resumeLongVideos();
+            if (access != PATCHED || SettingsStatus.audioDelay()) AudioDelay.started(player);
             RecentlyWatched.started(player, resumeInstalled);
             if (!resumeInstalled) return;
             SkipSilence.started(player, trigger);

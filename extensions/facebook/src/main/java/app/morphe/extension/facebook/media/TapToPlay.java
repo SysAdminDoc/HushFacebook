@@ -1086,6 +1086,12 @@ public final class TapToPlay {
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> logged);
     }
 
+    /** Screen for a reel menu action whose click carries no Context. */
+    @Nullable
+    static Activity currentScreen() {
+        return front.get();
+    }
+
     /**
      * Hushfacebook's activity watcher, as each Facebook screen comes to the front. A screen that
      * comes back full size while the window's player is remembered is the window opening back out:

@@ -5,12 +5,24 @@
 package app.morphe.patches.facebook.media.audiodelay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.downloads.photo.SUBATTACHMENTS_FIELD
+import app.morphe.patches.facebook.downloads.reel.MoreSheet
+import app.morphe.patches.facebook.downloads.reel.moreSheet
+import app.morphe.patches.facebook.downloads.video.GRAPHQL_STORY_ATTACHMENT
+import app.morphe.patches.facebook.downloads.video.IMMUTABLE_LIST
+import app.morphe.patches.facebook.downloads.video.callAfterMenuFill
+import app.morphe.patches.facebook.downloads.video.graphQlGetter
+import app.morphe.patches.facebook.downloads.video.postMenu
+import app.morphe.patches.facebook.downloads.video.postMenuHelper
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.media.buffer.sameMethod
+import app.morphe.patches.facebook.media.resume.videoStartsPatch
+import app.morphe.patches.facebook.media.silence.addVideoSettingRow
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -32,6 +44,24 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 internal const val PATCH = "Audio delay"
 internal const val AUDIO_DELAY = "$EXTENSION_PACKAGE/media/AudioDelay;"
 internal const val SHIFT = "$AUDIO_DELAY->shift(J)J"
+
+internal fun BytecodePatchContext.addDelayRow(sheet: MoreSheet) =
+    addVideoSettingRow(PATCH, sheet, AUDIO_DELAY, "hushfacebookAudioDelayRow", "hushfacebook_audio_delay")
+
+/** A post's menu in the feed or Watch and a reel's More sheet share one playback-specific choice. */
+private val delayMenusPatch = patch {
+    dependsOn(videoStartsPatch)
+    executeBytecode {
+        val menu = postMenu()
+        val sub = graphQlGetter(GRAPHQL_STORY_ATTACHMENT, IMMUTABLE_LIST, SUBATTACHMENTS_FIELD, "subattachments")
+        val add = "$EXTENSION_PACKAGE/download/VideoMenuItem;->addAudioDelay(" +
+            "Landroid/view/Menu;Landroid/view/View;Ljava/lang/Object;I" +
+            "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
+        val getters = listOf(menu.attachments, menu.media, menu.attachedStory, sub)
+        callAfterMenuFill(menu, postMenuHelper(menu, "hushfacebookAudioDelay", add, getters))
+        addDelayRow(moreSheet(PATCH))
+    }
+}
 
 /** The kept name an audio renderer asks right before it reads how far its sound has played. */
 internal const val IS_ENDED = "isEnded"
@@ -69,7 +99,7 @@ val audioDelayPatch = patch(
         "Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, delayMenusPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
