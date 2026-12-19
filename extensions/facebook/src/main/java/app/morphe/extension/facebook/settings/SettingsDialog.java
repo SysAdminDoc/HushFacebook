@@ -264,7 +264,12 @@ public final class SettingsDialog extends DialogFragment {
         headerName = SettingsHeader.addTo(root, palette);
         headerRow = root.findViewWithTag(SettingsHeader.ROW);
         // Facebook doesn't allow changed versions of its app: said once, under the header, until Got it.
-        notice = RiskNotice.create(getContext(), palette, this::showBarTitle, () -> {
+        notice = RiskNotice.create(getContext(), palette, () -> {
+            showBarTitle();
+            // The row that brings the card back joins the end of the main page (#691).
+            HushfacebookPreferenceFragment page = page();
+            if (page != null && page.navigation != null) page.navigation.accountCardChanged();
+        }, () -> {
             HushfacebookPreferenceFragment page = page();
             if (page != null) MetaSeesScreen.show(page, getContext());
         }, () -> {
@@ -533,6 +538,12 @@ public final class SettingsDialog extends DialogFragment {
             search.clearFocus();
             hideKeyboard();
         }
+    }
+
+    /** The About your account card back under the header, once its row forgot Got it (#691). */
+    void showNotice() {
+        if (notice != null) notice.setVisibility(onPage ? View.GONE : View.VISIBLE);
+        showBarTitle();
     }
 
     /**

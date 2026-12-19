@@ -3521,6 +3521,8 @@ About your account	關於你的帳號
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook 不允許使用修改過的應用程式版本。到目前為止，我們還沒看到有 Facebook 帳號因使用這些修補程式而遭停權的回報。帶有紅色 ! 的開關會改變應用程式告訴 Meta 的內容，所以開啟時 Meta 看得到。如果你想保持隱私，就讓它們維持關閉。
 # context: button that closes the notice under the settings header for good
 Got it	知道了
+Show About your account	顯示「關於你的帳號」
+Puts the card about what Meta can see back at the top of this page.	把說明 Meta 能看到什麼的卡片放回本頁頂端。
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta 看得到這項操作。
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

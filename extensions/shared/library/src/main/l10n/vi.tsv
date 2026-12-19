@@ -3517,6 +3517,8 @@ About your account	Về tài khoản của bạn
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook không cho phép các phiên bản đã chỉnh sửa của ứng dụng. Đến nay chúng tôi chưa thấy báo cáo nào về tài khoản Facebook bị cấm vì dùng các bản vá này. Công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng báo cho Meta, nên Meta có thể thấy khi chúng được bật. Hãy để tắt nếu bạn muốn giữ riêng tư.
 # context: button that closes the notice under the settings header for good
 Got it	Đã hiểu
+Show About your account	Hiện “Về tài khoản của bạn”
+Puts the card about what Meta can see back at the top of this page.	Đưa thẻ về những gì Meta có thể thấy trở lại đầu trang này.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta có thể thấy điều này.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

@@ -3517,6 +3517,8 @@ About your account	Tentang akun Anda
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook tidak mengizinkan versi aplikasinya yang diubah. Sejauh ini kami belum melihat laporan akun Facebook diblokir karena menggunakan patch ini. Sakelar dengan tanda ! merah mengubah apa yang dikirim aplikasi ke Meta, jadi Meta dapat melihat saat sakelar itu aktif. Biarkan nonaktif jika Anda lebih suka hal itu tetap pribadi.
 # context: button that closes the notice under the settings header for good
 Got it	Mengerti
+Show About your account	Tampilkan “Tentang akun Anda”
+Puts the card about what Meta can see back at the top of this page.	Mengembalikan kartu tentang apa yang bisa dilihat Meta ke bagian atas halaman ini.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta dapat melihat ini.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

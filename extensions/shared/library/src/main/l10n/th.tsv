@@ -3517,6 +3517,8 @@ About your account	เกี่ยวกับบัญชีของคุณ
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook ไม่อนุญาตให้ใช้แอปเวอร์ชันที่ดัดแปลง จนถึงตอนนี้เรายังไม่เห็นรายงานว่ามีบัญชี Facebook ถูกแบนเพราะใช้แพตช์เหล่านี้ สวิตช์ที่มีเครื่องหมาย ! สีแดงจะเปลี่ยนสิ่งที่แอปแจ้งให้ Meta ทราบ Meta จึงเห็นได้เมื่อเปิดอยู่ ปิดไว้หากคุณต้องการเก็บเรื่องนี้เป็นส่วนตัว
 # context: button that closes the notice under the settings header for good
 Got it	เข้าใจแล้ว
+Show About your account	แสดง “เกี่ยวกับบัญชีของคุณ”
+Puts the card about what Meta can see back at the top of this page.	นำการ์ดที่บอกว่า Meta เห็นอะไรได้บ้างกลับมาไว้ด้านบนของหน้านี้
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta มองเห็นสิ่งนี้ได้
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

@@ -3517,6 +3517,8 @@ About your account	Hesabın hakkında
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook, uygulamasının değiştirilmiş sürümlerine izin vermez. Şimdiye kadar bu yamaları kullandığı için yasaklanan bir Facebook hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar uygulamanın Meta'ya söylediklerini değiştirir, bu yüzden Meta açık olduklarını görebilir. Bunu gizli tutmayı tercih ediyorsan kapalı bırak.
 # context: button that closes the notice under the settings header for good
 Got it	Anladım
+Show About your account	“Hesabın hakkında” kartını göster
+Puts the card about what Meta can see back at the top of this page.	Meta'nın neleri görebildiğini anlatan kartı bu sayfanın en üstüne geri getirir.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta bunu görebilir.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

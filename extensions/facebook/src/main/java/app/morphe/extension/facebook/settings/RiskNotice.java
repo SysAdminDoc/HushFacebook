@@ -23,8 +23,8 @@ import app.morphe.extension.shared.L10n;
  * The card under the main page's header that says, in plain words, what using a changed Facebook
  * means for an account (HushGram's RiskNotice and riskNotice()). It claims only what's been seen:
  * no reports of Facebook accounts banned for these patches so far, and the switches with a red !
- * are ones Meta can see. Got it at its end takes it away at once and for good. Only the main page
- * ever shows it.
+ * are ones Meta can see. Got it at its end takes it away at once, until Show About your account at
+ * the end of the main page brings it back. Only the main page ever shows it.
  */
 final class RiskNotice {
     static final String TAG = "hushfacebook_risk_notice";
@@ -40,6 +40,12 @@ final class RiskNotice {
     static boolean dismissed(Context context) {
         return context.getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE)
                 .getBoolean(DISMISSED, false);
+    }
+
+    /** Forgets Got it, so the main page shows the card again (#691: nothing brought it back). */
+    static void bringBack(Context context) {
+        context.getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE).edit()
+                .remove(DISMISSED).apply();
     }
 
     static String title() {

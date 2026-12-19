@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* If you dismissed the account card, tap `Show About your account` below `Switches Meta can see` to bring it back. (#691)
 * `Rounded feed photos and videos` under News feed, right under `Photo carousel`, gives the photos, albums and videos in feed posts rounded corners. Profile pictures, reels, stories and the full screen viewer keep Facebook's look. It's off by default, and a change shows on the posts drawn after it. (#690)
 * `Hide suggested reels in search` under Search takes away the grid of reels Facebook suggests when you open search, before you type anything. Your recent searches, the suggestions as you type and the reels in your search results stay. It starts off.
 * `Pull down to lock a reel at 2x` under Reels and Watch keeps a reel at double speed after you let go. Hold the reel, pull down a little and let go, and it stays at 2x. Tap the reel to go back to the speed it had, or swipe to another reel. Facebook's own pull down lock only shows for some accounts, so this one works on all of them. It starts off and needs `Hold a reel for 2x` on. (Discussion #712)

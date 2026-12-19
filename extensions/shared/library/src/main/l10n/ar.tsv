@@ -2605,6 +2605,8 @@ About your account	حول حسابك
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	لا يسمح فيسبوك بالنسخ المعدّلة من تطبيقه. حتى الآن لم نرَ أي بلاغات عن حظر حسابات فيسبوك بسبب استخدام هذه التعديلات. المفاتيح التي عليها علامة ! حمراء تغيّر ما يخبر به التطبيق Meta، لذا يمكن لـ Meta أن ترى متى تكون مفعّلة. اتركها متوقفة إذا كنت تفضّل إبقاء ذلك خاصًا.
 # context: button that closes the notice under the settings header for good
 Got it	حسنًا
+Show About your account	عرض «حول حسابك»
+Puts the card about what Meta can see back at the top of this page.	يعيد البطاقة التي تشرح ما يمكن لـ Meta رؤيته إلى أعلى هذه الصفحة.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	يمكن لـ Meta رؤية هذا.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

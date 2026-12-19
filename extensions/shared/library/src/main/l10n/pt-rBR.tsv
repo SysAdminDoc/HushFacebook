@@ -3403,6 +3403,8 @@ About your account	Sobre sua conta
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	O Facebook não permite versões modificadas do app. Até agora não vimos nenhum relato de contas do Facebook banidas por usar estes patches. As chaves com um ! vermelho mudam o que o app informa à Meta, então a Meta consegue ver quando elas estão ligadas. Deixe-as desligadas se preferir manter isso privado.
 # context: button that closes the notice under the settings header for good
 Got it	Entendi
+Show About your account	Mostrar “Sobre sua conta”
+Puts the card about what Meta can see back at the top of this page.	Coloca de volta no topo desta página o cartão sobre o que a Meta pode ver.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	A Meta consegue ver isso.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

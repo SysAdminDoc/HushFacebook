@@ -3571,6 +3571,8 @@ About your account	О вашем аккаунте
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook не разрешает изменённые версии своего приложения. Пока мы не видели сообщений о блокировке аккаунтов Facebook из-за этих патчей. Переключатели с красным ! меняют то, что приложение сообщает Meta, поэтому Meta видит, когда они включены. Оставьте их выключенными, если хотите сохранить это в тайне.
 # context: button that closes the notice under the settings header for good
 Got it	Понятно
+Show About your account	Показать «О вашем аккаунте»
+Puts the card about what Meta can see back at the top of this page.	Возвращает наверх этой страницы карточку о том, что видит Meta.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta может это видеть.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

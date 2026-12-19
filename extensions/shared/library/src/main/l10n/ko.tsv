@@ -3517,6 +3517,8 @@ About your account	계정 안내
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook은 수정된 버전의 앱을 허용하지 않아요. 지금까지 이 패치를 사용해서 Facebook 계정이 정지됐다는 신고는 보지 못했어요. 빨간색 !가 붙은 스위치는 앱이 Meta에 알리는 내용을 바꾸기 때문에, 켜져 있으면 Meta가 알 수 있어요. 알리고 싶지 않다면 꺼 두세요.
 # context: button that closes the notice under the settings header for good
 Got it	확인
+Show About your account	계정 안내 다시 보기
+Puts the card about what Meta can see back at the top of this page.	Meta가 볼 수 있는 내용을 알려 주는 카드를 이 페이지 맨 위에 다시 표시합니다.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta가 알 수 있습니다.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections

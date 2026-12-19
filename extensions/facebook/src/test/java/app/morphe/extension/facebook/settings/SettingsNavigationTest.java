@@ -188,6 +188,27 @@ public class SettingsNavigationTest {
         assertFalse("Back with every section folded left the settings open", shown.isShowing());
     }
 
+    /**
+     * #691: Got it takes the About your account card away for good, and a row after Switches Meta
+     * can see brings it back. Nothing in the settings could before (the S22, 2026-12-18).
+     */
+    @Test public void aDismissedAccountCardComesBackFromARowAtTheEndOfTheMainPage() {
+        View notice = dialog.getView().findViewWithTag(RiskNotice.TAG);
+        assertEquals(View.VISIBLE, notice.getVisibility());
+        assertFalse("the row shows with the card there", contains("action_show_account_card"));
+        assertTrue(notice.findViewWithTag(RiskNotice.GOT_IT).performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.GONE, notice.getVisibility());
+        assertTrue("no row brings the card back", contains("action_show_account_card"));
+        assertEquals("the row isn't right after Switches Meta can see", position(MetaSeesScreen.ROW) + 1,
+                position("action_show_account_card"));
+
+        tap("action_show_account_card");
+        assertEquals("the card didn't come back", View.VISIBLE, notice.getVisibility());
+        assertFalse("Got it is still saved", RiskNotice.dismissed(dialog.getContext()));
+        assertFalse("the row stayed with the card back", contains("action_show_account_card"));
+    }
+
     /** The list view shows every section open at once, so Back there leaves as before (#604). */
     @Test public void backInTheListViewStillCloses() {
         page.navigation.showAsList(true);

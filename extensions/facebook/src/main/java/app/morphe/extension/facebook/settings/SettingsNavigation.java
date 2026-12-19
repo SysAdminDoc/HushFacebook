@@ -83,6 +83,8 @@ final class SettingsNavigation extends BaseAdapter {
     /** Facebook's help page on a suspended or disabled account and how to appeal. */
     static final String SUSPENDED_HELP_URL = "https://www.facebook.com/help/103873106370583";
     static final String SUSPENDED_HELP_ADDRESS = "facebook.com/help/103873106370583";
+    /** After Switches Meta can see while Got it has the About your account card away: brings it back (#691). */
+    static final String ACCOUNT_CARD = "action_show_account_card";
     /** Words a search for help with a suspension uses, which the steps don't all say. */
     private static final String SUSPENDED_WORDS = "banned ban suspended suspension disabled disable appeal locked account help";
     private final HushfacebookPreferenceFragment page;
@@ -114,6 +116,8 @@ final class SettingsNavigation extends BaseAdapter {
     /** The two view switches, on one card with Switches that are on. */
     private final SettingsRows.Row listToggle;
     private final SettingsRows.Row gridToggle;
+    /** Show About your account: only while the card is away, and it brings the card back. */
+    private final SettingsRows.Row accountCard;
     /** If your account gets suspended: what to do and how to appeal, opened in place. */
     private final SettingsRows.Row suspended;
     private final List<Preference> suspendedRows = new ArrayList<>();
@@ -276,6 +280,12 @@ final class SettingsNavigation extends BaseAdapter {
         gridToggle.setKey(GRID_TOGGLE);
         gridToggle.actsAtOnce = true;
         gridToggle.setOnPreferenceClickListener(row -> { showAsGrid(!CategoryGrid.wanted()); return true; });
+        // Got it took the card away for good, and nothing brought it back (#691). It acts at once.
+        accountCard = link(context, L10n.t("Show About your account"),
+                L10n.t("Puts the card about what Meta can see back at the top of this page."), SettingsIcons.ABOUT);
+        accountCard.setKey(ACCOUNT_CARD);
+        accountCard.actsAtOnce = true;
+        accountCard.setOnPreferenceClickListener(row -> { showAccountCard(); return true; });
         // Its own mark, so it isn't read as a second About.
         suspended = link(context, L10n.t("If your account gets suspended"), L10n.t("What to do and how to appeal"),
                 SettingsIcons.HELP);
@@ -1115,6 +1125,9 @@ final class SettingsNavigation extends BaseAdapter {
                 visible.add(favorites);
             if (metaSees != null && SearchWords.holdsAll(needs, metaSees.getTitle(), metaSees.getSummary()))
                 visible.add(metaSees);
+            if (RiskNotice.dismissed(screen.getContext())
+                    && SearchWords.holdsAll(needs, accountCard.getTitle(), accountCard.getSummary()))
+                visible.add(accountCard);
             for (Section section : sections) {
                 boolean headingAdded = false;
                 CharSequence subheading = null;
@@ -1197,9 +1210,9 @@ final class SettingsNavigation extends BaseAdapter {
     /**
      * The bottom of the main page (HushGram's placeHomeRows): Report a problem, the two view
      * switches, Export and Import, Switches Meta can see where HushGram has its Settings Meta can
-     * see, If your account gets suspended, and Support Hushfacebook last, each a card of its own.
-     * Restart Facebook and Switches that are on lead Pause, backup and diagnostics instead
-     * ({@link #addRows}).
+     * see, Show About your account while Got it has that card away, If your account gets suspended,
+     * and Support Hushfacebook last, each a card of its own. Restart Facebook and Switches that are
+     * on lead Pause, backup and diagnostics instead ({@link #addRows}).
      */
     private void addBottom(Preference[] backup, @Nullable Preference metaSees) {
         visible.add(report);
@@ -1210,6 +1223,7 @@ final class SettingsNavigation extends BaseAdapter {
         }
         for (Preference row : backup) if (row != null) visible.add(row);
         if (metaSees != null) visible.add(metaSees);
+        if (RiskNotice.dismissed(screen.getContext())) visible.add(accountCard);
         visible.add(suspended);
         if (suspendedOpen) visible.addAll(suspendedRows);
         visible.add(supportProject);
@@ -1327,6 +1341,23 @@ final class SettingsNavigation extends BaseAdapter {
         String id = section.id;
         undoPage = id;
         host.showUndo(L10n.t("This page is back to its defaults."), () -> undoReset(id, before, defaults));
+    }
+
+    /** Got it took the About your account card away: Show About your account joins the main page. */
+    void accountCardChanged() {
+        rebuild();
+    }
+
+    /**
+     * Show About your account (#691): forgets Got it, puts the card back under the header and goes
+     * to the top of the main page, where it shows. The row leaves with it.
+     */
+    private void showAccountCard() {
+        RiskNotice.bringBack(screen.getContext());
+        host.showNotice();
+        rebuild();
+        list.setSelection(0);
+        Logger.printDebug(() -> "Settings: the About your account card brought back");
     }
 
     /**
@@ -1803,7 +1834,7 @@ final class SettingsNavigation extends BaseAdapter {
         // Restart Facebook and Switches that are on sit on Pause, backup and diagnostics, whose
         // rows keep their line icons.
         if (item == listToggle || item == gridToggle) return CategoryTiles.GREY;
-        if (MetaSeesScreen.ROW.equals(item.getKey())) return CategoryTiles.RED;
+        if (MetaSeesScreen.ROW.equals(item.getKey()) || item == accountCard) return CategoryTiles.RED;
         if (backupRow(item)) return CategoryTiles.TEAL;
         if (item == suspended) return CategoryTiles.RED;
         if (item == supportProject) return CategoryTiles.PINK;

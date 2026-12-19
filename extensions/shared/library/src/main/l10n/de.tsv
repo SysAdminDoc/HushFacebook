@@ -3517,6 +3517,8 @@ About your account	Über dein Konto
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook erlaubt keine veränderten Versionen seiner App. Bisher haben wir keine Berichte gesehen, dass Facebook-Konten wegen dieser Patches gesperrt wurden. Schalter mit einem roten ! ändern, was die App an Meta meldet, daher kann Meta sehen, wenn sie an sind. Lass sie aus, wenn du das lieber für dich behältst.
 # context: button that closes the notice under the settings header for good
 Got it	Verstanden
+Show About your account	„Über dein Konto“ anzeigen
+Puts the card about what Meta can see back at the top of this page.	Holt die Karte darüber, was Meta sehen kann, wieder oben auf diese Seite.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta kann das sehen.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
