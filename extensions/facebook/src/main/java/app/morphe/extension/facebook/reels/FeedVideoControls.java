@@ -388,6 +388,11 @@ public final class FeedVideoControls {
         return Settings.FEED_VIDEO_SEEK_BAR_LENGTH.get();
     }
 
+    /** The bar's times show together at its left end, "0:03 / 2:27" (#730). */
+    private static boolean togetherOn() {
+        return Settings.FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER.get();
+    }
+
     private static boolean storySeekOn() {
         return inBuild() && Settings.STORY_SEEK_BAR.get();
     }
@@ -1810,6 +1815,8 @@ public final class FeedVideoControls {
         boolean times;
         /** The right end shows the whole length, not the time left. */
         boolean length;
+        /** The times show together at the left end, "0:03 / 2:27", in place of one at each end (#730). */
+        boolean together;
         /** Thin line seek bar: only the line, flush with the bottom, until a drag (#431). */
         boolean thin;
         /** Drag along the bottom edge: a drag on the thin line keeps it there (#539). */
@@ -1873,7 +1880,7 @@ public final class FeedVideoControls {
             flat = line && flatOn();
             // The thin line still runs the whole width, its times sitting just above its ends (#487).
             boolean shown = !control.story && timesOn();
-            times(shown, shown && lengthOn());
+            times(shown, shown && lengthOn(), shown && togetherOn());
             boolean story = control.story && storyTimesOn();
             if (story != storyTimes) {
                 storyTimes = story;
@@ -1892,20 +1899,29 @@ public final class FeedVideoControls {
          * With [whole], Full length on the seek bar, the right end shows the video's length in place of
          * the time left (#487). The room is measured on the time left either way, the wider of the two,
          * so the line keeps its length when the switch changes. The thin line keeps no room: its times
-         * sit just above its two ends instead, and it runs the whole width as before (#487).
+         * sit just above its two ends instead, and it runs the whole width as before (#487). With
+         * [joined], Times together on the seek bar, the time so far and the whole length show together
+         * at the left end, "0:03 / 2:27", the room is kept on that side alone, and the line runs on to
+         * the right edge (#730). The thin line shows them together above its left end.
          */
-        void times(boolean on, boolean whole) {
-            int room = 0;
+        void times(boolean on, boolean whole, boolean joined) {
+            int left = 0;
+            int right = 0;
             if (on && !thin && getMax() > 0) {
                 paint.setTextSize(timeSize());
-                room = Math.round(paint.measureText("-" + ProgressBar.time(getMax()))
-                        + 8 * getResources().getDisplayMetrics().density);
+                float gap = 8 * getResources().getDisplayMetrics().density;
+                if (joined) {
+                    left = Math.round(paint.measureText(joinedTime(getMax())) + gap);
+                } else {
+                    left = right = Math.round(paint.measureText("-" + ProgressBar.time(getMax())) + gap);
+                }
             }
-            boolean changed = on != times || whole != length;
+            boolean changed = on != times || whole != length || joined != together;
             times = on;
             length = whole;
-            if (getPaddingLeft() != room || getPaddingRight() != room) {
-                setPadding(room, 0, room, 0);
+            together = joined;
+            if (getPaddingLeft() != left || getPaddingRight() != right) {
+                setPadding(left, 0, right, 0);
             } else if (changed) {
                 invalidate();
             }
@@ -2004,9 +2020,13 @@ public final class FeedVideoControls {
             paint.setShadowLayer(2 * density, 0, 0, 0xCC000000);
             float base = bottom - paint.descent();
             paint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(ProgressBar.time(getProgress()), 4 * density, base, paint);
-            paint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(rightTime(), getWidth() - 4 * density, base, paint);
+            if (together) {
+                canvas.drawText(joinedTime(getProgress()), 4 * density, base, paint);
+            } else {
+                canvas.drawText(ProgressBar.time(getProgress()), 4 * density, base, paint);
+                paint.setTextAlign(Paint.Align.RIGHT);
+                canvas.drawText(rightTime(), getWidth() - 4 * density, base, paint);
+            }
             paint.setTextAlign(Paint.Align.CENTER);
             paint.clearShadowLayer();
         }
@@ -2043,18 +2063,26 @@ public final class FeedVideoControls {
         private String rightTime() {
             return length ? ProgressBar.time(getMax()) : "-" + ProgressBar.time(getMax() - getProgress());
         }
+        /** The time at [position] and the whole length together, "0:03 / 2:27" (#730). */
+        private String joinedTime(int position) {
+            return ProgressBar.time(position) + " / " + ProgressBar.time(getMax());
+        }
         /**
-         * The time so far at the left end and the time left (or the whole length) at the right, white
-         * with a dark edge so they read on any video.
+         * The time so far at the left end and the time left (or the whole length) at the right, or
+         * both together at the left end, white with a dark edge so they read on any video.
          */
         private void drawTimes(Canvas canvas, float y, float density) {
             paint.setTextSize(timeSize());
             paint.setShadowLayer(2 * density, 0, 0, 0xCC000000);
             float base = y - (paint.ascent() + paint.descent()) / 2;
             paint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(ProgressBar.time(getProgress()), 2 * density, base, paint);
-            paint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(rightTime(), getWidth() - 2 * density, base, paint);
+            if (together) {
+                canvas.drawText(joinedTime(getProgress()), 2 * density, base, paint);
+            } else {
+                canvas.drawText(ProgressBar.time(getProgress()), 2 * density, base, paint);
+                paint.setTextAlign(Paint.Align.RIGHT);
+                canvas.drawText(rightTime(), getWidth() - 2 * density, base, paint);
+            }
             paint.setTextAlign(Paint.Align.CENTER);
             paint.clearShadowLayer();
         }

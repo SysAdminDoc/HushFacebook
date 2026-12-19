@@ -660,6 +660,7 @@ Friends shown	الأصدقاء المعروضون
 From day	من يوم
 Full height	ارتفاع كامل
 Full length on the seek bar	كامل الطول على شريط التقدم
+Times together on the seek bar	الأوقات معًا على شريط التقدم
 Full player button by the speaker	زر المشغل الكامل بجانب مكبر الصوت
 Full player button on feed videos	زر المشغل الكامل على فيديوهات الخلاصة
 Full report saved to %1$s	حُفظ التقرير الكامل في %1$s
@@ -1698,6 +1699,7 @@ Show when listings went up	إظهار متى تم رفع الإعلانات
 Shows a bar along the bottom of a feed video. Drag it and let go to jump to that point. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	يُظهر شريطًا على طول حافة فيديو الخلاصة السفلية. اسحبه واتركه للقفز إلى تلك النقطة. الفيديوهات المباشرة والإعلانات تحتفظ بأدواتها. مع تشغيل النقر للتشغيل، يحتاج أدوات فيديو الخلاصة المضمنة أيضًا.
 Shows a bar along the bottom of a video story that you drag to move through it. The story waits while you drag. Progress bar at the bottom makes way for it on video stories.	يُظهر شريطًا على طول حافة قصة فيديو السفلية تسحبه للتنقل خلالها. تنتظر القصة بينما تسحب. شريط التقدم في الأسفل يترك له مكانًا على قصص الفيديو.
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	يُظهر طول فيديو الخلاصة بالكامل في الطرف الأيمن من شريط تقدمه، بدلاً من الوقت المتبقي. يحتاج تشغيل الأوقات على شريط التقدم.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	يُظهر الوقت المنقضي من فيديو الخلاصة وطوله معًا في الطرف الأيسر من شريط تقدمه، مثل 0:03 / 2:27، بدلاً من وقت في كل طرف. يحتاج تشغيل الأوقات على شريط التقدم.
 Shows a feed video's seek bar as a thin line right on its bottom edge, like Instagram's, with no dot until you drag it. Live videos get it too while they can be rewound. Let go at the far right end to go back to live. Facebook's speaker and tagged people buttons move up to sit above it. Needs Seek bar on feed videos on.	يُظهر شريط تقدم فيديو الخلاصة كخط رفيع على حافته السفلية مباشرة، كما في Instagram، دون نقطة حتى تجرّه. الفيديوهات المباشرة تحصل عليه أيضًا بينما يمكن إرجاعها. اتركه في الطرف الأيمن الأبعد للعودة إلى مباشر. أزرار مكبر الصوت والأشخاص الموسومين في فيسبوك تتحرك لأعلى لتجلس فوقه. يحتاج شريط تقدم على فيديوهات الخلاصة أن يكون مفعلًا.
 Shows a small button at the left edge of a reel or video that has the window ready. Tap it to open the window right away. Works with Picture-in-picture on.	يُظهر زرًا صغيرًا على الحافة اليسرى لرييل أو فيديو يكون النافذة جاهزة فيه. اضغط عليه لفتح النافذة فورًا. يعمل مع تشغيل الصورة داخل الصورة.
 # context: switch title under Picture-in-picture on the Playback page; on, when a reel ends in the small picture-in-picture window, the next reel plays there

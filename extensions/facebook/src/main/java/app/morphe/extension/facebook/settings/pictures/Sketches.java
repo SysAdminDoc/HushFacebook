@@ -345,6 +345,7 @@ public final class Sketches {
             video.times = color;
         }));
         toggle("hushfacebook_feed_video_seek_bar_length", ReelSketches::seekBarLength);
+        toggle("hushfacebook_feed_video_seek_bar_times_together", ReelSketches::seekBarTimesTogether);
         toggle("hushfacebook_center_full_screen_videos", ReelSketches::centerFullScreen);
         // Chats, the menu, search and Marketplace.
         toggle("hushfacebook_hide_chat_notes_tray", FeedSketches::chatNotesTray);

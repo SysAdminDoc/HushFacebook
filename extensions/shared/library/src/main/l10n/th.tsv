@@ -2373,7 +2373,9 @@ Adds a button to feed videos that shows their speed. Each tap moves to the next 
 Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	เครื่องเล่นแบบเต็มหน้าจอของ Facebook ก็มีปุ่มนี้ด้วย ที่มุมขวาบน หากเปิด "คงความเร็ววิดีโอไว้" ความเร็วที่คุณเลือกจะคงอยู่สำหรับวิดีโอถัดไป
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	แสดงเวลาที่เล่นไปแล้วของวิดีโอบนฟีดที่ด้านซ้ายของแถบเลื่อน และเวลาที่เหลืออยู่ที่ด้านขวา จำเป็นต้องเปิด "แถบเลื่อนในวิดีโอบนฟีด"
 Full length on the seek bar	ความยาวทั้งหมดบนแถบเลื่อน
+Times together on the seek bar	เวลารวมกันบนแถบเลื่อน
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	แสดงความยาวทั้งหมดของวิดีโอบนฟีดที่ด้านขวาของแถบเลื่อน แทนเวลาที่เหลืออยู่ จำเป็นต้องเปิด "เวลาบนแถบเลื่อน"
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	แสดงเวลาที่เล่นไปแล้วและความยาวของวิดีโอบนฟีดรวมกันที่ด้านซ้ายของแถบเลื่อน เช่น 0:03 / 2:27 แทนการแสดงที่ปลายแต่ละด้าน จำเป็นต้องเปิด "เวลาบนแถบเลื่อน"
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	เพิ่มปุ่มในวิดีโอบนฟีดเพื่อเปิดวิดีโอในโปรแกรมเล่นแบบเต็มของ Facebook พร้อมการควบคุมทั้งหมด วิดีโอถ่ายทอดสดจะได้รับปุ่มนี้ด้วยเช่นกัน หากเปิด "แตะเพื่อเล่น" ไว้ จะต้องเปิด "การควบคุมวิดีโอในฟีด" ด้วยเช่นกัน
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	ปุ่มโปรแกรมเล่นแบบเต็มข้างลำโพง

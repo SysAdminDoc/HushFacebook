@@ -2377,7 +2377,9 @@ Adds a button to feed videos that shows their speed. Each tap moves to the next 
 Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Facebook 的全螢幕播放器右上角也會顯示它。開啟「保留影片播放速度」後，你選的速度會沿用到後面的影片。
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	在動態影片進度列的左端顯示已播放的時間，右端顯示剩餘時間。需要開啟「動態影片上的進度列」。
 Full length on the seek bar	進度列上顯示總長度
+Times together on the seek bar	進度列上的時間合併顯示
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	在動態影片進度列的右端顯示影片總長度，而不是剩餘時間。需要開啟「進度列上的時間」。
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	在動態影片進度列的左端一起顯示已播放時間和總長度，例如 0:03 / 2:27，而不是兩端各顯示一個。需要開啟「進度列上的時間」。
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	為動態中的影片加入一個按鈕，在 Facebook 本身的完整播放器中開啟影片，附帶所有控制項。直播影片也有。開啟「點按播放」時，也需要開啟「動態消息影片控制項」。
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	完整播放器按鈕放在喇叭旁

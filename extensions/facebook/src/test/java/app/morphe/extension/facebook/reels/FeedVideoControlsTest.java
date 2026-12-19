@@ -182,6 +182,7 @@ public class FeedVideoControlsTest {
         ReelSpeedForTests.forget();
         Settings.FEED_VIDEO_SEEK_BAR_TIMES.resetToDefault();
         Settings.FEED_VIDEO_SEEK_BAR_LENGTH.resetToDefault();
+        Settings.FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER.resetToDefault();
         Settings.TAP_TO_PLAY.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         LogBufferManager.clearLogBuffer();
@@ -1764,6 +1765,69 @@ public class FeedVideoControlsTest {
                 FeedVideoControls.BAR_DP + FeedVideoControls.TIME_DP, bar.getHeight());
         assertEquals("with its time bubble", java.util.Arrays.asList("0:30"), drawn(bar).texts);
         touch(bar, MotionEvent.ACTION_UP, 540);
+    }
+
+    @Test public void timesTogetherShowTheTimeSoFarAndTheLengthAtTheLeftEnd() {
+        barOn();
+        save(Settings.FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER, true);
+        tick();
+        assertEquals("it needs Times on the seek bar", 0, bar().getPaddingLeft());
+        assertEquals(new ArrayList<String>(), drawnTexts(bar()));
+        save(Settings.FEED_VIDEO_SEEK_BAR_TIMES, true);
+        tick();
+        SeekBar bar = bar();
+        List<String> texts = new ArrayList<>();
+        List<float[]> spots = new ArrayList<>();
+        bar.draw(new Canvas(Bitmap.createBitmap(1080, bar.getHeight(), Bitmap.Config.ARGB_8888)) {
+            @Override public void drawText(String text, float x, float y, android.graphics.Paint paint) {
+                texts.add(text);
+                spots.add(new float[] {x, paint.getTextAlign().ordinal()});
+            }
+        });
+        assertEquals("both together, as Facebook writes them (#730)", java.util.Arrays.asList("0:15 / 1:00"), texts);
+        assertTrue("by the left end", spots.get(0)[0] < 20);
+        assertEquals(android.graphics.Paint.Align.LEFT.ordinal(), (int) spots.get(0)[1]);
+        int room = bar.getPaddingLeft();
+        assertTrue("the line makes room for them on the left: " + room, room > 8);
+        assertEquals("and runs on to the right edge", 0, bar.getPaddingRight());
+        save(Settings.FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER, false);
+        tick();
+        assertEquals("off, one at each end again", java.util.Arrays.asList("0:15", "-0:45"), drawnTexts(bar()));
+        int split = bar().getPaddingLeft();
+        assertEquals("with room at both ends", split, bar().getPaddingRight());
+        assertTrue("the room together is wider than one time's: " + room + " vs " + split, room > split);
+        save(Settings.FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER, true);
+        tick();
+        bar = bar();
+        assertEquals("on again, the room comes back", room, bar.getPaddingLeft());
+        seeks.clear();
+        touch(bar, MotionEvent.ACTION_DOWN, room + (1080 - room) / 2);
+        touch(bar, MotionEvent.ACTION_UP, room + (1080 - room) / 2);
+        assertEquals(1, seeks.size());
+        assertTrue("a touch maps onto the line beside them: " + seeks, Math.abs(seeks.get(0) - 30000) < 200);
+    }
+
+    @Test public void timesTogetherSitAboveTheThinLinesLeftEnd() {
+        barOn();
+        save(Settings.FEED_VIDEO_SEEK_BAR_THIN, true);
+        save(Settings.FEED_VIDEO_SEEK_BAR_TIMES, true);
+        save(Settings.FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER, true);
+        tick();
+        SeekBar bar = bar();
+        assertEquals("the line keeps the whole width", 0, bar.getPaddingLeft());
+        assertEquals(0, bar.getPaddingRight());
+        List<String> texts = new ArrayList<>();
+        List<float[]> spots = new ArrayList<>();
+        bar.draw(new Canvas(Bitmap.createBitmap(1080, bar.getHeight(), Bitmap.Config.ARGB_8888)) {
+            @Override public void drawText(String text, float x, float y, android.graphics.Paint paint) {
+                texts.add(text);
+                spots.add(new float[] {x, y + paint.descent(), paint.getTextAlign().ordinal()});
+            }
+        });
+        assertEquals("both together above the left end (#730)", java.util.Arrays.asList("0:15 / 1:00"), texts);
+        assertTrue("above the line: " + spots.get(0)[1], spots.get(0)[1] < bar.getHeight() - FeedVideoControls.THIN_DP);
+        assertTrue("by the left end", spots.get(0)[0] < 20);
+        assertEquals(android.graphics.Paint.Align.LEFT.ordinal(), (int) spots.get(0)[2]);
     }
 
     @Test public void fullLengthReachesTheThinLineAboveItsRightEnd() {

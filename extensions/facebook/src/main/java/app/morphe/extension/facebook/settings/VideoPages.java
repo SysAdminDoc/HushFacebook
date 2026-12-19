@@ -697,6 +697,9 @@ final class VideoPages {
                 playback.addPreference(toggle(context, Settings.FEED_VIDEO_SEEK_BAR_LENGTH,
                         L10n.t("Shows a feed video's full length at the right end of its seek bar, in place of the time left. "
                                 + "Needs Times on the seek bar on.")));
+                playback.addPreference(toggle(context, Settings.FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER,
+                        L10n.t("Shows a feed video's time so far and its length together at the left end of its seek bar, "
+                                + "like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.")));
                 // The tap hands over the file the video patch's player record found.
                 if (build.contains(PatchFamily.VIDEO_DOWNLOAD)) {
                     playback.addPreference(toggle(context, Settings.FEED_VIDEO_CAST_BUTTON,
