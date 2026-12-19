@@ -1278,7 +1278,7 @@ Turn off haptics	Désactiver les vibrations
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Arrête les petites vibrations de Facebook quand vous touchez ou balayez l'écran. Les vibrations du clavier et du téléphone ne changent pas.
 Turn off screen transitions	Désactiver les transitions d'écran
 Black background for photos	Fond noir pour les photos
-Show plain black around full-screen photos instead of a blurred copy of the photo.	Affiche un fond noir autour des photos en plein écran à la place d’une copie floue de la photo.
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Affiche un fond noir autour des photos en plein écran à la place d'une copie floue de la photo.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Les onglets, le Menu, les photos et les écrans qui s'ouvrent par-dessus Facebook apparaissent tout de suite au lieu de glisser ou de zoomer. Le balayage entre les onglets fonctionne toujours.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Picture-in-picture
@@ -1391,7 +1391,7 @@ Search photo	Rechercher la photo
 Search photo with	Rechercher la photo avec
 Search photo in post menus	Rechercher la photo dans les menus des publications
 Copy text with Google Lens	Copier le texte avec Google Lens
-From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	Dans le menu à trois points, choisissez une appli pour lire le texte d’une photo ou de l’image vidéo en cours. Désactivez d’abord Autoriser les captures d’écran.
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	Dans le menu à trois points, choisissez une appli pour lire le texte d'une photo ou de l'image vidéo en cours. Désactivez d'abord Autoriser les captures d'écran.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Avec Enregistrer n'importe quelle photo activé, une publication avec une seule photo propose Rechercher la photo dans son menu à 3 points. Cette option transmet la photo à l'appli de votre choix, comme Google Lens, pour savoir ce qu'elle contient ou copier son texte.
 No app on this phone can search with a photo	Aucune appli ne peut chercher avec une photo
 Couldn't get this photo. Try again in a moment.	Photo non récupérée. Réessayez dans un instant.
@@ -2844,7 +2844,7 @@ Reel post dates will show how long ago they were posted.	Les dates des reels ind
 Reel post dates will show the day they were posted.	Les dates des reels indiqueront le jour de leur publication.
 Hide pictures on the Blocked list	Masquer les photos de la liste Bloqués
 Count blocked accounts	Compter les comptes bloqués
-Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Compte les personnes à mesure que la page Blocage les charge. Faites défiler la liste jusqu’en bas pour voir le total.
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Compte les personnes à mesure que la page Blocage les charge. Faites défiler la liste jusqu'en bas pour voir le total.
 Blocked accounts	Comptes bloqués
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Les personnes que vous avez bloquées s'affichent sans leur photo de profil sur la page Blocage des paramètres de Facebook. Rouvrez la page si elle est déjà ouverte.
 Hide Up next on videos	Masquer À suivre sur les vidéos
@@ -3827,22 +3827,22 @@ Photos saved: %1$d of %2$d.	Photos enregistrées : %1$d sur %2$d.
 Picture: %1$s, %2$s, then %3$s	Image : %1$s, %2$s, puis %3$s
 Story priorities	Priorité des stories
 Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Choisis des personnes ou des Pages dans la barre des stories. Au prochain chargement, les plus petits numéros apparaîtront en premier.
-Open Home to load some stories, then come back here.	Ouvre l’accueil pour charger des stories, puis reviens ici.
+Open Home to load some stories, then come back here.	Ouvre l'accueil pour charger des stories, puis reviens ici.
 No priority	Aucune priorité
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Si vous avez reçu un APK déjà modifié, appliquez vous-même les correctifs à Facebook avec Morphe Manager avant de vous connecter.
 Fewest views	Minimum de vues
 Fewest comments	Minimum de commentaires
-Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Masque dans l’onglet Reels les reels sous ce seuil. Saisis un nombre de 1 à %1$s ou laisse le champ vide pour désactiver le filtre. Les reels sans chiffre restent visibles.
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Masque dans l'onglet Reels les reels sous ce seuil. Saisis un nombre de 1 à %1$s ou laisse le champ vide pour désactiver le filtre. Les reels sans chiffre restent visibles.
 Minimum view count of %1$s.	Au moins %1$s vues.
 Minimum comment count of %1$s.	Au moins %1$s commentaires.
 Reel buttons in a row	Boutons des reels en ligne
-Reel buttons in the accent color	Boutons des reels dans la couleur d’accent
-Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Place les boutons sur une ligne au-dessus de la description. S’il manque de la place, ils restent sur le côté.
-Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Utilise ta couleur d’accent pour les boutons et les compteurs des reels, en ligne comme sur le côté.
+Reel buttons in the accent color	Boutons des reels dans la couleur d'accent
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Place les boutons sur une ligne au-dessus de la description. S'il manque de la place, ils restent sur le côté.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Utilise ta couleur d'accent pour les boutons et les compteurs des reels, en ligne comme sur le côté.
 Review sent requests	Vérifier les invitations envoyées
-On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	Dans Invitations envoyées, sélectionne les invitations à annuler. Facebook reçoit une annulation toutes les 3 secondes, jusqu’à 50 par jour.
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	Dans Invitations envoyées, sélectionne les invitations à annuler. Facebook reçoit une annulation toutes les 3 secondes, jusqu'à 50 par jour.
 Cancel selected	Annuler la sélection
-Daily cancellation limit reached.	Limite quotidienne d’annulations atteinte.
+Daily cancellation limit reached.	Limite quotidienne d'annulations atteinte.
 The list changed. Review sent requests again.	La liste a changé. Vérifie à nouveau les invitations envoyées.
-Keep story order	Garder l’ordre des stories
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Les nouvelles stories s’ajoutent à la fin jusqu’à ce que tu tires vers le bas pour actualiser l’accueil ou que tu redémarres Facebook. Tes priorités restent en vigueur.
+Keep story order	Garder l'ordre des stories
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Les nouvelles stories s'ajoutent à la fin jusqu'à ce que tu tires vers le bas pour actualiser l'accueil ou que tu redémarres Facebook. Tes priorités restent en vigueur.

@@ -1567,7 +1567,7 @@ final class L10nTableIt {
         table.put("From day",
                 "Dal giorno");
         table.put("From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.",
-                "Dal menu con i tre puntini scegli un\u2019app per leggere il testo di una foto o del fotogramma attuale. Prima disattiva Consenti screenshot.");
+                "Dal menu con i tre puntini scegli un'app per leggere il testo di una foto o del fotogramma attuale. Prima disattiva Consenti screenshot.");
         table.put("Frosted post menu",
                 "Menu dei post in vetro smerigliato");
         table.put("Full height",
@@ -2553,7 +2553,7 @@ final class L10nTableIt {
         table.put("Keep seen posts hidden for",
                 "Tieni nascosti i post visti per");
         table.put("Keep story order",
-                "Mantieni l\u2019ordine delle storie");
+                "Mantieni l'ordine delle storie");
         table.put("Keep the keyboard closed when comments open",
                 "Tieni chiusa la tastiera quando si aprono i commenti");
         table.put("Keep the name and buttons while seeking",

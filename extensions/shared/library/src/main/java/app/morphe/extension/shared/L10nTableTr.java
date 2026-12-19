@@ -2863,7 +2863,7 @@ final class L10nTableTr {
         table.put("New",
                 "Yeni");
         table.put("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.",
-                "Ana sayfay\u0131 yenilemek i\u00e7in a\u015fa\u011f\u0131 \u00e7ekene veya Facebook\u2019u yeniden ba\u015flatana kadar yeni hik\u00e2yeler sona eklenir. Hik\u00e2ye \u00f6nceliklerin ge\u00e7erli kal\u0131r.");
+                "Ana sayfay\u0131 yenilemek i\u00e7in a\u015fa\u011f\u0131 \u00e7ekene veya Facebook'u yeniden ba\u015flatana kadar yeni hik\u00e2yeler sona eklenir. Hik\u00e2ye \u00f6nceliklerin ge\u00e7erli kal\u0131r.");
         table.put("Newest",
                 "En yeni");
         table.put("Newest reels first",
@@ -3095,7 +3095,7 @@ final class L10nTableTr {
         table.put("Open Facebook's help page",
                 "Facebook yard\u0131m sayfas\u0131n\u0131 a\u00e7");
         table.put("Open Home to load some stories, then come back here.",
-                "Hikayeleri y\u00fcklemek i\u00e7in Ana Sayfa\u2019y\u0131 a\u00e7, sonra buraya d\u00f6n.");
+                "Hikayeleri y\u00fcklemek i\u00e7in Ana Sayfa'y\u0131 a\u00e7, sonra buraya d\u00f6n.");
         table.put("Open See more in the Menu",
                 "Men\u00fcde Devam\u0131n\u0131 g\u00f6r'\u00fc a\u00e7");
         table.put("Open a chat, then come back here to give it a color of its own.",
@@ -4146,7 +4146,7 @@ final class L10nTableTr {
         table.put("Sort loaded reels",
                 "Y\u00fcklenen reels videolar\u0131n\u0131 s\u0131rala");
         table.put("Sort saved collections A to Z",
-                "Kaydedilen koleksiyonlar\u0131 A\u2019dan Z\u2019ye s\u0131rala");
+                "Kaydedilen koleksiyonlar\u0131 A'dan Z'ye s\u0131rala");
         table.put("Sorting, replies and reactions",
                 "S\u0131ralama, yan\u0131tlar ve ifadeler");
         table.put("Sound",

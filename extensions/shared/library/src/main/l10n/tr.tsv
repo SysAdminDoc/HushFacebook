@@ -2121,7 +2121,7 @@ Replay feed videos in place	Akıştaki videoları yerinde tekrar oynat
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	Akıştaki bir videonun sonundaki “Tekrar izle”, videoyu Reels'te açmak yerine olduğu yerde yeniden oynatır.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Kaydedilen videoları video oynatıcıda aç
-Sort saved collections A to Z	Kaydedilen koleksiyonları A’dan Z’ye sırala
+Sort saved collections A to Z	Kaydedilen koleksiyonları A'dan Z'ye sırala
 When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Bir gönderi veya Reels videosu kaydettiğinde koleksiyonların alfabetik sırayla görünür. Facebook yine de en üstte bir koleksiyon önerebilir.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Kaydedilenler'de dokunduğun bir video, sonraki kaydırmada önerilen bir reel gösteren Reels yerine video oynatıcıda oynar.
@@ -3827,7 +3827,7 @@ Photos saved: %1$d of %2$d.	Kaydedilen fotoğraf: %1$d / %2$d.
 Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
 Story priorities	Hikaye öncelikleri
 Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Hikaye çubuğundan kişi veya Sayfa seç. Bir sonraki yüklemede küçük numaralar önce görünür.
-Open Home to load some stories, then come back here.	Hikayeleri yüklemek için Ana Sayfa’yı aç, sonra buraya dön.
+Open Home to load some stories, then come back here.	Hikayeleri yüklemek için Ana Sayfa'yı aç, sonra buraya dön.
 No priority	Öncelik yok
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Biri size değiştirilmiş bir APK gönderdiyse giriş yapmadan önce Facebook'u Morphe Manager ile kendiniz yamalayın.
 Fewest views	En az görüntüleme
@@ -3845,4 +3845,4 @@ Cancel selected	Seçilenleri iptal et
 Daily cancellation limit reached.	Günlük iptal sınırına ulaşıldı.
 The list changed. Review sent requests again.	Liste değişti. Gönderilen istekleri tekrar incele.
 Keep story order	Hikâye sırasını koru
-New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Ana sayfayı yenilemek için aşağı çekene veya Facebook’u yeniden başlatana kadar yeni hikâyeler sona eklenir. Hikâye önceliklerin geçerli kalır.
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Ana sayfayı yenilemek için aşağı çekene veya Facebook'u yeniden başlatana kadar yeni hikâyeler sona eklenir. Hikâye önceliklerin geçerli kalır.

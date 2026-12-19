@@ -1127,7 +1127,7 @@ final class L10nTableFr {
         table.put("Count blocked accounts",
                 "Compter les comptes bloqu\u00e9s");
         table.put("Count people as the Blocking page loads them. Scroll to the bottom for the full count.",
-                "Compte les personnes \u00e0 mesure que la page Blocage les charge. Faites d\u00e9filer la liste jusqu\u2019en bas pour voir le total.");
+                "Compte les personnes \u00e0 mesure que la page Blocage les charge. Faites d\u00e9filer la liste jusqu'en bas pour voir le total.");
         table.put("Create",
                 "Cr\u00e9er");
         table.put("Create a story",
@@ -1137,7 +1137,7 @@ final class L10nTableFr {
         table.put("Custom color",
                 "Couleur personnalis\u00e9e");
         table.put("Daily cancellation limit reached.",
-                "Limite quotidienne d\u2019annulations atteinte.");
+                "Limite quotidienne d'annulations atteinte.");
         table.put("Daily limit reached. Posts deleted: %1$d",
                 "Limite du jour atteinte. Supprim\u00e9es : %1$d");
         table.put("Dark box behind feed video names",
@@ -1567,7 +1567,7 @@ final class L10nTableFr {
         table.put("From day",
                 "Jour de d\u00e9but");
         table.put("From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.",
-                "Dans le menu \u00e0 trois points, choisissez une appli pour lire le texte d\u2019une photo ou de l\u2019image vid\u00e9o en cours. D\u00e9sactivez d\u2019abord Autoriser les captures d\u2019\u00e9cran.");
+                "Dans le menu \u00e0 trois points, choisissez une appli pour lire le texte d'une photo ou de l'image vid\u00e9o en cours. D\u00e9sactivez d'abord Autoriser les captures d'\u00e9cran.");
         table.put("Frosted post menu",
                 "Menu des publications en verre d\u00e9poli");
         table.put("Full height",
@@ -1879,7 +1879,7 @@ final class L10nTableFr {
         table.put("Hide reel interest prompts",
                 "Masquer les questions d'int\u00e9r\u00eat sur les reels");
         table.put("Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.",
-                "Masque dans l\u2019onglet Reels les reels sous ce seuil. Saisis un nombre de 1 \u00e0 %1$s ou laisse le champ vide pour d\u00e9sactiver le filtre. Les reels sans chiffre restent visibles.");
+                "Masque dans l'onglet Reels les reels sous ce seuil. Saisis un nombre de 1 \u00e0 %1$s ou laisse le champ vide pour d\u00e9sactiver le filtre. Les reels sans chiffre restent visibles.");
         table.put("Hide reels with few likes",
                 "Masquer les reels avec peu de mentions J'aime");
         table.put("Hide related groups",
@@ -2553,7 +2553,7 @@ final class L10nTableFr {
         table.put("Keep seen posts hidden for",
                 "Garder les publications vues masqu\u00e9es pendant");
         table.put("Keep story order",
-                "Garder l\u2019ordre des stories");
+                "Garder l'ordre des stories");
         table.put("Keep the keyboard closed when comments open",
                 "Garder le clavier ferm\u00e9 \u00e0 l'ouverture des commentaires");
         table.put("Keep the name and buttons while seeking",
@@ -2845,7 +2845,7 @@ final class L10nTableFr {
         table.put("Moves a post's reaction faces from the end of its button row onto the Like button, right before the count. The Like button likes and reacts as before. A video showing its views there gets one Like face, or your own reaction once you react. Hide the reaction preview on posts overrules it. A change shows on the posts drawn after it.",
                 "D\u00e9place les ic\u00f4nes de r\u00e9action d'une publication de la fin de sa rang\u00e9e de boutons vers le bouton J'aime, juste avant le nombre. Le bouton J'aime aime et r\u00e9agit comme avant. Une vid\u00e9o qui y affiche ses vues re\u00e7oit une seule ic\u00f4ne J'aime, ou votre propre r\u00e9action une fois que vous avez r\u00e9agi. Masquer l'aper\u00e7u des r\u00e9actions sur les publications a la priorit\u00e9. Un changement appara\u00eet sur les publications affich\u00e9es ensuite.");
         table.put("Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.",
-                "Place les boutons sur une ligne au-dessus de la description. S\u2019il manque de la place, ils restent sur le c\u00f4t\u00e9.");
+                "Place les boutons sur une ligne au-dessus de la description. S'il manque de la place, ils restent sur le c\u00f4t\u00e9.");
         table.put("Movies and Pictures",
                 "Movies et Pictures");
         table.put("Mute",
@@ -2863,7 +2863,7 @@ final class L10nTableFr {
         table.put("New",
                 "Nouveau");
         table.put("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.",
-                "Les nouvelles stories s\u2019ajoutent \u00e0 la fin jusqu\u2019\u00e0 ce que tu tires vers le bas pour actualiser l\u2019accueil ou que tu red\u00e9marres Facebook. Tes priorit\u00e9s restent en vigueur.");
+                "Les nouvelles stories s'ajoutent \u00e0 la fin jusqu'\u00e0 ce que tu tires vers le bas pour actualiser l'accueil ou que tu red\u00e9marres Facebook. Tes priorit\u00e9s restent en vigueur.");
         table.put("Newest",
                 "Les plus r\u00e9cents");
         table.put("Newest reels first",
@@ -3037,7 +3037,7 @@ final class L10nTableFr {
         table.put("On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.",
                 "Dans Accueil, le fil continue vers le haut derri\u00e8re la barre d'\u00e9tat du t\u00e9l\u00e9phone, et les publications d\u00e9filent sous l'heure et la batterie au lieu de s'arr\u00eater sur une bande de la couleur de la barre du haut. Avec Barres transparentes, cette bande devient du verre d\u00e9poli comme les barres. Demande Android 15 ou plus r\u00e9cent.");
         table.put("On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.",
-                "Dans Invitations envoy\u00e9es, s\u00e9lectionne les invitations \u00e0 annuler. Facebook re\u00e7oit une annulation toutes les 3 secondes, jusqu\u2019\u00e0 50 par jour.");
+                "Dans Invitations envoy\u00e9es, s\u00e9lectionne les invitations \u00e0 annuler. Facebook re\u00e7oit une annulation toutes les 3 secondes, jusqu'\u00e0 50 par jour.");
         table.put("On a tablet or an unfolded phone, the feed and Facebook's other lists stay in a column down the middle of the screen instead of stretching from edge to edge. Reels keep the whole screen.",
                 "Sur une tablette ou un t\u00e9l\u00e9phone d\u00e9pli\u00e9, le fil et les autres listes de Facebook restent dans une colonne au milieu de l'\u00e9cran au lieu de s'\u00e9tendre d'un bord \u00e0 l'autre. Les reels gardent tout l'\u00e9cran.");
         table.put("On carriers with Facebook Flex, hides the Data mode bar under the top bar and its button to buy mobile data.",
@@ -3095,7 +3095,7 @@ final class L10nTableFr {
         table.put("Open Facebook's help page",
                 "Ouvrir la page d'aide de Facebook");
         table.put("Open Home to load some stories, then come back here.",
-                "Ouvre l\u2019accueil pour charger des stories, puis reviens ici.");
+                "Ouvre l'accueil pour charger des stories, puis reviens ici.");
         table.put("Open See more in the Menu",
                 "Ouvrir Voir plus dans le Menu");
         table.put("Open a chat, then come back here to give it a color of its own.",
@@ -3482,7 +3482,7 @@ final class L10nTableFr {
         table.put("Reel buttons in a row",
                 "Boutons des reels en ligne");
         table.put("Reel buttons in the accent color",
-                "Boutons des reels dans la couleur d\u2019accent");
+                "Boutons des reels dans la couleur d'accent");
         table.put("Reel caption",
                 "L\u00e9gende du reel");
         table.put("Reel from %1$s",
@@ -4029,7 +4029,7 @@ final class L10nTableFr {
         table.put("Show original",
                 "Afficher l'original");
         table.put("Show plain black around full-screen photos instead of a blurred copy of the photo.",
-                "Affiche un fond noir autour des photos en plein \u00e9cran \u00e0 la place d\u2019une copie floue de la photo.");
+                "Affiche un fond noir autour des photos en plein \u00e9cran \u00e0 la place d'une copie floue de la photo.");
         table.put("Show reactions on the Like button",
                 "Afficher les r\u00e9actions sur le bouton J'aime");
         table.put("Show saved posts in the row",
@@ -4922,7 +4922,7 @@ final class L10nTableFr {
         table.put("Uses Facebook's own white. Type a color code to change it.",
                 "Utilise le blanc de Facebook. Saisissez un code couleur pour le changer.");
         table.put("Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.",
-                "Utilise ta couleur d\u2019accent pour les boutons et les compteurs des reels, en ligne comme sur le c\u00f4t\u00e9.");
+                "Utilise ta couleur d'accent pour les boutons et les compteurs des reels, en ligne comme sur le c\u00f4t\u00e9.");
         table.put("Version",
                 "Version");
         table.put("Version %1$s",
