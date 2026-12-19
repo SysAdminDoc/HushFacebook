@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
@@ -70,16 +71,28 @@ public final class SeekPreviewRoom {
 
     /** From the scrubber's light mount and its progress update, with its time label. */
     public static void updated(@Nullable View label) {
+        updated(label, null);
+    }
+
+    /** The progress update also supplies the bar, so a tall time label can move toward it (#706). */
+    public static void updated(@Nullable View label, @Nullable View bar) {
         try {
-            if (label == null || !Utils.settingsReady() || !Settings.KEEP_REEL_OVERLAY.get()) return;
+            if (label == null || !Utils.settingsReady()
+                    || !(Settings.KEEP_REEL_OVERLAY.get() || bar != null && Settings.KEEP_PROGRESS_BAR.get())) return;
             ViewParent above = label.getParent();
             if (!(above instanceof ViewGroup) || !label.isAttachedToWindow()) return;
             ViewTreeObserver tree = label.getViewTreeObserver();
             Room held = rooms.get(above);
-            if (held != null && held.tree == tree && tree.isAlive()) return;
+            if (held != null && held.tree == tree && tree.isAlive() && held.heldLabel.get() == label) {
+                held.bar(bar);
+                return;
+            }
             if (!tree.isAlive()) return;
+            if (held != null) held.stop((ViewGroup) above);
             Room room = new Room(label, (ViewGroup) above, tree);
+            room.bar(bar);
             rooms.put((View) above, room);
+            tree.addOnGlobalLayoutListener(room);
             tree.addOnPreDrawListener(room);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
@@ -114,19 +127,43 @@ public final class SeekPreviewRoom {
         int[] band = {at[1], boxBottom + gap};
         preview.getLocationInWindow(at);
         int[] span = {at[0], at[0] + preview.getWidth()};
-        int top = footerTop(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band);
-        if (top == Integer.MAX_VALUE) return 0;
+        int lift = overlap(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band, false, at);
         // The preview's parent clips it, so it rises no further than that parent's top.
         int room = Math.round(preview.getTop() + preview.getTranslationY());
-        return Math.max(0, Math.min(boxBottom + gap - top, room));
+        return Math.max(0, Math.min(lift, room));
     }
 
-    /** The highest window top of a footer block under [view] that reaches into [span] and [band], or MAX_VALUE. */
-    private static int footerTop(View view, int depth, int most, int[] span, int[] band) {
-        if (!(view instanceof ViewGroup) || depth > CaptionRoom.MAX_DEPTH) return Integer.MAX_VALUE;
-        ViewGroup row = (ViewGroup) view;
-        int best = Integer.MAX_VALUE;
+    /**
+     * #706: the time can start right at the caption's bottom, with room still above the bar.
+     * Measure the elapsed and total children, since their label extends down past the bar.
+     * Only use spare room between them and the thumb, never move the bar or the caption.
+     */
+    private static int roomForTime(ViewGroup label, View bar, int previous) {
+        if (label.getChildCount() < 2 || !bar.isShown() || bar.getHeight() <= 0) return 0;
+        View first = label.getChildAt(0);
+        View last = label.getChildAt(label.getChildCount() - 1);
+        if (!(first instanceof TextView) || !(last instanceof TextView)) return 0;
+        View page = CaptionRoom.pageOf(label);
+        if (page == null) return 0;
+        float density = page.getResources().getDisplayMetrics().density;
+        int gap = Math.round(GAP_DP * density);
         int[] at = new int[2];
+        label.getLocationInWindow(at);
+        int top = at[1] - previous + Math.min(first.getTop(), last.getTop());
+        int bottom = at[1] - previous + Math.max(first.getBottom(), last.getBottom());
+        int[] span = {at[0], at[0] + label.getWidth()};
+        bar.getLocationInWindow(at);
+        int room = at[1] + bar.getHeight() / 2 - gap - bottom;
+        if (room <= 0 || bottom <= top) return 0;
+        int[] band = {top - gap, bottom};
+        return Math.min(room, overlap(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band, true, at));
+    }
+
+    /** Distance to clear the footer in the given band, below it for the time and above it for previews. */
+    private static int overlap(View view, int depth, int most, int[] span, int[] band, boolean below, int[] at) {
+        if (!(view instanceof ViewGroup) || depth > CaptionRoom.MAX_DEPTH) return 0;
+        ViewGroup row = (ViewGroup) view;
+        int best = 0;
         for (int i = 0; i < row.getChildCount(); i++) {
             View column = row.getChildAt(i);
             View block = CaptionRoom.hangingBlock(row, column, most);
@@ -134,9 +171,12 @@ public final class SeekPreviewRoom {
                 block.getLocationInWindow(at);
                 boolean across = at[0] < span[1] && span[0] < at[0] + block.getWidth();
                 boolean under = at[1] < band[1] && band[0] < at[1] + block.getHeight();
-                if (across && under) best = Math.min(best, at[1]);
+                if (across && under) {
+                    int distance = below ? at[1] + block.getHeight() - band[0] : band[1] - at[1];
+                    best = Math.max(best, distance);
+                }
             }
-            best = Math.min(best, footerTop(column, depth + 1, most, span, band));
+            best = Math.max(best, overlap(column, depth + 1, most, span, band, below, at));
         }
         return best;
     }
@@ -147,10 +187,14 @@ public final class SeekPreviewRoom {
         pressedAt = 0;
     }
 
-    private static final class Room implements ViewTreeObserver.OnPreDrawListener {
+    private static final class Room implements ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener {
         private final WeakReference<View> heldLabel;
         private final WeakReference<ViewGroup> heldFrame;
         final ViewTreeObserver tree;
+        @Nullable private WeakReference<View> heldBar;
+        private int timeShift;
+        private float shiftedTo;
+        private boolean measuredTime;
         @Nullable
         private WeakReference<View> heldPreview;
         /** How far this raised the preview, and the translation that left it at. */
@@ -163,6 +207,36 @@ public final class SeekPreviewRoom {
             heldLabel = new WeakReference<>(label);
             heldFrame = new WeakReference<>(frame);
             this.tree = tree;
+        }
+
+        void bar(@Nullable View bar) {
+            if (bar != null && (heldBar == null || bar != heldBar.get())) {
+                heldBar = new WeakReference<>(bar);
+                measuredTime = false;
+            }
+        }
+
+        @Override
+        public void onGlobalLayout() {
+            measuredTime = false;
+        }
+
+        /** Recheck only on a new layout or when the time appears. Keep Facebook's own translation. */
+        private void placeTime(View label, boolean visible) {
+            View bar = heldBar == null ? null : heldBar.get();
+            boolean show = visible && bar != null && label instanceof ViewGroup && label.isShown()
+                    && Settings.KEEP_PROGRESS_BAR.get();
+            if (!show && timeShift == 0) {
+                measuredTime = false;
+                return;
+            }
+            float current = label.getTranslationY();
+            if (show && measuredTime && current == shiftedTo) return;
+            int previous = current == shiftedTo ? timeShift : 0;
+            timeShift = show ? roomForTime((ViewGroup) label, bar, previous) : 0;
+            shiftedTo = current - previous + timeShift;
+            if (current != shiftedTo) label.setTranslationY(shiftedTo);
+            measuredTime = show;
         }
 
         @Override
@@ -183,6 +257,7 @@ public final class SeekPreviewRoom {
                 return;
             }
             View box = Settings.KEEP_REEL_OVERLAY.get() ? boxIn(frame, label) : null;
+            placeTime(label, box == null);
             if (box == null) {
                 settle();
                 return;
@@ -224,7 +299,12 @@ public final class SeekPreviewRoom {
 
         private void stop(@Nullable ViewGroup frame) {
             settle();
-            if (tree.isAlive()) tree.removeOnPreDrawListener(this);
+            View label = heldLabel.get();
+            if (label != null) placeTime(label, false);
+            if (tree.isAlive()) {
+                tree.removeOnPreDrawListener(this);
+                tree.removeOnGlobalLayoutListener(this);
+            }
             if (frame != null && rooms.get(frame) == this) rooms.remove(frame);
         }
     }

@@ -65,6 +65,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 * Hiding story credits also hides the music line that can appear between the name and the time. (#726)
 * If a video story is waiting for you to press play, tapping the profile photo again can now open the photo menu. (#651)
+* The time above a reel's progress bar now leaves room for the caption when you seek, even with larger text. (#706)
 * With `Feed behind the status bar` on, the color behind the clock comes back as the solid Home header slides into view. A fixed header and see-through bars keep their own look. (Discussion #674)
 * **Tooling:** Diagnostic reports now count times Facebook left out the usual side buttons while `Side buttons on long videos` was off. This helps track down missing buttons on the first saved reel. (#525)
 * When you save several photos, one message gives you the final count. Android used to drop it after showing a message for each photo. (#702)

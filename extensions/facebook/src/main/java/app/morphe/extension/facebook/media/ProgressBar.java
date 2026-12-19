@@ -1885,7 +1885,7 @@ public final class ProgressBar {
             if (label == null) return false;
             CaptionRoom.updated(label);
             ReelBarFollow.updated(label);
-            SeekPreviewRoom.updated(label);
+            SeekPreviewRoom.updated(label, bar);
             // Facebook found the reel's position and length and moved the bar: the update draws.
             Watch watch = watches.remove(label);
             if (watch != null && watch.runs > 0) {

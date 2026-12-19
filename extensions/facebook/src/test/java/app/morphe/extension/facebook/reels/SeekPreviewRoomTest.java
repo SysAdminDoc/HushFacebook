@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.facebook.litho.ComponentHost;
 import com.facebook.litho.LithoView;
@@ -31,6 +32,7 @@ import org.robolectric.annotation.Config;
 
 import java.time.Duration;
 
+import app.morphe.extension.facebook.media.ProgressBar;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -89,8 +91,64 @@ public class SeekPreviewRoomTest {
     @After
     public void tearDown() {
         Settings.KEEP_REEL_OVERLAY.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR.resetToDefault();
+        Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         SeekPreviewRoom.reset();
         HookStatus.clear();
+    }
+
+    /** #706: the caption ends exactly where the elapsed digits begin, with 140 px to the bar. */
+    @Test
+    public void aTallTimeClearsTheCaptionEvenWhenOnlyShownDuringSeeking() {
+        Settings.KEEP_REEL_OVERLAY.save(false);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        View bar = frame.getChildAt(1);
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) overlay.getLayoutParams();
+        params.topMargin += 13; // Footer bottom 2003. Scrubber label top 2003.
+        overlay.setLayoutParams(params);
+        place(label, new TextView(activity), 0, 0, 133, 60);
+        place(label, new TextView(activity), 145, 0, 285, 60);
+        FrameLayout.LayoutParams barParams = (FrameLayout.LayoutParams) bar.getLayoutParams();
+        barParams.topMargin = 1036;
+        barParams.height = 44;
+        bar.setLayoutParams(barParams);
+        layOut();
+        ProgressBar.refreshesTime(label, bar);
+        frame();
+        float gap = 8 * activity.getResources().getDisplayMetrics().density;
+        assertEquals(gap, label.getTranslationY(), 0f);
+        frame();
+        assertEquals("no drift", gap, label.getTranslationY(), 0f);
+        label.setVisibility(View.INVISIBLE);
+        frame();
+        assertEquals("Facebook hid the time", 0f, label.getTranslationY(), 0f);
+        label.setVisibility(View.VISIBLE);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        frame();
+        assertEquals("also when the time stays up", gap, label.getTranslationY(), 0f);
+        params.topMargin -= 90;
+        overlay.setLayoutParams(params);
+        layOut();
+        frame();
+        assertEquals("the incoming reel has room", 0f, label.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void theTimeNeverMovesOntoTheThumbAndGivesBackFacebooksTranslation() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        View bar = frame.getChildAt(1);
+        place(label, new TextView(activity), 0, 0, 133, 100);
+        place(label, new TextView(activity), 145, 0, 285, 100);
+        label.setTranslationY(-15);
+        layOut();
+        ProgressBar.refreshesTime(label, bar);
+        frame();
+        // Bar center 2117. Label ends at 2088, leaving 5 px to move before its 24 px gap.
+        assertEquals(-10f, label.getTranslationY(), 0f);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        frame();
+        assertEquals(-15f, label.getTranslationY(), 0f);
     }
 
     @Test
