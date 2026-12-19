@@ -170,6 +170,7 @@ public final class TabSlide {
         /** The tab the slide started from, and the one it opened last. */
         private int from;
         private int at;
+        private int gesture;
 
         Slide(Window window, Window.Callback inner) {
             this.window = window;
@@ -205,6 +206,7 @@ public final class TabSlide {
         private boolean touch(MotionEvent event) {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    gesture++;
                     reset();
                     if (!on()) return false;
                     View decor = window.peekDecorView();
@@ -246,7 +248,8 @@ public final class TabSlide {
                         reset();
                         return false;
                     }
-                    follow(event.getRawX());
+                    if (currentTabs()) follow(event.getRawX());
+                    else afterLayout(event.getRawX(), false);
                     reset();
                     return true;
                 case MotionEvent.ACTION_CANCEL:
@@ -256,7 +259,10 @@ public final class TabSlide {
                     }
                     // Android took the touch: the tab the slide started from comes back. A second tap
                     // on the tab already open would take Facebook's feed back to the top, so not that.
-                    if (at != from && currentTabs()) open(from);
+                    if (at != from) {
+                        if (currentTabs()) open(from);
+                        else afterLayout(downX, true);
+                    }
                     reset();
                     return true;
                 default:
@@ -304,10 +310,32 @@ public final class TabSlide {
             open(index);
         }
 
+        /** The replacing row may not have any widths yet when the finger lifts. */
+        private void afterLayout(float x, boolean cancel) {
+            View decor = window.peekDecorView();
+            if (decor == null) return;
+            int initial = from, last = at, count = tabs.size(), pending = gesture;
+            decor.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    decor.getViewTreeObserver().removeOnPreDrawListener(this);
+                    if (gesture != pending || !on() || !decor.isAttachedToWindow()) return true;
+                    List<View> row = tabsAt(decor, Math.round(downX), Math.round(downY));
+                    if (row == null || row.size() != count) return true;
+                    int target = cancel ? initial : indexAt(row, x);
+                    if (target != last) click(row.get(target), target);
+                    return true;
+                }
+            });
+            decor.invalidate();
+        }
+
         /** Clicks [index]'s tab, as a tap on it does, and ticks. */
         private void open(int index) {
             if (tabs == null || index < 0 || index >= tabs.size()) return;
-            View tab = tabs.get(index);
+            click(tabs.get(index), index);
+        }
+
+        private void click(View tab, int index) {
             if (!tab.isAttachedToWindow()) return;
             tab.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             tab.performClick();

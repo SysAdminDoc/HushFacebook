@@ -155,6 +155,26 @@ public class TabSlideTest {
     }
 
     @Test
+    public void cancellingWhileTheTabRowIsRebuiltRestoresTheOriginalTabAfterLayout() {
+        float[] first = middle(0);
+        float[] next = middle(1);
+        touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, next[0], first[1]);
+        LinearLayout row = (LinearLayout) tabs.get(1).getParent();
+        row.removeAllViews();
+        for (int i = 0; i < tabs.size(); i++) {
+            View replacement = new View(main);
+            int index = i;
+            replacement.setOnClickListener(v -> clicked.add(index));
+            replacement.setSelected(i == 1);
+            row.addView(replacement, new LinearLayout.LayoutParams(0, 100, 1f));
+        }
+        touch(MotionEvent.ACTION_CANCEL, next[0], first[1]);
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50));
+        assertEquals(Arrays.asList(1, 0), clicked);
+    }
+
+    @Test
     public void aCancelledSlideGoesBackToTheTabItStartedFrom() {
         float[] first = middle(0);
         touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
