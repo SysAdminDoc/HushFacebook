@@ -285,6 +285,29 @@ public class WatchedThumbsTest {
     }
 
     @Test
+    public void anEquallyLargePhotoInFrontOfAVideoSuppliesItsOwnPreview() {
+        Activity activity = viewer();
+        ImageView photo = storyPhoto(activity);
+        Playing old = new Playing(activity);
+        old.color = Color.BLUE;
+        activity.addContentView(old, new FrameLayout.LayoutParams(-1, -1));
+        photo.bringToFront();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        try {
+            Settings.RECENTLY_WATCHED.save(true);
+            assertEquals(photo.getWidth(), old.getWidth());
+            assertEquals(photo.getHeight(), old.getHeight());
+            StorySeenForTests.activeCard("in-front");
+            RecentlyWatched.storyViewed("in-front", "bucket", null);
+            Bitmap image = WatchedThumbs.load(context, entry(RecentlyWatched.STORY, "in-front"));
+            assertNotNull(image);
+            assertTrue("selected the covered video", Color.red(center(image)) > 200);
+        } finally {
+            WatchedThumbs.activityPaused(activity);
+        }
+    }
+
+    @Test
     public void aVideoLeavingTheScreenCannotStandInForTheCurrentStoryPhoto() {
         Activity activity = viewer();
         ImageView photo = storyPhoto(activity);

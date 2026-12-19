@@ -245,7 +245,26 @@ public final class WatchedThumbs {
         View video = largestSurface(root);
         if (!story) return video;
         View photo = largest(root, true);
-        return visibleArea(photo) > visibleArea(video) ? photo : video;
+        return inFront(photo, video) ? photo : video;
+    }
+
+    // Global visible rectangles don't subtract opaque siblings. On a tie, compare the
+    // two branches at their nearest common parent, first by elevation and then draw order.
+    private static boolean inFront(@Nullable View candidate, @Nullable View other) {
+        if (candidate == null) return false;
+        if (other == null) return true;
+        long area = visibleArea(candidate), previous = visibleArea(other);
+        if (area != previous) return area > previous;
+        for (View a = candidate; a.getParent() instanceof ViewGroup; a = (View) a.getParent()) {
+            ViewGroup parent = (ViewGroup) a.getParent();
+            for (View b = other; b.getParent() instanceof ViewGroup; b = (View) b.getParent()) {
+                if (b.getParent() == parent) {
+                    if (a.getZ() != b.getZ()) return a.getZ() > b.getZ();
+                    return parent.indexOfChild(a) > parent.indexOfChild(b);
+                }
+            }
+        }
+        return false;
     }
 
     private static long visibleArea(@Nullable View view) {
@@ -316,7 +335,7 @@ public final class WatchedThumbs {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 View found = largest(group.getChildAt(i), photo);
-                if (found != null && (best == null || visibleArea(found) > visibleArea(best))) {
+                if (inFront(found, best)) {
                     best = found;
                 }
             }
