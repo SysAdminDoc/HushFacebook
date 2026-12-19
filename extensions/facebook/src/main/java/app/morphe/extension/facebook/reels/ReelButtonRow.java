@@ -95,21 +95,19 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             }
             boolean row = Settings.REEL_BUTTON_ROW.get();
             boolean color = Settings.REEL_BUTTON_ACCENT.get();
-            long now = SystemClock.uptimeMillis();
             if (current != null && !current.matches(row, color)) {
                 clear();
                 nextLook = 0;
             }
-            // Litho can mount another footer without a layout or a page change.
-            if (now < nextLook) return true;
-            nextLook = now + 300;
+            // Throttle the page search, never the movement of a footer we already found.
             if (current == null) {
+                long now = SystemClock.uptimeMillis();
+                if (now < nextLook) return true;
+                nextLook = now + 300;
                 current = find(page, 0, row, color);
-                if (current != null) current.apply();
-            } else if (current.row) {
-                if (current.fits()) current.position();
-                else clear();
+                if (current != null) current.tint();
             }
+            if (current != null && current.row) current.position();
         } catch (Throwable failure) {
             clear();
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel button row", failure);
@@ -157,18 +155,19 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
     }
 
     /** The highest details beside the column. A full-height details host may hold them at its foot. */
-    private static int ceiling(ViewGroup footer, ViewGroup column) {
-        int end = column.getBottom();
+    private static float ceiling(ViewGroup footer, ViewGroup column) {
+        float end = column.getBottom();
         for (int i = 0; i < footer.getChildCount(); i++) {
             View details = footer.getChildAt(i);
             if (details == column || details.getVisibility() != View.VISIBLE || details.getWidth() < footer.getWidth() / 2) continue;
-            if (details.getTop() > 0) {
-                end = Math.min(end, details.getTop());
-            } else if (details instanceof ViewGroup) {
+            if (details.getTop() > 0) end = Math.min(end, details.getY());
+            if (details instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) details;
                 for (int j = 0; j < group.getChildCount(); j++) {
                     View block = group.getChildAt(j);
-                    if (block.getVisibility() == View.VISIBLE && block.getHeight() > 0) end = Math.min(end, block.getTop());
+                    if (block.getVisibility() == View.VISIBLE && block.getHeight() > 0) {
+                        end = Math.min(end, group.getY() + block.getY() - group.getScrollY());
+                    }
                 }
             }
         }
@@ -179,13 +178,13 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
         final ViewGroup footer, column, list;
         final View[] slots;
         final boolean row, color;
-        final float angle, scale, stretch, gap;
+        final float angle, scale, stretch, gap, minimum;
         final int width, height;
         float x, y;
-        boolean tinted;
+        boolean tinted, turned;
 
         Layout(ViewGroup footer, ViewGroup column, ViewGroup list, View[] slots, boolean row, boolean color,
-               float scale, float stretch, float gap) {
+               float scale, float stretch, float density) {
             this.footer = footer;
             this.column = column;
             this.list = list;
@@ -195,7 +194,8 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
             angle = column.getLeft() <= 2 ? 90f : -90f;
             this.scale = scale;
             this.stretch = stretch;
-            this.gap = gap;
+            gap = 14 * density;
+            minimum = 32 * density;
             width = footer.getWidth();
             height = column.getHeight();
         }
@@ -221,39 +221,35 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
                         || w <= 0 || h < w || h > w * 2 || w * 4 < list.getWidth() * 3
                         || Math.abs(button.getLeft() + button.getRight() - list.getWidth()) > 6
                         || i > 0 && button.getTop() < slots[i - 1].getBottom() - 4 * density) return null;
-                if (row && w * scale < 32 * density) return null;
                 stretch = Math.max(stretch, (float) h / w);
                 slots[i] = button;
             }
-            float gap = 14 * density;
-            Layout layout = new Layout(footer, column, list, slots, row, color, scale, stretch, gap);
-            return !row || layout.fits() ? layout : null;
-        }
-
-        boolean fits() {
-            return ceiling(footer, column) >= gap + column.getWidth() * scale * stretch;
+            return new Layout(footer, column, list, slots, row, color, scale, stretch, density);
         }
 
         boolean matches(boolean horizontal, boolean accent) {
             if (row != horizontal || color != accent || column.getParent() != footer || !column.isShown()
-                    || row && column.getRotation() != angle
+                    || (turned ? column.getRotation() != angle : !nativePosition(column))
                     || list.getChildCount() != slots.length || footer.getWidth() != width || column.getHeight() != height
                     || list != column && list.getParent() != column) return false;
             for (int i = 0; i < slots.length; i++) {
                 if (list.getChildAt(i) != slots[i] || slots[i].getVisibility() != View.VISIBLE
-                        || row && slots[i].getRotation() != -angle) return false;
+                        || (turned ? slots[i].getRotation() != -angle : !nativePosition(slots[i]))) return false;
             }
             return true;
         }
 
-        void apply() {
+        void tint() {
             if (color && column.getLayerType() == View.LAYER_TYPE_NONE) {
                 Paint paint = new Paint();
                 paint.setColorFilter(new LightingColorFilter(AccentColor.themedBlue(0xFF62B5FF), 0));
                 column.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
                 tinted = true;
             }
-            if (!row) return;
+        }
+
+        private void turn() {
+            turned = true;
             // The side column is narrower than a counted button is tall. Give it enough height
             // after the turn, then undo that stretch on each slot so icons and counts keep shape.
             column.setRotation(angle);
@@ -263,20 +259,37 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
                 button.setRotation(-angle);
                 button.setScaleY(1f / stretch);
             }
-            position();
         }
 
+        /** The original sidebar can still take the accent when there's no room to turn it. */
         void position() {
+            for (View slot : slots) {
+                if (slot.getWidth() * scale < minimum) {
+                    straighten();
+                    return;
+                }
+            }
+            float bottom = ceiling(footer, column) - gap;
+            float tall = column.getWidth() * scale * stretch;
+            if (bottom < tall) {
+                straighten();
+                return;
+            }
+            if (!turned) turn();
             x = width / 2f - (column.getLeft() + column.getRight()) / 2f;
-            y = ceiling(footer, column) - gap - column.getWidth() * scale * stretch / 2f
-                    - (column.getTop() + column.getBottom()) / 2f;
-            column.setTranslationX(x);
-            column.setTranslationY(y);
+            y = bottom - tall / 2f - (column.getTop() + column.getBottom()) / 2f;
+            if (column.getTranslationX() != x) column.setTranslationX(x);
+            if (column.getTranslationY() != y) column.setTranslationY(y);
         }
 
         void restore() {
             if (tinted && column.getLayerType() == View.LAYER_TYPE_HARDWARE) column.setLayerType(View.LAYER_TYPE_NONE, null);
-            if (!row) return;
+            straighten();
+        }
+
+        private void straighten() {
+            if (!turned) return;
+            turned = false;
             if (column.getTranslationX() == x) column.setTranslationX(0);
             if (column.getTranslationY() == y) column.setTranslationY(0);
             if (column.getRotation() == angle) column.setRotation(0);

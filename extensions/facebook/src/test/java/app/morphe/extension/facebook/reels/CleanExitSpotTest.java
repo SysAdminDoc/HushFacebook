@@ -180,6 +180,69 @@ public class CleanExitSpotTest {
     }
 
     @Test
+    public void smallTouchTargetsKeepTheTintOnTheSide() {
+        ViewGroup actions = (ViewGroup) column.getChildAt(0);
+        View menu = actions.getChildAt(actions.getChildCount() - 1);
+        FrameLayout.LayoutParams size = (FrameLayout.LayoutParams) menu.getLayoutParams();
+        size.leftMargin = 15;
+        size.width = 105; // 35 dp on the side, under 32 dp when scaled to fit in the row.
+        menu.setLayoutParams(size);
+        layOut();
+        setButtons(true, true);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(0f, column.getRotation(), 0f);
+        assertEquals(View.LAYER_TYPE_HARDWARE, column.getLayerType());
+        setButtons(true, false);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(View.LAYER_TYPE_NONE, column.getLayerType());
+    }
+
+    @Test
+    public void theRowFollowsTheCaptionOnTheSameDrawAndKeepsItsColorOnTheSide() {
+        ComponentHost caption = new ComponentHost(activity);
+        place((ViewGroup) column.getParent(), caption, 0, 920, 945, 1229);
+        layOut();
+        setButtons(true, true);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        float y = center(button)[1];
+        caption.setTranslationY(-65);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(y - 65, center(button)[1], 1f);
+        caption.setTranslationY(-810);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(0f, column.getRotation(), 0f);
+        assertEquals(View.LAYER_TYPE_HARDWARE, column.getLayerType());
+        caption.setTranslationY(0);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(y, center(button)[1], 1f);
+        assertEquals(-90f, column.getRotation(), 0f);
+    }
+
+    @Test
+    public void aHighCaptionKeepsTheAccentAndLoweringItFreesTheRow() {
+        ComponentHost holder = new ComponentHost(activity);
+        place((ViewGroup) column.getParent(), holder, 0, 0, 945, 1229);
+        ComponentHost caption = new ComponentHost(activity);
+        place(holder, caption, 0, 110, 945, 1229);
+        layOut();
+        setButtons(true, true);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(0f, column.getRotation(), 0f);
+        assertEquals(View.LAYER_TYPE_HARDWARE, column.getLayerType());
+        caption.setTranslationY(600);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(-90f, column.getRotation(), 0f);
+        float y = center(button)[1];
+        holder.setTranslationY(-80);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(y - 80, center(button)[1], 1f);
+        assertEquals(View.LAYER_TYPE_HARDWARE, column.getLayerType());
+    }
+
+    @Test
     public void theWayOutLandsOnTheCleanButtonInTheRow() {
         setButtons(true, false);
         CleanExitSpot.sawPage(page);
