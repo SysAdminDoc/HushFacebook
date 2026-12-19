@@ -2961,6 +2961,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	แถบแท็บแบบโค้งมนจะคงความสูงไว้ %1$s เปอร์เซ็นต์
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	แถบแท็บแบบกระจก
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	เลื่อนไปตามแถบแท็บ
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	เลื่อนนิ้วไปด้านข้างตามแถบแท็บเพื่อสลับแท็บ แต่ละแท็บจะเปิดเมื่อนิ้วของคุณไปถึง และแท็บที่อยู่ใต้นิ้วจะยังเปิดอยู่เมื่อปล่อยนิ้ว การแตะยังทำงานเหมือนเดิม
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	เมื่อเปิดแถบแท็บแบบโค้งมน แถบจะมีขอบกระจกสว่างและเงานุ่มนวล และไฮไลต์ด้านหลังแท็บที่คุณกำลังใช้งานจะเลื่อนไปยังแท็บที่คุณเลือก
 # context: title of a row under About that picks how long a dot marks settings an update added

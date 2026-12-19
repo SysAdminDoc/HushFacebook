@@ -2961,6 +2961,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	La barre d'onglets arrondie garde %1$s pour cent de sa hauteur.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Barre d'onglets en verre
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Glisser le long de la barre d'onglets
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Faites glisser un doigt sur la barre d'onglets pour passer d'un onglet à l'autre. Chaque onglet s'ouvre dès que le doigt l'atteint, et celui sous le doigt reste ouvert quand vous le relâchez. Un appui fonctionne comme avant.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Avec Barre d'onglets arrondie activée, la barre prend un bord de verre clair et une ombre douce, et la surbrillance derrière l'onglet où vous êtes glisse jusqu'à celui que vous choisissez.
 # context: title of a row under About that picks how long a dot marks settings an update added

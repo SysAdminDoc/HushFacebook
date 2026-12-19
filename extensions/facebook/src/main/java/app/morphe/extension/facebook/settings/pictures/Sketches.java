@@ -142,6 +142,7 @@ public final class Sketches {
         choice("hushfacebook_tab_bar_width", GlassSketches::tabBarWidth, () -> percent(60), () -> percent(100));
         choice("hushfacebook_tab_bar_height", GlassSketches::tabBarHeight, () -> percent(50), () -> percent(120));
         toggle("hushfacebook_glass_tab_bar", GlassSketches::glassTabBar);
+        toggle("hushfacebook_slide_tab_bar", GlassSketches::slideTabBar);
         toggle("hushfacebook_hide_status_bar", GlassSketches::hideStatusBar);
         toggle("hushfacebook_reels_below_camera", GlassSketches::reelsBelowCamera);
         toggle("hushfacebook_center_feed_big_screens", GlassSketches::centerFeed);

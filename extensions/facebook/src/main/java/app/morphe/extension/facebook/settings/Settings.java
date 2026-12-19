@@ -42,6 +42,7 @@ import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.navigation.StartTab;
+import app.morphe.extension.facebook.navigation.TabSlide;
 import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.facebook.profile.ProfileNotes;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -4246,6 +4247,20 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting GLASS_TAB_BAR =
             new BooleanSetting("hushfacebook_glass_tab_bar", FALSE);
+
+    /**
+     * Slide along the tab bar (#744): a finger that goes down on a tab and slides sideways opens each
+     * tab it gets to, and the one under it when it lets go stays open
+     * ({@link app.morphe.extension.facebook.navigation.TabSlide}). Read on every touch; the screen in
+     * front is watched as the switch changes, so it works as soon as the settings close.
+     */
+    public static final BooleanSetting SLIDE_TAB_BAR =
+            new BooleanSetting("hushfacebook_slide_tab_bar", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    TabSlide.settingsChanged();
+                }
+            };
 
     /**
      * Android's status bar goes from Facebook's main screen, a swipe down from the top edge showing

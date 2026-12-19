@@ -2961,6 +2961,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	둥근 탭 바가 높이의 %1$s퍼센트를 유지해요.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	유리 탭 바
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	탭 바를 따라 밀기
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	탭 바를 따라 손가락을 옆으로 밀어 탭 사이를 이동합니다. 손가락이 닿는 탭이 바로 열리고, 손을 떼면 손가락 아래의 탭이 열린 채로 남습니다. 탭하는 것은 전과 같습니다.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	둥근 탭 바가 켜져 있으면 바에 밝은 유리 테두리와 부드러운 그림자가 생기고, 현재 탭 뒤의 강조 표시가 고른 탭으로 미끄러지듯 옮겨가요.
 # context: title of a row under About that picks how long a dot marks settings an update added

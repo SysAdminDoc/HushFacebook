@@ -3013,6 +3013,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	Скруглённая панель вкладок сохраняет %1$s процентов своей высоты.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Стеклянная панель вкладок
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Скольжение по панели вкладок
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Проведите пальцем вбок по панели вкладок, чтобы переходить между вкладками. Каждая вкладка открывается, как только палец до неё доходит, а вкладка под пальцем остаётся открытой, когда вы его отпускаете. Нажатие работает как раньше.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Когда включена Скруглённая панель вкладок, у панели появляется светлый стеклянный край и мягкая тень, а подсветка за открытой вкладкой плавно переезжает на вкладку, которую вы выберете.
 # context: title of a row under About that picks how long a dot marks settings an update added

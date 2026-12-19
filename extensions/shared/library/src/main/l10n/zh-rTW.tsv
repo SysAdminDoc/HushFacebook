@@ -2965,6 +2965,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	圓角分頁列保留其高度的百分之 %1$s.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	玻璃分頁列
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	沿著分頁列滑動
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	手指沿著分頁列橫向滑動即可切換分頁。手指滑到哪個分頁就開啟哪個，放開手指時停留在指下的分頁。點按照常使用。
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	開啟圓角分頁列後，分頁列會有明亮的玻璃邊緣和柔和的陰影，目前分頁後面的醒目標示會滑到你選的分頁上.
 # context: title of a row under About that picks how long a dot marks settings an update added

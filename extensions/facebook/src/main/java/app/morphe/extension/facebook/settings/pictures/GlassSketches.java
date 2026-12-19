@@ -72,6 +72,26 @@ final class GlassSketches {
         p.navigationBar(false);
     }
 
+    /** A tap opening Home, then a finger slid along the tab bar to the fourth tab, which opened on the way. */
+    static void slideTabBar(Phone p, boolean on) {
+        p.statusBar(false);
+        p.topBar(STATUS);
+        p.feed(STATUS + TOP_BAR + 1, TABS);
+        p.rect(0, TABS, WIDTH, HEIGHT - NAVIGATION, 0, p.bar);
+        float slot = WIDTH / 6f;
+        float middle = TABS + TAB_BAR / 2f;
+        int reached = on ? 3 : 0;
+        if (on) {
+            // The finger's path from Home along the bar.
+            p.rect(slot * 0.5f, middle + 4, slot * (reached + 0.5f), middle + 5, 0.5f,
+                    (p.accent & 0x00ffffff) | 0x80000000);
+        }
+        p.tabs(0, WIDTH, middle, Phone.ALL_TABS, p.line, reached, p.accent);
+        p.rect(slot * reached + 2, TABS + TAB_BAR - 1, slot * (reached + 1) - 2, TABS + TAB_BAR, 0, p.accent);
+        p.circle(slot * (reached + 0.5f), middle + 4.5f, 2.5f, (p.accent & 0x00ffffff) | 0x90000000);
+        p.navigationBar(false);
+    }
+
     /** Solid top and tab bars, then see-through ones with the feed under them. */
     static void seeThroughBars(Phone p, boolean on) {
         p.statusBar(false);

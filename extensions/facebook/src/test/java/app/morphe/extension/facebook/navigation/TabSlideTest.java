@@ -1,0 +1,209 @@
+/*
+ * Copyright 2026 Hushfacebook contributors
+ * https://github.com/SysAdminDoc/Hushfacebook
+ */
+package app.morphe.extension.facebook.navigation;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.Window;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+import com.facebook.katana.activity.FbMainTabActivity;
+import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.PatchFamily;
+import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushfacebookPause;
+import app.morphe.extension.shared.settings.PauseForTests;
+
+/**
+ * #744: Slide along the tab bar. A finger down on a tab that moves sideways opens each tab as it
+ * gets there, through the tab's own click, and the tab it went down on takes no tap; letting go
+ * keeps the tab under it, a cancelled slide goes back to the tab it started from, and a tap or a
+ * drag up the bar stays Facebook's. Off or paused, the touch is Facebook's whatever it does.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 30, qualifiers = "w400dp-h800dp-mdpi")
+public class TabSlideTest {
+    @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
+
+    private Activity main;
+    private final List<View> tabs = new ArrayList<>();
+    /** The tabs clicked, in order, by index. */
+    private final List<Integer> clicked = new ArrayList<>();
+    private long downTime;
+
+    @Before
+    public void start() {
+        HookStatus.clear();
+        Settings.SLIDE_TAB_BAR.save(true);
+        main = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        FrameLayout screen = new FrameLayout(main);
+        TabBarContainerLayout bar = new TabBarContainerLayout(main);
+        LinearLayout row = new LinearLayout(main);
+        for (int i = 0; i < 4; i++) {
+            View tab = new View(main);
+            int index = i;
+            tab.setOnClickListener(clickedTab -> {
+                clicked.add(index);
+                for (View each : tabs) each.setSelected(each == clickedTab);
+            });
+            tabs.add(tab);
+            row.addView(tab, new LinearLayout.LayoutParams(0, 100, 1f));
+        }
+        tabs.get(0).setSelected(true);
+        bar.addView(row, new FrameLayout.LayoutParams(400, 100));
+        screen.addView(bar, new FrameLayout.LayoutParams(400, 100, Gravity.BOTTOM));
+        main.setContentView(screen);
+        shadowOf(Looper.getMainLooper()).idle();
+        TabSlide.activityResumed(main);
+    }
+
+    @After
+    public void restore() {
+        PauseForTests.resume();
+        Settings.SLIDE_TAB_BAR.resetToDefault();
+        HookStatus.clear();
+    }
+
+    /** The middle of [tab] on screen. */
+    private float[] middle(int tab) {
+        int[] at = new int[2];
+        View view = tabs.get(tab);
+        view.getLocationOnScreen(at);
+        return new float[] { at[0] + view.getWidth() / 2f, at[1] + view.getHeight() / 2f };
+    }
+
+    private boolean touch(int action, float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        if (action == MotionEvent.ACTION_DOWN) downTime = now;
+        MotionEvent event = MotionEvent.obtain(downTime, now, action, x, y, 0);
+        try {
+            Window.Callback callback = main.getWindow().getCallback();
+            return callback.dispatchTouchEvent(event);
+        } finally {
+            event.recycle();
+            // A tap's click is posted.
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+    }
+
+    @Test
+    public void aSlideOpensEachTabAsTheFingerReachesItAndKeepsTheLastOne() {
+        float[] first = middle(0);
+        touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, middle(1)[0], first[1]);
+        assertEquals("the next tab opens as the finger gets there", Arrays.asList(1), clicked);
+        touch(MotionEvent.ACTION_MOVE, middle(2)[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, middle(2)[0] + 5, first[1]);
+        touch(MotionEvent.ACTION_UP, middle(2)[0] + 5, first[1]);
+        assertEquals("one click a tab, and none for the tab the finger went down on", Arrays.asList(1, 2), clicked);
+        assertTrue(tabs.get(2).isSelected());
+        String line = statusLine();
+        assertTrue(String.valueOf(line), line != null && line.contains(TabSlide.OPENED + " 2"));
+    }
+
+    @Test
+    public void aCancelledSlideGoesBackToTheTabItStartedFrom() {
+        float[] first = middle(0);
+        touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, middle(3)[0], first[1]);
+        touch(MotionEvent.ACTION_CANCEL, middle(3)[0], first[1]);
+        assertEquals(Arrays.asList(3, 0), clicked);
+        assertTrue(tabs.get(0).isSelected());
+
+        clicked.clear();
+        touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, first[0] + 30, first[1]);
+        touch(MotionEvent.ACTION_CANCEL, first[0] + 30, first[1]);
+        assertEquals("a second tap on the open tab would scroll Facebook's feed to the top",
+                Collections.<Integer>emptyList(), clicked);
+    }
+
+    @Test
+    public void aTapOrADragUpTheBarStaysFacebooks() {
+        float[] second = middle(1);
+        touch(MotionEvent.ACTION_DOWN, second[0], second[1]);
+        touch(MotionEvent.ACTION_UP, second[0], second[1]);
+        assertEquals("a tap still lands on the tab", Arrays.asList(1), clicked);
+
+        clicked.clear();
+        touch(MotionEvent.ACTION_DOWN, second[0], second[1]);
+        touch(MotionEvent.ACTION_MOVE, second[0] + 2, second[1] - 60);
+        touch(MotionEvent.ACTION_MOVE, middle(3)[0], second[1] - 60);
+        touch(MotionEvent.ACTION_UP, middle(3)[0], second[1] - 60);
+        assertEquals("a drag that went up first is never a slide", Collections.<Integer>emptyList(), clicked);
+    }
+
+    @Test
+    public void offOrPausedTheTouchIsFacebooks() {
+        float[] first = middle(0);
+        Settings.SLIDE_TAB_BAR.save(false);
+        touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, middle(2)[0], first[1]);
+        touch(MotionEvent.ACTION_UP, middle(2)[0], first[1]);
+        assertEquals("the finger left the tab, so Facebook clicks nothing", Collections.<Integer>emptyList(), clicked);
+
+        Settings.SLIDE_TAB_BAR.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, middle(2)[0], first[1]);
+        touch(MotionEvent.ACTION_UP, middle(2)[0], first[1]);
+        assertEquals(Collections.<Integer>emptyList(), clicked);
+    }
+
+    @Test
+    public void onlyTheTabBarsTabsStartASlide() {
+        View decor = main.getWindow().getDecorView();
+        float[] first = middle(0);
+        assertNotNull(TabSlide.tabsAt(decor, Math.round(first[0]), Math.round(first[1])));
+        assertNull("above the bar", TabSlide.tabsAt(decor, Math.round(first[0]), Math.round(first[1]) - 200));
+        assertEquals(4, TabSlide.tabsAt(decor, Math.round(first[0]), Math.round(first[1])).size());
+        assertEquals(3, TabSlide.indexAt(tabs, 10_000));
+    }
+
+    @Test
+    public void theSwitchStartsOffInTheTabBarFamily() {
+        Settings.SLIDE_TAB_BAR.resetToDefault();
+        assertFalse(Settings.SLIDE_TAB_BAR.get());
+        assertFalse("a change shows on the next slide", Settings.SLIDE_TAB_BAR.rebootApp);
+        assertTrue(PatchFamily.BOTTOM_TAB_BAR.switches.contains(Settings.SLIDE_TAB_BAR));
+    }
+
+    private static String statusLine() {
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(FamilyNames.BOTTOM_TAB_BAR + ":")) return line;
+        }
+        return null;
+    }
+}

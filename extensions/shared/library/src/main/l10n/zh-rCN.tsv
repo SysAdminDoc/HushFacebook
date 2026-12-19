@@ -2956,6 +2956,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	圆角标签栏保留其高度的百分之 %1$s.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	玻璃标签栏
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	沿标签栏滑动
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	手指沿标签栏横向滑动即可切换标签页。手指滑到哪个标签页就打开哪个，松开手指时停留在指下的标签页。点按照常使用。
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	开启圆角标签栏后，标签栏会有明亮的玻璃边缘和柔和的阴影，当前标签后面的高亮会滑到你选的标签上.
 # context: title of a row under About that picks how long a dot marks settings an update added

@@ -2961,6 +2961,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	Заоблената лента с раздели запазва %1$s процента от височината си.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Стъклена лента с раздели
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Плъзгане по лентата с раздели
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Плъзнете пръст настрани по лентата с раздели, за да минавате между разделите. Всеки раздел се отваря, щом пръстът стигне до него, а този под пръста остава отворен, когато го вдигнете. Докосването работи както преди.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	С включена „Заоблена лента с раздели“ лентата получава светъл стъклен ръб и мека сянка, а подсветката зад раздела, в който си, се плъзга към раздела, който избереш.
 # context: title of a row under About that picks how long a dot marks settings an update added

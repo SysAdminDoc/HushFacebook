@@ -1945,6 +1945,10 @@ The rounded tab bar is %1$s percent of the screen wide.	شريط التبويب�
 The rounded tab bar keeps %1$s percent of its height.	شريط التبويبات المستدير يحتفظ بنسبة %1$s من ارتفاعه.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	شريط تبويبات زجاجي
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	التمرير على شريط التبويبات
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	مرّر إصبعك جانبيًا على شريط التبويبات للتنقل بين التبويبات. يُفتح كل تبويب عندما يصل إليه إصبعك، ويبقى التبويب الذي تحته مفتوحًا عند رفع إصبعك. النقرة تعمل كما كانت.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	مع تشغيل شريط التبويبات المستدير، يحصل الشريط على حافة زجاجية مضيئة وظل ناعم، وينزلق الإبراز خلف التبويب الذي أنت فيه إلى التبويب الذي تختاره.
 The row of emoji over the comment box goes away. You can still type emoji from your keyboard.	صف الرموز التعبيرية فوق صندوق التعليق يزول. ما زلت تستطيع كتابة رموز تعبيرية من لوحة مفاتيحك.

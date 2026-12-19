@@ -330,6 +330,10 @@ final class HushfacebookPages {
             appearance.addPreference(toggle(context, Settings.GLASS_TAB_BAR,
                     L10n.t("With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the "
                             + "highlight behind the tab you're on slides over when you pick another tab.")));
+            // Read on every touch, and the screen in front is watched as it changes (#744).
+            appearance.addPreference(toggle(context, Settings.SLIDE_TAB_BAR,
+                    L10n.t("Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your "
+                            + "finger gets to it, and the one under it stays open when you let go. A tap works as before.")));
             // Asked as the main screen gets its focus back, so a change shows when these settings close.
             appearance.addPreference(toggle(context, Settings.HIDE_STATUS_BAR,
                     L10n.t("Takes the phone's status bar, with the time and battery, off Facebook's main screen, so "

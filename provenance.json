@@ -2086,6 +2086,13 @@
       "changes": "Written for Hushfacebook, based on PR #634 by Anon-Exploiter: Long press to copy feed photos. Each resumed screen's Window.Callback is wrapped once (and the screen in front when the switch comes on), as BurnInGuard does, to time a finger held still past the long-press time, since Litho never hands a feed photo's view a long click. A press Hold a feed photo to react or Long press opens comments took, or one on text Facebook's own long press copies, stays Facebook's. On a photo-sized view with no video surface under the finger, a bounded breadth-first walk of the objects behind the view (stopping at views, contexts and handlers, nine references deep) finds the photo's signed fbcdn addresses and takes the biggest size of the one found nearest the view, or Fresco's decoded picture when there's no address. The rest of the press is cancelled for Facebook and a one-item Copy photo menu opens; a tap fetches the photo through Search photo's fetch and puts its PhotoSearchFiles address on the clipboard, which grants the read to the app it's pasted into."
     },
     {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/TabSlide.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook (#744) after HushMessenger's switch of the same name: Slide along the tab bar. The main screen's Window.Callback is wrapped once, as Copy photo does, and a finger that goes down on one of the tab bar's tabs and moves sideways past the touch slop takes the gesture. Facebook's views get a cancel, each tab opens through its own click as the finger reaches it, with a clock tick, letting go keeps that tab, and a cancelled slide goes back to the tab it started on."
+    },
+    {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ListingPhoto.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/photo/ListingPhotoAnchors.kt"
