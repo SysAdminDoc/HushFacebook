@@ -134,6 +134,26 @@ public class TabSlideTest {
     }
 
     @Test
+    public void aSlidingHighlightTracksTheFingerBetweenTabCentersAndSnapsBackOnRelease() {
+        GlassLook glass = new GlassLook();
+        android.graphics.Rect box = new android.graphics.Rect(4, 7, 96, 93);
+        float[] first = middle(0);
+        float[] next = middle(1);
+        touch(MotionEvent.ACTION_DOWN, first[0], first[1]);
+        touch(MotionEvent.ACTION_MOVE, next[0] - 24, first[1]);
+        assertTrue(glass.bubble(tabs.get(1), box));
+        assertEquals(126f, glass.bubble.drawn.centerX(), 0.01f);
+        touch(MotionEvent.ACTION_MOVE, next[0] + 19, first[1]);
+        assertTrue(glass.bubble(tabs.get(1), box));
+        assertEquals(169f, glass.bubble.drawn.centerX(), 0.01f);
+        assertEquals(Collections.singletonList(1), clicked);
+        touch(MotionEvent.ACTION_UP, next[0] + 19, first[1]);
+        assertTrue(glass.bubble(tabs.get(1), box));
+        assertEquals(150f, glass.bubble.to.centerX(), 0.01f);
+        glass.remove();
+    }
+
+    @Test
     public void aSlideFollowsTheNewTabViewsIfOpeningATabRebuildsTheRow() {
         float[] first = middle(0);
         float[] third = middle(2);

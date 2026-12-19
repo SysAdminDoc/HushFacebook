@@ -50,6 +50,14 @@ public final class TabSlide {
     /** Counted each time a slide opens a tab. */
     static final String OPENED = "Tab opened by a slide";
 
+    // One moving highlight per row. GlassLook takes over the drawing when the bar has a bubble.
+    private static final Map<View, RoundedTabBar.Spot> highlights = new WeakHashMap<>();
+
+    @Nullable
+    static RoundedTabBar.Spot highlight(View row) {
+        return highlights.get(row);
+    }
+
     private static final Map<Window, Boolean> WRAPPED = Collections.synchronizedMap(new WeakHashMap<>());
     /** The main screen last brought to the front, wrapped when the switch comes on while it shows. */
     private static WeakReference<Activity> front = new WeakReference<>(null);
@@ -171,6 +179,7 @@ public final class TabSlide {
         private int from;
         private int at;
         private int gesture;
+        @Nullable private ViewGroup marked;
 
         Slide(Window window, Window.Callback inner) {
             this.window = window;
@@ -305,9 +314,37 @@ public final class TabSlide {
         private void follow(float x) {
             if (!currentTabs()) return;
             int index = indexAt(tabs, x);
+            highlightAt(tabs.get(index), x);
             if (index == at) return;
             at = index;
             open(index);
+        }
+
+        private void highlightAt(View tab, float x) {
+            if (!(tab.getParent() instanceof ViewGroup)) return;
+            ViewGroup row = (ViewGroup) tab.getParent();
+            if (row != marked) {
+                unmark();
+                marked = row;
+                RoundedTabBar.Spot spot = new RoundedTabBar.Spot();
+                highlights.put(row, spot);
+                row.getOverlay().add(spot);
+            }
+            RoundedTabBar.Spot spot = highlights.get(row);
+            int half = Math.max(1, Math.min(tab.getWidth(), row.getWidth()) / 2);
+            int center = Math.max(half, Math.min(row.getWidth() - half, Math.round(x) - onScreen(row).left));
+            int inset = Math.max(1, tab.getHeight() / 12);
+            spot.setBounds(0, 0, row.getWidth(), row.getHeight());
+            spot.area.set(center - half + inset, tab.getTop() + inset,
+                    center + half - inset, tab.getBottom() - inset);
+            spot.invalidateSelf();
+        }
+
+        private void unmark() {
+            if (marked == null) return;
+            RoundedTabBar.Spot spot = highlights.remove(marked);
+            if (spot != null) marked.getOverlay().remove(spot);
+            marked = null;
         }
 
         /** The replacing row may not have any widths yet when the finger lifts. */
@@ -349,6 +386,7 @@ public final class TabSlide {
         }
 
         private void reset() {
+            unmark();
             tabs = null;
             sliding = false;
             from = -1;

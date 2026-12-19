@@ -700,7 +700,9 @@ public final class RoundedTabBar {
             }
             View tab = selectedTab(anchor, anchor.getWidth());
             Shape shape = SHAPED.get(bar);
-            if (tab != null && shape != null) {
+            boolean dragging = tab != null && tab.getParent() instanceof View
+                    && TabSlide.highlight((View) tab.getParent()) != null;
+            if (tab != null && shape != null && (!dragging || GlassLook.on())) {
                 HookStatus.bound(FAMILY, "selected tab");
                 letGoOutside(tab.getParent());
                 wrapRow(tab, anchor.getWidth(), wrapped);
@@ -710,7 +712,7 @@ public final class RoundedTabBar {
                     spot(bar, tab, shape.pill.row);
                 }
             } else {
-                // No tab selected, no spot: the tabs keep their layers, empty.
+                // A drag supplies its own moving spot. Don't leave one behind on the selected tab.
                 glass.hideBubble();
                 for (WeakReference<View> each : wrapped) {
                     View wearing = each.get();

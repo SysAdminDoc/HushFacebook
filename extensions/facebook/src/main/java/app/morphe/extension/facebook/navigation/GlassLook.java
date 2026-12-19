@@ -181,7 +181,12 @@ final class GlassLook {
         place.set(inTab);
         place.offset(tab.getLeft(), tab.getTop());
         long now = SystemClock.uptimeMillis();
-        if (!bubble.isAt(place)) bubble.moveTo(place, now, durationScale(tab.getContext()));
+        RoundedTabBar.Spot drag = TabSlide.highlight(row);
+        if (drag != null) {
+            if (drag.getCallback() != null) row.getOverlay().remove(drag);
+            place.offset(drag.area.centerX() - place.centerX(), 0);
+        }
+        if (!bubble.isAt(place)) bubble.moveTo(place, now, drag == null ? durationScale(tab.getContext()) : 0f);
         magnify(row, now);
         return true;
     }
