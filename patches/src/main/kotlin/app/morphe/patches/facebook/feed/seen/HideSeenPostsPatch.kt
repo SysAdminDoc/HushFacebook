@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.hook.feedFilterHookPatch
+import app.morphe.patches.facebook.media.resume.videoStartsPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -68,7 +69,7 @@ val hideSeenPostsPatch = patch(
         "settings > News feed.",
 ) {
     category("Feed")
-    dependsOn(settingsPatch, feedFilterHookPatch)
+    dependsOn(settingsPatch, feedFilterHookPatch, videoStartsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {

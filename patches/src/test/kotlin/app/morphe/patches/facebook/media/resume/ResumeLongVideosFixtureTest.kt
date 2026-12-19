@@ -122,6 +122,7 @@ class ResumeLongVideosFixtureTest {
                     listOf(owner, triggerEnum, paramsClass, ExtensionDex.classDef(RESUME_PLAYBACK),
                         ExtensionDex.classDef(SETTINGS_STATUS)) + interfaces,
                 )
+                videoStartsPatch.execute(context)
                 resumeLongVideosPatch.execute(context)
                 val patchedOwner = context.mutableClassDefBy(owner.type)
                 fun patched(method: Method) = patchedOwner.methods.single {

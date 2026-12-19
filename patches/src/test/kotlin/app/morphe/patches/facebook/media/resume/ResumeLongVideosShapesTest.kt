@@ -10,6 +10,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.feed.seen.hideSeenPostsPatch
+import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.media.taptoplay.GROOT_BIND
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
@@ -292,8 +294,19 @@ class ResumeLongVideosShapesTest {
     }
 
     @Test
+    fun `hide seen posts gets playback starts without requiring Resume long videos`() {
+        val context = build()
+        hideSeenPostsPatch.dependencies.filter {
+            it !== settingsPatch && it in resumeLongVideosPatch.dependencies
+        }.forEach { it.execute(context) }
+        val start = context.mutableClassDefBy(player).methods.single { it.name == TRACK_START }
+        assertEquals(STARTED, start.implementation!!.instructions.first().call.toString())
+    }
+
+    @Test
     fun `the patch puts each hook first and fills each stub with the player's own method`() {
         val context = build()
+        videoStartsPatch.execute(context)
         resumeLongVideosPatch.execute(context)
         val owner = context.mutableClassDefBy(player)
         fun first(name: String) = owner.methods.single { it.name == name }.let { it to it.implementation!!.instructions.first() }

@@ -28,6 +28,17 @@ import com.android.tools.smali.dexlib2.iface.Method
 
 internal const val PATCH = "Resume long videos"
 
+/** Hide seen posts needs to know when a video plays even if Resume long videos was left out. */
+internal val videoStartsPatch = patch {
+    dependsOn(settingsPatch)
+    executeBytecode {
+        val player = resumePlayer()
+        mutableClassDefBy(player.owner.type).findMutableMethodOf(player.start)
+            .addInstruction(0, "invoke-static/range { p0 .. p1 }, $STARTED")
+        fillStubs(player)
+    }
+}
+
 /**
  * FbGrootPlayer's start, stop, release, bind and seek tell the extension about themselves, and the
  * extension's stubs are filled with the player's position and length readers, its params getter,
@@ -44,13 +55,12 @@ val resumeLongVideosPatch = patch(
     default = true,
 ) {
     category("Playback")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, videoStartsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
     executeBytecode {
         val player = resumePlayer()
         hookPlayer(player)
-        fillStubs(player)
         enableStatus("resumeLongVideos")
     }
 }
@@ -144,7 +154,6 @@ internal fun BytecodePatchContext.resumePlayer(): ResumePlayer {
  */
 private fun BytecodePatchContext.hookPlayer(player: ResumePlayer) {
     val owner = mutableClassDefBy(player.owner.type)
-    owner.findMutableMethodOf(player.start).addInstruction(0, "invoke-static/range { p0 .. p1 }, $STARTED")
     owner.findMutableMethodOf(player.stop).addInstruction(0, "invoke-static/range { p0 .. p1 }, $STOPPED")
     owner.findMutableMethodOf(player.release).addInstruction(0, "invoke-static/range { p0 .. p1 }, $RELEASED")
     owner.findMutableMethodOf(player.bind).addInstruction(0, "invoke-static/range { p0 .. p0 }, $REBOUND")

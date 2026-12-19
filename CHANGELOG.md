@@ -61,6 +61,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * With `Feed behind the status bar` on, the color behind the clock comes back as the solid Home header slides into view. A fixed header and see-through bars keep their own look. (Discussion #674)
 * **Tooling:** Diagnostic reports now count times Facebook left out the usual side buttons while `Side buttons on long videos` was off. This helps track down missing buttons on the first saved reel. (#525)
 * When you save several photos, one message gives you the final count. Android used to drop it after showing a message for each photo. (#702)
+* `Hide posts you've already seen` remembers the videos and reels you watch when they turn up as individual posts on Home, even if Facebook gives the post a new ID. You can leave `Remember what you watch` off. (#754)
 * With `Only reels from accounts I follow` on, a slow full screen player could lose the video you picked when Facebook loaded it a second time. The player now keeps that video. (#565)
 * With `Picture-in-picture` on, a reel that Facebook's Reels viewer opens without its usual details, as a reel shared in a group can be, floats in the window when you leave Facebook too. Facebook turned the window off for those, so they just stopped. (#715)
 * `Export settings` and `Import settings` open the file picker on a Root Mount install. That kind of install keeps Facebook's own app manifest, which doesn't have the screen the two rows opened the picker from, so they only said they couldn't open the file picker. (#743)

@@ -20,6 +20,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 import app.morphe.extension.facebook.download.PostDetails;
+import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
@@ -280,6 +281,10 @@ public final class RecentlyWatched {
      * {@link #WATCHED_AFTER_MS} later keeps it. Never throws.
      */
     static void started(@Nullable Object player) {
+        started(player, true);
+    }
+
+    static void started(@Nullable Object player, boolean historyInstalled) {
         try {
             if (player == null) return;
             if (!agedThisRun && Utils.settingsReady()) {
@@ -287,11 +292,13 @@ public final class RecentlyWatched {
                 agedThisRun = true;
                 writer.execute(RecentlyWatched::age);
             }
+            // The two switches share the playback check but keep separate stores and lifetimes.
+            long seenGeneration = SeenPosts.videoGeneration();
             final long observedGeneration;
             synchronized (LIST_LOCK) {
-                if (!keeping()) return;
-                observedGeneration = generation;
+                observedGeneration = historyInstalled && keeping() ? generation : -1;
             }
+            if (observedGeneration < 0 && seenGeneration < 0) return;
             ResumePlayback.Facts facts = ResumePlayback.facts(player);
             if (facts == null || facts.ad || facts.gif || facts.audioOnly) return;
             String kind = facts.reel ? REEL : VIDEO;
@@ -299,7 +306,9 @@ public final class RecentlyWatched {
             int length = facts.durationMs;
             int startedAt = ResumePlayback.access.position(player);
             WeakReference<Object> held = new WeakReference<>(player);
-            timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt, observedGeneration));
+            long seen = facts.live ? -1 : seenGeneration;
+            timer.after(WATCHED_AFTER_MS, () -> stillPlaying(held, kind, videoId, length, startedAt,
+                    observedGeneration, seen));
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAYER_HOOK, failure);
         }
@@ -311,12 +320,13 @@ public final class RecentlyWatched {
      * can't read counts as played on. Never throws.
      */
     static void stillPlaying(WeakReference<Object> held, String kind, String videoId, int length, int startedAt,
-                             long observedGeneration) {
+                             long observedGeneration, long seenGeneration) {
         try {
+            if (!playedOn(held, videoId, startedAt)) return;
+            if (seenGeneration >= 0) SeenPosts.watched(videoId, seenGeneration);
             synchronized (LIST_LOCK) {
                 if (generation != observedGeneration || !keeping()) return;
             }
-            if (!keeping() || !playedOn(held, videoId, startedAt)) return;
             keep(new Entry(kind, videoId, null, null, null, clock.getAsLong(), Math.max(0, length)), observedGeneration);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAYER_HOOK, failure);

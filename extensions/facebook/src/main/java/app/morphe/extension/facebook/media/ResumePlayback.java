@@ -26,6 +26,7 @@ import java.util.Set;
 import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
@@ -251,7 +252,11 @@ public final class ResumePlayback {
     public static void started(Object player, Object trigger) {
         try {
             HookStatus.invoked(FAMILY);
-            RecentlyWatched.started(player);
+            // Hide seen posts can install the start hook by itself. Ignore settings left by
+            // an earlier build that included the resume hooks. Tests supply their own player.
+            boolean resumeInstalled = access != PATCHED || SettingsStatus.resumeLongVideos();
+            RecentlyWatched.started(player, resumeInstalled);
+            if (!resumeInstalled) return;
             SkipSilence.started(player, trigger);
             if (player != null && BreakTimer.switchedOn()) reelStarted(player);
             if (!on() || player == null) return;

@@ -10,6 +10,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.facebook.graphql.model.GraphQLMedia;
 import com.facebook.graphql.model.GraphQLStory;
 
 import org.junit.After;
@@ -30,6 +31,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import app.morphe.extension.facebook.feed.SeenPostsForTests.Story;
+import app.morphe.extension.facebook.media.RecentlyWatchedForTests;
+import app.morphe.extension.facebook.media.ResumePlayback;
+import app.morphe.extension.facebook.media.ResumePlaybackForTests;
+import app.morphe.extension.facebook.media.ResumePlaybackForTests.Params;
+import app.morphe.extension.facebook.media.ResumePlaybackForTests.Player;
+import app.morphe.extension.facebook.media.ResumePlaybackForTests.Trigger;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -94,6 +101,84 @@ public class SeenPostsTest {
             if (line.startsWith(FamilyNames.SEEN_POSTS + ":")) return line;
         }
         return null;
+    }
+
+    private static Story video(String cacheId, String mediaId) {
+        Story story = new Story(cacheId);
+        GraphQLMedia video = new GraphQLMedia("Video");
+        video.with("id", mediaId);
+        GraphQLStory attachment = new GraphQLStory();
+        attachment.with("media", video);
+        story.with("attachments", List.of(attachment));
+        return story;
+    }
+
+    /** #754: a video watched in the player can return to Home with another post id. */
+    @Test
+    public void watchedVideosAndReelsStayOutOfHomeWithoutSavingWatchHistory() throws IOException {
+        ResumePlaybackForTests.install();
+        RecentlyWatchedForTests.install();
+        Settings.RECENTLY_WATCHED.save(false);
+        try {
+            for (String id : List.of("123456781", "123456782")) {
+                Params params = new Params(id, 30_000);
+                params.reel = id.endsWith("2");
+                Player player = new Player(params);
+                ResumePlayback.started(player, Trigger.BY_USER);
+                assertNull(SeenPosts.hideReason(video("before", id)));
+                player.position = 3_000;
+                RecentlyWatchedForTests.runChecks();
+                assertEquals(SeenPosts.REASON, SeenPosts.hideReason(video("return", id)));
+                assertTrue(RecentlyWatchedForTests.entries().isEmpty());
+            }
+            assertNull(SeenPosts.hideReason(video("return", "123456783")));
+            SeenPosts.writeNow();
+            assertFalse(Files.readString(file.toPath()).contains("12345678"));
+            restart();
+            assertEquals(SeenPosts.REASON, SeenPosts.hideReason(video("after", "123456782")));
+            SeenPosts.clear();
+            assertNull(SeenPosts.hideReason(video("after", "123456781")));
+        } finally {
+            Settings.RECENTLY_WATCHED.resetToDefault();
+            RecentlyWatchedForTests.forget();
+            ResumePlaybackForTests.forget();
+        }
+    }
+
+    @Test
+    public void aPendingWatchCannotRestoreAForgottenVideoOrHideAReelThatNeverPlayed() {
+        ResumePlaybackForTests.install();
+        RecentlyWatchedForTests.install();
+        try {
+            Player player = new Player(new Params("123456789", 30_000));
+            ResumePlayback.started(player, Trigger.BY_USER);
+            RecentlyWatchedForTests.runChecks();
+            assertNull(SeenPosts.hideReason(video("still", "123456789")));
+            ResumePlayback.started(player, Trigger.BY_USER);
+            SeenPosts.clear();
+            player.position = 3_000;
+            RecentlyWatchedForTests.runChecks();
+            assertNull(SeenPosts.hideReason(video("forgotten", "123456789")));
+            Settings.HIDE_SEEN_POSTS.save(false);
+            ResumePlayback.started(player, Trigger.BY_USER);
+            Settings.HIDE_SEEN_POSTS.save(true);
+            player.position = 6_000;
+            RecentlyWatchedForTests.runChecks();
+            assertNull(SeenPosts.hideReason(video("disabled", "123456789")));
+        } finally {
+            RecentlyWatchedForTests.forget();
+            ResumePlaybackForTests.forget();
+        }
+    }
+
+    @Test
+    public void aSeenVideoCanComeBackOnceAcrossDifferentCopiesOfItsPost() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        SeenPosts.seen(video("first", "123456789"));
+        assertNull(SeenPosts.hideReason(video("second", "123456789")));
+        SeenPosts.seen(video("second", "123456789"));
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(video("third", "123456789")));
+        assertNull(SeenPosts.hideReason(video("new", "999999999")));
     }
 
     @Test
