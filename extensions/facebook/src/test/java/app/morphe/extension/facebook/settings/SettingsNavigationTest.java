@@ -1854,7 +1854,7 @@ public class SettingsNavigationTest {
         // patch, so every build has them. Save crashes to Downloads moved to Troubleshooting under Pause,
         // backup and diagnostics.
         List<String> expected = new ArrayList<>(Arrays.asList("Lock Facebook", "Lock after",
-                "Close Facebook when you leave it", "Hide pictures on the Blocked list", "In-app proxy"));
+                "Close Facebook when you leave it", "Hide pictures on the Blocked list", "Count blocked accounts", "In-app proxy"));
         expected.addAll(ADS_MAP);
         assertEquals(expected, categoryTitles("Privacy"));
 

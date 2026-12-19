@@ -8,21 +8,28 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
@@ -148,6 +155,13 @@ public final class BlockedListPictures {
     static final class Page implements ViewTreeObserver.OnPreDrawListener {
         final View root;
         private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
+        // React can unmount earlier rows as we scroll. Remember only positions in the list,
+        // independent of scroll offset, never the names or pictures of the people (#748).
+        private final Set<Integer> positions = new HashSet<>();
+        private final Set<Integer> mounted = new HashSet<>();
+        private boolean above;
+        private boolean below;
+        @Nullable private TextView badge;
 
         Page(View root) {
             this.root = root;
@@ -165,32 +179,93 @@ public final class BlockedListPictures {
 
         /** Returns how many pictures this pass hid. */
         int tidy() {
-            if (!on()) {
+            boolean hide = on();
+            boolean count = Utils.settingsReady() && Settings.BLOCKED_LIST_COUNT.get();
+            if (!hide && !hidden.isEmpty()) {
                 for (View picture : hidden) {
                     if (picture.getVisibility() == View.INVISIBLE) picture.setVisibility(View.VISIBLE);
                 }
                 hidden.clear();
-                return 0;
             }
+            if (!count && badge != null) removeBadge();
+            if (!hide && !count) return 0;
+            mounted.clear();
+            above = below = false;
             int minPx = Math.round(MIN_DP * root.getResources().getDisplayMetrics().density);
-            int count = hide(root, minPx);
-            if (count > 0) Logger.printDebug(() -> "Hide pictures on the Blocked list: hid " + count);
-            return count;
+            int changed = inspect(root, minPx, 0, hide, count);
+            if (changed > 0) Logger.printDebug(() -> "Hide pictures on the Blocked list: hid " + changed);
+            if (count) {
+                // A new layout at the start replaces any old positions, including unblocked rows.
+                if (!above) positions.clear();
+                positions.addAll(mounted);
+                if (positions.isEmpty()) removeBadge();
+                else showCount();
+            }
+            return changed;
         }
 
-        private int hide(View view, int minPx) {
-            if (view.getVisibility() != View.VISIBLE) return 0;
+        private int inspect(View view, int minPx, int top, boolean hide, boolean count) {
+            if (view == badge || (view.getVisibility() != View.VISIBLE && !hidden.contains(view))) return 0;
+            top += view.getTop();
             if (view instanceof ImageView) {
                 if (!picture(view, minPx)) return 0;
+                if (count) mounted.add(top);
+                if (!hide || view.getVisibility() == View.INVISIBLE) return 0;
                 view.setVisibility(View.INVISIBLE);
                 hidden.add(view);
                 return 1;
             }
             if (!(view instanceof ViewGroup)) return 0;
             ViewGroup group = (ViewGroup) view;
-            int count = 0;
-            for (int i = 0; i < group.getChildCount(); i++) count += hide(group.getChildAt(i), minPx);
-            return count;
+            if (count && (view.canScrollVertically(-1) || view.canScrollVertically(1))) {
+                above |= view.canScrollVertically(-1);
+                below |= view.canScrollVertically(1);
+                top = 0;
+            }
+            int changed = 0;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                changed += inspect(group.getChildAt(i), minPx, top, hide, count);
+            }
+            return changed;
+        }
+
+        private void removeBadge() {
+            if (badge != null && badge.getParent() instanceof ViewGroup) {
+                ((ViewGroup) badge.getParent()).removeView(badge);
+            }
+            badge = null;
+            positions.clear();
+        }
+
+        /** Put a noninteractive count at the end of the title bar, outside React's own tree. */
+        private void showCount() {
+            if (badge == null) {
+                View content = root.findViewById(android.R.id.content);
+                if (!(content instanceof FrameLayout)) return;
+                badge = new TextView(root.getContext());
+                badge.setTag("hushfacebook_blocked_count");
+                badge.setTextSize(14);
+                badge.setTextColor(Color.WHITE);
+                float dp = root.getResources().getDisplayMetrics().density;
+                int x = Math.round(10 * dp), y = Math.round(4 * dp);
+                badge.setPadding(x, y, x, y);
+                GradientDrawable background = new GradientDrawable();
+                background.setCornerRadius(20 * dp);
+                background.setColor(0xFF1453AE);
+                badge.setBackground(background);
+                FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.TOP);
+                place.setMarginEnd(x);
+                int[] location = new int[2];
+                content.getLocationInWindow(location);
+                int inset = root.getRootWindowInsets() == null ? 0 : root.getRootWindowInsets().getSystemWindowInsetTop();
+                place.topMargin = x + Math.max(0, inset - location[1]);
+                ((FrameLayout) content).addView(badge, place);
+            }
+            String text = Integer.toString(positions.size()) + (below ? "+" : "");
+            if (text.contentEquals(badge.getText())) return;
+            badge.setText(text);
+            badge.setContentDescription(L10n.t("Blocked accounts") + " " + text);
         }
     }
 

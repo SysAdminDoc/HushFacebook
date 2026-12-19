@@ -2841,6 +2841,9 @@ Like "%1$s". A change shows from the next reel.	例如「%1$s」。從下一則 
 Reel post dates will show how long ago they were posted.	Reels 的發佈日期將顯示為多久以前發佈。
 Reel post dates will show the day they were posted.	Reels 的發佈日期將顯示具體發佈日期。
 Hide pictures on the Blocked list	隱藏封鎖名單中的大頭貼照
+Count blocked accounts	計算已封鎖的帳號數
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	封鎖頁面載入名單時會計算人數。捲動到底部即可查看總數。
+Blocked accounts	已封鎖的帳號
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	你封鎖的人在 Facebook 設定的封鎖頁面上不會顯示大頭貼照。如果該頁面已開啟，請重新開啟。
 Hide Up next on videos	隱藏影片上的「接下來播放」
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	移除從動態消息開啟的影片底部顯示下一部影片的「接下來播放」列，以及為它保留的空白，讓進度列留在底部。變更會從你開啟的下一部影片起生效。

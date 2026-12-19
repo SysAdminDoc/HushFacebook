@@ -445,6 +445,8 @@ public class PausedHooksTest {
         // The pictures on Facebook's Blocking page go.
         probes.put(Settings.HIDE_BLOCKED_LIST_PICTURES,
                 app.morphe.extension.facebook.misc.BlockedListPicturesTest::aBlockingPageHides);
+        probes.put(Settings.BLOCKED_LIST_COUNT,
+                app.morphe.extension.facebook.misc.BlockedListPicturesTest::aBlockingPageCounts);
         return probes;
     }
 

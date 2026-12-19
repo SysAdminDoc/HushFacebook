@@ -808,6 +808,14 @@ final class FeedSketches {
         p.rect(4, top + 88, 80, top + 95, 3, p.bar);
     }
 
+    static void blockedListCount(Phone p, boolean on) {
+        blockedListPictures(p, false);
+        if (on) {
+            p.rect(60, STATUS + 1, 80, STATUS + 11, 5, p.accent);
+            p.text(65, STATUS + 6, 10, p.screen);
+        }
+    }
+
     /** The people you blocked with their pictures, then without them. */
     static void blockedListPictures(Phone p, boolean on) {
         p.statusBar(false);

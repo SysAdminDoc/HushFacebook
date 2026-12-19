@@ -489,7 +489,8 @@ public enum PatchFamily {
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
-                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.HIDE_BLOCKED_LIST_PICTURES));
+                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.HIDE_BLOCKED_LIST_PICTURES,
+                    Settings.BLOCKED_LIST_COUNT));
 
     /**
      * The switches the download patches share and none of them owns: each shapes what every

@@ -745,6 +745,8 @@ final class AppPages {
         privacy.addPreference(toggle(context, Settings.HIDE_BLOCKED_LIST_PICTURES,
                 L10n.t("People you've blocked show without their profile pictures on the Blocking page in Facebook's "
                         + "settings. Reopen the page if it's already open.")));
+        privacy.addPreference(toggle(context, Settings.BLOCKED_LIST_COUNT,
+                L10n.t("Count people as the Blocking page loads them. Scroll to the bottom for the full count.")));
         // The settings entry's own too: each of Facebook's processes sets it as it starts (#504).
         privacy.addPreference(HushfacebookPreferenceFragment.proxyRow(context));
         if (build.contains(PatchFamily.ANALYTICS_UPLOADS)) {

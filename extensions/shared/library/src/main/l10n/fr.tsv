@@ -2837,6 +2837,9 @@ Like "%1$s". A change shows from the next reel.	Par exemple « %1$s ». Un cha
 Reel post dates will show how long ago they were posted.	Les dates des reels indiqueront depuis combien de temps ils ont été publiés.
 Reel post dates will show the day they were posted.	Les dates des reels indiqueront le jour de leur publication.
 Hide pictures on the Blocked list	Masquer les photos de la liste Bloqués
+Count blocked accounts	Compter les comptes bloqués
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Compte les personnes à mesure que la page Blocage les charge. Faites défiler la liste jusqu’en bas pour voir le total.
+Blocked accounts	Comptes bloqués
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Les personnes que vous avez bloquées s'affichent sans leur photo de profil sur la page Blocage des paramètres de Facebook. Rouvrez la page si elle est déjà ouverte.
 Hide Up next on videos	Masquer À suivre sur les vidéos
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Retire la barre À SUIVRE et sa vidéo suivante du bas d'une vidéo que vous ouvrez depuis le fil, ainsi que l'espace vide qui lui est réservé, pour que la barre de lecture reste en bas. Un changement s'applique à partir de la prochaine vidéo que vous ouvrez.

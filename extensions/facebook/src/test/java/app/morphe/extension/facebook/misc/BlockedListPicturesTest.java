@@ -58,6 +58,7 @@ public class BlockedListPicturesTest {
     @After
     public void tearDown() {
         PauseForTests.resume();
+        Settings.BLOCKED_LIST_COUNT.resetToDefault();
         Settings.HIDE_BLOCKED_LIST_PICTURES.resetToDefault();
         BlockedListPictures.forgetForTests();
     }
@@ -65,6 +66,61 @@ public class BlockedListPicturesTest {
     @Test
     public void startsOff() {
         assertFalse(Settings.HIDE_BLOCKED_LIST_PICTURES.defaultValue);
+    }
+
+    @Test
+    public void countsRowsOnceAsTheyLoadEvenWhenTheirPicturesAreHidden() {
+        assertFalse(Settings.BLOCKED_LIST_COUNT.defaultValue);
+        Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
+        BlockedListPictures.resumed(page.activity);
+        View root = page.activity.getWindow().getDecorView();
+        assertTrue(root.findViewWithTag("hushfacebook_blocked_count") == null);
+
+        Settings.BLOCKED_LIST_COUNT.save(true);
+        Settings.HIDE_BLOCKED_LIST_PICTURES.save(true);
+        BlockedListPictures.resumed(page.activity);
+        layOut(page.activity);
+        TextView badge = root.findViewWithTag("hushfacebook_blocked_count");
+        assertTrue("no count on the Blocking page", badge != null);
+        assertEquals("2", badge.getText().toString());
+        assertFalse(badge.isClickable());
+        assertEquals(View.INVISIBLE, page.first.getVisibility());
+
+        page.row(680);
+        layOut(page.activity);
+        assertEquals("3", badge.getText().toString());
+        page.list.removeView((View) page.second.getParent());
+        layOut(page.activity);
+        assertEquals("2", badge.getText().toString());
+        Settings.BLOCKED_LIST_COUNT.save(false);
+        BlockedListPictures.resumed(page.activity);
+        assertTrue(root.findViewWithTag("hushfacebook_blocked_count") == null);
+    }
+
+    @Test
+    public void theCountIncludesEarlierRowsAfterReactUnmountsThem() {
+        Settings.BLOCKED_LIST_COUNT.save(true);
+        Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
+        page.below = true;
+        BlockedListPictures.resumed(page.activity);
+        TextView badge = page.activity.getWindow().getDecorView().findViewWithTag("hushfacebook_blocked_count");
+        assertEquals("2+", badge.getText().toString());
+        page.above = true;
+        page.below = false;
+        page.list.removeView((View) page.first.getParent());
+        page.row(680);
+        layOut(page.activity);
+        assertEquals("3", badge.getText().toString());
+        BlockedListPictures.resumed(page.activity);
+        assertEquals("a second pass counted the same rows twice", "3", badge.getText().toString());
+    }
+
+    @Test
+    public void theCountLeavesOtherReactScreensAlone() {
+        Settings.BLOCKED_LIST_COUNT.save(true);
+        Page page = new Page(blocking("route_name", "FriendsCenterRoute"));
+        BlockedListPictures.resumed(page.activity);
+        assertTrue(page.activity.getWindow().getDecorView().findViewWithTag("hushfacebook_blocked_count") == null);
     }
 
     @Test
@@ -191,6 +247,17 @@ public class BlockedListPicturesTest {
         }
     }
 
+    public static boolean aBlockingPageCounts() {
+        BlockedListPictures.forgetForTests();
+        try {
+            Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
+            BlockedListPictures.resumed(page.activity);
+            return page.activity.getWindow().getDecorView().findViewWithTag("hushfacebook_blocked_count") != null;
+        } finally {
+            BlockedListPictures.forgetForTests();
+        }
+    }
+
     private static Activity blocking(String key, String value) {
         Intent intent = new Intent(RuntimeEnvironment.getApplication(), ImmersiveReactActivity.class)
                 .putExtra(key, value)
@@ -206,11 +273,16 @@ public class BlockedListPicturesTest {
         final ImageView first;
         final ImageView second;
         TextView name;
+        boolean above, below;
 
         Page(Activity activity) {
             this.activity = activity;
             FrameLayout root = new FrameLayout(activity);
-            list = new FrameLayout(activity);
+            list = new FrameLayout(activity) {
+                @Override public boolean canScrollVertically(int direction) {
+                    return direction < 0 ? above : below;
+                }
+            };
             place(root, list, 0, 0, 1080, 2181);
             FrameLayout square = new FrameLayout(activity);
             place(list, square, 42, 300, 155, 413);

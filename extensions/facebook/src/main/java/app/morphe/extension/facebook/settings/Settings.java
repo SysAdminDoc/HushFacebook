@@ -3711,6 +3711,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_BLOCKED_LIST_PICTURES =
             new BooleanSetting("hushfacebook_hide_blocked_list_pictures", FALSE);
 
+    /** Show the number of people loaded on Facebook's Blocking page (#748). */
+    public static final BooleanSetting BLOCKED_LIST_COUNT =
+            new BooleanSetting("hushfacebook_blocked_list_count", FALSE);
+
     /**
      * An HTTP proxy Facebook's connections go through, as host:port, blank for the phone's own way
      * out ({@link InAppProxy}, #504). The settings entry's own, so every build has it, and Pause
