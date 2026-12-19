@@ -141,6 +141,30 @@ public class SeekPreviewRoomTest {
     }
 
     @Test
+    public void movingBelowOneBlockCannotPutTheTimeInsideTheNextOne() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        place(label, new TextView(activity), 0, 0, 133, 16);
+        place(label, new TextView(activity), 145, 0, 285, 16);
+        overlay.setTranslationY(13);
+        ComponentHost second = new ComponentHost(activity);
+        place((ViewGroup) overlay.getParent(), second, 0, 1990, 1080, 2105);
+        ComponentHost holder = new ComponentHost(activity);
+        place(second, holder, 0, 32, 945, 44);
+        place(holder, new ComponentHost(activity), 0, 0, 945, 18);
+        second.setTranslationX(300);
+        layOut();
+        ProgressBar.refreshesTime(label, frame.getChildAt(1));
+        float gap = 8 * activity.getResources().getDisplayMetrics().density;
+        frame();
+        assertEquals(gap, label.getTranslationY(), 0f);
+        second.setTranslationX(0);
+        frame();
+        assertEquals("clear the second block too", 37 + gap, label.getTranslationY(), 0f);
+        frame();
+        assertEquals("no drift", 37 + gap, label.getTranslationY(), 0f);
+    }
+
+    @Test
     public void aCaptionCanSlideUnderTheTimeWithoutALayoutOrAVerticalMove() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         place(label, new TextView(activity), 0, 0, 133, 60);

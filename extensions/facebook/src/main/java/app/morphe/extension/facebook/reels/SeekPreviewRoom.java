@@ -216,14 +216,21 @@ public final class SeekPreviewRoom {
                 scanned = true;
             }
             int best = 0;
-            for (int i = 0; i < footers.size(); i++) {
-                View block = footers.get(i).get();
-                if (block == null || !block.isShown()) continue;
-                block.getLocationInWindow(at);
-                if (at[0] >= right || at[0] + block.getWidth() <= left
-                        || at[1] >= bottom || at[1] + block.getHeight() <= top) continue;
-                int distance = below ? at[1] + block.getHeight() - top : bottom - at[1];
-                best = Math.max(best, distance);
+            // Clearing one block can move the time into the next. Each pass clears
+            // at least one more block or stops, without scanning the view tree again.
+            for (int pass = 0; pass < footers.size(); pass++) {
+                int previous = best;
+                int shift = below ? best : -best;
+                for (int i = 0; i < footers.size(); i++) {
+                    View block = footers.get(i).get();
+                    if (block == null || !block.isShown()) continue;
+                    block.getLocationInWindow(at);
+                    if (at[0] >= right || at[0] + block.getWidth() <= left
+                            || at[1] >= bottom + shift || at[1] + block.getHeight() <= top + shift) continue;
+                    int distance = below ? at[1] + block.getHeight() - top : bottom - at[1];
+                    best = Math.max(best, distance);
+                }
+                if (best == previous) break;
             }
             return best;
         }
