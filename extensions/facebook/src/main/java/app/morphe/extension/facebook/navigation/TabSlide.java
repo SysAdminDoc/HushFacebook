@@ -256,7 +256,7 @@ public final class TabSlide {
                     }
                     // Android took the touch: the tab the slide started from comes back. A second tap
                     // on the tab already open would take Facebook's feed back to the top, so not that.
-                    if (at != from) open(from);
+                    if (at != from && currentTabs()) open(from);
                     reset();
                     return true;
                 default:
@@ -280,8 +280,24 @@ public final class TabSlide {
             Logger.printDebug(() -> "Slide along the tab bar: a slide from tab " + from + " of " + tabs.size());
         }
 
+        // Switching sections can replace the entire row before the next move. Keep the original
+        // index for cancellation, and try again on the next event if layout isn't ready yet.
+        private boolean currentTabs() {
+            for (View tab : tabs) {
+                if (tab.isAttachedToWindow()) continue;
+                View decor = window.peekDecorView();
+                if (decor == null) return false;
+                List<View> current = tabsAt(decor, Math.round(downX), Math.round(downY));
+                if (current == null || current.size() != tabs.size()) return false;
+                tabs = current;
+                break;
+            }
+            return true;
+        }
+
         /** Opens the tab under the finger at [x] when it isn't the one opened last. */
         private void follow(float x) {
+            if (!currentTabs()) return;
             int index = indexAt(tabs, x);
             if (index == at) return;
             at = index;
