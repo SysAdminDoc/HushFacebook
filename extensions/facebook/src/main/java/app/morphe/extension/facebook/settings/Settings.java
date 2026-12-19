@@ -3731,6 +3731,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting BLOCKED_LIST_COUNT =
             new BooleanSetting("hushfacebook_blocked_list_count", FALSE);
 
+    /** Review and cancel selected requests on Facebook's Sent Requests page (#746). */
+    public static final BooleanSetting CANCEL_SENT_REQUESTS =
+            new BooleanSetting("hushfacebook_cancel_sent_requests", FALSE);
+
     /**
      * An HTTP proxy Facebook's connections go through, as host:port, blank for the phone's own way
      * out ({@link InAppProxy}, #504). The settings entry's own, so every build has it, and Pause

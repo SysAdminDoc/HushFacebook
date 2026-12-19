@@ -929,6 +929,7 @@ public final class SettingsEntry {
             TapToPlay.activityResumed(activity);
             // The screen a counted watch's picture is taken from (#742).
             if (SettingsStatus.resumeLongVideos()) WatchedThumbs.activityResumed(activity);
+            SentRequests.resumed(activity);
             // Only with Download any video in the build, whose switch it is an option of.
             if (SettingsStatus.videoDownload()) ClipboardLink.onResumed(activity);
             if (SettingsStatus.photoDownload()) FeedPhotoCopy.activityResumed(activity);
@@ -953,6 +954,7 @@ public final class SettingsEntry {
             SavedFileActions.onPaused(activity);
             ClipboardLink.onPaused(activity);
             WatchedThumbs.activityPaused(activity);
+            SentRequests.paused(activity);
             StorySeenButton.activityPaused(activity);
             if (SettingsStatus.storyTaps()) StoryTaps.activityPaused(activity);
             ScreenTransitions.activityPaused(activity);

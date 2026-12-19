@@ -447,6 +447,7 @@ public class PausedHooksTest {
                 app.morphe.extension.facebook.misc.BlockedListPicturesTest::aBlockingPageHides);
         probes.put(Settings.BLOCKED_LIST_COUNT,
                 app.morphe.extension.facebook.misc.BlockedListPicturesTest::aBlockingPageCounts);
+        probes.put(Settings.CANCEL_SENT_REQUESTS, SentRequests::enabled);
         return probes;
     }
 

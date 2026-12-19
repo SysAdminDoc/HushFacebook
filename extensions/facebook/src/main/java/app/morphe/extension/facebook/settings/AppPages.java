@@ -747,6 +747,8 @@ final class AppPages {
                         + "settings. Reopen the page if it's already open.")));
         privacy.addPreference(toggle(context, Settings.BLOCKED_LIST_COUNT,
                 L10n.t("Count people as the Blocking page loads them. Scroll to the bottom for the full count.")));
+        privacy.addPreference(toggle(context, Settings.CANCEL_SENT_REQUESTS,
+                L10n.t("On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.")));
         // The settings entry's own too: each of Facebook's processes sets it as it starts (#504).
         privacy.addPreference(HushfacebookPreferenceFragment.proxyRow(context));
         if (build.contains(PatchFamily.ANALYTICS_UPLOADS)) {

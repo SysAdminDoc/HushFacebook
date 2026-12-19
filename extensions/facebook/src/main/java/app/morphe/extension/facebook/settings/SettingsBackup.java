@@ -595,6 +595,7 @@ public final class SettingsBackup {
             Settings.BREAK_REELS_LONGER,
             Settings.HIDE_BLOCKED_LIST_PICTURES,
             Settings.BLOCKED_LIST_COUNT,
+            Settings.CANCEL_SENT_REQUESTS,
             Settings.MARKETPLACE_ONLY,
             Settings.EVENTS_ONLY,
             Settings.MARKETPLACE_QUIET_NOTIFICATIONS,
