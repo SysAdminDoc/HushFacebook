@@ -316,11 +316,16 @@ public final class TabSlide {
             if (decor == null) return;
             int initial = from, last = at, count = tabs.size(), pending = gesture;
             decor.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                private final long deadline = android.os.SystemClock.uptimeMillis() + 250;
+
                 @Override public boolean onPreDraw() {
+                    boolean active = gesture == pending && on() && decor.isAttachedToWindow()
+                            && android.os.SystemClock.uptimeMillis() <= deadline;
+                    List<View> row = active ? tabsAt(decor, Math.round(downX), Math.round(downY)) : null;
+                    // A row can be empty for more than one frame. Its own layout triggers the retry.
+                    if (active && (row == null || row.size() != count)) return true;
                     decor.getViewTreeObserver().removeOnPreDrawListener(this);
-                    if (gesture != pending || !on() || !decor.isAttachedToWindow()) return true;
-                    List<View> row = tabsAt(decor, Math.round(downX), Math.round(downY));
-                    if (row == null || row.size() != count) return true;
+                    if (row == null) return true;
                     int target = cancel ? initial : indexAt(row, x);
                     if (target != last) click(row.get(target), target);
                     return true;
