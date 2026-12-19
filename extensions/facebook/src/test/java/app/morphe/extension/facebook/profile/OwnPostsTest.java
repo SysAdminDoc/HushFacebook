@@ -108,6 +108,31 @@ public class OwnPostsTest {
 
     /** A post's words show on one line, cut at 120 characters. */
     @Test
+    public void switchingAccountsClearsThePreviousListBeforeTheNewAccountPosts() {
+        Settings.DELETE_OWN_POSTS.save(true);
+        see(OwnPostsForTests.story(YOU, "s1", "l1", "private", 1_600_000_000L));
+        assertEquals(1, OwnPosts.kept().size());
+        OwnPosts.sawWith(OwnPostsForTests.story(YOU, "s1", "l1", "private", 1_600_000_000L),
+                OwnPosts.PATCHED, "200002");
+        assertTrue(OwnPosts.kept().isEmpty());
+        OwnPosts.sawWith(OwnPostsForTests.story("200002", "s2", "l2", "new", 1_600_000_000L),
+                OwnPosts.PATCHED, "200002");
+        assertEquals("s2", OwnPosts.kept().get(0).id);
+    }
+
+    @Test
+    public void aPostReadAcrossAnAccountChangeIsDiscarded() {
+        Settings.DELETE_OWN_POSTS.save(true);
+        OwnPosts.sawWith(OwnPostsForTests.story(YOU, "s1", "l1", "old", 1_600_000_000L), (unit, you) -> {
+            OwnPosts.sawWith(OwnPostsForTests.story("200002", "s2", "l2", "new", 1_600_000_000L),
+                    OwnPosts.PATCHED, "200002");
+            return OwnPosts.readStory(unit, you);
+        }, YOU);
+        assertEquals(1, OwnPosts.kept().size());
+        assertEquals("s2", OwnPosts.kept().get(0).id);
+    }
+
+    @Test
     public void thePreviewIsOneShortLine() {
         assertEquals("", OwnPosts.preview(null));
         assertEquals("two lines", OwnPosts.preview("  two\n\nlines "));

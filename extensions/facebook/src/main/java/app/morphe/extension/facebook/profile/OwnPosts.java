@@ -18,12 +18,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.profile.BulkDelete.Item;
@@ -98,9 +98,9 @@ public final class OwnPosts {
     /** Your posts seen so far, by id, in the order they were first seen. */
     private static final Map<String, Item> KEPT_POSTS = new LinkedHashMap<>();
 
-    /** The signed-in account's id, once read. */
+    /** The account whose posts are in the review list. Guarded by OwnPosts.class. */
     @Nullable
-    private static volatile String viewer;
+    private static String viewer;
 
     private OwnPosts() {
     }
@@ -124,9 +124,12 @@ public final class OwnPosts {
             HookStatus.bound(FAMILY, HOOK);
             String you = viewerId != null ? viewerId : viewer();
             if (you == null) return;
+            selectViewer(you);
             Item item = reader.read(unit, you);
             if (item == null) return;
-            if (keep(item)) HookStatus.counted(FAMILY, KEPT);
+            synchronized (OwnPosts.class) {
+                if (you.equals(viewer) && keep(item)) HookStatus.counted(FAMILY, KEPT);
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
@@ -177,16 +180,33 @@ public final class OwnPosts {
         return line.substring(0, end).trim() + "...";
     }
 
-    /** The signed-in account's id, read once through the filled session lookup, or null. */
     @Nullable
-    static String viewer() {
-        String known = viewer;
-        if (known != null) return known;
+    private static String viewer() {
         Context context = Utils.getContext();
         if (context == null || !patched()) return null;
         String id = StorySeen.account(userSession(context));
-        if (id != null && id.matches("\\d{1,20}")) viewer = id;
-        return viewer;
+        return id != null && id.matches("\\d{1,20}") ? id : null;
+    }
+
+    private static synchronized void selectViewer(@Nullable String id) {
+        if (id == null || !id.equals(viewer)) {
+            KEPT_POSTS.clear();
+            viewer = id;
+        }
+    }
+
+    /** The account can change without another timeline row being drawn. */
+    public static List<Item> reviewList() {
+        try {
+            String id = switchedOn() ? viewer() : null;
+            synchronized (OwnPosts.class) {
+                selectViewer(id);
+                return kept();
+            }
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+            return Collections.emptyList();
+        }
     }
 
     // ------------------------------------------------------------------ the list
@@ -238,10 +258,22 @@ public final class OwnPosts {
      * leaves the list. Throws when Facebook says no or doesn't answer in time.
      */
     static boolean deleteNow(Item item) throws Exception {
+        return deleteNow(item, () -> true);
+    }
+
+    private static boolean deleteNow(Item item, BooleanSupplier approved) throws Exception {
         if (item.kind == Kind.COMMENT || item.legacyId == null) return false;
         Context context = Utils.getContext();
         if (context == null || !patched()) return false;
-        Object future = onMain(() -> deleteStory(params(item.legacyId, item.id), userSession(context), null));
+        Object future = onMain(() -> {
+            if (!approved.getAsBoolean() || !switchedOn()) return null;
+            Object session = userSession(context);
+            String id = StorySeen.account(session);
+            synchronized (OwnPosts.class) {
+                if (id == null || !id.equals(viewer) || KEPT_POSTS.get(item.id) != item) return null;
+            }
+            return deleteStory(params(item.legacyId, item.id), session, null);
+        });
         if (!(future instanceof Future)) return false;
         ((Future<?>) future).get(ANSWER_SECONDS, TimeUnit.SECONDS);
         forget(item.id);
@@ -272,28 +304,21 @@ public final class OwnPosts {
     @Nullable
     static Object onMain(MainCall call) throws Exception {
         if (Utils.isCurrentlyOnMainThread()) return call.call();
-        AtomicReference<Object> answer = new AtomicReference<>();
-        AtomicReference<Exception> failed = new AtomicReference<>();
-        CountDownLatch done = new CountDownLatch(1);
-        Utils.runOnMainThread(() -> {
-            try {
-                answer.set(call.call());
-            } catch (Exception failure) {
-                failed.set(failure);
-            } finally {
-                done.countDown();
-            }
-        });
-        if (!done.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("the main thread didn't start the delete");
-        if (failed.get() != null) throw failed.get();
-        return answer.get();
+        FutureTask<Object> task = new FutureTask<>(call::call);
+        Utils.runOnMainThread(task);
+        try {
+            return task.get(10, TimeUnit.SECONDS);
+        } finally {
+            // A stalled UI must not send a queued delete after its worker timed out.
+            task.cancel(false);
+        }
     }
 
     /** The Deleter a run uses: Facebook's delete, its failures logged without the post's id or words. */
-    public static BulkDelete.Deleter deleter() {
+    public static BulkDelete.Deleter deleter(BooleanSupplier approved) {
         return item -> {
             try {
-                return deleteNow(item);
+                return deleteNow(item, approved);
             } catch (Exception failure) {
                 Logger.printInfo(() -> FAMILY + ": Facebook didn't delete a post: " + failure.getClass().getSimpleName());
                 throw failure;

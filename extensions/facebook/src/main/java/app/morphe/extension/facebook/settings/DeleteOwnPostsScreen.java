@@ -69,7 +69,7 @@ final class DeleteOwnPostsScreen {
         row.setSummary(L10n.t("Pick posts of yours by kind and date, read the list, then delete them."));
         row.setPersistent(false);
         row.setOnPreferenceClickListener(p -> {
-            show(RecentlyWatchedScreen.over(page), context, OwnPosts.kept(), OwnPosts.canDelete());
+            show(RecentlyWatchedScreen.over(page), context, OwnPosts.reviewList(), OwnPosts.canDelete());
             return true;
         });
         return row;
@@ -185,7 +185,9 @@ final class DeleteOwnPostsScreen {
         Picker picker = new Picker(found);
         Listing listing = new Listing(context, palette, picker);
         BulkDelete.Run[] running = new BulkDelete.Run[1];
+        boolean[] approved = {false};
         Runnable stopRun = () -> {
+            approved[0] = false;
             BulkDelete.Run run = running[0];
             if (run != null && run.running()) run.stop();
         };
@@ -246,7 +248,7 @@ final class DeleteOwnPostsScreen {
         Button stop = dialog.getButton(DialogInterface.BUTTON_NEUTRAL);
 
         Runnable refresh = () -> {
-            boolean busy = running[0] != null && running[0].running();
+            boolean busy = running[0] != null;
             int selected = picker.reviewed().size();
             foundLine.setText(foundLine(picker.found.size(), canDelete));
             if (!busy) status.setText(statusLine(null, selected));
@@ -272,7 +274,10 @@ final class DeleteOwnPostsScreen {
             });
             from.setText(dateText(context, picker.fromSeconds, false));
             to.setText(dateText(context, picker.untilSeconds, true));
-            listing.locked = busy;
+            if (listing.locked != busy) {
+                listing.locked = busy;
+                listing.notifyDataSetChanged();
+            }
         };
         listing.changed = refresh;
         posts.setOnCheckedChangeListener((box, on) -> {
@@ -296,16 +301,16 @@ final class DeleteOwnPostsScreen {
             refresh.run();
         }));
         if (stop != null) {
-            stop.setOnClickListener(button -> {
-                BulkDelete.Run run = running[0];
-                if (run != null) run.stop();
-            });
+            stop.setOnClickListener(button -> stopRun.run());
         }
         if (delete != null) {
             delete.setOnClickListener(button -> {
                 List<Item> reviewed = picker.reviewed();
-                if (!canDelete || reviewed.isEmpty() || (running[0] != null && running[0].running())) return;
-                BulkDelete.Run run = new BulkDelete.Run(reviewed, OwnPosts.deleter(), OwnPosts.clock(), OwnPosts.tally(),
+                if (!canDelete || reviewed.isEmpty() || running[0] != null) return;
+                approved[0] = true;
+                BulkDelete.Run run = new BulkDelete.Run(reviewed, OwnPosts.deleter(() ->
+                        approved[0] && dialog.isShowing() && content.isAttachedToWindow() && content.hasWindowFocus()),
+                        OwnPosts.clock(), OwnPosts.tally(),
                         BulkDelete.cap(Settings.DELETE_POSTS_A_DAY.get()), new BulkDelete.Listener() {
                     @Override
                     public void progress(Progress progress) {
@@ -319,7 +324,8 @@ final class DeleteOwnPostsScreen {
                     @Override
                     public void finished(Progress progress, End end) {
                         Utils.runOnMainThread(() -> {
-                            picker.replace(OwnPosts.kept());
+                            running[0] = null;
+                            picker.replace(OwnPosts.reviewList());
                             listing.notifyDataSetChanged();
                             refresh.run();
                             status.setText(statusLine(progress, 0));
@@ -333,6 +339,9 @@ final class DeleteOwnPostsScreen {
                 run.start();
             });
         }
+        content.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
+            if (!focused) stopRun.run();
+        });
         // A run goes on only while its list shows: closing the list stops it before its next delete.
         // The list's window leaving covers Close, the settings page closing it, and the activity
         // going without a word (rotation, finish), which never calls a dismiss listener. The
@@ -434,6 +443,7 @@ final class DeleteOwnPostsScreen {
             box.setChecked(picker.isTicked(item));
             box.setEnabled(!locked);
             box.setOnCheckedChangeListener((view, on) -> {
+                if (locked) return;
                 picker.tick(item, on);
                 changed.run();
             });
