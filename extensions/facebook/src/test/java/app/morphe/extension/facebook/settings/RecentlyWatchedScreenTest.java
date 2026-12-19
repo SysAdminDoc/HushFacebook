@@ -190,6 +190,10 @@ public class RecentlyWatchedScreenTest {
             assertTrue("the time moved away from the edge", line(row, 1).getPaddingStart() > 0);
             assertSame(row, list.getAdapter().getView(1, row, list));
             assertNull("a reused row kept the last reel's picture", reel.getDrawable());
+            assertEquals(View.GONE, reel.getVisibility());
+            assertSame(row, list.getAdapter().getView(0, row, list));
+            assertNotNull("the cached picture comes back on the original row", reel.getDrawable());
+            assertEquals(View.VISIBLE, reel.getVisibility());
             assertEquals("no picture for the video", View.GONE, picture(list, 1).getVisibility());
             assertEquals("none for the story", View.GONE, picture(list, 2).getVisibility());
 

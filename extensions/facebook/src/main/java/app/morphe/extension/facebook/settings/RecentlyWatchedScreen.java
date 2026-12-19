@@ -499,7 +499,9 @@ public final class RecentlyWatchedScreen {
         private void showPicture(ImageView picture, Entry entry) {
             String key = entry.kind + "/" + entry.id;
             Bitmap frame = pictures.get(key);
-            picture.setImageBitmap(frame);
+            // setImageBitmap(null) can leave an empty BitmapDrawable on a recycled row.
+            if (frame == null) picture.setImageDrawable(null);
+            else picture.setImageBitmap(frame);
             picture.setVisibility(frame == null ? View.GONE : View.VISIBLE);
             if (pictures.containsKey(key)) return;
             WatchedThumbs.loadAsync(context, entry, read -> {
