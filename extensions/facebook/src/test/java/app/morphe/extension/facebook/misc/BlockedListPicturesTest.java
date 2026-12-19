@@ -135,6 +135,22 @@ public class BlockedListPicturesTest {
     }
 
     @Test
+    public void rebindingTheSecondNamesakeToANewViewDoesNotInventAThird() {
+        Settings.BLOCKED_LIST_COUNT.save(true);
+        Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));
+        page.below = true;
+        BlockedListPictures.resumed(page.activity);
+        View root = page.activity.getWindow().getDecorView();
+        TextView badge = root.findViewWithTag("hushfacebook_blocked_count");
+        assertEquals("2+", badge.getText().toString());
+        page.list.removeView((View) page.second.getParent());
+        layOut(page.activity);
+        page.row(560);
+        layOut(page.activity);
+        assertEquals("2+", badge.getText().toString());
+    }
+
+    @Test
     public void aReturningNamesakeDoesNotCountAgainInARecycledSlot() {
         Settings.BLOCKED_LIST_COUNT.save(true);
         Page page = new Page(blocking("route_name", BlockedListPictures.ROUTE));

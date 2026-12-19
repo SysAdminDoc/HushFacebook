@@ -22,6 +22,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -159,7 +160,6 @@ public final class BlockedListPictures {
         // React can rebind a row in place or move it without rebinding (#748). Keep only
         // page-local fingerprints, never the labels themselves, and forget them with the page.
         private final Map<Long, Label> seen = new HashMap<>();
-        private final Map<View, Set<Label>> bindings = new WeakHashMap<>();
         private final Set<Label> mounted = new HashSet<>();
         private int total;
         private int unlabelled;
@@ -207,16 +207,7 @@ public final class BlockedListPictures {
                     total = 0;
                 }
                 for (Label label : mounted) {
-                    if (!above && !below) label.count = 0;
-                    int next = Math.max(label.count, label.visible);
-                    // Two accounts may share a name. A new one mounted beside a known
-                    // namesake is a separate account, even after an earlier one scrolled out.
-                    if (label.retained > 0 && label.count > 0) {
-                        next = Math.max(next, label.count + label.visible - label.retained);
-                    }
-                    total += next - label.count;
-                    label.count = next;
-                    label.visible = label.retained = 0;
+                    total += label.update(!above && !below);
                 }
                 if (total + unlabelled == 0) removeBadge();
                 else showCount();
@@ -225,9 +216,32 @@ public final class BlockedListPictures {
         }
 
         private static final class Label {
-            int count;
-            int visible;
-            int retained;
+            final ArrayList<View> rows = new ArrayList<>();
+            final Map<View, Integer> positions = new WeakHashMap<>();
+            int start, end;
+
+            // Number namesakes in list order relative to a row that stayed on screen.
+            // A new view replacing an old one in the same place isn't a new account.
+            int update(boolean complete) {
+                if (complete) {
+                    start = end = 0;
+                    positions.clear();
+                }
+                int previous = end - start;
+                int first = start;
+                for (int i = 0; i < rows.size(); i++) {
+                    Integer known = positions.get(rows.get(i));
+                    if (known != null) {
+                        first = known - i;
+                        break;
+                    }
+                }
+                for (int i = 0; i < rows.size(); i++) positions.put(rows.get(i), first + i);
+                start = Math.min(start, first);
+                end = Math.max(end, first + rows.size());
+                rows.clear();
+                return end - start - previous;
+            }
         }
 
         private void countRow(View picture) {
@@ -239,9 +253,7 @@ public final class BlockedListPictures {
             }
             Label label = seen.computeIfAbsent(key, ignored -> new Label());
             mounted.add(label);
-            label.visible++;
-            // A recycled slot can return to an earlier account after showing another.
-            if (!bindings.computeIfAbsent(picture, ignored -> new HashSet<>()).add(label)) label.retained++;
+            label.rows.add(picture);
         }
 
         private static long rowKey(View picture) {
@@ -310,7 +322,6 @@ public final class BlockedListPictures {
             badge = null;
             total = 0;
             seen.clear();
-            bindings.clear();
             mounted.clear();
         }
 
