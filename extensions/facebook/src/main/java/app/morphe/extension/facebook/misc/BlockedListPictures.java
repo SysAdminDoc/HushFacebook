@@ -159,7 +159,7 @@ public final class BlockedListPictures {
         // React can rebind a row in place or move it without rebinding (#748). Keep only
         // page-local fingerprints, never the labels themselves, and forget them with the page.
         private final Map<Long, Label> seen = new HashMap<>();
-        private final Map<View, Label> bindings = new WeakHashMap<>();
+        private final Map<View, Set<Label>> bindings = new WeakHashMap<>();
         private final Set<Label> mounted = new HashSet<>();
         private int total;
         private int unlabelled;
@@ -212,7 +212,7 @@ public final class BlockedListPictures {
                     // Two accounts may share a name. A new one mounted beside a known
                     // namesake is a separate account, even after an earlier one scrolled out.
                     if (label.retained > 0 && label.count > 0) {
-                        next = label.count + label.visible - label.retained;
+                        next = Math.max(next, label.count + label.visible - label.retained);
                     }
                     total += next - label.count;
                     label.count = next;
@@ -240,7 +240,8 @@ public final class BlockedListPictures {
             Label label = seen.computeIfAbsent(key, ignored -> new Label());
             mounted.add(label);
             label.visible++;
-            if (bindings.put(picture, label) == label) label.retained++;
+            // A recycled slot can return to an earlier account after showing another.
+            if (!bindings.computeIfAbsent(picture, ignored -> new HashSet<>()).add(label)) label.retained++;
         }
 
         private static long rowKey(View picture) {
