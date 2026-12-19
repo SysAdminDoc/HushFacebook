@@ -3826,3 +3826,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	홈에서 스토리를 불러온 다음 여기로 돌아오세요.
 No priority	우선순위 없음
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	다른 사람이 이미 수정한 APK를 보내 왔다면 로그인하기 전에 Morphe Manager로 Facebook을 직접 패치하세요.
+Fewest views	최소 조회수
+Fewest comments	최소 댓글 수
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	릴스 탭에서 이 숫자보다 적은 릴스를 숨깁니다. 1부터 %1$s 사이의 숫자를 입력하세요. 비워 두면 필터가 꺼집니다. 수치가 없는 릴스는 계속 표시됩니다.
+Minimum view count of %1$s.	조회수 %1$s회 이상.
+Minimum comment count of %1$s.	댓글 %1$s개 이상.

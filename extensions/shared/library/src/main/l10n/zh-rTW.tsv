@@ -3830,3 +3830,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	請先開啟首頁載入限時動態，再回到這裡。
 No priority	無優先順序
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	如果有人傳給你已修改的 APK，請在登入前用 Morphe Manager 自行為 Facebook 套用修補程式。
+Fewest views	最少觀看次數
+Fewest comments	最少留言數
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	在 Reels 分頁中隱藏低於此數值的短片。輸入 1 到 %1$s 之間的數字，留空即可關閉篩選。沒有相關資料的短片仍會顯示。
+Minimum view count of %1$s.	至少觀看 %1$s 次。
+Minimum comment count of %1$s.	至少 %1$s 則留言。

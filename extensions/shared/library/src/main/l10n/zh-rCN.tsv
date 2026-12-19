@@ -3821,3 +3821,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	请先打开首页加载快拍，然后返回这里。
 No priority	无优先级
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	如果有人发给你已修改的 APK，请在登录前使用 Morphe Manager 自行给 Facebook 打补丁。
+Fewest views	最少观看次数
+Fewest comments	最少评论数
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	在 Reels 选项卡中隐藏低于此数值的短视频。输入 1 到 %1$s 之间的数字，留空即可关闭筛选。没有相关数据的短视频仍会显示。
+Minimum view count of %1$s.	至少 %1$s 次观看。
+Minimum comment count of %1$s.	至少 %1$s 条评论。

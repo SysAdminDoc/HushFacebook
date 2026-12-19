@@ -3826,3 +3826,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	Abre Inicio para cargar algunas historias y vuelve aquí.
 No priority	Sin prioridad
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Si alguien te envió un APK ya modificado, aplica tú los parches a Facebook con Morphe Manager antes de iniciar sesión.
+Fewest views	Mínimo de reproducciones
+Fewest comments	Mínimo de comentarios
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Oculta en la pestaña Reels los reels que no lleguen a esta cifra. Escribe un número del 1 al %1$s o deja el campo vacío para desactivar el filtro. Si falta el dato, el reel seguirá visible.
+Minimum view count of %1$s.	Al menos %1$s reproducciones.
+Minimum comment count of %1$s.	Al menos %1$s comentarios.

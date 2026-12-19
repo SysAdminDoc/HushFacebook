@@ -3826,3 +3826,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	Mở Trang chủ để tải tin rồi quay lại đây.
 No priority	Không ưu tiên
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Nếu ai đó gửi cho bạn tệp APK đã sửa đổi, hãy tự vá Facebook bằng Morphe Manager trước khi đăng nhập.
+Fewest views	Số lượt xem tối thiểu
+Fewest comments	Số bình luận tối thiểu
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Ẩn các thước phim có số lượng dưới mức này trong tab Reels. Nhập số từ 1 đến %1$s hoặc để trống để tắt bộ lọc. Thước phim không có số liệu vẫn hiển thị.
+Minimum view count of %1$s.	Ít nhất %1$s lượt xem.
+Minimum comment count of %1$s.	Ít nhất %1$s bình luận.

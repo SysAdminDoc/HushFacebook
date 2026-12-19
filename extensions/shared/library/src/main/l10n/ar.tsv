@@ -2918,3 +2918,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	افتح الصفحة الرئيسية لتحميل بعض القصص، ثم عد إلى هنا.
 No priority	بلا أولوية
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	إذا أرسل إليك أحدهم ملف APK جاهزًا، فاستخدم Morphe Manager لتعديل تطبيق فيسبوك بنفسك قبل تسجيل الدخول.
+Fewest views	أقل عدد من المشاهدات
+Fewest comments	أقل عدد من التعليقات
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	إخفاء مقاطع ريلز التي يقل العدد فيها عن هذا الحد في علامة تبويب ريلز. أدخل رقمًا من 1 إلى %1$s أو اتركه فارغًا لإيقاف التصفية. إذا لم يتوفر العدد، يظل المقطع ظاهرًا.
+Minimum view count of %1$s.	الحد الأدنى للمشاهدات %1$s.
+Minimum comment count of %1$s.	الحد الأدنى للتعليقات %1$s.

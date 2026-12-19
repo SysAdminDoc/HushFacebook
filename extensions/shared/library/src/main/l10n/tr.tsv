@@ -3826,3 +3826,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	Hikayeleri yüklemek için Ana Sayfa’yı aç, sonra buraya dön.
 No priority	Öncelik yok
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Biri size değiştirilmiş bir APK gönderdiyse giriş yapmadan önce Facebook'u Morphe Manager ile kendiniz yamalayın.
+Fewest views	En az görüntüleme
+Fewest comments	En az yorum
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Reels sekmesinde bu sayının altındaki videoları gizle. 1 ile %1$s arasında bir sayı gir veya filtreyi kapatmak için boş bırak. Sayı bilinmiyorsa video görünür kalır.
+Minimum view count of %1$s.	En az %1$s görüntüleme.
+Minimum comment count of %1$s.	En az %1$s yorum.

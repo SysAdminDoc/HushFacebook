@@ -3882,3 +3882,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	Откройте главную страницу, чтобы загрузить истории, и вернитесь сюда.
 No priority	Без приоритета
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Если вам прислали готовый APK, перед входом в аккаунт примените патчи к Facebook самостоятельно через Morphe Manager.
+Fewest views	Минимум просмотров
+Fewest comments	Минимум комментариев
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Скрывать на вкладке Reels ролики, у которых число меньше указанного. Введите число от 1 до %1$s или оставьте поле пустым, чтобы отключить фильтр. Если число неизвестно, ролик останется виден.
+Minimum view count of %1$s.	Не менее %1$s просмотров.
+Minimum comment count of %1$s.	Не менее %1$s комментариев.

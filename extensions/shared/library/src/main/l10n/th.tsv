@@ -3826,3 +3826,8 @@ Pick people or Pages from your Stories tray. Lower numbers come first the next t
 Open Home to load some stories, then come back here.	เปิดหน้าหลักเพื่อโหลดสตอรี่ แล้วกลับมาที่นี่
 No priority	ไม่กำหนดลำดับ
 If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	หากมีคนส่งไฟล์ APK ที่แก้ไขแล้วมาให้ ให้ใช้ Morphe Manager แพตช์ Facebook ด้วยตัวเองก่อนเข้าสู่ระบบ
+Fewest views	จำนวนการดูขั้นต่ำ
+Fewest comments	จำนวนความคิดเห็นขั้นต่ำ
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	ซ่อนคลิปในแท็บ Reels ที่มียอดต่ำกว่าจำนวนนี้ ป้อนตัวเลขตั้งแต่ 1 ถึง %1$s หรือเว้นว่างเพื่อปิดตัวกรอง ถ้าไม่มียอด คลิปจะยังแสดงอยู่
+Minimum view count of %1$s.	ยอดดูอย่างน้อย %1$s ครั้ง
+Minimum comment count of %1$s.	อย่างน้อย %1$s ความคิดเห็น
