@@ -12,6 +12,8 @@ import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -91,6 +93,7 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
 
     private void stop() {
         timer.removeCallbacks(next);
+        for (Request request : selected) request.unwatch();
         selected.clear();
         reviewedRoute = null;
         if (review != null) review.dismiss();
@@ -161,8 +164,10 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
                     control.setText(L10n.t("Stop"));
                     timer.postDelayed(next, BulkDelete.PACE_MS);
                 }).create();
+        for (Request request : choices) request.watch();
         review = dialog;
         dialog.setOnDismissListener(d -> {
+            for (Request request : choices) if (!selected.contains(request)) request.unwatch();
             if (d == review) review = null;
         });
         dialog.show();
@@ -184,10 +189,14 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
             return;
         }
         Request wanted = selected.peek();
+        if (wanted.changed || wanted.tag != wanted.action.getTag() || wanted.labelTag != wanted.label.getTag()) {
+            stop();
+            return;
+        }
         for (Request row : visibleRequests(true)) {
             if (wanted.action != row.action || wanted.label != row.label || !wanted.name.equals(row.name)
                     || !wanted.command.equals(row.command)) continue;
-            selected.remove();
+            selected.remove().unwatch();
             // Space the starts of consecutive actions. Facebook's click handler can take
             // time, and a slow click must not shorten the interval after the next one.
             long nextAt = android.os.SystemClock.uptimeMillis() + BulkDelete.PACE_MS;
@@ -201,13 +210,40 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
         Toast.makeText(activity, L10n.t("The list changed. Review sent requests again."), Toast.LENGTH_SHORT).show();
     }
 
-    private static final class Request {
+    // A recycled row can even be rebound to another recipient with exactly the same name.
+    private static final class Request implements TextWatcher, View.OnAttachStateChangeListener {
+        final Object tag;
+        final Object labelTag;
+        boolean changed;
+
+        void watch() {
+            action.addOnAttachStateChangeListener(this);
+            label.addOnAttachStateChangeListener(this);
+            if (action instanceof TextView) ((TextView) action).addTextChangedListener(this);
+            if (label instanceof TextView) ((TextView) label).addTextChangedListener(this);
+        }
+
+        void unwatch() {
+            action.removeOnAttachStateChangeListener(this);
+            label.removeOnAttachStateChangeListener(this);
+            if (action instanceof TextView) ((TextView) action).removeTextChangedListener(this);
+            if (label instanceof TextView) ((TextView) label).removeTextChangedListener(this);
+        }
+
+        @Override public void onViewDetachedFromWindow(View v) { changed = true; }
+        @Override public void onViewAttachedToWindow(View v) { }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { changed = true; }
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+        @Override public void afterTextChanged(Editable s) { }
+
         final View action;
         final View label;
         final String name;
         final String command;
 
         Request(View action, View label, String name, String command) {
+            tag = action.getTag();
+            labelTag = label.getTag();
             this.action = action;
             this.label = label;
             this.name = name;
@@ -249,12 +285,13 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
         List<Request> rows = new ArrayList<>();
         Set<String> names = new HashSet<>();
         int headers = 0;
+        View header = null;
         for (View view : labels) {
             String command = text(view).toLowerCase(Locale.ROOT);
             switch (command) {
                 case "sent requests":
                 case "sent friend requests":
-                    if (visible(view)) headers++;
+                    if (visible(view)) { headers++; header = view; }
                     break;
                 case "incoming friend requests":
                 case "friend requests":
@@ -277,16 +314,40 @@ final class SentRequests implements ViewTreeObserver.OnGlobalLayoutListener, Vie
                     break;
             }
         }
-        return headers == 1 ? rows : Collections.emptyList();
+        if (headers != 1) return Collections.emptyList();
+        // A lone "Cancel" can dismiss an inline dialog or search. Require a repeated
+        // list of matching request rows directly under the outgoing page's heading.
+        for (Request row : rows) {
+            if (!row.command.equals("cancel")) continue;
+            for (Request other : rows) {
+                if (!other.command.equals(row.command) || other.action.getClass() != row.action.getClass()
+                        || other.label.getClass() != row.label.getClass()) return Collections.emptyList();
+            }
+            if (rows.size() < 2 || row.action.getParent() != row.label.getParent()
+                    || row.label.getParent().getParent() != header.getParent()
+                    || row.label instanceof android.widget.EditText
+                    || row.name.equalsIgnoreCase("Search")) return Collections.emptyList();
+        }
+        return rows;
     }
 
-    // Don't review or press a button obscured by our own floating control.
-    private boolean covered(View view) {
-        if (control == null || !control.isLaidOut()) return false;
+    // Visible rectangles don't exclude siblings drawn over the recipient or the action.
+    private static boolean covered(View view) {
         Rect bounds = new Rect();
         Rect overlay = new Rect();
-        return view.getGlobalVisibleRect(bounds) && control.getGlobalVisibleRect(overlay)
-                && Rect.intersects(bounds, overlay);
+        if (!view.getGlobalVisibleRect(bounds)) return true;
+        for (View child = view; child.getParent() instanceof ViewGroup; ) {
+            ViewGroup parent = (ViewGroup) child.getParent();
+            int index = parent.indexOfChild(child);
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View other = parent.getChildAt(i);
+                if (other == child || !other.isShown() || other.getAlpha() == 0f
+                        || other.getZ() < child.getZ() || other.getZ() == child.getZ() && i < index) continue;
+                if (other.getGlobalVisibleRect(overlay) && Rect.intersects(bounds, overlay)) return true;
+            }
+            child = parent;
+        }
+        return false;
     }
 
     private Request request(View button, String command, boolean reviewing) {

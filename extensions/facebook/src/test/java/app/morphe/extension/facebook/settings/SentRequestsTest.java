@@ -278,6 +278,34 @@ public class SentRequestsTest {
         assertEquals(Arrays.asList("Alpha", "Beta"), taps);
     }
 
+    @Test public void aReboundNamesakeNeedsAFreshReview() {
+        screen("Sent requests");
+        Button button = row("Alpha", "Cancel request");
+        startAll();
+        TextView name = (TextView) ((LinearLayout) button.getParent()).getChildAt(0);
+        name.setText("Alpha");
+        button.setOnClickListener(v -> taps.add("Another Alpha"));
+        waitMs(BulkDelete.PACE_MS);
+        assertTrue(taps.isEmpty());
+    }
+
+    @Test public void aCoveredRecipientCannotBeCanceled() {
+        screen("Sent requests");
+        row("Alpha", "Cancel request");
+        startAll();
+        View cover = new View(activity);
+        cover.setBackgroundColor(android.graphics.Color.BLACK);
+        activity.addContentView(cover, new android.widget.FrameLayout.LayoutParams(-1, 350));
+        waitMs(BulkDelete.PACE_MS);
+        assertTrue(taps.isEmpty());
+    }
+
+    @Test public void aSearchPanelsCancelButtonIsNotASentRequest() {
+        screen("Sent requests");
+        row("Search", "Cancel");
+        assertNull(show());
+    }
+
     @Test public void unknownCancelButtonsDoNotQualify() {
         screen("Sent requests");
         activity.getIntent().removeExtra("route_name");
