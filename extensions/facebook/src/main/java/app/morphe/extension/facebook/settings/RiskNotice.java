@@ -7,8 +7,11 @@
 package app.morphe.extension.facebook.settings;
 
 import android.content.Context;
+import android.content.pm.InstallSourceInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -46,6 +49,22 @@ final class RiskNotice {
     static void bringBack(Context context) {
         context.getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE).edit()
                 .remove(DISMISSED).apply();
+    }
+
+    // Install source identifies the installer, not who built the APK.
+    private static boolean installedByManager(Context context) {
+        String manager = "app.morphe.manager";
+        PackageManager packages = context.getPackageManager();
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                InstallSourceInfo source = packages.getInstallSourceInfo(context.getPackageName());
+                return source != null && (manager.equals(source.getInitiatingPackageName())
+                        || manager.equals(source.getInstallingPackageName()));
+            }
+            return manager.equals(packages.getInstallerPackageName(context.getPackageName()));
+        } catch (PackageManager.NameNotFoundException | SecurityException unavailable) {
+            return false;
+        }
     }
 
     static String title() {
@@ -103,6 +122,15 @@ final class RiskNotice {
         summarySpace.topMargin = dp(context, 4);
         summarySpace.setMarginEnd(dp(context, 8));
         words.addView(summary, summarySpace);
+        if (!installedByManager(context)) {
+            TextView reminder = new TextView(context);
+            reminder.setTag("hushfacebook_apk_reminder");
+            reminder.setText(L10n.t("If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in."));
+            reminder.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            reminder.setTextColor(colors.summary);
+            reminder.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            words.addView(reminder, new LinearLayout.LayoutParams(summarySpace));
+        }
 
         // Act on the red ! switches from here, so nobody has to scroll to the end of the page first.
         LinearLayout actions = new LinearLayout(context);

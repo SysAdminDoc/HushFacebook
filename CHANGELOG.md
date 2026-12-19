@@ -6,6 +6,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* If you got a ready-made APK, the account card reminds you to patch Facebook yourself. It skips the reminder when Android lists Morphe Manager as the installer. (#661)
+
 * Turn on `Count blocked accounts` under Privacy to see how many people the Blocking page has loaded. A plus sign means you can scroll farther. (#748)
 * Recently watched shows a small picture beside new entries when a frame is available. The time sits a little farther to the right. Clear removes the pictures along with the list. (#742)
 * If you dismissed the account card, tap `Show About your account` below `Switches Meta can see` to bring it back. (#691)

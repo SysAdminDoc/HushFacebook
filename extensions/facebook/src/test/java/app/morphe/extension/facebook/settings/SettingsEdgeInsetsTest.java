@@ -192,6 +192,33 @@ public class SettingsEdgeInsetsTest {
         }
     }
 
+    @Test public void onlyAnInstallOutsideManagerGetsTheApkReminder() {
+        Activity activity = controller.get();
+        org.robolectric.shadows.ShadowPackageManager packages =
+                org.robolectric.Shadows.shadowOf(activity.getPackageManager());
+        String manager = "app.morphe.manager";
+        String installer = "com.android.packageinstaller";
+        packages.setInstallSourceInfo(activity.getPackageName(), installer, installer);
+        View outside = notice(activity);
+        View reminder = outside.findViewWithTag("hushfacebook_apk_reminder");
+        assertTrue("no reminder on a sideload", reminder != null
+                && reminder.getVisibility() == View.VISIBLE);
+        packages.setInstallSourceInfo(activity.getPackageName(), manager, installer);
+        assertTrue(notice(activity).findViewWithTag("hushfacebook_apk_reminder") == null);
+        packages.setInstallSourceInfo(activity.getPackageName(), installer, manager);
+        assertTrue(notice(activity).findViewWithTag("hushfacebook_apk_reminder") == null);
+        packages.setInstallSourceInfo(activity.getPackageName(), null, null);
+        assertTrue(notice(activity).findViewWithTag("hushfacebook_apk_reminder") != null);
+        assertTrue(outside.findViewWithTag(RiskNotice.GOT_IT).performClick());
+        assertEquals(View.GONE, notice(activity).getVisibility());
+        RiskNotice.bringBack(activity);
+        assertEquals(View.VISIBLE, notice(activity).getVisibility());
+    }
+
+    private static View notice(Activity activity) {
+        return RiskNotice.create(activity, ScreenColors.current(), () -> {}, () -> {}, () -> {});
+    }
+
     private static EditText findSearch(View view) {
         if (view instanceof EditText) return (EditText) view;
         if (!(view instanceof ViewGroup)) return null;
