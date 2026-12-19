@@ -6,9 +6,11 @@ package app.morphe.patches.facebook.media.taptoplay
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -33,6 +35,7 @@ internal const val STORY_PICTURE_PROMPT = "$EXTENSION_PACKAGE/media/StoryPicture
 internal const val PICTURE_RING =
     "$STORY_PICTURE_PROMPT->pictureRing(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
 internal const val PICTURE_OPENED = "$STORY_PICTURE_PROMPT->opened(Ljava/lang/String;)V"
+private const val HEADER_PROMPT = "$STORY_PICTURE_PROMPT->headerPrompt(Ljava/lang/String;)Z"
 
 /** A surface name the ringed profile picture's component holds, the one its viewer sheet gives it. */
 internal const val STORY_RING_SURFACE = "viewer_sheet_story_ring"
@@ -173,6 +176,43 @@ internal fun pictureTaps(method: Method, launch: Method): List<PictureTap> {
     }
 }
 
+private class HeaderTap(val method: Method, val bucketRead: Int, val prompt: Int)
+
+/**
+ * Native headers dispatch directly to the story callback when the bucket is present, can open
+ * and is unseen. All four other cases go to the header's picture action. Match that decision
+ * before the bucket id is read, independently of whether the callback is inlined or shared.
+ */
+private fun headerTaps(method: Method, header: String): List<HeaderTap> {
+    if (method.name != "invoke") return emptyList()
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    fun field(at: Int) = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
+    val landing by lazy { branchesOf(code).toMap() }
+    return (0 until code.size - 8).mapNotNull { i ->
+        val callback = field(i) ?: return@mapNotNull null
+        if (callback.definingClass != header || callback.type != "Lkotlin/jvm/functions/Function1;" ||
+            code[i].opcode != Opcode.IGET_OBJECT || code[i + 1].opcode != Opcode.IGET_OBJECT ||
+            code[i + 2].opcode != Opcode.IF_EQZ || code[i + 3].opcode != Opcode.IGET_BOOLEAN ||
+            code[i + 4].opcode != Opcode.IF_EQZ || code[i + 5].opcode != Opcode.IGET_BOOLEAN ||
+            code[i + 6].opcode != Opcode.IF_NEZ || code[i + 7].opcode != Opcode.IF_EQZ ||
+            code[i + 8].opcode != Opcode.IGET_OBJECT
+        ) return@mapNotNull null
+        val state = field(i + 1)?.takeIf { it.definingClass == header } ?: return@mapNotNull null
+        val prompt = landing[i + 6] ?: return@mapNotNull null
+        if (field(prompt)?.definingClass != header || code[prompt].opcode != Opcode.IGET_OBJECT ||
+            listOf(2, 4, 7).any { landing[i + it] != prompt }
+        ) return@mapNotNull null
+        val bucket = code[i + 8] as TwoRegisterInstruction
+        val seen = code[i + 5] as TwoRegisterInstruction
+        if (field(i + 8)?.type != PICTURE_STRING || field(i + 8)?.definingClass != state.type ||
+            field(i + 5)?.definingClass != state.type || seen.registerB != bucket.registerB ||
+            seen.registerA != bucket.registerA || seen.registerA == seen.registerB ||
+            (code[i + 6] as OneRegisterInstruction).registerA != seen.registerA
+        ) return@mapNotNull null
+        HeaderTap(method, i + 8, prompt)
+    }
+}
+
 /**
  * #651: with Video stories wait for a tap on, a profile picture whose story is a video held for a
  * tap kept opening that story. Facebook opens a ringed picture's stories while one is unseen and,
@@ -200,8 +240,16 @@ internal fun BytecodePatchContext.hookStoryPicturePrompt() {
     if (maxOf(tap.owner, tap.ring, tap.seen) > 15) {
         refuse("the tap's registers v${tap.owner}, v${tap.ring} and v${tap.seen} don't all fit an invoke")
     }
+    val header = classDefByStrings("profile_native_header_picture", StringComparisonType.EQUALS).singleOrNull()
+        ?: refuse("expected one native profile header")
+    val nativeTaps = mutableListOf<HeaderTap>()
+    classDefForEachReferencing(types = listOf(header.type)) { candidate ->
+        candidate.methods.forEach { nativeTaps += headerTaps(it, header.type) }
+    }
+    val native = nativeTaps.singleOrNull()
+        ?: refuse("expected one native header picture tap, found " + nativeTaps.size)
     val extension = mutableClassDefBy(STORY_PICTURE_PROMPT)
-    for (hook in listOf(PICTURE_RING, PICTURE_OPENED)) {
+    for (hook in listOf(PICTURE_RING, PICTURE_OPENED, HEADER_PROMPT)) {
         extension.methods.singleOrNull {
             "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook &&
                 AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
@@ -219,5 +267,21 @@ internal fun BytecodePatchContext.hookStoryPicturePrompt() {
             move-result-object v${tap.ring}
             check-cast v${tap.ring}, ${tap.ringType}
         """,
+    )
+
+    // Reuse the seen bit's register before the stock bucket read, which restores the id on fallthrough.
+    val click = mutableClassDefBy(native.method.definingClass).findMutableMethodOf(native.method)
+    val read = click.getInstruction<TwoRegisterInstruction>(native.bucketRead)
+    val bucket = (read as ReferenceInstruction).reference as FieldReference
+    val id = "v${read.registerA}"
+    click.addInstructionsWithLabels(
+        native.bucketRead,
+        """
+            iget-object $id, v${read.registerB}, ${bucket.definingClass}->${bucket.name}:${bucket.type}
+            invoke-static { $id }, $HEADER_PROMPT
+            move-result $id
+            if-nez $id, :picture
+        """.trimIndent(),
+        ExternalLabel("picture", click.getInstruction(native.prompt)),
     )
 }

@@ -137,6 +137,25 @@ public class StoryPicturePromptTest {
         assertFalse("opening the stories again kept the old hold", StoryPicturePrompt.prompt(PAGE));
     }
 
+    @Test
+    public void headerUsesTheBucketItOpensEvenWithMoreStoriesInTheQueue() {
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        String bucket = "story-bucket-1";
+        assertFalse(StoryPicturePrompt.headerPrompt(bucket));
+        Object first = new Object();
+        long now = SystemClock.uptimeMillis();
+        StoryPicturePrompt.held(first, now + 198);
+        StoryPicturePrompt.held(new Object(), now + 300);
+        assertTrue("the native header opened the held story again", StoryPicturePrompt.headerPrompt(bucket));
+        assertFalse(StoryPicturePrompt.headerPrompt("story-bucket-2"));
+        assertTrue(StoryPicturePrompt.headerPrompt(bucket));
+        StoryPicturePrompt.played(first);
+        assertFalse(StoryPicturePrompt.headerPrompt(bucket));
+        StoryPicturePrompt.held(first, now + 400);
+        Settings.TAP_TO_PLAY_STORIES.save(false);
+        assertFalse(StoryPicturePrompt.headerPrompt(bucket));
+    }
+
     /** The rule Video stories wait for a tap runs, holding and playing a story the picture opened. */
     @Test
     public void videoStoriesWaitForATapTellsThePicture() {

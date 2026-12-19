@@ -101,8 +101,46 @@ class StoryPicturePromptFixtureTest {
                 val toOpen = landings.filter { it.second == tap.open }.map { it.first }
                 assertTrue("$name: only ${toOpen.size} ways into the stories", toOpen.size >= 2)
 
-                val context = PatchContexts.of(components + tapClass + ExtensionDex.classDef(STORY_PICTURE_PROMPT))
+                // The native profile header launches by bucket id without ever asking the ring enum.
+                val header = FixtureDex.classesHolding(fixture, "profile_native_header_picture").single()
+                val nativeTap = FixtureDex.methodsWhere(fixture, { dex -> dex.typeSection.any { it == header.type } }) { method ->
+                    if (method.name != "invoke") return@methodsWhere false
+                    val code = method.implementation?.instructions?.toList() ?: return@methodsWhere false
+                    code.indices.any { at ->
+                        val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
+                        field?.definingClass == header.type && field.type == "Lkotlin/jvm/functions/Function1;" &&
+                            code.getOrNull(at + 5)?.opcode == Opcode.IGET_BOOLEAN &&
+                            code.getOrNull(at + 6)?.opcode == Opcode.IF_NEZ
+                    }
+                }.single()
+                val nativeClass = FixtureDex.classes(fixture, setOf(nativeTap.definingClass)).getValue(nativeTap.definingClass)
+                val context = PatchContexts.of(components + tapClass + header + nativeClass + ExtensionDex.classDef(STORY_PICTURE_PROMPT))
                 context.hookStoryPicturePrompt()
+                val nativeCode = context.mutableClassDefBy(nativeClass.type).methods.single {
+                    it.name == nativeTap.name && it.parameterTypes.map(CharSequence::toString) ==
+                        nativeTap.parameterTypes.map(CharSequence::toString)
+                }.implementation!!.instructions.toList()
+                val nativeAsk = nativeCode.indexOfFirst {
+                    it.opcode == Opcode.INVOKE_STATIC && signature(it) == "$STORY_PICTURE_PROMPT->headerPrompt(Ljava/lang/String;)Z"
+                }
+                assertTrue("$name: the native header still opens the held story directly", nativeAsk > 3)
+                val bucket = nativeCode[nativeAsk - 1] as TwoRegisterInstruction
+                assertEquals(Opcode.IGET_OBJECT, bucket.opcode)
+                assertEquals(listOf(bucket.registerA), arguments(nativeCode[nativeAsk]))
+                assertEquals(Opcode.MOVE_RESULT, nativeCode[nativeAsk + 1].opcode)
+                val branch = nativeCode[nativeAsk + 2] as BuilderOffsetInstruction
+                assertEquals(Opcode.IF_NEZ, branch.opcode)
+                assertEquals((nativeCode[nativeAsk + 1] as OneRegisterInstruction).registerA,
+                    (branch as OneRegisterInstruction).registerA)
+                val seenBranch = nativeCode[nativeAsk - 3] as BuilderOffsetInstruction
+                assertEquals(Opcode.IF_NEZ, seenBranch.opcode)
+                assertEquals("$name: the held story must reach the same action as a seen story",
+                    seenBranch.target.location.index, branch.target.location.index)
+                val originalBucket = nativeCode[nativeAsk + 3] as TwoRegisterInstruction
+                assertEquals(bucket.registerA, originalBucket.registerA)
+                assertEquals(bucket.registerB, originalBucket.registerB)
+                assertEquals((bucket as ReferenceInstruction).reference, (originalBucket as ReferenceInstruction).reference)
+
 
                 val patchedCode = context.mutableClassDefBy(tapType).methods.single {
                     it.name == tap.method.name && it.parameterTypes.map(CharSequence::toString) ==

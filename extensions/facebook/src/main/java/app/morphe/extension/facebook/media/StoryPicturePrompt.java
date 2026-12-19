@@ -109,6 +109,15 @@ public final class StoryPicturePrompt {
         }
     }
 
+    /** The native profile header opens stories by bucket id without consulting a ring. */
+    public static boolean headerPrompt(@Nullable String bucket) {
+        HookStatus.invoked(FAMILY);
+        HookStatus.bound(FAMILY, HOOK);
+        if (prompt(bucket)) return true;
+        opened(bucket);
+        return false;
+    }
+
     /** The hook where a tap on [owner]'s picture opens its stories. */
     public static void opened(@Nullable String owner) {
         openedAt(owner, SystemClock.uptimeMillis());
