@@ -156,6 +156,18 @@ public class StoryPicturePromptTest {
         assertFalse(StoryPicturePrompt.headerPrompt(bucket));
     }
 
+    @Test
+    public void playingAReopenedStoryOnAReplacementPlayerClearsItsPrompt() {
+        Settings.TAP_TO_PLAY_STORIES.save(true);
+        assertFalse(StoryPicturePrompt.headerPrompt(PAGE));
+        StoryPicturePrompt.held(new Object(), SystemClock.uptimeMillis());
+        assertTrue(StoryPicturePrompt.headerPrompt(PAGE));
+        Object next = new Object();
+        StoryPicturePrompt.held(next, SystemClock.uptimeMillis());
+        StoryPicturePrompt.played(next);
+        assertFalse(StoryPicturePrompt.headerPrompt(PAGE));
+    }
+
     /** The rule Video stories wait for a tap runs, holding and playing a story the picture opened. */
     @Test
     public void videoStoriesWaitForATapTellsThePicture() {
