@@ -8,18 +8,23 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListAdapter;
 import android.widget.ListView;
@@ -46,6 +51,7 @@ import java.util.List;
 
 import app.morphe.extension.facebook.media.RecentlyWatched;
 import app.morphe.extension.facebook.media.RecentlyWatchedForTests;
+import app.morphe.extension.facebook.media.WatchedThumbsForTests;
 import app.morphe.extension.shared.SettingsContextRule;
 
 /**
@@ -72,6 +78,7 @@ public class RecentlyWatchedScreenTest {
         PatchFamily.inBuildForTests = null;
         ScreenColors.shown = null;
         RecentlyWatchedForTests.forget();
+        WatchedThumbsForTests.deleteAll(RuntimeEnvironment.getApplication());
         Settings.RECENTLY_WATCHED.resetToDefault();
         Settings.RECENTLY_WATCHED_KEEP.resetToDefault();
     }
@@ -144,15 +151,52 @@ public class RecentlyWatchedScreenTest {
         return titles;
     }
 
-    /** A row's title (0), detail (1) or caption (2). */
+    /** A row's title (0), detail (1) or caption (2), beside its picture. */
     private static TextView line(LinearLayout row, int index) {
-        return (TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(index);
+        return (TextView) ((LinearLayout) row.getChildAt(1)).getChildAt(index);
     }
 
     /** A row's remove button. */
     private static ImageButton removeButton(ListView list, int position) {
         LinearLayout row = (LinearLayout) list.getAdapter().getView(position, null, list);
-        return (ImageButton) row.getChildAt(1);
+        return (ImageButton) row.getChildAt(2);
+    }
+
+    /** A row's picture, its first view. */
+    private static ImageView picture(ListView list, int position) {
+        LinearLayout row = (LinearLayout) list.getAdapter().getView(position, null, list);
+        return (ImageView) row.getChildAt(0);
+    }
+
+    /**
+     * #742: a reel or video kept with the frame showing when it counted as watched shows it at the
+     * start of its row, and an entry without one, a story, shows none. Clear takes the pictures too.
+     */
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void aWatchKeptWithItsFrameShowsItBesideItsRow() {
+        watchedThree();
+        Context context = RuntimeEnvironment.getApplication();
+        Bitmap frame = Bitmap.createBitmap(720, 1280, Bitmap.Config.ARGB_8888);
+        frame.eraseColor(Color.rgb(200, 120, 40));
+        assertTrue(WatchedThumbsForTests.keep(context, RecentlyWatched.REEL, "r1", frame));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            AlertDialog dialog = openList(page(controller));
+            ListView list = listOf(dialog);
+            ImageView reel = picture(list, 0);
+            assertEquals(View.VISIBLE, reel.getVisibility());
+            assertNotNull(reel.getDrawable());
+            LinearLayout row = (LinearLayout) reel.getParent();
+            assertTrue("the time moved away from the edge", line(row, 1).getPaddingStart() > 0);
+            assertSame(row, list.getAdapter().getView(1, row, list));
+            assertNull("a reused row kept the last reel's picture", reel.getDrawable());
+            assertEquals("no picture for the video", View.GONE, picture(list, 1).getVisibility());
+            assertEquals("none for the story", View.GONE, picture(list, 2).getVisibility());
+
+            dialog.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            assertEquals("Clear took the pictures too", 0, WatchedThumbsForTests.count(context));
+        }
     }
 
     private static String printable(CharSequence text) {

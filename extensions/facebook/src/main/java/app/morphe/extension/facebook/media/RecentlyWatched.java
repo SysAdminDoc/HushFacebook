@@ -254,13 +254,20 @@ public final class RecentlyWatched {
         return true;
     }
 
-    /** Drops what's past its time, and writes the list back when anything went. Never throws. */
+    /**
+     * Drops what's past its time, and writes the list back when anything went, then the pictures
+     * of entries no longer on the list, taken off or gone with their time (#742). Never throws.
+     */
     static void age() {
         try {
+            List<Entry> left = null;
             synchronized (LIST_LOCK) {
                 WatchedList kept = list();
-                if (kept != null) kept.size();
+                if (kept != null) {
+                    left = kept.newestFirst();
+                }
             }
+            if (left != null) WatchedThumbs.keepOnly(Utils.getContext(), left);
         } catch (Throwable failure) {
             Logger.printException(() -> "Recently watched: the list couldn't be aged", failure);
         }
@@ -381,6 +388,11 @@ public final class RecentlyWatched {
                     if (kept == null) return;
                     added = kept.add(entry);
                 }
+                WatchedThumbs.takeFrame(entry, () -> {
+                    synchronized (LIST_LOCK) {
+                        return generation == observedGeneration && keeping();
+                    }
+                });
                 HookStatus.counted(FAMILY, KEPT);
                 Logger.printDebug(() -> "Recently watched: " + (added ? "added a " : "moved up a ") + entry.kind);
             } catch (Throwable failure) {
@@ -404,6 +416,8 @@ public final class RecentlyWatched {
             WatchedList kept = list();
             if (kept != null) kept.clear();
         }
+        // The pictures go with the list (#742).
+        writer.execute(RecentlyWatched::age);
         Logger.printDebug(() -> "Recently watched: cleared");
     }
 

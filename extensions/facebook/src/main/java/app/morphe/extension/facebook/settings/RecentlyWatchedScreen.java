@@ -14,6 +14,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.Bitmap;
+import android.graphics.Outline;
 import android.net.Uri;
 import android.preference.Preference;
 import android.text.TextUtils;
@@ -23,10 +25,12 @@ import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.RadioButton;
@@ -37,10 +41,13 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import app.morphe.extension.facebook.media.RecentlyWatched;
+import app.morphe.extension.facebook.media.WatchedThumbs;
 import app.morphe.extension.facebook.media.RecentlyWatched.Entry;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.shared.L10n;
@@ -272,6 +279,13 @@ public final class RecentlyWatchedScreen {
                 .setNeutralButton(L10n.t("Clear"), null)
                 .setPositiveButton(L10n.t("OK"), null));
         if (dialog == null) return null;
+        // Once the list closes, Undo can't bring back a removed entry. Age its picture out too.
+        list.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) { }
+            @Override public void onViewDetachedFromWindow(View view) {
+                RecentlyWatched.keepChanged();
+            }
+        });
         list.setOnItemClickListener((parent, view, position, id) -> open(host, dialog, context, listing.getItem(position)));
         Button clear = dialog.getButton(DialogInterface.BUTTON_NEUTRAL);
         listing.clearButton = clear;
@@ -405,6 +419,9 @@ public final class RecentlyWatchedScreen {
         @Nullable Button clearButton;
         /** What a row's remove button does with its entry. */
         @Nullable Consumer<Entry> remover;
+        /** The pictures read so far, null for an entry with none, by kind and id. */
+        private final Map<String, Bitmap> pictures = new LinkedHashMap<>();
+        static final int MOST_PICTURES = 48;
 
         Listing(Context context, ScreenColors palette, List<Entry> entries) {
             this.context = context;
@@ -424,6 +441,7 @@ public final class RecentlyWatchedScreen {
         /** Shows [entries] in place of what was there, with the same chip picked. */
         void replace(List<Entry> entries) {
             all = entries;
+            if (entries.isEmpty()) pictures.clear();
             if (clearButton != null) clearButton.setEnabled(!entries.isEmpty());
             only(kind);
         }
@@ -458,7 +476,10 @@ public final class RecentlyWatchedScreen {
         public View getView(int position, @Nullable View reused, ViewGroup parent) {
             LinearLayout row = reused instanceof LinearLayout ? (LinearLayout) reused : newRow();
             Entry entry = getItem(position);
-            LinearLayout text = (LinearLayout) row.getChildAt(0);
+            ImageView picture = (ImageView) row.getChildAt(0);
+            picture.setTag(entry);
+            showPicture(picture, entry);
+            LinearLayout text = (LinearLayout) row.getChildAt(1);
             TextView title = (TextView) text.getChildAt(0);
             TextView detail = (TextView) text.getChildAt(1);
             TextView caption = (TextView) text.getChildAt(2);
@@ -466,7 +487,7 @@ public final class RecentlyWatchedScreen {
             detail.setText(detail(entry, System.currentTimeMillis()));
             caption.setText(entry.caption == null ? "" : entry.caption);
             caption.setVisibility(entry.caption == null ? View.GONE : View.VISIBLE);
-            ImageButton remove = (ImageButton) row.getChildAt(1);
+            ImageButton remove = (ImageButton) row.getChildAt(2);
             remove.setContentDescription(L10n.f("Remove %1$s", title(entry)));
             remove.setOnClickListener(button -> {
                 if (remover != null) remover.accept(entry);
@@ -474,13 +495,43 @@ public final class RecentlyWatchedScreen {
             return row;
         }
 
-        /** A row: its title, detail and caption, then the button that takes it off the list. */
+        /** Bind by entry identity so a late read can't put the last row's picture in a recycled view. */
+        private void showPicture(ImageView picture, Entry entry) {
+            String key = entry.kind + "/" + entry.id;
+            Bitmap frame = pictures.get(key);
+            picture.setImageBitmap(frame);
+            picture.setVisibility(frame == null ? View.GONE : View.VISIBLE);
+            if (pictures.containsKey(key)) return;
+            WatchedThumbs.loadAsync(context, entry, read -> {
+                if (all.isEmpty()) return;
+                if (pictures.size() >= MOST_PICTURES) pictures.remove(pictures.keySet().iterator().next());
+                pictures.put(key, read);
+                if (read == null || picture.getTag() != entry) return;
+                picture.setImageBitmap(read);
+                picture.setVisibility(View.VISIBLE);
+            });
+        }
+
+        /** A row: its picture, its title, detail and caption, then the button that takes it off the list. */
         private LinearLayout newRow() {
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setMinimumHeight(dp(context, 56));
             row.setPaddingRelative(dp(context, 24), dp(context, 10), dp(context, 8), dp(context, 10));
+            ImageView picture = new ImageView(context);
+            picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            picture.setClipToOutline(true);
+            picture.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(context, 6));
+                }
+            });
+            picture.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(context, 48), dp(context, 64));
+            place.setMarginEnd(dp(context, 12));
+            row.addView(picture, place);
             LinearLayout text = new LinearLayout(context);
             text.setOrientation(LinearLayout.VERTICAL);
             row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -501,6 +552,7 @@ public final class RecentlyWatchedScreen {
             TextView detail = new TextView(context);
             detail.setTextColor(palette.summary);
             detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            detail.setPaddingRelative(dp(context, 4), 0, 0, 0);
             text.addView(detail);
             TextView caption = new TextView(context);
             caption.setTextColor(palette.summary);

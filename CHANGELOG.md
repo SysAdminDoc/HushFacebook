@@ -6,6 +6,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* Recently watched shows a small picture beside new entries when a frame is available. The time sits a little farther to the right. Clear removes the pictures along with the list. (#742)
 * If you dismissed the account card, tap `Show About your account` below `Switches Meta can see` to bring it back. (#691)
 * `Rounded feed photos and videos` under News feed, right under `Photo carousel`, gives the photos, albums and videos in feed posts rounded corners. Profile pictures, reels, stories and the full screen viewer keep Facebook's look. It's off by default, and a change shows on the posts drawn after it. (#690)
 * `Hide suggested reels in search` under Search takes away the grid of reels Facebook suggests when you open search, before you type anything. Your recent searches, the suggestions as you type and the reels in your search results stay. It starts off.

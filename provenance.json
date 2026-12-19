@@ -2093,6 +2093,13 @@
       "changes": "Written for Hushfacebook (#744) after HushMessenger's switch of the same name: Slide along the tab bar. The main screen's Window.Callback is wrapped once, as Copy photo does, and a finger that goes down on one of the tab bar's tabs and moves sideways past the touch slop takes the gesture. Facebook's views get a cancel, each tab opens through its own click as the finger reaches it, with a clock tick, letting go keeps that tab, and a cancelled slide goes back to the tab it started on."
     },
     {
+      "paths": ["extensions/facebook/src/main/java/app/morphe/extension/facebook/media/WatchedThumbs.java"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook (#742): the pictures beside Recently watched's rows. Facebook's player hands the patch no poster, so a counted watch reads the frame on the largest video surface on screen (a TextureView's bitmap, or a SurfaceView through PixelCopy), or the visible photo in the story viewer, scales it to 192 pixels on its long side and keeps it as a small JPEG in the app's files, named for the entry. A black frame isn't kept, pictures go with their entries when the list ages or clears, and the folder keeps to 4 MB."
+    },
+    {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/download/ListingPhoto.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/downloads/photo/ListingPhotoAnchors.kt"
