@@ -120,6 +120,12 @@ public class SeekPreviewRoomTest {
         assertEquals(gap, label.getTranslationY(), 0f);
         frame();
         assertEquals("no drift", gap, label.getTranslationY(), 0f);
+        overlay.setTranslationY(30);
+        frame();
+        assertEquals("translated caption", gap + 30, label.getTranslationY(), 0f);
+        overlay.setTranslationY(0);
+        frame();
+        assertEquals("caption returned", gap, label.getTranslationY(), 0f);
         label.setVisibility(View.INVISIBLE);
         frame();
         assertEquals("Facebook hid the time", 0f, label.getTranslationY(), 0f);

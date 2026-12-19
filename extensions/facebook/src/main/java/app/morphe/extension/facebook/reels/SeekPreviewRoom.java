@@ -127,7 +127,7 @@ public final class SeekPreviewRoom {
         int[] band = {at[1], boxBottom + gap};
         preview.getLocationInWindow(at);
         int[] span = {at[0], at[0] + preview.getWidth()};
-        int lift = overlap(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band, false, at);
+        int lift = overlap(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band, false, at, null);
         // The preview's parent clips it, so it rises no further than that parent's top.
         int room = Math.round(preview.getTop() + preview.getTranslationY());
         return Math.max(0, Math.min(lift, room));
@@ -138,7 +138,7 @@ public final class SeekPreviewRoom {
      * Measure the elapsed and total children, since their label extends down past the bar.
      * Only use spare room between them and the thumb, never move the bar or the caption.
      */
-    private static int roomForTime(ViewGroup label, View bar, int previous) {
+    private static int roomForTime(ViewGroup label, View bar, int previous, Room roomState) {
         if (label.getChildCount() < 2 || !bar.isShown() || bar.getHeight() <= 0) return 0;
         View first = label.getChildAt(0);
         View last = label.getChildAt(label.getChildCount() - 1);
@@ -156,11 +156,11 @@ public final class SeekPreviewRoom {
         int room = at[1] + bar.getHeight() / 2 - gap - bottom;
         if (room <= 0 || bottom <= top) return 0;
         int[] band = {top - gap, bottom};
-        return Math.min(room, overlap(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band, true, at));
+        return Math.min(room, overlap(page, 0, Math.round(CaptionRoom.MAX_HANG_DP * density), span, band, true, at, roomState));
     }
 
     /** Distance to clear the footer in the given band, below it for the time and above it for previews. */
-    private static int overlap(View view, int depth, int most, int[] span, int[] band, boolean below, int[] at) {
+    private static int overlap(View view, int depth, int most, int[] span, int[] band, boolean below, int[] at, @Nullable Room room) {
         if (!(view instanceof ViewGroup) || depth > CaptionRoom.MAX_DEPTH) return 0;
         ViewGroup row = (ViewGroup) view;
         int best = 0;
@@ -170,13 +170,14 @@ public final class SeekPreviewRoom {
             if (block != null && block.isShown()) {
                 block.getLocationInWindow(at);
                 boolean across = at[0] < span[1] && span[0] < at[0] + block.getWidth();
+                if (room != null && across) room.footer = new WeakReference<>(block);
                 boolean under = at[1] < band[1] && band[0] < at[1] + block.getHeight();
                 if (across && under) {
                     int distance = below ? at[1] + block.getHeight() - band[0] : band[1] - at[1];
                     best = Math.max(best, distance);
                 }
             }
-            best = Math.max(best, overlap(column, depth + 1, most, span, band, below, at));
+            best = Math.max(best, overlap(column, depth + 1, most, span, band, below, at, room));
         }
         return best;
     }
@@ -195,6 +196,15 @@ public final class SeekPreviewRoom {
         private int timeShift;
         private float shiftedTo;
         private boolean measuredTime;
+        private WeakReference<View> footer = new WeakReference<>(null);
+        private final int[] at = new int[2];
+        private int barY, footerY, labelY;
+
+        private int top(@Nullable View view) {
+            if (view == null) return Integer.MIN_VALUE;
+            view.getLocationInWindow(at);
+            return at[1];
+        }
         @Nullable
         private WeakReference<View> heldPreview;
         /** How far this raised the preview, and the translation that left it at. */
@@ -221,7 +231,7 @@ public final class SeekPreviewRoom {
             measuredTime = false;
         }
 
-        /** Recheck only on a new layout or when the time appears. Keep Facebook's own translation. */
+        /** Translations can move the footer or thumb between layouts without moving the label. */
         private void placeTime(View label, boolean visible) {
             View bar = heldBar == null ? null : heldBar.get();
             boolean show = visible && bar != null && label instanceof ViewGroup && label.isShown()
@@ -231,11 +241,18 @@ public final class SeekPreviewRoom {
                 return;
             }
             float current = label.getTranslationY();
-            if (show && measuredTime && current == shiftedTo) return;
+            if (show && measuredTime && current == shiftedTo && top(bar) == barY
+                    && top(footer.get()) == footerY && top(label) == labelY) return;
             int previous = current == shiftedTo ? timeShift : 0;
-            timeShift = show ? roomForTime((ViewGroup) label, bar, previous) : 0;
+            footer.clear();
+            timeShift = show ? roomForTime((ViewGroup) label, bar, previous, this) : 0;
             shiftedTo = current - previous + timeShift;
             if (current != shiftedTo) label.setTranslationY(shiftedTo);
+            if (show) {
+                barY = top(bar);
+                footerY = top(footer.get());
+                labelY = top(label);
+            }
             measuredTime = show;
         }
 
