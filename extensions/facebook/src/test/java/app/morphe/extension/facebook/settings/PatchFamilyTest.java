@@ -205,6 +205,27 @@ public class PatchFamilyTest {
     }
 
     @Test
+    public void aMinimumAloneCountsAsReelCleanup() {
+        EnumSet<PatchFamily> build = EnumSet.of(PatchFamily.REEL_DECLUTTER);
+        try {
+            for (BooleanSetting setting : PatchFamily.REEL_DECLUTTER.switches) setting.save(false);
+            String off = PatchFamily.reportLines(build, false).get(0);
+            assertTrue(off, off.startsWith(FamilyNames.REEL_DECLUTTER + ": disabled by its switch ("));
+            Settings.REEL_VIEW_FLOOR.save("42");
+            assertTrue(PatchFamily.reportLines(build, false).get(0).startsWith(FamilyNames.REEL_DECLUTTER + ": on ("));
+            Settings.REEL_VIEW_FLOOR.save("");
+            Settings.REEL_COMMENT_FLOOR.save("5");
+            assertTrue(PatchFamily.reportLines(build, false).get(0).startsWith(FamilyNames.REEL_DECLUTTER + ": on ("));
+            assertTrue(PatchFamily.reportLines(build, true).get(0).startsWith(
+                    FamilyNames.REEL_DECLUTTER + ": disabled while paused (saved "));
+        } finally {
+            for (BooleanSetting setting : PatchFamily.REEL_DECLUTTER.switches) setting.resetToDefault();
+            Settings.REEL_VIEW_FLOOR.resetToDefault();
+            Settings.REEL_COMMENT_FLOOR.resetToDefault();
+        }
+    }
+
+    @Test
     public void aTopBarColorAloneCountsAsTheTabBarFamilyBeingOn() {
         try {
             String line = PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), false).get(0);

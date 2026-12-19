@@ -19,6 +19,7 @@ import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
+import app.morphe.extension.facebook.reels.ReelLikes;
 import app.morphe.extension.facebook.theme.MaterialYouTheme;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
@@ -706,7 +707,9 @@ public enum PatchFamily {
         // Burn-in guard runs by its list; Stay dim when I tap, Tap the video to bring them back and Smooth fade
         // do nothing with the guard off (#288, #523).
         if (this == REEL_DECLUTTER) {
-            anyOn = Settings.BURN_IN_GUARD.savedValue() != BurnInMode.OFF;
+            anyOn = Settings.BURN_IN_GUARD.savedValue() != BurnInMode.OFF
+                    || ReelLikes.optionalFloor(Settings.REEL_VIEW_FLOOR.savedValue()) > 0
+                    || ReelLikes.optionalFloor(Settings.REEL_COMMENT_FLOOR.savedValue()) > 0;
             for (BooleanSetting setting : switches) {
                 if (setting != Settings.BURN_IN_STAY_DIM && setting != Settings.BURN_IN_TAP_BACK
                         && setting != Settings.BURN_IN_FADE) {
