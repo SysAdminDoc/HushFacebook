@@ -160,7 +160,10 @@ final class ReelButtonRow implements ViewTreeObserver.OnPreDrawListener, View.On
         for (int i = 0; i < footer.getChildCount(); i++) {
             View details = footer.getChildAt(i);
             if (details == column || details.getVisibility() != View.VISIBLE || details.getWidth() < footer.getWidth() / 2) continue;
-            if (details.getTop() > 0) end = Math.min(end, details.getY());
+            if (details.getTop() > 0 || details.getY() > 0 || !(details instanceof ViewGroup)
+                    || details.getHeight() > 0 && details.getHeight() < footer.getHeight()) {
+                end = Math.min(end, details.getY());
+            }
             if (details instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) details;
                 for (int j = 0; j < group.getChildCount(); j++) {

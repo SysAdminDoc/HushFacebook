@@ -199,6 +199,21 @@ public class CleanExitSpotTest {
     }
 
     @Test
+    public void aCaptionPositionedByTranslationAloneKeepsTheButtonsAboveIt() {
+        ComponentHost caption = new ComponentHost(activity);
+        place((ViewGroup) column.getParent(), caption, 0, 0, 945, 309);
+        caption.setTranslationY(920f);
+        layOut();
+        setButtons(true, true);
+        CleanExitSpot.sawPage(page);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        float y = center(button)[1];
+        caption.setTranslationY(860f);
+        page.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals(y - 60f, center(button)[1], 1f);
+    }
+
+    @Test
     public void theRowFollowsTheCaptionOnTheSameDrawAndKeepsItsColorOnTheSide() {
         ComponentHost caption = new ComponentHost(activity);
         place((ViewGroup) column.getParent(), caption, 0, 920, 945, 1229);
