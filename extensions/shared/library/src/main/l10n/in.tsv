@@ -3816,3 +3816,7 @@ Photos saved: %1$d.	Foto tersimpan: %1$d.
 Photos saved: %1$d of %2$d.	Foto tersimpan: %1$d dari %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s
+Story priorities	Prioritas cerita
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Pilih orang atau Halaman dari deretan cerita. Saat dimuat ulang, nomor yang lebih kecil akan muncul lebih dulu.
+Open Home to load some stories, then come back here.	Buka Beranda untuk memuat cerita, lalu kembali ke sini.
+No priority	Tanpa prioritas

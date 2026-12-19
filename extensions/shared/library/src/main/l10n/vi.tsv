@@ -3816,3 +3816,7 @@ Photos saved: %1$d.	Đã lưu ảnh: %1$d.
 Photos saved: %1$d of %2$d.	Đã lưu ảnh: %1$d/%2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Hình: %1$s, %2$s, rồi %3$s
+Story priorities	Ưu tiên tin
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Chọn người hoặc Trang trong khay tin. Lần tải tiếp theo, số nhỏ hơn sẽ hiện trước.
+Open Home to load some stories, then come back here.	Mở Trang chủ để tải tin rồi quay lại đây.
+No priority	Không ưu tiên

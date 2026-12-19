@@ -53,6 +53,7 @@ import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.navigation.MarketplaceOnly;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
+import app.morphe.extension.facebook.stories.StoryPriorities;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -976,6 +977,49 @@ final class FeedPages {
         return forced != null ? forced.contains(PatchFamily.POST_DATES) : PostDates.timesInBuild();
     }
 
+    private static Preference storyPrioritiesRow(HushfacebookPreferenceFragment page, Context context) {
+        Row row = new Row(context);
+        row.setKey("action_story_priorities");
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Story priorities"));
+        row.setSummary(L10n.t("Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads."));
+        row.setOnPreferenceClickListener(ignored -> {
+            showStoryPriorities(page, context);
+            return true;
+        });
+        return row;
+    }
+
+    private static void showStoryPriorities(HushfacebookPreferenceFragment page, Context context) {
+        List<StoryPriorities.Choice> choices = StoryPriorities.choices();
+        AlertDialog.Builder list = new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Story priorities"))
+                .setNegativeButton(L10n.t("Done"), null);
+        if (choices.isEmpty()) {
+            page.show(list.setMessage(L10n.t("Open Home to load some stories, then come back here.")));
+            return;
+        }
+        String[] labels = new String[choices.size()];
+        for (int i = 0; i < labels.length; i++) {
+            StoryPriorities.Choice choice = choices.get(i);
+            labels[i] = choice.ranked() ? choice.number + "   " + choice.label : choice.label;
+        }
+        page.show(list.setItems(labels, (dialog, index) -> {
+            StoryPriorities.Choice choice = choices.get(index);
+            String[] numbers = new String[11];
+            numbers[0] = L10n.t("No priority");
+            for (int i = 1; i <= 10; i++) numbers[i] = String.valueOf(i);
+            page.show(new AlertDialog.Builder(context)
+                    .setTitle(choice.label)
+                    .setSingleChoiceItems(numbers, choice.ranked() ? choice.number : 5, null)
+                    .setPositiveButton(L10n.t("Save"), (shown, button) -> {
+                        choice.save(((AlertDialog) shown).getListView().getCheckedItemPosition());
+                        showStoryPriorities(page, context);
+                    })
+                    .setNegativeButton(L10n.t("Cancel"), (shown, button) -> showStoryPriorities(page, context)));
+        }));
+    }
+
     /** Whether [build] boxes story names: Show full post text with its story-name hook in (#490). */
     private static boolean storyNamesBoxed(Set<PatchFamily> build) {
         return build.contains(PatchFamily.FULL_POST_TEXT) && VideoPages.storyNamesInBuild();
@@ -1023,6 +1067,7 @@ final class FeedPages {
                 stories.addPreference(toggle(context, Settings.HIDE_SEEN_STORIES,
                         L10n.t("Stories you've already watched leave the Stories tray until there's a new one. Applies when "
                                 + "Facebook next loads the tray.")));
+                stories.addPreference(storyPrioritiesRow(page, context));
                 // Kept, but after the ones you haven't watched (#489).
                 stories.addPreference(toggle(context, Settings.SEEN_STORIES_LAST,
                         L10n.t("Stories you've already watched move to the end of the Stories tray, after the ones you "

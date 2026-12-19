@@ -3816,3 +3816,7 @@ Photos saved: %1$d.	บันทึกรูปแล้ว: %1$d รูป
 Photos saved: %1$d of %2$d.	บันทึกรูปแล้ว: %1$d จาก %2$d รูป
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	ภาพ: %1$s, %2$s แล้ว %3$s
+Story priorities	ลำดับความสำคัญของสตอรี่
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	เลือกคนหรือเพจจากแถบสตอรี่ เมื่อโหลดครั้งถัดไป หมายเลขที่น้อยกว่าจะแสดงก่อน
+Open Home to load some stories, then come back here.	เปิดหน้าหลักเพื่อโหลดสตอรี่ แล้วกลับมาที่นี่
+No priority	ไม่กำหนดลำดับ

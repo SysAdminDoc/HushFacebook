@@ -3820,3 +3820,7 @@ Photos saved: %1$d.	已儲存相片：%1$d 張。
 Photos saved: %1$d of %2$d.	已儲存相片：%1$d/%2$d 張。
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	圖片：%1$s，%2$s，然後 %3$s
+Story priorities	限時動態優先順序
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	在限時動態列中選擇用戶或粉絲專頁。下次載入時，數字越小越靠前。
+Open Home to load some stories, then come back here.	請先開啟首頁載入限時動態，再回到這裡。
+No priority	無優先順序

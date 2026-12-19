@@ -3816,3 +3816,7 @@ Photos saved: %1$d.	Gespeicherte Fotos: %1$d.
 Photos saved: %1$d of %2$d.	Gespeicherte Fotos: %1$d von %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Bild: %1$s, %2$s, dann %3$s
+Story priorities	Priorität von Storys
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Wähle Personen oder Seiten aus der Story-Leiste. Beim nächsten Laden stehen niedrigere Zahlen weiter vorn.
+Open Home to load some stories, then come back here.	Öffne die Startseite, um Storys zu laden, und komm dann hierher zurück.
+No priority	Keine Priorität

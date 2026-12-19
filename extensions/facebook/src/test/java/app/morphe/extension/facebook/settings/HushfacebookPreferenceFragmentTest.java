@@ -1088,6 +1088,29 @@ public class HushfacebookPreferenceFragmentTest {
         }
     }
 
+    @Test
+    public void storyPrioritiesOpenOnlyWhenTheTrayPatchIsInstalled() {
+        PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertEquals(-1, indexOfKey(rowsOf(controller), "action_story_priorities"));
+        }
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SUGGESTED_STORIES);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            int index = indexOfKey(rows, "action_story_priorities");
+            assertTrue("missing story priorities", index >= 0);
+            Preference row = rows.get(index);
+            assertEquals("Story priorities", row.getTitle());
+            ShadowAlertDialog.reset();
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("an empty tray should explain how to fill the list", dialog);
+            controller.recreate();
+            ShadowLooper.idleMainLooper();
+            assertFalse(dialog.isShowing());
+        }
+    }
+
     /**
      * 3-dot menu items to hide sits on News feed only in a build with Post menu items. Its list
      * offers the common rows by their names, Save keeps the ticks and the summary names them, and

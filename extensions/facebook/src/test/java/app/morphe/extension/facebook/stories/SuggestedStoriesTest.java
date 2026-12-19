@@ -826,6 +826,68 @@ public class SuggestedStoriesTest {
         assertTrue(counterLine(), counterLine().contains("Removed: " + SuggestedStories.SEEN + " 2."));
     }
 
+    /** #736: sort other people's story slots, never the viewer's own tile or a card in the row. */
+    @Test
+    public void prioritiesArePerAccountStableAndAppliedInsideEachSeenGroup() {
+        android.content.SharedPreferences ranks = org.robolectric.RuntimeEnvironment.getApplication()
+                .getSharedPreferences("hushfacebook_story_priorities_" + SuggestedStoriesForTests.VIEWER, 0);
+        Bucket mine = Bucket.of(Type.STORY).postedBy(SuggestedStoriesForTests.VIEWER).named("Me");
+        Bucket unranked = Bucket.of(Type.STORY).postedBy("100004").named("Pat");
+        Bucket first = Bucket.of(Type.PAGE_STORY).postedBy("100002").named("Lee");
+        Bucket last = Bucket.of(Type.STORY).postedBy("100003").named("Pat");
+        Bucket tie = Bucket.of(Type.STORY).postedBy("100005").named("Kim");
+        Bucket card = Bucket.of(Type.ADD_TO_STORY).postedBy("100002");
+        Bucket seen = Bucket.of(Type.STORY).postedBy("100006").named("Casey").watched();
+        List<Bucket> tray = Arrays.asList(mine, unranked, card, last, seen, first, tie);
+        try {
+            assertSame(tray, SuggestedStoriesForTests.keptBuckets(tray));
+            ranks.edit().putString("100002", "1\nLee").putString("100003", "10\nPat")
+                    .putString("100005", "1\nKim").putString("100006", "1\nCasey").apply();
+            List<Bucket> ordered = Arrays.asList(mine, seen, card, first, tie, last, unranked);
+            assertEquals(ordered, SuggestedStoriesForTests.keptBuckets(tray));
+            assertSame(ordered, SuggestedStoriesForTests.keptBuckets(ordered));
+            Settings.SEEN_STORIES_LAST.save(true);
+            assertEquals(Arrays.asList(mine, first, card, tie, last, unranked, seen),
+                    SuggestedStoriesForTests.keptBuckets(tray));
+            Settings.HIDE_SEEN_STORIES.save(true);
+            assertEquals(Arrays.asList(mine, first, card, tie, last, unranked),
+                    SuggestedStoriesForTests.keptBuckets(tray));
+            Settings.SEEN_STORIES_LAST.save(false);
+            Settings.HIDE_SEEN_STORIES.save(false);
+            SuggestedStoriesForTests.viewer = "100009";
+            assertSame(tray, SuggestedStoriesForTests.keptBuckets(tray));
+            SuggestedStoriesForTests.viewer = SuggestedStoriesForTests.VIEWER;
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertSame(tray, SuggestedStoriesForTests.keptBuckets(tray));
+        } finally {
+            ranks.edit().clear().apply();
+        }
+    }
+
+    @Test
+    public void thePickerSavesChangesAndRemovesOnlyTheChosenOwner() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        String viewer = "100014";
+        SuggestedStoriesForTests.viewer = viewer;
+        Bucket a = Bucket.of(Type.STORY).postedBy("101000").named("Mary");
+        Bucket b = Bucket.of(Type.STORY).postedBy("101001").named("Mary");
+        List<Bucket> tray = Arrays.asList(a, b);
+        assertSame(tray, SuggestedStoriesForTests.keptBuckets(tray));
+        List<StoryPriorities.Choice> choices = new StoryPriorities(context, viewer).people();
+        assertEquals(2, choices.size());
+        assertFalse(choices.get(0).label.equals(choices.get(1).label));
+        choices.get(1).save(10);
+        assertEquals(Arrays.asList(b, a), SuggestedStoriesForTests.keptBuckets(tray));
+        choices = new StoryPriorities(context, viewer).people();
+        assertEquals(10, choices.get(0).number);
+        choices.get(0).save(1);
+        choices = new StoryPriorities(context, viewer).people();
+        assertEquals(1, choices.get(0).number);
+        choices.get(0).save(0);
+        assertSame(tray, SuggestedStoriesForTests.keptBuckets(tray));
+        assertFalse(new StoryPriorities(context, viewer).people().get(0).ranked());
+    }
+
     /**
      * Issue #489: with Move seen stories to the end on, the stories you've watched follow the ones you
      * haven't, each group in Facebook's order, and nothing leaves. The Add to story tiles and the cards

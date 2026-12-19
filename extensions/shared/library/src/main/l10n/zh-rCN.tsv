@@ -3811,3 +3811,7 @@ Photos saved: %1$d.	已保存照片：%1$d 张。
 Photos saved: %1$d of %2$d.	已保存照片：%1$d/%2$d 张。
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	图片：%1$s，%2$s，然后 %3$s
+Story priorities	快拍优先级
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	在快拍栏中选择用户或公共主页。下次加载时，数字越小越靠前。
+Open Home to load some stories, then come back here.	请先打开首页加载快拍，然后返回这里。
+No priority	无优先级

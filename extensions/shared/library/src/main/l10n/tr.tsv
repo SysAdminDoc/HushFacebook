@@ -3816,3 +3816,7 @@ Photos saved: %1$d.	Kaydedilen fotoğraf: %1$d.
 Photos saved: %1$d of %2$d.	Kaydedilen fotoğraf: %1$d / %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
+Story priorities	Hikaye öncelikleri
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Hikaye çubuğundan kişi veya Sayfa seç. Bir sonraki yüklemede küçük numaralar önce görünür.
+Open Home to load some stories, then come back here.	Hikayeleri yüklemek için Ana Sayfa’yı aç, sonra buraya dön.
+No priority	Öncelik yok

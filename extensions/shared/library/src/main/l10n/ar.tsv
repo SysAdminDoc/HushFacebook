@@ -2908,3 +2908,7 @@ Photos saved: %1$d.	الصور المحفوظة: %1$d.
 Photos saved: %1$d of %2$d.	الصور المحفوظة: %1$d من %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	صورة: %1$s، %2$s، ثم %3$s
+Story priorities	أولويات القصص
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	اختر أشخاصًا أو صفحات من شريط القصص. تظهر الأرقام الأصغر أولًا عند تحميل الشريط من جديد.
+Open Home to load some stories, then come back here.	افتح الصفحة الرئيسية لتحميل بعض القصص، ثم عد إلى هنا.
+No priority	بلا أولوية

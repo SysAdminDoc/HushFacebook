@@ -3816,3 +3816,7 @@ Photos saved: %1$d.	Запазени снимки: %1$d.
 Photos saved: %1$d of %2$d.	Запазени снимки: %1$d от %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Изображение: %1$s, %2$s, след това %3$s
+Story priorities	Приоритет на историите
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Избери хора или страници от лентата с истории. При следващото зареждане по-малките числа са първи.
+Open Home to load some stories, then come back here.	Отвори началната страница, за да заредиш истории, и се върни тук.
+No priority	Без приоритет
