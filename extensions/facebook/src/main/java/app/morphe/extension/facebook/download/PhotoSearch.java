@@ -123,6 +123,10 @@ public final class PhotoSearch {
         }
     }
 
+    boolean matches(@Nullable String id) {
+        return id != null && id.equals(videoId);
+    }
+
     private boolean current() {
         try {
             Activity activity = screen.get();

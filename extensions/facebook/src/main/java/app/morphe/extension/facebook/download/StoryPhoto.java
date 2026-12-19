@@ -64,7 +64,32 @@ public final class StoryPhoto {
      */
     private static final List<WeakReference<Object>> OFFERED = new ArrayList<>();
 
-    private static final List<WeakReference<Object>> LENS = new ArrayList<>();
+    // The builder asks for the title and immediately hands back the new item on the same thread.
+    private static final ThreadLocal<LensRow> pending = new ThreadLocal<>();
+    private static final List<LensRow> lensRows = new ArrayList<>();
+
+    private static final class LensRow {
+        final WeakReference<Activity> screen;
+        final WeakReference<Object> media;
+        final String photo;
+        final PhotoSearch video;
+        WeakReference<Object> item;
+
+        LensRow(Activity screen, Object media, String photo, PhotoSearch video) {
+            this.screen = new WeakReference<>(screen);
+            this.media = new WeakReference<>(media);
+            this.photo = photo;
+            this.video = video;
+        }
+    }
+
+    private static synchronized LensRow lensRow(Object item) {
+        if (item == null) return null;
+        for (LensRow row : lensRows) {
+            if (row.item.get() == item) return row;
+        }
+        return null;
+    }
 
     /** Read the card's cached media only. A video cover or the author's avatar is never a frame. */
     static Object lensMedia(Object card) {
@@ -73,19 +98,25 @@ public final class StoryPhoto {
             if (!PostDetails.isLiveTree(tree)) continue;
             if (PhotoSearch.restricted(tree)) return null;
             if (!PhotoSearch.permitted(tree)) continue;
-            boolean video = PostDetails.string(tree, VideoMenuItem.PLAYABLE_URL) != null;
-            if (video ? PostDetails.string(tree, PostDetails.ID) == null : lensUrl(tree) == null) continue;
+            if (lensPhoto(card, tree) == null && (PostDetails.string(tree, VideoMenuItem.PLAYABLE_URL) == null
+                    || PostDetails.string(tree, PostDetails.ID) == null)) continue;
             if (selected != null && selected != tree) return null;
             selected = tree;
         }
         return selected;
     }
 
-    private static String lensUrl(Object media) {
-        return PostDetails.string(PostDetails.tree(media, STORIES_PHOTO_URI), URI);
+    private static String lensPhoto(Object card, Object media) {
+        String url = PostDetails.string(PostDetails.tree(media, STORIES_PHOTO_URI), URI);
+        if (url == null || url.trim().isEmpty()) return null;
+        // Music can turn the original picture into a playable video. Ordinary videos
+        // may carry a cover in the same field, so require the card's photo marker.
+        return PostDetails.string(media, VideoMenuItem.PLAYABLE_URL) == null
+                || madeFromPhoto(PostDetails.treesIn(card)) ? url : null;
     }
 
     public static String lensTitle(Object card) {
+        pending.remove();
         try {
             if (!PhotoSearch.lensEnabled()) return null;
             Activity screen = Utils.getActivity();
@@ -93,31 +124,39 @@ public final class StoryPhoto {
             media(card);
             Object media = lensMedia(card);
             if (media == null) return null;
-            if (PostDetails.string(media, VideoMenuItem.PLAYABLE_URL) != null
-                && PhotoSearch.forReel(screen, PostDetails.string(media, PostDetails.ID)) == null) return null;
-            return PhotoSearch.label();
+            String photo = lensPhoto(card, media);
+            PhotoSearch video = photo == null ? PhotoSearch.forReel(screen, PostDetails.string(media, PostDetails.ID)) : null;
+            if (photo == null && video == null) return null;
+            String title = PhotoSearch.label();
+            pending.set(new LensRow(screen, media, photo, video));
+            return title;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story text row", failure);
             return null;
         }
     }
 
-    public static void lensOffered(Object item) {
-        remember(LENS, item);
+    public static synchronized void lensOffered(Object item) {
+        LensRow row = pending.get();
+        pending.remove();
+        if (row == null || item == null) return;
+        lensRows.removeIf(old -> old.item.get() == null || old.item.get() == item);
+        row.item = new WeakReference<>(item);
+        lensRows.add(row);
     }
 
     static boolean lensTapped(Context context, Object card, Object item) {
-        if (!contains(LENS, item)) return false;
+        LensRow row = lensRow(item);
+        if (row == null) return false;
         try {
             Activity screen = QualityChooser.activityOf(context);
             if (!PhotoSearch.safe(screen)) return true;
             Object media = lensMedia(card);
-            if (media == null) return true;
-            if (PostDetails.string(media, VideoMenuItem.PLAYABLE_URL) == null) {
-                PhotoSearch.lensPhoto(screen, lensUrl(media));
-            } else {
-                PhotoSearch row = PhotoSearch.forReel(screen, PostDetails.string(media, PostDetails.ID));
-                if (row != null) row.run();
+            if (screen != row.screen.get() || media == null || media != row.media.get()) return true;
+            if (row.photo != null) {
+                if (row.photo.equals(lensPhoto(card, media))) PhotoSearch.lensPhoto(screen, row.photo);
+            } else if (lensPhoto(card, media) == null && row.video.matches(PostDetails.string(media, PostDetails.ID))) {
+                row.video.run();
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, "story text tap", failure);
@@ -238,7 +277,7 @@ public final class StoryPhoto {
      * so a story's menu never loses it with Facebook's Save (#475).
      */
     public static boolean isOffered(Object item) {
-        return contains(OFFERED, item) || contains(LENS, item);
+        return contains(OFFERED, item) || lensRow(item) != null;
     }
 
     private static boolean contains(List<WeakReference<Object>> rows, Object item) {

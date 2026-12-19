@@ -62,6 +62,16 @@ public class StoryPhotoTest {
     }
 
     @Test
+    public void copyTextRecognizesTheOriginalStoryPhotoWithMusicButNeverAVideoCover() {
+        TreeJNI music = new TreeJNI().holding("is_public", true)
+                .with("playable_url", VIDEO).with("stories_photo_uri", image(PHOTO));
+        assertEquals(music, StoryPhoto.lensMedia(new Card(story(), music)));
+        assertNull(StoryPhoto.lensMedia(new Card(crossPost(), music)));
+        music.holding("is_view_once", true);
+        assertNull(StoryPhoto.lensMedia(new Card(story(), music)));
+    }
+
+    @Test
     public void theTextRowUsesOnlyTheCurrentCardsEligibleMedia() {
         TreeJNI photo = new TreeJNI().with("stories_photo_uri", image(PHOTO));
         Card card = new Card(story(), photo);

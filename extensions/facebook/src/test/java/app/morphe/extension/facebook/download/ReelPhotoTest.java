@@ -154,6 +154,29 @@ public class ReelPhotoTest {
     }
 
     @Test
+    public void aStoryMenuCannotCopyTheVideoOnItsReplacementCard() {
+        Settings.COPY_TEXT_LENS.save(true);
+        Utils.setActivity(activity);
+        ShownTexture texture = new ShownTexture(activity, picture());
+        show(texture, 720, 960);
+        ResumePlaybackForTests.Player player = ResumePlaybackForTests.playingOn(VIDEO_ID, texture, false);
+        class Card {
+            final com.facebook.graphservice.tree.TreeJNI media =
+                    new com.facebook.graphservice.tree.TreeJNI().holding("is_public", true)
+                            .with("id", VIDEO_ID).with("playable_url", "https://video.xx.fbcdn.net/v/t42/clip.mp4");
+        }
+        Card card = new Card();
+        assertNotNull(StoryPhoto.lensTitle(card));
+        Object item = new Object();
+        StoryPhoto.lensOffered(item);
+        card.media.with("id", "next");
+        player.params.id = "next";
+        assertTrue(StoryPhoto.lensTapped(activity, card, item));
+        idle();
+        assertTrue("the old menu started a copy for the new player", workers.isEmpty());
+    }
+
+    @Test
     public void copyTextHandsOnlyTheSelectedFrameToTheChooserAndNeverAStaleOrSecureSurface() throws Exception {
         Settings.COPY_TEXT_LENS.save(true);
         Bitmap source = picture();
