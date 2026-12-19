@@ -392,14 +392,87 @@ public class AlbumPagesTest {
         assertEquals("an empty page ends the paging", 2, client.requests.size());
     }
 
-    /** The end of an album's saves says how many the saves themselves took, and nothing for none. */
+    /**
+     * #702: a post's 24 photos say once that they're saving, once why the first one failed, and
+     * then how many were saved. Two toasts per photo outran the five Android keeps for an app, so
+     * the count at the end never showed.
+     */
+    @Test
+    public void aBatchOfPhotosSaysItsStartOneFailureAndItsCount() throws InterruptedException {
+        FbFragmentActivity screen = Robolectric.buildActivity(FbFragmentActivity.class).setup().get();
+        List<Photo> photos = new ArrayList<>();
+        for (int i = 1; i <= 24; i++) photos.add(new Photo(PhotoMenuItemForTests.image(i), PostDetails.NONE));
+
+        Thread saves = PhotoMenuItem.tap(screen, photos);
+        assertNotNull("the saves didn't start", saves);
+        saves.join(20_000);
+        waitFor(() -> saved.size() == 24 && MediaDownload.savesInFlight() == 0, "the 24 photos didn't all end");
+        assertEquals("the count didn't come last", "Photos saved: 0 of 24.", ShadowToast.getTextOfLatestToast());
+        assertTrue("the start didn't say how many it saves", ShadowToast.showedToast("Saving 24 photos..."));
+        assertFalse("a photo said it was saving on its own", ShadowToast.showedToast("Saving...")
+                || ShadowToast.showedToast("Saving... Cancel it in Hushfacebook Downloads."));
+        assertEquals("more toasts than the start, one failure and the count", 3, ShadowToast.shownToastCount());
+    }
+
+    /** #702: a batch whose photos all save ends on the count alone, after the start. */
+    @Test
+    public void aBatchOfPhotosThatAllSaveSaysItsStartAndItsCount() throws InterruptedException {
+        MediaDownload.photoJobsForTests = url -> (writer, progress) -> Downloader.Result.ok("image/jpeg");
+        try {
+            FbFragmentActivity screen = Robolectric.buildActivity(FbFragmentActivity.class).setup().get();
+            List<Photo> photos = new ArrayList<>();
+            for (int i = 1; i <= 24; i++) photos.add(new Photo(PhotoMenuItemForTests.image(i), PostDetails.NONE));
+
+            Thread saves = PhotoMenuItem.tap(screen, photos);
+            assertNotNull("the saves didn't start", saves);
+            saves.join(20_000);
+            waitFor(() -> saved.size() == 24 && MediaDownload.savesInFlight() == 0, "the 24 photos didn't all end");
+            assertEquals("the count didn't come last", "Photos saved: 24.", ShadowToast.getTextOfLatestToast());
+            assertTrue(ShadowToast.showedToast("Saving 24 photos..."));
+            assertEquals("a photo toasted on its own", 2, ShadowToast.shownToastCount());
+        } finally {
+            MediaDownload.photoJobsForTests = null;
+        }
+    }
+
+    @Test
+    public void aSuccessfulBatchHonorsQuietSaves() throws InterruptedException {
+        Settings.DOWNLOAD_QUIET.save(true);
+        MediaDownload.photoJobsForTests = url -> (writer, progress) -> Downloader.Result.ok("image/jpeg");
+        try {
+            FbFragmentActivity screen = Robolectric.buildActivity(FbFragmentActivity.class).setup().get();
+            Thread saves = PhotoMenuItem.tap(screen, photos(1, 3));
+            assertNotNull(saves);
+            saves.join(20_000);
+            waitFor(() -> saved.size() == 3 && MediaDownload.savesInFlight() == 0, "the 3 photos didn't all end");
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(0, ShadowToast.shownToastCount());
+        } finally {
+            Settings.DOWNLOAD_QUIET.resetToDefault();
+            MediaDownload.photoJobsForTests = null;
+        }
+    }
+
+    /** A single photo isn't a batch: it says it's saving and where it went, as before. */
+    @Test
+    public void aSinglePhotoStillSpeaksForItself() throws InterruptedException {
+        Thread saves = MediaDownload.savePhotos(context, Collections.singletonList(PhotoMenuItemForTests.image(1)),
+                Collections.singletonList(PostDetails.NONE));
+        assertNotNull(saves);
+        saves.join(20_000);
+        waitFor(() -> saved.size() == 1 && MediaDownload.savesInFlight() == 0, "the photo didn't end");
+        assertTrue("the photo didn't say it was saving", ShadowToast.showedToast("Saving...")
+                || ShadowToast.showedToast("Saving... Cancel it in Hushfacebook Downloads."));
+        assertFalse("a single photo said a batch's count", ShadowToast.getTextOfLatestToast().startsWith("Photos saved"));
+        assertEquals(2, ShadowToast.shownToastCount());
+    }
+
+    /** The end of an album's saves goes in the report, and the batch's own end says the count. */
     @Test
     public void theEndSaysHowManyPhotosWereSaved() throws InterruptedException {
-        AlbumPages.savesEnded(context, 23, 24);
-        AlbumPages.savesEnded(context, 0, 24);
+        AlbumPages.savesEnded(23, 24);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertTrue(ShadowToast.showedToast("Photos saved: 23."));
-        assertEquals("a count of none said something", 1, ShadowToast.shownToastCount());
+        assertEquals("the report's note toasted", 0, ShadowToast.shownToastCount());
 
         // Every save here is refused, and the chain still reports its count once, when the last ends.
         CountDownLatch ended = new CountDownLatch(1);
@@ -418,5 +491,7 @@ public class AlbumPagesTest {
         assertEquals(0, count.get());
         assertEquals(1, calls.get());
         assertEquals(2, saved.size());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Photos saved: 0 of 2.", ShadowToast.getTextOfLatestToast());
     }
 }

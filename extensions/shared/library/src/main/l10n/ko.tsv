@@ -3813,5 +3813,6 @@ Saving the %1$d photos Facebook sent with the post.	게시물과 함께 온 사�
 Saving %1$d photos...	사진 %1$d장 저장 중…
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	저장한 사진: %1$d장
+Photos saved: %1$d of %2$d.	저장한 사진: %2$d장 중 %1$d장
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	그림: %1$s, %2$s, 그다음 %3$s

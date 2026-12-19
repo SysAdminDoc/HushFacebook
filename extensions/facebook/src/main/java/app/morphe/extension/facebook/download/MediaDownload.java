@@ -358,10 +358,13 @@ public final class MediaDownload {
     /**
      * The save a turn started: its worker, its number for Cancel, and how it ended. A reel queue's
      * turn has no [postCancelled]. A turn of {@link #savePost} has one, which a cancelled save sets
-     * so the rest of that post stays unsaved.
+     * so the rest of that post stays unsaved. A turn of a photo batch ({@link #savePhotos} with more
+     * than one photo) also has [batchFailure], shared by the batch, which the first failure that
+     * toasts sets so the rest stay quiet (#702).
      */
     static final class Turn {
         final AtomicBoolean postCancelled;
+        final AtomicBoolean batchFailure;
         volatile Thread worker;
         volatile int saveId = -1;
         volatile Downloader.Status ended;
@@ -372,7 +375,20 @@ public final class MediaDownload {
         }
 
         Turn(AtomicBoolean postCancelled) {
+            this(postCancelled, null);
+        }
+
+        Turn(AtomicBoolean postCancelled, AtomicBoolean batchFailure) {
             this.postCancelled = postCancelled;
+            this.batchFailure = batchFailure;
+        }
+
+        /**
+         * Whether a failure of this turn's save toasts: always outside a batch, and only the batch's
+         * first in one, so a batch that fails every photo still ends on its count.
+         */
+        boolean saysFailure() {
+            return batchFailure == null || batchFailure.compareAndSet(false, true);
         }
     }
 
@@ -585,8 +601,12 @@ public final class MediaDownload {
 
     /**
      * As above, handing [ended], when it isn't null, how many of the photos were saved once the last
-     * save ends, so an album's saves can say how many they took (#702). It isn't called when the
-     * saves are interrupted.
+     * save ends (#702). It isn't called when the saves are interrupted.
+     *
+     * <p>More than one photo saves as a batch: no photo toasts as it starts or ends, only the
+     * batch's first failure says why, and the end says how many were saved unless a quiet batch succeeded. The caller says
+     * the batch is starting. A toast per photo's start and end outran the five Android keeps, so
+     * an album's 24 photos never showed their count (#702).
      */
     static Thread savePhotos(Context context, List<String> urls, List<PostDetails> details,
                              java.util.function.IntConsumer ended) {
@@ -602,6 +622,7 @@ public final class MediaDownload {
         Context safe = ready(context);
         if (safe == null) return null;
         int count = usable.size();
+        boolean quiet = quietSaves();
         info(() -> "saving " + count + " photo(s) of a post, one after another");
         Reservation first = reserveNow();
         if (first == null) return null;
@@ -610,6 +631,8 @@ public final class MediaDownload {
             Thread chain = thread(() -> {
                 Reservation pending = first;
                 AtomicBoolean batchCancelled = new AtomicBoolean();
+                AtomicBoolean batchFailure = count > 1 ? new AtomicBoolean() : null;
+                java.util.function.Function<String, Job> forced = photoJobsForTests;
                 int saved = 0;
                 try {
                     for (int i : usable) {
@@ -618,11 +641,13 @@ public final class MediaDownload {
                             PostDetails known = i < details.size() ? details.get(i) : PostDetails.NONE;
                             if (pending == null) pending = awaitReservation();
                             if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-                            Job job = fileJob(safe, urls.get(i), Downloader.Kind.IMAGE);
+                            Job job = forced != null ? forced.apply(urls.get(i))
+                                : fileJob(safe, urls.get(i), Downloader.Kind.IMAGE);
                             Reservation owned = pending;
                             pending = null;
-                            // A turn with the batch's flag records how the save ended and toasts as before.
-                            Turn turn = new Turn(batchCancelled);
+                            // A turn with the batch's flags records how the save ended; a lone photo
+                            // toasts as before.
+                            Turn turn = new Turn(batchCancelled, batchFailure);
                             startReserved(safe, false, known, job, owned, batchCancelled, turn).join();
                             if (turn.ended == Downloader.Status.OK) saved++;
                         } catch (InterruptedException stop) {
@@ -637,6 +662,7 @@ public final class MediaDownload {
                             failure(() -> "a photo of the post could not start", t);
                         }
                     }
+                    if (count > 1 && (!quiet || saved < count)) photosSaved(safe, saved, count);
                     if (ended != null) ended.accept(saved);
                 } finally {
                     if (pending != null) pending.close();
@@ -650,6 +676,21 @@ public final class MediaDownload {
         } finally {
             if (!started) first.close();
         }
+    }
+
+    /** A test's stand-in for each photo's download. Never set on a phone. */
+    static volatile java.util.function.Function<String, Job> photoJobsForTests;
+
+    /**
+     * The end of a photo batch: how many of its [count] photos were saved, none included, since
+     * the photos themselves stay quiet (#702).
+     */
+    static void photosSaved(Context application, int saved, int count) {
+        info(() -> "a batch of photos ended: " + saved + " of " + count + " saved");
+        // Worded so one photo reads as well as many.
+        Feedback.show(application, saved == count
+            ? L10n.f(application, "Photos saved: %1$d.", saved)
+            : L10n.f(application, "Photos saved: %1$d of %2$d.", saved, count), saved < count);
     }
 
     // ---------------------------------------------------------------- internals
@@ -1502,12 +1543,18 @@ public final class MediaDownload {
             // the rest, and a toast per reel would bury the screen for a long queue. A post's saves
             // have no card, so they speak as an album's photos do.
             final boolean queued = turn != null && turn.postCancelled == null;
-            final boolean hushed = quiet || queued;
+            // A photo of a batch speaks only through the batch's start and count, and its first
+            // failure: two toasts per photo outran the five Android keeps, and the count never
+            // showed (#702).
+            final boolean batched = turn != null && turn.batchFailure != null;
+            final boolean hushed = quiet || queued || batched;
             // With no notification to cancel it from, the list of saves in the settings is the only way
             // to stop it, so the start says where that is, for long enough to read. A queue turn's start
             // says nothing: the reel said "Added to the queue" when it was tapped.
             if (queued) {
                 info(() -> "a queued reel's turn: no toast as it starts");
+            } else if (batched) {
+                info(() -> "a photo of a batch: no toast as it starts or ends, unless it's the first to fail");
             } else if (quiet) {
                 info(() -> "quiet saves: no toast as the save starts or ends, unless it fails");
             } else if (save.manager != null) {
@@ -1543,14 +1590,16 @@ public final class MediaDownload {
                         if (endToast(hushed, failed, true, carded)) {
                             Feedback.show(application, refusedMessage(application, carded), true);
                         }
-                    } else if (endToast(hushed, failed, false, carded)) {
+                    } else if (endToast(hushed, failed, false, carded) && (!failed || turn == null || turn.saysFailure())) {
                         Feedback.show(application, text, failed);
                     }
                 } catch (Throwable t) {
                     // Nothing can leave this thread. Facebook installs its own handler for uncaught
                     // exceptions and reports them as its own crashes.
                     failure(() -> "the save failed", t);
-                    Feedback.show(application, L10n.t(application, "Download failed. Try again in a moment."), true);
+                    if (turn == null || turn.saysFailure()) {
+                        Feedback.show(application, L10n.t(application, "Download failed. Try again in a moment."), true);
+                    }
                 } finally {
                     try {
                         save.end();

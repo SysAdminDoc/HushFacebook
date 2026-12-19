@@ -2905,5 +2905,6 @@ Saving the %1$d photos Facebook sent with the post.	جارٍ حفظ %1$d صور 
 Saving %1$d photos...	جارٍ حفظ %1$d صورة...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	الصور المحفوظة: %1$d.
+Photos saved: %1$d of %2$d.	الصور المحفوظة: %1$d من %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	صورة: %1$s، %2$s، ثم %3$s

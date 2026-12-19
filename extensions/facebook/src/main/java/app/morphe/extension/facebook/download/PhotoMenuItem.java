@@ -236,6 +236,9 @@ public final class PhotoMenuItem {
                 // Facebook didn't say how many the album holds, so say how many this save takes.
                 Feedback.show(application, L10n.f(application,
                     "Saving the %1$d photos Facebook sent with the post.", photos.size()), true);
+            } else if (photos.size() > 1 && !MediaDownload.quietSaves()) {
+                // The photos save as one batch with no toast of their own, so its start is said here (#702).
+                Feedback.show(application, L10n.f(application, "Saving %1$d photos...", photos.size()), false);
             }
             return saves;
         } catch (Throwable t) {

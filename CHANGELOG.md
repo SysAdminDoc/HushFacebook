@@ -56,6 +56,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 ### Fixed
 
 * With `Feed behind the status bar` on, the color behind the clock comes back as the solid Home header slides into view. A fixed header and see-through bars keep their own look. (Discussion #674)
+* When you save several photos, one message gives you the final count. Android used to drop it after showing a message for each photo. (#702)
 * With `Picture-in-picture` on, a reel that Facebook's Reels viewer opens without its usual details, as a reel shared in a group can be, floats in the window when you leave Facebook too. Facebook turned the window off for those, so they just stopped. (#715)
 * `Export settings` and `Import settings` open the file picker on a Root Mount install. That kind of install keeps Facebook's own app manifest, which doesn't have the screen the two rows opened the picker from, so they only said they couldn't open the file picker. (#743)
 * A video saved below the quality you picked says so when it's done, with both qualities, like "Saved at 360p, not 1080p". Before, a reel whose player had no better copy to offer saved its 360p file and said only "Saved to", and other saves that fell short just said "in lower quality". The diagnostic report also notes when a reel had nothing but its single file to save, and why a save that tried the better tracks fell back. (#747)

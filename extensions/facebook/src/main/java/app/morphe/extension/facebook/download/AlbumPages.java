@@ -184,7 +184,9 @@ final class AlbumPages {
             Pager pager = pagerFor(album, context);
             if (pager == null) return null;
             int wanted = Math.min(album.size() + album.notSent, PhotoMenuItem.MAX_PHOTOS);
-            Feedback.show(application, L10n.f(application, "Saving %1$d photos...", wanted), false);
+            if (!MediaDownload.quietSaves()) {
+                Feedback.show(application, L10n.f(application, "Saving %1$d photos...", wanted), false);
+            }
             Thread worker = new Thread(() -> fetchAndSave(application, album, pager, wanted), "hushfacebook-album-pages");
             worker.setDaemon(true);
             worker.setPriority(Thread.NORM_PRIORITY - 1);
@@ -216,7 +218,7 @@ final class AlbumPages {
                 details.add(photo.details);
             }
             int asked = photos.size();
-            Thread saves = MediaDownload.savePhotos(application, urls, details, saved -> savesEnded(application, saved, asked));
+            Thread saves = MediaDownload.savePhotos(application, urls, details, saved -> savesEnded(saved, asked));
             if (saves == null) {
                 Feedback.show(application, L10n.t(application, "Couldn't save the photos. Try again in a moment."), true);
             }
@@ -229,15 +231,13 @@ final class AlbumPages {
     }
 
     /**
-     * Says how many of an album's [asked] photos were saved once the last save ends: the count the
-     * saves themselves report, so a photo that failed isn't counted. Nothing when none was, since
-     * each failed save already said why.
+     * Notes in the report how many of an album's [asked] photos were saved once the last save ends:
+     * the count the saves themselves report, so a photo that failed isn't counted. The batch's own
+     * end says it on screen ({@link MediaDownload#photosSaved}, #702).
      */
-    static void savesEnded(Context application, int saved, int asked) {
+    static void savesEnded(int saved, int asked) {
         Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE,
             () -> "an album's saves ended: " + saved + " of " + asked + " saved");
-        // Worded so one photo reads as well as many.
-        if (saved > 0) Feedback.show(application, L10n.f(application, "Photos saved: %1$d.", saved), false);
     }
 
     /** Whether Facebook is off the screen, where the paging stops. */

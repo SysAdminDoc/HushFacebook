@@ -3813,5 +3813,6 @@ Saving the %1$d photos Facebook sent with the post.	Salvo le %1$d foto arrivate 
 Saving %1$d photos...	Salvataggio di %1$d foto...
 # context: toast when an album's saves end, with how many photos were actually saved (#702)
 Photos saved: %1$d.	Foto salvate: %1$d.
+Photos saved: %1$d of %2$d.	Foto salvate: %1$d di %2$d.
 # context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
 Picture: %1$s, %2$s, then %3$s	Immagine: %1$s, %2$s, poi %3$s
