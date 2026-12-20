@@ -6,7 +6,8 @@ package app.morphe.patches.facebook.media.quality
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -46,7 +47,7 @@ internal fun isQualityListStore(method: Method): Boolean {
 }
 
 /** The one method storing the player's quality labels, or a message naming what was found instead. */
-internal fun BytecodePatchContext.findQualityListStore(): Result<Method> {
+internal fun findQualityListStore(): Result<Method> {
     val found = classDefByStrings(FORMAT_SUMMARY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { it.methods.filter(::isQualityListStore) }
@@ -55,7 +56,7 @@ internal fun BytecodePatchContext.findQualityListStore(): Result<Method> {
 }
 
 /** Puts the hook at the top of [store]. */
-internal fun BytecodePatchContext.keepQualityRow(store: Method) {
+internal fun keepQualityRow(store: Method) {
     if (store.localRegisterCount() > 15 || store.parameterRegisterNumber(2) > 15) {
         throw IllegalStateException("the quality list callback keeps its list above v15, too high for the hook's call")
     }

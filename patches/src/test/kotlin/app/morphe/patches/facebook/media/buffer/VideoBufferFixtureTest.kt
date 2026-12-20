@@ -101,7 +101,7 @@ class VideoBufferFixtureTest {
     fun `each declared build's start checks ask where every way to the wait meets`() = bundles { bundle ->
         val context = PatchContexts.of(owners(bundle))
         for (player in Player.entries) {
-            val control = context.loadControl(player)
+            val control = loadControl(player)
             val start = control.start
             val where = "${bundle.name}: ${player.label} ${start.definingClass}->${start.name}"
             assertEquals("$where: answers yes or no", "Z", start.returnType)
@@ -147,7 +147,7 @@ class VideoBufferFixtureTest {
     fun `each declared build's keep-loading checks ask with their low and high marks`() = bundles { bundle ->
         val context = PatchContexts.of(owners(bundle))
         for (player in Player.entries) {
-            val loading = context.loadControl(player).loading
+            val loading = loadControl(player).loading
             val where = "${bundle.name}: ${player.label} ${loading.definingClass}->${loading.name}"
             val code = loading.implementation!!.instructions.toList()
             val hook = player.ahead(loading)
@@ -207,7 +207,7 @@ class VideoBufferFixtureTest {
     @Test
     fun `the patch asks at all four checks and turns its status on`() = bundles { bundle ->
         val context = PatchContexts.of(owners(bundle))
-        val controls = Player.entries.associateWith { context.loadControl(it) }
+        val controls = Player.entries.associateWith { loadControl(it) }
         videoBufferPatch.execute(context)
         val asks = mutableMapOf<String, Int>()
         for ((player, control) in controls) {
@@ -239,7 +239,7 @@ class VideoBufferFixtureTest {
     fun `a check of another shape is refused`() = bundles { bundle ->
         // A start check that writes its wait between the meeting point and the cap.
         PatchContexts.of(owners(bundle)).let { context ->
-            val start = context.loadControl(Player.HERO).start
+            val start = loadControl(Player.HERO).start
             val hook = startHook(start)
             val code = start.implementation!!.instructions.toList()
             val cap = (code.indexOfFirst(::isTimeUnset) until code.size).first { callsMath(code[it], "min") }
@@ -249,7 +249,7 @@ class VideoBufferFixtureTest {
         }
         // ExoPlayer's check writing its low mark between the raise and the compare.
         PatchContexts.of(owners(bundle)).let { context ->
-            val loading = context.loadControl(Player.EXO).loading
+            val loading = loadControl(Player.EXO).loading
             val hook = exoAhead(loading)
             val code = loading.implementation!!.instructions.toList()
             val compare = (hook.lowAt until code.size).first {
@@ -261,7 +261,7 @@ class VideoBufferFixtureTest {
         }
         // HeroPlayer's check storing a second wide field of its own right before its compare.
         PatchContexts.of(owners(bundle)).let { context ->
-            val loading = context.loadControl(Player.HERO).loading
+            val loading = loadControl(Player.HERO).loading
             val hook = heroAhead(loading)
             val code = loading.implementation!!.instructions.toList()
             val compare = (hook.lowAt until code.size).first {
@@ -273,7 +273,7 @@ class VideoBufferFixtureTest {
         }
         // HeroPlayer's check with a way to its low compare that passes no store of the mark.
         PatchContexts.of(owners(bundle)).let { context ->
-            val loading = context.loadControl(Player.HERO).loading
+            val loading = loadControl(Player.HERO).loading
             val hook = heroAhead(loading)
             val code = loading.implementation!!.instructions.toList()
             val compare = (hook.lowAt until code.size).first {
@@ -285,7 +285,7 @@ class VideoBufferFixtureTest {
         }
         // A wide store the next compare doesn't read, like 588 store-less's start time, isn't the low mark.
         PatchContexts.of(owners(bundle)).let { context ->
-            val loading = context.loadControl(Player.HERO).loading
+            val loading = loadControl(Player.HERO).loading
             val hook = heroAhead(loading)
             val method = context.mutable(loading)
             method.addInstructions(hook.lowAt, "iput-wide v${hook.high}, v${hook.self}, ${hook.kept}")
@@ -301,7 +301,7 @@ class VideoBufferFixtureTest {
     @Test
     fun `each declared build's playback threads ask before a run of a player's work (#548)`() = bundles { bundle ->
         val context = PatchContexts.of(playbackOwners(bundle))
-        val hooks = context.restHooks()
+        val hooks = restHooks()
         // 588 has two media3 playback threads with a work scheduler; its older V101 copy has none and is passed over.
         assertEquals("${bundle.name}: playback threads found", 2, hooks.size)
         for (hook in hooks) {
@@ -338,7 +338,7 @@ class VideoBufferFixtureTest {
     @Test
     fun `the patch rests each playback thread once`() = bundles { bundle ->
         val context = PatchContexts.of(playbackOwners(bundle))
-        val handlers = context.restHooks().map { it.handler }
+        val handlers = restHooks().map { it.handler }
         videoBufferPatch.execute(context)
         for (handler in handlers) {
             val body = context.mutable(handler).implementation!!.instructions.toList()
@@ -351,7 +351,7 @@ class VideoBufferFixtureTest {
     fun `a playback thread of another shape is refused`() = bundles { bundle ->
         // Something jumping back to the handler's first instruction, where the ask goes.
         PatchContexts.of(playbackOwners(bundle)).let { context ->
-            val hook = context.restHooks().first()
+            val hook = restHooks().first()
             val owner = context.mutableClassDefBy(hook.handler.definingClass)
             val method = context.mutable(hook.handler)
             val last = method.implementation!!.instructions.indexOfLast { it.opcode == Opcode.RETURN }
@@ -360,7 +360,7 @@ class VideoBufferFixtureTest {
         }
         // A scheduler that no longer asks whether the player is meant to play.
         PatchContexts.of(playbackOwners(bundle)).let { context ->
-            val hook = context.restHooks().first()
+            val hook = restHooks().first()
             val owner = context.mutableClassDefBy(hook.handler.definingClass)
             val scheduler = owner.methods.single(::isWorkScheduler)
             val code = scheduler.implementation!!.instructions.toList()

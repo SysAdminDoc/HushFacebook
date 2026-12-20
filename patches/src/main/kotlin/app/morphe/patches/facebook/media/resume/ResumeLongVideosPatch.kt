@@ -7,8 +7,11 @@ package app.morphe.patches.facebook.media.resume
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -19,7 +22,6 @@ import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -31,7 +33,7 @@ internal const val PATCH = "Resume long videos"
 /** Hide seen posts needs to know when a video plays even if Resume long videos was left out. */
 internal val videoStartsPatch = patch {
     dependsOn(settingsPatch)
-    executeBytecode {
+    execute {
         val player = resumePlayer()
         mutableClassDefBy(player.owner.type).findMutableMethodOf(player.start)
             .addInstruction(0, "invoke-static/range { p0 .. p1 }, $STARTED")
@@ -58,7 +60,7 @@ val resumeLongVideosPatch = patch(
     dependsOn(settingsPatch, videoStartsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val player = resumePlayer()
         hookPlayer(player)
         enableStatus("resumeLongVideos")
@@ -82,7 +84,7 @@ internal class ResumePlayer(
 )
 
 /** Finds everything the patch needs of FbGrootPlayer and VideoPlayerParams, or stops naming what's missing. */
-internal fun BytecodePatchContext.resumePlayer(): ResumePlayer {
+internal fun resumePlayer(): ResumePlayer {
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::grootPlays)
@@ -152,7 +154,7 @@ internal fun BytecodePatchContext.resumePlayer(): ResumePlayer {
  * start, the stop and the release, the player for the bind, and the trigger, the player and the
  * position for the static seek.
  */
-private fun BytecodePatchContext.hookPlayer(player: ResumePlayer) {
+private fun hookPlayer(player: ResumePlayer) {
     val owner = mutableClassDefBy(player.owner.type)
     owner.findMutableMethodOf(player.stop).addInstruction(0, "invoke-static/range { p0 .. p1 }, $STOPPED")
     owner.findMutableMethodOf(player.release).addInstruction(0, "invoke-static/range { p0 .. p1 }, $RELEASED")
@@ -164,7 +166,7 @@ private fun BytecodePatchContext.hookPlayer(player: ResumePlayer) {
  * Fills the extension's stubs. Each reads only its parameter registers, cast to the player's own
  * types, so the stub's register count doesn't matter beyond the one the field names' string needs.
  */
-private fun BytecodePatchContext.fillStubs(player: ResumePlayer) {
+private fun fillStubs(player: ResumePlayer) {
     val extension = mutableClassDefBy(RESUME_PLAYBACK)
     fun stub(name: String, parameters: List<String>, answer: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == answer && AccessFlags.STATIC.isSet(it.accessFlags) &&

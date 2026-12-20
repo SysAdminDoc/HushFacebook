@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.media.reelspeed
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -180,7 +182,7 @@ private fun isStateGetter(method: Method) =
  * ([isStateGetter]). 587 moved the builder's live test and its compare with the state into such a
  * getter of the player's state (04vF.A1D on arm64), so the builder names the state only by calling it.
  */
-private fun BytecodePatchContext.methodsAskingState(rowTypes: Set<String>): List<Method> {
+private fun methodsAskingState(rowTypes: Set<String>): List<Method> {
     val getters = classDefByStrings(ENGAGEMENT_STATE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { owner -> owner.methods.filter { isStateGetter(it) && holdsString(it, ENGAGEMENT_STATE) } }
@@ -220,7 +222,7 @@ internal fun BytecodePatchContext.offerReplaySpeed(sponsoredField: FieldReferenc
     )
     val method = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
     val site = replaySpeedSite(method, rowType, sponsoredField)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         site.test,
         """
             if-nez v${site.engaged}, :speed

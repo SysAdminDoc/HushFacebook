@@ -187,7 +187,7 @@ class PictureInPictureShapesTest {
         val original = step.implementation!!.instructions.toList()
         val classDef = ImmutableClassDef(stepClass, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null, listOf(step))
         val context = PatchContexts.of(listOf(classDef))
-        context.applyArmingVideo(step, videoIdRead(step, listOf(disarm))!!)
+        applyArmingVideo(step, videoIdRead(step, listOf(disarm))!!)
         val code = context.mutableClassDefBy(stepClass).methods.single { it.name == "step" }.implementation!!.instructions.toList()
         fun call(index: Int) = ((code[index] as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
         assertEquals("the step's first call", ARMING_FOR, call(0))

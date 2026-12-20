@@ -140,11 +140,11 @@ class TextureVideoFixtureTest {
 
         val owners = FixtureDex.classes(bundle, (readers.map { it.definingClass } + decision.definingClass).toSet())
         val context = PatchContexts.of(owners.values)
-        val hooks = context.textureHooks()
+        val hooks = textureHooks()
         assertTrue("${bundle.name}: the decision found", same(decision, hooks.decision))
         assertEquals("${bundle.name}: the origin found", origin, hooks.origin)
         assertEquals("${bundle.name}: the reads found", reads.values.sumOf { it.size }, hooks.reads.size)
-        assertEquals("${bundle.name}: places hooked", surfaceAnswers(decision).size + hooks.reads.size, context.hookTextureVideo(hooks))
+        assertEquals("${bundle.name}: places hooked", surfaceAnswers(decision).size + hooks.reads.size, hookTextureVideo(hooks))
 
         fun body(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single { same(it, method) }
             .implementation!!.instructions.toList()
@@ -211,11 +211,11 @@ class TextureVideoFixtureTest {
     @Test
     fun `a jump to the decision's return lands on the hook, and the read behind its no is hooked`() {
         val context = PatchContexts.of(listOf(decision(), player(readsPreference = true)))
-        val hooks = context.textureHooks()
+        val hooks = textureHooks()
         assertEquals(1, hooks.reads.size)
         assertEquals("LX/player;->texture:$ATOMIC_BOOLEAN", hooks.reads.single().field)
         assertEquals("the origin's register", 3, hooks.origin)
-        assertEquals(2, context.hookTextureVideo(hooks))
+        assertEquals(2, hookTextureVideo(hooks))
         val decided = context.mutableClassDefBy("LX/decision;").methods.single().implementation!!.instructions.toList()
         assertDecisionHooked("decision", decision().methods.single(), 3, decided)
         assertEquals(Opcode.INVOKE_STATIC, jumpTargets(decided).single().opcode)
@@ -225,18 +225,18 @@ class TextureVideoFixtureTest {
 
     @Test
     fun `a build without the decision, or without a preference read behind its no, is refused`() {
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(player(readsPreference = true))).surfaceDecision() }
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(decision(), player(readsPreference = false))).textureHooks() }
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(decision())).textureHooks() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(player(readsPreference = true))).run { surfaceDecision() } }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(decision(), player(readsPreference = false))).run { textureHooks() } }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(decision())).run { textureHooks() } }
     }
 
     @Test
     fun `a decision without the player's origin, or one that writes over it, is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(decision(origin = false), player(readsPreference = true))).textureHooks()
+            PatchContexts.of(listOf(decision(origin = false), player(readsPreference = true))).run { textureHooks() }
         }
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(decision(writesOrigin = true), player(readsPreference = true))).textureHooks()
+            PatchContexts.of(listOf(decision(writesOrigin = true), player(readsPreference = true))).run { textureHooks() }
         }
     }
 }

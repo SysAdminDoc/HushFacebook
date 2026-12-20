@@ -958,7 +958,7 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: Facebook's code past the store reads a register the jump leaves unset", emptySet<Int>(),
             RegisterLiveness.of(holder.update).liveInto(holder.store) - filled)
 
-        context.fillFooterLift(holder)
+        fillFooterLift(holder)
         val helper = context.mutableClassDefBy(holder.type).methods.single { it.name == FOOTER_LIFT_HELPER }
         assertTrue("$where: the helper is public and static",
             AccessFlags.PUBLIC.isSet(helper.accessFlags) && AccessFlags.STATIC.isSet(helper.accessFlags))
@@ -1021,7 +1021,7 @@ class KeepProgressBarReelsFixtureTest {
                 read.dataType in original[built].reference()!!)
 
         val context = PatchContexts.of(holders.filter { it.type == render.definingClass })
-        context.borrowsReelVideo(read, bar)
+        borrowsReelVideo(read, bar)
         val owner = context.mutableClassDefBy(render.definingClass)
         val patched = owner.methods.single { it.sameAs(render) }.code()
         val reread = if (read.registryGetter == null) 0 else 2
@@ -1559,7 +1559,7 @@ class KeepProgressBarReelsFixtureTest {
         })
 
         val context = PatchContexts.of(listOf(base, ExtensionDex.classDef(PROGRESS_BAR)))
-        context.fillUpdateAgain(progress)
+        fillUpdateAgain(progress)
         val stub = context.mutableClassDefBy(PROGRESS_BAR).methods.single(::isUpdateAgainStub).code()
         assertEquals("$where: the stub's code", listOf(Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID),
             stub.map { it.opcode })
@@ -1604,7 +1604,7 @@ class KeepProgressBarReelsFixtureTest {
         val classes = FixtureDex.classes(bundle, named)
         checkEndScroll(progress, scroll) { classes[it] }
         val context = PatchContexts.of(classes.values.filterNot { it.type == base.type } + base + ExtensionDex.classDef(PROGRESS_BAR))
-        context.fillEndScroll(progress, scroll)
+        fillEndScroll(progress, scroll)
         // d8 leaves the stub no local of its own, so it hands the scrubber to a helper on the base and
         // returns the helper's answer from its parameter's register.
         val stubMethod = context.mutableClassDefBy(PROGRESS_BAR).methods.single(::isEndScrollStub)
@@ -1801,7 +1801,7 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: Facebook's code stays", code.kinds(), (patched.take(check.at) + patched.drop(check.at + 2)).kinds())
 
         val stubs = PatchContexts.of(listOf(ExtensionDex.classDef(PROGRESS_BAR)))
-        stubs.fillLiveRewound(rewind)
+        fillLiveRewound(rewind)
         val stub = stubs.mutableClassDefBy(PROGRESS_BAR).methods.single(::isLiveRewoundStub).code()
         assertEquals("$where: the stub's code", listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), stub.map { it.opcode })
         assertEquals("$where: the player is cast to its class", player.type, stub[0].reference())
@@ -1855,7 +1855,7 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$atShift: the getter takes the player", listOf(player.type), shift.engine.parameterTypes.map(CharSequence::toString))
         assertEquals("$atShift: the offset is the engine's", shift.engine.returnType, shift.offset.definingClass)
 
-        stubs.fillLiveShift(shift)
+        PatchContexts.within(stubs) { fillLiveShift(shift) }
         val offsetStub = stubs.mutableClassDefBy(PROGRESS_BAR).methods.single(::isLiveOffsetStub).code()
         assertEquals("$atShift: the offset stub's code",
             listOf(Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_INTERFACE,
@@ -1899,7 +1899,7 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where no longer tests for no bar info", Opcode.IF_EQZ, code.drop(read + 1).first { it.opcode in setOf(Opcode.IF_EQZ, Opcode.IF_NEZ) }.opcode)
 
         val context = PatchContexts.of(listOf(ExtensionDex.classDef(PROGRESS_BAR)))
-        context.fillHandOverAgain(returns, another)
+        fillHandOverAgain(returns, another)
         val methods = context.mutableClassDefBy(PROGRESS_BAR).methods
         val again = methods.single(::isHandOverAgainStub).code()
         val types = listOf(registry.definingClass) + registry.parameterTypes.map(CharSequence::toString)
@@ -1981,7 +1981,7 @@ class KeepProgressBarReelsFixtureTest {
         assertTrue("$where: on the id ${held.id}", finding.single().any { it is NarrowLiteralInstruction && it.narrowLiteral == held.id })
 
         val context = PatchContexts.of(listOf(base, ExtensionDex.classDef(PROGRESS_BAR)))
-        context.fillHandOverHeld(base.type, held, returns, load)
+        fillHandOverHeld(base.type, held, returns, load)
         // d8 leaves the stub no local of its own, so it hands the scrubber to a helper on the base.
         val stubMethod = context.mutableClassDefBy(PROGRESS_BAR).methods.single(::isHandOverHeldStub)
         val stub = stubMethod.code()

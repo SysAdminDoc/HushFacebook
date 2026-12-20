@@ -7,10 +7,12 @@ package app.morphe.patches.facebook.media.taptoplay
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -113,7 +115,7 @@ val tapToPlayPatch = patch(
     }
 }
 
-internal fun BytecodePatchContext.grootPlay(): Method {
+internal fun grootPlay(): Method {
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::grootPlays)
@@ -122,7 +124,7 @@ internal fun BytecodePatchContext.grootPlay(): Method {
 }
 
 /** FbGrootPlayer's play, its inner pause and its bind. Answers the play, which takes the trigger. */
-private fun BytecodePatchContext.hookGrootPlayer(): Method {
+private fun hookGrootPlayer(): Method {
     val play = grootPlay()
     val trigger = play.parameterTypes.single().toString()
     requireTriggerEnum(trigger)
@@ -155,7 +157,7 @@ private fun BytecodePatchContext.hookGrootPlayer(): Method {
  * the params' debug dumps report as isFbShorts. Each stub reads only its parameter, cast to the
  * player's or the params' own type, and both are found before either changes.
  */
-private fun BytecodePatchContext.fillReelCheck(owner: ClassDef) {
+private fun fillReelCheck(owner: ClassDef) {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: reel check: $detail")
     val objectType = "Ljava/lang/Object;"
     val getters = paramsGetters(owner)
@@ -206,7 +208,7 @@ private fun BytecodePatchContext.fillReelCheck(owner: ClassDef) {
  * interface that declares isPlaying(), the reader Resume long videos uses too. Tap to play counts the
  * reel starts that come with the player already partway in (#90), whichever other patches are in.
  */
-internal fun BytecodePatchContext.fillPositionReader(owner: ClassDef) {
+internal fun fillPositionReader(owner: ClassDef) {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: position reader: $detail")
     val playing = playingInterfaces(owner.interfaces.mapNotNull { classDefByOrNull(it) })
     val face = playing.singleOrNull() ?: refuse("expected one interface of ${owner.type} declaring isPlaying(), found ${playing.size}")
@@ -233,7 +235,7 @@ internal fun BytecodePatchContext.fillPositionReader(owner: ClassDef) {
 }
 
 /** The older Rich Video Player's playback controller: its play and its pause. */
-private fun BytecodePatchContext.hookLegacyPlayer(trigger: String) {
+private fun hookLegacyPlayer(trigger: String) {
     val plays = classDefByStrings(LEGACY_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { legacyPlays(it, trigger) }
@@ -255,7 +257,7 @@ private fun BytecodePatchContext.hookLegacyPlayer(trigger: String) {
  * Each answer of Facebook's Autoplay setting reader goes through the extension on its way out.
  * Answers the checker's type.
  */
-private fun BytecodePatchContext.hookAutoplaySetting(): String {
+private fun hookAutoplaySetting(): String {
     val checkers = classDefByStrings(AUTOPLAY_SETTINGS_CHECKER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter(::isAutoplaySettingsChecker)
@@ -292,7 +294,7 @@ private fun BytecodePatchContext.hookAutoplaySetting(): String {
  * boolean, which makes Facebook's own answer no, goes to the extension with it; a no from the
  * extension runs Facebook's own check. Answers the check's signature.
  */
-private fun BytecodePatchContext.hookReelPlayButton(checker: String): String {
+private fun hookReelPlayButton(checker: String): String {
     val checks = classDefByStrings(REELS_CONTROLS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::autoplayOffChecksCalled).toSet()
@@ -309,7 +311,7 @@ private fun BytecodePatchContext.hookReelPlayButton(checker: String): String {
     }
     val mutable = mutableClassDefBy(owner.type).findMutableMethodOf(check)
     mutable.requireLocals(PATCH, 1)
-    mutable.addInstructionsWithLabels(
+    mutable.addInstructions(
         0,
         """
             move/from16 v0, ${mutable.parameterRegister(2)}
@@ -330,7 +332,7 @@ private fun BytecodePatchContext.hookReelPlayButton(checker: String): String {
  * asks for this hook and the clock's call goes in once; [doubleTap] is Tap to play's, which adds the
  * double tap in front of it. [patch] names the patch asking.
  */
-internal fun BytecodePatchContext.hookTouches(patch: String, doubleTap: Boolean) {
+internal fun hookTouches(patch: String, doubleTap: Boolean) {
     val activity = classDefByOrNull(FRAGMENT_ACTIVITY)
         ?: throw PatchException("$patch: this build has no $FRAGMENT_ACTIVITY")
     val dispatches = touchDispatches(activity)
@@ -349,7 +351,7 @@ internal fun BytecodePatchContext.hookTouches(patch: String, doubleTap: Boolean)
     mutable.addInstructions(0, calls.joinToString("\n") { "invoke-static/range { p0 .. p1 }, $it" })
 }
 
-private fun BytecodePatchContext.requireTriggerEnum(type: String) {
+private fun requireTriggerEnum(type: String) {
     val enum = classDefByOrNull(type) ?: throw PatchException("$PATCH: the play's trigger type $type isn't in this build")
     if (!isEnumNaming(enum, TRIGGER_NAMES)) {
         throw PatchException(
@@ -367,7 +369,7 @@ private fun BytecodePatchContext.requireTriggerEnum(type: String) {
 internal fun gateStart(method: MutableMethod, triggerIndex: Int, allow: String) {
     if (method.returnType != "V") throw PatchException("$PATCH: ${method.definingClass}->${method.name} returns a value")
     method.requireLocals(PATCH, 2)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v0, p0

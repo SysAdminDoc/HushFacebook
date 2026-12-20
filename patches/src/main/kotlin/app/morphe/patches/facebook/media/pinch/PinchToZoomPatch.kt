@@ -5,9 +5,11 @@
 package app.morphe.patches.facebook.media.pinch
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
@@ -18,7 +20,6 @@ import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -65,7 +66,7 @@ val pinchToZoomPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val activity = classDefByOrNull(FRAGMENT_ACTIVITY)
             ?: throw PatchException("$PATCH: this build has no $FRAGMENT_ACTIVITY")
         val dispatches = touchDispatches(activity)
@@ -82,7 +83,7 @@ val pinchToZoomPatch = patch(
         // The answer borrows v0, which holds nothing before the method's own first instruction.
         val touches = mutableClassDefBy(FRAGMENT_ACTIVITY).findMutableMethodOf(dispatch)
         touches.requireLocals(PATCH, 1)
-        touches.addInstructionsWithLabels(
+        touches.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $PINCH_TOUCH

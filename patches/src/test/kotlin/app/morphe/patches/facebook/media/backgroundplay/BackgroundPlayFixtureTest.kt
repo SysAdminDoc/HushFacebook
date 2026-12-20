@@ -384,7 +384,7 @@ class BackgroundPlayFixtureTest {
                 val dispatch = touchDispatches(classes.getValue(FRAGMENT_ACTIVITY)).single()
                 assertEquals("$name: tap clock calls", 1,
                     patched(dispatch).implementation!!.instructions.count { it.callsTo(TOUCH) })
-                context.hookTouches("Tap to play", doubleTap = true)
+                hookTouches("Tap to play", doubleTap = true)
                 val both = patched(dispatch).implementation!!.instructions.toList()
                 assertEquals("$name: tap clock calls beside Tap to play", 1, both.count { it.callsTo(TOUCH) })
                 assertTrue("$name: the double tap goes first beside Tap to play", both[0].callsTo(DOUBLE_TAP_TOUCH))

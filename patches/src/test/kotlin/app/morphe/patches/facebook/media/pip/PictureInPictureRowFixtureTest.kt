@@ -75,7 +75,7 @@ class PictureInPictureRowFixtureTest {
 
                 val context = PatchContexts.of(classes.values)
                 val sheet = context.moreSheet("the fixture")
-                val scoped = context.sheetContext(sheet)
+                val scoped = sheetContext(sheet)
                 assertEquals("$name: the scoped context is the builder's own parameter", scoped.type,
                     builder.parameterTypes[scoped.parameter].toString())
                 assertNotEquals("$name: Clear mode's icon isn't the Download row's", sheet.downloadIcon.toString(),

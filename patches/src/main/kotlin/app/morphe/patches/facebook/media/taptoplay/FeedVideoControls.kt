@@ -6,9 +6,10 @@ package app.morphe.patches.facebook.media.taptoplay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.sponsoredsearch.enumConstantFields
 import app.morphe.patches.facebook.feed.holdsString
@@ -46,7 +47,7 @@ internal val INLINE_FLAGS = linkedMapOf(
 )
 
 /** Resolve every native member before changing anything. No other playback patch is required. */
-internal fun BytecodePatchContext.installFeedVideoControls(play: Method) {
+internal fun installFeedVideoControls(play: Method) {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: inline feed controls: $detail")
     val owner = classDefBy(play.definingClass)
     val trigger = play.parameterTypes.single().toString()
@@ -176,7 +177,7 @@ internal fun BytecodePatchContext.installFeedVideoControls(play: Method) {
         """)
     }
     // The boolean is read before its register becomes the trigger; both native calls use only p0/p1.
-    command.addInstructionsWithLabels(0, """
+    command.addInstructions(0, """
         check-cast p0, ${owner.type}
         if-eqz p1, :pause
         sget-object p1, $user

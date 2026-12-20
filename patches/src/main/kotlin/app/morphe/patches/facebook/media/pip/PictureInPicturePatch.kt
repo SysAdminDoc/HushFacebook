@@ -7,11 +7,12 @@ package app.morphe.patches.facebook.media.pip
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -405,7 +406,7 @@ private fun callsCheck(call: MethodReference, check: Method): Boolean =
         call.parameterList() == check.parameterTypes.map(CharSequence::toString)
 
 /** ReelsPipUtil, the one class loading [PIP_SURFACE], and its one check. Changes nothing. */
-internal fun BytecodePatchContext.findPipCheck(): Method {
+internal fun findPipCheck(): Method {
     val utils = classDefByStrings(PIP_SURFACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val util = utils.singleOrNull() ?: refuse("expected one class loading \"$PIP_SURFACE\", found ${utils.size}")
@@ -435,7 +436,7 @@ internal fun surfaceGateCall(arming: Method): MethodReference? {
 }
 
 /** The Reels viewer's one arming step. Changes nothing. */
-internal fun BytecodePatchContext.findArmingStep(check: Method): Method {
+internal fun findArmingStep(check: Method): Method {
     val steps = classDefByStrings(AI_STYLES_DRAFTS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter { isArmingStep(it, check) } }
@@ -444,7 +445,7 @@ internal fun BytecodePatchContext.findArmingStep(check: Method): Method {
 }
 
 /** The Reels viewer's surface gate, found from its arming step. Changes nothing. */
-internal fun BytecodePatchContext.findSurfaceGate(arming: Method): Method {
+internal fun findSurfaceGate(arming: Method): Method {
     val call = surfaceGateCall(arming)
         ?: refuse("${arming.definingClass}->${arming.name} calls no gate of its own class on one of its arguments")
     val holder: ClassDef = classDefBy(call.definingClass)
@@ -461,11 +462,11 @@ internal fun BytecodePatchContext.findSurfaceGate(arming: Method): Method {
  * some accounts, and every one of its armings asks this check first (#252, #256). Anything else
  * runs Facebook's check as it was.
  */
-internal fun BytecodePatchContext.applyPipCheck(check: Method) {
+internal fun applyPipCheck(check: Method) {
     val method = mutableClassDefBy(check.definingClass).findMutableMethodOf(check)
     method.requireLocals(PATCH, 1)
     val activity = if (AccessFlags.STATIC.isSet(method.accessFlags)) "p0" else "p1"
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { $activity .. $activity }, $ALLOWED
@@ -485,10 +486,10 @@ internal fun BytecodePatchContext.applyPipCheck(check: Method) {
 }
 
 /** The extension goes first in the surface gate the same way. Its yes, already 1 in v0, returns. */
-internal fun BytecodePatchContext.applySurfaceGate(gate: Method) {
+internal fun applySurfaceGate(gate: Method) {
     val method = mutableClassDefBy(gate.definingClass).findMutableMethodOf(gate)
     method.requireLocals(PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $SURFACE_ALLOWED
@@ -541,7 +542,7 @@ private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANG
  * null test (#715). The id is read at the step's start, before anything can reuse its register.
  * Refuses when a jump lands on the step's start or on the null test, where the hooks go in.
  */
-internal fun BytecodePatchContext.applyArmingVideo(step: Method, read: VideoIdRead) {
+internal fun applyArmingVideo(step: Method, read: VideoIdRead) {
     val method = mutableClassDefBy(step.definingClass).findMutableMethodOf(step)
     val test = method.implementation!!.instructions[read.at + 2] as BuilderInstruction
     if (test.location.labels.isNotEmpty()) refuse("${step.definingClass}->${step.name} jumps onto its video id's null test")
@@ -571,7 +572,7 @@ internal fun isShapeCheck(method: Method): Boolean =
  * ReelsPipUtil's shape check, the one [isShapeCheck] of [check]'s class, which the arming [step]
  * asks with the reel's thousandths before it arms. Changes nothing.
  */
-internal fun BytecodePatchContext.findShapeCheck(check: Method, step: Method): Method {
+internal fun findShapeCheck(check: Method, step: Method): Method {
     val util = classDefBy(check.definingClass)
     val shapes = util.methods.filter(::isShapeCheck)
     val shape = shapes.singleOrNull()
@@ -588,10 +589,10 @@ internal fun BytecodePatchContext.findShapeCheck(check: Method, step: Method): M
  * wider than square that Android's window still takes, returns true from v0, free at the method's
  * start. Anything else runs Facebook's check as it was (#418).
  */
-internal fun BytecodePatchContext.applyShapeCheck(shape: Method) {
+internal fun applyShapeCheck(shape: Method) {
     val method = mutableClassDefBy(shape.definingClass).findMutableMethodOf(shape)
     method.requireLocals(PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p0 }, $WIDE_FITS
@@ -614,7 +615,7 @@ internal fun isParamsBuilder(method: Method): Boolean =
         method.calls().any { it.definingClass == PIP_PARAMS_BUILDER && it.name == "setAspectRatio" }
 
 /** ReelsPipUtil's one params builder, in [check]'s class. Changes nothing. */
-internal fun BytecodePatchContext.findParamsBuilder(check: Method): Method {
+internal fun findParamsBuilder(check: Method): Method {
     val util = classDefBy(check.definingClass)
     val builders = util.methods.filter(::isParamsBuilder)
     return builders.singleOrNull()
@@ -625,7 +626,7 @@ internal fun BytecodePatchContext.findParamsBuilder(check: Method): Method {
  * The extension goes first in the params builder, handed the window's shape, and the builder goes
  * on with the shape it hands back: square for anything wider (#418).
  */
-internal fun BytecodePatchContext.applyWindowShape(builder: Method) {
+internal fun applyWindowShape(builder: Method) {
     val method = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
     method.addInstructions(
         0,
@@ -643,7 +644,7 @@ internal fun BytecodePatchContext.applyWindowShape(builder: Method) {
 internal class Player(val play: Method, val pause: Method, val seek: Method)
 
 /** FbGrootPlayer's play, inner pause and static seek. Changes nothing. */
-internal fun BytecodePatchContext.findPlayer(): Player {
+internal fun findPlayer(): Player {
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::grootPlays)
@@ -671,7 +672,7 @@ internal fun isArming(method: Method, player: String): Boolean =
         method.calls().any { PIP_PARAMS in it.parameterList() }
 
 /** ReelsPipUtil's one arming, in the class of [check]. Changes nothing. */
-internal fun BytecodePatchContext.findArming(check: Method, player: String): Method {
+internal fun findArming(check: Method, player: String): Method {
     val armings = classDefBy(check.definingClass).methods.filter { isArming(it, player) }
     return armings.singleOrNull()
         ?: refuse("${check.definingClass} has ${armings.size} armings handing on a window's parameters, expected 1")
@@ -686,7 +687,7 @@ internal fun isDisarm(method: Method): Boolean =
         method.calls().any { it.definingClass == PIP_PARAMS_BUILDER && it.name == "setAutoEnterEnabled" }
 
 /** ReelsPipUtil's disarms, at least one. Changes nothing. */
-internal fun BytecodePatchContext.findDisarms(check: Method): List<Method> =
+internal fun findDisarms(check: Method): List<Method> =
     classDefBy(check.definingClass).methods.filter(::isDisarm).ifEmpty { refuse("${check.definingClass} has no disarm") }
 
 /**
@@ -726,7 +727,7 @@ internal fun aspectField(params: ClassDef): FieldReference? =
  * video's aspect, answering whether it armed: a shape Facebook arms no window for arms nothing. The
  * extension's [REARM_STUB] calls it and answers the same.
  */
-internal fun BytecodePatchContext.applyArming(arming: Method, player: String, video: VideoParams) {
+internal fun applyArming(arming: Method, player: String, video: VideoParams) {
     if (!AccessFlags.STATIC.isSet(arming.accessFlags)) refuse("${arming.definingClass}->${arming.name} isn't static")
     val shape = arming.shape()
     shape.filter { !it.startsWith("L") && !it.startsWith("[") && it !in boxes }.forEach {
@@ -861,7 +862,7 @@ internal fun videoViewCalls(holders: List<ClassDef>, player: String): List<Metho
     .distinctBy { it.toString() }
 
 /** The handler's one call for the armed player's view. Changes nothing. */
-internal fun BytecodePatchContext.findVideoViewCall(player: String): MethodReference {
+internal fun findVideoViewCall(player: String): MethodReference {
     val holders = classDefByStrings(VIEWER_CONTAINER, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val calls = videoViewCalls(holders, player)
     return calls.singleOrNull()
@@ -873,7 +874,7 @@ internal fun BytecodePatchContext.findVideoViewCall(player: String): MethodRefer
  * the armed player for its video view as the handler will, and arms the window again for the player
  * that last played when there's none (#495).
  */
-internal fun BytecodePatchContext.fillVideoView(player: String, call: MethodReference) {
+internal fun fillVideoView(player: String, call: MethodReference) {
     val stub = mutableClassDefBy(PICTURE_IN_PICTURE).methods.singleOrNull {
         it.name == VIDEO_VIEW_STUB && it.returnType == VIEW && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.shape() == listOf("Ljava/lang/Object;")
@@ -891,7 +892,7 @@ internal fun BytecodePatchContext.fillVideoView(player: String, call: MethodRefe
 }
 
 /** Each disarm tells the extension first. */
-internal fun BytecodePatchContext.applyDisarm(disarm: Method) {
+internal fun applyDisarm(disarm: Method) {
     mutableClassDefBy(disarm.definingClass).findMutableMethodOf(disarm).addInstruction(0, "invoke-static { }, $DISARMED")
 }
 
@@ -900,12 +901,12 @@ internal fun BytecodePatchContext.applyDisarm(disarm: Method) {
  * patch put in front, so a start Tap to play holds back isn't heard as playing. The seek asks it
  * first, and a yes drops the seek.
  */
-internal fun BytecodePatchContext.applyPlayer(player: Player) {
+internal fun applyPlayer(player: Player) {
     val owner = mutableClassDefBy(player.play.definingClass)
     owner.findMutableMethodOf(player.pause).addInstruction(0, "invoke-static/range { p0 .. p0 }, $PLAYER_PAUSED")
     val seek = owner.findMutableMethodOf(player.seek)
     seek.requireLocals(PATCH, 1)
-    seek.addInstructionsWithLabels(
+    seek.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p2 }, $KEEP_PLACE
@@ -932,7 +933,7 @@ internal class PlayerEnd(val step: Method, val read: PlayerRead)
  * by the same seek the seek hook drops as the screen returns, and comes from inside this step, so
  * the seek hook can't go in without it.
  */
-internal fun BytecodePatchContext.findPlayerEnd(player: Player): PlayerEnd {
+internal fun findPlayerEnd(player: Player): PlayerEnd {
     val holders = classDefByStrings(VIDEO_COMPLETE_ANCHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val step = videoCompletes(holders).singleOrNull()
@@ -946,7 +947,7 @@ internal fun BytecodePatchContext.findPlayerEnd(player: Player): PlayerEnd {
 }
 
 /** The end-of-video step hands the extension its player right after reading it. Changes nothing else. */
-internal fun BytecodePatchContext.applyPlayerEnd(end: PlayerEnd) {
+internal fun applyPlayerEnd(end: PlayerEnd) {
     val register = end.read.register
     mutableClassDefBy(end.step.definingClass).findMutableMethodOf(end.step)
         .addInstruction(end.read.at + 1, "invoke-static/range { v$register .. v$register }, $PLAYER_ENDED")
@@ -960,7 +961,7 @@ internal const val PLAYER_VIEW_STUB = "playerView"
  * one public ViewGroup field of the player that its static attach holding
  * "FbGrootPlayer.attachPlayerViewInternal" writes. Changes nothing.
  */
-internal fun BytecodePatchContext.playerViewField(player: Player): FieldReference {
+internal fun playerViewField(player: Player): FieldReference {
     val owner = classDefBy(player.play.definingClass)
     val attach = grootAttaches(owner).singleOrNull()
         ?: refuse("expected one static attach in ${owner.type} holding the attach trace, found ${grootAttaches(owner).size}")
@@ -979,7 +980,7 @@ internal fun BytecodePatchContext.playerViewField(player: Player): FieldReferenc
  * Fills the extension's view stub with a read of [field]: a play from a player whose video is off
  * screen, the reel Facebook readies next to the one on screen, then leaves the window alone (#126).
  */
-internal fun BytecodePatchContext.fillPlayerView(field: FieldReference) {
+internal fun fillPlayerView(field: FieldReference) {
     val stub = mutableClassDefBy(PICTURE_IN_PICTURE).methods.singleOrNull {
         it.name == PLAYER_VIEW_STUB && it.returnType == VIEW_GROUP && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
@@ -1005,7 +1006,7 @@ internal fun isStateChange(method: Method, util: String): Boolean =
         method.calls().any { it.definingClass == util && it.parameterList() == listOf(ACTIVITY, PIP_PARAMS) }
 
 /** The run() of the one runnable ReelsPipUtil posts when its player's state turns auto-enter off or on. Changes nothing. */
-internal fun BytecodePatchContext.findStateChange(check: Method): Method {
+internal fun findStateChange(check: Method): Method {
     val types = stateRunnables(classDefBy(check.definingClass))
     val type = types.singleOrNull() ?: refuse("${check.definingClass} builds ${types.size} (Activity, boolean) objects, expected 1")
     val runs = classDefBy(type).methods.filter { isStateChange(it, check.definingClass) }
@@ -1013,10 +1014,10 @@ internal fun BytecodePatchContext.findStateChange(check: Method): Method {
 }
 
 /** The runnable asks the extension first. Its yes returns before Facebook sets anything. */
-internal fun BytecodePatchContext.applyStateChange(run: Method) {
+internal fun applyStateChange(run: Method) {
     val method = mutableClassDefBy(run.definingClass).findMutableMethodOf(run)
     method.requireLocals(PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $SET_ASIDE
@@ -1038,7 +1039,7 @@ internal fun isViewerOpening(method: Method): Boolean =
         method.calls().any(::isNewViewId)
 
 /** The one opening of the window's viewer, in the class loading [VIEWER_CONTAINER] (581 `LX/g7h;`). Changes nothing. */
-internal fun BytecodePatchContext.findViewerOpening(): Method {
+internal fun findViewerOpening(): Method {
     val openings = classDefByStrings(VIEWER_CONTAINER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter(::isViewerOpening) }
@@ -1051,7 +1052,7 @@ internal fun BytecodePatchContext.findViewerOpening(): Method {
  * fragment finds its container by that id from the top of the screen, and a React Native view
  * already holding it wins, which puts the viewer inside the hidden main screen at no size.
  */
-internal fun BytecodePatchContext.applyViewerId(opening: Method) {
+internal fun applyViewerId(opening: Method) {
     val method = mutableClassDefBy(opening.definingClass).findMutableMethodOf(opening)
     val instructions = method.implementation!!.instructions.toList()
     val call = instructions.indexOfFirst { isNewViewId((it as? ReferenceInstruction)?.reference as? MethodReference) }
@@ -1094,7 +1095,7 @@ internal fun topicFlagAt(onResume: Method, check: Method): Int {
 internal class TopicFlag(val onResume: Method, val result: Int)
 
 /** The one Watch topic feed fragment's onResume, found by the text of its engagement-state check. Changes nothing. */
-internal fun BytecodePatchContext.findTopicFlag(check: Method): TopicFlag {
+internal fun findTopicFlag(check: Method): TopicFlag {
     val topics = classDefByStrings(TOPIC_FEED, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val topic = topics.singleOrNull() ?: refuse("expected one class holding \"$TOPIC_FEED\", found ${topics.size}")
     val resumes = topic.methods.filter { it.name == "onResume" && it.parameterTypes.isEmpty() && it.returnType == "V" }
@@ -1109,7 +1110,7 @@ internal fun BytecodePatchContext.findTopicFlag(check: Method): TopicFlag {
  * window for the video on screen with Facebook's own code. The register is the move-result's own,
  * a local, and the range form names it wherever it is.
  */
-internal fun BytecodePatchContext.applyTopicFlag(topic: TopicFlag) {
+internal fun applyTopicFlag(topic: TopicFlag) {
     val method = mutableClassDefBy(topic.onResume.definingClass).findMutableMethodOf(topic.onResume)
     val result = method.implementation!!.instructions.toList()[topic.result] as OneRegisterInstruction
     val register = result.registerA
@@ -1268,7 +1269,7 @@ internal fun isHome(method: Method, check: Method, surfaceChecks: List<Method>):
 internal class Home(val method: Method, val gate: Int, val flag: Int)
 
 /** The one Video tab arming, with both answers found, each in a local. Changes nothing. */
-internal fun BytecodePatchContext.findHome(check: Method, gate: Method, disarms: List<Method>): Home {
+internal fun findHome(check: Method, gate: Method, disarms: List<Method>): Home {
     val homes = classDefByStrings(VIDEO_TAB_SURFACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder ->
@@ -1296,7 +1297,7 @@ internal fun BytecodePatchContext.findHome(check: Method, gate: Method, disarms:
  * earlier index still holds. Each register is the move-result's own, a local, and the range form
  * names it wherever it is.
  */
-internal fun BytecodePatchContext.applyHome(home: Home) {
+internal fun applyHome(home: Home) {
     val method = mutableClassDefBy(home.method.definingClass).findMutableMethodOf(home.method)
     val code = method.implementation!!.instructions.toList()
     for ((at, hook) in listOf(home.flag to HOME_FLAG_ALLOWED, home.gate to HOME_GATE_ALLOWED).sortedByDescending { it.first }) {
@@ -1362,7 +1363,7 @@ internal class ScreenRestore(val opening: Method, val shower: Method)
  * The viewer [opening]'s hide, and the one method in a class loading [VIEWER_CONTAINER] that shows
  * the screen again (583 `LX/kNn;->A09`, Facebook's picture-in-picture handler). Changes nothing.
  */
-internal fun BytecodePatchContext.findScreenRestore(opening: Method): ScreenRestore {
+internal fun findScreenRestore(opening: Method): ScreenRestore {
     if (hideAt(opening.implementation?.instructions?.toList().orEmpty()) < 0) {
         refuse("${opening.definingClass}->${opening.name} hides no view of the screen")
     }
@@ -1379,7 +1380,7 @@ internal fun BytecodePatchContext.findScreenRestore(opening: Method): ScreenRest
  * again goes to the extension with the same view and visibility. The opening already took its
  * view id hook, so its hide is found again in the code as it is now.
  */
-internal fun BytecodePatchContext.applyScreenRestore(restore: ScreenRestore) {
+internal fun applyScreenRestore(restore: ScreenRestore) {
     val opening = mutableClassDefBy(restore.opening.definingClass).findMutableMethodOf(restore.opening)
     val hide = hideAt(opening.implementation!!.instructions.toList())
     val child = (opening.getInstruction(hide) as FiveRegisterInstruction).registerC
@@ -1442,7 +1443,7 @@ internal fun findWindowViewerClose(shower: Method): ViewerClose {
  * opens it with a config the extension makes, through [opening] and a helper on its class. Both
  * helpers sit in Facebook's own classes, so the calls are theirs to make (#578).
  */
-internal fun BytecodePatchContext.fillWindowViewer(close: ViewerClose, opening: Method) {
+internal fun fillWindowViewer(close: ViewerClose, opening: Method) {
     if (!AccessFlags.STATIC.isSet(opening.accessFlags)) refuse("${opening.definingClass}->${opening.name} isn't static")
     val closing = """
         check-cast p0, $FRAGMENT_ACTIVITY
@@ -1514,7 +1515,7 @@ internal fun armedPlayerField(arming: Method, player: String, viewers: List<Clas
 }
 
 /** ReelsPipUtil's armed player field, as [armedPlayerField] finds it. Changes nothing. */
-internal fun BytecodePatchContext.findArmedPlayerField(arming: Method, player: String): FieldReference {
+internal fun findArmedPlayerField(arming: Method, player: String): FieldReference {
     val viewers = classDefByStrings(VIEWER_CONTAINER, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     return armedPlayerField(arming, player, viewers)
         ?: refuse("${arming.definingClass}->${arming.name} keeps its player in no one static the window's viewer reads")
@@ -1526,7 +1527,7 @@ internal fun BytecodePatchContext.findArmedPlayerField(arming: Method, player: S
  * in the video of that player as it opens, and ReelsPipUtil's own arming writes it only while no
  * window is open, so a viewer opened again for the next reel took the one that ended (#626).
  */
-internal fun BytecodePatchContext.fillViewerPlayer(field: FieldReference) {
+internal fun fillViewerPlayer(field: FieldReference) {
     val hands = """
         check-cast p0, ${field.type}
         sput-object p0, $field
@@ -1577,7 +1578,7 @@ internal fun isLaunchStep(method: Method): Boolean =
  * the intent: startActivity, the starts for a result, startActivities and the link handler's task
  * stack. It runs Facebook's interceptors on the intent and returns the one to start. Changes nothing.
  */
-internal fun BytecodePatchContext.findLaunchStep(): Method {
+internal fun findLaunchStep(): Method {
     val steps = classDefByStrings(LAUNCH_WARNING, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter(::isLaunchStep) }
@@ -1586,6 +1587,6 @@ internal fun BytecodePatchContext.findLaunchStep(): Method {
 }
 
 /** The extension sees each start's context and intent first, and may give the intent a task of its own (#126). */
-internal fun BytecodePatchContext.applyOwnTask(step: Method) {
+internal fun applyOwnTask(step: Method) {
     mutableClassDefBy(step.definingClass).findMutableMethodOf(step).addInstructions(0, "invoke-static { p0, p1 }, $OWN_TASK")
 }

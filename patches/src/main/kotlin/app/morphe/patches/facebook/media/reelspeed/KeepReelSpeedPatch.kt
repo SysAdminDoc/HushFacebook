@@ -8,8 +8,11 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -151,7 +154,7 @@ internal class ReelSpeedAnchors(
  * FbGrootPlayer's setter, origin getter, start and params getter, the params' fields the rule
  * reads, the Reels menu's speed toast and the gear menu's speed pick. Changes nothing.
  */
-internal fun BytecodePatchContext.findReelSpeedAnchors(): ReelSpeedAnchors {
+internal fun findReelSpeedAnchors(): ReelSpeedAnchors {
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::grootPlays)
@@ -229,7 +232,7 @@ internal fun BytecodePatchContext.findReelSpeedAnchors(): ReelSpeedAnchors {
  * calls, with the speed that call handed over; the branches that land after a call come from paths
  * that set nothing, so they skip it.
  */
-internal fun BytecodePatchContext.applyReelSpeedAnchors(anchors: ReelSpeedAnchors) {
+internal fun applyReelSpeedAnchors(anchors: ReelSpeedAnchors) {
     val owner = mutableClassDefBy(anchors.owner.type)
     val setter = owner.findMutableMethodOf(anchors.setter)
     setter.addInstruction(afterGuard(setter), "invoke-static/range { p0 .. p1 }, $SPEED_SET")
@@ -264,7 +267,7 @@ internal fun BytecodePatchContext.applyReelSpeedAnchors(anchors: ReelSpeedAnchor
  * literal naming its control. More than one of either refuses before anything changes; either one
  * missing refuses after the other is hooked.
  */
-internal fun BytecodePatchContext.addSlowerSpeeds() {
+internal fun addSlowerSpeeds() {
     // Up to 584 the selector sits in the toast's class; 585 moved the toast into a Runnable, so look build-wide.
     // Up to 588 it's static and fills the Float[] itself; 589's asks a method of its class for the list, and that's
     // where the list goes to the extension.
@@ -320,7 +323,7 @@ internal fun BytecodePatchContext.addSlowerSpeeds() {
  * each back in its own register. That hook goes in under the walk's label, so a branch landing
  * there runs it too. Refuses before anything changes.
  */
-internal fun BytecodePatchContext.addSlowerGearSpeeds(gearPick: Method) {
+internal fun addSlowerGearSpeeds(gearPick: Method) {
     val sheet = gearSheet(gearPick)
     val meets = gearMeets(sheet)
     val meet = meets.singleOrNull()
@@ -345,7 +348,7 @@ internal fun BytecodePatchContext.addSlowerGearSpeeds(gearPick: Method) {
 }
 
 /** The gear menu's speed sheet builder: the one method of a class holding [GEAR_SHEET] that makes [gearPick]'s class. */
-private fun BytecodePatchContext.gearSheet(gearPick: Method): Method {
+private fun gearSheet(gearPick: Method): Method {
     val sheets = classDefByStrings(GEAR_SHEET, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter { isGearSheet(it, gearPick.definingClass) } }
@@ -361,7 +364,7 @@ private fun BytecodePatchContext.gearSheet(gearPick: Method): Method {
  * with the getter the builder reads when it does find its player. Looks the builder over as it
  * stands, after [addSlowerGearSpeeds], and refuses before anything changes.
  */
-internal fun BytecodePatchContext.checkGearSheetSpeed(anchors: ReelSpeedAnchors) {
+internal fun checkGearSheetSpeed(anchors: ReelSpeedAnchors) {
     val sheet = gearSheet(anchors.gearPick)
     val owner = anchors.owner.type
     val method = mutableClassDefBy(sheet.definingClass).findMutableMethodOf(sheet)
@@ -398,7 +401,7 @@ internal fun BytecodePatchContext.checkGearSheetSpeed(anchors: ReelSpeedAnchors)
  * load of that floor loads [SLOWEST] instead, into the same register, so a 0.1x pick reaches the
  * service player, whose audio goes down to 0.1x.
  */
-private fun BytecodePatchContext.lowerSpeedFloor() {
+private fun lowerSpeedFloor() {
     val methods = classDefByStrings(SPEED_RANGE_LOG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter { holdsString(it, SPEED_RANGE_LOG) } }
@@ -422,14 +425,14 @@ private fun afterGuard(setter: MutableMethod): Int {
 }
 
 /** The extension's static [answer] [name]([parameters]) stub. */
-private fun BytecodePatchContext.reelSpeedStub(name: String, parameters: List<String>, answer: String): MutableMethod =
+private fun reelSpeedStub(name: String, parameters: List<String>, answer: String): MutableMethod =
     mutableClassDefBy(REEL_SPEED).methods.singleOrNull {
         it.name == name && it.returnType == answer && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map(CharSequence::toString) == parameters
     } ?: refuse("$REEL_SPEED has no static $answer $name(${parameters.joinToString("")})")
 
 /** Fills the extension's stubs. Each reads only its parameter registers, cast to the player's or the params' own type. */
-private fun BytecodePatchContext.fillStubs(anchors: ReelSpeedAnchors) {
+private fun fillStubs(anchors: ReelSpeedAnchors) {
     fun stub(name: String, parameters: List<String>, answer: String): MutableMethod = reelSpeedStub(name, parameters, answer)
 
     val owner = anchors.owner.type

@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.media.hdr
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -64,7 +65,7 @@ internal fun isSurfaceDecision(method: Method): Boolean =
     method.returnType == "Z" && holdsString(method, FORCE_TEXTURE_FOR_BLUR)
 
 /** The one surface decision ([isSurfaceDecision]). Throws, naming how many it found, when it isn't one. */
-internal fun BytecodePatchContext.surfaceDecision(): Method {
+internal fun surfaceDecision(): Method {
     val found = classDefByStrings(FORCE_TEXTURE_FOR_BLUR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter(::isSurfaceDecision) }
@@ -148,7 +149,7 @@ internal class TextureHooks(val decision: Method, val origin: Int, val reads: Li
  * alone wouldn't reach the TextureView. Throws too when the decision takes no origin, writes over
  * it, or keeps it or an answer past v15, where the hook's call can't name it.
  */
-internal fun BytecodePatchContext.textureHooks(): TextureHooks {
+internal fun textureHooks(): TextureHooks {
     val decision = surfaceDecision()
     val origin = originRegister(decision) ?: throw PatchException("$PATCH: the surface decision takes no player origin")
     if (decision.implementation!!.instructions.any { writesRegister(it, origin) }) {
@@ -174,7 +175,7 @@ internal fun BytecodePatchContext.textureHooks(): TextureHooks {
  * its `return` with any jump to it kept, and each preference read through preferTextureView right
  * after its `move-result`, where only the read leads. Answers how many places it hooked.
  */
-internal fun BytecodePatchContext.hookTextureVideo(hooks: TextureHooks): Int {
+internal fun hookTextureVideo(hooks: TextureHooks): Int {
     val decision = mutableClassDefBy(hooks.decision.definingClass).findMutableMethodOf(hooks.decision)
     val answers = surfaceAnswers(hooks.decision)
     answers.asReversed().forEach { (index, register) ->

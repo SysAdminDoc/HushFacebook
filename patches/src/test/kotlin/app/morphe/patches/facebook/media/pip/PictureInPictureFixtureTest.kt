@@ -385,7 +385,7 @@ class PictureInPictureFixtureTest {
                     (stub[2] as OneRegisterInstruction).registerA)
                 // #126: the view stub reads the one public ViewGroup the player's attach writes.
                 val seek = safeSeeks(owner, play.parameterTypes.single().toString()).single()
-                val viewField = context.playerViewField(Player(play, pause!!, seek))
+                val viewField = playerViewField(Player(play, pause!!, seek))
                 assertEquals("$name: the view field's owner", play.definingClass, viewField.definingClass)
                 val viewStub = context.mutableClassDefBy(PICTURE_IN_PICTURE).methods.single { it.name == PLAYER_VIEW_STUB }.code()
                 assertEquals("$name: the view stub's shape", listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT),

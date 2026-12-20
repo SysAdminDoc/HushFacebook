@@ -65,7 +65,7 @@ class PlaybackFormatEvidenceShapesTest {
         val configure = method(type, "configure", "V", parameters, "return-void")
         val output = method(type, "getOutputFormat", MEDIA_FORMAT, code = "const/4 v0, 0x0\nif-eqz v0, :answer\nconst/4 v0, 0x0\n:answer\nreturn-object v0")
         val context = PatchContexts.of(listOf(owner(type, configure, output)))
-        context.applyPlaybackEvidenceAnchors(listOf(PlaybackEvidenceAnchor(owner(type, configure, output), configure, output, "platform")))
+        applyPlaybackEvidenceAnchors(listOf(PlaybackEvidenceAnchor(owner(type, configure, output), configure, output, "platform")))
         val patched = context.mutableClassDefBy(type).methods.single { it.name == "getOutputFormat" }.implementation!!.instructions.toList()
         val branch = patched.single { it.opcode == Opcode.IF_EQZ } as BuilderOffsetInstruction
         val target = branch.target.location.index
@@ -78,7 +78,7 @@ class PlaybackFormatEvidenceShapesTest {
     @Test
     fun `a missing native boundary refuses the observer rather than guessing a codec`() {
         val context = PatchContexts.of(listOf(platform()))
-        val failure = assertThrows(PatchException::class.java) { context.findPlaybackEvidenceAnchors() }
+        val failure = assertThrows(PatchException::class.java) { findPlaybackEvidenceAnchors() }
         assertTrue(failure.message!!.contains("no kept Dav1d playback adapter"))
     }
 
@@ -116,7 +116,7 @@ class PlaybackFormatEvidenceShapesTest {
         val linked = ImmutableClassDef(platform().type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", listOf(adapter), null, null,
             emptyList(), platform().methods.toList())
         val context = PatchContexts.of(listOf(playbackInterface, dav1d, linked))
-        val failure = assertThrows(PatchException::class.java) { context.findPlaybackEvidenceAnchors() }
+        val failure = assertThrows(PatchException::class.java) { findPlaybackEvidenceAnchors() }
         assertTrue(failure.message, failure.message!!.contains("the dav1d output-format boundary never returns"))
         assertFalse("Android's decoder changed", context.mutableClassDefBy(linked.type).methods.any { method ->
             method.implementation!!.instructions.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == FORMAT_EVIDENCE }

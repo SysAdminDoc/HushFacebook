@@ -117,7 +117,7 @@ class PlaybackFormatEvidenceFixtureTest {
         })
 
         val context = PatchContexts.of(listOf(dav1d, platform, adapterInterface, ExtensionDex.classDef(FORMAT_EVIDENCE)))
-        val anchors = context.findPlaybackEvidenceAnchors()
+        val anchors = findPlaybackEvidenceAnchors()
         assertEquals("$name: observed routes", listOf("platform", "dav1d"), anchors.map { it.route })
         assertEquals("$name: two distinct adapter owners", 2, anchors.map { it.owner.type }.toSet().size)
         val dav1dOutput = anchors.single { it.route == "dav1d" }.output

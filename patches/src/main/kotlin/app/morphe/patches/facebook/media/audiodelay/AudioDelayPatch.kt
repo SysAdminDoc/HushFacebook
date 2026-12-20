@@ -7,6 +7,9 @@ package app.morphe.patches.facebook.media.audiodelay
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.downloads.photo.SUBATTACHMENTS_FIELD
@@ -111,7 +114,7 @@ val audioDelayPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, delayMenusPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val reads = mutableListOf<ClockRead>()
         classDefForEachReferencing(names = listOf(IS_ENDED)) { classDef ->
             if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -210,7 +213,7 @@ internal fun checkRead(read: ClockRead) {
  * request even during onStopped. Find the audio callback among Hero's interfaces and the source
  * and video id by the two reads at the start of the factory that checks for a missing id.
  */
-private fun BytecodePatchContext.videoPath(renderer: String): List<FieldReference>? {
+private fun videoPath(renderer: String): List<FieldReference>? {
     val hero = classDefByOrNull(HERO) ?: return null
     val request = hero.fields.singleOrNull { it.name == "mVideoPlayRequest" } ?: return null
     val callback = hero.interfaces.singleOrNull { face ->

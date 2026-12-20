@@ -71,12 +71,12 @@ class StoryVolumeShapesTest {
     fun `the ask goes in front of the request and the quiet branch still reaches it`() {
         val classes = listOf(shaped())
         val context = PatchContexts.of(classes)
-        val volume = context.storyVolume()
+        val volume = storyVolume()
         assertEquals(owner, volume.owner)
         assertEquals("the volume is the second parameter", 4, volume.volume)
         assertEquals(3, volume.askAt)
 
-        context.askStorySound(volume)
+        askStorySound(volume)
         val body = context.mutableClassDefBy(owner).methods.single { it.name == "set" }.implementation!!.instructions.toList()
         val ask = body[volume.askAt]
         assertEquals(Opcode.INVOKE_STATIC, ask.opcode)
@@ -96,7 +96,7 @@ class StoryVolumeShapesTest {
 
     @Test
     fun `a jump into the request's build is refused`() {
-        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(shaped(sendAt = ":build"))).storyVolume() }
+        val failure = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(shaped(sendAt = ":build"))).run { storyVolume() } }
         assertTrue(failure.message, failure.message!!.contains("jump into its volume call"))
     }
 

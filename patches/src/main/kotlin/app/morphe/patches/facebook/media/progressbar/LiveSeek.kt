@@ -5,10 +5,9 @@
 package app.morphe.patches.facebook.media.progressbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
@@ -247,7 +246,7 @@ internal fun isLiveRewoundStub(method: Method) = method.name == LIVE_REWOUND_STU
  * Fills the extension's [LIVE_REWOUND_STUB] with a call of the player's live latency setter on the
  * player and the flag it's handed. d8 gives the stub no locals of its own, so the player is cast in p0.
  */
-internal fun BytecodePatchContext.fillLiveRewound(rewind: LiveRewind) {
+internal fun fillLiveRewound(rewind: LiveRewind) {
     val stub = mutableClassDefBy(PROGRESS_BAR).methods.singleOrNull(::isLiveRewoundStub)
         ?: refuseLiveSeek("$PROGRESS_BAR has no static void $LIVE_REWOUND_STUB(Object, boolean)")
     stub.addInstructions(
@@ -415,12 +414,12 @@ internal fun isLiveSeekShiftStub(method: Method) = method.name == LIVE_SEEK_SHIF
  * when the player has no engine) and [LIVE_SEEK_SHIFT_STUB] with the player's flag that adds it. d8
  * gives the offset stub two locals for its zero, which the offset comes back in.
  */
-internal fun BytecodePatchContext.fillLiveShift(shift: LiveShift) {
+internal fun fillLiveShift(shift: LiveShift) {
     val extension = mutableClassDefBy(PROGRESS_BAR)
     val offset = extension.methods.singleOrNull(::isLiveOffsetStub)
         ?: refuseLiveSeek("$PROGRESS_BAR has no static long $LIVE_OFFSET_STUB(Object)")
     if (offset.implementation!!.registerCount < 3) refuseLiveSeek("$PROGRESS_BAR->$LIVE_OFFSET_STUB has no locals for a long")
-    offset.addInstructionsWithLabels(
+    offset.addInstructions(
         0,
         """
             check-cast p0, ${shift.player}

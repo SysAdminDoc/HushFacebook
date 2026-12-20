@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.media.feedsound
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -17,7 +18,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -87,7 +87,7 @@ val keepFeedVideosMutedPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val state = feedSoundState()
         askFeedSound(state)
         // Mute stories (#261) asks in the story viewer's volume setter. A moved story viewer
@@ -228,7 +228,7 @@ internal fun feedSoundState(owner: ClassDef): FeedSoundState {
 }
 
 /** The one sound state outside the extension. Throws when there's none, or more than one. */
-internal fun BytecodePatchContext.feedSoundState(): FeedSoundState {
+internal fun feedSoundState(): FeedSoundState {
     val owners = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEach
@@ -245,7 +245,7 @@ internal fun BytecodePatchContext.feedSoundState(): FeedSoundState {
  * flag's own register, so the rest of both methods runs as Facebook wrote it, and then goes to
  * soundSet with the state and the reason.
  */
-internal fun BytecodePatchContext.askFeedSound(state: FeedSoundState) {
+internal fun askFeedSound(state: FeedSoundState) {
     val owner = mutableClassDefBy(state.owner)
     // The reasoned setter's registers all sit under v16 (feedSoundState checks), its own just under its reason's.
     val changeSelf = state.reason - 1

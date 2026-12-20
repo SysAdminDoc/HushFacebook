@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.media.feedsound
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.namesString
@@ -130,7 +131,7 @@ internal fun viewerExitSound(owner: ClassDef, resolve: (MethodReference) -> Meth
  * names the marker point nowhere, so there the class is the one whose [RESTORE_STEP] method takes
  * one time out of a counter (arm64 `LX/0BI2;`, the Watch tab's fragment, read 2026-12-13).
  */
-internal fun BytecodePatchContext.viewerExitSound(): ViewerExitSound {
+internal fun viewerExitSound(): ViewerExitSound {
     val tables = classDefByStrings(SOUND_ON_WHEN_EXIT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
     val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
@@ -149,7 +150,7 @@ internal fun BytecodePatchContext.viewerExitSound(): ViewerExitSound {
  * puts the answer back in the same register pair, so the threshold check and the rest of the step
  * run as Facebook wrote them.
  */
-internal fun BytecodePatchContext.askViewerSoundTime(close: ViewerExitSound) {
+internal fun askViewerSoundTime(close: ViewerExitSound) {
     mutableClassDefBy(close.owner).findMutableMethodOf(close.method).addInstructions(
         close.askAt,
         """

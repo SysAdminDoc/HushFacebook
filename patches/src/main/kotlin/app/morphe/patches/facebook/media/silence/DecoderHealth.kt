@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.media.silence
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.reels.HERO_PLAYER_SETTING
@@ -123,7 +124,7 @@ internal fun dropReads(method: Method, settings: String): List<DropRead> {
 }
 
 /** The class HeroPlayerSetting keeps its generated settings in. Throws when it has none. */
-internal fun BytecodePatchContext.playerSettings(): String =
+internal fun playerSettings(): String =
     classDefByOrNull(HERO_PLAYER_SETTING)?.fields?.singleOrNull { it.name == GENERATED }?.type
         ?: throw PatchException("$PATCH: $HERO_PLAYER_SETTING has no $GENERATED settings")
 
@@ -132,7 +133,7 @@ internal fun BytecodePatchContext.playerSettings(): String =
  * all found and checked before anything changes. Throws when the health check or a setting's read
  * isn't there, or code put after a read wouldn't always run.
  */
-internal fun BytecodePatchContext.dropChecks(): List<DropRead> {
+internal fun dropChecks(): List<DropRead> {
     val settings = playerSettings()
     val checks = mutableListOf<DropRead>()
     classDefForEachReferencing(strings = listOf(META_DAV1D)) { classDef ->
@@ -185,7 +186,7 @@ internal fun MutableMethod.handDropReads(reads: List<DropRead>) {
 }
 
 /** [dropChecks], each handed to the extension in the patched app. */
-internal fun BytecodePatchContext.leaveDropChecksToSkipSilence() {
+internal fun leaveDropChecksToSkipSilence() {
     dropChecks().groupBy { it.method }.forEach { (method, reads) ->
         mutableClassDefBy(method.definingClass).methods.single { same(it, method) }.handDropReads(reads)
     }

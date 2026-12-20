@@ -5,10 +5,9 @@
 package app.morphe.patches.facebook.media.buffer
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -26,7 +25,6 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -109,7 +107,7 @@ val videoBufferPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Every check is found and checked before any is changed. The fixture tests hold all four on
         // every declared build; on another one, a check of a new shape keeps Facebook's numbers and
         // the rest still take the choice, so a miss is a warning until nothing at all is found.
@@ -227,7 +225,7 @@ private fun where(method: Method) = "$PATCH: ${method.definingClass}->${method.n
  * keep-loading check, beside a sibling taking the same parameters that loads [TIME_UNSET], the
  * start check. Throws when there isn't exactly one such pair.
  */
-internal fun BytecodePatchContext.loadControl(player: Player): LoadControl {
+internal fun loadControl(player: Player): LoadControl {
     val found = mutableListOf<LoadControl>()
     classDefForEachReferencing(strings = listOf(player.marker)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -468,7 +466,7 @@ private fun isPlayingCheck(method: Method): Boolean {
  * Every ExoPlayer playback thread the patch can rest: each class outside the extension that loads
  * [PLAYBACK_TAG] and that [restHook] takes.
  */
-internal fun BytecodePatchContext.restHooks(): List<RestHook> {
+internal fun restHooks(): List<RestHook> {
     val found = mutableListOf<RestHook>()
     classDefForEachReferencing(strings = listOf(PLAYBACK_TAG)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -517,7 +515,7 @@ internal fun MutableMethod.askRest(hook: RestHook) {
     if (locals < 2) throw PatchException("${where(this)} has $locals locals, the hook needs 2")
     val self = locals
     val message = locals + 1
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-direct/range { v$self .. v$self }, ${hook.playing}

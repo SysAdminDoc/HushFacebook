@@ -96,7 +96,7 @@ class ReelPhotoRowFixtureTest {
                 val body = patchedClass.methods.single { it.name == builder.name && it.parameterTypes.size == builder.parameterTypes.size }
                     .implementation!!.instructions.toList()
                 assertEquals("$name: four instructions added for each row", builder.implementation!!.instructions.count() + 8, body.size)
-                val helperParameters = listOf(context.sheetContext(sheet).type, string, list)
+                val helperParameters = listOf(sheetContext(sheet).type, string, list)
                 val photoCall = body[3] as RegisterRangeInstruction
                 assertEquals("$name: the Save photo helper runs first, with the context, the video id and the list from v0 to v2",
                     "${builder.definingClass}->$PHOTO_ROW_HELPER(${helperParameters.joinToString("")})V 0 3",

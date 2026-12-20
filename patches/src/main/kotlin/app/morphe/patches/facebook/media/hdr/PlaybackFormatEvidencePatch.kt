@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.media.hdr
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
@@ -15,7 +17,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.MAIN_TAB_ACTIVITY
 import app.morphe.patches.facebook.misc.settings.compressedCodeRefusal
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -68,7 +69,7 @@ internal data class PlaybackEvidenceAnchor(val owner: ClassDef, val configure: M
  * Android's decoder is the one adapter on that interface that calls MediaCodec itself
  * ([isPlatformPlaybackAdapter]). Throws, naming what's missing, before anything changes.
  */
-internal fun BytecodePatchContext.findPlaybackEvidenceAnchors(): List<PlaybackEvidenceAnchor> {
+internal fun findPlaybackEvidenceAnchors(): List<PlaybackEvidenceAnchor> {
     fun refuse(message: String): Nothing = throw PatchException("$EVIDENCE: $message")
     val dav1d = classDefByOrNull(DAV1D_ADAPTER) ?: refuse("no kept Dav1d playback adapter")
     val configure = dav1d.methods.singleOrNull { isPlaybackConfigure(it) && it.implementation != null }
@@ -100,7 +101,7 @@ internal fun BytecodePatchContext.findPlaybackEvidenceAnchors(): List<PlaybackEv
  * through it too. Both by range, so any register fits, and both read only: the argument and the
  * returned format stay in their registers, nothing else changes and no register is added.
  */
-internal fun BytecodePatchContext.applyPlaybackEvidenceAnchors(anchors: List<PlaybackEvidenceAnchor>) {
+internal fun applyPlaybackEvidenceAnchors(anchors: List<PlaybackEvidenceAnchor>) {
     for (anchor in anchors) {
         val owner = mutableClassDefBy(anchor.owner.type)
         owner.findMutableMethodOf(anchor.configure).addInstruction(
@@ -128,11 +129,11 @@ internal fun BytecodePatchContext.applyPlaybackEvidenceAnchors(anchors: List<Pla
 internal val playbackFormatEvidencePatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // Dependencies run before Settings. Its refusal still has to be what explains why an
         // opaque Android 9 build can't be patched, so nothing is looked up in one.
         if (compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) != null) {
-            return@executeBytecode
+            return@execute
         }
         val anchors = try {
             findPlaybackEvidenceAnchors()
@@ -140,7 +141,7 @@ internal val playbackFormatEvidencePatch = patch {
             // A missing anchor is a PatchException with its reason; anything else is a bug, named as one.
             val why = if (missing is PatchException) missing.message else "$EVIDENCE: ${missing::class.java.name}: ${missing.message}"
             patchLog.warning("$why. Debug reports go on without the video formats.")
-            return@executeBytecode
+            return@execute
         }
         applyPlaybackEvidenceAnchors(anchors)
     }

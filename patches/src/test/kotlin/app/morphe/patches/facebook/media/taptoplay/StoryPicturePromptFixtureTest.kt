@@ -115,7 +115,7 @@ class StoryPicturePromptFixtureTest {
                 }.single()
                 val nativeClass = FixtureDex.classes(fixture, setOf(nativeTap.definingClass)).getValue(nativeTap.definingClass)
                 val context = PatchContexts.of(components + tapClass + header + nativeClass + ExtensionDex.classDef(STORY_PICTURE_PROMPT))
-                context.hookStoryPicturePrompt()
+                hookStoryPicturePrompt()
                 val nativeCode = context.mutableClassDefBy(nativeClass.type).methods.single {
                     it.name == nativeTap.name && it.parameterTypes.map(CharSequence::toString) ==
                         nativeTap.parameterTypes.map(CharSequence::toString)

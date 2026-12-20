@@ -60,8 +60,8 @@ class DecoderHealthFixtureTest {
             .fields.single { it.name == "gen" }.type
         // The settings class itself writes every field, and those writes stay as they are.
         val context = PatchContexts.of(FixtureDex.classes(bundle, types + settings).values)
-        assertEquals("${bundle.name}: the settings class", settings, context.playerSettings())
-        val reads = context.dropChecks()
+        assertEquals("${bundle.name}: the settings class", settings, playerSettings())
+        val reads = dropChecks()
 
         // Probed on 585 (2026-10-31): HeroServicePlayer's position update compares its own speed
         // field with 1.0 once, in the only method naming Facebook's dav1d decoder and its threshold.

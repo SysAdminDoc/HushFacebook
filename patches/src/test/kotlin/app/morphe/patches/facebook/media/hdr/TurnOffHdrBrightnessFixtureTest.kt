@@ -94,9 +94,9 @@ class TurnOffHdrBrightnessFixtureTest {
 
         val owners = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
-        assertEquals("${bundle.name}: the callers", owners.keys, context.windowCallers())
+        assertEquals("${bundle.name}: the callers", owners.keys, windowCallers())
         assertEquals("${bundle.name}: calls sent", modes + headrooms + isHdr + modeTypes + capabilityTypes + decoders,
-            context.hookWindowCalls(owners.keys))
+            hookWindowCalls(owners.keys))
         for ((type, original) in owners) {
             for (method in context.mutableClassDefBy(type).methods) {
                 val body = method.implementation?.instructions?.toList() ?: continue
@@ -130,8 +130,8 @@ class TurnOffHdrBrightnessFixtureTest {
 
         val owners = FixtureDex.classes(bundle, builders.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
-        assertEquals("${bundle.name}: the builders", owners.keys, context.surfaceViewBuilders())
-        assertEquals("${bundle.name}: views hooked", sites, context.hookSurfaceViews(owners.keys))
+        assertEquals("${bundle.name}: the builders", owners.keys, surfaceViewBuilders())
+        assertEquals("${bundle.name}: views hooked", sites, hookSurfaceViews(owners.keys))
         for ((type, original) in owners) {
             for (method in context.mutableClassDefBy(type).methods) {
                 val body = method.implementation?.instructions?.toList() ?: continue
@@ -161,8 +161,8 @@ class TurnOffHdrBrightnessFixtureTest {
         val parse = parses.single()
         val owners = FixtureDex.classes(bundle, setOf(parse.definingClass))
         val context = PatchContexts.of(owners.values)
-        assertTrue("${bundle.name}: the parse found", same(parse, context.manifestParse()))
-        context.hookManifestParse(context.manifestParse())
+        assertTrue("${bundle.name}: the parse found", same(parse, manifestParse()))
+        hookManifestParse(manifestParse())
 
         val code = parse.implementation!!.instructions.toList()
         val body = context.mutableClassDefBy(parse.definingClass).methods.single { same(it, parse) }.implementation!!.instructions.toList()
@@ -195,7 +195,7 @@ class TurnOffHdrBrightnessFixtureTest {
                 """.trimIndent(),
             ),
         )
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(notIt)).manifestParse() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(notIt)).run { manifestParse() } }
     }
 
     private fun method(type: String, parameters: List<String>, returnType: String, registers: Int, smali: String): MutableMethod =
@@ -225,8 +225,8 @@ class TurnOffHdrBrightnessFixtureTest {
         val call = "invoke-virtual { p0, p1 }, $SET_COLOR_MODE"
         val extension = "Lapp/morphe/extension/facebook/media/HdrBrightness;"
         val context = PatchContexts.of(listOf(windowCaller(extension, call), windowCaller("LX/app;", call)))
-        assertEquals(setOf("LX/app;"), context.windowCallers())
-        assertEquals(1, context.hookWindowCalls())
+        assertEquals(setOf("LX/app;"), windowCallers())
+        assertEquals(1, hookWindowCalls())
         fun calledBy(type: String) = context.mutableClassDefBy(type).methods.single().implementation!!.instructions
             .mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
         assertEquals(listOf(SET_COLOR_MODE), calledBy(extension))
@@ -247,8 +247,8 @@ class TurnOffHdrBrightnessFixtureTest {
             ),
         )
         val context = PatchContexts.of(listOf(asker, windowCaller("LX/app;", "invoke-virtual { p0, p1 }, $SET_COLOR_MODE")))
-        assertEquals(setOf("LX/asker;", "LX/app;"), context.windowCallers())
-        assertEquals(2, context.hookWindowCalls())
+        assertEquals(setOf("LX/asker;", "LX/app;"), windowCallers())
+        assertEquals(2, hookWindowCalls())
         val body = context.mutableClassDefBy("LX/asker;").methods.single().implementation!!.instructions.toList()
         assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN), body.map { it.opcode })
         assertEquals(OWN_IS_HDR, (body[0] as ReferenceInstruction).reference.toString())
@@ -258,7 +258,7 @@ class TurnOffHdrBrightnessFixtureTest {
     @Test
     fun `a range call keeps its range`() {
         val context = PatchContexts.of(listOf(windowCaller("LX/app;", "invoke-virtual/range { p0 .. p1 }, $SET_COLOR_MODE")))
-        assertEquals(1, context.hookWindowCalls())
+        assertEquals(1, hookWindowCalls())
         val call = context.mutableClassDefBy("LX/app;").methods.single().implementation!!.instructions.first()
         assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode)
         assertEquals(OWN_SET_COLOR_MODE, (call as ReferenceInstruction).reference.toString())
@@ -275,8 +275,8 @@ class TurnOffHdrBrightnessFixtureTest {
             ),
         )
         val context = PatchContexts.of(listOf(decoder, windowCaller("LX/app;", "invoke-virtual { p0, p1 }, $SET_COLOR_MODE")))
-        assertEquals(setOf("LX/decoder;", "LX/app;"), context.windowCallers())
-        assertEquals(2, context.hookWindowCalls())
+        assertEquals(setOf("LX/decoder;", "LX/app;"), windowCallers())
+        assertEquals(2, hookWindowCalls())
         val call = context.mutableClassDefBy("LX/decoder;").methods.single().implementation!!.instructions.first()
         assertEquals(Opcode.INVOKE_STATIC, call.opcode)
         assertEquals(OWN_CODEC_CONFIGURE, (call as ReferenceInstruction).reference.toString())
@@ -286,8 +286,8 @@ class TurnOffHdrBrightnessFixtureTest {
     @Test
     fun `a build with no colour mode call or no SurfaceView is refused before anything changes`() {
         val headroomOnly = windowCaller("LX/app;", "invoke-virtual { p0, p1 }, $SET_HDR_HEADROOM")
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(headroomOnly)).windowCallers() }
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(headroomOnly)).surfaceViewBuilders() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(headroomOnly)).run { windowCallers() } }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(headroomOnly)).run { surfaceViewBuilders() } }
     }
 
     @Test
@@ -304,7 +304,7 @@ class TurnOffHdrBrightnessFixtureTest {
             ),
         )
         val context = PatchContexts.of(listOf(builder))
-        assertEquals(1, context.hookSurfaceViews())
+        assertEquals(1, hookSurfaceViews())
         val body = context.mutableClassDefBy("LX/maker;").methods.single().implementation!!.instructions.toList()
         assertEquals(listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_STATIC_RANGE, Opcode.RETURN_OBJECT), body.map { it.opcode })
         assertEquals(OWN_SURFACE_BUILT, (body[2] as ReferenceInstruction).reference.toString())

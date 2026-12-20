@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.media.feedsound
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -95,7 +96,7 @@ internal fun storyVolume(owner: ClassDef): StoryVolume {
 }
 
 /** The story viewer's volume setter, from the one class outside the extension holding [STORY_AUDIBLE]. */
-internal fun BytecodePatchContext.storyVolume(): StoryVolume {
+internal fun storyVolume(): StoryVolume {
     val owners = classDefByStrings(STORY_AUDIBLE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val owner = owners.singleOrNull()
@@ -107,7 +108,7 @@ internal fun BytecodePatchContext.storyVolume(): StoryVolume {
  * Asks StorySound for the story's volume right before the setter builds its request, and puts the
  * answer back in the volume's own register, so the request and the call run as Facebook wrote them.
  */
-internal fun BytecodePatchContext.askStorySound(volume: StoryVolume) {
+internal fun askStorySound(volume: StoryVolume) {
     mutableClassDefBy(volume.owner).findMutableMethodOf(volume.method).addInstructions(
         volume.askAt,
         """
@@ -174,7 +175,7 @@ internal fun muteAnswers(method: Method, decision: MethodReference): List<Pair<I
  * setter's and the player build's, so a build that moved one doesn't quietly leave stories that play
  * as they open with their sound.
  */
-internal fun BytecodePatchContext.storyMuteSites(decision: MethodReference): List<StoryMuteSite> {
+internal fun storyMuteSites(decision: MethodReference): List<StoryMuteSite> {
     val sites = mutableListOf<StoryMuteSite>()
     classDefForEachReferencing(types = listOf(decision.definingClass)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -195,7 +196,7 @@ internal fun BytecodePatchContext.storyMuteSites(decision: MethodReference): Lis
  * Asks StorySound about each read's answer and puts it back in the same register, so the caller goes
  * on as Facebook wrote it. Sites are found after [askStorySound] has run, so their indexes are current.
  */
-internal fun BytecodePatchContext.askStoryMuted(sites: List<StoryMuteSite>) {
+internal fun askStoryMuted(sites: List<StoryMuteSite>) {
     sites.sortedByDescending { it.askAt }.forEach { site ->
         mutableClassDefBy(site.owner).findMutableMethodOf(site.method).addInstructions(
             site.askAt,

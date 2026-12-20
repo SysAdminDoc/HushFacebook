@@ -59,7 +59,7 @@ class SkipSilentPartsFixtureTest {
 
         val owners = FixtureDex.classes(bundle, tellers.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
-        val applies = context.silenceApplies()
+        val applies = silenceApplies()
         assertEquals("${bundle.name}: the sinks found", expected.map { "${it.method.definingClass} ${it.index}" }.sorted(),
             applies.map { "${it.method.definingClass} ${it.index}" }.sorted())
 

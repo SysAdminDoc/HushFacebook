@@ -8,8 +8,10 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -137,7 +139,7 @@ internal fun tapReasons(classDef: ClassDef, notice: Method): List<String> = clas
  * again once the new one is in.
  * Everything is found before anything changes.
  */
-internal fun BytecodePatchContext.hookCenteredFullscreen() {
+internal fun hookCenteredFullscreen() {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: centered full screen videos: $detail")
     val setups = classDefByStrings(QUIET_DOUBLE_SETUP, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }

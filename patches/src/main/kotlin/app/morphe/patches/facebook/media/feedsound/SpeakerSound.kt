@@ -5,10 +5,13 @@
 package app.morphe.patches.facebook.media.feedsound
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -64,7 +67,7 @@ private fun readsFlagNotReason(method: Method, flag: FieldReference): Boolean {
  * listener to a set, its listener type no single method taking a reason, or the build no single
  * such listener.
  */
-internal fun BytecodePatchContext.speakerListener(state: FeedSoundState): SpeakerListener {
+internal fun speakerListener(state: FeedSoundState): SpeakerListener {
     val owner = classDefByOrNull(state.owner) ?: throw PatchException("No sound state ${state.owner}")
     val adds = owner.methods.filter { method ->
         method.returnType == "V" && method.parameterTypes.size == 1 &&
@@ -109,7 +112,7 @@ internal fun BytecodePatchContext.speakerListener(state: FeedSoundState): Speake
  * button then shows, and puts back, the sound the state has. Throws when a constructor has a jump
  * to its return or registers past v15.
  */
-internal fun BytecodePatchContext.speakerCatchesUp(speaker: SpeakerListener) {
+internal fun speakerCatchesUp(speaker: SpeakerListener) {
     val classDef = mutableClassDefBy(speaker.type)
     val reason = speaker.callback.parameterTypes.single()
     for (init in speaker.inits) {
@@ -128,7 +131,7 @@ internal fun BytecodePatchContext.speakerCatchesUp(speaker: SpeakerListener) {
         for (index in returns.asReversed()) {
             val free = method.findFreeRegister(index, self)
             if (maxOf(self, free) > 15) throw PatchException("$where has registers past v15")
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 index,
                 """
                     invoke-static { }, $OWN_SPEAKER_CATCHES_UP

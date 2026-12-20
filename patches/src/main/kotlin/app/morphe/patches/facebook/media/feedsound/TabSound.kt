@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.media.feedsound
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.TAB_BAR_CONTAINER
@@ -24,7 +24,7 @@ internal const val OWN_TAB_SHOWN = "$FEED_SOUND->tabShown(Ljava/lang/Object;)V"
  * goes off again on the next tab whether or not that patch is in (#593). Throws when this build
  * doesn't have exactly one, or the tab's register gets written.
  */
-internal fun BytecodePatchContext.feedSoundTabSite(): TabRestyleSite {
+internal fun feedSoundTabSite(): TabRestyleSite {
     val owners = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(TAB_BAR_CONTAINER)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -40,7 +40,7 @@ internal fun BytecodePatchContext.feedSoundTabSite(): TabRestyleSite {
 }
 
 /** Hands the picked tab to FeedSound first thing in the restyle, before any branch. */
-internal fun BytecodePatchContext.tellTabShown(site: TabRestyleSite) {
+internal fun tellTabShown(site: TabRestyleSite) {
     mutableClassDefBy(site.method.definingClass).findMutableMethodOf(site.method).addInstructions(
         0,
         """

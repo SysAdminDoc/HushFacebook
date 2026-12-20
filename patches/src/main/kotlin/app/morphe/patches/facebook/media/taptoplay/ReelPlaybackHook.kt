@@ -5,10 +5,14 @@
 package app.morphe.patches.facebook.media.taptoplay
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.ads.sponsoredsearch.enumConstantFields
 import app.morphe.patches.facebook.ads.sponsoredsearch.invokeRegisters
@@ -158,7 +162,7 @@ internal fun BytecodePatchContext.hookReelPlayback() {
  * the handler is a shared lambda's switch (`LX/0AEP;->A06`, case 3), the controls `LX/09hU`, and the
  * state read `A09` then `Er5()`.
  */
-internal fun BytecodePatchContext.hookReelAutoplayDisabled() {
+internal fun hookReelAutoplayDisabled() {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: Reels autoplay check: $detail")
     val handler = classDefByStrings(REELS_AUTOPLAY_DISABLED, StringComparisonType.EQUALS)
         .flatMap { it.methods }.filter {
@@ -211,14 +215,14 @@ internal fun BytecodePatchContext.hookReelAutoplayDisabled() {
  * The Reels controls' own read of their player's state: one of their fields, asked with no
  * arguments for the state enum. Answers the field, the invoke's opcode and the call.
  */
-private fun BytecodePatchContext.playerStateRead(
+private fun playerStateRead(
     controls: ClassDef,
     refuse: (String) -> Nothing,
 ): Triple<String, Opcode, String> =
     playerStateReads(controls).singleOrNull() ?: refuse("expected one read of the player's state")
 
 /** Every read of [playerStateRead]'s shape in [controls]. */
-private fun BytecodePatchContext.playerStateReads(controls: ClassDef): Set<Triple<String, Opcode, String>> =
+private fun playerStateReads(controls: ClassDef): Set<Triple<String, Opcode, String>> =
     controls.methods.flatMap { method ->
         val body = method.implementation?.instructions?.toList().orEmpty()
         (1 until body.size).mapNotNull { index ->
@@ -246,7 +250,7 @@ private fun BytecodePatchContext.playerStateReads(controls: ClassDef): Set<Tripl
  * the way the controls read it, and a yes from the extension makes the answer no. The controls are
  * the object of the first access to a field of theirs after the branch.
  */
-internal fun BytecodePatchContext.hookPlayingReelButton(check: String) {
+internal fun hookPlayingReelButton(check: String) {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: Reels play button over a playing reel: $detail")
     val components = classDefByStrings(REELS_CONTROLS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
@@ -300,7 +304,7 @@ internal fun BytecodePatchContext.hookPlayingReelButton(check: String) {
             }
             if (site.answer > 15 || site.controls > 15) refuse("the answer or the controls don't fit a short register")
             val scratch = mutable.freeLocalsAt(PATCH, site.at, 1).single()
-            mutable.addInstructionsWithLabels(
+            mutable.addInstructions(
                 site.at,
                 """
                     if-eqz v${site.answer}, :ask

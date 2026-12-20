@@ -7,10 +7,12 @@ package app.morphe.patches.facebook.media.framestep
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -34,7 +36,6 @@ import app.morphe.patches.facebook.reels.doubletap.GESTURE_REACTION
 import app.morphe.patches.facebook.reels.doubletap.isGestureReactionComponent
 import app.morphe.patches.facebook.reels.doubletap.mountedView
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -63,7 +64,7 @@ val frameStepPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val anchors = frameStepAnchors()
         hookPlayer(anchors)
         mutableClassDefBy(anchors.onTouch.definingClass).findMutableMethodOf(anchors.onTouch)
@@ -90,7 +91,7 @@ internal class FrameStepAnchors(
 )
 
 /** Finds everything the patch needs, or stops naming what's missing, before anything changes. */
-internal fun BytecodePatchContext.frameStepAnchors(): FrameStepAnchors {
+internal fun frameStepAnchors(): FrameStepAnchors {
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::grootPlays)
@@ -174,7 +175,7 @@ internal fun BytecodePatchContext.frameStepAnchors(): FrameStepAnchors {
  * start, the stop and the release, and the trigger, the player and the position for the static
  * seek. The small-seek check asks the extension first and answers no while a step seeks.
  */
-private fun BytecodePatchContext.hookPlayer(anchors: FrameStepAnchors) {
+private fun hookPlayer(anchors: FrameStepAnchors) {
     val owner = mutableClassDefBy(anchors.owner.type)
     owner.findMutableMethodOf(anchors.start).addInstruction(0, "invoke-static/range { p0 .. p1 }, $STARTED")
     owner.findMutableMethodOf(anchors.stop).addInstruction(0, "invoke-static/range { p0 .. p1 }, $STOPPED")
@@ -185,7 +186,7 @@ private fun BytecodePatchContext.hookPlayer(anchors: FrameStepAnchors) {
 
 /** First in the small-seek check: no while the extension's step is seeking, then the check as Facebook wrote it. */
 internal fun MutableMethod.answerNoWhileStepping() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $STEPPING
@@ -202,7 +203,7 @@ internal fun MutableMethod.answerNoWhileStepping() {
  * Fills the extension's stubs. Each reads only its parameter registers, cast to the player's own
  * types, and the view stub's one parameter is a low register, which its iget needs.
  */
-private fun BytecodePatchContext.fillStubs(anchors: FrameStepAnchors) {
+private fun fillStubs(anchors: FrameStepAnchors) {
     val extension = mutableClassDefBy(FRAME_STEP)
     fun stub(name: String, parameters: List<String>, answer: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == answer && AccessFlags.STATIC.isSet(it.accessFlags) &&

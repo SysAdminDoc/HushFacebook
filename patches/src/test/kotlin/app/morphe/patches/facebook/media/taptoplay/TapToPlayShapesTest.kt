@@ -430,10 +430,10 @@ class TapToPlayShapesTest {
     @Test
     fun `the autoplay-disabled hook refuses another store and a controller without a state read, and the patch goes on`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(playbackClasses(disabledStores = "playing")).hookReelAutoplayDisabled()
+            PatchContexts.of(playbackClasses(disabledStores = "playing")).run { hookReelAutoplayDisabled() }
         }
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(playbackClasses(readsState = false)).hookReelAutoplayDisabled()
+            PatchContexts.of(playbackClasses(readsState = false)).run { hookReelAutoplayDisabled() }
         }
         val context = build(playback = playbackClasses(readsState = false))
         tapToPlayPatch.execute(context)
@@ -489,10 +489,10 @@ class TapToPlayShapesTest {
         val missing = build()
         missing.mutableClassDefBy(VIDEO_PLAYER_PARAMS).fields.removeAll { it.name == "isAudioOnly" }
         val play = missing.classDefBy(player).methods.single { it.name == "play" }
-        assertTrue(assertThrows(PatchException::class.java) { missing.installFeedVideoControls(play) }
+        assertTrue(assertThrows(PatchException::class.java) { installFeedVideoControls(play) }
             .message.orEmpty().contains("isAudioOnly"))
         fun refusalWithout(context: app.morphe.patcher.patch.BytecodePatchContext) = assertThrows(PatchException::class.java) {
-            context.installFeedVideoControls(context.classDefBy(player).methods.single { it.name == "play" })
+            installFeedVideoControls(context.classDefBy(player).methods.single { it.name == "play" })
         }.message.orEmpty()
         val noSeekTrigger = build(triggerEnum = enumNaming(trigger, TRIGGER_NAMES, seekable = false))
         assertTrue(refusalWithout(noSeekTrigger).contains("BY_INITIAL_FRAME_PERFECT_SEEK"))
@@ -518,7 +518,7 @@ class TapToPlayShapesTest {
             return-void
         """, registers = 4, static = true))
         assertTrue(assertThrows(PatchException::class.java) {
-            ambiguous.installFeedVideoControls(ambiguous.classDefBy(player).methods.single { it.name == "play" })
+            installFeedVideoControls(ambiguous.classDefBy(player).methods.single { it.name == "play" })
         }.message.orEmpty().contains("found 2"))
     }
 

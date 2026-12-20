@@ -139,7 +139,7 @@ class ReelCaptionRowFixtureTest {
                     .implementation!!.instructions.toList()
                 assertEquals("$name: four instructions added", builder.implementation!!.instructions.count() + 4, body.size)
                 val call = body[3] as RegisterRangeInstruction
-                val helperParameters = listOf(withIcons.sheetContext(sheetAgain).type, "Ljava/lang/String;", list)
+                val helperParameters = listOf(sheetContext(sheetAgain).type, "Ljava/lang/String;", list)
                 assertEquals("$name: the helper gets the context, the video id and the list from v0 to v2",
                     "${builder.definingClass}->$CAPTION_ROW_HELPER(${helperParameters.joinToString("")})V 0 3",
                     "${(call as ReferenceInstruction).reference} ${call.startRegister} ${call.registerCount}")

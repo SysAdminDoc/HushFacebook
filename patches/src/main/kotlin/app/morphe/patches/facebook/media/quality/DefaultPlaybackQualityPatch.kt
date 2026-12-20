@@ -6,9 +6,10 @@ package app.morphe.patches.facebook.media.quality
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -18,7 +19,6 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -51,7 +51,7 @@ val defaultPlaybackQualityPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         applyQualityAnchors(findQualityAnchors())
         keepQualityRow(findQualityListStore().getOrElse { refuse(it.message.orEmpty()) })
         enableStatus("defaultPlaybackQuality")
@@ -82,7 +82,7 @@ internal class QualityAnchors(
  * first choice compares with the tracks' labels, the tracks and how a track's label is read.
  * Changes nothing.
  */
-internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
+internal fun findQualityAnchors(): QualityAnchors {
     val holding = classDefByStrings(SET_CUSTOM_QUALITY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter { holdsString(it, SET_CUSTOM_QUALITY) } }
@@ -151,7 +151,7 @@ internal fun BytecodePatchContext.findQualityAnchors(): QualityAnchors {
  * playbackPreferences, and the two String fields of those the configuration compares with
  * "fb_stories" and "fb_shorts_viewer". Changes nothing.
  */
-private fun BytecodePatchContext.findOriginAnchors(evaluator: ClassDef, constructor: Method): List<FieldReference> {
+private fun findOriginAnchors(evaluator: ClassDef, constructor: Method): List<FieldReference> {
     val configurations = evaluator.fields.filter { it.type == ABR_CONFIGURATION && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val configuration = configurations.singleOrNull()
         ?: refuse("expected one $ABR_CONFIGURATION field in ${evaluator.type}, found ${configurations.size}")
@@ -198,7 +198,7 @@ private fun BytecodePatchContext.findOriginAnchors(evaluator: ClassDef, construc
  * extension about its evaluator before each return, at the return's own label, so a branch that
  * went straight to the return runs the hook too.
  */
-internal fun BytecodePatchContext.applyQualityAnchors(anchors: QualityAnchors) {
+internal fun applyQualityAnchors(anchors: QualityAnchors) {
     val owner = mutableClassDefBy(anchors.evaluator.type)
     val choice = owner.findMutableMethodOf(anchors.firstChoice.method)
     val read = choice.implementation!!.instructions.elementAt(anchors.firstChoice.index) as TwoRegisterInstruction
@@ -220,7 +220,7 @@ internal fun BytecodePatchContext.applyQualityAnchors(anchors: QualityAnchors) {
 }
 
 /** Fills the extension's stubs. Each reads only its parameter registers, cast to Facebook's own type. */
-private fun BytecodePatchContext.fillStubs(anchors: QualityAnchors) {
+private fun fillStubs(anchors: QualityAnchors) {
     val extension = mutableClassDefBy(QUALITY_CHOICE)
     fun stub(name: String, parameters: List<String>, answer: String): MutableMethod = extension.methods.singleOrNull {
         it.name == name && it.returnType == answer && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -254,8 +254,8 @@ private fun BytecodePatchContext.fillStubs(anchors: QualityAnchors) {
             return-object p0
         """,
     )
-    stub(ORIGIN_STUB, listOf(objectType), string).addInstructionsWithLabels(0, originRead(anchors, anchors.origin))
-    stub(SUB_ORIGIN_STUB, listOf(objectType), string).addInstructionsWithLabels(0, originRead(anchors, anchors.subOrigin))
+    stub(ORIGIN_STUB, listOf(objectType), string).addInstructions(0, originRead(anchors, anchors.origin))
+    stub(SUB_ORIGIN_STUB, listOf(objectType), string).addInstructions(0, originRead(anchors, anchors.subOrigin))
     stub(LABEL_STUB, listOf(objectType), string).addInstructions(
         0,
         """

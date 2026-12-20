@@ -6,10 +6,10 @@ package app.morphe.patches.facebook.media.taptoplay
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -224,7 +224,7 @@ private fun headerTaps(method: Method, header: String): List<HeaderTap> {
  * the next held story came from. Nothing marks a story seen.
  * Everything is found before anything changes.
  */
-internal fun BytecodePatchContext.hookStoryPicturePrompt() {
+internal fun hookStoryPicturePrompt() {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: a held story's profile picture: $detail")
     val launches = classDefByStrings(STORY_RING_SURFACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
@@ -274,7 +274,7 @@ internal fun BytecodePatchContext.hookStoryPicturePrompt() {
     val read = click.getInstruction<TwoRegisterInstruction>(native.bucketRead)
     val bucket = (read as ReferenceInstruction).reference as FieldReference
     val id = "v${read.registerA}"
-    click.addInstructionsWithLabels(
+    click.addInstructions(
         native.bucketRead,
         """
             iget-object $id, v${read.registerB}, ${bucket.definingClass}->${bucket.name}:${bucket.type}

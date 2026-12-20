@@ -69,7 +69,7 @@ class PictureInPictureLaunchStepFixtureTest {
                 assertTrue("$name: only $passing of its class's starts pass the step", passing >= 3)
 
                 val context = PatchContexts.of(holders + extension)
-                context.applyOwnTask(context.findLaunchStep())
+                applyOwnTask(findLaunchStep())
 
                 val patched = context.mutableClassDefBy(step.definingClass).methods.single {
                     it.name == step.name && isLaunchStep(it)

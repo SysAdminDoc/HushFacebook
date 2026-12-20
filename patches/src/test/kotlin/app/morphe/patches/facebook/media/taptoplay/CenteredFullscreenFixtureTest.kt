@@ -89,7 +89,7 @@ class CenteredFullscreenFixtureTest {
                 val context = PatchContexts.of(
                     listOf(manager, player, ExtensionDex.classDef(CENTERED_FULLSCREEN)) + tappers + holders,
                 )
-                context.hookCenteredFullscreen()
+                hookCenteredFullscreen()
 
                 val patched = context.mutableClassDefBy(player.type).methods.single {
                     it.name == method.name && it.returnType == method.returnType &&

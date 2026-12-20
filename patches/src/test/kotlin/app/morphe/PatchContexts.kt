@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import java.io.File
+import java.util.WeakHashMap
 
 /**
  * A patcher context over a handful of classes and no APK, so a test can run a patch's execute block
@@ -66,7 +67,21 @@ internal object PatchContexts {
         set("bytecodeContext", context)
         set("packageMetadata", metadata)
         set("fileWorkspace", work)
+        // Only what a new PatcherContext needs: a value that held the context would keep every key alive.
+        synchronized(made) { made[context] = metadata to work }
         val companion = PatcherContext::class.java.getField("Companion").get(null)
         companion.javaClass.getMethod("setCurrent\$morphe_patcher", PatcherContext::class.java).invoke(companion, patcherContext)
+    }
+
+    private val made = WeakHashMap<BytecodePatchContext, Pair<Any, File>>()
+
+    /**
+     * Runs [block] with [context], made by [of], as the current one again: for a test that holds two
+     * contexts and calls a helper with no receiver on the older one, whose lookups go to the current.
+     */
+    fun <T> within(context: BytecodePatchContext, block: BytecodePatchContext.() -> T): T {
+        val (metadata, work) = synchronized(made) { made.getValue(context) }
+        makeCurrent(context, metadata, work)
+        return context.block()
     }
 }

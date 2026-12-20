@@ -6,6 +6,8 @@ package app.morphe.patches.facebook.media.pip
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.downloads.reel.MoreSheet
 import app.morphe.patches.facebook.downloads.reel.implementClick
@@ -40,7 +42,7 @@ private const val OBJECT = "Ljava/lang/Object;"
  */
 internal class SheetContext(val parameter: Int, val type: String, val field: FieldReference)
 
-internal fun BytecodePatchContext.sheetContext(sheet: MoreSheet): SheetContext {
+internal fun sheetContext(sheet: MoreSheet): SheetContext {
     val parameters = sheet.builder.parameterTypes.map(CharSequence::toString)
     val found = parameters.withIndex().mapNotNull { (index, type) ->
         val fields = classDefByOrNull(type)?.fields?.filter {
