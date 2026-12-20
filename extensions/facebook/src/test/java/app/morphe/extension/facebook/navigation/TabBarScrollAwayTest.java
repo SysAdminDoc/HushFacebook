@@ -1626,6 +1626,15 @@ public class TabBarScrollAwayTest {
                 list.getViewTreeObserver().dispatchOnGlobalLayout();
                 shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
                 assertEquals("let a later layout recover the rejected height", 3, heights.size());
+
+                heights.clear();
+                list.setPadding(0, 64, 0, 0);
+                list.getViewTreeObserver().dispatchOnGlobalLayout();
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(48));
+                assertEquals(2, heights.size());
+                list.getViewTreeObserver().dispatchOnGlobalLayout();
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+                assertEquals("the first layout after the retry must see a free slot", 3, heights.size());
             }
         } finally {
             TabBarScrollAway.resizeRequest = previous;
