@@ -296,19 +296,19 @@ class MaterialYouPatchTest {
             "res/values*/style*.xml", "res/values/strings.xml"), paths)
         assertTrue("the files it reads are decoded first",
             source.contains("decode(\"res/values*/colors.xml\", \"res/values*/style*.xml\", V31_STATE_LISTS)"))
-        assertTrue("the state lists are written as files", source.contains("get(\"\$V31_STATE_LISTS/\$name.xml\", false)"))
+        assertTrue("the state lists are written as files", source.contains("resourceFile(\"\$V31_STATE_LISTS/\$name.xml\", false)"))
 
         val opened = Regex("""document\((\w+)\)""").findAll(source).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("NIGHT_COLORS", "NIGHT_V31_COLORS", "nightStyles", "DEFAULT_COLORS", "V31_COLORS", "STRINGS"), opened)
         assertTrue("the night styles are no night file", source.contains("val nightStyles = \"\$NIGHT_VALUES/"))
         val defaults = Regex("""\S*DEFAULT_(?:COLORS|VALUES)\S*""").findAll(source).map { it.value }
             .filterNot { it == "DEFAULT_COLORS" || it == "DEFAULT_VALUES" }.toSet()
-        assertEquals(setOf("readOnly(get(DEFAULT_COLORS)).colourValues()", "get(DEFAULT_VALUES).listFiles().orEmpty()",
-            "document(DEFAULT_COLORS).use", "readOnly(get(DEFAULT_COLORS)))"), defaults)
+        assertEquals(setOf("readOnly(resourceFile(DEFAULT_COLORS)).colourValues()", "resourceFile(DEFAULT_VALUES).listFiles().orEmpty()",
+            "document(DEFAULT_COLORS).use", "readOnly(resourceFile(DEFAULT_COLORS)))"), defaults)
         assertTrue("only the palette goes in the default colours",
             source.contains("document(DEFAULT_COLORS).use { paletteColours ->"))
         assertTrue("the style files are opened for writing", source.contains("darkFdsStyles(readOnly(file), "))
-        assertTrue("the finished resources are checked", source.contains("ownNightOnlyColours(get(\"res\", false))"))
+        assertTrue("the finished resources are checked", source.contains("ownNightOnlyColours(resourceFile(\"res\", false))"))
 
         val styles = File(RepoFiles.root, "$dir/MaterialYouStyles.kt").readText()
         assertTrue("MaterialYouStyles opens a resource file", "\"res/" !in styles && "document(" !in styles)
