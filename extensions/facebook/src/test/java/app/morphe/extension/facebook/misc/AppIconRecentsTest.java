@@ -191,6 +191,68 @@ public class AppIconRecentsTest {
         }
     }
 
+    @Test @SuppressWarnings("deprecation")
+    public void switchingOnAloneUpdatesTheCardWhenReturningToTheSameScreen() throws Exception {
+        try (ActivityController<CardActivity> controller = Robolectric.buildActivity(CardActivity.class).setup()) {
+            CardActivity activity = controller.get();
+            openTask(activity);
+            assertEquals(Color.GRAY, middle(activity.card.getIcon()));
+            AppIcon.started();
+            Settings.APP_ICON_IN_RECENTS.save(true);
+            AppIcon.stopped(activity);
+            Utils.awaitBackgroundTasksForTests();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(Color.RED, middle(activity.card.getIcon()));
+            TaskDescription updated = activity.card;
+            AppIcon.started();
+            AppIcon.stopped(activity);
+            Utils.awaitBackgroundTasksForTests();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertSame("one refresh per change", updated, activity.card);
+        }
+    }
+
+    @Test @SuppressWarnings("deprecation")
+    public void retryWhenAnotherActivityWasOnTopDuringAnAliasChange() throws Exception {
+        try (ActivityController<CardActivity> controller = Robolectric.buildActivity(CardActivity.class).setup()) {
+            CardActivity activity = controller.get();
+            ActivityManager.RecentTaskInfo task = openTask(activity);
+            AppIcon.started();
+            Settings.APP_ICON_IN_RECENTS.save(true);
+            AppIcon.stopped(activity);
+            Utils.awaitBackgroundTasksForTests();
+            shadowOf(Looper.getMainLooper()).idle();
+            task.topActivity = new ComponentName(activity, Activity.class);
+            leaveWithNewIcon(activity);
+            assertEquals(Color.RED, middle(activity.card.getIcon()));
+            task.topActivity = activity.getComponentName();
+            AppIcon.started();
+            AppIcon.stopped(activity);
+            Utils.awaitBackgroundTasksForTests();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(Color.BLUE, middle(activity.card.getIcon()));
+        }
+    }
+
+    @Test @SuppressWarnings("deprecation")
+    public void theStockIconCanReplaceTheCardBetweenTripsHome() throws Exception {
+        try (ActivityController<CardActivity> controller = Robolectric.buildActivity(CardActivity.class).setup()) {
+            CardActivity activity = controller.get();
+            openTask(activity);
+            for (int i = 0; i < 2; i++) {
+                AppIcon.started();
+                Settings.APP_ICON_IN_RECENTS.save(true);
+                AppIcon.stopped(activity);
+                Utils.awaitBackgroundTasksForTests();
+                shadowOf(Looper.getMainLooper()).idle();
+                assertEquals(Color.RED, middle(activity.card.getIcon()));
+                Settings.APP_ICON_IN_RECENTS.save(false);
+                activity.setTaskDescription(new TaskDescription("Hush Book", AppIcon.taskIcon(facebooks), Color.MAGENTA));
+                assertEquals(Color.GRAY, middle(activity.card.getIcon()));
+            }
+        }
+    }
+
     /** The launch intent names the alias, but Android can list the activity it points to on top. */
     @Test @SuppressWarnings("deprecation")
     public void theLauncherAliasAndItsTargetAreTheSameScreen() throws Exception {

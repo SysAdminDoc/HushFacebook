@@ -81,6 +81,9 @@ public final class AppIcon {
     private static volatile boolean registered;
     /** Facebook's screens started and not yet stopped, on the main thread. */
     private static int started;
+    /** Last successful card update. A stock task description can invalidate the icon on any thread. */
+    private static int refreshedTask = -1;
+    @Nullable private static volatile Bitmap refreshedIcon;
 
     /** The recent apps icon last drawn, and the launcher entry and size it was drawn for. */
     private static final Object DRAWN_LOCK = new Object();
@@ -236,7 +239,11 @@ public final class AppIcon {
     public static Bitmap taskIcon(@Nullable Bitmap facebooks) {
         try {
             HookStatus.invoked(FamilyNames.APP_ICON);
-            if (!Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) return facebooks;
+            if (!Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) {
+                // Facebook can replace the card before the user toggles back on and goes Home.
+                refreshedIcon = null;
+                return facebooks;
+            }
             Context context = Utils.getContext();
             if (context == null) return facebooks;
             Bitmap icon = launcherIcon(context);
@@ -283,8 +290,12 @@ public final class AppIcon {
         Context app = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
         WeakReference<Activity> screen = new WeakReference<>(activity);
         Utils.runOnBackgroundThread(() -> {
-            if (!apply(app) || !Settings.APP_ICON_IN_RECENTS.get()) return;
+            apply(app);
             try {
+                if (!Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) {
+                    refreshedIcon = null;
+                    return;
+                }
                 Bitmap icon = launcherIcon(app);
                 Utils.runOnMainThread(() -> refreshTask(screen.get(), icon));
             } catch (Throwable failure) {
@@ -305,7 +316,7 @@ public final class AppIcon {
                     || !Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) return;
             ActivityManager manager = activity.getSystemService(ActivityManager.class);
             int id = activity.getTaskId();
-            if (manager == null || id < 0) return;
+            if (manager == null || id < 0 || (refreshedTask == id && refreshedIcon == icon)) return;
             for (ActivityManager.AppTask task : manager.getAppTasks()) {
                 ActivityManager.RecentTaskInfo info;
                 try {
@@ -321,6 +332,8 @@ public final class AppIcon {
                 ActivityManager.TaskDescription card = info.taskDescription;
                 if (card == null) return;
                 activity.setTaskDescription(new ActivityManager.TaskDescription(card.getLabel(), icon, card.getPrimaryColor()));
+                refreshedTask = id;
+                refreshedIcon = icon;
                 HookStatus.counted(FamilyNames.APP_ICON, RECENTS_ICON);
                 return;
             }
@@ -332,6 +345,8 @@ public final class AppIcon {
     /** Forgets what this process knows, as a new process would. */
     static void forgetForTests() {
         started = 0;
+        refreshedTask = -1;
+        refreshedIcon = null;
         synchronized (DRAWN_LOCK) {
             drawn = null;
             drawnFor = null;
