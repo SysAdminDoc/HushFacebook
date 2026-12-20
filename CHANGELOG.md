@@ -71,10 +71,12 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* The seek bar stays on the first reel after you change the tab bar on Android 15 and newer. It also stays put when you come back from a Page video. (#642)
+
 * Hide seen posts now skips watched reels in the row on Home. The other reels stay in order. (#754)
 
 * Hiding Up next keeps the next reel from showing through behind the progress bar. (#585)
-* Saved posts can start a row of their own. Swiping follows shorter cards too, and Hide the reaction preview on posts now covers Saved and individual collections. (#706)
+* Open a post in Saved or a collection and swipe past the last comment to reach the next item. Shorter cards stay in order, and Hide the reaction preview on posts works in both places. (#706)
 * Reel buttons can sit in a row and take the accent color even when More options is shorter than the other buttons. (#735)
 * When looking for places to apply a patch, the patcher skips making editable copies of methods it only needs to read.
 * Scrolling back to a post could close a group or take you back to the top of Home. A row that comes back into view now skips a media listener if Facebook has already closed it. (#755)
