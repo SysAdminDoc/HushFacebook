@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
+import android.widget.SeekBar;
 
 import androidx.annotation.Nullable;
 
@@ -65,8 +66,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>Facebook gives an ad no bar (#73) and lays its footer out without the room a reel with a bar
  * keeps over the scrubber, so the kept bar and its time drew over the ad's caption and its Ad chip.
- * While the bar is kept and Facebook handed the scrubber a reel it gave no bar, that reel's footer
- * is lifted clear of the time and the bar each frame ({@link ReelDetailsLift#room}).
+ * While the bar is kept, that reel's footer is lifted clear of the time and the bar each frame
+ * ({@link ReelDetailsLift#room}). On a tablet the whole seek target has to fit between the speaker
+ * and the tabs even on a reel with its own bar (#531, #756).
  *
  * <p>Facebook can also leave the scrubber alone through a whole swipe: on a reel opened from the feed,
  * after a drag of its bar, the next reel settled with no hand-over, and the bar stood still over it
@@ -341,6 +343,18 @@ final class ReelBarFollow {
         return lowest;
     }
 
+    /** On 590 the tablet's SeekBar ends 8 dp above the bottom of its row. Leave that padding alone. */
+    private static View touchTarget(View row) {
+        if (row instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) row;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof SeekBar && child.getHeight() > 0 && child.getVisibility() == View.VISIBLE) return child;
+            }
+        }
+        return row;
+    }
+
     private static final class Follow implements ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener {
         private final WeakReference<View> heldLabel;
         private final WeakReference<View> heldMover;
@@ -359,7 +373,8 @@ final class ReelBarFollow {
         private boolean stopped;
         /** Whether the debug log has heard this follow's first lift. */
         private boolean told;
-        /** The footer of a reel Facebook gave no bar, lifted clear of the kept bar. */
+        private final int[] at = new int[2];
+        /** A footer that needs room for the kept bar. */
         private final ReelDetailsLift footer = ReelDetailsLift.footerRoom();
         /** The page whose reel the scrubber holds, as far as the takes seen tell, and the page last settled on screen (#738). */
         @Nullable
@@ -413,7 +428,13 @@ final class ReelBarFollow {
                 return;
             }
             int follow = keeps() ? offsetIn(pager) : 0;
-            int lift = lifts() ? liftOver() : 0;
+            boolean lifting = lifts();
+            int tabTop = lifting ? tabTop(label) : Integer.MAX_VALUE;
+            boolean tabletTabs = tabTop != Integer.MAX_VALUE
+                    && label.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            View bar = lifting ? barBeside(label) : null;
+            if (tabletTabs && bar != null) bar = touchTarget(bar);
+            int lift = lifting ? liftOver(bar, tabTop, tabletTabs) : 0;
             if (follow != 0 && lastFollow == 0) HookStatus.counted(FAMILY, FOLLOWED);
             if (lift != 0 && lastLift == 0) HookStatus.counted(FAMILY, LIFTED);
             lastFollow = follow;
@@ -423,65 +444,61 @@ final class ReelBarFollow {
                 mover.setTranslationY(mover.getTranslationY() - applied + offset);
                 applied = offset;
             }
-            makeRoom(label);
+            makeRoom(label, bar, tabletTabs);
         }
 
         /**
-         * Lifts the footer of the page the bar belongs to clear of the kept bar and its time, when
-         * Facebook gave that reel no bar of its own. With the bar not kept every footer goes back.
+         * A barless reel needs room for the time too. On a regular tablet reel the speaker at the
+         * right only needs to clear the seek target, even when the time shows at the left.
          */
-        private void makeRoom(View label) {
+        private void makeRoom(View label, @Nullable View bar, boolean tabletTabs) {
             if (!keeps()) {
                 footer.giveBack();
                 return;
             }
-            View page = noBar.contains(label) && heldPage != null ? heldPage.get() : null;
-            View bar = page == null ? null : barBeside(label);
-            if (page == null || bar == null || !bar.isShown()) {
-                footer.room(null, 0, 0);
+            boolean barless = noBar.contains(label);
+            View page = heldPage == null ? null : heldPage.get();
+            if (page == null || (!barless && !tabletTabs) || bar == null || !bar.isShown()) {
+                footer.room(page, 0, 0);
                 return;
             }
-            int[] at = new int[2];
             bar.getLocationInWindow(at);
             int top = at[1];
             int bottom = at[1] + bar.getHeight();
-            if (ProgressBar.showsTime()) {
+            if (barless && ProgressBar.showsTime()) {
                 label.getLocationInWindow(at);
                 top = Math.min(top, at[1]);
             }
             footer.room(page, top, bottom - top);
         }
 
-        /**
-         * How far the line, where it would be without this class's move, has to rise to clear the
-         * tab bar in front of it and the phone's navigation strip.
-         */
-        private int liftOver() {
+        private int tabTop(View label) {
             View tabBar = heldTabBar == null ? null : heldTabBar.get();
-            View label = heldLabel.get();
-            if (label == null) return 0;
             if (tabBar == null ? !searchedForTabs : !tabBar.isAttachedToWindow()) {
                 tabBar = tabBarIn(label.getRootView(), TAB_BAR_LEVELS);
                 heldTabBar = tabBar == null ? null : new WeakReference<>(tabBar);
                 searchedForTabs = true;
             }
-            View bar = barBeside(label);
+            return tabTopOverReels(tabBar, label.getRootView(), at);
+        }
+
+        /** Keep the thumb above navigation and, on tablets, the whole seek target above the tabs. */
+        private int liftOver(@Nullable View bar, int tabTop, boolean tabletTabs) {
             if (bar == null) {
                 if (!told) Logger.printDebug(() -> "Reel bar: no line beside the time, so nothing lifts");
                 told = true;
                 return 0;
             }
-            View root = label.getRootView();
-            int[] at = new int[2];
+            View root = bar.getRootView();
             bar.getLocationInWindow(at);
             int line = at[1] + bar.getHeight() / 2 - applied;
-            int tabTop = tabTopOverReels(tabBar, root, at);
             int navigation = navigationInset(root);
             int limit = tabTop;
             // A line past the window's end belongs to a viewer still sliding in, which brings it up.
             if (line < root.getHeight()) limit = Math.min(limit, root.getHeight() - navigation);
             int clearance = Math.round(LINE_CLEARANCE_DP * bar.getResources().getDisplayMetrics().density);
-            int lift = limit == Integer.MAX_VALUE ? 0 : Math.max(0, line + clearance - limit);
+            int thumbLift = limit == Integer.MAX_VALUE ? 0 : Math.max(0, line + clearance - limit);
+            int lift = tabletTabs ? Math.max(thumbLift, at[1] + bar.getHeight() - applied - tabTop) : thumbLift;
             if (!told || lift != lastLift) {
                 told = true;
                 int below = limit;

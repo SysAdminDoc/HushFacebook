@@ -92,10 +92,10 @@ public final class ReelDetailsLift {
     /** Counted each time a reel's details are lifted above the tab bar. */
     static final String LIFTED = "Reel details lifted above the tab bar";
 
-    /** Counted each time the footer of a reel Facebook gave no bar is lifted clear of the kept bar. */
-    public static final String ROOMED = "reel footer lifted clear of the kept bar on a reel with no bar";
+    /** Counted each time a reel's footer is lifted clear of the kept bar. */
+    public static final String ROOMED = "reel footer lifted clear of the kept bar";
 
-    /** How far above the kept bar's time the footer of a reel with no bar ends. */
+    /** How far above the kept bar or its time the footer ends. */
     static final float ROOM_GAP_DP = 4f;
 
     /** How deep under a part the lowest thing it draws is looked for. */
@@ -262,10 +262,9 @@ public final class ReelDetailsLift {
     }
 
     /**
-     * One frame of the room the kept bar needs over a reel Facebook gave no bar of its own. [page] is
-     * the reel the scrubber is on, or null when that reel has a bar of its own; [top] is the window
-     * top of the kept bar's time, or of the bar with the time off; [most] is how tall the two are
-     * together. The page's details rise until the lowest thing they draw, a button or text, ends
+     * One frame of the room the kept bar needs on [page], the reel the scrubber is on. [top] is
+     * the window top of the seek target, including the time on a reel Facebook gave no bar of its
+     * own. A zero [most] gives this page its lift back. The page's lowest button or text ends
      * {@link #ROOM_GAP_DP} above [top], by no more than [most] and that gap. A page the scrubber has
      * left keeps its lift while any of it shows, so its footer doesn't drop back mid-swipe, and gets
      * it back once it's gone.
@@ -292,12 +291,12 @@ public final class ReelDetailsLift {
         }
         if (lift == 0) wanted.clear();
         for (Map.Entry<View, Integer> entry : wanted.entrySet()) entry.setValue(lift);
-        if (page != null && (toldPage == null || toldPage.get() != page)) {
+        if (page != null && most > 0 && (toldPage == null || toldPage.get() != page)) {
             toldPage = new WeakReference<>(page);
             int end = lowest;
             int lifted = lift;
-            Logger.printDebug(() -> "Reel bar: a reel with no bar of its own, its footer ending at " + end
-                    + " and the kept bar's time from " + top + ", lifted " + lifted + " px");
+            Logger.printDebug(() -> "Reel bar: footer ending at " + end
+                    + " and the kept bar from " + top + ", lifted " + lifted + " px");
         }
         Iterator<Map.Entry<View, int[]>> each = held.entrySet().iterator();
         while (each.hasNext()) {

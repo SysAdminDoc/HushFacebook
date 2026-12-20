@@ -19,6 +19,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import com.facebook.litho.LithoView;
@@ -326,6 +327,58 @@ public class ReelBarFollowTest {
         assertEquals("it still rides on its reel", -400 - lift, host.getTranslationY(), 0f);
         drag(400);
         assertEquals(-lift, host.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w800dp-h1200dp-xhdpi")
+    public void theWholeTabletSeekTargetClearsTheTabsWithoutLiftingThePadding() {
+        SeekBar target = tabletBar(2042);
+        ReelBarFollow.updated(label);
+        frame();
+
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        assertEquals("only the 8 px behind the tabs", -8f, host.getTranslationY(), 0f);
+        frame();
+        assertEquals("the lift stays put", topOnScreen(tabBar), bottomOnScreen(target));
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void theTabletSpeakerClearsTheSeekTargetEvenWithTheTimeOnTheOtherSide() {
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        FrameLayout details = new FrameLayout(activity);
+        place(leaving, details, 0, 0, 1080, PAGE_HEIGHT);
+        place(leaving, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT);
+        Button speaker = new Button(activity);
+        place(details, speaker, 896, 1325, 984, 1413);
+        Button more = new Button(activity);
+        place(details, more, 984, 1285, 1080, 1339);
+        SeekBar target = tabletBar(1453);
+        ReelBarFollow.updated(label);
+        frame();
+
+        assertEquals("leave the usual 4 dp above the touch target", topOnScreen(target) - 8, bottomOnScreen(speaker));
+        assertEquals("the time is on the left", -24f, details.getTranslationY(), 0f);
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        frame();
+        assertEquals(-24f, details.getTranslationY(), 0f);
+
+        speaker.setVisibility(View.GONE);
+        frame();
+        assertEquals("More already clears the bar", 0f, details.getTranslationY(), 0f);
+    }
+
+    /** On 590 the 56 px SeekBar starts at the top of a 72 px row that ends 24 px under the tabs. */
+    private SeekBar tabletBar(int tabTop) {
+        plugin.removeView(label);
+        place(plugin, label, 0, 970, 203, 1080);
+        plugin.removeView(line);
+        place(plugin, line, 0, 1008, 1080, 1080);
+        SeekBar target = new SeekBar(activity);
+        place(line, target, 0, 0, 1080, 56);
+        addTabBar(tabTop);
+        host.offsetTopAndBottom(tabTop + 24 - host.getBottom());
+        return target;
     }
 
     @Test
