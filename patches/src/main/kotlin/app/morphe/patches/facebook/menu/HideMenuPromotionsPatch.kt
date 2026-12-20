@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.menu
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -30,7 +31,6 @@ import app.morphe.patches.facebook.profile.childGetters
 import app.morphe.patches.facebook.profile.filterChildren
 import app.morphe.patches.facebook.profile.isChildGetter
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -156,7 +156,7 @@ val hideMenuPromotionsPatch = patch(
     dependsOn(settingsPatch, menuSubpagesPatch, textLayoutObtainPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val isGroupEnum = { type: String -> classDefByOrNull(type)?.let { isEnumNaming(it, SECTION_NAMES) } == true }
 
         val native = single(NATIVE_SECTION_KEY, "native Menu group section", ::isNativeSectionChildren)
@@ -271,7 +271,7 @@ val hideMenuPromotionsPatch = patch(
 }
 
 /** The one children builder of a class loading [string] that [wanted] takes, outside the extension. */
-private fun BytecodePatchContext.single(string: String, what: String, wanted: (Method) -> Boolean): Method {
+private fun single(string: String, what: String, wanted: (Method) -> Boolean): Method {
     val found = classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter(wanted) }
@@ -283,7 +283,7 @@ private fun BytecodePatchContext.single(string: String, what: String, wanted: (M
  * Hands the Subscriptions section's rows to the extension right after the section builds them
  * (#653), or warns and leaves them when the section isn't the one MenuRowAnchors.kt describes.
  */
-private fun BytecodePatchContext.passSubscriptionRowsThrough(isGroupEnum: (String) -> Boolean) {
+private fun passSubscriptionRowsThrough(isGroupEnum: (String) -> Boolean) {
     val builders = classDefByStrings(SUBSCRIPTIONS_SECTION_KEY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, SUBSCRIPTIONS_SECTION_KEY) } }
@@ -301,7 +301,7 @@ private fun BytecodePatchContext.passSubscriptionRowsThrough(isGroupEnum: (Strin
 }
 
 /** [single], with the class beside each method for [wanted] to read. */
-private fun BytecodePatchContext.singleOf(string: String, what: String, wanted: (ClassDef, Method) -> Boolean): Method {
+private fun singleOf(string: String, what: String, wanted: (ClassDef, Method) -> Boolean): Method {
     val found = classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { wanted(classDef, it) } }
@@ -309,7 +309,7 @@ private fun BytecodePatchContext.singleOf(string: String, what: String, wanted: 
         ?: throw PatchException("$PATCH: expected one $what loading \"$string\", found ${found.size}")
 }
 
-private fun BytecodePatchContext.children(method: Method): ChildrenList = childrenList(method) { call ->
+private fun children(method: Method): ChildrenList = childrenList(method) { call ->
     classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) }
 } ?: throw PatchException(
     "$PATCH: ${method.definingClass}->${method.name} doesn't read its children from one list it builds",
@@ -325,7 +325,7 @@ private fun BytecodePatchContext.children(method: Method): ChildrenList = childr
 internal fun MutableMethod.buildNothingWhenHidden(read: GroupRead, list: ChildrenList, hook: String) {
     val index = read.index + 1
     val answer = freeLocalsAt(PATCH, index, 1).single()
-    addInstructionsWithLabels(
+    addInstructions(
         index,
         """
             invoke-static/range { v${read.register} .. v${read.register} }, $hook
@@ -348,7 +348,7 @@ internal fun MutableMethod.buildNothingWhenHidden(read: GroupRead, list: Childre
  */
 internal fun MutableMethod.skipFolderWhenHidden(read: GroupRead, add: NativeFolderAdd) {
     val answer = freeLocalsAt(PATCH, add.check, 1, targets = listOf(add.skip), highest = 255).single()
-    addInstructionsWithLabels(
+    addInstructions(
         add.check,
         """
             invoke-static/range { v${read.register} .. v${read.register} }, $HIDE_FOLDER
@@ -402,7 +402,7 @@ internal fun MutableMethod.askAboutFolding(read: GroupRead, fold: FoldRead, star
  * header or its reads aren't where they were, the header goes as Facebook draws it and the rest of
  * the patch goes on.
  */
-private fun BytecodePatchContext.keepHeaderOpen(native: Method, nativeMethod: MutableMethod, group: GroupRead, start: StartRead) {
+private fun keepHeaderOpen(native: Method, nativeMethod: MutableMethod, group: GroupRead, start: StartRead) {
     val seed = headerSeed(native, group, start)
     val headerClass = seed?.takeIf { classDefByOrNull(it.headerClass) != null }?.let { mutableClassDefBy(it.headerClass) }
     val reads = headerClass?.let(::headerStateReads)
@@ -510,7 +510,7 @@ private fun MutableMethod.askAboutTileCount(count: TileCountRead) = addInstructi
  */
 internal fun MutableMethod.passListThrough(at: Int, register: Int, hook: String) {
     val index = at + 1
-    addInstructionsWithLabels(
+    addInstructions(
         index,
         """
             if-eqz v$register, :facebook
@@ -581,7 +581,7 @@ internal fun rowListHooks(native: Method, classDef: (String) -> ClassDef?): List
     return listOf(RowListHook(signature(settings), SETTINGS_ROWS_KEPT), RowListHook(signature(help), HELP_ROWS_KEPT))
 }
 
-private fun BytecodePatchContext.rowListHooks(native: Method) = rowListHooks(native) { classDefByOrNull(it) }
+private fun rowListHooks(native: Method) = rowListHooks(native) { classDefByOrNull(it) }
 
 /**
  * Each of [hooks]' lists, right after the section keeps it, goes through its hook: after the build's

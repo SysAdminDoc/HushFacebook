@@ -96,7 +96,7 @@ class MenuSubpagesFixtureTest {
                     menuRegistry(build) { if (it == registry.type) asksNone else registries[it] }
                 })
                 val context = PatchContexts.of((holding + registries.values).distinctBy { it.type })
-                assertEquals("$name: warned", emptyList<String>(), PatchLogCapture.warnings { assertNull(context.keepMenuSubpagesLive()) })
+                assertEquals("$name: warned", emptyList<String>(), PatchLogCapture.warnings { assertNull(keepMenuSubpagesLive()) })
                 checked[name] = "registry ${found.single().type}"
                 continue
             }
@@ -122,7 +122,7 @@ class MenuSubpagesFixtureTest {
             assertEquals("$name: the context and the stack classes", 2, others.size)
             val context = PatchContexts.of((holding + others.values).distinctBy { it.type })
 
-            val found = context.menuSubpages()
+            val found = menuSubpages()
             assertNotNull("$name: the parts the patch needs", found)
             found!!
             // Positive controls: Facebook's push and pop, or the static they share, each asking for the page update with one literal.
@@ -132,7 +132,7 @@ class MenuSubpagesFixtureTest {
             val pagesBefore = found.pages.map { (page, read) -> page.code() to read }
             val buildBefore = build.code()
 
-            assertEquals("$name: what the patch changed", found, context.keepMenuSubpagesLive())
+            assertEquals("$name: what the patch changed", found, keepMenuSubpagesLive())
             val stack = context.mutableClassDefBy(binding.stack)
             assertEquals("$name: two helpers added to the stack", stackBefore.methods.count() + 2, stack.methods.size)
             assertTrue("$name: the helpers are there",

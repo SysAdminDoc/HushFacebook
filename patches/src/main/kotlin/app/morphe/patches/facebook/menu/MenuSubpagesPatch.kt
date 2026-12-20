@@ -6,13 +6,14 @@ package app.morphe.patches.facebook.menu
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -122,13 +123,13 @@ internal data class MenuSubpages(
  * isn't found once.
  */
 internal val menuSubpagesPatch = patch {
-    executeBytecode {
+    execute {
         keepMenuSubpagesLive()
     }
 }
 
 /** What the patch changed, or null with a warning when Facebook moved any of it. */
-internal fun BytecodePatchContext.keepMenuSubpagesLive(): MenuSubpages? {
+internal fun keepMenuSubpagesLive(): MenuSubpages? {
     val found = menuSubpages() ?: return null
     val (build, binding, tree, update, pages) = found
     val stack = mutableClassDefBy(binding.stack)
@@ -155,7 +156,7 @@ internal fun BytecodePatchContext.keepMenuSubpagesLive(): MenuSubpages? {
 }
 
 /** The parts the patch needs, or null with a warning. Changes nothing. */
-internal fun BytecodePatchContext.menuSubpages(): MenuSubpages? {
+internal fun menuSubpages(): MenuSubpages? {
     val roots = classDefByStrings(ROOT_SECTION_QUERY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
     val found = roots.mapNotNull(::rootBinding)
