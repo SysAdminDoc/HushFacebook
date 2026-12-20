@@ -69,7 +69,7 @@ class BuildIdentityFixtureTest {
                 assertTrue("${fixture.name}: missing real host class", host in classes)
                 for (value in values) {
                     val context = PatchContexts.of(classes.values + utils)
-                    context.injectBuildIdentity(value)
+                    injectBuildIdentity(value)
                     val modified = context.mutableClassDefBy(EXTENSION_CLASS_DESCRIPTOR)
                     val store = MemoryDataStore()
                     val pool = DexPool(Opcodes.getDefault())
