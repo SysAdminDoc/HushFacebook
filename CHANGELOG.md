@@ -48,7 +48,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Keep reels below the camera`, right under `Hide the status bar`, stops the Reels tab below your phone's notch or punch hole, so the top of a reel isn't cut off by the camera. The other tabs still use the whole screen. It's off by default, which keeps reels running up to the top edge like before. (#745)
 * `Speed button on feed videos` puts its button in Facebook's full screen player too, in the top right corner beside the cast button, so changing the speed there doesn't take a trip through the player's gear menu. Live videos still play at their own pace. (#749)
 * `Times together on the seek bar` under Video and audio shows a feed video's time so far and its length side by side at the left end of its seek bar, like 0:03 / 2:27, the way Facebook's own player writes them, in place of one time at each end. It needs `Times on the seek bar` on and starts off. (#730)
-* `Slide along the tab bar` under the tab bar settings lets you move between tabs by sliding a finger sideways along the bar. The highlight follows your finger, including on the glass bar. Each tab opens as you reach it, and you stay on the one you let go on. A tap works as before. It's off by default. (#744)
+* Turn on `Slide along the tab bar` to open each tab as your finger reaches it. If you swipe across the page instead, the highlight follows the page until it settles. This works on the glass bar too. (#744)
 
 ### Changed
 

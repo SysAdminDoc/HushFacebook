@@ -21,6 +21,8 @@ import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import androidx.viewpager.widget.ViewPager;
+
 import com.facebook.katana.activity.FbMainTabActivity;
 import com.facebook.navigation.tabbar.ui.TabBarContainerLayout;
 
@@ -36,7 +38,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.util.ReflectionHelpers;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
@@ -57,6 +61,7 @@ import app.morphe.extension.shared.settings.PauseForTests;
 public class TabSlideTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
+    private ActivityController<FbMainTabActivity> controller;
     private Activity main;
     private final List<View> tabs = new ArrayList<>();
     /** The tabs clicked, in order, by index. */
@@ -67,7 +72,8 @@ public class TabSlideTest {
     public void start() {
         HookStatus.clear();
         Settings.SLIDE_TAB_BAR.save(true);
-        main = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        controller = Robolectric.buildActivity(FbMainTabActivity.class).setup();
+        main = controller.get();
         FrameLayout screen = new FrameLayout(main);
         TabBarContainerLayout bar = new TabBarContainerLayout(main);
         LinearLayout row = new LinearLayout(main);
@@ -91,6 +97,7 @@ public class TabSlideTest {
 
     @After
     public void restore() {
+        if (controller != null) controller.close();
         PauseForTests.resume();
         Settings.SLIDE_TAB_BAR.resetToDefault();
         HookStatus.clear();
@@ -151,6 +158,162 @@ public class TabSlideTest {
         assertTrue(glass.bubble(tabs.get(1), box));
         assertEquals(150f, glass.bubble.to.centerX(), 0.01f);
         glass.remove();
+    }
+
+    private ViewPager tabPager() {
+        ViewPager pager = new ViewPager(main);
+        for (int i = 0; i < tabs.size(); i++) pager.addView(new FrameLayout(main));
+        View row = (View) tabs.get(0).getParent();
+        View bar = (View) row.getParent();
+        ((FrameLayout) bar.getParent()).addView(pager, 0, new FrameLayout.LayoutParams(400, 600));
+        shadowOf(Looper.getMainLooper()).idle();
+        return pager;
+    }
+
+    private void scroll(ViewPager pager, int offset) {
+        pager.scrollTo(offset, 0);
+        // A real window dispatches the scroll before pre-draw. Robolectric's scrollTo doesn't.
+        ReflectionHelpers.callInstanceMethod(pager.getViewTreeObserver(), "dispatchOnScrollChanged");
+        pager.getViewTreeObserver().dispatchOnPreDraw();
+    }
+
+    @Test
+    public void aSwipeAcrossThePageFollowsThePagerThroughReleaseWithoutClickingATab() {
+        ViewPager pager = tabPager();
+        View row = (View) tabs.get(0).getParent();
+        GlassLook glass = new GlassLook();
+        android.graphics.Rect box = new android.graphics.Rect(4, 7, 96, 93);
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        touch(MotionEvent.ACTION_MOVE, 120, 300);
+        scroll(pager, 100);
+        assertTrue(glass.bubble(tabs.get(0), box));
+        assertEquals("a quarter page moves the bubble a quarter tab", 75f, glass.bubble.drawn.centerX(), 0.01f);
+        scroll(pager, 200);
+        assertTrue(glass.bubble(tabs.get(0), box));
+        assertEquals(100f, glass.bubble.drawn.centerX(), 0.01f);
+        touch(MotionEvent.ACTION_UP, 120, 300);
+        // Facebook can select the destination before the page finishes sliding.
+        tabs.get(0).setSelected(false);
+        tabs.get(1).setSelected(true);
+        scroll(pager, 300);
+        assertTrue(glass.bubble(tabs.get(1), box));
+        assertEquals(125f, glass.bubble.drawn.centerX(), 0.01f);
+        scroll(pager, 400);
+        assertNull(TabSlide.highlight(row));
+        assertTrue(clicked.isEmpty());
+        glass.remove();
+    }
+
+    @Test
+    public void aSwipeBackOnThePageCanTurnAroundWithoutMovingToAnotherTab() {
+        ViewPager pager = tabPager();
+        View row = (View) tabs.get(0).getParent();
+        tabs.get(0).setSelected(false);
+        tabs.get(1).setSelected(true);
+        scroll(pager, 400);
+        touch(MotionEvent.ACTION_DOWN, 60, 300);
+        touch(MotionEvent.ACTION_MOVE, 260, 300);
+        scroll(pager, 240);
+        RoundedTabBar.Spot spot = TabSlide.highlight(row);
+        assertNotNull("a partial swipe back moves the spot on a plain bar too", spot);
+        assertEquals(110, spot.area.centerX());
+        scroll(pager, 360);
+        assertEquals(140, spot.area.centerX());
+        touch(MotionEvent.ACTION_CANCEL, 260, 300);
+        scroll(pager, 400);
+        assertNull(TabSlide.highlight(row));
+        assertTrue(clicked.isEmpty());
+        assertTrue(tabs.get(1).isSelected());
+    }
+
+    @Test
+    public void aPagerInsideTheFeedNeverMovesTheTabHighlight() {
+        ViewPager pager = tabPager();
+        ViewPager carousel = new ViewPager(main);
+        carousel.addView(new View(main));
+        carousel.addView(new View(main));
+        ((FrameLayout) pager.getChildAt(0)).addView(carousel);
+        shadowOf(Looper.getMainLooper()).idle();
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        touch(MotionEvent.ACTION_MOVE, 120, 300);
+        scroll(carousel, 200);
+        assertNull(TabSlide.highlight((View) tabs.get(0).getParent()));
+        touch(MotionEvent.ACTION_UP, 120, 300);
+        assertTrue(clicked.isEmpty());
+    }
+
+    @Test
+    public void aMirroredPagerIncludesTheSpaceBetweenPagesOnANarrowBar() {
+        ViewPager pager = tabPager();
+        pager.setScaleX(-1f);
+        View row = (View) tabs.get(0).getParent();
+        ((View) row.getParent()).setScaleX(0.8f);
+        tabs.get(0).setSelected(false);
+        tabs.get(3).setSelected(true);
+        pager.getChildAt(1).offsetLeftAndRight(40);
+        touch(MotionEvent.ACTION_DOWN, 60, 300);
+        touch(MotionEvent.ACTION_MOVE, 280, 300);
+        scroll(pager, 220);
+        RoundedTabBar.Spot spot = TabSlide.highlight(row);
+        assertNotNull(spot);
+        assertEquals(300, spot.area.centerX());
+        touch(MotionEvent.ACTION_UP, 280, 300);
+        scroll(pager, 440);
+        assertNull(TabSlide.highlight(row));
+        assertTrue(clicked.isEmpty());
+    }
+
+    @Test
+    public void aPausedOrDisabledSlideLeavesThePagerAlone() {
+        ViewPager pager = tabPager();
+        View row = (View) tabs.get(0).getParent();
+        Settings.SLIDE_TAB_BAR.save(false);
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        touch(MotionEvent.ACTION_MOVE, 120, 300);
+        scroll(pager, 160);
+        assertNull(TabSlide.highlight(row));
+        touch(MotionEvent.ACTION_CANCEL, 120, 300);
+        scroll(pager, 0);
+        Settings.SLIDE_TAB_BAR.save(true);
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        touch(MotionEvent.ACTION_MOVE, 120, 300);
+        scroll(pager, 160);
+        assertNotNull(TabSlide.highlight(row));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        scroll(pager, 210);
+        assertNull(TabSlide.highlight(row));
+        touch(MotionEvent.ACTION_UP, 120, 300);
+        assertTrue(clicked.isEmpty());
+    }
+
+    @Test
+    public void replacingThePagerDuringASwipeDropsItsHighlightRightAway() {
+        ViewPager pager = tabPager();
+        View row = (View) tabs.get(0).getParent();
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        touch(MotionEvent.ACTION_MOVE, 120, 300);
+        scroll(pager, 160);
+        assertNotNull(TabSlide.highlight(row));
+        ((FrameLayout) pager.getParent()).removeView(pager);
+        assertNull(TabSlide.highlight(row));
+        touch(MotionEvent.ACTION_UP, 120, 300);
+        assertTrue(clicked.isEmpty());
+    }
+
+    @Test
+    public void liftingBeforeTheFirstScrollFrameStillFollowsThePage() {
+        ViewPager pager = tabPager();
+        View row = (View) tabs.get(0).getParent();
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        touch(MotionEvent.ACTION_MOVE, 120, 300);
+        pager.scrollTo(100, 0);
+        touch(MotionEvent.ACTION_UP, 120, 300);
+        scroll(pager, 240);
+        assertNotNull(TabSlide.highlight(row));
+        assertEquals(110, TabSlide.highlight(row).area.centerX());
+        scroll(pager, 400);
+        assertNull(TabSlide.highlight(row));
+        assertTrue(clicked.isEmpty());
     }
 
     @Test
