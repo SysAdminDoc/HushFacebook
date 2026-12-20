@@ -3403,6 +3403,8 @@ final class L10nTablePt_rBR {
                 "Tocar em Voltar na P\u00e1gina inicial rolada n\u00e3o pula mais para o topo nem recarrega o feed. Toque em Voltar de novo em at\u00e9 dois segundos para isso.");
         table.put("Pressing a reel's progress bar leaves the name, caption and buttons on screen. Off, Facebook clears them until you let go.",
                 "Ao pressionar a barra de progresso de um Reel, o nome, a legenda e os bot\u00f5es continuam na tela. Desativado, o Facebook os tira at\u00e9 voc\u00ea soltar.");
+        table.put("Prevents the scans and uploads for Facebook's \u201cGet creative ideas made for you by allowing camera roll cloud processing\u201d setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.",
+                "Impede a an\u00e1lise e o envio de arquivos para a op\u00e7\u00e3o \u201cReceba ideias criativas feitas para voc\u00ea ao permitir o processamento do rolo da c\u00e2mera na nuvem\u201d do Facebook. Tamb\u00e9m impede que o Facebook informe quantas fotos e v\u00eddeos voc\u00ea tem. Reinicie o Facebook para aplicar a altera\u00e7\u00e3o.");
         table.put("Preview",
                 "Pr\u00e9-visualiza\u00e7\u00e3o");
         table.put("Previous match",
@@ -3505,11 +3507,11 @@ final class L10nTablePt_rBR {
                 "Reel de %1$s");
         table.put("Reel post dates will show how long ago they were posted.",
                 "As datas dos reels v\u00e3o mostrar h\u00e1 quanto tempo foram publicados.");
-        table.put("Reel post dates will show the day they were posted.",
-                "As datas dos reels v\u00e3o mostrar o dia em que foram publicados.");
     }
 
     private static void fill28(Map<String, String> table) {
+        table.put("Reel post dates will show the day they were posted.",
+                "As datas dos reels v\u00e3o mostrar o dia em que foram publicados.");
         table.put("Reel queue canceled",
                 "Fila de Reels cancelada");
         table.put("Reel queue done",
@@ -3628,11 +3630,11 @@ final class L10nTablePt_rBR {
                 "Remove marcas de rastreamento como mibextid dos links que voc\u00ea compartilha ou copia. Um link facebook.com/share/ \u00e9 \u00fanico para cada compartilhamento, ent\u00e3o o Facebook ainda consegue rastre\u00e1-lo.");
         table.put("Replay feed videos in place",
                 "Repetir v\u00eddeos do feed no mesmo lugar");
-        table.put("Replay story",
-                "Reproduzir story de novo");
     }
 
     private static void fill29(Map<String, String> table) {
+        table.put("Replay story",
+                "Reproduzir story de novo");
         table.put("Report",
                 "Denunciar");
         table.put("Report a problem",
@@ -3751,11 +3753,11 @@ final class L10nTablePt_rBR {
                 "Lista de %1$d amigos salva para ver quem sai.");
         table.put("Saved at %2$s, not %3$s, to %1$s",
                 "Salvo em %2$s, n\u00e3o %3$s, em %1$s");
-        table.put("Saved at %2$s, under 512 MB, to %1$s",
-                "Salvo em %2$s (at\u00e9 512 MB) em %1$s");
     }
 
     private static void fill30(Map<String, String> table) {
+        table.put("Saved at %2$s, under 512 MB, to %1$s",
+                "Salvo em %2$s (at\u00e9 512 MB) em %1$s");
         table.put("Saved button in search",
                 "Bot\u00e3o Salvos na pesquisa");
         table.put("Saved isn't available in this build.",
@@ -3874,11 +3876,11 @@ final class L10nTablePt_rBR {
                 "Publica\u00e7\u00f5es vistas esquecidas.");
         table.put("Select all",
                 "Selecionar tudo");
-        table.put("Select part of a post's text",
-                "Selecionar parte do texto de uma publica\u00e7\u00e3o");
     }
 
     private static void fill31(Map<String, String> table) {
+        table.put("Select part of a post's text",
+                "Selecionar parte do texto de uma publica\u00e7\u00e3o");
         table.put("Select text",
                 "Selecionar texto");
         table.put("Select text Facebook doesn't copy",
@@ -3997,11 +3999,11 @@ final class L10nTablePt_rBR {
                 "Publica\u00e7\u00e3o compartilhada");
         table.put("Shared posts",
                 "Publica\u00e7\u00f5es compartilhadas");
-        table.put("Show About your account",
-                "Mostrar \u201cSobre sua conta\u201d");
     }
 
     private static void fill32(Map<String, String> table) {
+        table.put("Show About your account",
+                "Mostrar \u201cSobre sua conta\u201d");
         table.put("Show Comment on posts with comments off",
                 "Mostrar Comentar em publica\u00e7\u00f5es com coment\u00e1rios desativados");
         table.put("Show Comment when comments are off",
@@ -4120,11 +4122,11 @@ final class L10nTablePt_rBR {
                 "Bot\u00f5es laterais em v\u00eddeos longos");
         table.put("Silent parts play in this video",
                 "As partes em sil\u00eancio tocam neste v\u00eddeo");
-        table.put("Skip \"Are you still watching?\"",
-                "Pular \"Voc\u00ea ainda est\u00e1 assistindo?\"");
     }
 
     private static void fill33(Map<String, String> table) {
+        table.put("Skip \"Are you still watching?\"",
+                "Pular \"Voc\u00ea ainda est\u00e1 assistindo?\"");
         table.put("Skip buttons on feed videos",
                 "Bot\u00f5es de pular nos v\u00eddeos do feed");
         table.put("Skip feed preloading",
@@ -4227,8 +4229,6 @@ final class L10nTablePt_rBR {
                 "Deixa de enviar ao Facebook a lista de reels que voc\u00ea assistiu, e onde voc\u00ea parou em cada v\u00eddeo e por quanto tempo assistiu. Ele usa isso para ordenar seu feed, ent\u00e3o v\u00eddeos j\u00e1 vistos podem voltar.");
         table.put("Stops the \"This is taking a while\" message about your network connection when a video or GIF is slow to load. It keeps loading as before.",
                 "Tira a mensagem \"Isso est\u00e1 demorando um pouco\" sobre a sua conex\u00e3o de rede quando um v\u00eddeo ou GIF demora para carregar. Ele continua carregando normalmente.");
-        table.put("Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.",
-                "Para o processamento do rolo da c\u00e2mera usado nas sugest\u00f5es de compartilhamento, que percorre suas fotos e v\u00eddeos e envia fotos e detalhes sobre elas, e o relat\u00f3rio de quantas voc\u00ea tem. Reinicie o Facebook para ver a mudan\u00e7a.");
         table.put("Stops the question that pops up over a Page's story asking if you're interested in stories from it, and the story keeps playing. Applies from the next story you open.",
                 "Impede a pergunta que aparece sobre o story de uma P\u00e1gina perguntando se voc\u00ea se interessa pelos stories dela, e o story continua tocando. Vale a partir do pr\u00f3ximo story que voc\u00ea abrir.");
         table.put("Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.",

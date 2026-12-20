@@ -758,9 +758,9 @@ final class AppPages {
                             + "Restart Facebook to see the change.")));
             // Facebook cancels the work it scheduled the next time it asks, which a restart brings about.
             privacy.addPreference(toggle(context, Settings.HOLD_CAMERA_ROLL_PROCESSING,
-                    L10n.t("Stops the camera roll processing behind sharing suggestions, which goes through your photos "
-                            + "and videos and uploads photos and details about them, and stops the report of how many you "
-                            + "have. Restart Facebook to see the change.")));
+                    L10n.t("Prevents the scans and uploads for Facebook's “Get creative ideas made for you by "
+                            + "allowing camera roll cloud processing” setting. Also stops Facebook from reporting "
+                            + "how many photos and videos you have. Restart Facebook to apply.")));
             // Facebook registers its motion listeners as it starts.
             privacy.addPreference(toggle(context, Settings.HOLD_MOTION_SENSORS,
                     L10n.t("Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report "

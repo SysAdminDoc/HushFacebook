@@ -359,7 +359,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	阻止處理相機膠卷
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	阻止分享建議背後的相機膠卷處理作業，包括掃描相片與影片、上傳相片及相關資訊，以及回報相片與影片數量。重新啟動 Facebook 後生效。
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	阻止 Facebook 為「允許在雲端處理相機膠卷，取得專為你打造的創意靈感」掃描和上傳檔案。同時阻止 Facebook 回報相片和影片數量。重新啟動 Facebook 後生效。
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	阻止動作感應器
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
