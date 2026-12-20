@@ -40,7 +40,9 @@ package app.morphe.patches.facebook.updates.playstore
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -49,9 +51,7 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
-import app.morphe.util.finalizeBytecode
 import app.morphe.util.finalizeResources
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.readOnly
@@ -167,14 +167,14 @@ val disablePlayStoreUpdatesPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, disablePlayStoreUpdatesResourcePatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("playStoreUpdates")
         val stub = classDefByOrNull(EXTENSION_CLASS)?.methods?.singleOrNull(::isOriginalVersionCodeStub)
         if (stub == null) throw PatchException("Disable Play Store updates: $EXTENSION_CLASS has no originalVersionCode()I")
         enableStatus("playStoreUpdates")
     }
 
-    finalizeBytecode {
+    finalize {
         mutableClassDefBy(EXTENSION_CLASS).methods.single(::isOriginalVersionCodeStub).returnEarly(originalVersionCode)
 
         // Every class but the extension's own, Hushfacebook's other extension classes included. Only the

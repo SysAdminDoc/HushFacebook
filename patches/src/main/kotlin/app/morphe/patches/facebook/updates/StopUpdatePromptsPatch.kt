@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.updates
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -18,7 +20,6 @@ import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.iface.Method
 
 private const val UPDATE_PROMPTS = "$EXTENSION_PACKAGE/updates/UpdatePrompts;"
@@ -45,7 +46,7 @@ val stopUpdatePromptsPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val missing = mutableListOf<String>()
         fun one(what: String, matches: List<Method>): Method? {
             if (matches.size == 1) return matches.single()
@@ -80,11 +81,11 @@ val stopUpdatePromptsPatch = patch(
 }
 
 /** Every method of a class loading exactly [literal] that [wanted] takes. */
-private fun BytecodePatchContext.methodsHolding(literal: String, wanted: (Method) -> Boolean): List<Method> =
+private fun methodsHolding(literal: String, wanted: (Method) -> Boolean): List<Method> =
     classDefByStrings(literal, StringComparisonType.EQUALS).flatMap { classDef -> classDef.methods.filter(wanted) }
 
 /** The mutable copy of [method], matched on its name and its parameters' descriptors. */
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)
     }
@@ -92,7 +93,7 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
 /** A promotion filter answers "doesn't pass" first thing while the switch is on. */
 internal fun MutableMethod.failFilterWhenBlocked() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $BLOCK_PROMOTION
@@ -108,7 +109,7 @@ internal fun MutableMethod.failFilterWhenBlocked() {
 /** The push handler returns first thing while the switch is on, and the manager isn't asked. */
 internal fun MutableMethod.skipWhenBlocked() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $BLOCK_FORCE_SYNC
@@ -128,7 +129,7 @@ internal fun MutableMethod.skipWhenBlocked() {
 internal fun MutableMethod.failVersionCeilingWhenBlocked() {
     requireLocals(PATCH, 1)
     val filterName = parameterRegister(0)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { $filterName .. $filterName }, $BLOCK_VERSION_CEILING
