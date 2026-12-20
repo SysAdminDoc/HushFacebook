@@ -115,6 +115,25 @@ public class CategoryStripTest {
         assertTrue(contains(HushfacebookPages.SUPPORT));
     }
 
+    @Test public void categoryButtonsHaveNamesEvenWhenTheLabelScrollsOutOfView() {
+        checkButtonNames();
+        tap("section_Stories");
+        checkButtonNames();
+    }
+
+    private void checkButtonNames() {
+        List<View> buttons = chips(stripView());
+        assertFalse(buttons.isEmpty());
+        for (View chip : buttons) {
+            TextView label = chip.findViewById(CategoryStrip.NAME_ID);
+            CharSequence expected = label.getContentDescription();
+            if (expected == null) expected = label.getText();
+            assertEquals(expected.toString(),
+                    String.valueOf(chip.createAccessibilityNodeInfo().getContentDescription()));
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, label.getImportantForAccessibility());
+        }
+    }
+
     @Test public void anOpenSectionsChipsSwapItForAnother() {
         tap("section_Stories");
         View strip = stripView();

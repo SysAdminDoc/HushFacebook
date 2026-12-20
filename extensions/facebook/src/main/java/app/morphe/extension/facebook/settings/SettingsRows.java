@@ -455,6 +455,9 @@ final class SettingsRows {
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // The entire row is the accessible switch. Its decorative knob has no label or action.
+            View knob = view.findViewById(android.R.id.switch_widget);
+            if (knob != null) knob.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
         }
     }

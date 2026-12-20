@@ -260,10 +260,13 @@ final class CategoryStrip extends Preference {
         if (iconCode != null) titleParams.setMarginStart(Math.round(8 * density));
         chip.addView(title, titleParams);
         NewRowDots.paintTitle(title, fresh, colors.accent);
+        // A chip can still receive focus when the label has scrolled beyond the edge.
+        CharSequence announcement = title.getContentDescription();
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         chip.setOnClickListener(tapped -> {
             if (!open) action.run();
         });
-        chip.setAccessibilityDelegate(new ChipSemantics(action, open));
+        chip.setAccessibilityDelegate(new ChipSemantics(action, open, announcement == null ? name : announcement));
         return chip;
     }
 
@@ -279,7 +282,10 @@ final class CategoryStrip extends Preference {
         private final Runnable action;
         private final boolean open;
 
-        ChipSemantics(Runnable action, boolean open) {
+        private final CharSequence label;
+
+        ChipSemantics(Runnable action, boolean open, CharSequence label) {
+            this.label = label;
             this.action = action;
             this.open = open;
         }
@@ -288,6 +294,7 @@ final class CategoryStrip extends Preference {
         public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
             super.onInitializeAccessibilityNodeInfo(host, info);
             info.setClassName(Button.class.getName());
+            info.setContentDescription(label);
             info.setSelected(open);
         }
 

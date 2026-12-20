@@ -94,6 +94,10 @@ public class SettingsAccessibilityTest {
         assertEquals(Switch.class.getName(), String.valueOf(info.getClassName()));
         assertTrue(info.isCheckable());
         assertTrue("the switch is on by default", info.isChecked());
+        View knob = row.findViewById(android.R.id.switch_widget);
+        assertNotNull(knob);
+        assertEquals("a second unlabeled switch under the row", View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                knob.getImportantForAccessibility());
         assertTrue("a double tap would do nothing", info.getActionList().contains(
                 AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK));
         assertTrue(info.isClickable());

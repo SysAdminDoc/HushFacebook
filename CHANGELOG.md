@@ -76,6 +76,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* TalkBack now reads the name of a category even when only its edge is visible. Each settings switch has one labeled control.
 * If a Page opens a video story that's waiting for a tap, go back and tap the Page picture again. You can now choose between the story and the photo. (#651)
 * TalkBack now skips the last hidden hashtag before the “more” button on a collapsed reel caption.
 * `Hold back camera roll processing` now stops the run Facebook starts right after you opt in. Your choice in Facebook stays as you set it.
