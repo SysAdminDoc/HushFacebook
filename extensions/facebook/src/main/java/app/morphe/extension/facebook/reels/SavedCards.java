@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.reels;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -79,29 +80,35 @@ final class SavedCards implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
     static boolean postActions(View view) {
         if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f) return false;
         ViewGroup group = (ViewGroup) view;
-        int actions = 0;
-        float actionY = 0f;
+        Rect[] actions = null;
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             if (child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0f) continue;
             if (child.isClickable() && child.isEnabled()) {
+                if (child instanceof android.widget.Checkable || child.getHeight() <= 0 || child.getWidth() <= 0) continue;
                 String label = SavedChain.labelOf(child);
                 if (label == null || label.length() > 80) continue;
-                // A settings picker may also say Like and Share. Only accept a visible
-                // horizontal action bar, never checkboxes or stacked menu choices.
-                if (child instanceof android.widget.Checkable || child.getHeight() <= 0 || child.getWidth() <= 0) continue;
-                float y = child.getY() + child.getHeight() / 2f;
-                if (actions != 0 && Math.abs(y - actionY) >= child.getHeight() / 2f) continue;
                 String name = label.trim();
+                int action;
                 if ("Like".equalsIgnoreCase(name) || L10n.t(view.getContext(), "Like").equalsIgnoreCase(name)) {
-                    actions |= 1;
+                    action = 0;
                 } else if ("Share".equalsIgnoreCase(name) || L10n.t(view.getContext(), "Share").equalsIgnoreCase(name)) {
-                    actions |= 2;
+                    action = 1;
                 } else if ("Comment".equalsIgnoreCase(name)) {
-                    actions |= 4;
+                    action = 2;
+                } else continue;
+                // Pickers use the same labels. A post has two distinct, visible actions
+                // side by side, even when a parent clips or scales the row.
+                Rect bounds = new Rect();
+                if (!child.getGlobalVisibleRect(bounds) || bounds.isEmpty()) continue;
+                if (actions == null) actions = new Rect[3];
+                actions[action] = bounds;
+                for (Rect other : actions) {
+                    if (other == null || other == bounds) continue;
+                    if ((bounds.right <= other.left || other.right <= bounds.left)
+                            && Math.abs(bounds.exactCenterY() - other.exactCenterY())
+                                < Math.min(bounds.height(), other.height()) / 2f) return true;
                 }
-                if (actions != 0) actionY = y;
-                if (Integer.bitCount(actions) >= 2) return true;
             } else if (postActions(child)) {
                 return true;
             }

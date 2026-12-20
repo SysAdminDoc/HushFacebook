@@ -1512,6 +1512,41 @@ public class SavedChainTest {
     }
 
     @Test
+    public void aTallUnrelatedChoiceCannotJoinStackedActions() {
+        openSaved(2, true);
+        FrameLayout controls = new FrameLayout(page);
+        ((FrameLayout) card(1)).addView(controls, 150, 120);
+        controls.layout(0, 0, 150, 120);
+        for (String label : new String[]{"Like", "More", "Share"}) {
+            View action = new View(page);
+            action.setContentDescription(label);
+            action.setClickable(true);
+            controls.addView(action);
+        }
+        controls.getChildAt(0).layout(0, 0, 75, 40);
+        controls.getChildAt(1).layout(75, 0, 150, 120);
+        controls.getChildAt(2).layout(0, 40, 75, 80);
+        assertFalse(SavedCards.postActions(controls));
+    }
+
+    @Test
+    public void clippedActionsDoNotIdentifyAPost() {
+        openSaved(2, true);
+        FrameLayout controls = new FrameLayout(page);
+        ((FrameLayout) card(1)).addView(controls, 150, 50);
+        controls.layout(0, 0, 150, 50);
+        for (String label : new String[]{"Like", "Share"}) {
+            View action = new View(page);
+            action.setContentDescription(label);
+            action.setClickable(true);
+            int x = controls.getChildCount() * 75;
+            controls.addView(action);
+            action.layout(x, 100, x + 75, 150);
+        }
+        assertFalse(SavedCards.postActions(controls));
+    }
+
+    @Test
     public void aFullSizeDialogWithoutPostControlsKeepsItsOwnSwipe() {
         Settings.SAVED_POSTS_IN_ROW.save(true);
         openSaved(6, true);
