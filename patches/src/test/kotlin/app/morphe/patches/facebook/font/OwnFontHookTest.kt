@@ -229,7 +229,7 @@ class OwnFontHookTest {
         val context = PatchContexts.of(
             listOf(fontsClass(fonts, maker()), fontsClass(extension, maker(type = extension)), fontsClass(TYPEFACE_BUILDERS, passOn)),
         )
-        assertEquals("makers hooked", 1, context.hookBuilderMakers(family))
+        assertEquals("makers hooked", 1, hookBuilderMakers(family))
 
         val body = context.mutableClassDefBy(fonts).methods.single().implementation!!.instructions.toList()
         val calls = body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == REMEMBER_FAMILY }
@@ -262,18 +262,18 @@ class OwnFontHookTest {
     @Test
     fun `a builder maker that can't name its family stops the patch`() {
         val noFamily = PatchContexts.of(listOf(fontsClass(fonts, maker(parameters = listOf("Ljava/lang/Object;")))))
-        val unnamed = assertThrows(PatchException::class.java) { noFamily.hookBuilderMakers(family) }
+        val unnamed = assertThrows(PatchException::class.java) { hookBuilderMakers(family) }
         assertTrue(unnamed.message, unnamed.message.orEmpty().contains("takes no family of $family, and its factory call at 4 takes no family name"))
         val twice = PatchContexts.of(listOf(fontsClass(fonts, maker(parameters = listOf(family, family)))))
-        val doubled = assertThrows(PatchException::class.java) { twice.hookBuilderMakers(family) }
+        val doubled = assertThrows(PatchException::class.java) { hookBuilderMakers(family) }
         assertTrue(doubled.message, doubled.message.orEmpty().contains("takes 2 parameter(s) of the family"))
 
         val overwritten = PatchContexts.of(listOf(fontsClass(fonts, maker(smali = makerSmali.replace("move-result-object v1", "move-result-object v1\nconst/4 v5, 0x0")))))
-        val spoiled = assertThrows(PatchException::class.java) { overwritten.hookBuilderMakers(family) }
+        val spoiled = assertThrows(PatchException::class.java) { hookBuilderMakers(family) }
         assertTrue(spoiled.message, spoiled.message.orEmpty().contains("writes over parameter 0 (v5)"))
 
         val none = PatchContexts.of(listOf(fontsClass(fonts, build("const/4 v0, 0x0\nreturn-object v0"))))
-        val missing = assertThrows(PatchException::class.java) { none.hookBuilderMakers(family) }
+        val missing = assertThrows(PatchException::class.java) { hookBuilderMakers(family) }
         assertTrue(missing.message, missing.message.orEmpty().contains("calls its $BUILDER_FACTORY"))
     }
 
@@ -315,7 +315,7 @@ class OwnFontHookTest {
     @Test
     fun `a maker that makes its builder inline for a family constant hands it to the extension`() {
         val context = PatchContexts.of(listOf(fontsClass(fonts, inlineMaker())))
-        assertEquals("makers hooked", 1, context.hookBuilderMakers(family))
+        assertEquals("makers hooked", 1, hookBuilderMakers(family))
         val body = context.mutableClassDefBy(fonts).methods.single().implementation!!.instructions.toList()
         val loaded = body[6] as OneRegisterInstruction
         assertEquals(listOf(Opcode.SGET_OBJECT, 0, "$family->MEDIUM:$family"),
@@ -337,16 +337,16 @@ class OwnFontHookTest {
         val fromParameter = inlineSmali.replace("invoke-static { v6, v1, v0 }", "invoke-static { v6, v7, v0 }")
         val named = assertThrows(PatchException::class.java) {
             PatchContexts.of(listOf(fontsClass(fonts, inlineMaker(fromParameter, listOf("Landroid/content/res/AssetManager;", "Ljava/lang/String;")))))
-                .hookBuilderMakers(family)
+                .run { hookBuilderMakers(family) }
         }
         assertTrue(named.message, named.message.orEmpty().contains("names a family it didn't read off one"))
 
         val fromField = inlineSmali.replace("sget-object v0, $family->MEDIUM:$family", "iget-object v0, v5, $fonts->picked:$family")
-        val held = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(fontsClass(fonts, inlineMaker(fromField)))).hookBuilderMakers(family) }
+        val held = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(fontsClass(fonts, inlineMaker(fromField)))).run { hookBuilderMakers(family) } }
         assertTrue(held.message, held.message.orEmpty().contains("comes from no constant of $family"))
 
         val skipped = inlineSmali.replace("if-eqz v1, :missing", "if-eqz v1, :weight").replace("const/16 v0, 0x258", ":weight\nconst/16 v0, 0x258")
-        val jumped = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(fontsClass(fonts, inlineMaker(skipped)))).hookBuilderMakers(family) }
+        val jumped = assertThrows(PatchException::class.java) { PatchContexts.of(listOf(fontsClass(fonts, inlineMaker(skipped)))).run { hookBuilderMakers(family) } }
         assertTrue(jumped.message, jumped.message.orEmpty().contains("jumps onto 6"))
     }
 
@@ -445,7 +445,7 @@ class OwnFontHookTest {
                     })),
             ),
         )
-        context.hookReactNativeFonts()
+        hookReactNativeFonts()
 
         val body = context.mutableClassDefBy(reactUtils).methods.single { it.name == "applyStyles" }
             .implementation!!.instructions.toList()
@@ -475,7 +475,7 @@ class OwnFontHookTest {
             listOf(ImmutableClassDef(reactUtils, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
                 listOf(refusalLogger(reactUtils)))),
         )
-        val refused = assertThrows(PatchException::class.java) { empty.hookReactNativeFonts() }
+        val refused = assertThrows(PatchException::class.java) { hookReactNativeFonts() }
         assertTrue(refused.message, refused.message.orEmpty().contains("found 0"))
     }
 
@@ -523,7 +523,7 @@ class OwnFontHookTest {
         val context = PatchContexts.of(
             listOf(robotoClass(roboto, robotoBuilder()), robotoClass(extension, robotoBuilder(type = extension))),
         )
-        context.hookRobotoBuilder()
+        hookRobotoBuilder()
 
         val body = context.mutableClassDefBy(roboto).methods.single().implementation!!.instructions.toList()
         val call = body.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == REPLACE_PHONE_FONT }
@@ -543,7 +543,7 @@ class OwnFontHookTest {
     @Test
     fun `a build without one Roboto builder stops the patch`() {
         fun refusal(vararg methods: MutableMethod) = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(robotoClass(roboto, *methods))).hookRobotoBuilder()
+            PatchContexts.of(listOf(robotoClass(roboto, *methods))).run { hookRobotoBuilder() }
         }.message.orEmpty()
         val none = refusal(robotoBuilder(static = false))
         assertTrue(none, "expected one Roboto builder logging \"$NO_ROBOTO\", found 0" in none)
@@ -596,7 +596,7 @@ class OwnFontHookTest {
         val span = "Lfixture/NameSpan;"
         val extension = "Lapp/morphe/extension/facebook/font/Stub;"
         val context = PatchContexts.of(listOf(robotoClass(span, defaultsReader(span)), robotoClass(extension, defaultsReader(extension))))
-        assertEquals(4, context.hookDefaultTypefaces())
+        assertEquals(4, hookDefaultTypefaces())
 
         val body = context.mutableClassDefBy(span).methods.single().implementation!!.instructions.toList()
         assertEquals(
@@ -663,7 +663,7 @@ class OwnFontHookTest {
         // No static call here, so what the calls are doesn't matter.
         assertEquals(listOf(true, true, false, false), listOf(0, 4, 6, 8).map { method.onlyCompared(it) { false } })
         val context = PatchContexts.of(listOf(robotoClass(type, method)))
-        assertEquals("the drawn SANS_SERIF and DEFAULT", 2, context.hookDefaultTypefaces())
+        assertEquals("the drawn SANS_SERIF and DEFAULT", 2, hookDefaultTypefaces())
         val body = context.mutableClassDefBy(type).methods.single().implementation!!.instructions.toList()
         assertEquals(listOf("$TYPEFACE->DEFAULT:$TYPEFACE", "$TYPEFACE->DEFAULT_BOLD:$TYPEFACE"),
             body.mapNotNull(::defaultRead))
@@ -738,9 +738,9 @@ class OwnFontHookTest {
             return v0
         """))
         val context = PatchContexts.of(listOf(robotoClass(type, method), equality, keeper))
-        val isEquality = context.equalityChecks()
+        val isEquality = equalityChecks()
         assertEquals(listOf(true, false, false, true, false), listOf(0, 4, 7, 10, 13).map { method.onlyCompared(it, isEquality) })
-        assertEquals("the reads handed to the builder, the keeper and a method this build hasn't got", 3, context.hookDefaultTypefaces())
+        assertEquals("the reads handed to the builder, the keeper and a method this build hasn't got", 3, hookDefaultTypefaces())
         val body = context.mutableClassDefBy(type).methods.single().implementation!!.instructions.toList()
         assertEquals(listOf("$TYPEFACE->DEFAULT:$TYPEFACE", "$TYPEFACE->DEFAULT:$TYPEFACE"), body.mapNotNull(::defaultRead))
         assertEquals("the check's read is still first", "$TYPEFACE->DEFAULT:$TYPEFACE", defaultRead(body[0]))
@@ -835,7 +835,7 @@ class OwnFontHookTest {
             """,
         )
         val context = PatchContexts.of(listOf(robotoClass(type, method)))
-        assertEquals(4, context.hookDefaultTypefaces())
+        assertEquals(4, hookDefaultTypefaces())
         val body = context.mutableClassDefBy(type).methods.single().implementation!!.instructions.toList()
         val calls = body.filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
         assertEquals(listOf(CREATE_FROM_NAME, CREATE_FROM_NAME, CREATE_FROM_TYPEFACE, CREATE_AT_WEIGHT).map(::ownCall),
@@ -882,7 +882,7 @@ class OwnFontHookTest {
             listOf(robotoClass(type, method), robotoClass(extension, staticMethod(extension, registers = 9, params = emptyList(), body = body))),
         )
         val sent = listOf(OBTAIN_LAYOUT, SET_INCLUDE_PAD, BUILD_LAYOUT, boring)
-        assertEquals(sent, context.hookTextLayouts())
+        assertEquals(sent, hookTextLayouts())
 
         val calls = context.mutableClassDefBy(type).methods.single().implementation!!.instructions
             .filter { it.opcode.name.startsWith("invoke") }
@@ -933,7 +933,7 @@ class OwnFontHookTest {
         val context = PatchContexts.of(
             listOf(robotoClass(type, method), robotoClass(extension, staticMethod(extension, registers = 9, params = emptyList(), body = body))),
         )
-        assertEquals(1, context.hookLayoutObtains())
+        assertEquals(1, hookLayoutObtains())
         val obtain = context.mutableClassDefBy(type).methods.single().implementation!!.instructions
             .first { it.opcode == Opcode.INVOKE_STATIC }
         assertEquals(LAYOUT_CALLS.getValue(OBTAIN_LAYOUT), reference(obtain))
@@ -943,7 +943,7 @@ class OwnFontHookTest {
         assertEquals("nothing else moved", method.implementation!!.instructions.size,
             context.mutableClassDefBy(type).methods.single().implementation!!.instructions.size)
 
-        assertEquals(listOf(SET_INCLUDE_PAD, BUILD_LAYOUT, boring), context.hookTextLayouts())
+        assertEquals(listOf(SET_INCLUDE_PAD, BUILD_LAYOUT, boring), hookTextLayouts())
         assertEquals("the extension keeps Android's calls", listOf(OBTAIN_LAYOUT, SET_INCLUDE_PAD, BUILD_LAYOUT, boring),
             context.mutableClassDefBy(extension).methods.single().implementation!!.instructions.mapNotNull(::layoutCall))
     }
@@ -956,7 +956,7 @@ class OwnFontHookTest {
             const/4 v0, 0x0
             return-object v0
         """)
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(robotoClass(type, method))).hookLayoutObtains() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(robotoClass(type, method))).run { hookLayoutObtains() } }
     }
 
     /**
@@ -1024,7 +1024,7 @@ class OwnFontHookTest {
         val extension = "Lapp/morphe/extension/facebook/font/Stub;"
         val before = lineHeightSpan(type).implementation!!.instructions.toList()
         val context = PatchContexts.of(listOf(robotoClass(type, lineHeightSpan(type)), robotoClass(extension, lineHeightSpan(extension))))
-        assertEquals(2, context.hookLineHeights())
+        assertEquals(2, hookLineHeights())
 
         val after = context.mutableClassDefBy(type).methods.single().implementation!!.instructions.toList()
         assertEquals("one instruction for one", before.size, after.size)
@@ -1058,7 +1058,7 @@ class OwnFontHookTest {
             const/4 v0, 0x0
             return-object v0
         """)
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(robotoClass(type, method))).hookLineHeights() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(robotoClass(type, method))).run { hookLineHeights() } }
     }
 
     /** Both line edge stand-ins are public static methods of the extension's OwnFont, at those very signatures. */
@@ -1083,7 +1083,7 @@ class OwnFontHookTest {
             const/4 v5, 0x0
             return-object v5
         """)
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(robotoClass(type, method))).hookTextLayouts() }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(robotoClass(type, method))).run { hookTextLayouts() } }
     }
 
     /** Every stand-in the patch calls is a public static method of the extension's OwnFont, at that very signature. */
@@ -1127,7 +1127,7 @@ class OwnFontHookTest {
             ),
         )
         val context = PatchContexts.of(listOf(robotoClass(type, reader)))
-        assertEquals(1, context.hookDefaultTypefaces())
+        assertEquals(1, hookDefaultTypefaces())
 
         val implementation = context.mutableClassDefBy(type).methods.single().implementation!!
         assertEquals(listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT, Opcode.MOVE_EXCEPTION, Opcode.RETURN_OBJECT),
@@ -1212,7 +1212,7 @@ class OwnFontHookTest {
                 robotoClass(extension, rows(extension)),
             ),
         )
-        assertEquals("the Button, the EditText, the inflated view and Label's super call", 4, context.hookTextViews())
+        assertEquals("the Button, the EditText, the inflated view and Label's super call", 4, hookTextViews())
 
         val body = context.mutableClassDefBy(rowsType).methods.single().implementation!!.instructions.toList()
         assertEquals(
@@ -1254,7 +1254,7 @@ class OwnFontHookTest {
         try {
             assertEquals("the language writes digits of its own", "\u0661\u0662", "%d".format(12))
             val context = PatchContexts.of(listOf(robotoClass(rowsType, rows(rowsType))))
-            assertEquals("the Button, the EditText and the inflated view", 3, context.hookTextViews())
+            assertEquals("the Button, the EditText and the inflated view", 3, hookTextViews())
             val body = context.mutableClassDefBy(rowsType).methods.single().implementation!!.instructions.toList()
             assertEquals(listOf(0, 4, 0), body.filter { reference(it)?.startsWith(OWN_FONT) == true }
                 .map { (it as RegisterRangeInstruction).startRegister })
@@ -1268,7 +1268,7 @@ class OwnFontHookTest {
     fun `a build that builds no text view stops the patch`() {
         val extension = "Lapp/morphe/extension/facebook/font/Stub;"
         val refused = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(robotoClass(extension, rows(extension)))).hookTextViews()
+            PatchContexts.of(listOf(robotoClass(extension, rows(extension)))).run { hookTextViews() }
         }
         assertTrue(refused.message, "found no text view Facebook builds" in refused.message.orEmpty())
     }
@@ -1279,7 +1279,7 @@ class OwnFontHookTest {
         val extension = "Lapp/morphe/extension/facebook/font/Stub;"
         val refused = assertThrows(PatchException::class.java) {
             PatchContexts.of(listOf(robotoClass(extension, defaultsReader(extension)), robotoClass(roboto, robotoBuilder())))
-                .hookDefaultTypefaces()
+                .run { hookDefaultTypefaces() }
         }
         assertTrue(refused.message, "found no read of Android's default typefaces outside the extension" in refused.message.orEmpty())
     }

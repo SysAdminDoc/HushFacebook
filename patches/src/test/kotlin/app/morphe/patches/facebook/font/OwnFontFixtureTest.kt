@@ -171,7 +171,7 @@ class OwnFontFixtureTest {
         // comes back into the register the read wrote, and each call to the extension's own.
         // With the classes of the static checks they call, whose code says whether each is one.
         val owners = FixtureDex.classes(bundle, readers.map { it.definingClass }.toSet() + staticCheckTypes(readers))
-        val isEquality = PatchContexts.of(owners.values).equalityChecks()
+        val isEquality = PatchContexts.of(owners.values).run { equalityChecks() }
         fun keptIn(method: Method) = method.implementation!!.instructions.toList().withIndex()
             .filter { (at, instruction) -> defaultRead(instruction) in DEFAULT_TYPEFACES && method.onlyCompared(at, isEquality) }.map { it.index }
         val kept = readers.flatMap { method -> keptIn(method).map { method } }
@@ -193,7 +193,7 @@ class OwnFontFixtureTest {
                 }
         })
         val context = PatchContexts.of(owners.values)
-        assertEquals("${bundle.name}: reads sent", reads.size - kept.size, context.hookDefaultTypefaces())
+        assertEquals("${bundle.name}: reads sent", reads.size - kept.size, hookDefaultTypefaces())
         val getters = DEFAULT_TYPEFACES.values.map { "$OWN_FONT->$it()$TYPEFACE" }.toSet()
         val sent = mutableMapOf<String, Int>()
         for ((type, original) in owners) {
@@ -255,7 +255,7 @@ class OwnFontFixtureTest {
         val readers = FixtureDex.methodsWhere(bundle, { true }) { method ->
             method.implementation?.instructions?.any { defaultRead(it) in DEFAULT_TYPEFACES } == true
         }
-        val isEquality = PatchContexts.of(FixtureDex.classes(bundle, staticCheckTypes(readers)).values).equalityChecks()
+        val isEquality = PatchContexts.of(FixtureDex.classes(bundle, staticCheckTypes(readers)).values).run { equalityChecks() }
         fun isCheck(instruction: Instruction): Boolean = when (instruction.opcode) {
             Opcode.IF_EQ, Opcode.IF_NE -> true
             Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE ->
@@ -311,7 +311,7 @@ class OwnFontFixtureTest {
 
         val owners = FixtureDex.classes(bundle, checkers.map { it.definingClass }.toSet() + staticCheckTypes(checkers))
         val context = PatchContexts.of(owners.values)
-        context.hookDefaultTypefaces()
+        hookDefaultTypefaces()
         for (method in checkers) {
             val after = context.mutableClassDefBy(method.definingClass).methods.single {
                 it.name == method.name && it.returnType == method.returnType &&
@@ -394,7 +394,7 @@ class OwnFontFixtureTest {
         }
         for (type in owners.keys) {
             for (method in context.mutableClassDefBy(type).methods) {
-                assertEquals("${bundle.name}: $type->${method.name}: default reads sent", 0, method.sendDefaultReads(context.equalityChecks()))
+                assertEquals("${bundle.name}: $type->${method.name}: default reads sent", 0, method.sendDefaultReads(equalityChecks()))
                 assertEquals("${bundle.name}: $type->${method.name}: text views sent", 0, method.sendTextViews())
             }
         }
@@ -418,7 +418,7 @@ class OwnFontFixtureTest {
 
         val owners = FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
-        assertEquals("${bundle.name}: calls sent", calls.sorted(), context.hookTextLayouts().sorted())
+        assertEquals("${bundle.name}: calls sent", calls.sorted(), hookTextLayouts().sorted())
         for (type in owners.keys) {
             for (method in context.mutableClassDefBy(type).methods) {
                 assertEquals("${bundle.name}: $type->${method.name} keeps a call of Android's", emptyList<String>(),
@@ -441,8 +441,8 @@ class OwnFontFixtureTest {
         val owners = FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
 
-        assertEquals("${bundle.name}: obtains sent", calls.count { it == OBTAIN_LAYOUT }, context.hookLayoutObtains())
-        assertEquals("${bundle.name}: the rest sent", calls.filter { it != OBTAIN_LAYOUT }.sorted(), context.hookTextLayouts().sorted())
+        assertEquals("${bundle.name}: obtains sent", calls.count { it == OBTAIN_LAYOUT }, hookLayoutObtains())
+        assertEquals("${bundle.name}: the rest sent", calls.filter { it != OBTAIN_LAYOUT }.sorted(), hookTextLayouts().sorted())
         for (type in owners.keys) {
             for (method in context.mutableClassDefBy(type).methods) {
                 assertEquals("${bundle.name}: $type->${method.name} keeps a call of Android's", emptyList<String>(),
@@ -476,7 +476,7 @@ class OwnFontFixtureTest {
         val owners = FixtureDex.classes(bundle, spans.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
         val writes = spans.sumOf { span -> span.implementation!!.instructions.count { lineEdgeWrite(it) != null } }
-        assertEquals("${bundle.name}: writes sent", writes, context.hookLineHeights())
+        assertEquals("${bundle.name}: writes sent", writes, hookLineHeights())
         for (span in spans) {
             val where = "${bundle.name}: ${span.definingClass}"
             val before = span.implementation!!.instructions.toList()
@@ -524,7 +524,7 @@ class OwnFontFixtureTest {
 
         val owners = FixtureDex.classes(bundle, builders.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
-        assertEquals("${bundle.name}: sites hooked", sites, context.hookTextViews())
+        assertEquals("${bundle.name}: sites hooked", sites, hookTextViews())
         val hooks = setOf(OWN_TEXT_VIEW, OWN_INFLATED)
         for ((type, original) in owners) {
             for (method in context.mutableClassDefBy(type).methods) {
@@ -611,7 +611,7 @@ class OwnFontFixtureTest {
         // extension and casts the answer back to its own return type. An inline maker does the
         // same right after it keeps the builder, with the family constant read again.
         val context = PatchContexts.of(FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet()).values.toList())
-        assertEquals("${bundle.name}: builder makers hooked", makers.size, context.hookBuilderMakers(familyType))
+        assertEquals("${bundle.name}: builder makers hooked", makers.size, hookBuilderMakers(familyType))
         for (maker in makers) {
             val where = "${bundle.name}: ${maker.definingClass}->${maker.name}"
             val body = context.mutableClassDefBy(maker.definingClass).methods
@@ -707,7 +707,7 @@ class OwnFontFixtureTest {
         checkReactNativeCallers(bundle, resolver)
 
         val context = PatchContexts.of(listOf(owner))
-        context.hookReactNativeFonts()
+        hookReactNativeFonts()
         val body = context.mutableClassDefBy(owner.type).methods.single { it.name == resolver.name &&
             it.parameterTypes.map { type -> type.toString() } == resolver.parameterTypes.map { type -> type.toString() } }
             .implementation!!.instructions.toList()
