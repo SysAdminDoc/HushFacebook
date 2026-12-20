@@ -120,6 +120,14 @@ public class LocalProfileBadgeTest {
         return true;
     }
 
+    @Test public void anUnreadableProfileIdIsNotTheOwnProfileShortcut() throws Exception {
+        SessionScreen screen = new SessionScreen(null, LocalProfileCountsForTests.VIEWER);
+        screen.getArguments().putString(LocalProfileCounts.PROFILE_ID_ARGUMENT, "42");
+        badge.save(true);
+        open(screen);
+        assertFalse(shown());
+    }
+
     @Test public void ownHeaderDrawsOnlyWhileEnabledAndRunning() throws Exception {
         SessionScreen own = new SessionScreen(-1L, LocalProfileCountsForTests.VIEWER);
         badge.save(true);

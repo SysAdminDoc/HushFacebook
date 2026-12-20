@@ -363,7 +363,11 @@ public final class LocalProfileCounts {
         if (!resumed(current)) return false;
         Method arguments = current.getClass().getMethod("getArguments");
         Object bundle = arguments.invoke(current);
-        long id = bundle instanceof Bundle ? ((Bundle) bundle).getLong(PROFILE_ID_ARGUMENT, -1L) : -1L;
+        long id = -1L;
+        if (bundle instanceof Bundle && ((Bundle) bundle).containsKey(PROFILE_ID_ARGUMENT)) {
+            id = ((Bundle) bundle).getLong(PROFILE_ID_ARGUMENT, Long.MIN_VALUE);
+            if (id == Long.MIN_VALUE) return false;
+        }
         return isOwn(id, viewerId(current));
     }
 
