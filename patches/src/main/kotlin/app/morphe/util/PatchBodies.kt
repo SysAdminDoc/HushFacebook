@@ -57,6 +57,13 @@ internal fun PatchDefinition.executeResources(block: ResourcePatchContext.() -> 
 internal fun PatchDefinition.finalizeResources(block: ResourcePatchContext.() -> Unit) =
     finalize { onResources(block) }
 
+/**
+ * The bytecode context of the APK being patched, for code that keeps something per patching run
+ * ([ReferenceIndex] keeps one index per context). Patch code reaches classes through the patcher's
+ * global functions instead.
+ */
+internal val patchingBytecode: BytecodePatchContext get() = bytecodeContext
+
 /** Runs [block] on the bytecode of the APK being patched, inside an execute or finalize the caller writes. */
 internal inline fun onBytecode(block: BytecodePatchContext.() -> Unit) = bytecodeContext.block()
 

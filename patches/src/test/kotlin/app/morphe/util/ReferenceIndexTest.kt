@@ -138,7 +138,7 @@ class ReferenceIndexTest {
             val method = owner.methods.single()
             fun scan(): ClassDef {
                 var found: ClassDef? = null
-                context.classDefForEachReferencing(strings = listOf("needle")) { candidate ->
+                classDefForEachReferencing(strings = listOf("needle")) { candidate ->
                     if (candidate.type == holds.type) found = candidate
                 }
                 val match = requireNotNull(found)

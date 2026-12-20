@@ -1040,10 +1040,10 @@ class MaterialYouTokenFixtureTest {
         val classes = container.dexEntryNames.flatMap { container.getEntry(it)!!.dexFile.classes }
         val scan = integerReadAttributes({ visit -> classes.forEach(visit) })
         assertTrue("${apk.name}: no styleable array is read as an integer", scan.attributes.isNotEmpty())
-        val context = PatchContexts.of(classes)
+        PatchContexts.of(classes)
         var visited = 0
         val indexed = integerReadAttributes({ visit -> classes.forEach(visit) }) { types, visit ->
-            context.classDefForEachReferencing(types = types) { visited++; visit(it) }
+            classDefForEachReferencing(types = types) { visited++; visit(it) }
         }
         assertTrue("${apk.name}: the indexed walk reached $visited of ${classes.size} classes", visited < classes.size / 5)
         assertEquals("${apk.name}: the indexed walk's attributes", scan.attributes, indexed.attributes)
@@ -1074,10 +1074,10 @@ class MaterialYouTokenFixtureTest {
         val scan = dataReadTokens(forEachClass, constants, attributeField)
         // The patch walks only the classes the reference index hands it, which has to find the same.
         val classes = mutableListOf<ClassDef>().also { all -> forEachClass { all += it } }
-        val context = PatchContexts.of(classes)
+        PatchContexts.of(classes)
         var visited = 0
         val indexed = dataReadTokens(forEachClass, constants, attributeField) { types, names, visit ->
-            context.classDefForEachReferencing(types = types, names = names) { visited++; visit(it) }
+            classDefForEachReferencing(types = types, names = names) { visited++; visit(it) }
         }
         assertTrue("${apk.name}: the indexed walks reached $visited classes of ${classes.size}", visited < classes.size / 5)
         assertEquals("${apk.name}: the indexed walk's readers", scan.readers, indexed.readers)

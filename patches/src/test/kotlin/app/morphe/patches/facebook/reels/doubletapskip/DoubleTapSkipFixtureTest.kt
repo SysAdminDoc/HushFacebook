@@ -73,10 +73,10 @@ class DoubleTapSkipFixtureTest {
                 // each walk has to reach what the full scans above found, or a lambda or player builder
                 // Facebook rewrites would go unhooked without a refusal.
                 val walkedLambdas = mutableListOf<String>()
-                context.classDefForEachReferencing(names = SKIP_FIELDS.keys) { if (isDoubleTapSkip(it)) walkedLambdas += it.type }
+                classDefForEachReferencing(names = SKIP_FIELDS.keys) { if (isDoubleTapSkip(it)) walkedLambdas += it.type }
                 assertEquals("$name: the skip field walk reaches the lambda", lambdas.map { it.type }, walkedLambdas)
                 val walked = mutableSetOf<String>()
-                context.classDefForEachReferencing(types = listOf(MOBILE_CONFIG)) { walked += it.type }
+                classDefForEachReferencing(types = listOf(MOBILE_CONFIG)) { walked += it.type }
                 assertEquals("$name: the MobileConfig walk reaches every class loading the skip flag",
                     emptyList<String>(), owners.map { it.type }.filterNot { it in walked })
                 assertFalse("$name: the MobileConfig walk is keyed, so SettingsStatus isn't handed to it", SETTINGS_STATUS in walked)

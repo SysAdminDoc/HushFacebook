@@ -5,6 +5,7 @@
 package app.morphe.util
 
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -335,16 +336,17 @@ internal fun wantedKeys(
  * answers null), every class goes to the block. Methods are for reading. To edit a match, look
  * it up on its mutable owner with [findMutableMethodOf].
  */
-internal fun BytecodePatchContext.classDefForEachReferencing(
+internal fun classDefForEachReferencing(
     types: Collection<String> = emptyList(),
     names: Collection<String> = emptyList(),
     strings: Collection<String> = emptyList(),
     block: (ClassDef) -> Unit,
 ) {
     val wanted = wantedKeys(types, names, strings)
+    val context = patchingBytecode
     val scan = { candidate: ClassDef -> block(candidate.forScan()) }
-    val index = ReferenceIndex.of(this) ?: return classDefForEach(scan)
-    index.forEachNaming(this, wanted, scan)
+    val index = ReferenceIndex.of(context) ?: return classDefForEach(scan)
+    index.forEachNaming(context, wanted, scan)
 }
 
 /** Keys of one class, each once, gathered in a buffer that's reused for the next. */
