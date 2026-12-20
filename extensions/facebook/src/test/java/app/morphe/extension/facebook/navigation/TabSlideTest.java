@@ -204,6 +204,51 @@ public class TabSlideTest {
         glass.remove();
     }
 
+    private ViewPager settlingPager() {
+        ViewPager pager = tabPager();
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        touch(MotionEvent.ACTION_MOVE, 120, 300);
+        scroll(pager, 160);
+        touch(MotionEvent.ACTION_UP, 120, 300);
+        tabs.get(0).setSelected(false);
+        tabs.get(1).setSelected(true);
+        scroll(pager, 240);
+        return pager;
+    }
+
+    @Test
+    public void reversingAPageStillSettlingKeepsTheOriginalPageBounds() {
+        ViewPager pager = settlingPager();
+        View row = (View) tabs.get(0).getParent();
+        touch(MotionEvent.ACTION_DOWN, 80, 300);
+        assertEquals(110, TabSlide.highlight(row).area.centerX());
+        touch(MotionEvent.ACTION_MOVE, 230, 300);
+        scroll(pager, 120);
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(800));
+        assertEquals("30% of the original page", 80, TabSlide.highlight(row).area.centerX());
+        touch(MotionEvent.ACTION_UP, 230, 300);
+        tabs.get(1).setSelected(false);
+        tabs.get(0).setSelected(true);
+        scroll(pager, 0);
+        assertNull(TabSlide.highlight(row));
+        assertTrue(clicked.isEmpty());
+    }
+
+    @Test
+    public void catchingAPageCanContinuePastItsDestination() {
+        ViewPager pager = settlingPager();
+        View row = (View) tabs.get(0).getParent();
+        touch(MotionEvent.ACTION_DOWN, 350, 300);
+        scroll(pager, 400);
+        touch(MotionEvent.ACTION_MOVE, 210, 300);
+        scroll(pager, 520);
+        assertNotNull(TabSlide.highlight(row));
+        assertEquals(180, TabSlide.highlight(row).area.centerX());
+        touch(MotionEvent.ACTION_CANCEL, 210, 300);
+        assertNull(TabSlide.highlight(row));
+        assertTrue(clicked.isEmpty());
+    }
+
     @Test
     public void aSwipeBackOnThePageCanTurnAroundWithoutMovingToAnotherTab() {
         ViewPager pager = tabPager();
@@ -350,6 +395,24 @@ public class TabSlideTest {
         assertEquals(112.5f, glass.bubble.drawn.centerX(), 1f);
         touch(MotionEvent.ACTION_UP, at[0] + 90, at[1] + 50);
         glass.remove();
+    }
+
+    @Test
+    public void aDragAcrossAMirroredBarTracksTheFingerFromTheRightEdge() {
+        View row = (View) tabs.get(0).getParent();
+        View bar = (View) row.getParent();
+        bar.setPivotX(200f);
+        bar.setScaleX(-0.8f);
+        int[] origin = new int[2];
+        row.getLocationOnScreen(origin);
+        touch(MotionEvent.ACTION_DOWN, origin[0] - 40, origin[1] + 50);
+        touch(MotionEvent.ACTION_MOVE, origin[0] - 92, origin[1] + 50);
+        assertEquals(Collections.singletonList(1), clicked);
+        assertNotNull(TabSlide.highlight(row));
+        assertEquals(115, TabSlide.highlight(row).area.centerX());
+        touch(MotionEvent.ACTION_UP, origin[0] - 92, origin[1] + 50);
+        assertNull(TabSlide.highlight(row));
+        assertEquals(Collections.singletonList(1), clicked);
     }
 
     @Test

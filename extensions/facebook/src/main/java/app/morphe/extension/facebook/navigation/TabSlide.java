@@ -181,8 +181,10 @@ public final class TabSlide {
     private static Rect onScreen(View view) {
         int[] at = new int[2];
         view.getLocationOnScreen(at);
-        return new Rect(at[0], at[1], at[0] + Math.round(view.getWidth() * scale(view, true)),
+        Rect bounds = new Rect(at[0], at[1], at[0] + Math.round(view.getWidth() * scale(view, true)),
                 at[1] + Math.round(view.getHeight() * scale(view, false)));
+        bounds.sort(); // A mirrored row's origin is its right edge.
+        return bounds;
     }
 
     // getLocationOnScreen includes the bar's transform, but getWidth and getHeight don't.
@@ -255,13 +257,23 @@ public final class TabSlide {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     gesture++;
-                    reset();
-                    if (!on()) return false;
                     View decor = window.peekDecorView();
-                    if (decor == null) return false;
+                    if (!on() || decor == null) {
+                        reset();
+                        return false;
+                    }
                     downX = event.getRawX();
                     downY = event.getRawY();
-                    tabs = tabsAt(decor, Math.round(downX), Math.round(downY));
+                    List<View> touched = tabsAt(decor, Math.round(downX), Math.round(downY));
+                    if (touched == null && settling && pager != null) {
+                        // The finger caught a page in motion. Its current offset isn't a page
+                        // boundary, even if Facebook has already selected the destination.
+                        pager.removeCallbacks(finish);
+                        settling = false;
+                        return false;
+                    }
+                    reset();
+                    tabs = touched;
                     content = tabs == null;
                     if (tabs != null) {
                         // The tab open now, which a cancelled slide goes back to.
@@ -370,7 +382,7 @@ public final class TabSlide {
                 int delta = pager.getScrollX() - startScroll;
                 if (delta == 0 && marked == null && !settling) return;
                 int direction = Integer.signum(delta);
-                int next = from + (pager.getScaleX() < 0 ? -direction : direction);
+                int next = from + (scale(pager, true) < 0 ? -direction : direction);
                 // Facebook can put space between pages. Measure to the next page's actual
                 // position, even when it only joined the pager after the first move.
                 int span = Integer.MAX_VALUE;
@@ -383,6 +395,11 @@ public final class TabSlide {
                 if (delta == 0 || Math.abs(delta) >= span || next < 0 || next >= tabs.size()) {
                     unmark();
                     if (settling) reset();
+                    else if (Math.abs(delta) >= span && next >= 0 && next < tabs.size()) {
+                        // A page can finish landing under the second finger before it moves.
+                        from = next;
+                        startScroll += direction * span;
+                    }
                     return;
                 }
                 if (!tabs.get(from).isAttachedToWindow() || !tabs.get(next).isAttachedToWindow()) {
@@ -445,7 +462,9 @@ public final class TabSlide {
             if (!(tab.getParent() instanceof ViewGroup)) return;
             ViewGroup row = (ViewGroup) tab.getParent();
             float scale = scale(row, true);
-            if (scale > 0) mark(tab, Math.round((x - onScreen(row).left) / scale));
+            int[] origin = new int[2];
+            row.getLocationOnScreen(origin);
+            if (scale != 0) mark(tab, Math.round((x - origin[0]) / scale));
         }
 
         private void mark(View tab, int local) {
