@@ -5,14 +5,15 @@
 package app.morphe.patches.facebook.reels.watchhistory
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.analytics.analyticsEventsPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.iface.Method
 
 /**
@@ -29,7 +30,7 @@ import com.android.tools.smali.dexlib2.iface.Method
  * watched for reels you've seen coming back, which is a choice to make, not a fix.
  */
 /** Puts [hold] at the start of the one method holding [literal] that [isSender] picks. */
-private fun BytecodePatchContext.holdSender(literal: String, isSender: (Method) -> Boolean, hold: String) {
+private fun holdSender(literal: String, isSender: (Method) -> Boolean, hold: String) {
     val senders = classDefByStrings(literal, StringComparisonType.EQUALS).flatMap { owner -> owner.methods.filter(isSender) }
     val sender = senders.singleOrNull()
         ?: throw PatchException("$PATCH: expected one static void method holding \"$literal\", found ${senders.size}")
@@ -52,7 +53,7 @@ val dontSendReelWatchHistoryPatch = patch(
     dependsOn(settingsPatch, analyticsEventsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val points = classDefByStrings(SEEN_STATE_MUTATION, StringComparisonType.EQUALS).flatMap { owner ->
             owner.methods.mapNotNull { method -> sendPoint(method) { classDefByOrNull(it) }?.let { method to it } }
         }

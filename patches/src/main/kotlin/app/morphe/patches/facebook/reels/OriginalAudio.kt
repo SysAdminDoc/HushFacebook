@@ -7,8 +7,9 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -113,7 +114,7 @@ private fun handsAudioLanguage(method: Method): Boolean =
  * can leave the player with no language asked for. Refuses unless FbVpsController names one
  * supplier field and its holder has one getter for it.
  */
-internal fun BytecodePatchContext.hookOriginalAudio() {
+internal fun hookOriginalAudio() {
     val controller = classDefByOrNull(VPS_CONTROLLER)
         ?: throw PatchException("This Facebook build has no $VPS_CONTROLLER")
     val supplier = audioLanguageSupplier(controller)
@@ -172,7 +173,7 @@ internal fun audioTrackReads(parser: Method): List<Pair<Int, String>> =
     }.orEmpty()
 
 /** Hands the manifest parser's audio reads to the extension, so the switch can keep a video's original audio set alone. */
-internal fun BytecodePatchContext.hookOriginalAudioTracks() = AudioTrackFilterFingerprint.method.keepOriginalAudioTracks()
+internal fun hookOriginalAudioTracks() = AudioTrackFilterFingerprint.method.keepOriginalAudioTracks()
 
 /**
  * [hookOriginalAudioTracks] for the parser itself: the extension right after each read, on its

@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.holdsString
@@ -15,7 +17,6 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -120,7 +121,7 @@ private fun marksThroughField(candidate: ClassDef, marking: Set<String>): Boolea
 }
 
 /** The classes holding [DID_AUTO_ADVANCE] outside the extension, for [autoAdvanceControllers]. */
-internal fun BytecodePatchContext.autoAdvanceMarks(): List<ClassDef> =
+internal fun autoAdvanceMarks(): List<ClassDef> =
     classDefByStrings(DID_AUTO_ADVANCE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
 
@@ -157,7 +158,7 @@ internal class ReelBindingAnchors(
  * write is left out: there the controller may not be built yet, and a just-built controller holds
  * no player worth reporting. Throws, naming what's missing, before anything changes.
  */
-internal fun BytecodePatchContext.findReelBindingAnchors(): ReelBindingAnchors {
+internal fun findReelBindingAnchors(): ReelBindingAnchors {
     fun refuse(message: String): Nothing = throw PatchException("$BINDING: $message")
     if (classDefByOrNull(REEL_BINDING) == null) refuse("the extension has no $REEL_BINDING")
 
@@ -227,14 +228,14 @@ internal fun applyReelBindingAnchors(anchors: ReelBindingAnchors) {
 internal val reelBindingPatch = patch {
     dependsOn(facebookExtensionPatch, reelLoopPatch)
 
-    executeBytecode {
+    execute {
         val anchors = try {
             findReelBindingAnchors()
         } catch (missing: Exception) {
             // A missing anchor is a PatchException with its reason; anything else is a bug, named as one.
             val why = if (missing is PatchException) missing.message else "$BINDING: ${missing::class.java.name}: ${missing.message}"
             patchLog.warning("$why. Debug reports go on without the reel binding lines.")
-            return@executeBytecode
+            return@execute
         }
         applyReelBindingAnchors(anchors)
     }

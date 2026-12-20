@@ -7,10 +7,14 @@ package app.morphe.patches.facebook.reels.hold
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -30,8 +34,8 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.patchingBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -63,9 +67,9 @@ private val foundAnchors = WeakHashMap<BytecodePatchContext, ReelHoldAnchors>()
 internal val reelLiftGuardPatch = patch {
     dependsOn(settingsPatch)
 
-    executeBytecode {
+    execute {
         val anchors = findReelHoldAnchors()
-        synchronized(foundAnchors) { foundAnchors[this] = anchors }
+        synchronized(foundAnchors) { foundAnchors[patchingBytecode] = anchors }
         applyReelLiftGuard(anchors)
     }
 }
@@ -112,9 +116,9 @@ val holdReelFor2xPatch = patch(
     dependsOn(settingsPatch, reelLiftGuardPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // The guard found every anchor, and checked every flag call's answer, before anything changed.
-        val anchors = synchronized(foundAnchors) { foundAnchors[this] }
+        val anchors = synchronized(foundAnchors) { foundAnchors[patchingBytecode] }
             ?: refuse("the release guard it depends on didn't run first")
         val feed = findFeedVideoAnchors(anchors)
         applyReelHoldAnchors(anchors)
@@ -133,7 +137,7 @@ internal class FeedVideoAnchors(val attach: Method, val playerParameter: Int, va
  * and the speed setter. The extension's stubs reach the field, the getter and the setter from
  * outside Facebook's package, so all three must be public.
  */
-internal fun BytecodePatchContext.findFeedVideoAnchors(anchors: ReelHoldAnchors): FeedVideoAnchors {
+internal fun findFeedVideoAnchors(anchors: ReelHoldAnchors): FeedVideoAnchors {
     val player = anchors.setter.definingClass
     val attaches = classDefByStrings(ATTACH_VIEW_LOG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
@@ -168,7 +172,7 @@ internal fun BytecodePatchContext.findFeedVideoAnchors(anchors: ReelHoldAnchors)
  * playerOrigin stub calls the getter, and its setPlayerSpeed stub calls the setter, which the guard
  * hooked, so a reel's hold still hears it.
  */
-internal fun BytecodePatchContext.applyFeedVideoHold(anchors: ReelHoldAnchors, feed: FeedVideoAnchors) {
+internal fun applyFeedVideoHold(anchors: ReelHoldAnchors, feed: FeedVideoAnchors) {
     val player = anchors.setter.definingClass
     val hold = mutableClassDefBy(FEED_VIDEO_HOLD)
     fun stub(name: String, returnType: String, parameters: List<String>) = hold.methods.singleOrNull {
@@ -225,7 +229,7 @@ internal fun BytecodePatchContext.applyFeedVideoHold(anchors: ReelHoldAnchors, f
  * the reel gesture's two toasts, the seek bar plugin's component, the feed video "2x speed" tip and
  * the "2x speed" chip Facebook's own feed video hold draws while it plays a video at 2x.
  */
-internal fun BytecodePatchContext.applyLockHint() {
+internal fun applyLockHint() {
     applyVideoLockHint()
     applyReelLockHint()
     applyReelLockPopups()
@@ -241,7 +245,7 @@ internal fun BytecodePatchContext.applyLockHint() {
  * chip isn't drawn with Hide the 2x popups on. The hold, its speed and its haptic stay Facebook's.
  * The boolean is found from the hold itself (see [holdChipUpdates]), never by its name.
  */
-private fun BytecodePatchContext.applyFeedHoldChip() {
+private fun applyFeedHoldChip() {
     fun skip(why: String) = patchLog.warning(
         "$PATCH: $why. Hide the 2x popups leaves the 2x chip of Facebook's own feed video hold alone in this build",
     )
@@ -286,7 +290,7 @@ private fun BytecodePatchContext.applyFeedHoldChip() {
  * First in the feed video "2x speed" tip's check, a yes from the extension answers false, ahead of
  * the lock the check takes, so its timer is neither read nor saved.
  */
-private fun BytecodePatchContext.applyFeedHoldNux() {
+private fun applyFeedHoldNux() {
     val holders = classDefByStrings(HOLD_NUX_SHOWN, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val checks = holders.flatMap { holder -> holder.methods.filter(::isHoldNuxCheck) }
@@ -298,7 +302,7 @@ private fun BytecodePatchContext.applyFeedHoldNux() {
     if (mutable.localRegisterCount() < 1) return patchLog.warning(
         "$PATCH: the feed video 2x tip check has no register free. Hide the 2x popups leaves that tip alone in this build",
     )
-    mutable.addInstructionsWithLabels(
+    mutable.addInstructions(
         0,
         """
             invoke-static { }, $HIDES_HOLD_NUX
@@ -316,7 +320,7 @@ private fun BytecodePatchContext.applyFeedHoldNux() {
  * tip's flag under the class's lock and skips the tip when it's set. Right after that read, a yes from the extension
  * reads as set too, so the tip is skipped the same way and its timer is neither read nor saved.
  */
-private fun BytecodePatchContext.applyInlinedHoldNux(holder: ClassDef) {
+private fun applyInlinedHoldNux(holder: ClassDef) {
     val flags = holdNuxFlags(holder)
     val sites = mutableListOf<Pair<Method, Int>>()
     classDefForEachReferencing(types = listOf(holder.type)) { classDef ->
@@ -334,7 +338,7 @@ private fun BytecodePatchContext.applyInlinedHoldNux(holder: ClassDef) {
             "Hide the 2x popups leaves that tip alone in this build",
     )
     val flag = mutable.getInstruction<OneRegisterInstruction>(read).registerA
-    mutable.addInstructionsWithLabels(
+    mutable.addInstructions(
         read + 1,
         """
             if-nez v$flag, :read
@@ -345,7 +349,7 @@ private fun BytecodePatchContext.applyInlinedHoldNux(holder: ClassDef) {
     )
 }
 
-private fun BytecodePatchContext.applyReelLockPopups() {
+private fun applyReelLockPopups() {
     val gestures = mutableListOf<Method>()
     classDefForEachReferencing(strings = REEL_LOCK_GESTURE_TAGS) { classDef ->
         gestures += classDef.methods.filter(::isReelLockGesture)
@@ -370,7 +374,7 @@ private fun BytecodePatchContext.applyReelLockPopups() {
     }
 }
 
-private fun BytecodePatchContext.applyVideoLockPopup() {
+private fun applyVideoLockPopup() {
     val showers = mutableListOf<Method>()
     classDefForEachReferencing(names = listOf(LOCK_POPUP_ANNOUNCE)) { classDef ->
         showers += classDef.methods.filter(::isLockPopupShower)
@@ -381,7 +385,7 @@ private fun BytecodePatchContext.applyVideoLockPopup() {
     hidePillOnAsk(component)
 }
 
-private fun BytecodePatchContext.applyReelLockHint() {
+private fun applyReelLockHint() {
     val states = mutableListOf<String>()
     classDefForEachReferencing(strings = REEL_PILL_STATES) { if (isReelPillStates(it)) states += it.type }
     val state = states.singleOrNull() ?: return patchLog.warning(
@@ -407,7 +411,7 @@ private fun BytecodePatchContext.applyReelLockHint() {
     hidePillOnAsk(pill.definingClass)
 }
 
-private fun BytecodePatchContext.applyVideoLockHint() {
+private fun applyVideoLockHint() {
     val states = mutableListOf<String>()
     classDefForEachReferencing(strings = PILL_STATES) { if (isPillStates(it)) states += it.type }
     val state = states.singleOrNull() ?: return patchLog.warning(
@@ -432,7 +436,7 @@ private fun BytecodePatchContext.applyVideoLockHint() {
 }
 
 /** First in the render of the pill [component]: a yes from the extension returns no component. */
-private fun BytecodePatchContext.hidePillOnAsk(component: String) {
+private fun hidePillOnAsk(component: String) {
     val classDef = mutableClassDefBy(component)
     val render = pillRender(classDef)?.let(classDef::findMutableMethodOf) ?: return patchLog.warning(
         "$PATCH: the 2x pill $component has no one render method. Hide the 2x popups leaves that pill alone in this build",
@@ -440,7 +444,7 @@ private fun BytecodePatchContext.hidePillOnAsk(component: String) {
     if (render.localRegisterCount() < 1) return patchLog.warning(
         "$PATCH: the 2x pill's render has no register free. Hide the 2x popups leaves that pill alone in this build",
     )
-    render.addInstructionsWithLabels(
+    render.addInstructions(
         0,
         """
             invoke-static { }, $HIDES_2X_PILL
@@ -487,7 +491,7 @@ internal class ReelHoldAnchors(
 )
 
 /** The long-press handlers and their speed-up paths, the release listeners, the overlay's check, the edge check and the touch dispatch. */
-internal fun BytecodePatchContext.findReelHoldAnchors(): ReelHoldAnchors {
+internal fun findReelHoldAnchors(): ReelHoldAnchors {
     val handlers = classDefByStrings(SPEED_UP_LOG, StringComparisonType.EQUALS).filter(::isLongPressHandler)
     if (handlers.isEmpty()) refuseGuard("no long-press handler holds \"$SPEED_UP_LOG\" and keeps $DISPATCH_DIRECTLY_FIELD")
     val configs = handlers.mapNotNull(::configType).toSet()
@@ -618,7 +622,7 @@ internal fun BytecodePatchContext.findReelHoldAnchors(): ReelHoldAnchors {
  * (first thing in a check of its own), both. The release listeners' flags and the rest are
  * [applyReelLiftGuard]'s.
  */
-internal fun BytecodePatchContext.applyReelHoldAnchors(anchors: ReelHoldAnchors) {
+internal fun applyReelHoldAnchors(anchors: ReelHoldAnchors) {
     for (plan in anchors.plans.filter { it.hook != RELEASE }) hookAnswers(plan)
     val check = anchors.edgeCheck
     val edge = mutableClassDefBy(check.method.definingClass).findMutableMethodOf(check.method)
@@ -683,7 +687,7 @@ internal fun BytecodePatchContext.applyReelHoldAnchors(anchors: ReelHoldAnchors)
  * speed setter, the player and the speed, with the extension's answer in the speed's parameter
  * register. The extension's playerSpeed stub is filled with the player's speed getter.
  */
-internal fun BytecodePatchContext.applyReelLiftGuard(anchors: ReelHoldAnchors) {
+internal fun applyReelLiftGuard(anchors: ReelHoldAnchors) {
     // Found before anything changes, like every anchor.
     val player = anchors.speedGetter.definingClass
     val stub = mutableClassDefBy(REEL_HOLD).methods.singleOrNull {
@@ -714,7 +718,7 @@ internal fun BytecodePatchContext.applyReelLiftGuard(anchors: ReelHoldAnchors) {
  * First in FbGrootPlayer's speed setter, the player and the speed, going on with the speed the
  * extension answers in the speed's parameter register. Keep the reel speed's own hook goes after it.
  */
-internal fun BytecodePatchContext.hookSpeedSetter(setter: Method) {
+internal fun hookSpeedSetter(setter: Method) {
     mutableClassDefBy(setter.definingClass).findMutableMethodOf(setter).addInstructions(
         0,
         """
@@ -725,7 +729,7 @@ internal fun BytecodePatchContext.hookSpeedSetter(setter: Method) {
 }
 
 /** [plan]'s flag answers through its hook, each in its own register, last call first so the indices hold. */
-private fun BytecodePatchContext.hookAnswers(plan: FlagPlan) {
+private fun hookAnswers(plan: FlagPlan) {
     val mutable = mutableClassDefBy(plan.method.definingClass).findMutableMethodOf(plan.method)
     plan.calls.sortedDescending().forEach { call ->
         val register = mutable.getInstruction<OneRegisterInstruction>(call + 1).registerA

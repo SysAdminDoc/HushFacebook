@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
@@ -115,7 +116,7 @@ internal fun reelFillFirst(helper: Method): Int {
  * thing, and a yes has it fill the container instead of fitting the video inside it, whoever asked.
  * Refuses before anything changes.
  */
-internal fun BytecodePatchContext.fillReels() {
+internal fun fillReels() {
     val owners = classDefByStrings(DERIVE_SIZE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val helpers = owners.flatMap { owner -> owner.methods.filter { isSizeHelper(it) && holdsString(it, DERIVE_SIZE) } }
@@ -123,7 +124,7 @@ internal fun BytecodePatchContext.fillReels() {
         ?: refuseFill("expected one static (DIIIZ)[I holding \"$DERIVE_SIZE\", found ${helpers.map { it.label() }}")
     val first = reelFillFirst(helper)
     val method = mutableClassDefBy(helper.definingClass).findMutableMethodOf(helper)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { v$first .. v${first + 5} }, $REEL_FILL_MODE
@@ -172,7 +173,7 @@ internal fun placementSwitch(method: Method): Int? {
  * taller than a nearly square screen, some reels sat against the top. The extension is asked for
  * the number right before the switch reads it. Refuses before anything changes.
  */
-internal fun BytecodePatchContext.centerFilledReels() {
+internal fun centerFilledReels() {
     val owners = classDefByStrings(DERIVE_TRANSLATION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val placers = owners.flatMap { owner -> owner.methods.filter { holdsString(it, DERIVE_TRANSLATION) && placementSwitch(it) != null } }
@@ -206,7 +207,7 @@ internal fun BytecodePatchContext.centerFilledReels() {
  * A pinch on a reel (#466): FbFragmentActivity.dispatchTouchEvent asks the extension first thing,
  * and a yes returns true before Facebook sees the event. Refuses before anything changes.
  */
-internal fun BytecodePatchContext.pinchReels() {
+internal fun pinchReels() {
     val activity = classDefByOrNull(FRAGMENT_ACTIVITY) ?: refuseFill("this build has no $FRAGMENT_ACTIVITY")
     val dispatch = touchDispatches(activity).singleOrNull()
         ?: refuseFill("expected $FRAGMENT_ACTIVITY to declare one dispatchTouchEvent($MOTION_EVENT)Z")
@@ -214,7 +215,7 @@ internal fun BytecodePatchContext.pinchReels() {
     // The answer borrows v0, which holds nothing before the method's own first instruction.
     val touches = mutableClassDefBy(FRAGMENT_ACTIVITY).findMutableMethodOf(dispatch)
     touches.requireLocals(PATCH, 1)
-    touches.addInstructionsWithLabels(
+    touches.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p1 }, $REEL_FIT_PINCH_TOUCH

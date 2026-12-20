@@ -68,7 +68,7 @@ class SavedChainFixtureTest {
                     delegating.body().any { it.called()?.let { call -> call.definingClass == FRAGMENT_ACTIVITY && call.name == "dispatchTouchEvent" } == true })
 
                 val context = PatchContexts.of(classes)
-                context.observeSavedTouches()
+                observeSavedTouches()
                 for (type in SAVED_TOUCH_SCREENS) {
                     val original = dispatchOf(classes.single { it.type == type })
                     val patched = dispatchOf(context.mutableClassDefBy(type))

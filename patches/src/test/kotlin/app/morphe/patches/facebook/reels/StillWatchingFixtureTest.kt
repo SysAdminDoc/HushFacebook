@@ -145,7 +145,7 @@ class StillWatchingFixtureTest {
                 assertTrue("$name: ${check.name} never returns", returns > 0)
                 val pool = (listOf(controller, ExtensionDex.classDef(STILL_WATCHING)) + found + marks).distinctBy { it.type }
                 val context = PatchContexts.of(pool)
-                context.skipStillWatching()
+                skipStillWatching()
                 val patched = context.mutableClassDefBy(controller.type).methods
                     .single { check.isMethod(it) }.body()
                 assertEquals("$name: two instructions before each return", original.size + 2 * returns, patched.size)

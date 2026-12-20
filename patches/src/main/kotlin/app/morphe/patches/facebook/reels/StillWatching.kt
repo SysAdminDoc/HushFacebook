@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
 import app.morphe.util.classDefForEachReferencing
@@ -168,7 +169,7 @@ internal fun idleChecks(controller: ClassDef, flag: FieldReference): List<Method
 /** The controller, its idle runnable and its idle check, as found. Throws, naming what's missing. */
 internal class StillWatchingAnchors(val controller: ClassDef, val runnable: IdleRunnable, val check: Method)
 
-internal fun BytecodePatchContext.findStillWatchingAnchors(): StillWatchingAnchors {
+internal fun findStillWatchingAnchors(): StillWatchingAnchors {
     fun refuse(message: String): Nothing = throw PatchException("$PATCH: $message")
     val controllers = autoAdvanceControllers(
         classDefByStrings(AUTO_ADVANCE_IDLE, StringComparisonType.EQUALS)
@@ -195,7 +196,7 @@ internal fun BytecodePatchContext.findStillWatchingAnchors(): StillWatchingAncho
  * The controller's idle check answers through the extension, which says not idle while Skip "Are you
  * still watching?" is on (#427). Every return goes through it, so each branch of the check does.
  */
-internal fun BytecodePatchContext.skipStillWatching() {
+internal fun skipStillWatching() {
     val anchors = findStillWatchingAnchors()
     mutableClassDefBy(anchors.controller.type).findMutableMethodOf(anchors.check)
         .filterBooleanReturns(PATCH, STILL_WATCHING_IDLE)

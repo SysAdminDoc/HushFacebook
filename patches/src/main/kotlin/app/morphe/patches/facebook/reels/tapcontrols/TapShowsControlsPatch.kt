@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.reels.tapcontrols
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -17,7 +18,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -240,7 +240,7 @@ internal class TapSites(
     val wait: Site,
 )
 
-internal fun BytecodePatchContext.findTapSites(): TapSites {
+internal fun findTapSites(): TapSites {
     val handlers = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(TAP_LOG, UNMUTE_LOG)) { classDef: ClassDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -267,7 +267,7 @@ internal fun BytecodePatchContext.findTapSites(): TapSites {
  * Hands the gate's answer, the unified player check and both waits to the extension, the later
  * handler sites first so the earlier indices still hold.
  */
-internal fun BytecodePatchContext.askAtTapSites(sites: TapSites) {
+internal fun askAtTapSites(sites: TapSites) {
     val handler = mutableClassDefBy(sites.handler.definingClass).findMutableMethodOf(sites.handler)
     val inHandler = listOf(sites.gate to GATE_CALL, sites.skip to SKIP_CALL, sites.unifiedWait to UNIFIED_WAIT_CALL)
         .sortedByDescending { it.first.after }
@@ -307,7 +307,7 @@ val tapShowsControlsPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val sites = findTapSites()
         requireStatusMethod("tapShowsControls")
         askAtTapSites(sites)

@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -203,7 +204,7 @@ internal fun cleanModeHooks(
  * on with the answer in the same register: a yes stays yes, and the switch can turn a no into a yes.
  * Nothing else changes, so a part that skips the read (the overlay for an ad) stays Facebook's.
  */
-internal fun BytecodePatchContext.startReelsInCleanMode() {
+internal fun startReelsInCleanMode() {
     val hooks = cleanModeHooks(
         holders = { literal ->
             classDefByStrings(literal, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
@@ -566,14 +567,14 @@ private fun Instruction.reads(): List<Int> {
  * to the event's post, and the extension's stub calls the copy with a null in the source's and the
  * player's places, the copy reading the source itself.
  */
-private fun BytecodePatchContext.switchFromSidebar(switch: StoreSwitch) {
+private fun switchFromSidebar(switch: StoreSwitch) {
     val store = mutableClassDefBy(switch.store)
     store.methods.single { it.name == "<init>" }.let { init ->
         val end = init.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
         init.addInstructions(end, "invoke-static { p0 }, $KEEP_STORE")
     }
     val copy = switch.setter.cloneMutable(name = STORE_SWITCH, accessFlags = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value)
-    copy.addInstructionsWithLabels(
+    copy.addInstructions(
         0,
         """
             sget-object p1, ${switch.source}
@@ -605,7 +606,7 @@ private fun BytecodePatchContext.switchFromSidebar(switch: StoreSwitch) {
  * keeps the button for that reel. Each hook hands a value to the extension and goes on with its
  * answer in the same register.
  */
-internal fun BytecodePatchContext.toggleReelCleanMode() {
+internal fun toggleReelCleanMode() {
     val holders = { literal: String ->
         classDefByStrings(literal, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     }
@@ -917,7 +918,7 @@ internal fun floatSmali(hook: FloatHook): String {
 }
 
 internal fun MutableMethod.floatKeptButton(hook: FloatHook) =
-    addInstructionsWithLabels(hook.at, floatSmali(hook), ExternalLabel("facebook", getInstruction(hook.at)))
+    addInstructions(hook.at, floatSmali(hook), ExternalLabel("facebook", getInstruction(hook.at)))
 
 /**
  * Lays [hook]'s block into the builder [method] of this class. A builder with no registers to lend

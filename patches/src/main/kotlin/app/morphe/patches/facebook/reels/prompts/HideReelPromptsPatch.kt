@@ -9,8 +9,9 @@
 package app.morphe.patches.facebook.reels.prompts
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -21,7 +22,6 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.reels.reelMidCardsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -67,7 +67,7 @@ val hideReelPromptsPatch = patch(
     dependsOn(settingsPatch, reelMidCardsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val check = findPromptCheck()
         mutableClassDefBy(check.definingClass).findMutableMethodOf(check).filterBooleanReturns(PATCH, KEEP)
         enableStatus("reelPrompts")
@@ -104,7 +104,7 @@ internal fun isPromptCheck(method: Method, prompt: String): Boolean {
 }
 
 /** The reel overlay enum. Hide affiliate product links reads its product card constant too. Changes nothing. */
-internal fun BytecodePatchContext.findOverlayEnum(): ClassDef {
+internal fun findOverlayEnum(): ClassDef {
     val enums = classDefByStrings(INTEREST_PROMPT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter(::isOverlayEnum)
@@ -113,13 +113,13 @@ internal fun BytecodePatchContext.findOverlayEnum(): ClassDef {
 }
 
 /** The prompt's constant on the reel overlay enum, as a field reference. Changes nothing. */
-internal fun BytecodePatchContext.findPromptConstant(): String {
+internal fun findPromptConstant(): String {
     val overlay = findOverlayEnum()
     return enumConstant(overlay, INTEREST_PROMPT) ?: refuse("${overlay.type} stores no $INTEREST_PROMPT constant")
 }
 
 /** The one-argument boolean predicate that reads the prompt's constant. Changes nothing. */
-internal fun BytecodePatchContext.findPromptCheck(): Method {
+internal fun findPromptCheck(): Method {
     val prompt = findPromptConstant()
     val checks = mutableListOf<Method>()
     // By the enum the check reads the constant from (#216).

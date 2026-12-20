@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
@@ -133,7 +134,7 @@ internal fun soundButtonGates(method: Method, key: String = SOUND_BUTTON_KEY): L
  * Hands the reel speaker button's check to the extension before Facebook branches on it. Refuses
  * unless exactly one gate jumps past [SOUND_BUTTON_KEY] outside the extension.
  */
-internal fun BytecodePatchContext.hideReelSoundButton(): SpeakerSite? {
+internal fun hideReelSoundButton(): SpeakerSite? {
     val found = classDefByStrings(SOUND_BUTTON_KEY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { owner -> methodsHolding(owner, SOUND_BUTTON_KEY).flatMap { method -> soundButtonGates(method).map { owner.type to method } } }
@@ -269,7 +270,7 @@ private fun buildsIn(
  * Refuses unless exactly one piece the footer news up calls a static builder of the sound toggle
  * that way.
  */
-internal fun BytecodePatchContext.hideReelFooterSoundButton(): SpeakerSite {
+internal fun hideReelFooterSoundButton(): SpeakerSite {
     fun outsideExtension(type: String) = !type.startsWith(EXTENSION_PACKAGE)
     val toggles = classDefByStrings(SOUND_TOGGLE_STRING, StringComparisonType.EQUALS)
         .map { it.type }.filter(::outsideExtension).toSet()
@@ -300,7 +301,7 @@ internal fun BytecodePatchContext.hideReelFooterSoundButton(): SpeakerSite {
  * way. With no such call at all (585's Android 9 build), the controls build the speaker inline, and
  * [hideInlineSpeaker] asks the extension in front of it, answering null like the gate does.
  */
-private fun BytecodePatchContext.hideControlsSpeakerBuild(): SpeakerSite? {
+private fun hideControlsSpeakerBuild(): SpeakerSite? {
     val toggles = classDefByStrings(SOUND_TOGGLE_STRING, StringComparisonType.EQUALS)
         .map { it.type }.filterNot { it.startsWith(EXTENSION_PACKAGE) }.toSet()
     if (toggles.isEmpty()) throw PatchException("$PATCH: no class loads \"$SOUND_TOGGLE_STRING\"")
@@ -404,7 +405,7 @@ internal fun inlineSpeakers(method: Method, toggles: Set<String>): List<InlineSp
  * built, and on no jumps past the column's add of it. Refuses unless exactly one of [controls]
  * builds it inline, once.
  */
-private fun BytecodePatchContext.hideInlineSpeaker(controls: List<Pair<String, Method>>, toggles: Set<String>) {
+private fun hideInlineSpeaker(controls: List<Pair<String, Method>>, toggles: Set<String>) {
     val found = controls.filter { (_, method) -> inlineSpeakers(method, toggles).isNotEmpty() }
     val (owner, holder) = found.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one static check whose false skips \"$SOUND_BUTTON_KEY\", or one method of \"$SPEAKER_CONTROLS\" " +
@@ -416,7 +417,7 @@ private fun BytecodePatchContext.hideInlineSpeaker(controls: List<Pair<String, M
     val speaker = inlineSpeakers(method, toggles).singleOrNull()
         ?: throw PatchException("$PATCH: $owner->${holder.name} doesn't build the speaker button inline exactly once")
     val answer = method.freeLocalsAt(PATCH, speaker.hookAt, 1, targets = listOf(speaker.add + 1)).single()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         speaker.hookAt,
         """
             const/4 v$answer, 0x1
@@ -433,7 +434,7 @@ internal fun buildsControlsSpeaker(method: Method, call: MethodReference, toggle
     isCalledBy(method, call) && holdsString(method, SOUND_BUTTON_KEY) && newInstanceTypes(method).any(toggles::contains)
 
 /** The one place in [found] that builds the speaker, whose answer goes through the extension before the null check. */
-private fun BytecodePatchContext.hookSpeakerBuild(
+private fun hookSpeakerBuild(
     found: List<Pair<String, Method>>,
     problem: String,
     builds: (Method) -> List<SpeakerBuild>,

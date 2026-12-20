@@ -4,10 +4,11 @@
  */
 package app.morphe.patches.facebook.reels
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
@@ -43,14 +44,14 @@ private const val PATCH = "Clean up Reels"
  * from Saved, a reel ending and a reel taking the screen, comes through the reels viewer entry and
  * Reel binding hooks already there.
  */
-internal fun BytecodePatchContext.observeSavedTouches() {
+internal fun observeSavedTouches() {
     for (type in SAVED_TOUCH_SCREENS) {
         val screen = classDefByOrNull(type) ?: throw PatchException("this build has no $type")
         val dispatch = touchDispatches(screen).singleOrNull()
             ?: throw PatchException("expected $type to declare one dispatchTouchEvent($MOTION_EVENT)Z")
         val touches = mutableClassDefBy(type).findMutableMethodOf(dispatch)
         touches.requireLocals(PATCH, 1)
-        touches.addInstructionsWithLabels(
+        touches.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $SAVED_CHAIN_TOUCH

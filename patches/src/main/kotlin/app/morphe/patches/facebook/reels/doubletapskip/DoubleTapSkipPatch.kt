@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.reels.doubletapskip
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
@@ -20,7 +21,6 @@ import app.morphe.patches.facebook.shared.MOBILE_CONFIG
 import app.morphe.patches.facebook.shared.readsMobileConfig
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -175,7 +175,7 @@ internal fun skipFlag(lambda: ClassDef): Long {
 }
 
 /** Every read of the skip flag, the lambda's first, found before anything changes. */
-internal fun BytecodePatchContext.findSkipFlagReads(): List<FlagRead> {
+internal fun findSkipFlagReads(): List<FlagRead> {
     val lambdas = mutableListOf<ClassDef>()
     classDefForEachReferencing(names = SKIP_FIELDS.keys) { classDef ->
         if (!classDef.type.startsWith(EXTENSION_CLASSES) && isDoubleTapSkip(classDef)) lambdas += classDef
@@ -197,7 +197,7 @@ internal fun BytecodePatchContext.findSkipFlagReads(): List<FlagRead> {
 }
 
 /** Hands each read's answer to the extension, the later ones in a method first so the earlier indices still hold. */
-internal fun BytecodePatchContext.askAfterSkipFlagReads(reads: List<FlagRead>) {
+internal fun askAfterSkipFlagReads(reads: List<FlagRead>) {
     for (read in reads.sortedByDescending { it.result }) {
         mutableClassDefBy(read.method.definingClass).findMutableMethodOf(read.method).addInstructions(
             read.result + 1,
@@ -225,7 +225,7 @@ internal fun edgeRead(invoke: Method): Int {
 }
 
 /** Hands the edge [invoke] reads at [at] to the extension, into the same register, before anything uses it. */
-internal fun BytecodePatchContext.askAfterEdgeRead(invoke: Method, at: Int) {
+internal fun askAfterEdgeRead(invoke: Method, at: Int) {
     val register = (invoke.code()[at] as TwoRegisterInstruction).registerA
     mutableClassDefBy(invoke.definingClass).findMutableMethodOf(invoke).addInstructions(
         at + 1,
@@ -276,7 +276,7 @@ private fun ClassDef.textViews() = fields.filter { it.type == TEXT_VIEW && !Acce
  * 589 makes the label on a helper the gesture view holds behind a Lazy (arm64 LX/0A2J;, read as
  * `iget-object LX/09jL;->A0x`, `getValue()`, `check-cast LX/0A2J;` in the overlay arm LX/0AS1;->invoke).
  */
-private fun BytecodePatchContext.labelHelpers(gestureView: String): List<ClassDef> {
+private fun labelHelpers(gestureView: String): List<ClassDef> {
     val cast = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(gestureView)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -297,7 +297,7 @@ private fun BytecodePatchContext.labelHelpers(gestureView: String): List<ClassDe
  * The skip label: the one TextView field of the one type [invoke] (the lambda's) checks with
  * instance-of, the player's gesture view, or of the one helper keeping it for that view ([labelHelpers]).
  */
-internal fun BytecodePatchContext.skipLabelField(invoke: Method): FieldReference {
+internal fun skipLabelField(invoke: Method): FieldReference {
     val types = invoke.code().filter { it.opcode == Opcode.INSTANCE_OF }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }.distinct()
     val view = types.singleOrNull()
@@ -342,7 +342,7 @@ internal fun labelShowsIn(method: Method, label: FieldReference): List<LabelShow
 }
 
 /** Every setVisibility on the skip label outside the extension, found before anything changes. */
-internal fun BytecodePatchContext.findSkipLabelShows(invoke: Method): List<LabelShow> {
+internal fun findSkipLabelShows(invoke: Method): List<LabelShow> {
     val label = skipLabelField(invoke)
     val shows = mutableListOf<LabelShow>()
     classDefForEachReferencing(types = listOf(label.definingClass)) { classDef ->
@@ -354,7 +354,7 @@ internal fun BytecodePatchContext.findSkipLabelShows(invoke: Method): List<Label
 }
 
 /** Hands each setVisibility on the label to the extension. Same size, so no index moves. */
-internal fun BytecodePatchContext.askBeforeShowingSkipLabel(shows: List<LabelShow>) {
+internal fun askBeforeShowingSkipLabel(shows: List<LabelShow>) {
     for (show in shows) {
         val (view, visibility) = show.registers
         val call = if (show.range) "invoke-static/range { v$view .. v$visibility }, $SKIP_LABEL_CALL"
@@ -380,7 +380,7 @@ val doubleTapSkipPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("doubleTapSkip")
         val reads = findSkipFlagReads()
         val invoke = reads.first().method

@@ -74,7 +74,7 @@ class FeedReelShapeFixtureTest {
                 assertTrue("$name: nothing beside \"$FEED_REEL_SPEC\" asks the helper", callers.isNotEmpty())
 
                 val context = PatchContexts.of((owners + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                context.uncropFeedReels()
+                uncropFeedReels()
                 for (shaper in shapers) {
                     val original = shaper.body()
                     val video = feedReelVideoRegister(shaper)
@@ -161,7 +161,7 @@ class FeedReelShapeFixtureTest {
                 assertTrue("$name: every build keeps the frame and the video in one register", builds.any { it.frame != it.video })
 
                 val context = PatchContexts.of((owners + size + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                context.uncropFeedVideoFrames()
+                uncropFeedVideoFrames()
                 val patched = context.mutableClassDefBy(framer.definingClass).methods.single { it.name == framer.name &&
                     it.parameterTypes.map(CharSequence::toString) == framer.parameterTypes.map(CharSequence::toString) }.body()
 
@@ -217,7 +217,7 @@ class FeedReelShapeFixtureTest {
                     .map { it.definingClass }.toSet() - owners.map { it.type }.toSet()
                 val callees = FixtureDex.classes(bundle, calleeTypes).values
                 val context = PatchContexts.of((owners + callees + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                val renders = context.feedVideoRenders()
+                val renders = feedVideoRenders()
                 assertEquals("$name: methods beside \"$FEED_VIDEO_STYLE\" clamping next to the media's shape", 1, renders.size)
                 val (owner, render) = renders.single()
                 // Negative control: the sizer's shape answer clamps beside the same string, with no media shape to set beside it.
@@ -253,7 +253,7 @@ class FeedReelShapeFixtureTest {
                 val liveness = RegisterLiveness.of(render)
                 val live = clamps.map { liveness.liveInto(it.answer + 1) }
 
-                context.uncropFeedVideoRender()
+                uncropFeedVideoRender()
                 val patched = context.mutableClassDefBy(owner).methods.single { it.name == render.name &&
                     it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString) }.body()
                 val cover = patched.indices.single { patched[it].called()?.let(::described) == FEED_VIDEO_PREVIEW_HOOK }
@@ -339,11 +339,11 @@ class FeedReelShapeFixtureTest {
                     videoOwners.flatMap { it.methods }.filter(::isFeedVideoShaper).any { shaper -> shaper.body().any { it.called()?.isMethod(clamp) == true } })
 
                 val context = PatchContexts.of((reelOwners + videoOwners + more + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                val (owner, render) = context.feedVideoRenders().single()
+                val (owner, render) = feedVideoRenders().single()
                 val asked = render.body().count { it.called()?.isMethod(clamp) == true }
                 assertTrue("$name: the feed's render never asks the clamp", asked > 0)
                 val warnings = mutableListOf<String>()
-                context.uncropFeedVideos { warnings += it }
+                uncropFeedVideos { warnings += it }
                 assertEquals("$name: a feed video hook was refused", emptyList<String>(), warnings)
 
                 val patchedClamp = context.mutableClassDefBy(clamp.definingClass).methods.single { it.name == clamp.name &&
@@ -438,7 +438,7 @@ class FeedReelShapeFixtureTest {
                 assertEquals("$name: the hook's place", ViewerPlacement(read + 1, view, y, height), viewerPlacement(resizer))
 
                 val context = PatchContexts.of((owners + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                context.evenFeedReelViewer()
+                evenFeedReelViewer()
                 val patched = context.mutableClassDefBy(resizer.definingClass).methods.single { it.name == resizer.name &&
                     it.parameterTypes.map(CharSequence::toString) == resizer.parameterTypes.map(CharSequence::toString) }.body()
 

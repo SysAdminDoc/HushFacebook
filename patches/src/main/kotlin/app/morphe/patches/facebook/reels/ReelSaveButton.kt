@@ -4,10 +4,12 @@
  */
 package app.morphe.patches.facebook.reels
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.downloads.reel.SIDEBAR
 import app.morphe.patches.facebook.feed.holdsString
@@ -122,7 +124,7 @@ internal fun BytecodePatchContext.hideReelSaveButton() {
             ?: throw PatchException("$PATCH: $owner->${found.name} doesn't read the sidebar's enum in one iterator walk")
         val at = walk.cast + 1
         val answer = builder.freeLocalsAt("$PATCH: the sidebar switches' answer", at, 1, targets = listOf(walk.hasNext), highest = 255).single()
-        builder.addInstructionsWithLabels(
+        builder.addInstructions(
             at,
             """
                 invoke-static/range { v${walk.type} .. v${walk.type} }, $REEL_SIDEBAR_BUTTON

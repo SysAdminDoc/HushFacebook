@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -72,7 +74,7 @@ internal fun themedContextRefusal(themed: ClassDef): String? = when {
  * the extension and returns what comes back. Refuses unless one method holds the anchor string and
  * returns a class that passes [themedContextRefusal].
  */
-internal fun BytecodePatchContext.scaleReelsText() {
+internal fun scaleReelsText() {
     val holders = classDefByStrings(REELS_THEMED_CONTEXT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val makers = reelsThemedContextMakers(holders).distinctBy { it.returnType }

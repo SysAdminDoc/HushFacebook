@@ -7,8 +7,10 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -133,7 +135,7 @@ internal fun circleColorCalls(method: Method): List<Int> {
 }
 
 /** The classes of the video controls: those loading [SPEAKER_CONTROLS] with a method that builds a skip. */
-private fun BytecodePatchContext.videoControls(): List<ClassDef> =
+private fun videoControls(): List<ClassDef> =
     classDefByStrings(SPEAKER_CONTROLS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { owner -> methodsHolding(owner, REWIND_KEY).any { skipButtonFlag(it) != null } }
@@ -142,7 +144,7 @@ private fun BytecodePatchContext.videoControls(): List<ClassDef> =
  * Hands the skip builder's first flag to the extension at its entry. Refuses unless exactly one method
  * of the video controls builds the skips that way.
  */
-internal fun BytecodePatchContext.hideSkipButtons() {
+internal fun hideSkipButtons() {
     val found = videoControls().flatMap { owner -> methodsHolding(owner, REWIND_KEY).filter { skipButtonFlag(it) != null }.map { owner.type to it } }
     val (owner, holder) = found.singleOrNull()
         ?: throw PatchException("$PATCH: expected one builder of the rewind and forward buttons, found ${found.size}")
@@ -163,7 +165,7 @@ internal fun BytecodePatchContext.hideSkipButtons() {
  * The methods drawing the controls' gray circle: the controls' own (589 builds it inline) and the
  * statics answering a GradientDrawable they call (588's builder), each with the setColor calls to swap.
  */
-internal fun BytecodePatchContext.buttonCircles(): List<Pair<String, Method>> {
+internal fun buttonCircles(): List<Pair<String, Method>> {
     val controls = videoControls()
     val own = controls.flatMap { owner -> owner.methods.filter { circleColorCalls(it).isNotEmpty() }.map { owner.type to it } }
     val called = controls.flatMap { it.methods }.flatMap { method ->
@@ -179,7 +181,7 @@ internal fun BytecodePatchContext.buttonCircles(): List<Pair<String, Method>> {
 }
 
 /** Swaps each circle's setColor for the extension's. Refuses when the controls draw no circle. */
-internal fun BytecodePatchContext.hideButtonCircles() {
+internal fun hideButtonCircles() {
     val found = buttonCircles()
     if (found.isEmpty()) throw PatchException("$PATCH: the video controls draw no circle behind their buttons")
     for ((owner, holder) in found) {
@@ -235,18 +237,18 @@ internal fun isToggleStyle(owner: ClassDef): Boolean =
     }
 
 /** The sound toggle's classes: those loading [SOUND_TOGGLE_STRING], outside the extension. */
-private fun BytecodePatchContext.soundToggles(): Set<String> =
+private fun soundToggles(): Set<String> =
     classDefByStrings(SOUND_TOGGLE_STRING, StringComparisonType.EQUALS)
         .map { it.type }.filterNot { it.startsWith(EXTENSION_PACKAGE) }.toSet()
 
 /** The style types [toggles]' constructors take. */
-private fun BytecodePatchContext.toggleStyles(toggles: Set<String>): Set<String> =
+private fun toggleStyles(toggles: Set<String>): Set<String> =
     toggles.mapNotNull { classDefByOrNull(it) }.flatMap { it.methods }.filter { it.name == "<init>" }
         .flatMap { it.parameterTypes.map(CharSequence::toString) }.toSet()
         .filter { type -> type.startsWith("L") && classDefByOrNull(type)?.let(::isToggleStyle) == true }.toSet()
 
 /** The video controls' methods building the sound toggle with a style, each with its owner. */
-internal fun BytecodePatchContext.speakerChips(): List<Pair<String, Method>> {
+internal fun speakerChips(): List<Pair<String, Method>> {
     val toggles = soundToggles()
     val styles = toggleStyles(toggles)
     if (styles.isEmpty()) return emptyList()
@@ -260,7 +262,7 @@ internal fun BytecodePatchContext.speakerChips(): List<Pair<String, Method>> {
  * constructor, cast back to the style's type. Refuses when the controls build none, or a style sits
  * in a register a check-cast can't take.
  */
-internal fun BytecodePatchContext.hideSpeakerChip() {
+internal fun hideSpeakerChip() {
     val found = speakerChips()
     if (found.isEmpty()) throw PatchException("$PATCH: the video controls build no sound toggle with a style")
     val toggles = soundToggles()
@@ -289,7 +291,7 @@ internal fun BytecodePatchContext.hideSpeakerChip() {
 }
 
 /** Fills the extension's stub saying the controls' speaker check is hooked on this build. */
-internal fun BytecodePatchContext.markControlsSpeakerHooked() {
+internal fun markControlsSpeakerHooked() {
     val stub = mutableClassDefBy(PAUSED_REEL_BUTTONS).methods.singleOrNull {
         it.name == CONTROLS_SPEAKER_STUB && it.returnType == "Z" && it.parameterTypes.isEmpty() &&
             AccessFlags.STATIC.isSet(it.accessFlags)

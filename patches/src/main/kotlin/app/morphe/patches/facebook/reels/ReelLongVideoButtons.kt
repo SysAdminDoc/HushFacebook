@@ -6,8 +6,8 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.Opcode
@@ -68,7 +68,7 @@ internal fun presetReturn(method: Method): Int? {
  * three-dots preset, so it gets Like, Comment, Share and Save. Refuses unless exactly one method
  * hands back a viewer config's list, and that list sits in a register a plain call can name.
  */
-internal fun BytecodePatchContext.showLongVideoButtons() {
+internal fun showLongVideoButtons() {
     val found = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(VIEWER_CONFIG)) { classDef ->
         classDef.methods.filter { it.returnType == BUTTON_LIST && presetReturn(it) != null }.forEach { found += classDef.type to it }

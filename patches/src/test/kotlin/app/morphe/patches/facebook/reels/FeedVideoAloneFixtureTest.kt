@@ -239,7 +239,7 @@ class FeedVideoAloneFixtureTest {
                 val unhooked = assertThrows(PatchException::class.java) { PatchContexts.of(classes).keepFeedVideosAlone() }
                 assertTrue("$name: ${unhooked.message}", unhooked.message.orEmpty().contains("doesn't tell the extension"))
                 val context = PatchContexts.of(classes)
-                context.hookFeedVideoOpening()
+                hookFeedVideoOpening()
                 context.keepFeedVideosAlone()
 
                 val listed = context.mutableClassDefBy(listOwner.type).methods.single { it.sameAs(list) }.code()

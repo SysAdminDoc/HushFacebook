@@ -404,11 +404,11 @@ class ReelAnchorsFixtureTest {
                     extension.annotations, extension.fields.toList(), extension.methods.filter { it.name != "aiLabelWords" },
                 )
                 assertThrows("$name: hooked with no aiLabelWords in the extension", PatchException::class.java) {
-                    PatchContexts.of(classes.values.toList() + bare).hideAiLabelWords()
+                    PatchContexts.of(classes.values.toList() + bare).run { hideAiLabelWords() }
                 }
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
-                context.hideAiLabelWords()
+                hideAiLabelWords()
                 val patched = context.mutableClassDefBy(stock.definingClass).methods.single {
                     it.name == stock.name && it.parameterTypes.map(CharSequence::toString) == stock.parameterTypes.map(CharSequence::toString)
                 }.implementation!!.instructions.toList()
@@ -483,7 +483,7 @@ class ReelAnchorsFixtureTest {
                 assertTrue("$name: the builder returns nothing", returns.isNotEmpty())
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
-                context.hideAiLabelWords()
+                hideAiLabelWords()
                 val patched = context.mutableClassDefBy(stock.definingClass).methods.single {
                     it.name == stock.name && it.parameterTypes.map(CharSequence::toString) == stock.parameterTypes.map(CharSequence::toString)
                 }.implementation!!.instructions.toList()

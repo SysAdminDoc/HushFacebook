@@ -374,7 +374,7 @@ class OpenCommentsFixtureTest {
                 turnOffDoubleTapLikePatch.execute(context)
 
                 // The old patch changed the helper, the view and the heart; what this one needs is still found.
-                val anchors = context.findGestureAnchors()
+                val anchors = findGestureAnchors()
                 assertEquals("$name: the button", found.button.type, anchors.button.type)
                 assertEquals("$name: the heart", found.heart.name, anchors.heart.name)
                 assertEquals("$name: the handlers", found.handlers.map { it.type }.toSet(),
@@ -390,7 +390,7 @@ class OpenCommentsFixtureTest {
                 val docksBefore = anchors.docks.associate { key(it) to it.code() }
                 assertEquals("$name: the tray's touch interceptor", found.interceptor.type, anchors.trayTouch.touch.definingClass)
                 val trayTouchBefore = anchors.trayTouch.touch.code()
-                context.applyGestureAnchors(anchors)
+                applyGestureAnchors(anchors)
 
                 fun patched(method: Method): Method =
                     context.mutableClassDefBy(method.definingClass).methods.single { sameMethod(it, method) }

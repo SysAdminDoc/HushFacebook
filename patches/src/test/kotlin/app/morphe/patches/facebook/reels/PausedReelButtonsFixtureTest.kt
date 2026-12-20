@@ -82,7 +82,7 @@ class PausedReelButtonsFixtureTest {
                 assertTrue("$name: the forward flag was picked", flag != last)
 
                 val context = PatchContexts.of(controls)
-                context.hideSkipButtons()
+                hideSkipButtons()
                 val patched = context.mutableClassDefBy(owner.type).methods.single { same(it, method) }.code()
                 assertEquals("$name: two instructions added", original.size + 2, patched.size)
                 val call = patched[0] as RegisterRangeInstruction
@@ -112,10 +112,10 @@ class PausedReelButtonsFixtureTest {
                 val name = bundle.name
                 val (controls, callees) = controlsAndCallees(bundle)
                 val context = PatchContexts.of((controls + callees).distinctBy { it.type })
-                val circles = context.buttonCircles()
+                val circles = buttonCircles()
                 assertTrue("$name: no circle found", circles.isNotEmpty())
                 val originals = circles.associate { (type, method) -> (type + method.name) to method.code() }
-                context.hideButtonCircles()
+                hideButtonCircles()
                 var swapped = 0
                 for ((type, method) in circles) {
                     val original = originals.getValue(type + method.name)
@@ -177,7 +177,7 @@ class PausedReelButtonsFixtureTest {
                     arguments.any { it.superclass == "Ljava/lang/Enum;" && !isToggleStyle(it) })
 
                 val context = PatchContexts.of((controls + toggles + arguments).distinctBy { it.type })
-                val chips = context.speakerChips()
+                val chips = speakerChips()
                 assertEquals("$name: the controls' methods building the toggle with a style", 1, chips.size)
                 val (owner, method) = chips.single()
                 val builds = toggleStyleArguments(method, toggles.map { it.type }.toSet(), setOf(style))
@@ -193,7 +193,7 @@ class PausedReelButtonsFixtureTest {
                 }
                 assertEquals("$name: the style register's loads of the style", 2, loads.size)
 
-                context.hideSpeakerChip()
+                hideSpeakerChip()
                 val patched = context.mutableClassDefBy(owner).methods.single { same(it, method) }.code()
                     .filter { it.opcode != Opcode.NOP }
                 assertEquals("$name: three instructions added", original.size + 3, patched.size)

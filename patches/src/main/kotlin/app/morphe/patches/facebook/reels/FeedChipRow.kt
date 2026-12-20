@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -125,7 +127,7 @@ internal fun MutableMethod.filterFeedChipList() {
     } catch (failure: IllegalArgumentException) {
         throw PatchException("$PATCH: $definingClass->$name has no free register beside v$list at $at", failure)
     }
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static/range { v$list .. v$list }, $FILTER_CHIPS
@@ -140,7 +142,7 @@ internal fun MutableMethod.filterFeedChipList() {
 }
 
 /** The feed video's chip row sends its list through the chip filter. Refuses unless exactly one row fits. */
-internal fun BytecodePatchContext.filterFeedChipRow() {
+internal fun filterFeedChipRow() {
     val tables = { call: MethodReference -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val rows = classDefByStrings(CHIP_ANCHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }

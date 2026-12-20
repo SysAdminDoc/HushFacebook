@@ -67,7 +67,7 @@ class ReelCountsFixtureTest {
                 assertNull("$name: the field check takes the session", textField(button, constructor, 0))
 
                 val context = PatchContexts.of(listOf(button))
-                context.hideReelCounts()
+                hideReelCounts()
                 val patched = context.mutableClassDefBy(button.type).methods.single {
                     it.name == "<init>" &&
                         it.parameterTypes.map(CharSequence::toString) == constructor.parameterTypes.map(CharSequence::toString)

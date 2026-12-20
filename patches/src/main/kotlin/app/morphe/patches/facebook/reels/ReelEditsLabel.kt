@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.facebook.reels
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -97,7 +97,7 @@ internal fun isEditsPillCheck(method: Method, getters: Set<String>): Boolean {
 }
 
 /** The line's render asks the extension first thing and answers null, Facebook's own answer for any other video. */
-internal fun BytecodePatchContext.hideEditsLabel() {
+internal fun hideEditsLabel() {
     val renders = mutableListOf<Pair<String, Method>>()
     val getters = mutableSetOf<String>()
     classDefForEachReferencing(names = listOf("getBooleanValue")) { classDef ->

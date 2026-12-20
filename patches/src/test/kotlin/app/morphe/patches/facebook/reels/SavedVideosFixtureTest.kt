@@ -70,7 +70,7 @@ class SavedVideosFixtureTest {
                 val name = bundle.name
                 val classes = holders(bundle)
                 val context = PatchContexts.of(classes)
-                val (ask, _) = watchAgainAnchors(context.watchAgainTaps())
+                val (ask, _) = watchAgainAnchors(watchAgainTaps())
                 val owner = classes.single { it.type == ask.definingClass }
                 val method = owner.methods.single { it.name == ask.name && isOpensElsewhereAsk(it) }
                 val channel = channelCall(method, ask)
@@ -83,7 +83,7 @@ class SavedVideosFixtureTest {
                 assertTrue("$name: ${described(ask)} never compares against $SAVED_CHANNEL", holdsString(method, SAVED_CHANNEL))
 
                 // As Clean up Reels runs it: Watch again's hook goes in first, on the same ask.
-                assertEquals("$name: both hooks on the ask go in", emptyList<String>(), context.hookWatchAgainAsk())
+                assertEquals("$name: both hooks on the ask go in", emptyList<String>(), hookWatchAgainAsk())
                 val original = method.body()
                 val patched = context.mutableClassDefBy(owner.type).methods.single { it.sameAs(method) }.body()
                 val at = channel.call + 2
@@ -189,7 +189,7 @@ class SavedVideosFixtureTest {
                 val models = FixtureDex.classes(bundle, row.fields.map { it.type }.toSet())
                 val context = PatchContexts.of(rows + sheet + models.values + ExtensionDex.classDef(SAVED_VIDEOS))
                 val before = sheet.methods.single { it.name == "render" }.body()
-                context.sortSavedCollections()
+                sortSavedCollections()
                 val body = context.mutableClassDefBy(sheet.type).methods.single { it.name == "render" }.body()
                 assertEquals(bundle.name, before.size + 2, body.size)
                 val at = body.indexOfFirst { it.called()?.toString() == "$SAVED_VIDEOS->collections(Ljava/util/List;)Ljava/util/List;" }

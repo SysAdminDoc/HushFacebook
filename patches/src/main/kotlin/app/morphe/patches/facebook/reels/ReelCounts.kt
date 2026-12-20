@@ -6,8 +6,9 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -101,7 +102,7 @@ internal fun MutableMethod.filterButtonText(index: Int) {
  * two Strings with the first one stored where render reads it, and sends that text through the
  * extension. Refuses unless each step finds one.
  */
-internal fun BytecodePatchContext.hideReelCounts() {
+internal fun hideReelCounts() {
     val buttons = classDefByStrings(VERTICAL_UFI_BUTTON, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
         .filter { ufiButtonConstructor(it) != null && drawsUfiText(it) }

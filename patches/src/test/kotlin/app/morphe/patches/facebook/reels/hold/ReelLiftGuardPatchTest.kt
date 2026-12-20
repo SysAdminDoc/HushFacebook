@@ -48,7 +48,7 @@ class ReelLiftGuardPatchTest {
 
     /** The top-level function [name] in [source], up to the next top-level declaration. */
     private fun topLevel(source: String, name: String): String {
-        val start = Regex("""(?m)^\S.*\bfun BytecodePatchContext\.$name\(""").find(source)?.range?.first
+        val start = Regex("""(?m)^\S.*\bfun (?:BytecodePatchContext\.)?$name\(""").find(source)?.range?.first
             ?: throw AssertionError("no $name in HoldReelFor2xPatch.kt")
         val next = Regex("""(?m)^(?:internal |private )?(?:fun|val|class|const) """).find(source, start + 1)?.range?.first
             ?: source.length

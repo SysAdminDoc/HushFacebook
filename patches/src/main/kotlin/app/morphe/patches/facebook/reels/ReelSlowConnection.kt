@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.facebook.reels
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.shared.redexOriginalName
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -44,7 +45,7 @@ internal fun slowConnectionRun(classDef: ClassDef): Method? {
 }
 
 /** The message's runnable asks the extension first thing and returns before it builds the message. */
-internal fun BytecodePatchContext.hideSlowConnectionMessage() {
+internal fun hideSlowConnectionMessage() {
     val owners = mutableListOf<String>()
     classDefForEach { classDef ->
         if (!classDef.type.startsWith(EXTENSION_PACKAGE) && slowConnectionRun(classDef) != null) owners += classDef.type

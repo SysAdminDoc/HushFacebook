@@ -6,15 +6,15 @@ package app.morphe.patches.facebook.reels.order
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -80,7 +80,7 @@ internal fun sortButtonsReads(method: Method): List<SortButtonsRead> {
  * The one read of [SORT_BUTTONS_CONFIGS] in the class that loads [PROFILE_TAB_OUTER_SECTION].
  * Refuses unless there's one such class and one such read. Changes nothing.
  */
-internal fun BytecodePatchContext.findSortButtonsRead(): SortButtonsRead {
+internal fun findSortButtonsRead(): SortButtonsRead {
     val sections = classDefByStrings(PROFILE_TAB_OUTER_SECTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { owner -> owner.methods.any { holdsString(it, PROFILE_TAB_OUTER_SECTION) } }
@@ -94,7 +94,7 @@ internal fun BytecodePatchContext.findSortButtonsRead(): SortButtonsRead {
 }
 
 /** The tab's answer goes through the extension right after it's unboxed, and its answer is what the tab uses. */
-internal fun BytecodePatchContext.hookSortButtonsRead(read: SortButtonsRead) {
+internal fun hookSortButtonsRead(read: SortButtonsRead) {
     val method = mutableClassDefBy(read.method.definingClass).findMutableMethodOf(read.method)
     method.addInstructions(
         read.resultIndex + 1,
@@ -116,7 +116,7 @@ internal fun BytecodePatchContext.hookSortButtonsRead(read: SortButtonsRead) {
 internal val profileReelsButtonsPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         try {
             hookSortButtonsRead(findSortButtonsRead())
         } catch (exception: PatchException) {

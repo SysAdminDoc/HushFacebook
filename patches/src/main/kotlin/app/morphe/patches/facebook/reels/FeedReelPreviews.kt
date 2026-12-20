@@ -5,8 +5,8 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -230,7 +230,7 @@ internal fun loadsPreviewKeys(keys: List<Set<Int>>): Boolean {
  * implementing its getters has one loading each of the [PREVIEW_FIELDS]' keys. A further double
  * getter beside them is fine, since [previewModelGetters] takes three or more.
  */
-internal fun BytecodePatchContext.playFeedReelsWhole() {
+internal fun playFeedReelsWhole() {
     val found = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(VIDEO_DATA_SOURCE)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing

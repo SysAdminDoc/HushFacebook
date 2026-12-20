@@ -67,7 +67,7 @@ class WatchAgainFixtureTest {
                 val name = bundle.name
                 val classes = holders(bundle)
                 val context = PatchContexts.of(classes)
-                val taps = context.watchAgainTaps()
+                val taps = watchAgainTaps()
                 assertTrue("$name: no method logging Watch again asks whether the video opens elsewhere", taps.isNotEmpty())
                 val (ask, replay) = watchAgainAnchors(taps)
                 val asked = described(ask)
@@ -98,7 +98,7 @@ class WatchAgainFixtureTest {
                     })
                 }
 
-                context.replayWatchAgainInPlace(ask to replay)
+                replayWatchAgainInPlace(ask to replay)
                 for ((owner, method, found) in sites) {
                     val where = "$name: ${owner.type}->${method.name}"
                     val hooked = (found + deepDiveAsks(method, found)).sortedBy { it.call }

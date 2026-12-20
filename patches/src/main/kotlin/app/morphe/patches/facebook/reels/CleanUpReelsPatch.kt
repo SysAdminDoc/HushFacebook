@@ -5,10 +5,15 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -397,7 +402,7 @@ val cleanUpReelsPatch = patch(
  * class holding any chip's name itself: 590's builder (`LX/09Rq;->A00`) asks a string table for
  * [CHIP_ANCHOR] and a few others, so the anchor alone no longer leads to it.
  */
-private fun BytecodePatchContext.filterChips() {
+private fun filterChips() {
     val immutableList = classDefByOrNull(IMMUTABLE_LIST)
         ?: throw PatchException("$PATCH: this Facebook build has no $IMMUTABLE_LIST")
     if (!hasCopyOfArray(immutableList)) {
@@ -420,7 +425,7 @@ private fun BytecodePatchContext.filterChips() {
  * answers null when it says so, Facebook's own answer for a reel with no sound line. Refuses unless
  * exactly one render fits. Once hooked, its first answer is the hook's, so it's looked up only once.
  */
-internal fun BytecodePatchContext.reelsTabAudioLine(): MutableMethod {
+internal fun reelsTabAudioLine(): MutableMethod {
     val rows = classDefByStrings(SOUNDTRACK_CHIP, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter(::isAudioLineRender).map { classDef.type to it } }
@@ -436,7 +441,7 @@ internal fun BytecodePatchContext.reelsTabAudioLine(): MutableMethod {
  */
 internal fun MutableMethod.returnNullWhen(hook: String, patch: String = PATCH) {
     requireLocals(patch, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook
@@ -462,7 +467,7 @@ internal fun MutableMethod.returnNullWhenStory(hook: String, field: FieldReferen
     } else {
         "move-object/from16 v0, v${localRegisterCount()}\niget-object v0, v0, $field"
     }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             $story
@@ -516,7 +521,7 @@ internal fun MutableMethod.filterChipsBeforeEveryReturn(hook: String = FILTER_CH
  * follow, and its config getter for removing the Following button answers true, so an author you
  * already follow gets none either. See ReelAnchors.kt for why one hook alone missed the first.
  */
-private fun BytecodePatchContext.hideFollowButtons() {
+private fun hideFollowButtons() {
     val dumpers = classDefByStrings(WATCH_FEED_DUMP, StringComparisonType.EQUALS)
         .flatMap { methodsHolding(it, WATCH_FEED_DUMP) }
     val dumper = dumpers.singleOrNull()
@@ -549,7 +554,7 @@ private fun BytecodePatchContext.hideFollowButtons() {
  * lambda rather than one getter: each read answers true when the switch is on, and the author row,
  * the one method holding [AUTHOR_COMPONENT], asks the Follow check as before.
  */
-private fun BytecodePatchContext.hideFollowButtonsByFlags(flags: List<FollowFlag>) {
+private fun hideFollowButtonsByFlags(flags: List<FollowFlag>) {
     val authors = classDefByStrings(AUTHOR_COMPONENT, StringComparisonType.EQUALS).flatMap { methodsHolding(it, AUTHOR_COMPONENT) }
     val author = authors.singleOrNull()
         ?: throw PatchException("$PATCH: expected one method holding \"$AUTHOR_COMPONENT\", found ${authors.size}")
@@ -573,7 +578,7 @@ private fun BytecodePatchContext.hideFollowButtonsByFlags(flags: List<FollowFlag
  */
 internal fun MutableMethod.returnTrueObjectForKeyWhen(keyField: FieldReference, key: Int, hook: String) {
     requireLocals(PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -605,7 +610,7 @@ internal fun MutableMethod.returnFalseWhen(hook: String, patch: String = PATCH) 
  */
 private fun MutableMethod.answerWhen(hook: String, answer: Boolean, patch: String = PATCH) {
     requireLocals(patch, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook
@@ -627,7 +632,7 @@ private fun MutableMethod.answerWhen(hook: String, answer: Boolean, patch: Strin
  * own comment runnable, which swaps a comment in for the caption a few seconds in, goes under the
  * same switch (#464).
  */
-private fun BytecodePatchContext.skipFooterQueries() {
+private fun skipFooterQueries() {
     val bubbles = classDefByStrings(VIDEO_ID, StringComparisonType.EQUALS)
         .mapNotNull { owner -> footerRunnable(owner, SOCIAL_BUBBLES_RUNNABLE, VIDEO_ID)?.let { owner to it } }
     val (bubblesOwner, bubblesRun) = bubbles.singleOrNull() ?: throw PatchException(
@@ -664,7 +669,7 @@ private fun BytecodePatchContext.skipFooterQueries() {
  */
 internal fun MutableMethod.returnVoidWhen(hook: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook

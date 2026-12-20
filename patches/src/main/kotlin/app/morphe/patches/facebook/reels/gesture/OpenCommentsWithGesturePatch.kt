@@ -7,10 +7,12 @@ package app.morphe.patches.facebook.reels.gesture
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -43,7 +45,6 @@ import app.morphe.patches.facebook.reels.hold.isLongPressHandler
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -89,7 +90,7 @@ val openCommentsWithGesturePatch = patch(
     dependsOn(settingsPatch, turnOffDoubleTapLikePatch, holdReelFor2xPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Every anchor is found, and every register this patch borrows is checked, before one
         // instruction changes. A build that fails anywhere in the find phase is refused untouched.
         requireStatusMethod("reelGestures")
@@ -331,7 +332,7 @@ internal fun sheetCalls(click: Method, itemType: String): SheetCalls {
     )
 }
 
-internal fun BytecodePatchContext.findGestureAnchors(): GestureAnchors {
+internal fun findGestureAnchors(): GestureAnchors {
     val likes = classDefByStrings(MUTATE_LIKE, StringComparisonType.EQUALS).flatMap { owner -> owner.methods.filter(::isReelLike) }
     val like = likes.singleOrNull()
         ?: refuse("expected one reel like holding \"$MUTATE_LIKE\", found ${likes.size}")
@@ -618,7 +619,7 @@ internal fun holderInit(holder: ClassDef, itemType: String): Method {
         ?: refuse("expected the story holder ${holder.type} to have one public constructor taking the reel ($itemType) and an Integer, found ${inits.size}")
 }
 
-internal fun BytecodePatchContext.applyGestureAnchors(anchors: GestureAnchors) {
+internal fun applyGestureAnchors(anchors: GestureAnchors) {
     // The registers and the stub are checked before anything changes.
     val stub = mutableClassDefBy(REEL_GESTURES).methods.singleOrNull {
         it.name == OPEN_STUB && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -704,7 +705,7 @@ internal fun BytecodePatchContext.applyGestureAnchors(anchors: GestureAnchors) {
     }
 
     // A double tap's reel, first thing in the reel like helper's double-tap like: taken here, it returns without liking.
-    doubleTap.addInstructionsWithLabels(
+    doubleTap.addInstructions(
         0,
         """
             move-object/from16 v0, $itemRegister
@@ -723,7 +724,7 @@ internal fun BytecodePatchContext.applyGestureAnchors(anchors: GestureAnchors) {
     // A long press, first thing in each handler: taken here, it returns Unit, as the handler does when it has nothing to do.
     handlers.forEachIndexed { index, handler ->
         val unit = anchors.handlers[index].unit
-        handler.addInstructionsWithLabels(
+        handler.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $LONG_PRESS
@@ -764,7 +765,7 @@ internal fun BytecodePatchContext.applyGestureAnchors(anchors: GestureAnchors) {
     val tray = anchors.trayTouch
     fun FieldReference.descriptor() = fieldKey()
     val trayTouch = mutableClassDefBy(tray.touch.definingClass).findMutableMethodOf(tray.touch)
-    trayTouch.addInstructionsWithLabels(
+    trayTouch.addInstructions(
         0,
         """
             const/4 v3, 0x0

@@ -86,7 +86,7 @@ class SearchPillFixtureTest {
                 val owner = FixtureDex.classes(bundle, setOf(builder.definingClass)).getValue(builder.definingClass)
 
                 val context = PatchContexts.of((listOf(component, owner) + tables.values).distinctBy { it.type })
-                context.hideSearchPill()
+                hideSearchPill()
                 val patched = context.mutableClassDefBy(owner.type).methods.single {
                     it.name == builder.name && it.returnType == builder.returnType &&
                         it.parameterTypes.map(CharSequence::toString) == builder.parameterTypes.map(CharSequence::toString)
@@ -149,7 +149,7 @@ class SearchPillFixtureTest {
                     original.drop(read + 1).any { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA == register })
 
                 val context = PatchContexts.of(listOf(owner))
-                context.hideCommentSearchPill()
+                hideCommentSearchPill()
                 val patched = context.mutableClassDefBy(owner.type).methods.single {
                     it.name == caller.name && it.parameterTypes.map(CharSequence::toString) ==
                         caller.parameterTypes.map(CharSequence::toString)
@@ -224,7 +224,7 @@ class SearchPillFixtureTest {
                 }
                 val classes = FixtureDex.classes(bundle, parts.map { it.first.definingClass }.toSet() + wrapperTypes)
                 val context = PatchContexts.of(classes.values.toList())
-                context.hideSearchBar()
+                hideSearchBar()
                 for ((header, adds) in parts) {
                     val original = header.code()
 

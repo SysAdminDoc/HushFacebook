@@ -80,7 +80,7 @@ class ReelLongVideoButtonsFixtureTest {
                 })
 
                 val context = PatchContexts.of(found.values)
-                context.showLongVideoButtons()
+                showLongVideoButtons()
                 val hooked = found.values.flatMap { classDef ->
                     context.mutableClassDefBy(classDef.type).methods.filter { method ->
                         method.body().any { it.called()?.text() == PRESET_BUTTONS }

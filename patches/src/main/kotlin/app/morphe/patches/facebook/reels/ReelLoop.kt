@@ -6,15 +6,16 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.media.resume.VIDEO_PLAYER_PARAMS
 import app.morphe.patches.facebook.media.resume.reportedValues
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -72,7 +73,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val reelLoopPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookReelLoops()
     }
 }
@@ -127,7 +128,7 @@ internal fun loopHookRefusal(read: LoopRead): String? = when {
 internal fun videoCompletes(holders: List<ClassDef>): List<Method> =
     holders.flatMap { it.methods }.filter { holdsString(it, VIDEO_COMPLETE_ANCHOR) }
 
-internal fun BytecodePatchContext.hookReelLoops() {
+internal fun hookReelLoops() {
     val params = classDefByOrNull(VIDEO_PLAYER_PARAMS) ?: refuse("this build has no $VIDEO_PLAYER_PARAMS")
     // The stub reads the params from the extension's package.
     if (!AccessFlags.PUBLIC.isSet(params.accessFlags)) refuse("$VIDEO_PLAYER_PARAMS isn't public")

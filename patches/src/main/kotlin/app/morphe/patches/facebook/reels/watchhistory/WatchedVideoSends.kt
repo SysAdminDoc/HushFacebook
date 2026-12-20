@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.reels.watchhistory
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -68,7 +68,7 @@ internal fun viewTimeLog(method: Method): Boolean = staticSender(method, VIEW_TI
  */
 internal fun MutableMethod.holdAtStart(hold: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         "invoke-static { }, $hold\nmove-result v0\nif-eqz v0, :send\nreturn-void",
         ExternalLabel("send", getInstruction(0)),

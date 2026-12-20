@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -62,7 +63,7 @@ internal fun fullscreenPillRender(classDef: ClassDef): Method? = classDef.method
 }
 
 /** The pill's render asks the extension first thing and answers null when told to. */
-internal fun BytecodePatchContext.hideFullscreenPill() {
+internal fun hideFullscreenPill() {
     val owners = classDefByStrings(FULL_SCREEN_PILL, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { fullscreenPillRender(it) != null }
@@ -84,7 +85,7 @@ private fun isIncludeCheck(method: Method) =
  * The feed video's full-screen button and both picture-in-picture buttons ask the extension first in
  * their include checks and answer false when told to. All three are found before any is changed.
  */
-internal fun BytecodePatchContext.hideFeedVideoButtons() {
+internal fun hideFeedVideoButtons() {
     val targets = (listOf(INLINE_FULLSCREEN_TOGGLE to HIDE_FEED_VIDEO_FULLSCREEN) + POPOUT_BUTTONS.map { it to HIDE_FEED_VIDEO_PIP })
         .map { (name, hook) ->
             val owners = classDefByStrings(name, StringComparisonType.EQUALS)

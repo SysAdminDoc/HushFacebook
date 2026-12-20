@@ -8,6 +8,9 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.sponsoredreels.LIST
 import app.morphe.patches.facebook.ads.sponsoredreels.dropItemFirst
@@ -69,7 +72,7 @@ internal class FollowStatus(val method: Method, val instance: String) {
 }
 
 /** The follow status enum: the one Enum whose static initializer names both [CAN_FOLLOW] and [FOLLOWED]. */
-internal fun BytecodePatchContext.followStatusEnum(): String {
+internal fun followStatusEnum(): String {
     val found = classDefByStrings(FOLLOWED, StringComparisonType.EQUALS)
         .filter { it.superclass == ENUM && it.methods.any { method -> method.name == "<clinit>" && holdsString(method, CAN_FOLLOW) } }
         .map { it.type }.distinct()
@@ -81,7 +84,7 @@ internal fun BytecodePatchContext.followStatusEnum(): String {
  * The one instance method outside the extension answering the follow status enum for a model and a
  * boolean, and the static field of its own type its class keeps the instance in.
  */
-internal fun BytecodePatchContext.followStatus(): FollowStatus {
+internal fun followStatus(): FollowStatus {
     val status = followStatusEnum()
     val found = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(status)) { classDef ->
@@ -107,7 +110,7 @@ internal fun BytecodePatchContext.followStatus(): FollowStatus {
  * are used, as [app.morphe.patches.facebook.feed.aidetected.fillFinderStub] uses only its two: the
  * instance goes in the one the extension passes null in, and the boolean is passed as it came.
  */
-internal fun BytecodePatchContext.fillFollowStatusStub(status: FollowStatus) {
+internal fun fillFollowStatusStub(status: FollowStatus) {
     val stub = mutableClassDefBy(FOLLOW_STATUS_STUB_CLASS).methods.singleOrNull {
         it.name == FOLLOW_STATUS_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Ljava/lang/Object;" &&
             it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Z")

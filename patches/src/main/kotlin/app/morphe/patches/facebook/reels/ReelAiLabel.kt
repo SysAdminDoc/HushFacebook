@@ -7,8 +7,11 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.SELF_DISCLOSED_FLAG
 import app.morphe.patches.facebook.feed.aidetected.SELF_DISCLOSURE_INFO_FIELD
@@ -104,7 +107,7 @@ internal fun <M : Method> storyLists(methods: Iterable<M>, story: MethodReferenc
 }
 
 /** Every return of the attribution list, and of each of the story's own lists, goes through the extension's AI label filter. */
-internal fun BytecodePatchContext.hideAiLabel() {
+internal fun hideAiLabel() {
     val lists = classDefByStrings(AI_LABEL_ATTRIBUTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter(::isAttributionList).map { classDef.type to it } }
@@ -270,7 +273,7 @@ private fun MutableMethod.leaveOutAiLabelButton() {
  * null while the switch is on, and the words one method among those the reel footers call for a
  * String has a GenAI branch for go through the extension right before they're returned.
  */
-internal fun BytecodePatchContext.hideAiLabelWords() {
+internal fun hideAiLabelWords() {
     val extension = classDefByOrNull("$EXTENSION_PACKAGE/reels/ReelDeclutter;")
         ?: throw PatchException("$PATCH: the extension has no ReelDeclutter")
     val hooks = extension.methods.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }

@@ -6,10 +6,13 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -134,7 +137,7 @@ internal fun BytecodePatchContext.keepNativeSavedVideosInPlayer() {
         val original = extension.methods.singleOrNull { it.name == name } ?: missing(name)
         val filled = ImmutableMethod(SAVED_VIDEOS, name, original.parameters, original.returnType, original.accessFlags,
             null, null, MutableMethodImplementation(registers)).toMutable()
-        filled.addInstructionsWithLabels(0, instructions)
+        filled.addInstructions(0, instructions)
         return original to filled
     }
     val reader = stub("savedId", 2, """
@@ -165,7 +168,7 @@ internal fun BytecodePatchContext.keepNativeSavedVideosInPlayer() {
     """)
     val method = mutableClassDefBy(viewer.definingClass).findMutableMethodOf(viewer)
     val target = "$SAVED_VIDEOS->openSaved(${context}Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
-    method.addInstructionsWithLabels(guard + 1, """
+    method.addInstructions(guard + 1, """
         iget-object v$result, v$payload, $origin
         invoke-static { v$screen, v$session, v$result, v$payload }, $target
         move-result v$result
@@ -186,7 +189,7 @@ internal const val COLLECTION_ROW = "SocialCollectionsBottomSheetCollectionRowCo
  * the key for a remembered list, then Facebook can move a suggested collection to the top. Sort
  * before that step. The create button, suggestion and saved-content rows are built separately.
  */
-internal fun BytecodePatchContext.sortSavedCollections() {
+internal fun sortSavedCollections() {
     fun missing(what: String): Nothing = throw PatchException("$PATCH: couldn't identify $what in the collection picker")
     fun render(marker: String) = classDefByStrings(marker, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
@@ -263,7 +266,7 @@ internal fun channelCall(method: Method, ask: MethodReference): ChannelCall? {
 }
 
 /** The opens-elsewhere ask's own code, from the class that defines it. */
-internal fun BytecodePatchContext.askMethod(ask: MethodReference): MutableMethod {
+internal fun askMethod(ask: MethodReference): MutableMethod {
     val params = ask.parameterTypes.map(CharSequence::toString)
     return mutableClassDefBy(ask.definingClass).methods.firstOrNull {
         it.name == ask.name && it.returnType == ask.returnType && it.parameterTypes.map(CharSequence::toString) == params
@@ -274,13 +277,13 @@ internal fun BytecodePatchContext.askMethod(ask: MethodReference): MutableMethod
  * A video opened from Saved plays in the video player instead of the Reels viewer when the switch is on
  * (#404). [ask] comes from [hookWatchAgainAsk], read before Watch again's own hook moves its taps.
  */
-internal fun BytecodePatchContext.keepSavedVideosInPlayer(ask: MethodReference) {
+internal fun keepSavedVideosInPlayer(ask: MethodReference) {
     val method = askMethod(ask)
     val channel = channelCall(method, ask)
         ?: throw PatchException("$PATCH: ${described(ask)} names no channel through a sibling returning a String")
     val after = channel.call + 2
     val answer = method.freeLocalsAt(PATCH, after, 1, parameters = true).single()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         after,
         """
             invoke-static/range { v${channel.register} .. v${channel.register} }, $STAYS_IN_PLAYER

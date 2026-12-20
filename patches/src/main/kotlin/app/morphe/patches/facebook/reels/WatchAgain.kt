@@ -7,8 +7,9 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -129,7 +130,7 @@ internal fun deepDiveAsks(method: Method, sites: List<Answer>): List<Answer> {
 }
 
 /** The opens-elsewhere ask Watch again's taps make, read from the methods logging one of [WATCH_AGAIN_MARKERS]. */
-internal fun BytecodePatchContext.watchAgainTaps(): List<Pair<Method, Answer>> =
+internal fun watchAgainTaps(): List<Pair<Method, Answer>> =
     WATCH_AGAIN_MARKERS.flatMap { marker ->
         classDefByStrings(marker, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
@@ -158,7 +159,7 @@ private fun askAt(method: Method, answer: Answer) =
  * read once, before either hook goes in: #403's sits between each Watch again tap's answer and its
  * branch, so reading the taps again after it finds none. Returns a warning for each hook that didn't go in.
  */
-internal fun BytecodePatchContext.hookWatchAgainAsk(): List<String> {
+internal fun hookWatchAgainAsk(): List<String> {
     val anchors = try {
         watchAgainAnchors(watchAgainTaps())
     } catch (exception: PatchException) {
@@ -179,7 +180,7 @@ internal fun BytecodePatchContext.hookWatchAgainAsk(): List<String> {
 }
 
 /** Watch again replays the video where it is when the switch is on, instead of opening Reels (#403). */
-internal fun BytecodePatchContext.replayWatchAgainInPlace(anchors: Pair<MethodReference, String>) {
+internal fun replayWatchAgainInPlace(anchors: Pair<MethodReference, String>) {
     val (ask, replay) = anchors
     val asked = described(ask)
     val owners = mutableListOf<Pair<String, Method>>()
@@ -196,7 +197,7 @@ internal fun BytecodePatchContext.replayWatchAgainInPlace(anchors: Pair<MethodRe
     }
 }
 
-private fun BytecodePatchContext.watchAgainMethod(owner: String, method: Method): MutableMethod {
+private fun watchAgainMethod(owner: String, method: Method): MutableMethod {
     val params = method.parameterTypes.map(CharSequence::toString)
     return mutableClassDefBy(owner).methods.first {
         it.name == method.name && it.returnType == method.returnType && it.parameterTypes.map(CharSequence::toString) == params

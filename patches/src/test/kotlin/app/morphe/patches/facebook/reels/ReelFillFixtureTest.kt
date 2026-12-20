@@ -94,7 +94,7 @@ class ReelFillFixtureTest {
                 }
 
                 val context = PatchContexts.of((helperOwners + ExtensionDex.classDef(REEL_FILL)).distinctBy { it.type })
-                context.fillReels()
+                fillReels()
                 val patched = context.mutableClassDefBy(helper.definingClass).methods.single { it.name == helper.name &&
                     it.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString) }.body()
                 val ask = patched[0]
@@ -150,7 +150,7 @@ class ReelFillFixtureTest {
                 assertNotNull("$name: touch dispatches", original)
 
                 val context = PatchContexts.of(listOf(activity))
-                context.pinchReels()
+                pinchReels()
                 val dispatch = context.mutableClassDefBy(FRAGMENT_ACTIVITY).methods.single {
                     it.name == original!!.name && it.returnType == original.returnType &&
                         it.parameterTypes.map(CharSequence::toString) == original.parameterTypes.map(CharSequence::toString)
@@ -216,7 +216,7 @@ class ReelFillFixtureTest {
                 assertTrue("$name: the sizing doesn't ask the size helper before the placement ($sized, $placed)", sized in 0 until placed)
 
                 val context = PatchContexts.of((owners + ExtensionDex.classDef(REEL_FILL)).distinctBy { it.type })
-                context.centerFilledReels()
+                centerFilledReels()
                 val patched = context.mutableClassDefBy(placer.definingClass).methods.single { it.name == placer.name &&
                     it.parameterTypes.map(CharSequence::toString) == placer.parameterTypes.map(CharSequence::toString) }.body()
                 val ask = patched[at]

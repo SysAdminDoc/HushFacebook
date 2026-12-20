@@ -110,7 +110,7 @@ class ReelSoundButtonFixtureTest {
                     callees.getValue(builder.definingClass).methods.single { isCalledBy(it, builder) }.let { AccessFlags.STATIC.isSet(it.accessFlags) })
 
                 val context = PatchContexts.of((footers + pieces + callees.values + toggleClasses).distinctBy { it.type })
-                context.hideReelFooterSoundButton()
+                hideReelFooterSoundButton()
                 val patched = context.mutableClassDefBy(owner.type).methods.single {
                     it.name == method.name &&
                         it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -198,7 +198,7 @@ class ReelSoundButtonFixtureTest {
         // No branch or switch case lands on the null check, so every path to it passes the hook.
         assertTrue("$name: a branch lands on the null check", build.call + 2 !in branchTargets(original))
         val context = PatchContexts.of((controls + callees.values + toggleClasses).distinctBy { it.type })
-        context.hideReelSoundButton()
+        hideReelSoundButton()
         val patched = context.mutableClassDefBy(owner.type).methods.single {
             it.name == method.name &&
                 it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -249,7 +249,7 @@ class ReelSoundButtonFixtureTest {
         assertTrue("$name: the toggle doesn't pick the build", inlineSpeakers(method, emptySet()).isEmpty())
 
         val context = PatchContexts.of((controls + toggleClasses).distinctBy { it.type })
-        assertEquals("$name: the controls' hook hands back a site", null, context.hideReelSoundButton())
+        assertEquals("$name: the controls' hook hands back a site", null, hideReelSoundButton())
         val patched = context.mutableClassDefBy(owner.type).methods.single {
             it.name == method.name &&
                 it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -312,7 +312,7 @@ class ReelSoundButtonFixtureTest {
                     holders.any { (_, other) -> other != method && soundButtonGates(other).isEmpty() })
 
                 val context = PatchContexts.of(listOf(owner, ExtensionDex.classDef(PAUSED_REEL_BUTTONS)))
-                context.hideReelSoundButton()
+                hideReelSoundButton()
                 val patched = context.mutableClassDefBy(owner.type).methods.single {
                     it.name == method.name &&
                         it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -391,8 +391,8 @@ class ReelSoundButtonFixtureTest {
         val layoutInBuilder = !rendersItself && context.sidebarLayoutMethod(layoutRender, originalRender) === originalRender
         val layoutOf = if (layoutInBuilder) renderOf else renderedBy
 
-        val controlsSite = context.hideReelSoundButton()
-        val footerSite = context.hideReelFooterSoundButton()
+        val controlsSite = hideReelSoundButton()
+        val footerSite = hideReelFooterSoundButton()
         if (downloadFirst) context.hookSidebarLayout(layoutOf(), VERTICAL_UFI)
         context.moveReelSpeakerAboveMenu(footerSite, controlsSite)
         if (!downloadFirst) context.hookSidebarLayout(layoutOf(), VERTICAL_UFI)

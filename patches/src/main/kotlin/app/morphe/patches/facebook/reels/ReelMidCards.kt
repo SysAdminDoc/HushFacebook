@@ -4,9 +4,11 @@
  */
 package app.morphe.patches.facebook.reels
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.sponsoredreels.dropItemFirst
 import app.morphe.patches.facebook.ads.sponsoredreels.filterPageFirst
@@ -258,13 +260,13 @@ internal val reelMidCardsPatch = patch {
  * used, so the stub's own register count doesn't matter; the extension passes only an object of
  * the item class.
  */
-internal fun BytecodePatchContext.fillMidCardTypeStub(card: MidCardType) {
+internal fun fillMidCardTypeStub(card: MidCardType) {
     val stub = mutableClassDefBy(REEL_MID_CARDS).methods.singleOrNull {
         it.name == MID_CARD_TYPE_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == OBJECT &&
             it.parameterTypes.map { type -> type.toString() } == listOf(OBJECT)
     } ?: throw PatchException("$REEL_MID_CARDS has no static Object $MID_CARD_TYPE_STUB(Object)")
 
-    stub.addInstructionsWithLabels(0, midCardTypeReads(card))
+    stub.addInstructions(0, midCardTypeReads(card))
 }
 
 /** Whether [method] is a Reels unit dispatcher: it names both the mid-card's and the promotion's unit typename. */
@@ -291,7 +293,7 @@ internal fun promotionItemsMade(methods: Iterable<Method>): List<String> =
  * The Reels item class of a quick promotion: the one class every unit dispatcher makes first after
  * the promotion's typename, extending the same base as [midCardItem]. Refuses otherwise.
  */
-internal fun BytecodePatchContext.promotionItemClass(midCardItem: String): String {
+internal fun promotionItemClass(midCardItem: String): String {
     val methods = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(PROMOTION_UNIT)) { classDef ->
         if (!classDef.type.startsWith(EXTENSION_PACKAGE)) methods += classDef.methods
@@ -309,7 +311,7 @@ internal fun BytecodePatchContext.promotionItemClass(midCardItem: String): Strin
 }
 
 /** Fills the extension's promotion class stub with [binaryName]. */
-internal fun BytecodePatchContext.fillPromotionClassStub(binaryName: String) {
+internal fun fillPromotionClassStub(binaryName: String) {
     val stub = mutableClassDefBy(REEL_MID_CARDS).methods.singleOrNull {
         it.name == PROMOTION_CLASS_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == STRING &&
             it.parameterTypes.isEmpty()

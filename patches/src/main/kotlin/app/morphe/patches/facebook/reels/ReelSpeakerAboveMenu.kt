@@ -8,6 +8,9 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.downloads.reel.SIDEBAR
 import app.morphe.patches.facebook.downloads.reel.hookSidebarLayout
@@ -175,7 +178,7 @@ private fun oneOf(code: List<Instruction>, what: String, picks: (Instruction) ->
  * Where the side column [component] gets made for [method], a reel's builder: [method] itself, or
  * from 588 on the one static it calls that news the column up. Null when that's neither.
  */
-private fun BytecodePatchContext.sideColumnMaker(method: Method, component: String): Method? {
+private fun sideColumnMaker(method: Method, component: String): Method? {
     if (component in newInstanceTypes(method)) return method
     return staticOrVirtualCalls(method)
         .mapNotNull { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }

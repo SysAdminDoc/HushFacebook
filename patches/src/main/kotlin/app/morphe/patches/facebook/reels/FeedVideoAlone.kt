@@ -7,10 +7,14 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -24,7 +28,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.ControlFlow
-import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
 import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
@@ -434,7 +437,7 @@ internal fun paginationRead(method: Method, paramsType: String, buildsPage: (Met
 }
 
 /** Whether [call] answers an object from a method holding [PAGINATION_PAGE]: the pagination page's builder. */
-private fun BytecodePatchContext.buildsPaginationPage(call: MethodReference): Boolean =
+private fun buildsPaginationPage(call: MethodReference): Boolean =
     call.returnType.startsWith("L") && classDefByOrNull(call.definingClass)?.methods?.any {
         it.name == call.name && it.returnType == call.returnType &&
             it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
@@ -480,7 +483,7 @@ internal fun isLoaderFetchMore(method: Method): Boolean =
     method.returnType == "Z" && !AccessFlags.STATIC.isSet(method.accessFlags) && holdsString(method, SEED_TAIL)
 
 /** The one method in the app, outside the extension, that [matches] among the classes holding [anchor]. */
-private fun BytecodePatchContext.oneMethodHolding(
+private fun oneMethodHolding(
     anchor: String,
     what: String,
     matches: (Method) -> Boolean,
@@ -498,7 +501,7 @@ private fun BytecodePatchContext.oneMethodHolding(
 }
 
 /** The one method in the app, outside the extension, that [matches] among the classes declaring a method named [name]. */
-private fun BytecodePatchContext.oneMethodBeside(
+private fun oneMethodBeside(
     name: String,
     what: String,
     matches: (Method) -> Boolean,
@@ -525,7 +528,7 @@ private fun BytecodePatchContext.oneMethodBeside(
  */
 private fun MutableMethod.askWithThis(hook: String, answer: Boolean, operand: String = "p0") {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, $operand
@@ -749,7 +752,7 @@ private const val OPENING = "Feed video opening"
 internal data class FeedVideoOpening(val warion: MutableMethod, val entry: MutableMethod, val origin: OriginRead)
 
 /** Finds where a feed video opens its player, refusing as [patch] unless each anchor finds one method. */
-private fun BytecodePatchContext.findFeedVideoOpening(patch: String): FeedVideoOpening {
+private fun findFeedVideoOpening(patch: String): FeedVideoOpening {
     val warion = oneMethodBeside(CHANNEL_FEED_CHECK, "Warion step taking the tap and answering void", ::isWarionStep, patch)
     val entry = oneMethodHolding(VIEWER_ENTRY, "reels viewer entry answering void or a boolean", ::isViewerEntry, patch)
     val origin = originRead(entry)
@@ -764,7 +767,7 @@ private fun BytecodePatchContext.findFeedVideoOpening(patch: String): FeedVideoO
  * patch of their own both bring (#393: with Tap to play alone a slow start was held). Changes
  * nothing unless both anchors find one method.
  */
-internal fun BytecodePatchContext.hookFeedVideoOpening() {
+internal fun hookFeedVideoOpening() {
     val (warion, entry, origin) = findFeedVideoOpening(OPENING)
     warion.addInstruction(0, "invoke-static { }, $FEED_VIDEO_TAPPED")
     entry.addInstruction(origin.index, "invoke-static { v${origin.origin} }, $VIEWER_OPENING")
@@ -778,7 +781,7 @@ internal fun BytecodePatchContext.hookFeedVideoOpening() {
 internal val feedVideoOpeningPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         try {
             hookFeedVideoOpening()
         } catch (missing: Exception) {
@@ -790,7 +793,7 @@ internal val feedVideoOpeningPatch = patch {
 }
 
 /** The extension's static Object [name](Object) stub the patch fills, refusing without one. */
-private fun BytecodePatchContext.extensionStub(name: String): MutableMethod =
+private fun extensionStub(name: String): MutableMethod =
     mutableClassDefBy(FEED_VIDEO_ALONE).methods.singleOrNull {
         it.name == name && it.returnType == OBJECT && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT)

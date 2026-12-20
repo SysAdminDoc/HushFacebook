@@ -361,7 +361,7 @@ class KeepReelSpeedFixtureTest {
                 // As the patcher runs it, after the release guard it brings: the guard's answer stays
                 // first in the setter, and the hook after it reads the speed the player gets.
                 val guarded = PatchContexts.of(classes())
-                guarded.hookSpeedSetter(setter)
+                hookSpeedSetter(setter)
                 keepReelSpeedPatch.execute(guarded)
                 val chain = guarded.mutableClassDefBy(owner.type).methods.single {
                     it.name == setter.name && it.parameterTypes.map(CharSequence::toString) == listOf("F")

@@ -69,7 +69,7 @@ class ReelsTextSizeFixtureTest {
                 val stockMethods = themed.methods.map { "${it.name}${it.parameterTypes}${it.returnType}" }.sorted()
 
                 val context = PatchContexts.of((owners + themed + ExtensionDex.classDef(REELS_TEXT_SIZE)).distinctBy { it.type })
-                context.scaleReelsText()
+                scaleReelsText()
                 val patchedClass = context.mutableClassDefBy(themedType)
                 val added = patchedClass.methods.filter(::isGetResources)
                 assertEquals("$name: getResources() methods after the patch", 1, added.size)

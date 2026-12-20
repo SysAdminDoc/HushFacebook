@@ -5,10 +5,11 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.addressed
@@ -206,7 +207,7 @@ private fun switchesOnKind(method: Method, at: Int): Boolean {
 }
 
 /** The controller's lookup skips its query and its getter answers an empty list when the switch is on. */
-internal fun BytecodePatchContext.hideUpNext() {
+internal fun hideUpNext() {
     val controllers = classDefByStrings(UP_NEXT_QUERY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { upNextLookups(it.type, it.methods).isNotEmpty() }
@@ -228,7 +229,7 @@ internal fun BytecodePatchContext.hideUpNext() {
  * Where the setter is inlined, the code that holds it skips the store the way it does when the
  * room is already set.
  */
-private fun BytecodePatchContext.keepNoUpNextRoom() {
+private fun keepNoUpNextRoom() {
     val setters = mutableListOf<Pair<String, Method>>()
     val inlined = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(names = listOf(OVERLAID_ASPECT_RATIO)) { classDef ->
@@ -244,7 +245,7 @@ private fun BytecodePatchContext.keepNoUpNextRoom() {
     val method = mutableMethod(owner, holder)
     val guard = upNextRoomGuard(method)
         ?: throw PatchException("$PATCH: $owner->${holder.name} lost its Up next room read before it was hooked")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         guard.read,
         """
             invoke-static { }, $SKIP_UP_NEXT_ROOM
@@ -256,7 +257,7 @@ private fun BytecodePatchContext.keepNoUpNextRoom() {
 }
 
 /** The Shorts viewer's pill shower hides the container and returns for the two UP NEXT kinds when the switch is on (#375). */
-internal fun BytecodePatchContext.hideShortsUpNext() {
+internal fun hideShortsUpNext() {
     val owners = classDefByStrings(NEXT_PILL, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { upNextPillShowers(it.type, it.methods).isNotEmpty() }
@@ -272,7 +273,7 @@ internal fun BytecodePatchContext.hideShortsUpNext() {
     mutableMethod(owner.type, shower).returnVoidForPills(peek, next)
 }
 
-private fun BytecodePatchContext.mutableMethod(owner: String, method: Method): MutableMethod {
+private fun mutableMethod(owner: String, method: Method): MutableMethod {
     val params = method.parameterTypes.map(CharSequence::toString)
     return mutableClassDefBy(owner).methods.first {
         it.name == method.name && it.returnType == method.returnType && it.parameterTypes.map(CharSequence::toString) == params
@@ -286,7 +287,7 @@ private fun BytecodePatchContext.mutableMethod(owner: String, method: Method): M
  */
 private fun MutableMethod.returnVoidForPills(peek: Int, next: Int) {
     requireLocals(PATCH, 4)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             const v0, $peek
@@ -305,7 +306,7 @@ private fun MutableMethod.returnVoidForPills(peek: Int, next: Int) {
 /** Asks [hook] first thing and answers an empty list when it says so. v0 is free there, as in [returnVoidWhen]. */
 internal fun MutableMethod.returnEmptyListWhen(hook: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook

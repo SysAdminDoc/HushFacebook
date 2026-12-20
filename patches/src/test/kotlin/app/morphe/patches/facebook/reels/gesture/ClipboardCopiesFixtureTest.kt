@@ -160,7 +160,7 @@ class ClipboardCopiesFixtureTest {
                 }
 
                 val context = PatchContexts.of(writers.values + users.values + ExtensionDex.classDef(postTextSelect))
-                val popups = context.copyPopups(context.clipboardWriters())
+                val popups = copyPopups(clipboardWriters())
                 // Positive control: one of them is the hold on a post's text, the static answering a
                 // boolean that takes the held view first and reads the post as a GraphQLStory.
                 val holds = popups.filter { popup ->
@@ -174,7 +174,7 @@ class ClipboardCopiesFixtureTest {
                 assertEquals("$name: every copy shows the same popup", 1, shows.size)
 
                 val before = popups.groupBy { it.method.signature() }.mapValues { (_, sites) -> sites.first().method.code() }
-                context.guardCopyPopups(popups)
+                guardCopyPopups(popups)
                 for ((signature, sites) in popups.groupBy { it.method.signature() }) {
                     val method = sites.first().method
                     val code = before.getValue(signature)

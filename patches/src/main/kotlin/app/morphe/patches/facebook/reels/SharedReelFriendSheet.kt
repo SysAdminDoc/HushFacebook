@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -49,7 +50,7 @@ internal fun friendSheetRun(classDef: ClassDef): Method? {
 }
 
 /** The sheet's runnable asks the extension first thing and returns before it opens the sheet. */
-internal fun BytecodePatchContext.hideSharedReelFriendSheet() {
+internal fun hideSharedReelFriendSheet() {
     val owners = classDefByStrings(FRIEND_SHEET_SCREEN, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { friendSheetRun(it) != null }

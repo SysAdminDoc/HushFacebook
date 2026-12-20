@@ -4,11 +4,12 @@
  */
 package app.morphe.patches.facebook.reels.gesture
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -73,7 +74,7 @@ private fun Method.makes(call: (Instruction) -> Boolean) = implementation?.instr
  * classes make the real write, so they're left out. Refused when fewer than
  * [FEWEST_CLIPBOARD_WRITERS] turn up, since then the copies have moved somewhere this doesn't see.
  */
-internal fun BytecodePatchContext.clipboardWriters(): List<String> {
+internal fun clipboardWriters(): List<String> {
     val found = mutableListOf<String>()
     classDefForEachReferencing(names = listOf("setPrimaryClip")) { classDef ->
         if (!classDef.type.startsWith(EXTENSION_CLASSES) && classDef.methods.any { it.makes(::isClipboardWrite) }) found += classDef.type
@@ -85,7 +86,7 @@ internal fun BytecodePatchContext.clipboardWriters(): List<String> {
 }
 
 /** Sends every clipboard write in [writers] to [TEXT_COPY]. Answers how many calls it sent. */
-internal fun BytecodePatchContext.sendClipboardWrites(writers: List<String>): Int =
+internal fun sendClipboardWrites(writers: List<String>): Int =
     writers.sumOf { type ->
         mutableClassDefBy(type).methods.filter { it.makes(::isClipboardWrite) }.sumOf { it.sendCalls(::isClipboardWrite, TEXT_COPY) }
     }
@@ -102,7 +103,7 @@ internal class CopyPopup(val method: Method, val show: Int, val borrowed: Int)
  * that answered with an instance call taking nothing. Refused when none turns up. Read before
  * [sendClipboardWrites] changes the helpers.
  */
-internal fun BytecodePatchContext.copyPopups(writers: List<String>): List<CopyPopup> {
+internal fun copyPopups(writers: List<String>): List<CopyPopup> {
     val helpers = writers.flatMap { type ->
         classDefBy(type).methods.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.makes(::isClipboardWrite) }
     }.mapTo(mutableSetOf()) { it.signature() }
@@ -149,10 +150,10 @@ private fun popupShowAfter(code: List<Instruction>, copy: Int): Int? {
 }
 
 /** Puts the extension's check in front of each show in [popups], jumping past the show on a yes. */
-internal fun BytecodePatchContext.guardCopyPopups(popups: List<CopyPopup>) {
+internal fun guardCopyPopups(popups: List<CopyPopup>) {
     for (popup in popups.sortedByDescending { it.show }) {
         mutableClassDefBy(popup.method.definingClass).findMutableMethodOf(popup.method).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 popup.show,
                 """
                     invoke-static { }, $DROPS_POPUP

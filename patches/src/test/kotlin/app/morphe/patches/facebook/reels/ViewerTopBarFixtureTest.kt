@@ -35,7 +35,7 @@ class ViewerTopBarFixtureTest {
                 assertEquals("$name: the top bar's id isn't an id resource", 0x7f0a, id ushr 16)
 
                 val context = PatchContexts.of(listOf(screen!!, ExtensionDex.classDef(VIEWER_TOP_BAR)))
-                context.hideViewerTopButtons()
+                hideViewerTopButtons()
                 val stub = context.mutableClassDefBy(VIEWER_TOP_BAR).methods.single { it.name == "barId" }
                 val load = stub.implementation!!.instructions.first() as NarrowLiteralInstruction
                 assertEquals("$name: barId() doesn't answer the bar's id", id, load.narrowLiteral)

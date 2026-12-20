@@ -80,8 +80,8 @@ class OriginalAudioFixtureTest {
                 assertTrue("$name: nothing checks the getter's answer against \"device\"", askers.isNotEmpty())
 
                 val context = PatchContexts.of(listOf(controller, holder))
-                context.hookOriginalAudio()
-                context.hookOriginalAudio()
+                hookOriginalAudio()
+                hookOriginalAudio()
                 val patched = context.mutableClassDefBy(holder.type).methods
                     .single { it.name == getter.name && it.parameterTypes.isEmpty() }.code()
                 assertEquals("$name: two instructions, once", code.size + 2, patched.size)
@@ -131,8 +131,8 @@ class OriginalAudioFixtureTest {
                     assertTrue("$name: the parser has no dub role",
                         stock.any { it.opcode == Opcode.CONST_16 && (it as NarrowLiteralInstruction).narrowLiteral == DUB_ROLE })
 
-                    context.hookOriginalAudioTracks()
-                    context.hookOriginalAudioTracks()
+                    hookOriginalAudioTracks()
+                    hookOriginalAudioTracks()
                     val patched = parser.code()
                     assertEquals("$name: two instructions a read, once", stock.size + 6, patched.size)
                     val reads = audioTrackReads(parser)

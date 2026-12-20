@@ -5,13 +5,16 @@
 package app.morphe.patches.facebook.reels.order
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -40,7 +43,7 @@ val newestReelsFirstPatch = patch(
     dependsOn(settingsPatch, profileReelsSortPatch, profileReelsButtonsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("newestReelsFirst")
 
         val reranks = classDefByStrings(RANKER_TAG, StringComparisonType.EQUALS).flatMap { owner ->

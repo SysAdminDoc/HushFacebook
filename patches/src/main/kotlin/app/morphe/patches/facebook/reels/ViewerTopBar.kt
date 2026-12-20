@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.facebook.reels
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -75,7 +76,7 @@ internal fun pipChromeVisibility(screen: ClassDef?): Method {
 }
 
 /** The extension's id stub answers the player's top bar id, so it can find the bar after each layout. */
-internal fun BytecodePatchContext.hideViewerTopButtons() {
+internal fun hideViewerTopButtons() {
     val id = topBarId(pipChromeVisibility(classDefByOrNull(IMMERSIVE_ACTIVITY)))
     mutableClassDefBy(VIEWER_TOP_BAR).methods.single {
         it.name == "barId" && it.parameterTypes.isEmpty() && it.returnType == "I"
