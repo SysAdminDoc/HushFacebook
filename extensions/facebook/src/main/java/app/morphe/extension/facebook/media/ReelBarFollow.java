@@ -28,6 +28,7 @@ import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.Setting;
 
 /**
  * Lets a kept reel bar and its time travel with the reel while a finger drags the reel away (#120).
@@ -139,7 +140,7 @@ final class ReelBarFollow {
     static void updated(@Nullable View label) {
         try {
             if (label == null || follows.containsKey(label) || noReels.contains(label)) return;
-            if (!lifts() || !label.isAttachedToWindow()) return;
+            if (!label.isAttachedToWindow() || !lifts(label)) return;
             start(label);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
@@ -174,9 +175,10 @@ final class ReelBarFollow {
         return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get();
     }
 
-    /** Whether the line is kept clear of the tab bar: with the bar kept, or with pages run under the tabs (#412). */
-    private static boolean lifts() {
-        return keeps() || TranslucentBars.stretchesPages();
+    /** A tablet's paused seek target can also reach into plain tabs on 590. */
+    private static boolean lifts(View label) {
+        return keeps() || TranslucentBars.stretchesPages() || (Utils.settingsReady() && !Setting.isPaused()
+                && label.getResources().getConfiguration().smallestScreenWidthDp >= 600);
     }
 
     /** Walks up from the label to the view with a list of reels beside it, the one to move. */
@@ -428,7 +430,7 @@ final class ReelBarFollow {
                 return;
             }
             int follow = keeps() ? offsetIn(pager) : 0;
-            boolean lifting = lifts();
+            boolean lifting = lifts(label);
             int tabTop = lifting ? tabTop(label) : Integer.MAX_VALUE;
             boolean tabletTabs = tabTop != Integer.MAX_VALUE
                     && label.getResources().getConfiguration().smallestScreenWidthDp >= 600;
@@ -464,7 +466,7 @@ final class ReelBarFollow {
                 page = null;
                 for (int i = 0; i < pager.getChildCount(); i++) {
                     View child = pager.getChildAt(i);
-                    if (Math.abs(child.getTop()) <= 1 && isPage(child, pager)) {
+                    if (Math.abs(pageOffset(child, pager)) <= 1 && isPage(child, pager)) {
                         page = child;
                         break;
                     }
@@ -532,6 +534,11 @@ final class ReelBarFollow {
             return tabTop;
         }
 
+        /** Rows start below the list's top padding, including while their height catches up. */
+        private static int pageOffset(View page, ViewGroup pager) {
+            return page.getTop() - pager.getPaddingTop();
+        }
+
         /** How far the page the bar belongs to is from its place, and 0 once a reel has settled. */
         private int offsetIn(ViewGroup pager) {
             View followed = heldPage == null ? null : heldPage.get();
@@ -540,7 +547,7 @@ final class ReelBarFollow {
             for (int index = 0; index < pager.getChildCount(); index++) {
                 View child = pager.getChildAt(index);
                 if (!isPage(child, pager)) continue;
-                if (child.getTop() == 0) {
+                if (Math.abs(pageOffset(child, pager)) <= 1) {
                     heldPage = new WeakReference<>(child);
                     handed = false;
                     settledOn(child);
@@ -550,7 +557,7 @@ final class ReelBarFollow {
                     followedThere = true;
                     if (handed) continue;
                 }
-                if (nearest == null || Math.abs(child.getTop()) < Math.abs(nearest.getTop())) nearest = child;
+                if (nearest == null || Math.abs(pageOffset(child, pager)) < Math.abs(pageOffset(nearest, pager))) nearest = child;
             }
             if (handed || !followedThere) {
                 if (nearest != null) {
@@ -561,7 +568,7 @@ final class ReelBarFollow {
                     return 0;
                 }
             }
-            return followed == null ? 0 : followed.getTop();
+            return followed == null ? 0 : pageOffset(followed, pager);
         }
 
         /**
@@ -599,7 +606,7 @@ final class ReelBarFollow {
             takes++;
             View settled = settledPage == null ? null : settledPage.get();
             ViewGroup pager = heldPager.get();
-            if (settled != null && pager != null && settled.getParent() == pager && settled.getTop() == 0) own(settled);
+            if (settled != null && pager != null && settled.getParent() == pager && Math.abs(pageOffset(settled, pager)) <= 1) own(settled);
         }
 
         /**
@@ -614,7 +621,7 @@ final class ReelBarFollow {
                 ViewGroup pager = heldPager.get();
                 if (stopped || page == null || label == null || pager == null || follows.get(label) != this || !keeps()) return;
                 View settled = settledPage == null ? null : settledPage.get();
-                if (settled != page || page.getParent() != pager || page.getTop() != 0) return;
+                if (settled != page || page.getParent() != pager || Math.abs(pageOffset(page, pager)) > 1) return;
                 if (takes != takesSeen) {
                     own(page);
                     return;

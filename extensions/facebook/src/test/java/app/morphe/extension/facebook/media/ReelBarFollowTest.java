@@ -377,6 +377,53 @@ public class ReelBarFollowTest {
         assertEquals("More already clears the bar", 0f, details.getTranslationY(), 0f);
     }
 
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void aPausedTabletWithPlainTabsStartsWithRoomForTheSeekBar() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        SeekBar target = tabletBar(1453);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        frame();
+        assertEquals("Pause gives the native bar back", 0f, host.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void theTopPaddingIsNotPartOfTheSwipe() {
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), null);
+        pager.setPadding(0, 60, 0, 0);
+        leaving.layout(0, 60, 1080, PAGE_HEIGHT);
+        coming.layout(0, PAGE_HEIGHT, 1080, 2 * PAGE_HEIGHT - 60);
+        FrameLayout details = new FrameLayout(activity);
+        place(leaving, details, 0, 0, 1080, PAGE_HEIGHT - 60);
+        place(leaving, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT - 60);
+        Button speaker = new Button(activity);
+        place(details, speaker, 896, 1265, 984, 1353);
+        Button more = new Button(activity);
+        place(details, more, 984, 1225, 1080, 1279);
+        SeekBar target = tabletBar(1453);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        assertEquals(topOnScreen(target) - 8, bottomOnScreen(speaker));
+        // The first layout kept the old row height. Now Facebook refits both rows inside the padding.
+        leaving.layout(0, 60, 1080, PAGE_HEIGHT);
+        coming.layout(0, PAGE_HEIGHT, 1080, 2 * PAGE_HEIGHT - 60);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        drag(-200);
+        assertEquals(topOnScreen(tabBar) - 200, bottomOnScreen(target));
+        drag(200);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        assertEquals(topOnScreen(target) - 8, bottomOnScreen(speaker));
+    }
+
     /** On 590 the 56 px SeekBar starts at the top of a 72 px row that ends 24 px under the tabs. */
     private SeekBar tabletBar(int tabTop) {
         plugin.removeView(label);
