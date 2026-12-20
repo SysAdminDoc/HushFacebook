@@ -313,8 +313,11 @@ public final class AppIcon {
                 } catch (IllegalArgumentException gone) {
                     continue; // The task closed since Android listed it.
                 }
-                if (info == null || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.id) != id
-                        || !activity.getComponentName().equals(info.topActivity)) continue;
+                if (info == null || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.id) != id) continue;
+                // The launch intent can name an alias while Android lists its target on top.
+                ComponentName top = info.topActivity;
+                if (top == null || (!top.equals(activity.getComponentName())
+                        && !top.equals(new ComponentName(activity, activity.getClass())))) return;
                 ActivityManager.TaskDescription card = info.taskDescription;
                 if (card == null) return;
                 activity.setTaskDescription(new ActivityManager.TaskDescription(card.getLabel(), icon, card.getPrimaryColor()));

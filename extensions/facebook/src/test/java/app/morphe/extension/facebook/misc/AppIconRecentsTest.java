@@ -147,6 +147,11 @@ public class AppIconRecentsTest {
 
     public static final class CardActivity extends Activity {
         TaskDescription card;
+        ComponentName launchedAs;
+
+        @Override public ComponentName getComponentName() {
+            return launchedAs == null ? super.getComponentName() : launchedAs;
+        }
 
         @Override public void setTaskDescription(TaskDescription description) {
             card = description;
@@ -183,6 +188,30 @@ public class AppIconRecentsTest {
             assertEquals("the existing task still has the old icon", Color.BLUE, middle(activity.card.getIcon()));
             assertEquals("Hush Book", activity.card.getLabel());
             assertEquals(Color.MAGENTA, activity.card.getPrimaryColor());
+        }
+    }
+
+    /** The launch intent names the alias, but Android can list the activity it points to on top. */
+    @Test @SuppressWarnings("deprecation")
+    public void theLauncherAliasAndItsTargetAreTheSameScreen() throws Exception {
+        Settings.APP_ICON_IN_RECENTS.save(true);
+        try (ActivityController<CardActivity> controller = Robolectric.buildActivity(CardActivity.class).setup()) {
+            CardActivity activity = controller.get();
+            activity.launchedAs = entry;
+            openTask(activity).topActivity = new ComponentName(activity, CardActivity.class);
+            leaveWithNewIcon(activity);
+            assertEquals("the task reports the alias target", Color.BLUE, middle(activity.card.getIcon()));
+        }
+    }
+
+    @Test public void anotherScreenOnTopOfTheSameTaskKeepsItsOwnCard() throws Exception {
+        Settings.APP_ICON_IN_RECENTS.save(true);
+        try (ActivityController<CardActivity> controller = Robolectric.buildActivity(CardActivity.class).setup()) {
+            CardActivity activity = controller.get();
+            ActivityManager.RecentTaskInfo task = openTask(activity);
+            task.topActivity = new ComponentName(activity, Activity.class);
+            leaveWithNewIcon(activity);
+            assertSame(task.taskDescription, activity.card);
         }
     }
 
