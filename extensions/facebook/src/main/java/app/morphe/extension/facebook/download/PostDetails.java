@@ -292,6 +292,12 @@ public final class PostDetails {
         return kept instanceof List ? (List<?>) kept : trees(model, field);
     }
 
+    /** The GraphQL id on a story or its media, including a copy held only in the model cache. */
+    public static String cachedId(Object model) {
+        Object kept = fromCache(model, ID);
+        return kept instanceof String ? (String) kept : string(model, ID);
+    }
+
     /** The whole number in [model]'s [field], read like {@link #cachedTree}, or -1 as {@link #count}. */
     public static long cachedCount(Object model, int field) {
         Object kept = fromCache(model, field);
