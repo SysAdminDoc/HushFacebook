@@ -6,9 +6,9 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
-* You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. There’s also a shortcut to your story archive. (#635, #564)
+* You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. There's also a shortcut to your story archive. (#635, #564)
 * Turn on Local profile badge under News feed for a blue check beside your name. Only you see it on this phone. It doesn't verify your account. (#280)
-* With debug logging on, reports count group feed and grid requests handed to Facebook’s network service. The count doesn’t tell you who saw a post.
+* With debug logging on, reports count group feed and grid requests handed to Facebook's network service. The count doesn't tell you who saw a post.
 * In Facebook Lite, double tap either side of a video to skip back or ahead. Short videos get a seek bar too. (#92, #451, D#619)
 * Lite can save a video with a direct MP4 link. Hold the left third of the video and tap Download video. (#92, #451, D#619)
 * Turn on Keep story order under Stories to stop new arrivals from pushing the stories you were about to open off to the right. Pull to refresh Home for a fresh order. (#715)
@@ -74,6 +74,9 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* A Reel you tap in a group album can play even when it falls below your minimum view or comment count. The filters still apply as you swipe. (#715)
+* Hide hashtags in reel captions now catches a row of tags right after a dot or bullet. (#594)
+* A warning from Facebook now lowers the daily limit even if you already started another countdown to delete posts. (#635)
 * On a tablet held sideways, the first portrait reel now fits the screen like the next one. (#531)
 * Sent request warnings fit on narrow screens in seven more languages. (#746)
 * Stop now works before the first post is deleted. The daily limit tops out at 50 and drops to 25 if Facebook refuses a deletion. (#635)
