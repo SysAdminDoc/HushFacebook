@@ -391,6 +391,8 @@ final class ReelBarFollow {
         private final int[] at = new int[2];
         /** A footer that needs room for the kept bar. */
         private final ReelDetailsLift footer = ReelDetailsLift.footerRoom();
+        /** The caption and sidebar can move independently of the tablet seek target's lift. */
+        private final ReelDetailsLift columns = ReelDetailsLift.footerRoom();
         /** The page whose reel the scrubber holds, as far as the takes seen tell, and the page last settled on screen (#738). */
         @Nullable
         private WeakReference<View> ownPage;
@@ -470,6 +472,7 @@ final class ReelBarFollow {
             boolean kept = keeps();
             if (!kept && !tabletTabs) {
                 footer.giveBack();
+                columns.giveBack();
                 return;
             }
             boolean barless = kept && noBar.contains(label);
@@ -485,18 +488,30 @@ final class ReelBarFollow {
                     }
                 }
             }
-            if (page == null || (!barless && !tabletTabs) || bar == null || !bar.isShown()) {
+            if (page == null || bar == null || !bar.isShown()) {
                 footer.room(page, 0, 0);
+                columns.giveBack();
                 return;
             }
-            bar.getLocationInWindow(at);
-            int top = at[1];
-            int bottom = at[1] + bar.getHeight();
-            if (barless && ProgressBar.showsTime()) {
-                label.getLocationInWindow(at);
-                top = Math.min(top, at[1]);
+            if (barless || tabletTabs) {
+                bar.getLocationInWindow(at);
+                int top = at[1];
+                int bottom = at[1] + bar.getHeight();
+                if (barless && ProgressBar.showsTime()) {
+                    label.getLocationInWindow(at);
+                    top = Math.min(top, at[1]);
+                }
+                footer.room(page, top, bottom - top);
+            } else {
+                footer.room(page, 0, 0);
             }
-            footer.room(page, top, bottom - top);
+            if (kept && !barless && ProgressBar.showsTime() && label.isShown() && !Settings.REEL_BUTTON_ROW.get()
+                    && !bar.isPressed() && !touchTarget(bar).isPressed()) {
+                label.getLocationInWindow(at);
+                columns.alignColumns(page, at[1]);
+            } else {
+                columns.giveBack();
+            }
         }
 
         private int tabTop(View label) {
@@ -653,6 +668,7 @@ final class ReelBarFollow {
             if (mover != null && applied != 0) mover.setTranslationY(mover.getTranslationY() - applied);
             applied = 0;
             footer.giveBack();
+            columns.giveBack();
             if (tree.isAlive()) {
                 tree.removeOnPreDrawListener(this);
                 tree.removeOnGlobalLayoutListener(this);

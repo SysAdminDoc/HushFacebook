@@ -843,6 +843,113 @@ public class ReelBarFollowTest {
     }
 
     @Test
+    public void aLongReelsCaptionSitsJustAboveTheKeptTimeExceptWhileSeeking() {
+        FooterColumns footer = new FooterColumns(97, 1921, 1936, 1979);
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+        assertTrue(bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
+        frame();
+        assertEquals("no drift", gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+
+        line.setPressed(true);
+        label.setVisibility(View.INVISIBLE);
+        frame();
+        assertEquals("leave room for the preview", 58, topOnScreen(label) - bottomOnScreen(footer.caption));
+        line.setPressed(false);
+        label.setVisibility(View.VISIBLE);
+        frame();
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        frame();
+        assertEquals(58, topOnScreen(label) - bottomOnScreen(footer.caption));
+    }
+
+    @Test
+    public void theLastLineHangingBelowTheColumnAlsoClearsTheTime() {
+        FooterColumns footer = new FooterColumns(116, 1930, 1945, 1970);
+        // The 184 px column on 590 holds a block that extends 17 px beyond either end.
+        footer.caption.layout(0, -17, 945, 201);
+        frame();
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+
+        SeekBar seek = new SeekBar(activity);
+        place(line, seek, 0, 3, 1080, 81);
+        seek.layout(0, 3, 1080, 81);
+        seek.setPressed(true);
+        frame();
+        assertEquals("the thumb is held before the time disappears", 40 - 17,
+                topOnScreen(label) - bottomOnScreen(footer.caption));
+    }
+
+    @Test
+    public void aHorizontalButtonRowKeepsControlOfBothColumns() {
+        FooterColumns footer = new FooterColumns(16, 1956, 1937, 1996);
+        Settings.REEL_BUTTON_ROW.save(true);
+        try {
+            frame();
+            assertEquals(19, bottomOnScreen(footer.more) - topOnScreen(footer.speaker));
+            assertEquals(40, topOnScreen(label) - bottomOnScreen(footer.caption));
+        } finally {
+            Settings.REEL_BUTTON_ROW.resetToDefault();
+        }
+    }
+
+    @Test
+    public void aShortReelsMoreButtonClearsTheCornerSpeakerWithoutRaisingTheCaption() {
+        FooterColumns footer = new FooterColumns(16, 1956, 1937, 1996);
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        assertTrue("More must not cover Unmute", bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
+        assertEquals("keep the speaker fixed", 1937 - 75, topOnScreen(footer.speaker) - topOnScreen(screen));
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        frame();
+        assertEquals(19, bottomOnScreen(footer.more) - topOnScreen(footer.speaker));
+        assertEquals(40, topOnScreen(label) - bottomOnScreen(footer.caption));
+    }
+
+    /** S22 on 590 (#690). Both columns end together, with a separate speaker below the sidebar. */
+    private final class FooterColumns {
+        final TextView caption = new TextView(activity);
+        final Button more = new Button(activity);
+        final Button speaker = new Button(activity);
+
+        FooterColumns(int seconds, int end, int speakerTop, int timeTop) {
+            Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+            addTabBar(PAGE_HEIGHT);
+            int origin = 75;
+            int bottom = end - origin;
+            FrameLayout row = new FrameLayout(activity);
+            place(coming, row, 0, 0, 1080, PAGE_HEIGHT);
+            place(row, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT);
+            FrameLayout details = new FrameLayout(activity);
+            place(row, details, 0, 0, 1080, PAGE_HEIGHT);
+            FrameLayout columns = new FrameLayout(activity);
+            place(details, columns, 0, 0, 1080, 1914);
+            FrameLayout left = new FrameLayout(activity);
+            place(columns, left, 0, bottom - 184, 945, bottom);
+            caption.setText("Caption");
+            place(left, caption, 34, 143, 900, 184);
+            FrameLayout right = new FrameLayout(activity);
+            place(columns, right, 945, bottom - 944, 1080, bottom);
+            place(right, new Button(activity), 0, 0, 135, 172);
+            place(right, more, 0, 868, 135, 944);
+            place(details, speaker, 950, speakerTop - origin, 1074, speakerTop - origin + 124);
+            layOut();
+            label.layout(0, timeTop - origin - host.getTop(), 291, 1080);
+            ReelBarFollow.updated(label);
+            frame();
+            drag(-1200);
+            ProgressBar.hasBar(true, seconds * 1000);
+            ProgressBar.nextReel(label, line);
+            label.setVisibility(View.VISIBLE);
+            drag(-(PAGE_HEIGHT - 1200));
+        }
+    }
+
+    @Test
     public void aReelWithABarOfItsOwnKeepsItsFooterWhereFacebookPutsIt() {
         View caption = footerIn(coming);
         ReelBarFollow.updated(label);
