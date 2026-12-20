@@ -7,7 +7,7 @@ package app.morphe
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.loadPatchesFromJar
 import app.morphe.patcher.patch.patch
-import app.morphe.util.executeBytecode
+import app.morphe.util.executeResources
 import java.io.File
 import java.nio.file.Files
 import java.util.jar.JarEntry
@@ -27,7 +27,7 @@ class PatchDiagnosticsTest {
     @Test
     fun `a patch body that throws points at its own file and line`() {
         val line = Throwable().stackTrace[0].lineNumber + 1
-        val probe = patch { executeBytecode { throw Marker() } }
+        val probe = patch { executeResources { throw Marker() } }
         val thrown = runCatching { probe.execute(PatchContexts.of(emptyList())) }.exceptionOrNull()
         val marker = generateSequence(thrown) { it.cause }.filterIsInstance<Marker>().firstOrNull()
         assertTrue("the body never threw (got $thrown)", marker != null)

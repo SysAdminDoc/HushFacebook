@@ -193,7 +193,7 @@ class PatchScanFixtureTest {
         assertEquals("${bundle.name}: duplicate class definitions", classes.size, classes.map { it.type }.toSet().size)
         val context = PatchContexts.of(classes)
         val started = System.nanoTime()
-        val index = checkNotNull(ReferenceIndex.of(context))
+        val index = checkNotNull(ReferenceIndex.current())
         val indexMillis = (System.nanoTime() - started) / 1_000_000
         val baseline = fullCensus(classes)
         assertTrue("${bundle.name}: colour calls", baseline.colours.isNotEmpty())
@@ -244,7 +244,7 @@ class PatchScanFixtureTest {
         unlockPhotoSave()
         assertPhotoOutput(context, baseline)
         // Keep the original index strongly reachable through all measurements and late mutations.
-        assertSame("${bundle.name}: one retained index", index, ReferenceIndex.of(context))
+        assertSame("${bundle.name}: one retained index", index, ReferenceIndex.current())
         println("${bundle.name}: $dexFiles DEX, ${classes.size} full-scan classes; initial index ${index.size} classes in ${indexMillis}ms")
         println("${bundle.name}: colour candidates AMOLED=$amoledClasses MaterialYou=$youClasses afterAMOLED=$afterAmoledClasses; " +
             "photo old=$oldPhotoClasses gates=$gateClasses actions=$actionClasses; Bloks logging=$loggingClasses")

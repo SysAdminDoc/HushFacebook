@@ -4,18 +4,19 @@
  */
 package app.morphe.patches.facebook.font
 
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -33,7 +34,6 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
-import app.morphe.util.patchingBytecode
 import app.morphe.util.superclassChain
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
@@ -109,7 +109,7 @@ internal class FontSites(
     val textViews: Set<String>,
 )
 
-private val fontSiteScans = WeakHashMap<BytecodePatchContext, FontSites>()
+private val fontSiteScans = WeakHashMap<PackageMetadata, FontSites>()
 
 /**
  * The classes [hookDefaultTypefaces], [hookTextLayouts], [hookLineHeights] and [hookTextViews] go
@@ -118,7 +118,7 @@ private val fontSiteScans = WeakHashMap<BytecodePatchContext, FontSites>()
  * another looks for, so a walk made as the first of them starts finds what each would have found on
  * its own. Once per patch run.
  */
-internal fun fontSites(): FontSites = fontSiteScans.getOrPut(patchingBytecode) {
+internal fun fontSites(): FontSites = fontSiteScans.getOrPut(packageMetadata) {
     val defaults = mutableSetOf<String>()
     val layouts = mutableSetOf<String>()
     val lineHeights = mutableSetOf<String>()

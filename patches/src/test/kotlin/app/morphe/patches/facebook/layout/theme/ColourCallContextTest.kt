@@ -43,7 +43,7 @@ class ColourCallContextTest {
             val caller = type("Lfixture/Caller;", read)
             val extension = type("Lapp/morphe/extension/facebook/fixture/Caller;", read)
             val app = PatchContexts.of(listOf(caller, extension))
-            assertNotNull(ReferenceIndex.of(app))
+            assertNotNull(ReferenceIndex.current())
             if (amoled) assertEquals(1, rerouteColourCalls(AMOLED_COLOUR_CALLS).getValue(CONTEXT_GET_COLOR))
             val counts = rerouteColourCalls(YOU_COLOUR_CALLS)
             val key = if (amoled) AMOLED_COLOUR_CALLS.getValue(CONTEXT_GET_COLOR) else CONTEXT_GET_COLOR
@@ -62,17 +62,17 @@ class ColourCallContextTest {
             for (eviction in listOf("kept", "rebuilt", "full walk")) {
                 val negative = type("Lfixture/Negative;", "return-void")
                 val app = PatchContexts.of(listOf(negative))
-                assertNotNull(ReferenceIndex.of(app))
+                assertNotNull(ReferenceIndex.current())
                 app.mutableClassDefBy(negative.type).methods.add(method(negative.type, "added", read))
                 val added = type("Lfixture/Added;", read)
                 val pool = BytecodePatchContext::class.java.getMethod("getPatchClasses\$morphe_patcher").invoke(app)
                 pool.javaClass.getMethod("addClass\$morphe_patcher", ClassDef::class.java).invoke(pool, added)
-                if (eviction != "kept") ReferenceIndex.drop(app)
+                if (eviction != "kept") ReferenceIndex.drop()
                 ReferenceIndex.hasRoom = { eviction == "rebuilt" }
                 val counts = rerouteColourCalls(YOU_COLOUR_CALLS)
                 // With no room now, only an index the walk itself built or kept is there to answer.
                 ReferenceIndex.hasRoom = { false }
-                assertEquals(eviction, eviction == "full walk", ReferenceIndex.of(app) == null)
+                assertEquals(eviction, eviction == "full walk", ReferenceIndex.current() == null)
                 assertEquals(eviction, 2, counts.getValue(CONTEXT_GET_COLOR))
                 for (owner in listOf(negative.type, added.type)) {
                     assertEquals(listOf(YOU_COLOUR_CALLS.getValue(CONTEXT_GET_COLOR)), app.references(owner))

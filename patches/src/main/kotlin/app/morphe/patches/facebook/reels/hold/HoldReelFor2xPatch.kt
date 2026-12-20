@@ -4,17 +4,18 @@
  */
 package app.morphe.patches.facebook.reels.hold
 
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -35,7 +36,6 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
-import app.morphe.util.patchingBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -51,7 +51,7 @@ internal const val PATCH = "Hold a reel for 2x"
  * What [reelLiftGuardPatch] found in each patching run, for Hold a reel for 2x, which runs after it
  * and can't find the release listeners again once their flags are hooked.
  */
-private val foundAnchors = WeakHashMap<BytecodePatchContext, ReelHoldAnchors>()
+private val foundAnchors = WeakHashMap<PackageMetadata, ReelHoldAnchors>()
 
 /**
  * The hooks Hold a reel for 2x and Keep the reel speed share, put in once whichever is picked: every
@@ -69,7 +69,7 @@ internal val reelLiftGuardPatch = patch {
 
     execute {
         val anchors = findReelHoldAnchors()
-        synchronized(foundAnchors) { foundAnchors[patchingBytecode] = anchors }
+        synchronized(foundAnchors) { foundAnchors[packageMetadata] = anchors }
         applyReelLiftGuard(anchors)
     }
 }
@@ -118,7 +118,7 @@ val holdReelFor2xPatch = patch(
 
     execute {
         // The guard found every anchor, and checked every flag call's answer, before anything changed.
-        val anchors = synchronized(foundAnchors) { foundAnchors[patchingBytecode] }
+        val anchors = synchronized(foundAnchors) { foundAnchors[packageMetadata] }
             ?: refuse("the release guard it depends on didn't run first")
         val feed = findFeedVideoAnchors(anchors)
         applyReelHoldAnchors(anchors)

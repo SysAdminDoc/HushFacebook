@@ -27,6 +27,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -93,8 +94,21 @@ class ReferenceIndexTest {
             order.filter { it in setOf(calls.type, holds.type, arrays.type, declares.type) },
             context.reached(types = listOf(target) + (1..6).map { "Lfixture/Absent$it;" }, strings = listOf("needle")),
         )
-        assertNotNull(ReferenceIndex.of(context))
-        assertSame(ReferenceIndex.of(context), ReferenceIndex.of(context))
+        assertNotNull(ReferenceIndex.current())
+        assertSame(ReferenceIndex.current(), ReferenceIndex.current())
+    }
+
+    @Test
+    fun `two APKs with the same package and version keep separate indexes`() {
+        val first = PatchContexts.of(listOf(holds))
+        val index = requireNotNull(ReferenceIndex.current())
+        val second = PatchContexts.of(listOf(reads))
+        assertNotSame(index, requireNotNull(ReferenceIndex.current()))
+        assertEquals(listOf(reads.type), second.reached(names = listOf("wanted")))
+        PatchContexts.within(first) {
+            assertSame(index, ReferenceIndex.current())
+            assertEquals(listOf(holds.type), reached(strings = listOf("needle")))
+        }
     }
 
     @Test
@@ -152,9 +166,9 @@ class ReferenceIndexTest {
             }
             scan()
             ReferenceIndex.hasRoom = { false }
-            ReferenceIndex.drop(context)
+            ReferenceIndex.drop()
             val found = scan()
-            assertNull(ReferenceIndex.of(context))
+            assertNull(ReferenceIndex.current())
             val view = found.methods.single()
             owner.findMutableMethodOf(view).addInstructionsWithLabels(0, "nop")
             assertEquals(3, view.implementation!!.instructions.count())
@@ -172,12 +186,12 @@ class ReferenceIndexTest {
             val context = PatchContexts.of(all)
             assertEquals(listOf(holds.type), context.reached(strings = listOf("needle")))
             repeat(2) {
-                ReferenceIndex.drop(context)
+                ReferenceIndex.drop()
                 assertEquals(listOf(holds.type), context.reached(strings = listOf("needle")))
             }
-            ReferenceIndex.drop(context)
+            ReferenceIndex.drop()
             assertEquals(context.allTypes(), context.reached(strings = listOf("needle")))
-            assertNull(ReferenceIndex.of(context))
+            assertNull(ReferenceIndex.current())
         } finally {
             ReferenceIndex.hasRoom = hasRoom
         }
@@ -190,9 +204,9 @@ class ReferenceIndexTest {
             val context = PatchContexts.of(all)
             ReferenceIndex.hasRoom = { false }
             assertEquals(listOf(holds.type), context.reached(strings = listOf("needle")))
-            ReferenceIndex.drop(context)
+            ReferenceIndex.drop()
             assertEquals(context.allTypes(), context.reached(strings = listOf("needle")))
-            assertNull(ReferenceIndex.of(context))
+            assertNull(ReferenceIndex.current())
             ReferenceIndex.hasRoom = { true }
             assertEquals(listOf(holds.type), context.reached(strings = listOf("needle")))
         } finally {

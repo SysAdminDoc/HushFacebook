@@ -4,8 +4,9 @@
  */
 package app.morphe.util
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -71,15 +72,15 @@ internal class ReferenceIndex private constructor(
     private val changedKeys by lazy { KeyBuffer() }
 
     /**
-     * Hands [block] each class of [context] that may name one of [wanted], in classDefForEach's
+     * Hands [block] each class in the current APK that may name one of [wanted], in classDefForEach's
      * order. A class a patch changed or added goes to it when what it names now may name one,
      * and always when the patcher can't say whether it changed since that was read.
      */
-    fun forEachNaming(context: BytecodePatchContext, wanted: CharArray, block: (ClassDef) -> Unit) {
+    fun forEachNaming(wanted: CharArray, block: (ClassDef) -> Unit) {
         // A run is about 35 keys, so past a few wanted keys one pass over it beats a search for each.
         val bits = if (wanted.size > FEW_WANTED) LongArray(1 shl 10).also { bits -> wanted.forEach { bits.mark(it) } } else null
         var next = 0
-        context.classDefForEach { classDef ->
+        classDefForEach { classDef ->
             val at = find(classDef, next)
             // A class the index doesn't hold usually stands where one it held did, changed by a patch.
             next = if (at < 0) next + 1 else at + 1
@@ -138,21 +139,22 @@ internal class ReferenceIndex private constructor(
 
     internal companion object {
         /**
-         * The index of [context], built on the first walk. Null once memory pressure took it back
+         * The index for this APK, built on the first walk. Null once memory pressure took it back
          * while the heap has no room to build it again, and for good once the last of its
          * [MAX_BUILDS] builds was taken back too.
          */
-        fun of(context: BytecodePatchContext): ReferenceIndex? {
-            val held = indexes[context]
+        fun current(): ReferenceIndex? {
+            val apk = packageMetadata
+            val held = indexes[apk]
             held?.index?.get()?.let { return it }
             val builds = held?.builds ?: 0
             if (builds == MAX_BUILDS || builds > 0 && !hasRoom()) return null
-            return build(context).also { indexes[context] = Held(SoftReference(it), builds + 1) }
+            return build().also { indexes[apk] = Held(SoftReference(it), builds + 1) }
         }
 
-        /** Lets the index of [context] go, the way memory pressure does. */
-        fun drop(context: BytecodePatchContext) {
-            indexes[context]?.index?.clear()
+        /** Lets the current index go, the way memory pressure does. */
+        fun drop() {
+            indexes[packageMetadata]?.index?.clear()
         }
 
         /** Whether the heap has room to build the index again: a third of it free, garbage counted as used. */
@@ -166,7 +168,8 @@ internal class ReferenceIndex private constructor(
         // took it back that way at 768 MB on Facebook 585, and every walk after read every class
         // (#216). So a walk builds it again, at most twice, but only with room: a second build with
         // the heap at its fullest ran out of memory at 600 MB where the patch without an index fits.
-        private val indexes = WeakHashMap<BytecodePatchContext, Held>()
+        // Patcher 2.9 keeps one PackageMetadata instance per APK and compares it by identity.
+        private val indexes = WeakHashMap<PackageMetadata, Held>()
 
         private class Held(val index: SoftReference<ReferenceIndex>, val builds: Int)
 
@@ -176,9 +179,9 @@ internal class ReferenceIndex private constructor(
          * immutable classes are read, which nothing changes, and every thread is done before the
          * index is handed out.
          */
-        private fun build(context: BytecodePatchContext): ReferenceIndex {
+        private fun build(): ReferenceIndex {
             val all = ArrayList<ClassDef>()
-            context.classDefForEach { all += it }
+            classDefForEach { all += it }
             val count = all.size
             val classes = arrayOfNulls<ClassDef>(count)
             val starts = IntArray(count)
@@ -343,10 +346,9 @@ internal fun classDefForEachReferencing(
     block: (ClassDef) -> Unit,
 ) {
     val wanted = wantedKeys(types, names, strings)
-    val context = patchingBytecode
     val scan = { candidate: ClassDef -> block(candidate.forScan()) }
-    val index = ReferenceIndex.of(context) ?: return classDefForEach(scan)
-    index.forEachNaming(context, wanted, scan)
+    val index = ReferenceIndex.current() ?: return classDefForEach(scan)
+    index.forEachNaming(wanted, scan)
 }
 
 /** Keys of one class, each once, gathered in a buffer that's reused for the next. */
