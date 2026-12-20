@@ -374,14 +374,9 @@ public final class SeenPosts {
 
     private static boolean remember(String id, @Nullable String cache, long now) {
         synchronized (STORE) {
-            loadLocked();
-            Seen before = STORE.remove(id);
-            // An older release saved only the cache id. Move its stage on the next dwell
-            // so an update can't give a post a third look or use two slots for one view.
-            if (cache != null && !cache.equals(id)) {
-                Seen earlier = STORE.remove(cache);
-                if (before == null) before = earlier;
-            }
+            Seen before = livePostLocked(id, cache, now, Settings.SEEN_POSTS_KEEP.get().days * DAY_MS);
+            STORE.remove(id);
+            if (cache != null && !cache.equals(id)) STORE.remove(cache);
             int stage = before == null ? ONCE : before.stage == BACK ? AGAIN : before.stage;
             STORE.put(id, new Seen(now, stage));
             trimLocked();
@@ -407,8 +402,7 @@ public final class SeenPosts {
      */
     private static int judge(String id, @Nullable String cache, long now, long keepMs, boolean comeBackOnce) {
         synchronized (STORE) {
-            Seen seen = liveLocked(id, now, keepMs);
-            if (seen == null && cache != null && !cache.equals(id)) seen = liveLocked(cache, now, keepMs);
+            Seen seen = livePostLocked(id, cache, now, keepMs);
             if (seen == null) return SHOW;
             if (!comeBackOnce || seen.stage == AGAIN) return HIDE;
             if (seen.stage != ONCE) return SHOW;
@@ -417,6 +411,22 @@ public final class SeenPosts {
             scheduleWriteLocked();
             return SHOW_ONCE_MORE;
         }
+    }
+
+    /** An older release knew only the cache id. A refresh can leave both keys live until
+     * the next dwell. Keep the furthest stage even if the next load changes the cache id. */
+    @Nullable
+    private static Seen livePostLocked(String id, @Nullable String cache, long now, long keepMs) {
+        Seen post = liveLocked(id, now, keepMs);
+        if (cache == null || cache.equals(id)) return post;
+        Seen old = liveLocked(cache, now, keepMs);
+        if (post == null) return old;
+        if (old != null && old.stage > post.stage) {
+            post.stage = old.stage;
+            dirty = true;
+            scheduleWriteLocked();
+        }
+        return post;
     }
 
     /** [id]'s entry when it was seen less than [keepMs] before [now], else null. An expired one is dropped. */

@@ -260,6 +260,36 @@ public class SeenPostsTest {
     }
 
     @Test
+    public void aFreshCacheEntryCannotOverrideAnEarlierSecondLook() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Story old = new Story("earlier");
+        SeenPosts.seen(old);
+        assertNull(SeenPosts.hideReason(old));
+        SeenPosts.seen(old);
+        Story copy = new Story("refreshed");
+        copy.with("id", "stable");
+        SeenPosts.seen(copy);
+        old.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(old));
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(copy));
+    }
+
+    @Test
+    public void aDwellMergesBothStagesEvenBeforeTheNextFilterPass() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Story old = new Story("earlier");
+        SeenPosts.seen(old);
+        assertNull(SeenPosts.hideReason(old));
+        Story copy = new Story("refreshed");
+        copy.with("id", "stable");
+        SeenPosts.seen(copy);
+        old.with("id", "stable");
+        SeenPosts.seen(old);
+        assertEquals(1, SeenPosts.size());
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(copy));
+    }
+
+    @Test
     public void aBuilderCopyCanKeepItsVideoIdInTheModelCache() {
         Story post = new Story("copy");
         GraphQLMedia video = new GraphQLMedia("Video");
