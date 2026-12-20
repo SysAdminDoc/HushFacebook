@@ -126,19 +126,14 @@ final class ReelHashtags {
         char before = text.charAt(at - 1);
         if (gap(before)) return true;
         // An emoji is legal in a URL path. A fragment following it still belongs to the link.
-        if (!word(Character.codePointBefore(text, at))) {
-            for (int i = at - 1; i >= 0 && !gap(text.charAt(i)); i--) {
-                if (text.charAt(i) == '/') return false;
-            }
+        boolean emojiEnd = before == 0xFE0F || before == 0x200D || before == 0x20E3;
+        if (!emojiEnd && word(Character.codePointBefore(text, at))) return false;
+        boolean question = "?!？！".indexOf(before) >= 0;
+        for (int i = at - 1; i >= 0 && !gap(text.charAt(i)); i--) {
+            char c = text.charAt(i);
+            if (c == '/' || (question && ".=:&".indexOf(c) >= 0)) return false;
         }
-        if (before == 0xFE0F || before == 0x200D || before == 0x20E3) return true;
-        if ("?!？！".indexOf(before) >= 0) {
-            // A question can run straight into #quiz. Leave a URL's query and fragment alone.
-            for (int i = at - 2; i >= 0 && !gap(text.charAt(i)); i--) {
-                if ("./=:&".indexOf(text.charAt(i)) >= 0) return false;
-            }
-            return true;
-        }
+        if (emojiEnd || question) return true;
         // Captions often start a run with a dot or bullet pressed against the first tag.
         // Only accept a standalone separator, never the end of a word or URL.
         int start = at;

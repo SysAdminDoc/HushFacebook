@@ -81,6 +81,10 @@ public class ReelHashtagsTest {
         assertEquals("Ready 💘 now", without("Ready #one 💘 #two #three now"));
         String link = "See https://example.com/🎵#top 🎉";
         assertEquals(link, without(link));
+        for (String icon : new String[] {"❤️", "1️⃣", "👩‍🌾", "🕊️"}) {
+            String fragment = "https://example.com/" + icon + "#top";
+            assertEquals(fragment, without(fragment));
+        }
         assertEquals("See https://example.com/🎵#top", without("See https://example.com/🎵#top #ok"));
     }
 
