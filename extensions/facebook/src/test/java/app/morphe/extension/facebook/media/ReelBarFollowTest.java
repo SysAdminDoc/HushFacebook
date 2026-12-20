@@ -508,6 +508,23 @@ public class ReelBarFollowTest {
     }
 
     @Test
+    public void aPageCanAttachWhileTheViewerIsMovingIntoPlace() {
+        addTabBar(0);
+        int end = PAGE_HEIGHT - 42;
+        navigationStripFrom(end);
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), ReelBarFollow.insetsForTests);
+        leaving.layout(0, 0, 1080, end);
+        coming.layout(0, end, 1080, end * 2);
+        viewer.setTranslationY(100);
+        ReelBarFollow.updated(label);
+        viewer.setTranslationY(0);
+        ReelBarFollow.updated(label);
+        drag(-100);
+        assertEquals(-100 - liftOver(end), host.getTranslationY(), 0f);
+    }
+
+    @Test
     public void aFeedRowEndingAtTheNavigationBarIsStillNotAReel() {
         int end = PAGE_HEIGHT - 42;
         navigationStripFrom(end);

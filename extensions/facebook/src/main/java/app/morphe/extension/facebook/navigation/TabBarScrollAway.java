@@ -710,7 +710,12 @@ public final class TabBarScrollAway {
     public static boolean fillsReelsListAboveNavigation(View list, int height) {
         if (height <= 0 || height >= list.getHeight() || !isReelsList(list)) return false;
         int inside = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
-        return height == inside - pastNavigationBar(list);
+        if (height == inside) return true;
+        // A moving viewer changes the overlap, not the size its rows were given. The
+        // scrubber can attach mid-transition and won't look for a list again on its own.
+        WindowInsets insets = listInsetsForTests;
+        if (insets == null) insets = list.getRootWindowInsets();
+        return insets != null && height < inside && inside - height <= RoundedTabBar.navigationBottom(insets);
     }
 
     /** The Reels list last found, held weakly, so each row doesn't search the main screen again. */
