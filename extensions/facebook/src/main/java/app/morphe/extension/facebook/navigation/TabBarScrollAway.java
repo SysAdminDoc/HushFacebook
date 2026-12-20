@@ -467,6 +467,10 @@ public final class TabBarScrollAway {
 
         @Override
         public void onGlobalLayout() {
+            measure(true);
+        }
+
+        private void measure(boolean retry) {
             try {
                 if (this != sectionWatch || scope == null || scope.get() == null) return;
                 View list = reelsListShown();
@@ -485,7 +489,13 @@ public final class TabBarScrollAway {
                             return;
                         }
                         boolean queued = resizeRequest.test(root, fit);
-                        if (!queued && scope == captured && requested == fit) requested = 0;
+                        if (!queued && scope == captured && requested == fit) {
+                            requested = 0;
+                            // A bind can precede the state queue. Allow a full frame before retrying once.
+                            if (retry) list.postDelayed(() -> {
+                                if (scope == captured) measure(false);
+                            }, 32L);
+                        }
                         Logger.printDebug(() -> "Top bars: Reels layout changed from " + height + " to " + fit
                                 + ", requested new rows " + queued);
                     } catch (Throwable failure) {
