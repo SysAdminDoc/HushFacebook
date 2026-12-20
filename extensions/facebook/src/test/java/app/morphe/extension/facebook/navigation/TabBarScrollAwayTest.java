@@ -1521,7 +1521,83 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
-    @Config(sdk = 35)
+    @Config(sdk = 35, qualifiers = "sw360dp-land")
+    public void aWidePhoneLeavesWindowSizedRowsAlone() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, true, 30);
+        assertEquals(1600, TabBarScrollAway.rowFor(1600, -1, 0, 1600));
+    }
+
+    @Test
+    @Config(sdk = 34, qualifiers = "sw800dp-land")
+    public void aHiddenStatusBarDoesNotShrinkTheWideRow() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, false, 30);
+        assertEquals(1600, TabBarScrollAway.rowFor(1600, -1, 0, 1600));
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp-land")
+    public void theMeasuredTabletRowBeatsAnEstimateAfterTheFirstLoad() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, true, 30);
+        assertEquals(1600, TabBarScrollAway.rowFor(1570, -1, 1600, 1600));
+        assertEquals(1600, TabBarScrollAway.rowFor(1570, -1, 0, 1600));
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp-w800dp-h1200dp")
+    public void aTurnSchedulesAResizeForTheCurrentReelWithoutAnotherSwipe() throws Exception {
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        View list = new View(screen);
+        screen.setContentView(list);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        layOut(screen);
+        ShimmerTitleTest.appVisible(list, true);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        Settings.BOTTOM_TAB_BAR.save(true);
+        BaseSettings.DEBUG.save(true);
+        list.layout(0, 60, 2289, 1600);
+        Object section = new Object();
+        java.lang.reflect.Field send = TabBarScrollAway.class.getDeclaredField("resizeRequest");
+        Object previous = send.get(null);
+        java.util.List<Integer> heights = new java.util.ArrayList<>();
+        try {
+            send.set(null, (java.util.function.BiPredicate<Object, Integer>) (scope, height) -> {
+                assertTrue(scope == section);
+                heights.add(height);
+                return true;
+            });
+            TabBarScrollAway.class.getMethod("bindReelSection", Object.class, int.class).invoke(null, section, 1540);
+            shadowOf(Looper.getMainLooper()).idle();
+            list.layout(0, 111, 1600, 2400);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));
+            assertEquals(Arrays.asList(2289), heights);
+            list.layout(0, 100, 1600, 2389);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));
+            assertEquals(Arrays.asList(2289), heights);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            list.layout(0, 60, 2289, 1600);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));
+            assertEquals(Arrays.asList(2289), heights);
+        } finally {
+            send.set(null, previous);
+        }
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp")
     public void aTabletOpenedSidewaysKeepsTheFirstReelBelowTheStatusBar() {
         Settings.BOTTOM_TAB_BAR.save(true);
         Settings.ROUNDED_TAB_BAR.save(true);

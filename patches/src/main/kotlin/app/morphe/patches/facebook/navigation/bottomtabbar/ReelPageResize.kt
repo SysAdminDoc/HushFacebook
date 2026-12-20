@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -152,6 +153,7 @@ internal fun hookReelPageResize(height: FieldReference, warn: (String) -> Unit) 
         """,
         ExternalLabel("facebook", contents.getInstruction(cast.index + 1)),
     )
+    hookReelLayout(height, parent, warn)
 }
 
 /** Only the two interned watch_items keys can reach the Reels classes or the extension. */
@@ -187,6 +189,160 @@ private fun resizeGate(type: String, key: FieldReference, parent: FieldReference
                 :keep
                 const/4 v2, 0x0
                 return v2
+            """,
+        )
+    }
+
+private const val REEL_EVENT = "updateState:WatchDiscoverRootSection.releasePostChain"
+private const val RESIZE_EVENT = 1002
+private const val REQUEST = "hushfacebookRequestReelResize"
+private const val PENDING = "hushfacebookPendingReelHeight"
+
+/**
+ * The maker can sleep until the next swipe. Use the Reels section's own scoped update queue to
+ * build children on a turn. Litho copies the state before applying updates, then calls createChildren.
+ * Only that new root gets the queued height, so the old and new heights still differ in the diff.
+ */
+private fun hookReelLayout(height: FieldReference, parent: FieldReference, warn: (String) -> Unit) {
+    val root = mutableClassDefByOrNull(height.definingClass) ?: return warn("no Reels root for $height")
+    val section = classDefByOrNull(parent.type) ?: return warn("no section for $parent")
+    val invalidate = section.methods.singleOrNull { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && AccessFlags.PUBLIC.isSet(method.accessFlags) &&
+            method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(section.type) &&
+            method.code().any { it.opcode == Opcode.IPUT_BOOLEAN } && method.code().any { it.ref() == parent } &&
+            method.code().any { it.opcode == Opcode.INVOKE_STATIC && it.ref() == method }
+    } ?: return warn("no recursive section invalidation in ${section.type}")
+    val build = root.methods.singleOrNull {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.size == 1 && holdsString(it, REEL_ITEMS)
+    } ?: return warn("no Reels child builder in ${root.type}")
+    val context = build.parameterTypes.single().toString()
+    val start = build.code()
+    if (start.size < 4 || start[0].opcode != Opcode.MOVE_OBJECT_FROM16 || start[1].opcode != Opcode.IGET_OBJECT ||
+        start[2].opcode != Opcode.CHECK_CAST || start.none { it.opcode == Opcode.IGET && it.ref() == height }
+    ) return warn("no Reels state and height in $build")
+    val copy = start[0] as TwoRegisterInstruction
+    val self = copy.registerA
+    val load = start[1] as TwoRegisterInstruction
+    val data = load.registerA
+    // The initial copy and state cast leave v0 and v1 free, even with the parameters above v15.
+    if (copy.registerB != build.implementation!!.registerCount - 2 || self < 2 || load.registerB != self ||
+        data < 2 || data == self || (start[2] as OneRegisterInstruction).registerA != data
+    ) return warn("no room for the layout update in $build")
+    val state = mutableClassDefByOrNull(start[2].ref().toString()) ?: return warn("no Reels state class in $build")
+
+    val dispatch = root.methods.singleOrNull { holdsString(it, REEL_EVENT) }?.code()
+        ?: return warn("no $REEL_EVENT in ${root.type}")
+    val label = dispatch.indexOfFirst { (it.ref() as? StringReference)?.string == REEL_EVENT }
+    if (label !in 6 until dispatch.lastIndex) return warn("missing Reels update context")
+    val scope = dispatch.getOrNull(label - 6)?.ref() as? MethodReference
+    val factory = dispatch.getOrNull(label - 1)?.ref() as? MethodReference
+    val queue = dispatch.getOrNull(label + 1)?.ref() as? MethodReference
+    if (scope?.definingClass != context || scope.returnType != section.type || scope.parameterTypes.isNotEmpty() ||
+        dispatch[label - 6].opcode != Opcode.INVOKE_VIRTUAL || dispatch[label + 1].opcode != Opcode.INVOKE_VIRTUAL ||
+        (dispatch[label - 6] as FiveRegisterInstruction).registerC != (dispatch[label + 1] as FiveRegisterInstruction).registerC ||
+        factory?.name != "<init>" || factory.parameterTypes.map(Any::toString) != listOf("[Ljava/lang/Object;", "I") ||
+        queue?.returnType != "V" || queue.parameterTypes.map(Any::toString) != listOf(factory.definingClass, "Ljava/lang/String;")
+    ) return warn("no scoped Reels update queue for $REEL_EVENT")
+    val apply = state.methods.singleOrNull {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+            it.parameterTypes.map(Any::toString) == listOf(factory.definingClass)
+    } ?: return warn("no Reels update handler in ${state.type}")
+    val body = apply.code()
+    val args = body.getOrNull(0)?.ref() as? FieldReference
+    val kind = body.getOrNull(1)?.ref() as? FieldReference
+    if (args?.type != "[Ljava/lang/Object;" || kind?.type != "I" || args.definingClass != factory.definingClass ||
+        kind.definingClass != factory.definingClass || apply.implementation!!.registerCount !in 4..16 ||
+        body.filterIsInstance<SwitchPayload>().singleOrNull()?.switchElements?.none { it.key == RESIZE_EVENT } != true ||
+        state.fields.any { it.name == PENDING } || root.methods.any { it.name == REQUEST }
+    ) return warn("cannot reserve a Reels layout update in $apply")
+    val stub = mutableClassDefByOrNull(TAB_BAR_SCROLL_AWAY)?.methods?.singleOrNull {
+        it.name == "requestReelResize" && it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;", "I")
+    } ?: return warn("no requestReelResize stub")
+
+    val request = resizeRequest(height, scope, factory, queue)
+    root.methods.add(request)
+    root.directMethods.add(request)
+    val pending = ImmutableField(state.type, PENDING, "I", AccessFlags.PUBLIC.value, null, null, null).toMutable()
+    state.fields.add(pending)
+    state.instanceFields.add(pending)
+    stub.addInstructions(
+        0,
+        """
+            invoke-static/range { p0 .. p1 }, $request
+            move-result p1
+            return p1
+        """,
+    )
+    apply.addInstructions(
+        0,
+        """
+            iget v0, p1, $kind
+            const/16 v1, $RESIZE_EVENT
+            if-ne v0, v1, :facebook
+            iget-object v0, p1, $args
+            const/4 v1, 0x0
+            aget-object v0, v0, v1
+            check-cast v0, Ljava/lang/Integer;
+            invoke-virtual { v0 }, Ljava/lang/Integer;->intValue()I
+            move-result v0
+            iput v0, p0, $pending
+            return-void
+        """,
+        ExternalLabel("facebook", apply.getInstruction(0)),
+    )
+    build.addInstructions(
+        3,
+        """
+            move-object/from16 v0, p1
+            iget v1, v$data, $pending
+            if-lez v1, :bind
+            iput v1, v$self, $height
+            const/4 v1, 0x0
+            iput v1, v$data, $pending
+            invoke-static { v$self }, $invalidate
+            :bind
+            iget v1, v$self, $height
+            invoke-static { v0, v1 }, $TAB_BAR_SCROLL_AWAY->bindReelSection(Ljava/lang/Object;I)V
+        """,
+    )
+}
+
+/** Reject a stale scope and a duplicate size before allocating an event. */
+private fun resizeRequest(height: FieldReference, scope: MethodReference, factory: MethodReference, queue: MethodReference) =
+    ImmutableMethod(
+        height.definingClass, REQUEST, listOf("Ljava/lang/Object;", "I").map { ImmutableMethodParameter(it, null, null) },
+        "Z", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(5),
+    ).toMutable().apply {
+        addInstructions(
+            0,
+            """
+                instance-of v0, p0, ${scope.definingClass}
+                if-eqz v0, :no
+                check-cast p0, ${scope.definingClass}
+                invoke-virtual { p0 }, $scope
+                move-result-object v0
+                instance-of v1, v0, ${height.definingClass}
+                if-eqz v1, :no
+                check-cast v0, ${height.definingClass}
+                iget v0, v0, $height
+                invoke-static { v0, p1 }, $TAB_BAR_SCROLL_AWAY->refreshReels(II)Z
+                move-result v0
+                if-eqz v0, :no
+                invoke-static { p1 }, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+                move-result-object v1
+                filled-new-array { v1 }, [Ljava/lang/Object;
+                move-result-object v1
+                const/16 v2, $RESIZE_EVENT
+                new-instance v0, ${factory.definingClass}
+                invoke-direct { v0, v1, v2 }, $factory
+                const-string v1, "updateState:WatchDiscoverRootSection.hushfacebookResize"
+                invoke-virtual { p0, v0, v1 }, $queue
+                const/4 v0, 0x1
+                return v0
+                :no
+                const/4 v0, 0x0
+                return v0
             """,
         )
     }
