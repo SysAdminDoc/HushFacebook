@@ -10,9 +10,12 @@ package app.morphe.patches.facebook.layout.theme
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceIds
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -355,7 +358,7 @@ private fun amoledThemeResourcePatch(background: () -> Int) = patch {
             // Every configuration's colours and the default styles, for light mode's surfaces below.
             decode(DEFAULT_COLORS, NIGHT_COLORS, "res/values*/colors.xml", "res/values/style*.xml")
             listOf(DEFAULT_COLORS, NIGHT_COLORS)
-                .filter { get(it, false).exists() }
+                .filter { resourceFile(it, false).exists() }
                 .forEach { path ->
                     document(path).use { document ->
                         val colors = document.getElementsByTagName("color")
@@ -381,18 +384,18 @@ private fun amoledThemeResourcePatch(background: () -> Int) = patch {
 
             // The page's colour as a resource of its own, which the token lookup hands a card with Black
             // cards on (#191). Added after the rewrites, so none of them reads it.
-            if (get(DEFAULT_COLORS, false).exists()) document(DEFAULT_COLORS).use { addPageColour(it, written) }
+            if (resourceFile(DEFAULT_COLORS, false).exists()) document(DEFAULT_COLORS).use { addPageColour(it, written) }
 
             // Light mode's surfaces get resources of their own, for the Light background color row
             // (#214): Facebook's light style points them at whites its text and icons share.
             val lightSurfaces = sortedMapOf<String, Int>()
-            if (get(DEFAULT_COLORS, false).exists()) {
-                val colours = readOnly(get(DEFAULT_COLORS)).colourValues()
-                val configured = get("res", false).listFiles().orEmpty()
+            if (resourceFile(DEFAULT_COLORS, false).exists()) {
+                val colours = readOnly(resourceFile(DEFAULT_COLORS)).colourValues()
+                val configured = resourceFile("res", false).listFiles().orEmpty()
                     .filter { it.isDirectory && it.name != "values" && it.name.split('-').first() == "values" }
                     .map { File(it, "colors.xml") }.filter { it.isFile }
                     .flatMapTo(mutableSetOf()) { readOnly(it).colourValues().keys }
-                get("res/values", false).listFiles().orEmpty()
+                resourceFile("res/values", false).listFiles().orEmpty()
                     .filter { it.name.startsWith("style") && it.name.endsWith(".xml") }.sortedBy { it.name }
                     .filter { fdsThemeStyles(readOnly(it), tokenAttributeNames) != null }
                     .forEach { file ->

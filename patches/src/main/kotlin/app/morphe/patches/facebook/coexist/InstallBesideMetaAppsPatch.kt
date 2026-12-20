@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.facebook.coexist
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch

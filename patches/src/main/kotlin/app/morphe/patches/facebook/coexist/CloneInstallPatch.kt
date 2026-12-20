@@ -12,7 +12,10 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -324,8 +327,8 @@ internal val cloneResources = patch {
         val request = cloneRequest ?: return@finalizeResources
         cloneRequest = null
         // App name may have decoded it already. Decoding it again would read it back from the APK.
-        if (!get(CLONE_STRINGS, false).exists()) decode(CLONE_STRINGS)
-        if (!get(CLONE_STRINGS, false).exists()) fail("Facebook has no $CLONE_STRINGS to hold the app name")
+        if (!resourceFile(CLONE_STRINGS, false).exists()) decode(CLONE_STRINGS)
+        if (!resourceFile(CLONE_STRINGS, false).exists()) fail("Facebook has no $CLONE_STRINGS to hold the app name")
         val renamed = document("AndroidManifest.xml").use { it.renameForClone(request.packageName, request.label) }
         document(CLONE_STRINGS).use { it.putAppName(request.label, CLONE_LABEL) }
         patchLog.info(

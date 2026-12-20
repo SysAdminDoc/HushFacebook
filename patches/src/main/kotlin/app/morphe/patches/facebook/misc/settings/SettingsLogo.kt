@@ -7,7 +7,9 @@
 package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.util.executeResources
 import java.io.File
 
@@ -56,6 +58,6 @@ internal val settingsLogoPatch = patch {
         // Patcher 2.0 decodes only what a patch asks for. Hushfacebook's names are asked for so one
         // already in the APK shows up and is refused.
         decode("res/drawable*/hushfacebook_settings_*.png")
-        addSettingsPictures(get("res"))
+        addSettingsPictures(resourceFile("res"))
     }
 }

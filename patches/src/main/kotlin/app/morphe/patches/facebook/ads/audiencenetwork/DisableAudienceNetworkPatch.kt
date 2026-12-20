@@ -9,6 +9,7 @@
 package app.morphe.patches.facebook.ads.audiencenetwork
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus

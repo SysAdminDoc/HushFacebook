@@ -5,7 +5,9 @@
 package app.morphe.patches.facebook.misc.appicons
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.onResources
 
@@ -113,8 +115,8 @@ internal fun notificationIconPatch(notificationIcon: () -> String?) = patch {
             // Patcher 2.0 decodes only the files a patch asks for. Shapes would be .xml and are refused.
             val paths = FACEBOOK_NOTIFICATION_ICONS.flatMap { decode("res/drawable*/$it.*") }.distinct()
             paths.firstOrNull { it.endsWith(".xml") }?.let { refuseNotification("Facebook's $it is a drawn shape, not a picture") }
-            val writes = notificationIconWrites(paths.associateWith { get(it).readBytes() })
-            for ((path, bytes) in writes) get(path).writeBytes(bytes)
+            val writes = notificationIconWrites(paths.associateWith { resourceFile(it).readBytes() })
+            for ((path, bytes) in writes) resourceFile(path).writeBytes(bytes)
             patchLog.info("$NOTIFICATION_OPTION: Hushfacebook's H is on ${writes.size} notification pictures (${writes.keys.joinToString()}).")
         }
     }

@@ -8,9 +8,7 @@ package app.morphe.util
 
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchDefinition
-import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodeContext
-import app.morphe.patcher.patch.resourceContext
 
 // Patcher 2.5.0 deprecates bytecodePatch and resourcePatch for the one patch builder, whose execute
 // and finalize blocks take no receiver and reach the APK through the patcher's global functions.
@@ -18,7 +16,7 @@ import app.morphe.patcher.patch.resourceContext
 // receiver, so these run such a body on the context of the APK being patched, and a body moved
 // over unchanged does what it did under the old builder.
 //
-// The context comes from bytecodeContext and resourceContext, which the patcher keeps, deprecated,
+// The bytecode comes from bytecodeContext, which the patcher keeps, deprecated,
 // for code that still needs one (its replacements, currentBytecode and currentResources, are
 // internal to it). This file is the one place left on them: once the helpers take no receiver,
 // these go and the bodies move to execute { } as they are.
@@ -50,11 +48,11 @@ internal fun PatchDefinition.finalizeBytecode(block: BytecodePatchContext.() -> 
 // small heap can be collected rather than kept to the end of the run by ARSCLib's style footer.
 
 /** Runs [block] on the resources of the APK being patched, as `resourcePatch { execute { } }` did. */
-internal fun PatchDefinition.executeResources(block: ResourcePatchContext.() -> Unit) =
+internal fun PatchDefinition.executeResources(block: () -> Unit) =
     execute { onResources(block) }
 
 /** Runs [block] on the resources once every patch has run, as `resourcePatch { finalize { } }` did. */
-internal fun PatchDefinition.finalizeResources(block: ResourcePatchContext.() -> Unit) =
+internal fun PatchDefinition.finalizeResources(block: () -> Unit) =
     finalize { onResources(block) }
 
 /**
@@ -68,7 +66,7 @@ internal val patchingBytecode: BytecodePatchContext get() = bytecodeContext
 internal inline fun onBytecode(block: BytecodePatchContext.() -> Unit) = bytecodeContext.block()
 
 /** Runs [block] on the resources of the APK being patched, inside an execute or finalize the caller writes. */
-internal inline fun onResources(block: ResourcePatchContext.() -> Unit) {
-    resourceContext.block()
+internal inline fun onResources(block: () -> Unit) {
+    block()
     releaseResourceTable()
 }

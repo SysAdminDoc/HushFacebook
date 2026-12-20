@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.layout.theme
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceIds
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -109,7 +111,7 @@ internal val accentResourcePatch = patch {
     executeResources {
         // Patcher 2.0 decodes only the files a patch asks for, and a folder lists only those.
         decode("res/values*/colors.xml", "res/values/style*.xml")
-        val folders = get("res", false).listFiles().orEmpty()
+        val folders = resourceFile("res", false).listFiles().orEmpty()
             .filter { it.isDirectory && it.name.split('-').first() == "values" }
         fun coloursIn(folder: File) = File(folder, "colors.xml").takeIf { it.isFile }?.let { readOnly(it).colourValues() }.orEmpty()
 
@@ -117,7 +119,7 @@ internal val accentResourcePatch = patch {
         val nightColours = folders.filter { isNightValues(it.name) }.fold(emptyMap<String, String>()) { all, folder -> all + coloursIn(folder) }
         val otherConfigured = folders.filter { it.name != "values" && !isNightValues(it.name) }
             .flatMapTo(mutableSetOf()) { coloursIn(it).keys }
-        val styles = get("res/values", false).listFiles().orEmpty()
+        val styles = resourceFile("res/values", false).listFiles().orEmpty()
             .filter { it.name.startsWith("style") && it.name.endsWith(".xml") }.sortedBy { it.name }.map(::readOnly)
 
         accentResourceBlues = resourceBluesTable(styles, colours, nightColours, otherConfigured, tokenAttributeNames) { name ->

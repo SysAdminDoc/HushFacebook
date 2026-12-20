@@ -7,10 +7,12 @@
 package app.morphe.patches.facebook.misc.appicons
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.facebook.ads.audiencenetwork.REMOTE_APIS_SETUP
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -194,14 +196,14 @@ internal fun iconFiles(pristine: String, glyph: Document?): Map<String, String> 
  * before Icon style drew over it, so the Facebook choice keeps Facebook's look. Refuses before
  * anything changes when an icon the patch adds is already there.
  */
-internal fun ResourcePatchContext.addAppIcons() {
-    val read = { path: String -> DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(get(path)) }
+internal fun addAppIcons() {
+    val read = { path: String -> DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(resourceFile(path)) }
     val icon = appResource(applicationIcon(read("AndroidManifest.xml"))) ?: refuse("Facebook's icon isn't one of its own resources")
     // Patcher 2.0 decodes only what a patch asks for. Hushfacebook's names are asked for so one
     // already in the APK shows up and is refused.
     val iconPath = singleXml(decode(resourceGlob(icon)), icon, ADAPTIVE_ICON, read)
     decode("res/mipmap*/hushfacebook_icon_*.xml")
-    val pristine = PristineLauncherIcon.before(iconPath) { get(iconPath).readText() }
+    val pristine = PristineLauncherIcon.before(iconPath) { resourceFile(iconPath).readText() }
     val needsGlyph = HUSHFACEBOOK_ICONS.any { !it.style.logo && it.style.glyph != null }
     val glyph = if (!needsGlyph) null else {
         val reference = monochromeReference(parse(pristine))
@@ -209,9 +211,9 @@ internal fun ResourcePatchContext.addAppIcons() {
     }
     val folder = File(iconPath).parentFile.name
     val files = iconFiles(pristine, glyph).mapKeys { (mipmap, _) -> "res/$folder/$mipmap.xml" }
-    files.keys.firstOrNull { get(it).exists() }?.let { refuse("$it is already there") }
+    files.keys.firstOrNull { resourceFile(it).exists() }?.let { refuse("$it is already there") }
     document("AndroidManifest.xml").use { addIconAliases(it) }
-    for ((path, xml) in files) get(path).apply { parentFile.mkdirs() }.writeText(xml)
+    for ((path, xml) in files) resourceFile(path).apply { parentFile.mkdirs() }.writeText(xml)
 }
 
 /** The aliases and their icons. Depends on the settings patch, so Icon style has drawn first. */

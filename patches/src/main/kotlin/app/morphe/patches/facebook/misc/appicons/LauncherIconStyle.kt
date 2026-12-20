@@ -5,8 +5,10 @@
 package app.morphe.patches.facebook.misc.appicons
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.decode as decodeResources
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.onResources
 import org.w3c.dom.Document
@@ -285,15 +287,14 @@ internal interface IconResources {
     fun edit(path: String, change: (Document) -> Unit)
 }
 
-private fun ResourcePatchContext.iconResources(): IconResources {
-    val context = this
+private fun iconResources(): IconResources {
     return object : IconResources {
-        override fun decode(vararg globs: String) = context.decode(*globs)
+        override fun decode(vararg globs: String) = decodeResources(*globs)
 
-        override fun file(path: String) = context.get(path)
+        override fun file(path: String) = resourceFile(path)
 
         // A document() writes its file back when it closes.
-        override fun edit(path: String, change: (Document) -> Unit) = context.document(path).use { change(it) }
+        override fun edit(path: String, change: (Document) -> Unit) = document(path).use { change(it) }
     }
 }
 

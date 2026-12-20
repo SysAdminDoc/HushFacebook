@@ -7,7 +7,10 @@ package app.morphe.patches.facebook.coexist
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.RegisterLiveness
@@ -129,7 +132,7 @@ internal fun appLabelPatch(appName: () -> String?) = patch {
             // Checked before the manifest changes, so a build without it is refused untouched.
             // Patcher 2.0 decodes only the files a patch asks for: an undecoded file does not exist yet.
             decode(STRINGS)
-            if (!get(STRINGS, false).exists()) throw PatchException("$OPTION: Facebook has no $STRINGS to hold the name.")
+            if (!resourceFile(STRINGS, false).exists()) throw PatchException("$OPTION: Facebook has no $STRINGS to hold the name.")
             val relabeled = document("AndroidManifest.xml").use { it.labelWith("@string/$APP_NAME_STRING") }
             document(STRINGS).use { it.putAppName(name) }
             patchLog.info("$OPTION: the app is called \"$name\" under its icon and in App info ($relabeled launcher entries and screens).")

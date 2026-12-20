@@ -12,10 +12,12 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.resourceIds
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -400,15 +402,15 @@ private val materialYouResourcePatch = patch {
         // Patcher 2.0 decodes only the files a patch asks for: an undecoded file does not exist yet, so
         // the state list check below needs its folder decoded too.
         decode("res/values*/colors.xml", "res/values*/style*.xml", V31_STATE_LISTS)
-        check(get(NIGHT_COLORS, false).exists()) { "Facebook has no night colours, so text would keep its grey" }
+        check(resourceFile(NIGHT_COLORS, false).exists()) { "Facebook has no night colours, so text would keep its grey" }
         for (path in listOf(NIGHT_V31_COLORS, V31_COLORS)) {
-            val dynamic = get(path, false)
+            val dynamic = resourceFile(path, false)
             if (!dynamic.exists()) {
                 dynamic.parentFile.mkdirs()
                 dynamic.writeText(EMPTY_RESOURCES)
             }
         }
-        val nightColourNames = nightValuedColours(get("res", false))
+        val nightColourNames = nightValuedColours(resourceFile("res", false))
         val accents = sortedMapOf<String, NightTone>()
         // What the theme's switch puts back when it's off (D#527): each night colour's value, and each
         // night style item's, through a colour of the patch's own per value.
@@ -420,8 +422,8 @@ private val materialYouResourcePatch = patch {
         check(changed > 0) { "No night colour is near a palette tone, so text would keep its grey" }
 
         // Route two for the FDS styles (MaterialYouStyles.kt): a night copy of the dark style.
-        val colours = readOnly(get(DEFAULT_COLORS)).colourValues()
-        val styleFiles = get(DEFAULT_VALUES).listFiles().orEmpty()
+        val colours = readOnly(resourceFile(DEFAULT_COLORS)).colourValues()
+        val styleFiles = resourceFile(DEFAULT_VALUES).listFiles().orEmpty()
             .filter { it.name.startsWith("style") && it.name.endsWith(".xml") }.sortedBy { it.name }
         // The tokens whose items keep a plain colour: read as TypedValue.data, or reached from a
         // styleable array's integer read through the styles' attribute aliases (issue #154).
@@ -432,7 +434,7 @@ private val materialYouResourcePatch = patch {
             val family = darkFdsStyles(readOnly(file), tokenAttributeNames)
             if (family.isEmpty()) continue
             val nightStyles = "$NIGHT_VALUES/${file.name}"
-            get(nightStyles, false).let { if (!it.exists()) it.writeText(EMPTY_RESOURCES) }
+            resourceFile(nightStyles, false).let { if (!it.exists()) it.writeText(EMPTY_RESOURCES) }
             restyled += document(nightStyles).use { night ->
                 document(DEFAULT_COLORS).use { paletteColours ->
                     document(V31_COLORS).use { paletteV31Colours ->
@@ -446,7 +448,7 @@ private val materialYouResourcePatch = patch {
             "No FDS dark style item takes a palette colour, so views Facebook inflates from its layouts would keep its blue"
         }
         for ((name, stateList) in stateLists) {
-            val file = get("$V31_STATE_LISTS/$name.xml", false)
+            val file = resourceFile("$V31_STATE_LISTS/$name.xml", false)
             check(!file.exists()) { "Facebook already has a colour state list named $name" }
             file.parentFile.mkdirs()
             file.writeText(stateList)
@@ -454,7 +456,7 @@ private val materialYouResourcePatch = patch {
 
         // What an accent picked in the Accent color row takes over from the wallpaper's: the
         // extension reads this list and gives these resources the pick's tones (AccentResources).
-        val youAccents = youAccentsTable(accents, readOnly(get(DEFAULT_COLORS))) { name ->
+        val youAccents = youAccentsTable(accents, readOnly(resourceFile(DEFAULT_COLORS))) { name ->
             resourceIds.getOrNull(ResourceType.COLOR, name) ?: decodedColourId(name)
         }
         // What the theme's switch puts back when it's off (D#527), read by the extension the same way.
@@ -463,13 +465,13 @@ private val materialYouResourcePatch = patch {
         }
         check(youOriginals.isNotEmpty()) { "Nothing for the theme's switch to put back, so turning it off would keep the palette" }
         decode(STRINGS)
-        check(get(STRINGS, false).exists()) { "Facebook has no $STRINGS to hold the accent colour list" }
+        check(resourceFile(STRINGS, false).exists()) { "Facebook has no $STRINGS to hold the accent colour list" }
         document(STRINGS).use {
             it.putUntranslatedString(YOU_ACCENTS, youAccents)
             it.putUntranslatedString(YOU_ORIGINALS, youOriginals)
         }
 
-        val nightOnly = ownNightOnlyColours(get("res", false))
+        val nightOnly = ownNightOnlyColours(resourceFile("res", false))
         check(nightOnly.isEmpty()) { "These colours have only a night value, so leaving night would crash Facebook: $nightOnly" }
     }
 }
