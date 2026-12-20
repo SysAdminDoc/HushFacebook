@@ -293,6 +293,75 @@ public class BulkDeleteTest {
     }
 
     @Test
+    public void aRefusalOnAttempt25StopsAnAlreadyQueuedRun() {
+        for (int i = 0; i < 24; i++) tally.add(MORNING);
+        reopenDuringRefusal(50);
+        clock.runUntil(MORNING + 60_000L);
+
+        assertEquals(Arrays.asList("story1"), deleter.asked);
+        assertEquals(25, tally.used(clock.now()));
+        assertEquals(End.CAP, heard.end);
+        assertEquals(25, heard.last.cap);
+        assertEquals(0, heard.last.tried());
+    }
+
+    @Test
+    public void aQueuedRunWaitsFiveSecondsAfterARefusalEvenWithASmallerLimit() {
+        reopenDuringRefusal(2);
+        clock.runUntil(MORNING + 7_999L);
+        assertEquals(Arrays.asList("story1"), deleter.asked);
+        assertEquals(1, tally.used(clock.now()));
+
+        clock.runUntil(MORNING + 8_000L);
+        assertEquals(Arrays.asList("story1", "story2"), deleter.asked);
+        assertEquals(2, tally.used(clock.now()));
+        assertEquals(End.DONE, heard.end);
+        assertEquals(2, heard.last.cap);
+    }
+
+    @Test
+    public void stopDuringTheExtraWaitSpendsNoAttempt() {
+        Run queued = reopenDuringRefusal(50);
+        clock.runUntil(MORNING + 6_000L);
+        queued.stop();
+        clock.runUntil(MORNING + 60_000L);
+
+        assertEquals(Arrays.asList("story1"), deleter.asked);
+        assertEquals(1, tally.used(clock.now()));
+        assertEquals(End.STOPPED, heard.end);
+        assertEquals(1, heard.finishedCalls);
+    }
+
+    /** Dismiss the first list and approve a different post while Facebook still owes an answer. */
+    private Run reopenDuringRefusal(int cap) {
+        List<Item> posts = items(2);
+        Run first = new Run(posts.subList(0, 1), deleter, clock, tally, 50, new Heard());
+        Run queued = new Run(posts.subList(1, 2), deleter, clock, new BulkDelete.DayTally(store, ZONE), cap, heard);
+        deleter.refused.add("story1");
+        deleter.during = () -> {
+            deleter.during = null;
+            first.stop();
+            queued.start();
+        };
+        first.start();
+        return queued;
+    }
+
+    @Test
+    public void aWarningExpiresIfTheWaitCrossesMidnight() {
+        long midnight = MORNING + 14 * 3_600_000L;
+        clock.runUntil(midnight - 4_000L);
+        tally.warn(clock.now());
+        run(items(1), 40).start();
+        clock.runUntil(midnight + 1_000L);
+
+        assertEquals(End.DONE, heard.end);
+        assertEquals(40, heard.last.cap);
+        assertEquals(1, tally.used(midnight));
+        assertEquals(0, tally.used(midnight - 1L));
+    }
+
+    @Test
     public void aFailureNeverRaisesASmallerLimit() {
         deleter.threw.add("story1");
         run(items(3), 2).start();

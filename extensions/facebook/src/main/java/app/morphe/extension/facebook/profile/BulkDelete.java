@@ -199,6 +199,7 @@ public final class BulkDelete {
         private final Deleter deleter;
         private final Clock clock;
         private final Tally tally;
+        private final int configuredCap;
         private volatile int cap;
         private final Listener listener;
         private final AtomicBoolean started = new AtomicBoolean();
@@ -217,7 +218,8 @@ public final class BulkDelete {
             this.deleter = deleter;
             this.clock = clock;
             this.tally = tally;
-            this.cap = Math.min(MAX_CAP, Math.max(1, cap));
+            this.configuredCap = Math.min(MAX_CAP, Math.max(1, cap));
+            this.cap = configuredCap;
             this.listener = listener;
         }
 
@@ -227,10 +229,15 @@ public final class BulkDelete {
             schedule();
         }
 
+        private boolean refreshLimit(long now) {
+            boolean cautious = tally.warned(now);
+            cap = cautious ? Math.min(configuredCap, CAUTIOUS_CAP) : configuredCap;
+            return cautious;
+        }
+
         private void schedule() {
-            boolean cautious = tally.warned(clock.now());
-            if (cautious) cap = Math.min(cap, CAUTIOUS_CAP);
-            clock.after(cautious ? CAUTIOUS_PACE_MS : PACE_MS, this::step);
+            boolean cautious = refreshLimit(clock.now());
+            clock.after(cautious ? CAUTIOUS_PACE_MS : PACE_MS, () -> step(cautious));
         }
 
         /**
@@ -250,14 +257,21 @@ public final class BulkDelete {
             return items.size();
         }
 
-        private synchronized void step() {
+        private synchronized void step(boolean waitedCautiously) {
             if (ended.get()) return;
             if (next >= items.size()) {
                 end(End.DONE);
                 return;
             }
-            if (tally.used(clock.now()) >= cap) {
+            // A dismissed list's last request can fail while this step waits on the shared worker.
+            long now = clock.now();
+            boolean cautious = refreshLimit(now);
+            if (tally.used(now) >= cap) {
                 end(End.CAP);
+                return;
+            }
+            if (cautious && !waitedCautiously) {
+                clock.after(CAUTIOUS_PACE_MS - PACE_MS, () -> step(true));
                 return;
             }
             inFlight = true;
@@ -268,7 +282,6 @@ public final class BulkDelete {
                 return;
             }
             Item item = items.get(next++);
-            long now = clock.now();
             boolean gone;
             try {
                 tally.add(now);
