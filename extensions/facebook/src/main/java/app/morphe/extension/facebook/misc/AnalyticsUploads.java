@@ -77,6 +77,24 @@ public final class AnalyticsUploads {
         }
     }
 
+    /**
+     * A native group feed query returned a dispatch token. It can still fail or use the cache.
+     * Count only these exact names in debug reports. No query parameters enter this hook.
+     */
+    public static void observeGroupFeedDispatch(String queryName) {
+        final String count;
+        if ("GroupHomeFeedQuery".equals(queryName)) count = "group feed dispatch";
+        else if ("GroupHomeGridViewFeedQuery".equals(queryName)) count = "group grid dispatch";
+        else return;
+        try {
+            if (Utils.settingsReady() && !HushfacebookPause.isPaused() && Settings.DEBUG.get()) {
+                HookStatus.counted(FamilyNames.ANALYTICS_UPLOADS, count);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ANALYTICS_UPLOADS, "Group feed dispatch observation", failure);
+        }
+    }
+
     /** True when the switch holds back what's starting, counted under [what]. Never throws. */
     private static boolean hold(String what, String hook) {
         try {

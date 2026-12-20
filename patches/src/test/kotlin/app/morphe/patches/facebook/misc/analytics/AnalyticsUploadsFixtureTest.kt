@@ -5,13 +5,17 @@
 package app.morphe.patches.facebook.misc.analytics
 
 import app.morphe.Fixtures
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
+import app.morphe.util.ControlFlow
 import app.morphe.util.findFreeRegister
+import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Format
 import com.android.tools.smali.dexlib2.Opcode
@@ -48,10 +52,57 @@ class AnalyticsUploadsFixtureTest {
                 checkPapaya(bundle)
                 checkXAnalytics(bundle)
                 checkAnalytics2Retry(bundle)
+                checkGroupDispatch(bundle)
                 checked += version
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    private fun checkGroupDispatch(bundle: File) {
+        val owner = FixtureDex.classes(bundle, setOf(GRAPHQL_SERVICE_JNI)).getValue(GRAPHQL_SERVICE_JNI)
+        val method = owner.methods.single { groupDispatchSite(it) != null }
+        val stock = ControlFlow.of(method)
+        val spare = method.implementation!!.registerCount - 1
+        assertTrue(stock.instructions.none { spare in it.namedRegisters() })
+        val patched = MutableMethod(method)
+        assertTrue("${bundle.name}: no group query handoff observer", patched.observeGroupDispatch())
+        val flow = ControlFlow.of(patched)
+        val code = flow.instructions
+        val observer = code.indices.single { (code[it] as? ReferenceInstruction)?.reference.toString() == OBSERVE_GROUP_DISPATCH }
+        val save = patched.writersReaching(observer, spare).single()
+        assertEquals(Opcode.MOVE_OBJECT_16, code[save].opcode)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[save - 1].opcode)
+        assertEquals("queryName", ((code[save - 2] as ReferenceInstruction).reference as MethodReference).name)
+        assertEquals(listOf(spare) + code[save - 1].namedRegisters(), code[save].namedRegisters())
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, code[observer].opcode)
+        assertEquals(listOf(spare), code[observer].callRegisters())
+        assertTrue(flow.exceptional[save].isEmpty() && flow.exceptional[observer].isEmpty())
+        assertEquals(Opcode.RETURN_OBJECT, code[observer + 1].opcode)
+        val token = code[observer + 1].namedRegisters().single()
+        val senders = patched.writersReaching(observer, token).map {
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, code[it].opcode)
+            ((code[it - 1] as ReferenceInstruction).reference as MethodReference).name
+        }
+        assertEquals(setOf("handleQueryJNI", "handleQueryPandoJNI"), senders.toSet())
+        assertEquals(method.implementation!!.registerCount, patched.implementation!!.registerCount)
+        val original = code.indices.filter { it != save && it != observer }
+        assertEquals(stock.instructions.size, original.size)
+        for ((i, at) in original.withIndex()) {
+            val before = stock.instructions[i]
+            assertEquals(before.opcode, code[at].opcode)
+            assertEquals(before.namedRegisters(), code[at].namedRegisters())
+            assertEquals((before as? ReferenceInstruction)?.reference?.toString(),
+                (code[at] as? ReferenceInstruction)?.reference?.toString())
+            assertEquals(stock.exceptional[i].map { original[it] }, flow.exceptional[at])
+            if (before is OffsetInstruction) assertEquals(stock.normal[i].map { original[it] }, flow.normal[at])
+        }
+        val busy = MutableMethod(method).apply { addInstructions(0, "move-object/16 v$spare, v$spare") }
+        assertFalse(busy.observeGroupDispatch())
+        val changed = MutableMethod(method).apply {
+            addInstructions(stock.instructions.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }, "const/16 v$token, 0")
+        }
+        assertFalse(changed.observeGroupDispatch())
     }
 
     private fun checkAnalytics2Retry(bundle: File) {

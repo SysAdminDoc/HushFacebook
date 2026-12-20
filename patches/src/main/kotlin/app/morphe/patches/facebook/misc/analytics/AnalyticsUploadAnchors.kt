@@ -14,12 +14,17 @@ import app.morphe.patches.facebook.feed.tableStringAt
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import app.morphe.patches.facebook.shared.readsMobileConfig
+import app.morphe.util.ControlFlow
 import app.morphe.util.findFreeRegister
+import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -62,6 +67,60 @@ internal const val HOLD_XANALYTICS = "$ANALYTICS_UPLOADS->holdXAnalyticsUpload()
 internal const val PAPAYA_ON = "$ANALYTICS_UPLOADS->papayaOn(Z)Z"
 internal const val ANALYTICS2_JOB_RAN = "com.facebook.analytics2.action.UPLOAD_JOB_RAN"
 internal const val OBSERVE_ANALYTICS2_RETRY = "$ANALYTICS_UPLOADS->observeAnalytics2Retry(Z)V"
+internal const val OBSERVE_GROUP_DISPATCH = "$ANALYTICS_UPLOADS->observeGroupFeedDispatch(Ljava/lang/String;)V"
+internal const val GRAPHQL_SERVICE_JNI = "Lcom/facebook/graphservice/fb/GraphQLServiceJNI;"
+private const val GRAPH_INTERFACES = "Lcom/facebook/graphservice/interfaces"
+private const val QUERY_TYPE = "$GRAPH_INTERFACES/GraphQLQuery;"
+private const val TOKEN_TYPE = "$GRAPH_INTERFACES/GraphQLService\$Token;"
+
+internal data class GroupDispatchSite(val saveAt: Int, val returnAt: Int, val name: Int, val spare: Int)
+
+/**
+ * Both overloads go through this dispatcher. It already reads queryName before the first try.
+ * The fallback handler reuses that register, so keep the name in the unused final String slot.
+ * Count only the normal return where both native calls hand back a token, outside every try.
+ */
+internal fun groupDispatchSite(method: Method): GroupDispatchSite? {
+    if (method.definingClass != GRAPHQL_SERVICE_JNI || method.name != "handleQuery" ||
+        AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != TOKEN_TYPE ||
+        method.parameterTypes.map(Any::toString) != listOf(QUERY_TYPE, "$GRAPH_INTERFACES/GraphQLService\$DataCallbacks;",
+            "Ljava/util/concurrent/Executor;", "Ljava/lang/String;")) return null
+    val spare = (method.implementation ?: return null).registerCount - 1
+    val flow = ControlFlow.of(method)
+    val code = flow.instructions
+    if (code.any { spare in it.namedRegisters() ||
+            (it.opcode.setsWideRegister() && (it as? OneRegisterInstruction)?.registerA == spare - 1) }) return null
+    fun call(at: Int) = (code.getOrNull(at) as? ReferenceInstruction)?.reference as? MethodReference
+    val read = code.indices.firstOrNull {
+        call(it)?.toString() == "$QUERY_TYPE->queryName()Ljava/lang/String;" &&
+            code[it].callRegisters() == listOf(spare - 3)
+    } ?: return null
+    if (code.getOrNull(read + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT ||
+        (0..(read + 1)).any { code[it] is OffsetInstruction || flow.exceptional[it].isNotEmpty() } ||
+        method.writersReaching(read, spare - 3) != listOf(-1)) return null
+    val end = code.indices.singleOrNull { code[it].opcode == Opcode.RETURN_OBJECT } ?: return null
+    if (end <= read + 2 || flow.exceptional[end].isNotEmpty() || flow.exceptional[end - 1].isNotEmpty() ||
+        code[end - 1] is OffsetInstruction || flow.exceptional.any { end in it } ||
+        flow.normal.withIndex().any { (from, to) -> from != end - 1 && end in to }) return null
+    val writers = method.writersReaching(end, (code[end] as OneRegisterInstruction).registerA)
+    val senders = writers.map { at ->
+        if (at <= read + 2 || code[at].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+        val sender = call(at - 1) ?: return null
+        if (sender.definingClass != GRAPHQL_SERVICE_JNI || sender.returnType != TOKEN_TYPE) return null
+        sender.name
+    }
+    if (senders.sorted() != listOf("handleQueryJNI", "handleQueryPandoJNI")) return null
+    return GroupDispatchSite(read + 2, end, (code[read + 1] as OneRegisterInstruction).registerA, spare)
+}
+
+/** The two extra instructions leave all of Facebook's arguments, branch targets and return values alone. */
+internal fun MutableMethod.observeGroupDispatch(): Boolean {
+    val site = groupDispatchSite(this) ?: return false
+    val saved = "v${site.spare}"
+    addInstructions(site.returnAt, "invoke-static/range { $saved .. $saved }, $OBSERVE_GROUP_DISPATCH")
+    addInstructions(site.saveAt, "move-object/16 $saved, v${site.name}")
+    return true
+}
 
 /**
  * The unique framework store of Analytics2's retry flag, after the state machine finishes. Its key

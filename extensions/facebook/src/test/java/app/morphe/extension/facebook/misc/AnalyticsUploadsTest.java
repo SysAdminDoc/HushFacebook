@@ -129,6 +129,44 @@ public class AnalyticsUploadsTest {
     }
 
     @Test
+    public void groupDispatchCountsOnlyTheTwoExactQueriesWithoutCountingUploads() {
+        Settings.DEBUG.save(true);
+        AnalyticsUploads.observeGroupFeedDispatch(null);
+        AnalyticsUploads.observeGroupFeedDispatch("NewsFeedQuery");
+        AnalyticsUploads.observeGroupFeedDispatch("GroupHomeFeedQueryResponse");
+        AnalyticsUploads.observeGroupFeedDispatch("GroupHomeGridViewFeedQuery?extra");
+        AnalyticsUploads.observeGroupFeedDispatch("GroupMarkContentViewSeenMutation");
+        assertNull(statusLine());
+        AnalyticsUploads.observeGroupFeedDispatch("GroupHomeFeedQuery");
+        AnalyticsUploads.observeGroupFeedDispatch("GroupHomeGridViewFeedQuery");
+        Settings.HOLD_ANALYTICS_UPLOADS.save(false);
+        AnalyticsUploads.observeGroupFeedDispatch("GroupHomeFeedQuery");
+        assertEquals(FamilyNames.ANALYTICS_UPLOADS + ": invoked 0, 0 found, 0 missing. Counted: "
+                + "group feed dispatch 2, group grid dispatch 1", statusLine());
+        assertNull(counterLine());
+    }
+
+    @Test
+    public void groupDispatchNeedsDebugReadySettingsAndNoPause() {
+        Runnable dispatch = () -> {
+            AnalyticsUploads.observeGroupFeedDispatch("GroupHomeFeedQuery");
+            AnalyticsUploads.observeGroupFeedDispatch("GroupHomeGridViewFeedQuery");
+        };
+        dispatch.run();
+        Settings.DEBUG.save(true);
+        SettingsContextRule.withoutContext(dispatch);
+        SettingsContextRule.beforeThePauseIsDecided(dispatch);
+        for (HushfacebookPause.Reason reason : HushfacebookPause.Reason.values()) {
+            if (reason == HushfacebookPause.Reason.NONE) continue;
+            PauseForTests.pause(reason);
+            dispatch.run();
+            PauseForTests.resume();
+        }
+        assertNull(statusLine());
+        assertNull(counterLine());
+    }
+
+    @Test
     public void retryObservationNeedsDebugAndTheHoldSwitchOff() {
         Settings.HOLD_ANALYTICS_UPLOADS.save(false);
         AnalyticsUploads.observeAnalytics2Retry(true);
