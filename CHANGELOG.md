@@ -75,6 +75,7 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* `Also hide posts labeled as AI` now covers posts and shares from Pages Facebook marks as AI-generated.
 * Turn on App icon in recent apps and go Home to update the card that's already open. (#697)
 * The gap above a reel's time stays consistent on short and long videos. More options also leaves room for the speaker. (#690, #759)
 * Scrolling down a profile or Page could throw you back to Home when the same post left the screen twice. (#760, #755)
